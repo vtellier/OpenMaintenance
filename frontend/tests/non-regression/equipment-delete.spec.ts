@@ -55,9 +55,8 @@ test('Cancel on the delete page keeps the equipment', async ({ page }) => {
   expect((await page.request.get(`${API}/equipments/${eq.id}`)).ok()).toBeTruthy()
 })
 
-// The confirmation named the tasks and interventions, not the attached files
-// (the equipment's documents and the photos of its interventions), which the
-// delete removes too.
+// The confirmation must name the attached files too (the equipment's documents
+// and the photos of its interventions), since the delete removes them.
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/169
 test('the delete confirmation warns that the attached files are deleted too', async ({ page }) => {
   const eq = await apiPost(page, '/equipments', { name: 'Delete Eq Attachments Warning' })
