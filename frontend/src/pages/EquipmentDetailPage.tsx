@@ -73,7 +73,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
   // has landed), and the older one's response can land last. Each reload
   // counts itself, and only the latest one sets state, so an older response
   // cannot bring back what a newer one removed (#196). Leaving the page counts
-  // too, so nothing is set once it is gone.
+  // too, so a reload still in flight when the page goes sets nothing.
   const reloads = useRef(0)
   const documentReloads = useRef(0)
 
