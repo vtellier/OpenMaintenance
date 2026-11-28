@@ -1613,6 +1613,14 @@ code {
   .page__header-add {
     display: none;
   }
+
+  /* Room below the last card for the floating button, so scrolled to the end
+     it covers no card. .app-content already leaves 96px; the button's top sits
+     tab bar + 16px + 56px = 136px above the screen's bottom, plus a 16px gap:
+     152px in all (#168). */
+  .page--fab {
+    padding-bottom: calc(var(--tabbar-h) + 16px + 56px + 16px - 96px);
+  }
 }
 
 /* ── Form page ── */

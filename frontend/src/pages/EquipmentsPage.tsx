@@ -179,7 +179,7 @@ export function EquipmentsPage() {
   const decommissioned = decommissionedCount(equipments)
 
   return (
-    <section className="page">
+    <section className="page page--fab">
       <div className="page__header">
         <h1>Equipments</h1>
         <div className="page__header-actions">
