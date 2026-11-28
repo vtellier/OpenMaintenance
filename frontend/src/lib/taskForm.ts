@@ -12,56 +12,75 @@ export interface TaskFormValues {
   name: string
   description: string
   kind: TaskKind
-  /** 0 when none is entered. */
-  hoursInterval: number
-  /** 0 when none is entered. */
-  monthsInterval: number
+  /** The number typed, null when none is entered; intervalError says whether it is one. */
+  hoursInterval: number | null
+  /** The number typed, null when none is entered; intervalError says whether it is one. */
+  monthsInterval: number | null
   /** The expiry date of the part fitted now, for an expiry task; '' when none is entered. */
   currentExpiryDate: CalendarDate | ''
 }
 
 /** Add task opens empty, as an interval task. */
 export function newTaskForm(): TaskFormValues {
-  return { name: '', description: '', kind: 'interval', hoursInterval: 0, monthsInterval: 0, currentExpiryDate: '' }
+  return { name: '', description: '', kind: 'interval', hoursInterval: null, monthsInterval: null, currentExpiryDate: '' }
 }
 
-/** Edit task opens with the task's values. A task of no known kind is an interval task. */
+/**
+ * Edit task opens with the task's values. A task of no known kind is an
+ * interval task; a stored interval of 0 is none.
+ */
 export function taskFormOf(task: TaskRow): TaskFormValues {
   return {
     name: task.name ?? '',
     description: task.description ?? '',
     kind: task.kind === 'expiry' ? 'expiry' : 'interval',
-    hoursInterval: task.hoursInterval ?? 0,
-    monthsInterval: task.monthsInterval ?? 0,
+    hoursInterval: task.hoursInterval || null,
+    monthsInterval: task.monthsInterval || null,
     currentExpiryDate: task.currentExpiryDate ?? '',
   }
 }
 
-/** An interval field as typed: a whole number, or 0 (none) when it is empty or not a number. */
-export function intervalFromInput(raw: string): number {
-  return parseInt(raw) || 0
+/**
+ * An interval field as typed: the number, never rounded, or null (none) when
+ * the field is empty. A number field reads as empty while it holds no number
+ * yet, such as "1." or "-" mid-typing. intervalError refuses what is not an
+ * interval: the form never saves a value other than the one typed (#195).
+ */
+export function intervalFromInput(raw: string): number | null {
+  return raw === '' ? null : Number(raw)
 }
 
-/** What an interval field shows: empty for 0 (none), so its placeholder shows. */
-export function intervalValue(interval: number): string {
-  return interval > 0 ? String(interval) : ''
+/** What an interval field shows: the number as typed, so a refused one stays in view; empty for none. */
+export function intervalValue(interval: number | null): string {
+  return interval == null ? '' : String(interval)
 }
 
 /**
- * A name always; at least one interval for an interval task. An expiry task's
- * current expiry date is optional.
+ * The message under an interval field that holds no interval: an interval is a
+ * whole number, 1 or more (doc/gui/tasks.md, "Task form"). Null for none or a
+ * valid one.
+ */
+export function intervalError(interval: number | null): string | null {
+  return interval == null || (Number.isInteger(interval) && interval >= 1) ? null : 'A whole number, 1 or more.'
+}
+
+/**
+ * A name always; for an interval task, at least one interval and no field
+ * intervalError refuses. An expiry task's current expiry date is optional.
  *
  * The hours interval counts even while the form hides it, on an equipment that
  * does not track hours: #181.
  */
 export function canSaveTask(form: TaskFormValues): boolean {
   if (!form.name.trim()) return false
-  return form.kind === 'expiry' || form.hoursInterval > 0 || form.monthsInterval > 0
+  if (form.kind === 'expiry') return true
+  if (intervalError(form.hoursInterval) || intervalError(form.monthsInterval)) return false
+  return form.hoursInterval != null || form.monthsInterval != null
 }
 
 /**
- * The kind-specific fields of a task request: the intervals entered (0 is
- * none), or the current expiry date.
+ * The kind-specific fields of a task request: the intervals entered, or the
+ * current expiry date.
  *
  * The hours interval is sent even while the form hides it, on an equipment
  * that does not track hours, and the backend then rejects the save: #181.
@@ -71,8 +90,8 @@ export function kindFields(form: TaskFormValues): Pick<TaskInput, 'hoursInterval
     return { hoursInterval: undefined, monthsInterval: undefined, currentExpiryDate: optionalApiDate(form.currentExpiryDate) }
   }
   return {
-    hoursInterval: form.hoursInterval > 0 ? form.hoursInterval : undefined,
-    monthsInterval: form.monthsInterval > 0 ? form.monthsInterval : undefined,
+    hoursInterval: form.hoursInterval ?? undefined,
+    monthsInterval: form.monthsInterval ?? undefined,
   }
 }
 

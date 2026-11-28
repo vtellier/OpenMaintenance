@@ -21,7 +21,7 @@ import type { ReadingDoubt } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, FileRow, InterventionRow, TaskRow } from '@/lib/rows'
 import {
-  asksCurrentExpiryDate, canSaveTask, deleteTask, intervalFromInput, intervalValue, newTaskForm, saveTask, taskFormOf, taskKindText,
+  asksCurrentExpiryDate, canSaveTask, deleteTask, intervalError, intervalFromInput, intervalValue, newTaskForm, saveTask, taskFormOf, taskKindText,
 } from '@/lib/taskForm'
 import type { TaskFormValues } from '@/lib/taskForm'
 import { dueIndicator, lastDoneText, triggerText } from '@/lib/taskRow'
@@ -616,6 +616,7 @@ function TaskFormModal({ equipmentId, task, hasIntervention, tracksHours, onClos
                   value={intervalValue(form.hoursInterval)}
                   onChange={e => set({ hoursInterval: intervalFromInput(e.target.value) })}
                 />
+                {intervalError(form.hoursInterval) && <p className="form-field__error">{intervalError(form.hoursInterval)}</p>}
               </div>
             )}
             <div className="form-field">
@@ -627,6 +628,7 @@ function TaskFormModal({ equipmentId, task, hasIntervention, tracksHours, onClos
                 value={intervalValue(form.monthsInterval)}
                 onChange={e => set({ monthsInterval: intervalFromInput(e.target.value) })}
               />
+              {intervalError(form.monthsInterval) && <p className="form-field__error">{intervalError(form.monthsInterval)}</p>}
             </div>
           </div>
         )}
