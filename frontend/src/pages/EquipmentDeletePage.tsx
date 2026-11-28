@@ -61,7 +61,7 @@ export function EquipmentDeletePage({ equipmentId }: { equipmentId: number }) {
 
         {error && <div className="flash flash--error">{error}</div>}
 
-        <p className="confirm-text">Are you sure you want to delete <strong>{name}</strong>? This will also delete all associated tasks and interventions. This action cannot be undone.</p>
+        <p className="confirm-text">Are you sure you want to delete <strong>{name}</strong>? This will also delete all associated tasks and interventions, and its attached files: its documents and the photos of its interventions. This action cannot be undone.</p>
 
         <div className="form__actions">
           <a href={backHref} className="btn">Cancel</a>
