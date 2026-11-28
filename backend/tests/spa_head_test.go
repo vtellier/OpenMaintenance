@@ -19,7 +19,7 @@ func newSPAServer(t *testing.T) *echo.Echo {
 	spa.Register(e, fstest.MapFS{
 		"index.html":              {Data: []byte(spaIndex)},
 		"assets/data-abc123.json": {Data: []byte(`{"emoji":[]}`)},
-	})
+	}, "/api")
 	return e
 }
 
@@ -55,7 +55,7 @@ func TestSPA_HeadAnswersLikeGet(t *testing.T) {
 }
 
 // The web UI's routes must leave the API alone. An API route still answers
-// GET with its JSON, and HEAD under /api still gets 405, as before #189: the
+// GET with its JSON, and HEAD on /api or under it still gets 405, as before #189: the
 // API answers no HEAD, and must not get index.html's headers instead.
 func TestSPA_APIRoutesStillAnswer(t *testing.T) {
 	e := newSPAServer(t)
@@ -68,7 +68,7 @@ func TestSPA_APIRoutesStillAnswer(t *testing.T) {
 		t.Errorf("GET /api/version: Content-Type = %q, want %q (%s)", ct, echo.MIMEApplicationJSON, rec.Body.String())
 	}
 
-	for _, path := range []string{"/api/version", "/api/equipments", "/api/nope"} {
+	for _, path := range []string{"/api", "/api/version", "/api/equipments", "/api/nope"} {
 		rec := serve(e, http.MethodHead, path)
 		if rec.Code != http.StatusMethodNotAllowed {
 			t.Errorf("HEAD %s: expected 405, got %d (Content-Type %q)", path, rec.Code, rec.Header().Get(echo.HeaderContentType))

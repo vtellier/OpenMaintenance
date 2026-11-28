@@ -25,6 +25,9 @@ var Version = "dev"
 //go:embed static
 var staticFiles embed.FS
 
+// apiBaseURL is where the API is mounted; the web UI's catch-all leaves it alone.
+const apiBaseURL = "/api"
+
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
@@ -64,7 +67,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	spa.Register(e, sub)
+	spa.Register(e, sub, apiBaseURL)
 
 	// The checker reports the current version right away, even before the
 	// startup check below has heard back from GitHub.
@@ -78,7 +81,7 @@ func main() {
 		BackupKeep:    cfg.Backup.Keep,
 		Updates:       updates,
 	}
-	generated.RegisterHandlersWithBaseURL(e, h, "/api")
+	generated.RegisterHandlersWithBaseURL(e, h, apiBaseURL)
 
 	go updates.Check(context.Background())
 
