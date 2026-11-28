@@ -46,8 +46,23 @@ test('an interval that is not a whole number of 1 or more is refused, never roun
   await expect(refused).toHaveCount(1)
   await expect(save).toBeDisabled()
 
-  // A leading zero is the same whole number.
+  // The field keeps every key typed: a number input handed back "1.0" or
+  // "-0" as text was rewritten to "1" or "0" before the next key, so 1.05
+  // saved 15 and -05 saved 5.
   await months.clear()
+  await hours.clear()
+  for (const field of [hours, months]) {
+    for (const typed of ['1.05', '-05', '3.0']) {
+      await field.pressSequentially(typed)
+      await expect(field).toHaveValue(typed)
+      await expect(refused).toHaveCount(1)
+      await expect(save).toBeDisabled()
+      await field.clear()
+    }
+  }
+
+  // A leading zero is the same whole number.
+  await hours.pressSequentially('7')
   await months.pressSequentially('05')
   await expect(refused).toHaveCount(0)
   await expect(save).toBeEnabled()

@@ -75,6 +75,10 @@ describe('intervalError', () => {
   it.each([0, -3, 1.5, 0.5, Number.NaN])('refuses %d: an interval is a whole number of 1 or more (#195)', interval => {
     expect(intervalError(interval)).toBe('A whole number, 1 or more.')
   })
+
+  it.each([2 ** 53, 1e21])('refuses %d: beyond a safe integer, it would not be saved as typed', interval => {
+    expect(intervalError(interval)).toBe('A whole number, 1 or more.')
+  })
 })
 
 describe('canSaveTask', () => {
