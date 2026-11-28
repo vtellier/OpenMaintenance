@@ -181,14 +181,14 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `navigation.spec.ts` | Flow, not a bug: `/` lands on the Dashboard, each section is one click away in the navigation the viewport shows and is highlighted once open (Equipments on an equipment page too), the app name goes to the Dashboard. Runs in both projects (issue #150) | — |
 | `mobile-tab-bar.spec.ts` | Flow, not a bug, `mobile` project only: the bottom tab bar replaces the top navbar, has four tabs with an icon and a label, opens and highlights each section when tapped, and stays at the bottom while the page scrolls. On a portrait tablet it is a `test.fixme` (issue #174) (issue #150) | — |
 | `mobile-layout.spec.ts` | Flow, not a bug, `mobile` project only: the add-equipment form, opened by whichever add control shows, fits a phone screen; History shows cards, the date under the task, with no table header. The floating + button is a `test.fixme` (issue #168) (issue #150) | — |
-| `equipment-delete.spec.ts` | Flow, not a bug: Delete in the equipment header asks first, then removes the equipment with its tasks, interventions and files and keeps its group; Cancel keeps it. The warning about attached files is a `test.fixme` (issue #169) (issue #150) | — |
+| `equipment-delete.spec.ts` | Flow, not a bug: Delete in the equipment header asks first, then removes the equipment with its tasks, interventions and files and keeps its group; Cancel keeps it; the confirmation warns that the attached files (documents, intervention photos) are deleted too (issue #169) (issue #150) | — |
 | `equipment-update-hours.spec.ts` | Flow, not a bug: Update hours from the header saves a higher reading; a lower one cannot be saved; the same one refreshes the freshness; Update on a stale Dashboard banner row opens the same form and the row leaves the stale list (issue #150) | — |
 | `equipment-correct-reading.spec.ts` | Flow, not a bug: Correct reading from the header starts empty, refuses empty or negative and can lower the reading; `?hours=` prefills it; Cancel changes nothing (issue #150) | — |
 | `equipment-list-and-detail.spec.ts` | Flow, not a bug: an equipment card shows its description, hour-meter, last intervention and most urgent task, and opens the Tasks tab; the History, Documents and Info tabs; the equipment name on a Dashboard block, and on an hour-meter banner row, opens it (issue #150) | — |
 | `equipment-create-and-decommission.spec.ts` | Flow, not a bug: adding an equipment with an hour-meter starts it at its initial reading, fresh, with the default icon (no floating + button on desktop); the decommissioning date's limits, the task rows' missing urgency indicator, and clearing it puts the equipment back in service; a decommissioned equipment's rows keep Done, Edit and Delete, and Done logs work dated after the decommissioning (issue #150) | — |
 | `equipment-documents.spec.ts` | Flow, not a bug: a document uploads to the real backend, downloads under its name, and is deleted after a confirmation (issue #150) | — |
 | `group-rename.spec.ts` | Flow, not a bug: Rename a group (a name another group has is refused, Cancel changes nothing) and Change icon from its section's menu (issue #150) | — |
-| `group-picker.spec.ts` | Flow, not a bug: the equipment form's Group picker lists No group, the groups by name, then + New group; "+ New group" refuses a name another group has. Its Cancel putting the picker back is a `test.fixme` (issue #175) (issue #150) | — |
+| `group-picker.spec.ts` | Flow, not a bug: the equipment form's Group picker lists No group, the groups by name, then + New group; "+ New group" refuses a name another group has; its Cancel puts the picker back to the group picked before (or No group), which Save keeps, in the Add modal and on the Edit page (issues #150, #175) | — |
 | `task-edit-delete.spec.ts` | Flow, not a bug: the Tasks tab's empty state and its call to add the first task, which needs an interval; Edit opens the form prefilled without the kind choice; Delete warns that the interventions go too (issue #150) | — |
 | `history-log-and-layout.spec.ts` | Flow, not a bug: a backdated and an exceptional intervention logged from History (the exceptional one leaves its task due), the ⓘ tooltip, and an exceptional entry listed like a standard one; the date range filter; the table layout with its header row on a wide screen (issue #150) | — |
 | `intervention-photos-and-hours.spec.ts` | Flow, not a bug: a photo added to a past intervention shows in the grid and the history, opens full screen and is deleted; a reading lower than the equipment's is saved without lowering it. Its inline warning is a `test.fixme` (issue #172) (issue #150) | — |
@@ -256,7 +256,7 @@ is the bug.
 | The Group picker: No group, the groups by name, + New group last | `group-picker.spec.ts` |
 | The Group picker: "+ New group" creates the group at once and selects it; it stays if the form is cancelled | `equipment-groups.spec.ts` |
 | The Group picker: a name another group has is refused | `group-picker.spec.ts` |
-| The Group picker: Cancel puts the picker back to its previous value | `group-picker.spec.ts`: `test.fixme`, issue #175 |
+| The Group picker: Cancel puts the picker back to its previous value | `group-picker.spec.ts` |
 | Flow: Decommission an equipment, its date limits, back in service | `decommissioned-equipment.spec.ts`, `equipment-create-and-decommission.spec.ts` |
 | Flow: Update hour-meter | `equipment-update-hours.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
 | Flow: Correct the reading, `?hours=` prefill | `equipment-correct-reading.spec.ts`, `delete-intervention-asks-about-reading.spec.ts` |
@@ -264,7 +264,7 @@ is the bug.
 | Flow: Toggle hour-meter: turning it off warns about the tasks with an hours interval, saves once confirmed, Cancel keeps it on | `hour-meter-toggle.spec.ts`: `test.fixme`, issue #171 |
 | Editing an equipment leaves its reading alone | `equipment-edit-keeps-hour-meter.spec.ts` |
 | Flow: Change the icon | `equipment-groups.spec.ts` |
-| Flow: Delete an equipment | `equipment-delete.spec.ts`; its warning about files: `test.fixme`, issue #169 |
+| Flow: Delete an equipment | `equipment-delete.spec.ts` (its warning about files: issue #169) |
 | Flow: Manage a group: Rename, Change icon | `group-rename.spec.ts` |
 | Flow: Manage a group: Delete | `equipment-groups.spec.ts` |
 | Commissioning date shown as picked | `commissioning-date-no-off-by-one.spec.ts`, `date-shifts-back-east-of-utc.spec.ts` |
