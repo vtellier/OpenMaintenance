@@ -72,9 +72,8 @@ test('with no equipment, History says nothing is logged yet and offers to log on
   await expect(page.getByRole('button', { name: '+ Log intervention' })).toBeVisible()
 })
 
-// It says "No interventions match your filters." with no filter set.
-// Issue: https://github.com/vtellier/OpenMaintenance/issues/170
-test.fixme('with equipments but no intervention, History says nothing is logged yet', async ({ page }) => {
+// It said "No interventions match your filters." with no filter set (#170).
+test('with equipments but no intervention, History says nothing is logged yet', async ({ page }) => {
   await stubLists(page, [STUB_EQUIPMENT])
 
   await page.goto('/history')
