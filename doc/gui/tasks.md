@@ -43,6 +43,7 @@ Fields:
 
 Validation rules:
 - Interval task: at least one of `hours_interval` or `months_interval` must be provided.
+- An interval is a whole number, 1 or more, written in digits. A field that holds anything else (a decimal such as `1.05` or `3.0`, `0`, a negative number such as `-05`, an exponent such as `1e3`, or a number too large to store exactly) keeps it as typed, key by key, shows *"A whole number, 1 or more."* under it, and the task cannot be saved: the form never rounds the value nor drops it. A leading zero is fine (`05` is 5).
 - If the equipment does not track hours, the hours field is hidden and cannot be set.
 - Expiry task: only the name is required.
 

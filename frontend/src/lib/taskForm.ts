@@ -12,56 +12,77 @@ export interface TaskFormValues {
   name: string
   description: string
   kind: TaskKind
-  /** 0 when none is entered. */
-  hoursInterval: number
-  /** 0 when none is entered. */
-  monthsInterval: number
+  /** The text typed in the field, '' for none; intervalError says whether it is an interval. */
+  hoursInterval: string
+  /** The text typed in the field, '' for none; intervalError says whether it is an interval. */
+  monthsInterval: string
   /** The expiry date of the part fitted now, for an expiry task; '' when none is entered. */
   currentExpiryDate: CalendarDate | ''
 }
 
 /** Add task opens empty, as an interval task. */
 export function newTaskForm(): TaskFormValues {
-  return { name: '', description: '', kind: 'interval', hoursInterval: 0, monthsInterval: 0, currentExpiryDate: '' }
+  return { name: '', description: '', kind: 'interval', hoursInterval: '', monthsInterval: '', currentExpiryDate: '' }
 }
 
-/** Edit task opens with the task's values. A task of no known kind is an interval task. */
+/**
+ * Edit task opens with the task's values. A task of no known kind is an
+ * interval task; a stored interval of 0 is none.
+ */
 export function taskFormOf(task: TaskRow): TaskFormValues {
   return {
     name: task.name ?? '',
     description: task.description ?? '',
     kind: task.kind === 'expiry' ? 'expiry' : 'interval',
-    hoursInterval: task.hoursInterval ?? 0,
-    monthsInterval: task.monthsInterval ?? 0,
+    hoursInterval: storedInterval(task.hoursInterval),
+    monthsInterval: storedInterval(task.monthsInterval),
     currentExpiryDate: task.currentExpiryDate ?? '',
   }
 }
 
-/** An interval field as typed: a whole number, or 0 (none) when it is empty or not a number. */
-export function intervalFromInput(raw: string): number {
-  return parseInt(raw) || 0
-}
-
-/** What an interval field shows: empty for 0 (none), so its placeholder shows. */
-export function intervalValue(interval: number): string {
-  return interval > 0 ? String(interval) : ''
+/** What an interval field opens with on Edit task: the stored interval, or '' for none (missing or 0). */
+function storedInterval(interval: number | undefined): string {
+  return interval ? String(interval) : ''
 }
 
 /**
- * A name always; at least one interval for an interval task. An expiry task's
- * current expiry date is optional.
+ * The message under an interval field whose text is not an interval: an
+ * interval is a whole number, 1 or more (doc/gui/tasks.md, "Task form"),
+ * written in digits only and small enough to be saved as typed. Null for none
+ * ('') or a valid one.
+ *
+ * The field keeps the text typed, never a number parsed from it: a number
+ * input handed back "1" while it holds "1.0" shows "1", and the next key then
+ * makes "15" (#195). A number field reads as empty while it holds no number
+ * yet, such as "1." or "-" mid-typing, so no message shows then.
+ */
+export function intervalError(text: string): string | null {
+  if (text === '') return null
+  return /^[0-9]+$/.test(text) && Number(text) >= 1 && Number.isSafeInteger(Number(text)) ? null : 'A whole number, 1 or more.'
+}
+
+/** The interval an interval field's text saves: none for ''. Call only when intervalError is null. */
+export function intervalOf(text: string): number | undefined {
+  return text === '' ? undefined : Number(text)
+}
+
+/**
+ * A name always; for an interval task, at least one interval and no field
+ * intervalError refuses. An expiry task's current expiry date is optional.
  *
  * The hours interval counts even while the form hides it, on an equipment that
  * does not track hours: #181.
  */
 export function canSaveTask(form: TaskFormValues): boolean {
   if (!form.name.trim()) return false
-  return form.kind === 'expiry' || form.hoursInterval > 0 || form.monthsInterval > 0
+  if (form.kind === 'expiry') return true
+  if (intervalError(form.hoursInterval) || intervalError(form.monthsInterval)) return false
+  return form.hoursInterval !== '' || form.monthsInterval !== ''
 }
 
 /**
- * The kind-specific fields of a task request: the intervals entered (0 is
- * none), or the current expiry date.
+ * The kind-specific fields of a task request: the intervals entered, or the
+ * current expiry date.
  *
  * The hours interval is sent even while the form hides it, on an equipment
  * that does not track hours, and the backend then rejects the save: #181.
@@ -71,8 +92,8 @@ export function kindFields(form: TaskFormValues): Pick<TaskInput, 'hoursInterval
     return { hoursInterval: undefined, monthsInterval: undefined, currentExpiryDate: optionalApiDate(form.currentExpiryDate) }
   }
   return {
-    hoursInterval: form.hoursInterval > 0 ? form.hoursInterval : undefined,
-    monthsInterval: form.monthsInterval > 0 ? form.monthsInterval : undefined,
+    hoursInterval: intervalOf(form.hoursInterval),
+    monthsInterval: intervalOf(form.monthsInterval),
   }
 }
 

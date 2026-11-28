@@ -21,7 +21,7 @@ import type { ReadingDoubt } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, FileRow, InterventionRow, TaskRow } from '@/lib/rows'
 import {
-  asksCurrentExpiryDate, canSaveTask, deleteTask, intervalFromInput, intervalValue, newTaskForm, saveTask, taskFormOf, taskKindText,
+  asksCurrentExpiryDate, canSaveTask, deleteTask, intervalError, newTaskForm, saveTask, taskFormOf, taskKindText,
 } from '@/lib/taskForm'
 import type { TaskFormValues } from '@/lib/taskForm'
 import { dueIndicator, lastDoneText, triggerText } from '@/lib/taskRow'
@@ -557,6 +557,8 @@ function TaskFormModal({ equipmentId, task, hasIntervention, tracksHours, onClos
   const [error, setError] = useState<string | null>(null)
 
   const set = (fields: Partial<TaskFormValues>) => setForm({ ...form, ...fields })
+  const hoursError = intervalError(form.hoursInterval)
+  const monthsError = intervalError(form.monthsInterval)
 
   async function onSave() {
     if (saving || !canSaveTask(form)) return
@@ -608,25 +610,33 @@ function TaskFormModal({ equipmentId, task, hasIntervention, tracksHours, onClos
           <div>
             {tracksHours && (
               <div className="form-field">
-                <label className="form-field__label">Hours interval</label>
+                <label className="form-field__label" htmlFor="task-hours-interval">Hours interval</label>
                 <input
+                  id="task-hours-interval"
                   type="number"
                   min="1"
                   placeholder="e.g. 100"
-                  value={intervalValue(form.hoursInterval)}
-                  onChange={e => set({ hoursInterval: intervalFromInput(e.target.value) })}
+                  value={form.hoursInterval}
+                  onChange={e => set({ hoursInterval: e.target.value })}
+                  aria-invalid={hoursError ? 'true' : undefined}
+                  aria-describedby={hoursError ? 'task-hours-interval-error' : undefined}
                 />
+                {hoursError && <p className="form-field__error" id="task-hours-interval-error">{hoursError}</p>}
               </div>
             )}
             <div className="form-field">
-              <label className="form-field__label">Months interval</label>
+              <label className="form-field__label" htmlFor="task-months-interval">Months interval</label>
               <input
+                id="task-months-interval"
                 type="number"
                 min="1"
                 placeholder="e.g. 6"
-                value={intervalValue(form.monthsInterval)}
-                onChange={e => set({ monthsInterval: intervalFromInput(e.target.value) })}
+                value={form.monthsInterval}
+                onChange={e => set({ monthsInterval: e.target.value })}
+                aria-invalid={monthsError ? 'true' : undefined}
+                aria-describedby={monthsError ? 'task-months-interval-error' : undefined}
               />
+              {monthsError && <p className="form-field__error" id="task-months-interval-error">{monthsError}</p>}
             </div>
           </div>
         )}
