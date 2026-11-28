@@ -46,7 +46,8 @@ The per-equipment History tab has the equipment filter implicit (pinned).
 
 ## Empty state
 
-- Global, no interventions: *"No interventions logged yet. Once you mark tasks as done, they'll appear here."* + CTA **"+ Log intervention"**.
+- Global, no interventions and no filter set: *"No interventions logged yet. Once you mark tasks as done, they'll appear here."* + CTA **"+ Log intervention"**. When there is no equipment either, the message reads *"No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here."*, since an intervention needs an equipment; the CTA stays.
+- Global, a filter set (equipment, group or date) that matches nothing, including when nothing is logged: *"No interventions match your filters."*
 - Per equipment, no interventions: *"No history yet for this equipment."* + CTA **"+ Log intervention"**.
 
 ## User flows

@@ -89,14 +89,24 @@ export function historyItemLabel(
   return parts.join(' / ')
 }
 
+/** Whether any of History's filters is set: an equipment or a group, or either end of the date range. */
+export function hasFilter({ filter, from, to }: HistoryFilters): boolean {
+  return filter != null || from !== '' || to !== ''
+}
+
 /**
- * What the History list says when it shows nothing: nothing is logged yet
- * when there is no equipment, otherwise the filters match nothing. With
- * equipments but nothing logged it also says the filters match nothing
- * (#170, kept until it is fixed).
+ * What the History list says when it shows nothing (doc/gui/history.md,
+ * "Empty state"). With no intervention at all and no filter set, nothing is
+ * logged yet; with no equipment either, it also says to add one first.
+ * Otherwise the filters match nothing.
  */
-export function historyEmptyText(equipmentCount: number): string {
+export function historyEmptyText({ interventionCount, equipmentCount, filters }: {
+  interventionCount: number
+  equipmentCount: number
+  filters: HistoryFilters
+}): string {
+  if (interventionCount > 0 || hasFilter(filters)) return 'No interventions match your filters.'
   return equipmentCount === 0
     ? "No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here."
-    : 'No interventions match your filters.'
+    : "No interventions logged yet. Once you mark tasks as done, they'll appear here."
 }

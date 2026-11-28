@@ -180,7 +180,7 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `dashboard-no-same-hours-without-reading.spec.ts` | The dashboard hour-meter banner offered "Same hours" for an equipment with no reading yet, and one tap recorded 0 h the user never entered; its row now offers only Update (issue #130) | — |
 | `navigation.spec.ts` | Flow, not a bug: `/` lands on the Dashboard, each section is one click away in the navigation the viewport shows and is highlighted once open (Equipments on an equipment page too), the app name goes to the Dashboard. Runs in both projects (issue #150) | — |
 | `mobile-tab-bar.spec.ts` | Flow, not a bug, `mobile` project only: the bottom tab bar replaces the top navbar, has four tabs with an icon and a label, opens and highlights each section when tapped, and stays at the bottom while the page scrolls. On a portrait tablet it is a `test.fixme` (issue #174) (issue #150) | — |
-| `mobile-layout.spec.ts` | Flow, not a bug, `mobile` project only: the add-equipment form, opened by whichever add control shows, fits a phone screen; History shows cards, the date under the task, with no table header. The floating + button is a `test.fixme` (issue #168) (issue #150) | — |
+| `mobile-layout.spec.ts` | Flow, not a bug, `mobile` project only: the add-equipment form, opened by the floating + button, fits a phone screen; the floating + button sits above the tab bar and adds an equipment, and the header "+ Add equipment" is hidden; scrolled to the end, the floating button leaves the last card uncovered (issue #168); History shows cards, the date under the task, with no table header (issue #150) | — |
 | `equipment-delete.spec.ts` | Flow, not a bug: Delete in the equipment header asks first, then removes the equipment with its tasks, interventions and files and keeps its group; Cancel keeps it; the confirmation warns that the attached files (documents, intervention photos) are deleted too (issue #169) (issue #150) | — |
 | `equipment-update-hours.spec.ts` | Flow, not a bug: Update hours from the header saves a higher reading; a lower one cannot be saved; the same one refreshes the freshness; Update on a stale Dashboard banner row opens the same form and the row leaves the stale list (issue #150) | — |
 | `equipment-correct-reading.spec.ts` | Flow, not a bug: Correct reading from the header starts empty, refuses empty or negative and can lower the reading; `?hours=` prefills it; Cancel changes nothing (issue #150) | — |
@@ -194,8 +194,9 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `intervention-photos-and-hours.spec.ts` | Flow, not a bug: a photo added to a past intervention shows in the grid and the history, opens full screen and is deleted; a reading lower than the equipment's is saved without lowering it. Its inline warning is a `test.fixme` (issue #172) (issue #150) | — |
 | `hour-meter-toggle.spec.ts` | Flow, not a bug: turned back on, the hour-meter is prefilled with its last reading and cannot go lower. The warning when turning it off (confirm saves, Cancel keeps it on) is two `test.fixme` (issue #171) (issue #150) | — |
 | `settings.spec.ts` | Flow, not a bug: the theme follows the system until one is chosen, applies at once and stays after a reload; the Backup section (enabled with files, enabled with none, disabled); the About section (issue #150) | — |
-| `empty-states.spec.ts` | Flow, not a bug: the empty Dashboard, Equipments list (none at all, or none in service) and History, with their calls to action (lists stubbed: the run shares one database). History with equipments but nothing logged is a `test.fixme` (issue #170) (issue #150) | — |
+| `empty-states.spec.ts` | Flow, not a bug: the empty Dashboard, Equipments list (none at all, or none in service) and History, with their calls to action (lists stubbed: the run shares one database). (issue #150; History with equipments but nothing logged, issue #170) | — |
 | `mobile-settings-long-backup-path.spec.ts` | `mobile` project only: a long, unbreakable backup directory ran off a phone screen, so Settings grew wider than the phone, the browser zoomed it out and the tab bar stopped taking taps; a long, unbreakable update version must wrap too (directory, file list and update status stubbed) (issue #176) | — |
+| `icon-picker-opens-twice.spec.ts` | The icon picker logged a page error the second time it opened on the binary: its HEAD check on the emoji data got 405. Only `pnpm test:prod` can fail on it, as the Vite dev server answers HEAD; `backend/tests/spa_head_test.go` pins the cause (issue #189) | — |
 | `equipment-detail-latest-reload-wins.spec.ts` | On Equipment detail, an older reload whose response landed last brought back a task or a document a newer reload had removed (the older response held back with `page.route`) (issue #196) | — |
 
 ## Flow map
@@ -243,8 +244,8 @@ is the bug.
 | Clicking a card opens the detail on the Tasks tab | `equipment-list-and-detail.spec.ts` |
 | Show decommissioned, dimmed cards | `decommissioned-equipment.spec.ts` |
 | Show decommissioned remembered per browser | Uncovered: the same per-browser storage as collapsed sections, which `equipment-groups.spec.ts` checks after a reload |
-| "+ Add equipment" on desktop, no floating button there | `equipment-create-and-decommission.spec.ts`, `equipment-groups.spec.ts` |
-| Floating action button on mobile | `mobile-layout.spec.ts`: `test.fixme`, issue #168. Whether a phone keeps the header button too is open, so the passing phone test taps whichever add control shows |
+| "+ Add equipment" in the header on desktop, no floating button there | `equipment-create-and-decommission.spec.ts`, `equipment-groups.spec.ts` |
+| Floating action button on mobile, above the tab bar; no header button there; room below the last card | `mobile-layout.spec.ts` (issue #168) |
 | Empty state: no equipment and no group | `empty-states.spec.ts` |
 | Empty state: every equipment decommissioned: "No equipments in service.", with Show decommissioned | `empty-states.spec.ts` |
 | Detail header: icon picker, Decommissioned badge, Edit / Delete, hours with Update hours and Correct reading | `equipment-groups.spec.ts`, `decommissioned-equipment.spec.ts`, `equipment-update-hours.spec.ts`, `equipment-correct-reading.spec.ts`, `equipment-delete.spec.ts` |
@@ -320,7 +321,7 @@ is the bug.
 | Filter: group, decommissioned equipment listed | `equipment-groups.spec.ts`, `decommissioned-equipment.spec.ts` |
 | Filter: date range | `history-log-and-layout.spec.ts` |
 | Empty state, global, no equipment | `empty-states.spec.ts` |
-| Empty state, global, equipments but nothing logged | `empty-states.spec.ts`: `test.fixme`, issue #170 |
+| Empty state, global, equipments but nothing logged | `empty-states.spec.ts` (issue #170) |
 | Empty state, per equipment | `equipment-history-appears-after-add.spec.ts`, `task-edit-delete.spec.ts` |
 | Flow: Inspect or edit a past intervention | `history-edit-keeps-equipment.spec.ts`, `edit-intervention-asks-about-reading.spec.ts` |
 | Flow: Backdated intervention | `history-log-and-layout.spec.ts` |
@@ -365,6 +366,3 @@ maintainer to fix in `doc/gui/`.
 - `navigation.md` gives a portrait tablet the bottom tab bar; the app gives it
   the top navbar, and `tasks.md` and `history.md` treat a tablet as a wide
   screen. Issue #174 asks which one changes; its spec is a `test.fixme`.
-- `equipments.md` puts the add button "top-right on desktop, floating action
-  button on mobile", and does not say whether a phone keeps the header button
-  too. Issue #168 has the question; the passing phone spec accepts either.
