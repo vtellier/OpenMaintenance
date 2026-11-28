@@ -251,11 +251,8 @@ From `EquipmentHoursPage.tsx`, where `const canSave = canUpdateHours(form)` is c
 - A picker takes the value itself and a callback: `<IconPicker current={form.icon} onSelect={icon => set({ icon })} />`, `<GroupPicker groups={groups} current={form.groupId} onSelect={…} onCreated={…} />`. The form's state stays in the page; what only the picker shows (the popover open or not, the "+ New group" form) is the picker's own state.
 - `IconPicker`'s `variant` picks the trigger (`'button'` in forms, `'avatar'` in the detail header, `'menuitem'` in a group's menu) and `defaultIcon` what Reset restores (`DEFAULT_GROUP_ICON` for a group).
 - A `<select>` is controlled by its `value`, computed during render; never `selected` on an `<option>` (Gotcha 1).
+- `GroupPicker`'s select shows "+ New group" while the inline form is open, and the `current` group otherwise: Cancel only closes the form, so the picker shows the group the form will save (#175).
 - `GroupPicker` creates the group through `saveNewGroup(form, groupApi)` (`lib/groupForm.ts`), then calls `onCreated(group)` and `onSelect(group.id)`; the page adds the group to its list.
-
-### A known bug kept on purpose
-
-#175: after the inline form's Cancel, the Group picker shows "No group" while the form keeps the group picked before. A controlled `<select>` would show that group, so `GroupPicker` holds a `showsNoGroup` flag, set by Cancel and cleared by the next change, with a comment that names the issue. Its spec is a `test.fixme`; the fix for #175 removes the flag and turns the spec on.
 
 ## Custom elements
 
