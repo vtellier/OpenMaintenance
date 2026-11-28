@@ -47,10 +47,10 @@ test('"+ New group" refuses a name another group has, ignoring case, and creates
   expect(groups.filter(g => g.name.toLowerCase() === 'picker taken masts')).toHaveLength(1)
 })
 
-// The picker shows "No group", while the form still saves the group picked
-// before.
+// Bug: the picker showed "No group" after Cancel, while the form still saved
+// the group picked before.
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/175
-test.fixme('Cancel on "+ New group" puts the picker back to the group picked before', async ({ page }) => {
+test('Cancel on "+ New group" puts the picker back to the group picked before', async ({ page }) => {
   const kept = await apiPost(page, '/groups', { name: 'Picker Kept Booms' })
 
   await page.goto('/equipments')
@@ -70,4 +70,11 @@ test.fixme('Cancel on "+ New group" puts the picker back to the group picked bef
   await expect(picker).toHaveValue(String(kept.id))
   const groups: { name: string }[] = await (await page.request.get(`${API}/groups`)).json()
   expect(groups.map(g => g.name)).not.toContain('Picker Never created')
+
+  // What the picker shows is what Save sends.
+  await modal.getByPlaceholder('e.g. Main Engine').fill('Picker Kept Boom Vang')
+  await modal.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(modal).toHaveCount(0)
+  const equipments: { name: string, group_id?: number }[] = await (await page.request.get(`${API}/equipments`)).json()
+  expect(equipments.find(eq => eq.name === 'Picker Kept Boom Vang')?.group_id).toBe(kept.id)
 })
