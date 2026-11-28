@@ -68,7 +68,7 @@ test('with no equipment, History says nothing is logged yet and offers to log on
   await stubLists(page)
 
   await page.goto('/history')
-  await expect(page.getByText('No interventions logged yet.', { exact: false })).toBeVisible()
+  await expect(page.getByText("No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here.", { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '+ Log intervention' })).toBeVisible()
 })
 
@@ -77,6 +77,7 @@ test('with equipments but no intervention, History says nothing is logged yet', 
   await stubLists(page, [STUB_EQUIPMENT])
 
   await page.goto('/history')
-  await expect(page.getByText('No interventions logged yet.', { exact: false })).toBeVisible()
+  await expect(page.getByText("No interventions logged yet. Once you mark tasks as done, they'll appear here.", { exact: true })).toBeVisible()
   await expect(page.getByText('No interventions match your filters.')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '+ Log intervention' })).toBeVisible()
 })
