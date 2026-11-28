@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -69,11 +69,21 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [deleteDocTarget, setDeleteDocTarget] = useState<FileRow | null>(null)
 
+  // Two reloads can overlap (a save, then a delete before the save's reload
+  // has landed), and the older one's response can land last. Each reload
+  // counts itself, and only the latest one sets state, so an older response
+  // cannot bring back what a newer one removed (#196). Leaving the page counts
+  // too, so nothing is set once it is gone.
+  const reloads = useRef(0)
+  const documentReloads = useRef(0)
+
   // Resolves to the equipment loaded, or null when the load failed or was
-  // aborted. A later success leaves a load error in place: kept on purpose
-  // (React skill, "A reload shared by the effect and the handlers"); changing
-  // it is its own issue.
+  // aborted. A reload a newer one has overtaken sets nothing, and resolves to
+  // what it loaded all the same. A later success leaves a load error in
+  // place: kept on purpose (React skill, "A reload shared by the effect and
+  // the handlers"); changing it is its own issue.
   const reload = useCallback(async (signal?: AbortSignal): Promise<EquipmentRow | null> => {
+    const call = ++reloads.current
     let fresh: EquipmentRow | null = null
     try {
       const [eq, ts, invs, allTs] = await Promise.all([
@@ -83,14 +93,15 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
         taskApi.listTasks({ signal }),
       ])
       if (signal?.aborted) return null
-      const equipmentTasks = ts.map(toTaskRow)
       fresh = toEquipmentRow(eq)
+      if (call !== reloads.current) return fresh
+      const equipmentTasks = ts.map(toTaskRow)
       setTasks(equipmentTasks)
       setAllTasks(allTs.map(toTaskRow))
       setInterventions(equipmentInterventions(invs.map(toInterventionRow), equipmentId, equipmentTasks))
       setEquipment(fresh)
     } catch {
-      if (signal?.aborted) return null
+      if (signal?.aborted || call !== reloads.current) return null
       setLoadError('Failed to load equipment')
     }
     setLoaded(true)
@@ -99,13 +110,14 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
 
   // The documents load on every tab.
   const reloadDocuments = useCallback(async (signal?: AbortSignal) => {
+    const call = ++documentReloads.current
     try {
       const files = await equipmentApi.listEquipmentFiles({ equipmentId }, { signal })
-      if (signal?.aborted) return
+      if (signal?.aborted || call !== documentReloads.current) return
       setDocuments(files.map(toFileRow))
       setDocumentsError(null)
     } catch {
-      if (signal?.aborted) return
+      if (signal?.aborted || call !== documentReloads.current) return
       setDocumentsError('Failed to load documents')
     }
     setDocumentsLoaded(true)
@@ -114,13 +126,19 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
   useEffect(() => {
     const controller = new AbortController()
     reload(controller.signal)
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      reloads.current += 1
+    }
   }, [reload])
 
   useEffect(() => {
     const controller = new AbortController()
     reloadDocuments(controller.signal)
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      documentReloads.current += 1
+    }
   }, [reloadDocuments])
 
   // ── Tasks ──
