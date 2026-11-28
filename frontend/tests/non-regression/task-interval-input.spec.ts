@@ -25,12 +25,17 @@ test('an interval that is not a whole number of 1 or more is refused, never roun
   await expect(months).toHaveValue('1.5')
   await expect(refused).toHaveCount(1)
   await expect(save).toBeDisabled()
+  // The message is the field's own: a screen reader announces it with it.
+  await expect(modal.getByLabel('Months interval')).toHaveAttribute('aria-invalid', 'true')
+  await expect(modal.getByLabel('Months interval')).toHaveAccessibleDescription('A whole number, 1 or more.')
 
   await months.clear()
   await hours.pressSequentially('-3')
   await expect(hours).toHaveValue('-3')
   await expect(refused).toHaveCount(1)
   await expect(save).toBeDisabled()
+  await expect(modal.getByLabel('Hours interval')).toHaveAccessibleDescription('A whole number, 1 or more.')
+  await expect(months).not.toHaveAttribute('aria-invalid')
 
   // A valid interval beside a refused one does not save it alone.
   await hours.clear()
