@@ -196,6 +196,7 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `settings.spec.ts` | Flow, not a bug: the theme follows the system until one is chosen, applies at once and stays after a reload; the Backup section (enabled with files, enabled with none, disabled); the About section (issue #150) | — |
 | `empty-states.spec.ts` | Flow, not a bug: the empty Dashboard, Equipments list (none at all, or none in service) and History, with their calls to action (lists stubbed: the run shares one database). History with equipments but nothing logged is a `test.fixme` (issue #170) (issue #150) | — |
 | `mobile-settings-long-backup-path.spec.ts` | `mobile` project only: a long, unbreakable backup directory ran off a phone screen, so Settings grew wider than the phone, the browser zoomed it out and the tab bar stopped taking taps; a long, unbreakable update version must wrap too (directory, file list and update status stubbed) (issue #176) | — |
+| `equipment-detail-latest-reload-wins.spec.ts` | On Equipment detail, an older reload whose response landed last brought back a task or a document a newer reload had removed (the older response held back with `page.route`) (issue #196) | — |
 
 ## Flow map
 
