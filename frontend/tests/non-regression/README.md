@@ -180,7 +180,7 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `dashboard-no-same-hours-without-reading.spec.ts` | The dashboard hour-meter banner offered "Same hours" for an equipment with no reading yet, and one tap recorded 0 h the user never entered; its row now offers only Update (issue #130) | — |
 | `navigation.spec.ts` | Flow, not a bug: `/` lands on the Dashboard, each section is one click away in the navigation the viewport shows and is highlighted once open (Equipments on an equipment page too), the app name goes to the Dashboard. Runs in both projects (issue #150) | — |
 | `mobile-tab-bar.spec.ts` | Flow, not a bug, `mobile` project only: the bottom tab bar replaces the top navbar, has four tabs with an icon and a label, opens and highlights each section when tapped, and stays at the bottom while the page scrolls. On a portrait tablet it is a `test.fixme` (issue #174) (issue #150) | — |
-| `mobile-layout.spec.ts` | Flow, not a bug, `mobile` project only: the add-equipment form, opened by whichever add control shows, fits a phone screen; History shows cards, the date under the task, with no table header. The floating + button is a `test.fixme` (issue #168) (issue #150) | — |
+| `mobile-layout.spec.ts` | Flow, not a bug, `mobile` project only: the add-equipment form, opened by the floating + button, fits a phone screen; the floating + button sits above the tab bar and adds an equipment, and the header "+ Add equipment" is hidden (issue #168); History shows cards, the date under the task, with no table header (issue #150) | — |
 | `equipment-delete.spec.ts` | Flow, not a bug: Delete in the equipment header asks first, then removes the equipment with its tasks, interventions and files and keeps its group; Cancel keeps it. The warning about attached files is a `test.fixme` (issue #169) (issue #150) | — |
 | `equipment-update-hours.spec.ts` | Flow, not a bug: Update hours from the header saves a higher reading; a lower one cannot be saved; the same one refreshes the freshness; Update on a stale Dashboard banner row opens the same form and the row leaves the stale list (issue #150) | — |
 | `equipment-correct-reading.spec.ts` | Flow, not a bug: Correct reading from the header starts empty, refuses empty or negative and can lower the reading; `?hours=` prefills it; Cancel changes nothing (issue #150) | — |
@@ -242,8 +242,8 @@ is the bug.
 | Clicking a card opens the detail on the Tasks tab | `equipment-list-and-detail.spec.ts` |
 | Show decommissioned, dimmed cards | `decommissioned-equipment.spec.ts` |
 | Show decommissioned remembered per browser | Uncovered: the same per-browser storage as collapsed sections, which `equipment-groups.spec.ts` checks after a reload |
-| "+ Add equipment" on desktop, no floating button there | `equipment-create-and-decommission.spec.ts`, `equipment-groups.spec.ts` |
-| Floating action button on mobile | `mobile-layout.spec.ts`: `test.fixme`, issue #168. Whether a phone keeps the header button too is open, so the passing phone test taps whichever add control shows |
+| "+ Add equipment" in the header on desktop, no floating button there | `equipment-create-and-decommission.spec.ts`, `equipment-groups.spec.ts` |
+| Floating action button on mobile, above the tab bar; no header button there | `mobile-layout.spec.ts` (issue #168) |
 | Empty state: no equipment and no group | `empty-states.spec.ts` |
 | Empty state: every equipment decommissioned: "No equipments in service.", with Show decommissioned | `empty-states.spec.ts` |
 | Detail header: icon picker, Decommissioned badge, Edit / Delete, hours with Update hours and Correct reading | `equipment-groups.spec.ts`, `decommissioned-equipment.spec.ts`, `equipment-update-hours.spec.ts`, `equipment-correct-reading.spec.ts`, `equipment-delete.spec.ts` |
@@ -364,6 +364,3 @@ maintainer to fix in `doc/gui/`.
 - `navigation.md` gives a portrait tablet the bottom tab bar; the app gives it
   the top navbar, and `tasks.md` and `history.md` treat a tablet as a wide
   screen. Issue #174 asks which one changes; its spec is a `test.fixme`.
-- `equipments.md` puts the add button "top-right on desktop, floating action
-  button on mobile", and does not say whether a phone keeps the header button
-  too. Issue #168 has the question; the passing phone spec accepts either.

@@ -188,7 +188,7 @@ export function EquipmentsPage() {
               <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> Show decommissioned ({decommissioned})
             </label>
           )}
-          <button className="btn btn--accent" onClick={onAddClick}>+ Add equipment</button>
+          <button className="btn btn--accent page__header-add" onClick={onAddClick}>+ Add equipment</button>
         </div>
       </div>
 

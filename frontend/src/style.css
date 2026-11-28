@@ -1556,6 +1556,12 @@ code {
 
 /* ── Floating action button (mobile) ── */
 
+/* Hidden on a wide screen. This rule must come before the phone-width block
+   below: both have one class, so the later one wins (#168). */
+.fab {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .navbar-desktop {
     display: none;
@@ -1602,10 +1608,11 @@ code {
     z-index: 50;
     cursor: pointer;
   }
-}
 
-.fab {
-  display: none;
+  /* On a phone the floating button replaces the header's "+ Add equipment". */
+  .page__header-add {
+    display: none;
+  }
 }
 
 /* ── Form page ── */
