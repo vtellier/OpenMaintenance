@@ -988,3 +988,17 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
 - **Manual pass:** the maintainer checked the React build on the desktop. The phone servers on the S24 hotspot (`10.29.37.2`, a subnet the phone picks itself) were not reached from a phone.
 - **After the merge:** the reference app and the phone servers are stopped. The last Arrow.js comment (`manual-update-check.spec.ts`), the test README's steps for the reference app, and two comments that cited the reference app of #155 are gone, now that `frontend/tests/` is no longer frozen.
 - **Follow-ups:** #168–#172, #174, #175, #179, #181, #187, #189, #195, #196, #199.
+
+## 2026-11-28 — Follow-up bugs after the React cutover
+
+- The maintainer asked for the follow-up bugs to be fixed by an unattended workflow. Each bug ran implementer → reviewer → fixer agents (Opus), one PR each, test first then fix (two commits), merged with a merge commit once every CI check passed. Five lanes of related bugs ran at once, each bug in its own worktree under the session scratchpad; a shared `flock` serialised every Playwright run, since the suite binds :3001, :5173 and :3201 and wipes the database of the backend it reaches. The bug PRs left `STATUS.md`, `ROADMAP.md` and `README.md` alone (this entry covers them all).
+- **Merged:** #175 (PR #204), #169 (#205), #168 (#208), #189 (#207), #170 (#212), #195 (#209), #196 (#213). The skipped Playwright tests went from 9 to 5 as their `test.fixme` specs became plain tests: CI on #213 ran 138 passed, 5 skipped in both modes.
+- **Decisions taken in the PRs (each under Decisions):**
+  - #168: wherever the tab bar shows, the floating + button replaces the header's "+ Add equipment" (the maintainer's call); the Equipments list gets 152 px of bottom room on a phone so the button never covers the last card.
+  - #195: an interval is refused unless it is digits only, 1 or more and a safe integer; the fields hold the typed text, since a controlled number input let React rewrite `1.05` to `15` while typing (found in review).
+  - #170: with equipments but nothing logged, History uses the doc's wording; with no equipment, it keeps the app's wording, now in the doc.
+  - #189: the static route setup moved to `backend/internal/spa`, so a Go test can reach it; `HEAD` under `/api` still answers 405.
+  - #196: a `useRef` counter per reload, not an `AbortController`, so `reloadAndAsk` still reads the equipment fetched after its own save.
+- **Speed:** the first bugs took 30–45 minutes each, mostly local full-suite runs queued on the lock. The maintainer chose to trim them: the implementer runs its own spec and one `pnpm test`, the reviewer and fixer only the specs they touch, and CI runs both full suites on every push (about 5 minutes). The agents also stopped once at the 5-hour usage limit and were resumed.
+- **Stopped early:** after seven fixes the maintainer asked not to start the rest. Not started, issues open: #171, #172, #174, #179, #181, #187, #199. Found on the way, issues open: #203 (the API accepts an interval of 0 or below), #206 (an unknown `/api` path answers `index.html`), #210 (picking a group while "+ New group" is open), #211 (no `ETag` on the web UI's files), #214 (the #196 race on History, photos, Dashboard and Equipments). #181 has a comment on a stored negative hours interval behind a hidden field.
+- **Cleanup:** the four stale wait loops from the migration are stopped. Deleting the `feat/issue-146-react` branch and `~/om-reference` was refused by the permission check and is left to the maintainer.
