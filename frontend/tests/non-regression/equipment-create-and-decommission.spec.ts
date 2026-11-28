@@ -21,6 +21,7 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
   await page.goto('/equipments')
   // On a wide screen the add button is the header's; the floating one is for phones.
   await expect(page.getByRole('button', { name: 'Add equipment', exact: true })).toBeHidden()
+  await expect(page.getByRole('button', { name: '+ Add equipment', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '+ Add equipment' }).click()
 
   const modal = page.locator('.modal')
