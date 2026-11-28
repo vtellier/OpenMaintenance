@@ -6,6 +6,7 @@ import { API, apiPost, expect, test, type Page } from '../fixtures'
  * deleted task, or a deleted document, stayed on screen until the next page
  * load. Only the latest reload may set what the page shows.
  * Issue: #196
+ * Fixed in: 6ee1e1b
  */
 
 // Set on <html> to the number of `path` responses the page has read, and
