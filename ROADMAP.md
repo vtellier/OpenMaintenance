@@ -238,6 +238,19 @@ _Depends on Milestones 1–10 (all UI text must exist before it can be translate
 - [x] **Builds are named after the latest v* tag** (issue #197): the `Makefile`'s `VERSION` and the frontend's `getVersion()` run `git describe --tags --match 'v[0-9]*'`, so a build from `main` or the migration branch reads `v0.9.0-N-g<sha>` instead of `pre-react-N-g<sha>`, and the update check can compare it with the next release; a Vitest test checks both in a throwaway repository
 - [x] **1.8 The cutover is verified and merged** (issue #162): PR #201 squash-merged `feat/issue-146-react` into `main` (2ebb900); before it, the whole suite passed with no change to `frontend/tests/` or `style.css` against the dev server (StrictMode) and the production build, both projects (128 passed, 9 skipped), and the 88 before-and-after screenshots differed only by relative times, the Settings environment, the Not Found page (#184) and anti-aliasing; the maintainer checked the app on the desktop; the reference app is stopped, and the last Arrow.js comment and the reference app's steps are gone from `frontend/tests/`
 
+## Milestone 26 — Follow-ups after the React cutover
+
+The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose, fixed one PR each, test first.
+
+- [x] **Cancel on "+ New group" puts the picker back** (issue #175, PR #204): the Group picker shows the group the form will save after Cancel, with or without a group picked, on Add and Edit
+- [x] **The delete confirmation names the attached files** (issue #169, PR #205): deleting an equipment warns that its documents and intervention photos go too, as the backend does
+- [x] **The floating + button shows on a phone** (issue #168, PR #208): wherever the tab bar shows, the Equipments list has the floating + button above it and hides the header's "+ Add equipment"; the list leaves room so the button never covers the last card
+- [x] **The binary answers HEAD like GET on the web UI's files** (issue #189, PR #207): the icon picker no longer logs a 405 the second time it opens; `HEAD` under `/api` still gets 405; the route setup moved to `backend/internal/spa`
+- [x] **History says nothing is logged yet** (issue #170, PR #212): with no intervention and no filter, History shows the "No interventions logged yet" text the doc gives, with or without equipments
+- [x] **The task form refuses an interval that is not a whole number of 1 or more** (issue #195, PR #209): the interval fields keep exactly what was typed; a decimal, zero, negative or out-of-range value shows "A whole number, 1 or more." and Save stays disabled, instead of a rounded or rewritten number being saved
+- [x] **Equipment detail shows only its latest reload** (issue #196, PR #213): an older tasks or documents reload that lands last is ignored, so a deleted task or document cannot come back
+- [ ] Open follow-ups, not started: #171, #172, #174, #179, #181, #187, #199 (from the migration); #203, #206, #210, #211, #214 (found while fixing the above)
+
 ## Future (post-V1)
 
 - Configurable "due soon" window
