@@ -12,7 +12,7 @@ Browse, find, and create equipments. Get an at-a-glance status of each.
   - Each [group](../data-model.md#group) is a **collapsible section** holding the cards of its equipments.
   - An equipment with **no group** is a card at the same level as the sections. There is no "No group" section.
 - **Order**, for now: sections and top-level cards are sorted **together, alphabetically by name**, ignoring case. When a group and an equipment have the same name, the group comes first. The cards inside a section are sorted alphabetically too. Equipments with the same name are ordered by creation (`id`). A manual order is out of scope.
-- A prominent **"+ Add equipment"** button (top-right on desktop, floating action button on mobile).
+- A prominent **"+ Add equipment"** button, top-right in the header. Wherever the [bottom tab bar](navigation.md) shows, a **floating "+" button** above it takes its place and the header button is hidden; where the top navbar shows, there is no floating button. The list leaves room at its end so the floating button never covers the last card.
 
 ### Decommissioned equipments
 [Decommissioned](../data-model.md#decommissioning) equipments are **hidden** from the list by default.
@@ -160,7 +160,7 @@ The new icon then appears wherever the equipment is referenced (list cards, dash
 
 ### Flow: Delete an equipment
 1. User taps the delete action in the equipment detail header.
-2. Confirmation modal: warns that all tasks, interventions, and attached files of this equipment will be deleted.
+2. A confirmation page (`/equipments/{id}/delete`) warns: *"Are you sure you want to delete <name>? This will also delete all associated tasks and interventions, and its attached files (documents and intervention photos). This action cannot be undone."*
 3. On confirm, equipment and all its files are removed and user is returned to the list. Its group, if any, is kept, even when left empty.
 
 ### Flow: Manage a group
