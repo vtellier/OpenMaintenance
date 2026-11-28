@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterValue, historyEmptyText, historyItemLabel, historyList, inDateRange, parseFilterValue } from '@/lib/history'
+import { filterValue, hasFilter, historyEmptyText, historyItemLabel, historyList, type HistoryFilters, inDateRange, parseFilterValue } from '@/lib/history'
 
 // The History screen's list and filters (doc/gui/history.md).
 
@@ -138,14 +138,37 @@ describe('historyItemLabel', () => {
   })
 })
 
-describe('historyEmptyText', () => {
-  it('says nothing is logged yet when there is no equipment', () => {
-    expect(historyEmptyText(0)).toBe("No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here.")
+describe('hasFilter', () => {
+  it('is false with no equipment, group or date set', () => {
+    expect(hasFilter({ filter: null, from: '', to: '' })).toBe(false)
   })
 
-  // #170: with equipments but nothing logged, the doc says nothing is logged
-  // yet; the app says the filters match nothing. Kept until it is fixed.
-  it('says the filters match nothing once there is an equipment', () => {
-    expect(historyEmptyText(3)).toBe('No interventions match your filters.')
+  it('is true with an equipment, a group, or either end of the date range', () => {
+    expect(hasFilter({ filter: { equipmentId: 1 }, from: '', to: '' })).toBe(true)
+    expect(hasFilter({ filter: { groupId: 2 }, from: '', to: '' })).toBe(true)
+    expect(hasFilter({ filter: null, from: '2026-01-01', to: '' })).toBe(true)
+    expect(hasFilter({ filter: null, from: '', to: '2026-01-01' })).toBe(true)
+  })
+})
+
+describe('historyEmptyText', () => {
+  const noFilter: HistoryFilters = { filter: null, from: '', to: '' }
+
+  it('says nothing is logged yet, and to add equipments, when there is no equipment', () => {
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 0, filters: noFilter })).toBe("No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here.")
+  })
+
+  // #170: it said the filters match nothing.
+  it('says nothing is logged yet when there are equipments but no intervention and no filter', () => {
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 3, filters: noFilter })).toBe("No interventions logged yet. Once you mark tasks as done, they'll appear here.")
+  })
+
+  it('says the filters match nothing when a filter is set, even with nothing logged', () => {
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 3, filters: { filter: { groupId: 2 }, from: '', to: '' } })).toBe('No interventions match your filters.')
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 0, filters: { filter: null, from: '2026-01-01', to: '' } })).toBe('No interventions match your filters.')
+  })
+
+  it('says the filters match nothing when interventions exist', () => {
+    expect(historyEmptyText({ interventionCount: 5, equipmentCount: 3, filters: { filter: { equipmentId: 1 }, from: '', to: '' } })).toBe('No interventions match your filters.')
   })
 })
