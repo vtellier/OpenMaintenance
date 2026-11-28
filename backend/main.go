@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"net/http"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
@@ -16,6 +15,7 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/filestore"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
+	"github.com/vtellier/OpenMaintenance/internal/spa"
 	"github.com/vtellier/OpenMaintenance/internal/updater"
 )
 
@@ -64,17 +64,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fileServer := http.FileServer(http.FS(sub))
-	e.GET("/*", func(c echo.Context) error {
-		path := c.Request().URL.Path
-		// Check if the file exists in the embedded FS
-		if _, err := fs.Stat(sub, path[1:]); err != nil {
-			// Serve index.html for SPA client-side routing
-			c.Request().URL.Path = "/"
-		}
-		echo.WrapHandler(fileServer)(c)
-		return nil
-	})
+	spa.Register(e, sub)
 
 	// The checker reports the current version right away, even before the
 	// startup check below has heard back from GitHub.
