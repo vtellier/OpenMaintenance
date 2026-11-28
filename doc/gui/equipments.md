@@ -160,7 +160,7 @@ The new icon then appears wherever the equipment is referenced (list cards, dash
 
 ### Flow: Delete an equipment
 1. User taps the delete action in the equipment detail header.
-2. Confirmation modal: warns that all tasks, interventions, and attached files of this equipment will be deleted.
+2. A confirmation page (`/equipments/{id}/delete`) warns: *"Are you sure you want to delete <name>? This will also delete all associated tasks and interventions, and its attached files (documents and intervention photos). This action cannot be undone."*
 3. On confirm, equipment and all its files are removed and user is returned to the list. Its group, if any, is kept, even when left empty.
 
 ### Flow: Manage a group
