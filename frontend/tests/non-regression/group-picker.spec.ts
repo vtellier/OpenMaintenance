@@ -5,7 +5,7 @@ import { API, apiPost, expect, failedRequest, test } from '../fixtures'
  * form, which refuses a name another group has and whose Cancel puts the
  * picker back (doc/gui/equipments.md, "The Group picker"). Creating a group from it is
  * pinned by equipment-groups.spec.ts.
- * Issue: #150
+ * Issue: #150, #175
  */
 
 test('the picker lists No group, the groups by name, then + New group', async ({ page }) => {
@@ -77,4 +77,41 @@ test('Cancel on "+ New group" puts the picker back to the group picked before', 
   await expect(modal).toHaveCount(0)
   const equipments: { name: string, group_id?: number }[] = await (await page.request.get(`${API}/equipments`)).json()
   expect(equipments.find(eq => eq.name === 'Picker Kept Boom Vang')?.group_id).toBe(kept.id)
+})
+
+// Issue: https://github.com/vtellier/OpenMaintenance/issues/175
+test('Cancel on "+ New group" with No group puts the picker back to No group', async ({ page }) => {
+  await page.goto('/equipments')
+  await page.getByRole('button', { name: '+ Add equipment' }).click()
+  const modal = page.locator('.modal')
+  const picker = modal.getByLabel('Group', { exact: true })
+  await expect(picker).toHaveValue('')
+
+  await picker.selectOption({ label: '+ New group' })
+  const newGroup = modal.locator('.group-picker__new')
+  await newGroup.getByLabel('New group name').fill('Picker Never created either')
+  await newGroup.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+  await expect(newGroup).toHaveCount(0)
+  await expect(picker).toHaveValue('')
+  await modal.getByPlaceholder('e.g. Main Engine').fill('Picker Ungrouped Fender')
+  await modal.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(modal).toHaveCount(0)
+  const equipments: { name: string, group_id?: number | null }[] = await (await page.request.get(`${API}/equipments`)).json()
+  const fender = equipments.find(eq => eq.name === 'Picker Ungrouped Fender')
+  expect(fender).toBeDefined()
+  expect(fender?.group_id ?? null).toBeNull()
+})
+
+// Issue: https://github.com/vtellier/OpenMaintenance/issues/175
+test('Cancel on "+ New group" on the Edit page puts the picker back to the equipment\'s group', async ({ page }) => {
+  const group = await apiPost(page, '/groups', { name: 'Picker Edit Winches' })
+  const eq = await apiPost(page, '/equipments', { name: 'Picker Edit Winch', group_id: group.id })
+
+  await page.goto(`/equipments/${eq.id}/edit`)
+  const picker = page.getByLabel('Group', { exact: true })
+  await expect(picker).toHaveValue(String(group.id))
+  await picker.selectOption({ label: '+ New group' })
+  await page.locator('.group-picker__new').getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(picker).toHaveValue(String(group.id))
 })
