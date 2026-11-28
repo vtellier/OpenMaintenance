@@ -196,6 +196,7 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `settings.spec.ts` | Flow, not a bug: the theme follows the system until one is chosen, applies at once and stays after a reload; the Backup section (enabled with files, enabled with none, disabled); the About section (issue #150) | — |
 | `empty-states.spec.ts` | Flow, not a bug: the empty Dashboard, Equipments list (none at all, or none in service) and History, with their calls to action (lists stubbed: the run shares one database). History with equipments but nothing logged is a `test.fixme` (issue #170) (issue #150) | — |
 | `mobile-settings-long-backup-path.spec.ts` | `mobile` project only: a long, unbreakable backup directory ran off a phone screen, so Settings grew wider than the phone, the browser zoomed it out and the tab bar stopped taking taps; a long, unbreakable update version must wrap too (directory, file list and update status stubbed) (issue #176) | — |
+| `task-interval-input.spec.ts` | The Task form's interval fields, typed key by key, saved a value other than the one typed: a decimal was truncated (`1.5` saved 1), a negative was held while the field showed empty, so a valid interval beside it saved alone. A decimal, `0` or a negative stays in the field with a message and Save disabled; `05` saves 5 (issue #195) | — |
 
 ## Flow map
 
@@ -278,7 +279,7 @@ is the bug.
 | Decommissioned equipment: Done, Edit and Delete stay | `equipment-create-and-decommission.spec.ts` |
 | Decommissioned equipment: tasks in name order | Uncovered: the order is `byUrgency` in `src/lib/urgency.ts`, checked by its Vitest test |
 | Empty state | `task-edit-delete.spec.ts` |
-| Task form: kind, validation | `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts` |
+| Task form: kind, validation | `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts`; the interval values: `task-interval-input.spec.ts` |
 | Flow: Add a task | `task-list-appears-after-add.spec.ts`, `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Flow: Edit a task | `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Flow: Delete a task | `task-edit-delete.spec.ts` |

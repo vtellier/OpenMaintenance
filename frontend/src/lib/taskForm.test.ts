@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  asksCurrentExpiryDate, canSaveTask, deleteTask, intervalFromInput, intervalValue, kindFields, newTaskForm, saveTask, TaskDeleter,
+  asksCurrentExpiryDate, canSaveTask, deleteTask, intervalError, intervalFromInput, intervalValue, kindFields, newTaskForm, saveTask, TaskDeleter,
   TaskFormValues, taskFormOf, taskKindText, TaskSaver, toTaskInput,
 } from '@/lib/taskForm'
 
@@ -9,13 +9,13 @@ const oilChange: TaskFormValues = {
   name: 'Oil change', description: '', kind: 'interval', hoursInterval: 100, monthsInterval: 12, currentExpiryDate: '',
 }
 const flare: TaskFormValues = {
-  name: 'Replace flare', description: '', kind: 'expiry', hoursInterval: 0, monthsInterval: 0, currentExpiryDate: '2029-03-31',
+  name: 'Replace flare', description: '', kind: 'expiry', hoursInterval: null, monthsInterval: null, currentExpiryDate: '2029-03-31',
 }
 
 describe('newTaskForm', () => {
   it('opens Add task empty, as an interval task', () => {
     expect(newTaskForm()).toEqual({
-      name: '', description: '', kind: 'interval', hoursInterval: 0, monthsInterval: 0, currentExpiryDate: '',
+      name: '', description: '', kind: 'interval', hoursInterval: null, monthsInterval: null, currentExpiryDate: '',
     })
   })
 })
@@ -28,42 +28,68 @@ describe('taskFormOf', () => {
 
   it("opens Edit task with an expiry task's current expiry date", () => {
     expect(taskFormOf({ id: 2, equipmentId: 1, name: 'Replace flare', kind: 'expiry', currentExpiryDate: '2029-03-31' }))
-      .toEqual({ name: 'Replace flare', description: '', kind: 'expiry', hoursInterval: 0, monthsInterval: 0, currentExpiryDate: '2029-03-31' })
+      .toEqual({ name: 'Replace flare', description: '', kind: 'expiry', hoursInterval: null, monthsInterval: null, currentExpiryDate: '2029-03-31' })
   })
 
   it('reads a task with no kind as an interval task, and a missing interval as none', () => {
-    expect(taskFormOf({ id: 3, equipmentId: 1, name: 'Grease' })).toMatchObject({ kind: 'interval', hoursInterval: 0, monthsInterval: 0 })
+    expect(taskFormOf({ id: 3, equipmentId: 1, name: 'Grease' })).toMatchObject({ kind: 'interval', hoursInterval: null, monthsInterval: null })
+  })
+
+  it('reads a stored interval of 0 as none', () => {
+    expect(taskFormOf({ id: 4, equipmentId: 1, name: 'Grease', hoursInterval: 0, monthsInterval: 6 })).toMatchObject({ hoursInterval: null, monthsInterval: 6 })
   })
 })
 
 describe('intervalFromInput', () => {
-  it.each<[string, number]>([
+  // The number typed, never rounded nor dropped: intervalError refuses what is
+  // not an interval (#195).
+  it.each<[string, number | null]>([
     ['100', 100],
-    ['', 0],
+    ['05', 5],
+    ['', null],
     ['0', 0],
-    ['12.7', 12], // a whole number: the decimals are dropped
-    ['abc', 0],
-    ['-5', -5], // kept as typed; it counts as none (canSaveTask, kindFields)
-  ])('%j reads as %d', (raw, expected) => {
+    ['12.7', 12.7],
+    ['-5', -5],
+  ])('%j reads as %j', (raw, expected) => {
     expect(intervalFromInput(raw)).toBe(expected)
   })
 })
 
 describe('intervalValue', () => {
-  it('shows an interval, and nothing for none', () => {
+  it('shows the interval as typed, and nothing for none', () => {
     expect(intervalValue(100)).toBe('100')
-    expect(intervalValue(0)).toBe('')
-    expect(intervalValue(-5)).toBe('')
+    expect(intervalValue(null)).toBe('')
+    expect(intervalValue(0)).toBe('0')
+    expect(intervalValue(1.5)).toBe('1.5')
+    expect(intervalValue(-5)).toBe('-5')
+  })
+})
+
+describe('intervalError', () => {
+  it('accepts none, and a whole number of 1 or more', () => {
+    expect(intervalError(null)).toBeNull()
+    expect(intervalError(1)).toBeNull()
+    expect(intervalError(100)).toBeNull()
+  })
+
+  it.each([0, -3, 1.5, 0.5, Number.NaN])('refuses %d: an interval is a whole number of 1 or more (#195)', interval => {
+    expect(intervalError(interval)).toBe('A whole number, 1 or more.')
   })
 })
 
 describe('canSaveTask', () => {
   it.each<[string, TaskFormValues, boolean]>([
     ['an interval task with both intervals', oilChange, true],
-    ['an interval task with an hours interval only', { ...oilChange, monthsInterval: 0 }, true],
-    ['an interval task with a months interval only', { ...oilChange, hoursInterval: 0 }, true],
-    ['an interval task with no interval', { ...oilChange, hoursInterval: 0, monthsInterval: 0 }, false],
+    ['an interval task with an hours interval only', { ...oilChange, monthsInterval: null }, true],
+    ['an interval task with a months interval only', { ...oilChange, hoursInterval: null }, true],
+    ['an interval task with no interval', { ...oilChange, hoursInterval: null, monthsInterval: null }, false],
     ['an interval task whose intervals are negative', { ...oilChange, hoursInterval: -1, monthsInterval: -1 }, false],
+    // #195: a refused interval blocks the save, even beside a valid one; it is never dropped nor rounded.
+    ['an interval task with a decimal months interval', { ...oilChange, hoursInterval: null, monthsInterval: 1.5 }, false],
+    ['an interval task with a decimal hours interval', { ...oilChange, hoursInterval: 1.5 }, false],
+    ['an interval task with a negative months interval beside a valid hours interval', { ...oilChange, hoursInterval: 7, monthsInterval: -3 }, false],
+    ['an interval task with a months interval of 0 beside a valid hours interval', { ...oilChange, monthsInterval: 0 }, false],
+    ['an expiry task, whatever its hidden intervals hold', { ...flare, hoursInterval: -3, monthsInterval: 1.5 }, true],
     ['without a name', { ...oilChange, name: '' }, false],
     ['with a blank name', { ...oilChange, name: '   ' }, false],
     ['an expiry task with a current expiry date', flare, true],
@@ -78,7 +104,7 @@ describe('canSaveTask', () => {
     // Today's behaviour, pinned: the form passes no equipment, so a task that
     // kept its hours interval after the hour-meter was turned off can save
     // with no months interval. #181 records it.
-    expect(canSaveTask({ ...oilChange, monthsInterval: 0 })).toBe(true)
+    expect(canSaveTask({ ...oilChange, monthsInterval: null })).toBe(true)
   })
 })
 
@@ -87,8 +113,8 @@ describe('kindFields', () => {
     expect(kindFields(oilChange)).toEqual({ hoursInterval: 100, monthsInterval: 12 })
   })
 
-  it('an interval task sends no interval for 0, nor for a negative one', () => {
-    expect(kindFields({ ...oilChange, hoursInterval: 0, monthsInterval: -3 })).toEqual({ hoursInterval: undefined, monthsInterval: undefined })
+  it('an interval task sends no interval for none', () => {
+    expect(kindFields({ ...oilChange, hoursInterval: null, monthsInterval: 6 })).toEqual({ hoursInterval: undefined, monthsInterval: 6 })
   })
 
   it('an interval task never sends a current expiry date', () => {
@@ -107,7 +133,7 @@ describe('kindFields', () => {
 
   it('sends an hours interval the form hides, on an equipment that does not track hours (#181)', () => {
     // Today's behaviour, pinned: the backend rejects it on such an equipment.
-    expect(kindFields({ ...oilChange, monthsInterval: 0 }).hoursInterval).toBe(100)
+    expect(kindFields({ ...oilChange, monthsInterval: null }).hoursInterval).toBe(100)
   })
 })
 
