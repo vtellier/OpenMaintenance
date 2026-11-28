@@ -11,14 +11,10 @@ import { apiPost, expect, test } from '../fixtures'
 test('the add-equipment form fits the screen, and the new card is listed', async ({ page }) => {
   await page.goto('/equipments')
   await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
-  // doc/gui/equipments.md puts the add button top-right on desktop and
-  // floating on a phone. Whether a phone keeps the header button too is open
-  // (#168), so this taps whichever add control shows; each opens the same form.
-  const addControls = page.getByRole('button', { name: 'Add equipment', exact: true })
-    .or(page.getByRole('button', { name: '+ Add equipment', exact: true }))
-    .filter({ visible: true })
-  await expect(addControls).not.toHaveCount(0)
-  await addControls.first().tap()
+  // On a phone the floating button is the only add control (#168).
+  const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
+  await expect(fab).toBeVisible()
+  await fab.tap()
 
   const modal = page.locator('.modal')
   await expect(modal.getByRole('heading', { name: 'Add equipment' })).toBeVisible()
@@ -34,10 +30,8 @@ test('the add-equipment form fits the screen, and the new card is listed', async
   await expect(page.locator('.equipment-card').filter({ hasText: 'Mobile Add Canoe' })).toBeVisible()
 })
 
-// The `.fab` rule that hides the button on wide screens comes after the
-// phone-width rule that shows it, so it is hidden on phones too.
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/168
-test.fixme('the floating + button adds an equipment, above the tab bar', async ({ page }) => {
+test('the floating + button adds an equipment, above the tab bar', async ({ page }) => {
   await page.goto('/equipments')
   await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
 
@@ -51,6 +45,8 @@ test.fixme('the floating + button adds an equipment, above the tab bar', async (
     const tabBarBox = await tabBar.boundingBox()
     return fabBox !== null && tabBarBox !== null && fabBox.y + fabBox.height <= tabBarBox.y
   }, { message: 'the floating button sits above the tab bar' }).toBe(true)
+  // On a phone the header button hides: the floating one replaces it.
+  await expect(page.getByRole('button', { name: '+ Add equipment', exact: true })).toBeHidden()
 
   await fab.tap()
   const modal = page.locator('.modal')
