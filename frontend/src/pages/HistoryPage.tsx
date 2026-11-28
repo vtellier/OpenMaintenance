@@ -101,7 +101,7 @@ export function HistoryPage() {
     const filters = { filter, from: filterDateFrom, to: filterDateTo }
     const list = historyList(interventions, filters, equipments, tasks)
     listContent = list.length === 0
-      ? <p className="page__empty">{historyEmptyText(interventions.length, filters, equipments.length)}</p>
+      ? <p className="page__empty">{historyEmptyText({ interventionCount: interventions.length, equipmentCount: equipments.length, filters })}</p>
       : (
         <HistoryList
           interventions={list}

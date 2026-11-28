@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterValue, hasFilter, historyEmptyText, historyItemLabel, historyList, HistoryFilters, inDateRange, parseFilterValue } from '@/lib/history'
+import { filterValue, hasFilter, historyEmptyText, historyItemLabel, historyList, type HistoryFilters, inDateRange, parseFilterValue } from '@/lib/history'
 
 // The History screen's list and filters (doc/gui/history.md).
 
@@ -155,20 +155,20 @@ describe('historyEmptyText', () => {
   const noFilter: HistoryFilters = { filter: null, from: '', to: '' }
 
   it('says nothing is logged yet, and to add equipments, when there is no equipment', () => {
-    expect(historyEmptyText(0, noFilter, 0)).toBe("No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here.")
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 0, filters: noFilter })).toBe("No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here.")
   })
 
   // #170: it said the filters match nothing.
   it('says nothing is logged yet when there are equipments but no intervention and no filter', () => {
-    expect(historyEmptyText(0, noFilter, 3)).toBe("No interventions logged yet. Once you mark tasks as done, they'll appear here.")
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 3, filters: noFilter })).toBe("No interventions logged yet. Once you mark tasks as done, they'll appear here.")
   })
 
   it('says the filters match nothing when a filter is set, even with nothing logged', () => {
-    expect(historyEmptyText(0, { filter: { groupId: 2 }, from: '', to: '' }, 3)).toBe('No interventions match your filters.')
-    expect(historyEmptyText(0, { filter: null, from: '2026-01-01', to: '' }, 0)).toBe('No interventions match your filters.')
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 3, filters: { filter: { groupId: 2 }, from: '', to: '' } })).toBe('No interventions match your filters.')
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 0, filters: { filter: null, from: '2026-01-01', to: '' } })).toBe('No interventions match your filters.')
   })
 
   it('says the filters match nothing when interventions exist', () => {
-    expect(historyEmptyText(5, { filter: { equipmentId: 1 }, from: '', to: '' }, 3)).toBe('No interventions match your filters.')
+    expect(historyEmptyText({ interventionCount: 5, equipmentCount: 3, filters: { filter: { equipmentId: 1 }, from: '', to: '' } })).toBe('No interventions match your filters.')
   })
 })

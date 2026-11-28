@@ -100,7 +100,11 @@ export function hasFilter({ filter, from, to }: HistoryFilters): boolean {
  * logged yet; with no equipment either, it also says to add one first.
  * Otherwise the filters match nothing.
  */
-export function historyEmptyText(interventionCount: number, filters: HistoryFilters, equipmentCount: number): string {
+export function historyEmptyText({ interventionCount, equipmentCount, filters }: {
+  interventionCount: number
+  equipmentCount: number
+  filters: HistoryFilters
+}): string {
   if (interventionCount > 0 || hasFilter(filters)) return 'No interventions match your filters.'
   return equipmentCount === 0
     ? "No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here."
