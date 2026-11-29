@@ -12,6 +12,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 - **Decommissioned equipment** — mark gear that left service (sold, removed, replaced) with its date: its tasks are never due and it leaves the Dashboard, while its history stays and past work can still be logged
 - **Custom maintenance program** — define tasks by time interval, hour-meter interval, or both
 - **Expiry tasks** — track parts that carry a printed expiry date (e.g. a life jacket's CO2 cartridge), due on the date of the part fitted
+- **Export tasks** — copy chosen tasks, with their last intervention, as a Markdown table to paste into a message or a work order (downloaded as a `.md` file when the clipboard is unavailable)
 - **Intervention history** — log what you did, when, where, and who performed it, per equipment; "Done" on a due task opens the intervention form already filled in
 - **Equipment documents** — attach manuals, invoices, or warranty papers to each equipment, up to 50 MB each; a file gone from the server is flagged as missing and can be removed
 - **Intervention photos** — attach photos to an intervention to record the state of a part before/after the work

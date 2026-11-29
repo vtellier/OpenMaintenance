@@ -200,6 +200,7 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `icon-picker-opens-twice.spec.ts` | The icon picker logged a page error the second time it opened on the binary: its HEAD check on the emoji data got 405. Only `pnpm test:prod` can fail on it, as the Vite dev server answers HEAD; `backend/tests/spa_head_test.go` pins the cause (issue #189) | — |
 | `equipment-detail-latest-reload-wins.spec.ts` | On Equipment detail, an older reload whose response landed last brought back a task or a document a newer reload had removed (the older response held back with `page.route`) (issue #196) | — |
 | `latest-reload-wins-pages.spec.ts` | Same on History (a deleted intervention), the intervention photos (a deleted photo), the Dashboard (a task just done) and the Equipments list (a new equipment): an older reload landing last brought stale data back (response held back with `page.route`, helpers in `tests/held-reload.ts`) (issue #214) | — |
+| `task-export.spec.ts` | Flow, not a bug: Export on the Tasks tab, hidden with no tasks; the dialog's shortcuts and count; Copy writes the Markdown table to the clipboard, or downloads it when the write fails; Overdue and Due soon disabled on a decommissioned equipment (issue #221) | — |
 
 ## Flow map
 
@@ -287,6 +288,7 @@ is the bug.
 | Flow: Edit a task | `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Flow: Delete a task | `task-edit-delete.spec.ts` |
 | Flow: Mark a task as done | `done-opens-full-form-prefilled.spec.ts`, `equipment-task-refresh.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts` |
+| Flow: Export tasks | `task-export.spec.ts` (the Markdown: Vitest tests of `src/lib/taskExport.ts`) |
 | Photos on tasks | Uncovered: not built yet (issue #26) |
 
 ### Interventions (`doc/gui/interventions.md`)
