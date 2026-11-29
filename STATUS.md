@@ -1014,3 +1014,13 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
   - #206: the 404 body is Echo's default `{"message":"Not Found"}`, while handlers answer `{"error": ...}`. `HEAD`, `POST`, `PUT` and `DELETE` on an unknown `/api` path still answer 405, as before.
 - **Worktrees:** a fresh agent worktree needs `pnpm install`, `pnpm run generate:api` and `make build` before a full backend build; the brief now says so. `gh pr merge --delete-branch` from a detached HEAD left remote branches behind, deleted by hand.
 - **Checks:** CI passed on every PR, both Playwright jobs included. Locally: `go test ./...` on #206 and #181; `pnpm test` 143 passed, 5 skipped on #214.
+
+## 2026-11-29 — Release v1.0.0, deployed on this computer
+
+Tagged `v1.0.0` on `main` (7fb9246) and pushed the tag: the major release for the move from Arrow.js to React (epic #146), with the follow-up fixes of Milestone 26. The release pipeline (run 46299630781) passed every job and published the [GitHub release](https://github.com/vtellier/OpenMaintenance/releases/tag/v1.0.0) with the Linux and Windows binaries; a short summary was added above the generated notes.
+
+No schema change since v0.9.0: rolling back to v0.9.0 is safe.
+
+Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`, port 20100), with the maintainer running the sudo step: binary installed as `openmaintenance-v1.0.0`, symlink repointed, service restarted; `openmaintenance-v0.9.0` is kept for a rollback. Before deploying, a separate backup of the live database (`sqlite3 .backup`, integrity check ok), its 16 attached files and `config.yaml` went to `~/openmaintenance-backup-pre-v1.0.0-20261129-151302`, and all 16 attached files the database references were checked present. After the restart, `/api/version` answers `v1.0.0`, the web UI and `/api/equipments` answer 200, no missing-file warning was logged, and the startup backup (`database.20261129-153717.tar.gz`, 43.8 MB) holds the database and the 16 files.
+
+- **Pitfall:** the binary has no `--version` flag; running it with one starts the app on its config, which writes a startup backup (and rotates the oldest one away) before failing on the busy port. That happened once here (`database.20261129-151210.tar.gz`). Read the version with `go version -m <binary>` instead.
