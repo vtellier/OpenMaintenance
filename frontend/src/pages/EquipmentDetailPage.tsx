@@ -579,10 +579,10 @@ function TaskFormModal({ equipmentId, task, hasIntervention, tracksHours, onClos
   const monthsError = intervalError(form.monthsInterval)
 
   async function onSave() {
-    if (saving || !canSaveTask(form)) return
+    if (saving || !canSaveTask(form, tracksHours)) return
     setSaving(true)
     setError(null)
-    const failure = await saveTask(form, { equipmentId, taskId: task?.id ?? null }, taskApi)
+    const failure = await saveTask(form, { equipmentId, taskId: task?.id ?? null, tracksHours }, taskApi)
     if (failure !== null) {
       setError(failure)
       setSaving(false)
@@ -660,7 +660,7 @@ function TaskFormModal({ equipmentId, task, hasIntervention, tracksHours, onClos
         )}
         <div className="modal__actions">
           <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn--accent" onClick={onSave} disabled={saving || !canSaveTask(form)}>
+          <button className="btn btn--accent" onClick={onSave} disabled={saving || !canSaveTask(form, tracksHours)}>
             {saving ? 'Saving...' : 'Save'}
           </button>
         </div>

@@ -67,51 +67,62 @@ export function intervalOf(text: string): number | undefined {
 }
 
 /**
- * A name always; for an interval task, at least one interval and no field
- * intervalError refuses. An expiry task's current expiry date is optional.
- *
- * The hours interval counts even while the form hides it, on an equipment that
- * does not track hours: #181.
+ * The interval fields the form shows: the hours interval only on an equipment
+ * that tracks hours. A task keeps the hours interval it had when the
+ * hour-meter was turned off, hidden (doc/gui/tasks.md, "Task form"; #181).
  */
-export function canSaveTask(form: TaskFormValues): boolean {
+function shownIntervals(form: TaskFormValues, tracksHours: boolean): string[] {
+  return tracksHours ? [form.hoursInterval, form.monthsInterval] : [form.monthsInterval]
+}
+
+/**
+ * A name always; for an interval task, at least one interval among the fields
+ * shown and none that intervalError refuses. A hidden hours interval neither
+ * counts nor blocks. An expiry task's current expiry date is optional.
+ */
+export function canSaveTask(form: TaskFormValues, tracksHours: boolean): boolean {
   if (!form.name.trim()) return false
   if (form.kind === 'expiry') return true
-  if (intervalError(form.hoursInterval) || intervalError(form.monthsInterval)) return false
-  return form.hoursInterval !== '' || form.monthsInterval !== ''
+  const shown = shownIntervals(form, tracksHours)
+  if (shown.some(text => intervalError(text))) return false
+  return shown.some(text => text !== '')
 }
 
 /**
  * The kind-specific fields of a task request: the intervals entered, or the
- * current expiry date.
- *
- * The hours interval is sent even while the form hides it, on an equipment
- * that does not track hours, and the backend then rejects the save: #181.
+ * current expiry date. A hidden hours interval is never sent: the backend
+ * keeps the stored one.
  */
-export function kindFields(form: TaskFormValues): Pick<TaskInput, 'hoursInterval' | 'monthsInterval' | 'currentExpiryDate'> {
+export function kindFields(form: TaskFormValues, tracksHours: boolean): Pick<TaskInput, 'hoursInterval' | 'monthsInterval' | 'currentExpiryDate'> {
   if (form.kind === 'expiry') {
     return { hoursInterval: undefined, monthsInterval: undefined, currentExpiryDate: optionalApiDate(form.currentExpiryDate) }
   }
   return {
-    hoursInterval: intervalOf(form.hoursInterval),
+    hoursInterval: tracksHours ? intervalOf(form.hoursInterval) : undefined,
     monthsInterval: intervalOf(form.monthsInterval),
   }
 }
 
 /** The request Add task and Edit task save, for a task of this equipment. Call only when canSaveTask. */
-export function toTaskInput(form: TaskFormValues, equipmentId: number): TaskInput {
+export function toTaskInput(form: TaskFormValues, equipmentId: number, tracksHours: boolean): TaskInput {
   return {
     equipmentId,
     name: form.name.trim(),
     description: form.description.trim() || undefined,
     kind: form.kind,
-    ...kindFields(form),
+    ...kindFields(form, tracksHours),
   }
 }
 
-/** Which task a save is for: a task of this equipment, or a new one when taskId is null. */
+/**
+ * Which task a save is for: a task of this equipment, or a new one when taskId
+ * is null; and whether the equipment tracks hours, so the form shows the hours
+ * interval.
+ */
 export interface TaskFormContext {
   equipmentId: number
   taskId: number | null
+  tracksHours: boolean
 }
 
 /** The part of the generated TaskApi that the task form saves through. */
@@ -126,10 +137,10 @@ export interface TaskSaver {
  * when canSaveTask.
  */
 export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, api: TaskSaver): Promise<string | null> {
-  const { equipmentId, taskId } = ctx
+  const { equipmentId, taskId, tracksHours } = ctx
   try {
-    if (taskId == null) await api.createTask({ taskInput: toTaskInput(form, equipmentId) })
-    else await api.updateTask({ id: taskId, taskInput: toTaskInput(form, equipmentId) })
+    if (taskId == null) await api.createTask({ taskInput: toTaskInput(form, equipmentId, tracksHours) })
+    else await api.updateTask({ id: taskId, taskInput: toTaskInput(form, equipmentId, tracksHours) })
     return null
   } catch {
     return taskId == null ? 'Failed to add task' : 'Failed to update task'

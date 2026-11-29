@@ -121,6 +121,21 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
+	// While the equipment does not track hours, the task's hours interval
+	// cannot be set and the edit form hides it: an update that sends none
+	// keeps the stored one (doc/data-model.md, Task rules; #181). It is
+	// checked after validation, so the kept interval never counts as the
+	// one interval the task needs.
+	if task.Kind == models.KindInterval && task.HoursInterval == nil && existing.HoursInterval != nil {
+		equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
+		if err != nil {
+			return ctx.JSON(400, map[string]string{"error": fmt.Sprintf("equipment not found: %v", err)})
+		}
+		if !equipment.TracksHours {
+			task.HoursInterval = existing.HoursInterval
+		}
+	}
+
 	if err := dbpackage.UpdateTask(h.DB, task); err != nil {
 		return ctx.JSON(500, map[string]string{"error": err.Error()})
 	}
