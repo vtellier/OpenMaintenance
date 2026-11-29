@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -64,9 +64,16 @@ export function EquipmentsPage() {
 
   const [groupError, setGroupError] = useState<string | null>(null)
 
+  // Two reloads can overlap, and the older one's response can land last. Each
+  // reload counts itself, and only the latest one sets state; leaving the page
+  // counts too, so a reload still in flight when it goes sets nothing (#214,
+  // as on Equipment detail, #196).
+  const reloads = useRef(0)
+
   // Every load, a reload included, shows "Loading equipments..." in place of
   // the list until it is done.
   const reload = useCallback(async (signal?: AbortSignal) => {
+    const call = ++reloads.current
     setLoading(true)
     setError(null)
     try {
@@ -76,13 +83,13 @@ export function EquipmentsPage() {
         interventionApi.listInterventions({ signal }),
         groupApi.listGroups({ signal }),
       ])
-      if (signal?.aborted) return
+      if (signal?.aborted || call !== reloads.current) return
       setGroups(gs.map(toGroupRow))
       setEquipments(eqs.map(toEquipmentRow))
       setInterventions(invs.map(toInterventionRow))
       setTasksOf(tasksByEquipment(ts.map(toTaskRow)))
     } catch {
-      if (signal?.aborted) return
+      if (signal?.aborted || call !== reloads.current) return
       setError('Failed to load equipments')
     }
     setLoading(false)
@@ -91,7 +98,10 @@ export function EquipmentsPage() {
   useEffect(() => {
     const controller = new AbortController()
     reload(controller.signal)
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      reloads.current += 1
+    }
   }, [reload])
 
   async function onSaveAdd() {

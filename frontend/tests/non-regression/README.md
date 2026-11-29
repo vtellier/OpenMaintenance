@@ -199,6 +199,7 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `task-interval-input.spec.ts` | The Task form's interval fields, typed key by key, saved a value other than the one typed: a decimal was truncated (`1.5` saved 1), a negative was held while the field showed empty, so a valid interval beside it saved alone, and the field rewrote `1.0` to `1` and `-0` to `0` before the next key (`1.05` saved 15, `-05` saved 5). A decimal, `0` or a negative stays in the field as typed, in either field, with a message and Save disabled; `05` saves 5 (issue #195) | — |
 | `icon-picker-opens-twice.spec.ts` | The icon picker logged a page error the second time it opened on the binary: its HEAD check on the emoji data got 405. Only `pnpm test:prod` can fail on it, as the Vite dev server answers HEAD; `backend/tests/spa_head_test.go` pins the cause (issue #189) | — |
 | `equipment-detail-latest-reload-wins.spec.ts` | On Equipment detail, an older reload whose response landed last brought back a task or a document a newer reload had removed (the older response held back with `page.route`) (issue #196) | — |
+| `latest-reload-wins-pages.spec.ts` | Same on History (a deleted intervention), the intervention photos (a deleted photo), the Dashboard (a task just done) and the Equipments list (a new equipment): an older reload landing last brought stale data back (response held back with `page.route`, helpers in `tests/held-reload.ts`) (issue #214) | — |
 
 ## Flow map
 

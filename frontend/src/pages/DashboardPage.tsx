@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -30,22 +30,29 @@ export function DashboardPage() {
   const [doneTaskId, setDoneTaskId] = useState<number | null>(null)
   const [sameHoursSavingId, setSameHoursSavingId] = useState<number | null>(null)
 
+  // Two reloads can overlap, and the older one's response can land last. Each
+  // reload counts itself, and only the latest one sets state; leaving the page
+  // counts too, so a reload still in flight when it goes sets nothing (#214,
+  // as on Equipment detail, #196).
+  const reloads = useRef(0)
+
   // A later success leaves a load error in place: kept on purpose (React skill,
   // "A reload shared by the effect and the handlers"); changing it is its own
   // issue.
   const reload = useCallback(async (signal?: AbortSignal) => {
+    const call = ++reloads.current
     try {
       const [eqs, ts, invs] = await Promise.all([
         equipmentApi.listEquipments({ signal }),
         taskApi.listTasks({ signal }),
         interventionApi.listInterventions({ signal }),
       ])
-      if (signal?.aborted) return
+      if (signal?.aborted || call !== reloads.current) return
       setEquipments(eqs.map(toEquipmentRow))
       setTasks(ts.map(toTaskRow))
       setInterventions(invs.map(toInterventionRow))
     } catch {
-      if (signal?.aborted) return
+      if (signal?.aborted || call !== reloads.current) return
       setLoadError('Failed to load data')
     }
     setLoaded(true)
@@ -54,7 +61,10 @@ export function DashboardPage() {
   useEffect(() => {
     const controller = new AbortController()
     reload(controller.signal)
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      reloads.current += 1
+    }
   }, [reload])
 
   async function confirmSameHours(eq: EquipmentRow) {
