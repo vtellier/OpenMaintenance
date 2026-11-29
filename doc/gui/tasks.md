@@ -90,6 +90,63 @@ A task can have photos attached (e.g. diagrams, reference images, before/after s
 
 See [file-storage.md](../file-storage.md) for the storage design.
 
+## Export tasks
+
+The user can copy a chosen set of the equipment's tasks, each with its last intervention, as a **Markdown table**, e.g. to paste into a message, a note or a work order.
+
+### Entry point
+
+An **"Export"** button next to **"+ Add task"**. It is not shown when the equipment has no tasks.
+
+### Export dialog
+
+The button opens a dialog titled *"Export tasks"*:
+
+- A **shortcut bar**: **All**, **Overdue**, **Due soon**, **None**. Each one **replaces** the current selection:
+  - **All** selects every task.
+  - **Overdue** selects exactly the overdue tasks, and **Due soon** exactly the due-soon ones. An OK task is selected by neither.
+  - **None** clears the selection.
+- The **task list**: one checkbox per task, with its name and urgency indicator (as on the row), in the same order as the Tasks tab. The user can tick or untick any task after using a shortcut.
+- The dialog **opens with every task selected**.
+- On a [decommissioned](../data-model.md#decommissioning) equipment, its tasks have no due status: **Overdue** and **Due soon** are disabled, and no urgency indicator is shown.
+- A footer with the count (*"2 selected"*), **Cancel** and **"Copy (2)"**. Copy is disabled while nothing is selected.
+
+### The Markdown
+
+A heading, a blank line, then one table row per selected task, in the dialog's order:
+
+```
+## 🔧 Main Engine — maintenance tasks (29/11/2026)
+
+| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Expiry date fitted | Location | Performed by | Comments |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Oil change | 15W40 | Every 100h or 6mo | Overdue — 3d ago | 26/11/2026 • 1 300 h | 26/05/2026 | 1 200 h |  | Marina X | Self | Filter changed too |
+```
+
+| Column | Content |
+|--------|---------|
+| Task | The task name |
+| Description | The task description |
+| Trigger | The trigger summary, as on the row (*"Every 100h or 6mo"*, *"On expiry date"*) |
+| Status | The urgency text, as on the row (*"Overdue — 3d ago"*, *"OK"*) |
+| Next due | `next_due_date` and/or `next_due_hours`, joined by ` • ` |
+| Last done | The date of the task's last intervention, or *"never"* |
+| Hours at last | Its `hours_at` |
+| Expiry date fitted | Its `expiry_date` (expiry tasks) |
+| Location, Performed by, Comments | Its fields of the same name |
+
+- The heading carries the equipment's icon and name, and the day of the export.
+- **A column that is empty in every exported row is left out**, e.g. the hours columns on an equipment without an hour-meter, or Status on a decommissioned one. Task and Last done are always present.
+- Dates and hours use the user's display settings (date format, number format), as everywhere else in the app.
+- Cell text is made table-safe: `|` is escaped as `\|`, and line breaks become `<br>`.
+- Photos are not exported.
+
+### Copy
+
+**Copy** writes the Markdown to the clipboard, closes the dialog, and shows *"Copied 2 tasks to the clipboard"*.
+
+The clipboard is only available over HTTPS or on `localhost`. When the write fails (e.g. a self-hosted instance reached over plain `http` on the LAN), the Markdown is **downloaded as a file** instead, named after the equipment (`main-engine-tasks.md`), and the message says *"Clipboard unavailable — downloaded main-engine-tasks.md"*.
+
 ## Layout sketch
 
 Desktop and tablet (≥ 640 px):
