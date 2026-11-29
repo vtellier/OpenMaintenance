@@ -62,7 +62,7 @@ Rules on the date, checked on create and edit; a refused request stores nothing:
 - It can be updated:
   - When logging an intervention (current hours captured at that moment).
   - Independently, from the equipment detail screen.
-- If `tracks_hours` is false, hour-based task intervals are not allowed on this equipment's tasks.
+- If `tracks_hours` is false, hour-based task intervals cannot be set on this equipment's tasks. A task that had one when tracking was turned off keeps it, hidden (see the [Task](#task) rules).
 
 #### What changes the reading
 
@@ -175,7 +175,8 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 
 - An interval task **must** define at least one of: `hours_interval` or `months_interval`.
 - If both are defined, the task is due whenever **either** condition is met first.
-- `hours_interval` requires the parent equipment to have `tracks_hours = true`.
+- `hours_interval` requires the parent equipment to have `tracks_hours = true`: a create or an update that sends one for an equipment that does not track hours is rejected.
+- A task **keeps** its `hours_interval` when its equipment's hour-meter is turned off. It has no effect while tracking is off (the hours rule needs an equipment that tracks hours) and applies again once it is turned on. An update that sends no `hours_interval` for a task of an equipment that does not track hours keeps the stored one; the intervals it sends must still include at least one, the kept one does not count.
 - An interval task has no `current_expiry_date`.
 - An expiry task has **no** `hours_interval` and **no** `months_interval`. Its `current_expiry_date` is optional. The task form shows it only while the task has no intervention; once one exists the date comes from the interventions.
 - Saving an intervention with an `expiry_date` on an expiry task (a new one, or an edit that moves it onto that task) **clears** the task's `current_expiry_date`: that date belonged to a part that has since been replaced. Deleting every intervention later leaves the task with no expiry date, so the task form asks for it again.

@@ -90,59 +90,63 @@ describe('canSaveTask', () => {
     ['an expiry task without a name', { ...flare, name: ' ' }, false],
     ['a new task before anything is entered', newTaskForm(), false],
   ])('%s', (_name, form, expected) => {
-    expect(canSaveTask(form)).toBe(expected)
+    expect(canSaveTask(form, true)).toBe(expected)
   })
 
-  it('counts an hours interval the form hides, on an equipment that does not track hours (#181)', () => {
-    // Today's behaviour, pinned: the form passes no equipment, so a task that
-    // kept its hours interval after the hour-meter was turned off can save
-    // with no months interval. #181 records it.
-    expect(canSaveTask({ ...oilChange, monthsInterval: '' })).toBe(true)
+  // #181: on an equipment that does not track hours, the form hides the hours
+  // interval a task kept from when it did. Only the fields shown count.
+  it.each<[string, TaskFormValues, boolean]>([
+    ['a hidden hours interval is not the one interval the task needs', { ...oilChange, monthsInterval: '' }, false],
+    ['a months interval beside a hidden hours interval', oilChange, true],
+    ['a hidden hours interval that is not an interval does not block the save', { ...oilChange, hoursInterval: '-3', monthsInterval: '6' }, true],
+    ['a months interval that is not an interval still blocks it', { ...oilChange, monthsInterval: '-3' }, false],
+  ])('on an equipment that does not track hours: %s', (_name, form, expected) => {
+    expect(canSaveTask(form, false)).toBe(expected)
   })
 })
 
 describe('kindFields', () => {
   it('an interval task sends the intervals entered', () => {
-    expect(kindFields(oilChange)).toEqual({ hoursInterval: 100, monthsInterval: 12 })
+    expect(kindFields(oilChange, true)).toEqual({ hoursInterval: 100, monthsInterval: 12 })
   })
 
   it('an interval task sends no interval for none', () => {
-    expect(kindFields({ ...oilChange, hoursInterval: '', monthsInterval: '6' })).toEqual({ hoursInterval: undefined, monthsInterval: 6 })
+    expect(kindFields({ ...oilChange, hoursInterval: '', monthsInterval: '6' }, true)).toEqual({ hoursInterval: undefined, monthsInterval: 6 })
   })
 
   it('an interval task never sends a current expiry date', () => {
-    expect(kindFields({ ...oilChange, currentExpiryDate: '2029-03-31' })).not.toHaveProperty('currentExpiryDate')
+    expect(kindFields({ ...oilChange, currentExpiryDate: '2029-03-31' }, true)).not.toHaveProperty('currentExpiryDate')
   })
 
   it('an expiry task sends its current expiry date as UTC midnight of the day, and no interval', () => {
-    expect(kindFields({ ...flare, hoursInterval: '100', monthsInterval: '12' })).toEqual({
+    expect(kindFields({ ...flare, hoursInterval: '100', monthsInterval: '12' }, true)).toEqual({
       hoursInterval: undefined, monthsInterval: undefined, currentExpiryDate: new Date(Date.UTC(2029, 2, 31)),
     })
   })
 
   it('an expiry task without a current expiry date sends none', () => {
-    expect(kindFields({ ...flare, currentExpiryDate: '' })).toEqual({ hoursInterval: undefined, monthsInterval: undefined, currentExpiryDate: undefined })
+    expect(kindFields({ ...flare, currentExpiryDate: '' }, true)).toEqual({ hoursInterval: undefined, monthsInterval: undefined, currentExpiryDate: undefined })
   })
 
-  it('sends an hours interval the form hides, on an equipment that does not track hours (#181)', () => {
-    // Today's behaviour, pinned: the backend rejects it on such an equipment.
-    expect(kindFields({ ...oilChange, monthsInterval: '' }).hoursInterval).toBe(100)
+  it('never sends the hours interval the form hides, on an equipment that does not track hours: the backend keeps it (#181)', () => {
+    expect(kindFields(oilChange, false)).toEqual({ hoursInterval: undefined, monthsInterval: 12 })
+    expect(kindFields({ ...oilChange, hoursInterval: '-3', monthsInterval: '6' }, false)).toEqual({ hoursInterval: undefined, monthsInterval: 6 })
   })
 })
 
 describe('toTaskInput', () => {
   it('sends the equipment, the trimmed name and description, the kind and its fields', () => {
-    expect(toTaskInput({ ...oilChange, name: ' Oil change ', description: ' Engine oil ' }, 7)).toEqual({
+    expect(toTaskInput({ ...oilChange, name: ' Oil change ', description: ' Engine oil ' }, 7, true)).toEqual({
       equipmentId: 7, name: 'Oil change', description: 'Engine oil', kind: 'interval', hoursInterval: 100, monthsInterval: 12,
     })
   })
 
   it('sends no description when it is blank', () => {
-    expect(toTaskInput({ ...oilChange, description: '  ' }, 7).description).toBeUndefined()
+    expect(toTaskInput({ ...oilChange, description: '  ' }, 7, true).description).toBeUndefined()
   })
 
   it('an expiry task sends its kind and current expiry date', () => {
-    expect(toTaskInput(flare, 7)).toEqual({
+    expect(toTaskInput(flare, 7, true)).toEqual({
       equipmentId: 7, name: 'Replace flare', description: undefined, kind: 'expiry',
       hoursInterval: undefined, monthsInterval: undefined, currentExpiryDate: new Date(Date.UTC(2029, 2, 31)),
     })
@@ -169,25 +173,33 @@ describe('saveTask', () => {
   it('creates the task without a taskId, and resolves to null', async () => {
     const { api, created, updated } = fakeApi()
 
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null }, api)).toBeNull()
-    expect(created).toEqual([{ taskInput: toTaskInput(oilChange, 7) }])
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, api)).toBeNull()
+    expect(created).toEqual([{ taskInput: toTaskInput(oilChange, 7, true) }])
     expect(updated).toEqual([])
   })
 
   it('updates the task with a taskId, and resolves to null', async () => {
     const { api, created, updated } = fakeApi()
 
-    expect(await saveTask(flare, { equipmentId: 7, taskId: 12 }, api)).toBeNull()
-    expect(updated).toEqual([{ id: 12, taskInput: toTaskInput(flare, 7) }])
+    expect(await saveTask(flare, { equipmentId: 7, taskId: 12, tracksHours: true }, api)).toBeNull()
+    expect(updated).toEqual([{ id: 12, taskInput: toTaskInput(flare, 7, true) }])
     expect(created).toEqual([])
+  })
+
+  it('saves an edit with the hours interval hidden as the months interval only, on an equipment that does not track hours (#181)', async () => {
+    const { api, updated } = fakeApi()
+    const kept = { ...oilChange, hoursInterval: '-3', monthsInterval: '6' }
+
+    expect(await saveTask(kept, { equipmentId: 7, taskId: 12, tracksHours: false }, api)).toBeNull()
+    expect(updated).toEqual([{ id: 12, taskInput: { equipmentId: 7, name: 'Oil change', description: undefined, kind: 'interval', hoursInterval: undefined, monthsInterval: 6 } }])
   })
 
   it('resolves to a fixed message on failure, never the backend reason', async () => {
     const reason = new ResponseError(new Response(JSON.stringify({ error: 'hours_interval requires the equipment to have hour-meter tracking enabled' }), { status: 400 }))
 
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null }, fakeApi(reason).api)).toBe('Failed to add task')
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12 }, fakeApi(reason).api)).toBe('Failed to update task')
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12 }, fakeApi(new Error('network')).api)).toBe('Failed to update task')
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, fakeApi(reason).api)).toBe('Failed to add task')
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, fakeApi(reason).api)).toBe('Failed to update task')
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, fakeApi(new Error('network')).api)).toBe('Failed to update task')
   })
 })
 

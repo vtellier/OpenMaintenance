@@ -42,9 +42,10 @@ Fields:
   - **Current expiry date** (optional, date): the expiry date of the part already fitted. Shown only while the task has no intervention (always on create). Left empty, the task is overdue with no date until a part is logged. Logging a replacement clears it, so after every intervention is deleted the field is empty again and the task is overdue with no date until it is filled.
 
 Validation rules:
-- Interval task: at least one of `hours_interval` or `months_interval` must be provided.
+- Interval task: at least one of `hours_interval` or `months_interval` must be provided, among the fields the form shows.
 - An interval is a whole number, 1 or more, written in digits. A field that holds anything else (a decimal such as `1.05` or `3.0`, `0`, a negative number such as `-05`, an exponent such as `1e3`, or a number too large to store exactly) keeps it as typed, key by key, shows *"A whole number, 1 or more."* under it, and the task cannot be saved: the form never rounds the value nor drops it. A leading zero is fine (`05` is 5).
 - If the equipment does not track hours, the hours field is hidden and cannot be set.
+- A task that had an hours interval when its equipment's hour-meter was turned off **keeps it**, hidden: Edit task neither shows it, nor checks it, nor sends it, so editing such a task never fails because of it. It does not count as the task's one interval (with no months interval the task cannot be saved until one is entered), and a stored value that is not an interval (e.g. a negative one) never blocks the save. Turning the hour-meter back on shows it again.
 - Expiry task: only the name is required.
 
 ## Empty state
