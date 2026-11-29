@@ -558,7 +558,11 @@ paths:
     put:
       operationId: updateTask
       summary: Update a task
-      description: Update an existing task
+      description: >-
+        Update an existing task. While the task's equipment does not track
+        hours, a request that sends no `hours_interval` keeps the stored one
+        (it does not count toward the one interval an interval task needs);
+        sending one is rejected.
       tags:
         - Task
       parameters:
