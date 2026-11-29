@@ -166,6 +166,13 @@ func validateTaskIntervals(db *sql.DB, task *models.Task) error {
 		return fmt.Errorf("at least one of hours_interval or months_interval must be set")
 	}
 
+	if task.MonthsInterval != nil && *task.MonthsInterval < 1 {
+		return fmt.Errorf("months_interval must be at least 1")
+	}
+	if task.HoursInterval != nil && *task.HoursInterval < 1 {
+		return fmt.Errorf("hours_interval must be at least 1")
+	}
+
 	if task.HoursInterval != nil {
 		equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
 		if err != nil {
