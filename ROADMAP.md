@@ -249,7 +249,11 @@ The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose
 - [x] **History says nothing is logged yet** (issue #170, PR #212): with no intervention and no filter, History shows the "No interventions logged yet" text the doc gives, with or without equipments
 - [x] **The task form refuses an interval that is not a whole number of 1 or more** (issue #195, PR #209): the interval fields keep exactly what was typed; a decimal, zero, negative or out-of-range value shows "A whole number, 1 or more." and Save stays disabled, instead of a rounded or rewritten number being saved
 - [x] **Equipment detail shows only its latest reload** (issue #196, PR #213): an older tasks or documents reload that lands last is ignored, so a deleted task or document cannot come back
-- [ ] Open follow-ups, not started: #171, #172, #174, #179, #181, #187, #199 (from the migration); #203, #206, #210, #211, #214 (found while fixing the above)
+- [x] **The API refuses a task interval below 1** (issue #203, PR #216): `POST` and `PUT /api/tasks` answer 400 for a months or hours interval of 0 or below; the OpenAPI spec says `minimum: 1`
+- [x] **History, photos, Dashboard and Equipments show only their latest reload** (issue #214, PR #217): the #196 counter guards each page's reload, so an older response that lands last is ignored
+- [x] **An unknown `/api` path answers 404** (issue #206, PR #218): a `GET` on `/api` or under it that no route matches gets Echo's JSON 404, not `index.html`; other paths, `/apiary` included, still get the web UI
+- [x] **Editing a task never fails on its hidden hours interval** (issue #181, PR #219): with the hour-meter off, the task keeps its hours interval, hidden; the form neither checks nor sends it, and `PUT` keeps the stored value when it is left out
+- [ ] Open follow-ups, not started: #171, #172, #174, #179, #187, #199 (from the migration); #210, #211 (found while fixing the above)
 
 ## Future (post-V1)
 
