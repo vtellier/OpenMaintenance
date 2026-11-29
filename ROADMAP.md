@@ -255,9 +255,14 @@ The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose
 - [x] **Editing a task never fails on its hidden hours interval** (issue #181, PR #219): with the hour-meter off, the task keeps its hours interval, hidden; the form neither checks nor sends it, and `PUT` keeps the stored value when it is left out
 - [ ] Open follow-ups, not started: #171, #172, #174, #179, #187, #199 (from the migration); #210, #211 (found while fixing the above)
 
+## Milestone 27 — Task Export (issue #221)
+
+- [x] **Export tasks as a Markdown table** (issue #221, PR #222): an Export button on the Tasks tab opens a dialog to pick tasks (All, Overdue, Due soon, None); Copy puts a Markdown table of the tasks and their last intervention on the clipboard, or downloads it as a `.md` file when the clipboard is unavailable (plain `http`)
+
 ## V1 — Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0
+- [x] **v1.1.0 released** (2026-11-29): the task export (#221); frontend only, no schema change since v1.0.0
 
 ## Future (post-V1)
 

@@ -1024,3 +1024,18 @@ No schema change since v0.9.0: rolling back to v0.9.0 is safe.
 Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`, port 20100), with the maintainer running the sudo step: binary installed as `openmaintenance-v1.0.0`, symlink repointed, service restarted; `openmaintenance-v0.9.0` is kept for a rollback. Before deploying, a separate backup of the live database (`sqlite3 .backup`, integrity check ok), its 16 attached files and `config.yaml` went to `~/openmaintenance-backup-pre-v1.0.0-20261129-151302`, and all 16 attached files the database references were checked present. After the restart, `/api/version` answers `v1.0.0`, the web UI and `/api/equipments` answer 200, no missing-file warning was logged, and the startup backup (`database.20261129-153717.tar.gz`, 43.8 MB) holds the database and the 16 files.
 
 - **Pitfall:** the binary has no `--version` flag; running it with one starts the app on its config, which writes a startup backup (and rotates the oldest one away) before failing on the busy port. That happened once here (`database.20261129-151210.tar.gz`). Read the version with `go version -m <binary>` instead.
+
+## 2026-11-29 — Task export (#221), release v1.1.0
+
+- The maintainer asked for an Export button on the Tasks tab that copies the chosen tasks, with their last intervention, as a Markdown table. The spec was settled with them first: a dialog that opens with every task selected; All / Overdue / Due soon / None shortcuts that replace the selection (exact status); every column, with all-empty columns dropped; and a fallback that downloads a `.md` file when the clipboard is unavailable (plain `http` on the LAN). The spec is the "Export tasks" section of `doc/gui/tasks.md`.
+- **Workflow:** issue #221, then implementation by a TDD agent on Sonnet. A two-axis review (standards and spec) ran on Opus, and its 7 findings were fixed by the same agent:
+  - non-Latin equipment names kept in the file name
+  - the URL revoke delayed for iOS
+  - counts derived from the exported list
+  - the tasks sorted once
+  - the notice cleared on reload
+  - column flags and a guarded key
+  
+  Two points from the CI bot were fixed by hand: backslashes escaped in cells, and Copy no longer stuck after a failed download. Squash-merged as PR #222 once CI was green.
+- **Known limits:** dates use `formatCalendarDate` (ISO) and hours `formatHours`, as elsewhere. The app has no date-format setting yet, so the export follows those helpers. The dialog has no Escape-to-close, like the other modals.
+- **Release:** tagged `v1.1.0` on `main`. Frontend only, no schema change since v1.0.0, so rolling back is safe. It is not deployed to the local install.
