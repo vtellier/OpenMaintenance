@@ -1038,9 +1038,11 @@ components:
             - expiry
         hours_interval:
           type: integer
+          minimum: 1
           description: Interval in hours for the task. Interval tasks only.
         months_interval:
           type: integer
+          minimum: 1
           description: Interval in months for the task. Interval tasks only.
         current_expiry_date:
           type: string
@@ -1151,9 +1153,11 @@ components:
             - expiry
         hours_interval:
           type: integer
+          minimum: 1
           description: Interval in hours. Interval tasks only; rejected on an expiry task.
         months_interval:
           type: integer
+          minimum: 1
           description: Interval in months. Interval tasks only; rejected on an expiry task.
         current_expiry_date:
           type: string
