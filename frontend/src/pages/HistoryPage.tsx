@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -45,11 +45,19 @@ export function HistoryPage() {
   // The question about the reading a delete or an edit may have set.
   const [doubt, setDoubt] = useState<ReadingDoubt | null>(null)
 
+  // Two reloads can overlap, and the older one's response can land last. Each
+  // reload counts itself, and only the latest one sets state; leaving the page
+  // counts too, so a reload still in flight when it goes sets nothing (#214,
+  // as on Equipment detail, #196).
+  const reloads = useRef(0)
+
   // Resolves to the equipments loaded, or null when the load failed or was
-  // aborted. A later success leaves a load error in place: kept on purpose
+  // aborted. A reload a newer one has overtaken sets nothing, and resolves to
+  // what it loaded all the same. A later success leaves a load error in place: kept on purpose
   // (React skill, "A reload shared by the effect and the handlers"); changing
   // it is its own issue.
   const reload = useCallback(async (signal?: AbortSignal): Promise<EquipmentRow[] | null> => {
+    const call = ++reloads.current
     let fresh: EquipmentRow[] | null = null
     try {
       const [eqs, ts, invs, gs] = await Promise.all([
@@ -60,12 +68,13 @@ export function HistoryPage() {
       ])
       if (signal?.aborted) return null
       fresh = eqs.map(toEquipmentRow)
+      if (call !== reloads.current) return fresh
       setGroups(gs.map(toGroupRow))
       setEquipments(fresh)
       setTasks(ts.map(toTaskRow))
       setInterventions(invs.map(toInterventionRow))
     } catch {
-      if (signal?.aborted) return null
+      if (signal?.aborted || call !== reloads.current) return null
       setLoadError('Failed to load history')
     }
     setLoaded(true)
@@ -75,7 +84,10 @@ export function HistoryPage() {
   useEffect(() => {
     const controller = new AbortController()
     reload(controller.signal)
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      reloads.current += 1
+    }
   }, [reload])
 
   // Once a change is saved: reload, then ask about the reading it may have

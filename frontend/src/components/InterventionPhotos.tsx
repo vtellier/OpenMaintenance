@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { InterventionApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -25,14 +25,21 @@ export function InterventionPhotos({ interventionId }: { interventionId: number 
   const [confirmDelete, setConfirmDelete] = useState<FileRow | null>(null)
   const [viewing, setViewing] = useState<FileRow | null>(null)
 
+  // Two reloads can overlap, and the older one's response can land last. Each
+  // reload counts itself, and only the latest one sets state; leaving the section
+  // counts too, so a reload still in flight when it goes sets nothing (#214,
+  // as on Equipment detail, #196).
+  const reloads = useRef(0)
+
   const reload = useCallback(async (signal?: AbortSignal) => {
+    const call = ++reloads.current
     try {
       const files = await interventionApi.listInterventionFiles({ id: interventionId }, { signal })
-      if (signal?.aborted) return
+      if (signal?.aborted || call !== reloads.current) return
       setPhotos(files.map(toFileRow))
       setError(null)
     } catch {
-      if (signal?.aborted) return
+      if (signal?.aborted || call !== reloads.current) return
       setError('Failed to load photos')
     }
     setLoaded(true)
@@ -41,7 +48,10 @@ export function InterventionPhotos({ interventionId }: { interventionId: number 
   useEffect(() => {
     const controller = new AbortController()
     reload(controller.signal)
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      reloads.current += 1
+    }
   }, [reload])
 
   async function onUploadChange(e: ChangeEvent<HTMLInputElement>) {
