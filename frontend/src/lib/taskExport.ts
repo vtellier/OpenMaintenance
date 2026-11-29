@@ -19,23 +19,33 @@ export interface TasksExport {
   exportedOn: CalendarDate
 }
 
-const COLUMNS = [
-  'Task', 'Description', 'Trigger', 'Status', 'Next due', 'Last done',
-  'Hours at last', 'Expiry date fitted', 'Location', 'Performed by', 'Comments',
-] as const
+/** The table's columns; one that is empty in every row is left out, unless it is always shown. */
+const COLUMNS: { title: string; alwaysShown?: boolean }[] = [
+  { title: 'Task', alwaysShown: true },
+  { title: 'Description' },
+  { title: 'Trigger' },
+  { title: 'Status' },
+  { title: 'Next due' },
+  { title: 'Last done', alwaysShown: true },
+  { title: 'Hours at last' },
+  { title: 'Expiry date fitted' },
+  { title: 'Location' },
+  { title: 'Performed by' },
+  { title: 'Comments' },
+]
 
 /** The heading, a blank line, then the table of the tasks (doc/gui/tasks.md, "The Markdown"). */
 export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn }: TasksExport): string {
   const heading = `## ${shownIcon(equipment.icon)} ${equipment.name ?? ''} — maintenance tasks (${formatCalendarDate(exportedOn)})`
   const rows = tasks.map(task => cells(task, lastInterventionOfTask(interventions, task.id)))
-  // A column empty in every row is left out; Task (0) and Last done (5) stay.
-  const kept = COLUMNS.map((_, i) => i === 0 || i === 5 || rows.some(r => r[i] !== ''))
+  const kept = COLUMNS.map((column, i) => column.alwaysShown === true || rows.some(r => r[i] !== ''))
   const keep = (values: string[]) => values.filter((_, i) => kept[i])
+  const titles = keep(COLUMNS.map(c => c.title))
   return [
     heading,
     '',
-    row(keep([...COLUMNS])),
-    '|' + keep([...COLUMNS]).map(() => '---|').join(''),
+    row(titles),
+    '|' + titles.map(() => '---|').join(''),
     ...rows.map(r => row(keep(r))),
   ].join('\n')
 }
@@ -80,6 +90,15 @@ export function selectionFor(shortcut: ExportShortcut, tasks: Pick<TaskRow, 'id'
   return selected.flatMap(t => (t.id == null ? [] : [t.id]))
 }
 
+/**
+ * The tasks to export: those of `sortedTasks` whose id is selected, in their
+ * order. A selected id whose task is gone (the list reloaded under the
+ * dialog) exports nothing.
+ */
+export function exportedTasks(sortedTasks: TaskRow[], selectedIds: number[]): TaskRow[] {
+  return sortedTasks.filter(t => t.id != null && selectedIds.includes(t.id))
+}
+
 /** Overdue and Due soon are disabled on a decommissioned equipment: its tasks have no due status. */
 export function shortcutDisabled(shortcut: ExportShortcut, decommissioned: boolean): boolean {
   return decommissioned && (shortcut === 'overdue' || shortcut === 'due_soon')
@@ -98,7 +117,7 @@ export function exportFilename(equipmentName: string | undefined): string {
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
   return (slug || 'equipment') + '-tasks.md'
 }

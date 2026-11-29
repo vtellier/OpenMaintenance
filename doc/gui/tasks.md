@@ -145,7 +145,7 @@ A heading, a blank line, then one table row per selected task, in the dialog's o
 
 **Copy** writes the Markdown to the clipboard, closes the dialog, and shows *"Copied 2 tasks to the clipboard"*.
 
-The clipboard is only available over HTTPS or on `localhost`. When the write fails (e.g. a self-hosted instance reached over plain `http` on the LAN), the Markdown is **downloaded as a file** instead, named after the equipment (`main-engine-tasks.md`), and the message says *"Clipboard unavailable — downloaded main-engine-tasks.md"*.
+The clipboard is only available over HTTPS or on `localhost`. When the write fails (e.g. a self-hosted instance reached over plain `http` on the LAN), the Markdown is **downloaded as a file** instead, named after the equipment (`main-engine-tasks.md`), and the message says *"Clipboard unavailable — downloaded main-engine-tasks.md"*. The file name keeps the letters and digits of the equipment's name in any script; a name with none gives `equipment-tasks.md`.
 
 ## Layout sketch
 

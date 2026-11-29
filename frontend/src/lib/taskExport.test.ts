@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTasksMarkdown, copyExport, exportFilename, exportSelectionText, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { TaskRow, InterventionRow } from '@/lib/rows'
 
 // Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks").
@@ -191,8 +191,14 @@ describe('exportFilename', () => {
     expect(exportFilename('  Moteur hors-bord (Yamaha) -- 2è ')).toBe('moteur-hors-bord-yamaha-2e-tasks.md')
   })
 
+  it('keeps letters and digits of any script', () => {
+    expect(exportFilename('Двигатель')).toBe('двигатель-tasks.md')
+    expect(exportFilename('主机 2')).toBe('主机-2-tasks.md')
+  })
+
   it('falls back to "equipment" when the name leaves nothing', () => {
     expect(exportFilename('???')).toBe('equipment-tasks.md')
+    expect(exportFilename('🚤')).toBe('equipment-tasks.md')
     expect(exportFilename(undefined)).toBe('equipment-tasks.md')
   })
 })
@@ -246,5 +252,21 @@ describe('copyExport', () => {
 
     expect(downloaded).toEqual(['x-tasks.md'])
     expect(message).toBe('Clipboard unavailable — downloaded x-tasks.md')
+  })
+})
+
+describe('exportedTasks', () => {
+  const sorted: TaskRow[] = [{ id: 1, name: 'a' }, { id: 2, name: 'b' }, { id: 3, name: 'c' }]
+
+  it('keeps the order of the tasks, whatever the order of the selection', () => {
+    expect(exportedTasks(sorted, [3, 1]).map(t => t.name)).toEqual(['a', 'c'])
+  })
+
+  it('ignores a selected id whose task is no longer there', () => {
+    expect(exportedTasks(sorted, [2, 99]).map(t => t.name)).toEqual(['b'])
+  })
+
+  it('is empty when nothing is selected', () => {
+    expect(exportedTasks(sorted, [])).toEqual([])
   })
 })
