@@ -1,0 +1,250 @@
+import { describe, expect, it } from 'vitest'
+import { buildTasksMarkdown, copyExport, exportFilename, exportSelectionText, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import type { TaskRow, InterventionRow } from '@/lib/rows'
+
+// Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks").
+
+const equipment = { name: 'Main Engine', icon: '🔧' }
+const exportedOn = '2026-11-29'
+
+const oilChange: TaskRow = {
+  id: 1,
+  equipmentId: 7,
+  name: 'Oil change',
+  description: '15W40',
+  kind: 'interval',
+  hoursInterval: 100,
+  monthsInterval: 6,
+  dueStatus: 'overdue',
+  dueTrigger: 'months',
+  dueInDays: -3,
+  nextDueDate: '2026-11-26',
+  nextDueHours: 300,
+}
+const oilChanged: InterventionRow = {
+  id: 10,
+  taskId: 1,
+  date: '2026-05-26',
+  hoursAt: 200,
+  location: 'Marina X',
+  performedBy: 'Self',
+  comments: 'Filter changed too',
+}
+
+function lines(markdown: string): string[] {
+  return markdown.split('\n')
+}
+
+describe('buildTasksMarkdown', () => {
+  it('writes the heading, a blank line, then the table with one row per task', () => {
+    const markdown = buildTasksMarkdown({ equipment, tasks: [oilChange], interventions: [oilChanged], exportedOn })
+
+    expect(lines(markdown)).toEqual([
+      '## 🔧 Main Engine — maintenance tasks (2026-11-29)',
+      '',
+      '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
+      '|---|---|---|---|---|---|---|---|---|---|',
+      '| Oil change | 15W40 | Every 100h or 6mo | Overdue — 3d ago | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
+    ])
+  })
+
+  it('says "never" for a task with no intervention, and leaves its last-intervention columns empty', () => {
+    const fresh: TaskRow = { id: 2, name: 'Zinc anodes', kind: 'interval', monthsInterval: 12, dueStatus: 'ok', nextDueDate: '2027-01-10' }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [oilChange, fresh], interventions: [oilChanged], exportedOn })
+
+    expect(lines(markdown).slice(2)).toEqual([
+      '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
+      '|---|---|---|---|---|---|---|---|---|---|',
+      '| Oil change | 15W40 | Every 100h or 6mo | Overdue — 3d ago | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
+      '| Zinc anodes |  | 12mo | OK | 2027-01-10 | never |  |  |  |  |',
+    ])
+  })
+
+  it('leaves out a column that is empty in every exported row, and keeps Task and Last done', () => {
+    const bare: TaskRow = { id: 3, name: 'Wash', kind: 'interval', monthsInterval: 1 }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [bare], interventions: [], exportedOn })
+
+    expect(lines(markdown).slice(2)).toEqual([
+      '| Task | Trigger | Last done |',
+      '|---|---|---|',
+      '| Wash | 1mo | never |',
+    ])
+  })
+
+  it('keeps the hours columns when only one exported row has hours', () => {
+    const wash: TaskRow = { id: 3, name: 'Wash', kind: 'interval', monthsInterval: 1 }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [wash, oilChange], interventions: [oilChanged], exportedOn })
+
+    expect(lines(markdown)[2]).toContain('Hours at last')
+  })
+
+  it('exports an expiry task with the expiry date fitted at its last intervention', () => {
+    const flares: TaskRow = { id: 4, name: 'Flares', kind: 'expiry', dueStatus: 'due_soon', dueTrigger: 'expiry', dueInDays: 20, nextDueDate: '2026-12-19' }
+    const fitted: InterventionRow = { id: 11, taskId: 4, date: '2024-12-19', expiryDate: '2026-12-19' }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [flares], interventions: [fitted], exportedOn })
+
+    expect(lines(markdown).slice(2)).toEqual([
+      '| Task | Trigger | Status | Next due | Last done | Expiry date fitted |',
+      '|---|---|---|---|---|---|',
+      '| Flares | On expiry date | Due soon — Expires in 20 days | 2026-12-19 | 2024-12-19 | 2026-12-19 |',
+    ])
+  })
+
+  it('leaves out Status and Next due for a decommissioned equipment, whose tasks have no due fields', () => {
+    const old: TaskRow = { id: 5, name: 'Antifreeze', kind: 'interval', monthsInterval: 24 }
+    const done: InterventionRow = { id: 12, taskId: 5, date: '2025-03-01' }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [old], interventions: [done], exportedOn })
+
+    expect(lines(markdown).slice(2)).toEqual([
+      '| Task | Trigger | Last done |',
+      '|---|---|---|',
+      '| Antifreeze | 24mo | 2025-03-01 |',
+    ])
+  })
+
+  it('uses the last intervention of each task, not another task\'s', () => {
+    const older: InterventionRow = { id: 13, taskId: 1, date: '2026-01-01', location: 'Old yard' }
+    const other: InterventionRow = { id: 14, taskId: 99, date: '2026-11-01', location: 'Elsewhere' }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [oilChange], interventions: [older, other, oilChanged], exportedOn })
+
+    expect(markdown).toContain('| 2026-05-26 | 200 h | Marina X |')
+  })
+
+  it('escapes a pipe and turns line breaks into <br>, so a cell cannot break the table', () => {
+    const tricky: TaskRow = { id: 6, name: 'Check A|B', description: 'line one\nline two\r\nline three' }
+    const note: InterventionRow = { id: 15, taskId: 6, date: '2026-02-02', comments: 'a | b' }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [tricky], interventions: [note], exportedOn })
+
+    expect(lines(markdown).pop()).toBe('| Check A\\|B | line one<br>line two<br>line three | 2026-02-02 | a \\| b |')
+  })
+
+  it('names the equipment with the default icon when it has none', () => {
+    const markdown = buildTasksMarkdown({ equipment: { name: 'Dinghy' }, tasks: [oilChange], interventions: [], exportedOn })
+
+    expect(lines(markdown)[0]).toMatch(/^## \S+ Dinghy — maintenance tasks \(2026-11-29\)$/)
+  })
+})
+
+describe('selectionFor', () => {
+  const tasks: TaskRow[] = [
+    { id: 1, name: 'late', dueStatus: 'overdue' },
+    { id: 2, name: 'soon', dueStatus: 'due_soon' },
+    { id: 3, name: 'fine', dueStatus: 'ok' },
+    { id: 4, name: 'also late', dueStatus: 'overdue' },
+  ]
+
+  it('All selects every task', () => {
+    expect(selectionFor('all', tasks)).toEqual([1, 2, 3, 4])
+  })
+
+  it('Overdue selects exactly the overdue tasks', () => {
+    expect(selectionFor('overdue', tasks)).toEqual([1, 4])
+  })
+
+  it('Due soon selects exactly the due-soon tasks, not the overdue ones', () => {
+    expect(selectionFor('due_soon', tasks)).toEqual([2])
+  })
+
+  it('None clears the selection', () => {
+    expect(selectionFor('none', tasks)).toEqual([])
+  })
+
+  it('selects nothing by status when no task has a due status', () => {
+    expect(selectionFor('overdue', [{ id: 1 }])).toEqual([])
+  })
+})
+
+describe('shortcutDisabled', () => {
+  it('disables Overdue and Due soon on a decommissioned equipment, and only those', () => {
+    expect(shortcutDisabled('overdue', true)).toBe(true)
+    expect(shortcutDisabled('due_soon', true)).toBe(true)
+    expect(shortcutDisabled('all', true)).toBe(false)
+    expect(shortcutDisabled('none', true)).toBe(false)
+  })
+
+  it('disables none of them on an equipment in service', () => {
+    expect(shortcutDisabled('overdue', false)).toBe(false)
+    expect(shortcutDisabled('due_soon', false)).toBe(false)
+  })
+})
+
+describe('exportSelectionText', () => {
+  it('counts the selected tasks', () => {
+    expect(exportSelectionText(2)).toBe('2 selected')
+    expect(exportSelectionText(0)).toBe('0 selected')
+  })
+})
+
+describe('exportFilename', () => {
+  it('names the file after the equipment', () => {
+    expect(exportFilename('Main Engine')).toBe('main-engine-tasks.md')
+  })
+
+  it('drops accents and punctuation, and runs of separators', () => {
+    expect(exportFilename('  Moteur hors-bord (Yamaha) -- 2è ')).toBe('moteur-hors-bord-yamaha-2e-tasks.md')
+  })
+
+  it('falls back to "equipment" when the name leaves nothing', () => {
+    expect(exportFilename('???')).toBe('equipment-tasks.md')
+    expect(exportFilename(undefined)).toBe('equipment-tasks.md')
+  })
+})
+
+describe('copyExport', () => {
+  it('writes the Markdown to the clipboard, downloads nothing, and says how many tasks it copied', async () => {
+    const written: string[] = []
+    const downloaded: [string, string][] = []
+
+    const message = await copyExport(
+      { markdown: '# md', count: 2, filename: 'main-engine-tasks.md' },
+      { writeText: async text => { written.push(text) }, download: (name, text) => { downloaded.push([name, text]) } },
+    )
+
+    expect(written).toEqual(['# md'])
+    expect(downloaded).toEqual([])
+    expect(message).toBe('Copied 2 tasks to the clipboard')
+  })
+
+  it('says "task" for a single task', async () => {
+    const message = await copyExport(
+      { markdown: 'x', count: 1, filename: 'f.md' },
+      { writeText: async () => {}, download: () => {} },
+    )
+
+    expect(message).toBe('Copied 1 task to the clipboard')
+  })
+
+  it('downloads the Markdown as a file when the clipboard write fails, and says so', async () => {
+    const downloaded: [string, string][] = []
+
+    const message = await copyExport(
+      { markdown: '# md', count: 2, filename: 'main-engine-tasks.md' },
+      {
+        writeText: async () => { throw new DOMException('denied', 'NotAllowedError') },
+        download: (name, text) => { downloaded.push([name, text]) },
+      },
+    )
+
+    expect(downloaded).toEqual([['main-engine-tasks.md', '# md']])
+    expect(message).toBe('Clipboard unavailable — downloaded main-engine-tasks.md')
+  })
+
+  it('downloads the file when there is no clipboard at all (plain http)', async () => {
+    const downloaded: string[] = []
+
+    const message = await copyExport(
+      { markdown: '# md', count: 3, filename: 'x-tasks.md' },
+      { writeText: undefined, download: name => { downloaded.push(name) } },
+    )
+
+    expect(downloaded).toEqual(['x-tasks.md'])
+    expect(message).toBe('Clipboard unavailable — downloaded x-tasks.md')
+  })
+})
