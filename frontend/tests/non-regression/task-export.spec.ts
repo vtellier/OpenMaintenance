@@ -1,0 +1,142 @@
+import { apiPost, expect, test, type Page } from '../fixtures'
+
+/**
+ * Flow, not a bug: Export tasks from an equipment's Tasks tab, as a Markdown
+ * table copied to the clipboard, or downloaded when the clipboard is
+ * unavailable (doc/gui/tasks.md, "Export tasks"). The Markdown itself is
+ * pinned by the Vitest tests of src/lib/taskExport.ts.
+ * Issue: #221
+ */
+
+// 13 months before today, as a YYYY-MM-DD commissioning date.
+function thirteenMonthsAgo(): string {
+  const d = new Date()
+  d.setUTCMonth(d.getUTCMonth() - 13)
+  return d.toISOString().slice(0, 10)
+}
+
+// An equipment at 300 h with an overdue, a due-soon and an OK task.
+async function createEquipmentWithTasks(page: Page, name: string): Promise<number> {
+  const eq = await apiPost(page, '/equipments', {
+    name, icon: '🔧', tracks_hours: true, hours: 300, commissioned_at: thirteenMonthsAgo(),
+  })
+  await apiPost(page, '/tasks', { equipment_id: eq.id, name: `${name} Late`, description: 'a | b', months_interval: 12 })
+  await apiPost(page, '/tasks', { equipment_id: eq.id, name: `${name} Soon`, hours_interval: 305 })
+  await apiPost(page, '/tasks', { equipment_id: eq.id, name: `${name} Fine`, months_interval: 60 })
+  return eq.id
+}
+
+test('Export is hidden on an equipment with no tasks', async ({ page }) => {
+  const eq = await apiPost(page, '/equipments', { name: 'Export Empty Eq' })
+
+  await page.goto('/equipments/' + eq.id)
+
+  await expect(page.getByRole('button', { name: '+ Add task' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0)
+})
+
+test('the Export dialog selects tasks by shortcut and copies them as a Markdown table', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const id = await createEquipmentWithTasks(page, 'Export Copy Eq')
+  await page.goto('/equipments/' + id)
+
+  await page.getByRole('button', { name: 'Export' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export tasks' })
+  const late = dialog.getByRole('checkbox', { name: 'Export Copy Eq Late' })
+  const soon = dialog.getByRole('checkbox', { name: 'Export Copy Eq Soon' })
+  const fine = dialog.getByRole('checkbox', { name: 'Export Copy Eq Fine' })
+
+  // Opens with every task selected, in the order of the Tasks tab.
+  await expect(dialog.getByRole('checkbox')).toHaveCount(3)
+  await expect(late).toBeChecked()
+  await expect(soon).toBeChecked()
+  await expect(fine).toBeChecked()
+  await expect(dialog.getByText('3 selected')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Copy (3)' })).toBeEnabled()
+
+  // Each shortcut replaces the selection.
+  await dialog.getByRole('button', { name: 'Overdue' }).click()
+  await expect(late).toBeChecked()
+  await expect(soon).not.toBeChecked()
+  await expect(fine).not.toBeChecked()
+  await expect(dialog.getByText('1 selected')).toBeVisible()
+
+  await dialog.getByRole('button', { name: 'Due soon' }).click()
+  await expect(late).not.toBeChecked()
+  await expect(soon).toBeChecked()
+  await expect(fine).not.toBeChecked()
+
+  await dialog.getByRole('button', { name: 'None' }).click()
+  await expect(dialog.getByText('0 selected')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Copy (0)' })).toBeDisabled()
+
+  await dialog.getByRole('button', { name: 'All' }).click()
+  await fine.uncheck()
+  await expect(dialog.getByText('2 selected')).toBeVisible()
+
+  await dialog.getByRole('button', { name: 'Copy (2)' }).click()
+
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Copied 2 tasks to the clipboard')).toBeVisible()
+  const markdown = await page.evaluate(() => navigator.clipboard.readText())
+  const lines = markdown.split('\n')
+  expect(lines[0]).toMatch(/^## 🔧 Export Copy Eq — maintenance tasks \(\d{4}-\d{2}-\d{2}\)$/)
+  expect(lines[1]).toBe('')
+  expect(lines[2]).toBe('| Task | Description | Trigger | Status | Next due | Last done |')
+  expect(lines[3]).toBe('|---|---|---|---|---|---|')
+  expect(lines).toHaveLength(6)
+  // The overdue task first, with its description's pipe escaped; the OK task is not in it.
+  expect(lines[4]).toMatch(/^\| Export Copy Eq Late \| a \\\| b \| 12mo \| Overdue — .* \| .* \| never \|$/)
+  expect(lines[5]).toMatch(/^\| Export Copy Eq Soon \|  \| Every 305h \| Due soon — in 5 h \| .* \| never \|$/)
+})
+
+test('Cancel closes the Export dialog without copying', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Export Cancel Eq')
+  await page.goto('/equipments/' + id)
+
+  await page.getByRole('button', { name: 'Export' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export tasks' })
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText(/Copied/)).toHaveCount(0)
+})
+
+test('the Markdown is downloaded when the clipboard write fails', async ({ page }) => {
+  // Plain http on the LAN has no clipboard: make its write fail.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) },
+      configurable: true,
+    })
+  })
+  const id = await createEquipmentWithTasks(page, 'Export Download Eq')
+  await page.goto('/equipments/' + id)
+
+  await page.getByRole('button', { name: 'Export' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export tasks' })
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Copy (3)' }).click()
+
+  const file = await download
+  expect(file.suggestedFilename()).toBe('export-download-eq-tasks.md')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Clipboard unavailable — downloaded export-download-eq-tasks.md')).toBeVisible()
+})
+
+test('on a decommissioned equipment, Overdue and Due soon are disabled', async ({ page }) => {
+  const eq = await apiPost(page, '/equipments', {
+    name: 'Export Decom Eq', commissioned_at: '2023-01-10', decommissioned_at: '2025-06-01',
+  })
+  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Export Decom Flush', months_interval: 12 })
+  await page.goto('/equipments/' + eq.id)
+
+  await page.getByRole('button', { name: 'Export' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export tasks' })
+
+  await expect(dialog.getByRole('button', { name: 'Overdue' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Due soon' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'All' })).toBeEnabled()
+  await expect(dialog.getByRole('button', { name: 'None' })).toBeEnabled()
+  await expect(dialog.locator('.due-indicator')).toHaveCount(0)
+})
