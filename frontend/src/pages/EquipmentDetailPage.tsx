@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { downloadTextFile } from '@/download'
+import { downloadMarkdownFile } from '@/download'
 import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryList } from '@/components/HistoryList'
@@ -26,7 +26,7 @@ import {
 } from '@/lib/taskForm'
 import type { TaskFormValues } from '@/lib/taskForm'
 import { dueIndicator, lastDoneText, triggerText } from '@/lib/taskRow'
-import { buildTasksMarkdown, copyExport, exportFilename, exportSelectionText, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { ExportShortcut } from '@/lib/taskExport'
 import { formatTimestampDate, relativeTime } from '@/lib/timestamp'
 import { byUrgency } from '@/lib/urgency'
@@ -103,6 +103,8 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
       if (call !== reloads.current) return fresh
       const equipmentTasks = ts.map(toTaskRow)
       setTasks(equipmentTasks)
+      // What the last export said no longer matches the tasks.
+      setExportNotice(null)
       setAllTasks(allTs.map(toTaskRow))
       setInterventions(equipmentInterventions(invs.map(toInterventionRow), equipmentId, equipmentTasks))
       setEquipment(fresh)
@@ -245,6 +247,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
   else if (!equipment) content = <p className="page__empty">Equipment not found.</p>
   else {
     const eq = equipment
+    const sortedTasks = [...tasks].sort(byUrgency)
     content = (
       <>
         <div className="detail-header">
@@ -279,7 +282,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
           {tab === '' && exportNotice && <div className="flash flash--success" role="status">{exportNotice}</div>}
           {tab === '' && (
             <TasksTab
-              tasks={tasks}
+              tasks={sortedTasks}
               interventions={interventions}
               onAdd={() => setAddingTask(true)}
               onExport={openExport}
@@ -333,7 +336,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
         {exporting && (
           <ExportTasksModal
             equipment={eq}
-            tasks={tasks}
+            tasks={sortedTasks}
             interventions={interventions}
             onCancel={() => setExporting(false)}
             onExported={onExported}
@@ -385,7 +388,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
 // ── Tabs ──
 
 interface TasksTabProps {
-  /** The equipment's tasks; the tab lists them in urgency order. */
+  /** The equipment's tasks, already in urgency order (byUrgency). */
   tasks: TaskRow[]
   /** The equipment's interventions, for each task's "Last:". */
   interventions: InterventionRow[]
@@ -398,23 +401,22 @@ interface TasksTabProps {
 
 /** The Tasks tab: "Export" and "+ Add task", then each task with its urgency, trigger and last intervention (doc/gui/tasks.md). */
 function TasksTab({ tasks, interventions, onAdd, onExport, onDone, onEdit, onDelete }: TasksTabProps) {
-  const sorted = [...tasks].sort(byUrgency)
   return (
     <>
       <div className="tab-toolbar">
         <h2>Tasks</h2>
         <div className="tab-toolbar__actions">
-          {sorted.length > 0 && <button className="btn" onClick={onExport}>Export</button>}
+          {tasks.length > 0 && <button className="btn" onClick={onExport}>Export</button>}
           <button className="btn btn--accent" onClick={onAdd}>+ Add task</button>
         </div>
       </div>
-      {sorted.length === 0
+      {tasks.length === 0
         // The link keeps href="#": the click opens Add task
         // and adds "#" to the URL.
         ? <p className="page__empty">No maintenance tasks yet for this equipment. <a href="#" onClick={onAdd}>Add the first task</a>.</p>
         : (
           <div className="task-list-compact">
-            {sorted.map(t => {
+            {tasks.map(t => {
               const indicator = dueIndicator(t)
               return (
                 <div key={t.id} className="task-row">
@@ -709,6 +711,7 @@ const exportShortcuts: { shortcut: ExportShortcut; label: string }[] = [
 
 interface ExportTasksModalProps {
   equipment: EquipmentRow
+  /** The equipment's tasks, in urgency order: the Tasks tab's. */
   tasks: TaskRow[]
   interventions: InterventionRow[]
   onCancel: () => void
@@ -718,26 +721,27 @@ interface ExportTasksModalProps {
 
 /** The dialog that copies chosen tasks, with their last intervention, as a Markdown table (doc/gui/tasks.md, "Export tasks"). */
 function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExported }: ExportTasksModalProps) {
-  const sorted = [...tasks].sort(byUrgency)
   const decommissioned = isDecommissioned(equipment)
   // Opens with every task selected.
-  const [selected, setSelected] = useState<number[]>(() => selectionFor('all', sorted))
+  const [selected, setSelected] = useState<number[]>(() => selectionFor('all', tasks))
   const [copying, setCopying] = useState(false)
+  // What the dialog counts and copies: the selected tasks still on the tab.
+  const chosen = exportedTasks(tasks, selected)
+  const listed = tasks.filter((t): t is TaskRow & { id: number } => t.id != null)
 
   function toggle(id: number) {
     setSelected(ids => (ids.includes(id) ? ids.filter(i => i !== id) : [...ids, id]))
   }
 
   async function onCopy() {
-    if (copying || selected.length === 0) return
+    if (copying || chosen.length === 0) return
     setCopying(true)
-    const chosen = sorted.filter(t => t.id != null && selected.includes(t.id))
     const markdown = buildTasksMarkdown({ equipment, tasks: chosen, interventions, exportedOn: today() })
     const message = await copyExport(
       { markdown, count: chosen.length, filename: exportFilename(equipment.name) },
       {
         writeText: navigator.clipboard ? text => navigator.clipboard.writeText(text) : undefined,
-        download: downloadTextFile,
+        download: downloadMarkdownFile,
       },
     )
     onExported(message)
@@ -753,22 +757,22 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
               key={shortcut}
               className="btn btn--small"
               disabled={shortcutDisabled(shortcut, decommissioned)}
-              onClick={() => setSelected(selectionFor(shortcut, sorted))}
+              onClick={() => setSelected(selectionFor(shortcut, tasks))}
             >
               {label}
             </button>
           ))}
         </div>
         <div className="export-list">
-          {sorted.map(t => {
+          {listed.map(t => {
             const indicator = dueIndicator(t)
             return (
               <label key={t.id} className="export-task">
                 <input
                   type="checkbox"
                   aria-label={t.name ?? ''}
-                  checked={t.id != null && selected.includes(t.id)}
-                  onChange={() => t.id != null && toggle(t.id)}
+                  checked={selected.includes(t.id)}
+                  onChange={() => toggle(t.id)}
                 />
                 <span className="export-task__name">{t.name}</span>
                 {indicator && <span className={indicator.className}>{indicator.text}</span>}
@@ -777,10 +781,10 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
           })}
         </div>
         <div className="modal__actions export-footer">
-          <span className="export-footer__count">{exportSelectionText(selected.length)}</span>
+          <span className="export-footer__count">{exportSelectionText(chosen.length)}</span>
           <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--accent" onClick={onCopy} disabled={copying || selected.length === 0}>
-            Copy ({selected.length})
+          <button className="btn btn--accent" onClick={onCopy} disabled={copying || chosen.length === 0}>
+            Copy ({chosen.length})
           </button>
         </div>
       </div>

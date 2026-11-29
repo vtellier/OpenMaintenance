@@ -34,6 +34,7 @@ Where to look for working code:
 | `src/hooks/use<Name>.ts` | A hook that two or more components share (none yet). A hook one component uses stays in that component's file |
 | `src/lib/*.ts` | The rules, plain TypeScript with no React import, each with a `*.test.ts` |
 | `src/theme.ts`, `src/api/config.ts` | Browser helpers that hold no rule: the theme in `localStorage` and on `<html>`, the API client's base path |
+| `src/download.ts` | Browser helper that holds no rule: hands a Markdown text to the user as a file (the export's fallback) |
 | `src/style.css` | The one global stylesheet |
 | `generated/api/` | The API client generated from `backend/api/openapi.yaml` (never edit) |
 

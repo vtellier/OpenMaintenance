@@ -90,6 +90,23 @@ test('the Export dialog selects tasks by shortcut and copies them as a Markdown 
   expect(lines[5]).toMatch(/^\| Export Copy Eq Soon \|  \| Every 305h \| Due soon — in 5 h \| .* \| never \|$/)
 })
 
+test('the "Copied" notice goes when the task list reloads', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const id = await createEquipmentWithTasks(page, 'Export Notice Eq')
+  await page.goto('/equipments/' + id)
+  await page.getByRole('button', { name: 'Export' }).click()
+  await page.getByRole('dialog', { name: 'Export tasks' }).getByRole('button', { name: 'Copy (3)' }).click()
+  await expect(page.getByText('Copied 3 tasks to the clipboard')).toBeVisible()
+
+  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByPlaceholder('e.g. Oil change').fill('Export Notice New')
+  await page.getByPlaceholder('e.g. 6').fill('6')
+  await page.getByRole('button', { name: 'Save' }).click()
+
+  await expect(page.getByText('Export Notice New')).toBeVisible()
+  await expect(page.getByText(/Copied/)).toHaveCount(0)
+})
+
 test('Cancel closes the Export dialog without copying', async ({ page }) => {
   const id = await createEquipmentWithTasks(page, 'Export Cancel Eq')
   await page.goto('/equipments/' + id)
