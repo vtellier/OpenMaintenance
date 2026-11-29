@@ -204,6 +204,11 @@ button, a { font: inherit; }
   margin-bottom: 16px;
 }
 
+.tab-toolbar__actions {
+  display: flex;
+  gap: 8px;
+}
+
 .tab-toolbar h2 {
   margin: 0;
   font-size: 18px;
@@ -1086,6 +1091,46 @@ code {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
+}
+
+/* ── Export tasks dialog ── */
+
+.export-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.export-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.export-task {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+.export-task__name {
+  font-weight: 500;
+}
+
+.export-footer {
+  align-items: center;
+}
+
+.export-footer__count {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 /* ── Form Fields ── */

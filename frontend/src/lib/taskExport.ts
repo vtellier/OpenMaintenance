@@ -1,0 +1,149 @@
+import { formatCalendarDate } from '@/lib/calendar-date'
+import type { CalendarDate } from '@/lib/calendar-date'
+import { shownIcon } from '@/lib/equipmentForm'
+import { formatHours } from '@/lib/format'
+import { lastInterventionOfTask } from '@/lib/interventions'
+import type { InterventionRow, TaskRow } from '@/lib/rows'
+import { dueIndicator, triggerText } from '@/lib/taskRow'
+
+// Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks"). The
+// Tasks tab's dialog calls these; the page only renders.
+
+export interface TasksExport {
+  equipment: { name?: string; icon?: string | null }
+  /** The tasks to export, in the order of the table. */
+  tasks: TaskRow[]
+  /** The equipment's interventions, for each task's last one. */
+  interventions: InterventionRow[]
+  /** The day of the export, in the heading. */
+  exportedOn: CalendarDate
+}
+
+/** The table's columns; one that is empty in every row is left out, unless it is always shown. */
+const COLUMNS: { title: string; alwaysShown?: boolean }[] = [
+  { title: 'Task', alwaysShown: true },
+  { title: 'Description' },
+  { title: 'Trigger' },
+  { title: 'Status' },
+  { title: 'Next due' },
+  { title: 'Last done', alwaysShown: true },
+  { title: 'Hours at last' },
+  { title: 'Expiry date fitted' },
+  { title: 'Location' },
+  { title: 'Performed by' },
+  { title: 'Comments' },
+]
+
+/** The heading, a blank line, then the table of the tasks (doc/gui/tasks.md, "The Markdown"). */
+export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn }: TasksExport): string {
+  const heading = `## ${shownIcon(equipment.icon)} ${equipment.name ?? ''} — maintenance tasks (${formatCalendarDate(exportedOn)})`
+  const rows = tasks.map(task => cells(task, lastInterventionOfTask(interventions, task.id)))
+  const kept = COLUMNS.map((column, i) => column.alwaysShown === true || rows.some(r => r[i] !== ''))
+  const keep = (values: string[]) => values.filter((_, i) => kept[i])
+  const titles = keep(COLUMNS.map(c => c.title))
+  return [
+    heading,
+    '',
+    row(titles),
+    '|' + titles.map(() => '---|').join(''),
+    ...rows.map(r => row(keep(r))),
+  ].join('\n')
+}
+
+function cells(task: TaskRow, last: InterventionRow | null): string[] {
+  return [
+    task.name ?? '',
+    task.description ?? '',
+    triggerText(task),
+    dueIndicator(task)?.text ?? '',
+    [formatCalendarDate(task.nextDueDate), formatHours(task.nextDueHours)].filter(Boolean).join(' • '),
+    last ? formatCalendarDate(last.date) : 'never',
+    formatHours(last?.hoursAt),
+    formatCalendarDate(last?.expiryDate),
+    last?.location ?? '',
+    last?.performedBy ?? '',
+    last?.comments ?? '',
+  ]
+}
+
+function row(values: string[]): string {
+  return '| ' + values.map(tableSafe).join(' | ') + ' |'
+}
+
+/** Cell text a table row can hold: `\` and `|` escaped, line breaks as `<br>`. */
+function tableSafe(text: string): string {
+  return text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, '<br>')
+}
+
+// ── The dialog ──
+
+/** A shortcut of the dialog's bar. Each one replaces the selection. */
+export type ExportShortcut = 'all' | 'overdue' | 'due_soon' | 'none'
+
+/** The ids of the tasks a shortcut selects, in the order of the tasks. */
+export function selectionFor(shortcut: ExportShortcut, tasks: Pick<TaskRow, 'id' | 'dueStatus'>[]): number[] {
+  const selected = tasks.filter(t => {
+    if (shortcut === 'all') return true
+    if (shortcut === 'none') return false
+    return t.dueStatus === shortcut
+  })
+  return selected.flatMap(t => (t.id == null ? [] : [t.id]))
+}
+
+/**
+ * The tasks to export: those of `sortedTasks` whose id is selected, in their
+ * order. A selected id whose task is gone (the list reloaded under the
+ * dialog) exports nothing.
+ */
+export function exportedTasks(sortedTasks: TaskRow[], selectedIds: number[]): TaskRow[] {
+  return sortedTasks.filter(t => t.id != null && selectedIds.includes(t.id))
+}
+
+/** Overdue and Due soon are disabled on a decommissioned equipment: its tasks have no due status. */
+export function shortcutDisabled(shortcut: ExportShortcut, decommissioned: boolean): boolean {
+  return decommissioned && (shortcut === 'overdue' || shortcut === 'due_soon')
+}
+
+/** The footer's count, "2 selected". */
+export function exportSelectionText(count: number): string {
+  return count + ' selected'
+}
+
+// ── Copy ──
+
+/** The file the Markdown downloads as when the clipboard is unavailable: "main-engine-tasks.md". */
+export function exportFilename(equipmentName: string | undefined): string {
+  const slug = (equipmentName ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+  return (slug || 'equipment') + '-tasks.md'
+}
+
+/** What copyExport writes and downloads with; the browser's are in download.ts and `navigator.clipboard`. */
+export interface ExportOutlets {
+  /** `navigator.clipboard.writeText`; missing where the clipboard is (plain http on the LAN). */
+  writeText: ((text: string) => Promise<void>) | undefined
+  download: (filename: string, text: string) => void
+}
+
+/**
+ * Copies the Markdown to the clipboard and resolves to the message to show.
+ * When the clipboard is missing or refuses the write, the Markdown is
+ * downloaded as `filename` instead, and the message says so.
+ */
+export async function copyExport(
+  { markdown, count, filename }: { markdown: string; count: number; filename: string },
+  { writeText, download }: ExportOutlets,
+): Promise<string> {
+  try {
+    if (!writeText) throw new Error('No clipboard')
+    await writeText(markdown)
+    return `Copied ${count} ${count === 1 ? 'task' : 'tasks'} to the clipboard`
+  } catch {
+    download(filename, markdown)
+    return `Clipboard unavailable — downloaded ${filename}`
+  }
+}
