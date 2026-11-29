@@ -33,11 +33,14 @@ func TestSPA_UnknownAPIPathIs404JSON(t *testing.T) {
 func TestSPA_UnknownWebPathStillGetsIndex(t *testing.T) {
 	e := newSPAServer(t)
 
-	rec := serve(e, http.MethodGet, "/some/app/route")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d", rec.Code)
-	}
-	if !strings.Contains(rec.Body.String(), spaIndex) {
-		t.Errorf("expected index.html, got %q", rec.Body.String())
+	// "/apiary" and "/api-docs" look like the /api prefix but are web UI routes.
+	for _, path := range []string{"/some/app/route", "/apiary", "/api-docs"} {
+		rec := serve(e, http.MethodGet, path)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s: expected 200, got %d", path, rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), spaIndex) {
+			t.Errorf("GET %s: expected index.html, got %q", path, rec.Body.String())
+		}
 	}
 }
