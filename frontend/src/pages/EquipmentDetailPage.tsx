@@ -736,15 +736,20 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
   async function onCopy() {
     if (copying || chosen.length === 0) return
     setCopying(true)
-    const markdown = buildTasksMarkdown({ equipment, tasks: chosen, interventions, exportedOn: today() })
-    const message = await copyExport(
-      { markdown, count: chosen.length, filename: exportFilename(equipment.name) },
-      {
-        writeText: navigator.clipboard ? text => navigator.clipboard.writeText(text) : undefined,
-        download: downloadMarkdownFile,
-      },
-    )
-    onExported(message)
+    try {
+      const markdown = buildTasksMarkdown({ equipment, tasks: chosen, interventions, exportedOn: today() })
+      const message = await copyExport(
+        { markdown, count: chosen.length, filename: exportFilename(equipment.name) },
+        {
+          writeText: navigator.clipboard ? text => navigator.clipboard.writeText(text) : undefined,
+          download: downloadMarkdownFile,
+        },
+      )
+      onExported(message)
+    } finally {
+      // A download that throws must not leave Copy disabled for good.
+      setCopying(false)
+    }
   }
 
   return (

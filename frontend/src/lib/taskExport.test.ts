@@ -125,6 +125,14 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).pop()).toBe('| Check A\\|B | line one<br>line two<br>line three | 2026-02-02 | a \\| b |')
   })
 
+  it('escapes a backslash, so one before a pipe cannot unescape it', () => {
+    const tricky: TaskRow = { id: 7, name: 'Path C:\\ | a\\|b' }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [tricky], interventions: [], exportedOn })
+
+    expect(lines(markdown).pop()).toBe('| Path C:\\\\ \\| a\\\\\\|b | never |')
+  })
+
   it('names the equipment with the default icon when it has none', () => {
     const markdown = buildTasksMarkdown({ equipment: { name: 'Dinghy' }, tasks: [oilChange], interventions: [], exportedOn })
 

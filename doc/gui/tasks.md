@@ -138,7 +138,7 @@ A heading, a blank line, then one table row per selected task, in the dialog's o
 - The heading carries the equipment's icon and name, and the day of the export.
 - **A column that is empty in every exported row is left out**, e.g. the hours columns on an equipment without an hour-meter, or Status on a decommissioned one. Task and Last done are always present.
 - Dates and hours use the user's display settings (date format, number format), as everywhere else in the app.
-- Cell text is made table-safe: `|` is escaped as `\|`, and line breaks become `<br>`.
+- Cell text is made table-safe: `\` and `|` are escaped (`\\`, `\|`), and line breaks become `<br>`.
 - Photos are not exported.
 
 ### Copy

@@ -70,9 +70,9 @@ function row(values: string[]): string {
   return '| ' + values.map(tableSafe).join(' | ') + ' |'
 }
 
-/** Cell text a table row can hold: `|` escaped, line breaks as `<br>`. */
+/** Cell text a table row can hold: `\` and `|` escaped, line breaks as `<br>`. */
 function tableSafe(text: string): string {
-  return text.replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, '<br>')
+  return text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, '<br>')
 }
 
 // ── The dialog ──
