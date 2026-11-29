@@ -8,7 +8,7 @@ import { holdNextGet, markHandled, releaseAndWait } from '../held-reload'
  * back, a task just done was due again, a new equipment was missing. Only the
  * latest reload may set what the page shows (as on Equipment detail, #196).
  * Issue: #214
- * Fixed in: open
+ * Fixed in: 89d525c
  */
 
 // A 1×1 PNG.
