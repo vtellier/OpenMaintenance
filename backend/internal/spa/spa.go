@@ -21,8 +21,12 @@ func Register(e *echo.Echo, fsys fs.FS, apiPrefix string) {
 	fileServer := http.FileServer(http.FS(fsys))
 	e.Match([]string{http.MethodGet, http.MethodHead}, "/*", func(c echo.Context) error {
 		path := c.Request().URL.Path
-		if c.Request().Method == http.MethodHead && (path == apiPrefix || strings.HasPrefix(path, apiPrefix+"/")) {
-			return echo.ErrMethodNotAllowed
+		if path == apiPrefix || strings.HasPrefix(path, apiPrefix+"/") {
+			if c.Request().Method == http.MethodHead {
+				return echo.ErrMethodNotAllowed
+			}
+			// No API route matched: a JSON 404, not the web UI (#206).
+			return echo.ErrNotFound
 		}
 		// Check if the file exists in fsys
 		if _, err := fs.Stat(fsys, path[1:]); err != nil {
