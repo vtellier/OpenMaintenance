@@ -14,8 +14,25 @@ import (
 
 // Register mounts the API at baseURL, behind the sign-in gate.
 func Register(e *echo.Echo, h *Handler, baseURL string) {
+	e.Use(crossOriginProtection())
 	e.Use(h.gate(baseURL))
 	generated.RegisterHandlersWithBaseURL(e, h, baseURL)
+}
+
+// crossOriginProtection refuses, with 403, a POST, PUT or DELETE that a
+// browser sends from another site. It runs on every instance, open or not,
+// before the gate. Requests with neither Sec-Fetch-Site nor Origin (curl,
+// scripts, the seed command) go through.
+func crossOriginProtection() echo.MiddlewareFunc {
+	protection := http.NewCrossOriginProtection()
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(ctx echo.Context) error {
+			if err := protection.Check(ctx.Request()); err != nil {
+				return ctx.JSON(http.StatusForbidden, errorBody("Request refused: it comes from another site."))
+			}
+			return next(ctx)
+		}
+	}
 }
 
 // publicRoutes answer without a session (doc/accounts.md, API). GET
