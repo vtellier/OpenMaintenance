@@ -20,7 +20,6 @@ const isSignInPath = (path: string) => signInPaths.some(p => path === p || path.
  */
 export function safeNext(raw: string | null): string {
   if (raw === null || !raw.startsWith('/') || raw.startsWith('//')) return home
-  // eslint-disable-next-line no-control-regex -- control characters are exactly what is refused
   if (/[\\\u0000- \u007f]/.test(raw)) return home
   // Belt and braces: whatever the rules above missed, the URL must stay on this origin.
   const base = 'http://this-site.invalid'
