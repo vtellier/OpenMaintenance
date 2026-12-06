@@ -17,7 +17,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 - **Equipment documents** — attach manuals, invoices, or warranty papers to each equipment, up to 50 MB each; a file gone from the server is flagged as missing and can be removed
 - **Intervention photos** — attach photos to an intervention to record the state of a part before/after the work
 - **Hour-meter tracking** — optional, for engine hours or similar metrics; a "Same hours" shortcut dismisses the freshness reminder when a machine hasn't run; the reading is never lowered silently, and "Correct reading" fixes a wrong one; turning it off keeps the tasks' hours intervals, hidden, for when it comes back
-- **No authentication** — anyone with network access to the app can use it; security is delegated to your deployment (reverse proxy, firewall, etc.)
+- **Optional accounts** — an instance with no account is open, as before; create one on the server (`openmaintenance account add`) and everyone signs in, with passwords hashed on the server, guessing protection and a Change password page
 - **Multi-device friendly** — works on desktop, tablet, and mobile
 - **Update notifications** — the Settings page notifies you when a new release is available on GitHub, and has a button to check again on demand
 - **Automatic backups** — on every start, the database and all attached files are archived into a timestamped `.tar.gz`, with configurable retention (a backup missing attached files never pushes a complete one out); the Settings page shows where backups are stored and lists them
@@ -173,6 +173,8 @@ Run the same suite against the production build: it runs `make build`, then star
 ```bash
 cd frontend && pnpm test:prod
 ```
+
+The sign-in specs need an instance with accounts, so `pnpm test:sign-in` runs them against their own binary, port and database.
 
 Populate a running instance with a demo dataset (overdue / due-soon / OK statuses). It only runs on an empty database, and creates nothing on one that already holds data:
 
