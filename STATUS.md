@@ -1057,3 +1057,14 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
   - Later: open sign-up #235, optional second factor #236.
   - Sub-issues and "blocked by" links are set. Feature issues carry no readiness label until their spec is approved.
 - **Docs:** ROADMAP Milestones 28 and 29 added.
+- **Later the same day:**
+  - The spec for #45 was approved. It is ADR 0006, `doc/accounts.md`, `doc/gui/sign-in.md`, and the Account section in Settings, plus new terms in `CONTEXT.md`. It is on `feat/issue-45-accounts-sign-in`, not on `main`.
+  - The commands are `openmaintenance account …`, and each prints a one-time set-password link.
+  - #45 is `ready-for-agent`; #226, #228, #231 and #236 follow the new wording.
+  - `doc/agents/afk-workflow.md` is a reusable brief for implementing one issue while the maintainer is away:
+    - a Sonnet orchestrator;
+    - a Sonnet `tdd-implementer` per slice;
+    - a two-axis review on Opus;
+    - a fixer;
+    - one PR at the end, to spare the review bot's usage.
+  - #45 lists its four slices. The maintainer starts the run from a fresh session.
