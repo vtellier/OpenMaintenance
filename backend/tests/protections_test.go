@@ -227,6 +227,13 @@ func failTimes(t *testing.T, e *echo.Echo, n int, addr, username string) {
 	}
 }
 
+// freezeClock stops the handler's clock, so a Retry-After does not depend on
+// the real time that passes between requests.
+func freezeClock(h *handlers.Handler) {
+	clock := time.Now()
+	h.Now = func() time.Time { return clock }
+}
+
 func expectWaiting(t *testing.T, rec *httptest.ResponseRecorder, retryAfter string) {
 	t.Helper()
 	if rec.Code != http.StatusTooManyRequests {
@@ -307,6 +314,7 @@ func TestGuessing_ARefusedAttemptIsNotAFailure(t *testing.T) {
 func TestGuessing_CountedPerIPAndPerUsername(t *testing.T) {
 	t.Run("per IP, whatever the usernames", func(t *testing.T) {
 		e, h, _ := newTestServer(t)
+		freezeClock(h)
 		seedAccount(t, h, "alice", goodPassword, true)
 		failTimes(t, e, 1, "10.0.0.5:1", "alice")
 		failTimes(t, e, 1, "10.0.0.5:2", "bob") // a port is not a client
@@ -321,6 +329,7 @@ func TestGuessing_CountedPerIPAndPerUsername(t *testing.T) {
 	})
 	t.Run("per username, from any IP, in any case", func(t *testing.T) {
 		e, h, _ := newTestServer(t)
+		freezeClock(h)
 		seedAccount(t, h, "alice", goodPassword, true)
 		for i, name := range []string{"alice", "ALICE", "Alice", "alice", "aLiCe"} {
 			failTimes(t, e, 1, "10.0.1."+itoa(i)+":1", name)
@@ -331,7 +340,8 @@ func TestGuessing_CountedPerIPAndPerUsername(t *testing.T) {
 		}
 	})
 	t.Run("an unknown username waits like a known one", func(t *testing.T) {
-		e, _, _ := newTestServer(t)
+		e, h, _ := newTestServer(t)
+		freezeClock(h)
 		for i := range 5 {
 			failTimes(t, e, 1, "10.0.2."+itoa(i)+":1", "ghost")
 		}
@@ -344,6 +354,7 @@ func TestGuessing_CountedPerIPAndPerUsername(t *testing.T) {
 // of others are untouched.
 func TestGuessing_SuccessClearsOnlyItsOwnAttempt(t *testing.T) {
 	e, h, _ := newTestServer(t)
+	freezeClock(h)
 	seedAccount(t, h, "alice", goodPassword, true)
 	seedAccount(t, h, "bob", goodPassword, false)
 
@@ -425,6 +436,7 @@ func TestGuessing_TheLoggedUsernameIsQuoted(t *testing.T) {
 // the same way, per IP and per account.
 func TestGuessing_ChangePasswordCountsWrongCurrentPasswords(t *testing.T) {
 	e, h, _ := newTestServer(t)
+	freezeClock(h)
 	seedAccount(t, h, "alice", goodPassword, true)
 	cookie := signIn(t, e, "alice", goodPassword)
 	var logged bytes.Buffer
@@ -615,6 +627,7 @@ func TestSignIn_TooManyPasswordChecksAtOnceAreRefused(t *testing.T) {
 // is not a failure itself: it gives back its own attempt, as a sign-in does.
 func TestGuessing_ASuccessfulPasswordChangeIsNotCountedAsAFailure(t *testing.T) {
 	e, h, _ := newTestServer(t)
+	freezeClock(h)
 	seedAccount(t, h, "alice", goodPassword, true)
 	cookie := signIn(t, e, "alice", goodPassword)
 
