@@ -3,9 +3,11 @@ package tests
 import (
 	"bytes"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -524,5 +526,39 @@ func TestSignIn_OverLongPasswordIsRefused(t *testing.T) {
 	body := `{"current_password":"` + long + `","new_password":"yet another long password"}`
 	if rec := post(e, http.MethodPut, "/api/account/password", localClient, body, cookie); rec.Code != http.StatusBadRequest {
 		t.Errorf("over-long current password: got %d, want 400", rec.Code)
+	}
+}
+
+// Issue #45: a multipart/form-data upload, the one kind of form a page of
+// another site can submit, is refused too, and stores nothing.
+func TestCrossOrigin_RefusesACrossSiteMultipartUpload(t *testing.T) {
+	e, h, dir := newTestServer(t)
+	id := seedEquipment(t, h)
+
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	part, err := w.CreateFormFile("file", "manual.pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	part.Write([]byte("%PDF-1.4"))
+	w.Close()
+	req := httptest.NewRequest(http.MethodPost, "/api/equipments/"+itoa(id)+"/files", &body)
+	req.Header.Set(echo.HeaderContentType, w.FormDataContentType())
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("cross-site upload: got %d (%s), want 403", rec.Code, rec.Body.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "files", "equipments", itoa(id), "files")); err == nil {
+		t.Errorf("a file was stored")
+	}
+	if got := listDocs(t, e, id); len(got) != 0 {
+		t.Errorf("%d files listed after the refused upload, want 0", len(got))
+	}
+	// The same upload from this site goes through.
+	if rec := uploadDoc(t, e, id, "manual.pdf", []byte("%PDF-1.4")); rec.Code != http.StatusCreated {
+		t.Errorf("same-site upload: got %d (%s), want 201", rec.Code, rec.Body.String())
 	}
 }
