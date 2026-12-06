@@ -1,7 +1,11 @@
 openapi: 3.0.3
 info:
   title: OpenMaintenance API
-  description: API for managing maintenance tasks, equipments, and interventions
+  description: >
+    API for managing maintenance tasks, equipments, and interventions. On
+    every instance, a POST, PUT or DELETE that a browser sends from another
+    site is refused with 403 (Go's CrossOriginProtection); requests with
+    neither Sec-Fetch-Site nor Origin, such as curl, go through.
   version: 1.0.0
 servers:
   - url: http://localhost:3001/api
@@ -917,6 +921,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts; the attempt is refused before its password is checked. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       operationId: deleteSession
       summary: Sign out
@@ -959,6 +980,23 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts; the attempt is refused before its password is checked. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
           content:
             application/json:
               schema:
@@ -1009,6 +1047,12 @@ paths:
           description: Password set and signed in
         '400':
           description: The password breaks a rule; the reason is in `error`. The link stays valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
           content:
             application/json:
               schema:
