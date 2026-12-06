@@ -88,8 +88,8 @@ Path `/settings/password`. Shown only when signed in. Without a session, the sig
   | Outcome | What happens |
   |---|---|
   | Success | Back to Settings, with "Password changed. Your other devices are signed out." |
-  | Wrong current password (`400`) | "The current password is wrong." The field is cleared. |
-  | Too many wrong attempts (`429`) | "Too many attempts. Try again in N minutes." |
+  | Wrong current password (`400`, `code: "wrong_current_password"`) | "The current password is wrong." The field is cleared. |
+  | Too many wrong attempts, or too many password checks at once (`429`) | "Too many attempts. Try again in N minutes." |
   | A rule fails (`400`) | Its reason, under the fields. |
   | Plain HTTP from a public address (`403`) | "Use HTTPS: your password would cross the network unencrypted." |
 

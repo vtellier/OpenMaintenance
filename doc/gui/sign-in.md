@@ -21,6 +21,7 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
 ```
 
 - **When it opens**: any API call that answers `401` loads `/sign-in?next=<path and query of the current page>`. The sign-in request's own `401` (wrong credentials) does not.
+- **The guard**: a `401` that comes while the browser is on `/sign-in` or `/set-password` (any query or sub-path) does not redirect, and a `next` that names one of those pages is ignored (the page goes to `/`). So the pages that sign in never send the browser to themselves.
 - **Fields**:
   - **Username**: `autocomplete="username"`; no autocapitalise or autocorrect on phones.
   - **Password**: `autocomplete="current-password"`, with a button that shows or hides it.
@@ -31,7 +32,7 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
   |---|---|
   | `204` | Loads `next`, if it is a path on this site (starts with `/`, not `//`); otherwise `/`. |
   | `401` | "Wrong username or password." The password field is cleared. |
-  | `429` | "Too many attempts. Try again in N minutes." N comes from `Retry-After`, rounded up. |
+  | `429` | "Too many attempts. Try again in N minutes." N comes from `Retry-After`, rounded up (so "1 minute" when too many password checks are queued). |
   | `403` | "Use HTTPS to sign in: your password would cross the network unencrypted." |
   | No answer | "⚠ Could not reach the OpenMaintenance server." |
 

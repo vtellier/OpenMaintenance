@@ -91,16 +91,20 @@ Failed sign-ins are counted in memory, per client IP and per username, whether t
 
 - **The first 4 failures cost nothing.** From the 5th, the next attempt waits 1 minute. Each further failure doubles the wait (2, 4, 8 minutes), up to 15 minutes.
 - **While waiting**, an attempt is refused with `429` and `Retry-After`, before the password is checked, so it computes no hash.
-- **A counter is cleared**:
-  - by a successful sign-in, for that IP and that username;
+- **A successful sign-in clears nothing.** It only gives back the count of its own attempt (every attempt is counted when it starts, so that parallel attempts cannot all slip through). Earlier failures of that IP and that username keep counting, so someone who guesses and sometimes signs in with an account they own still waits on their next failure.
+- **A counter is forgotten**:
   - after 24 hours without a failure;
-  - by a restart, which clears them all.
+  - by a restart, which clears them all;
+  - when the table is full (see below).
+- **At most 10,000 counters are kept** (an IP or a username each take one). When it is full, the counter whose last failure is the oldest goes first. This bounds the memory that someone failing with endless usernames or addresses can take; the price is that a flood can push out a counter of someone else.
 - **There is never a lockout.**
   - Devices already signed in are not affected.
   - The account can sign in again once the wait is over.
   - The price: someone who keeps guessing can keep one username waiting on new devices.
+  - **A deliberate trade-off**: anyone who knows a username can make that user wait 1 to 15 minutes before signing in, by failing on it. The account is never locked.
 - **Each failure is logged on one line** that tools such as fail2ban can match: `sign-in failed: username="alice" ip=203.0.113.7`.
-- **The current password that Change password asks for is counted the same way.**
+- **The current password that Change password asks for is counted the same way.** A successful change clears nothing, as a successful sign-in does not.
+- **Password checks are bounded.** At most 2 hashes run at once, and at most 8 more wait for a slot. Past that, the request is refused with `429` and `Retry-After: 5`, before anything is counted, so a burst cannot pile up memory or time.
 
 The client IP is the connection's address, or the one a trusted proxy reports (#227).
 
@@ -126,6 +130,7 @@ On every instance, open or not, a `POST`, `PUT` or `DELETE` that a browser sends
 
 - **What it covers**: uploads (`multipart/form-data`) and body-less `POST`s, which skip the CORS preflight.
 - **What it lets through**: requests with neither header, such as curl, scripts and the seed command.
+- **The answer** is `403` with the text "Request refused: it comes from another site."
 
 ## Server commands
 
@@ -167,9 +172,9 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 | Route | Public | What it does |
 |---|---|---|
 | `GET /api/session` | yes | Open instance: `200 {"open": true}`. Signed in: `200 {"open": false, "account": {"username": "alice", "admin": true}}`. Otherwise `401`. |
-| `POST /api/session` | yes | Sign in with `{username, password}`. `204` and the cookie on success. Errors: `401` for wrong credentials, `429` while waiting (`Retry-After`), `403` for plain HTTP from a public address. |
+| `POST /api/session` | yes | Sign in with `{username, password}`. `204` and the cookie on success. Errors: `401` for wrong credentials, `429` while waiting or when too many password checks are queued (`Retry-After`), `403` for plain HTTP from a public address. |
 | `DELETE /api/session` | no | Sign out: ends this session and clears the cookie. `204`. |
-| `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions. Errors: `400` with the reason when a rule fails or the current password is wrong (not `401`, which would send the UI to the sign-in page); `429` while waiting (`Retry-After`); `403` for plain HTTP from a public address. |
+| `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions. Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which would send the UI to the sign-in page): that one carries `"code": "wrong_current_password"` beside `error`, and the UI checks the code, not the text; `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
 | `POST /api/set-password/lookup` | yes | `{token}`: `200 {"username": "alice"}`, or `404` when the link is expired, used or cancelled. |
 | `POST /api/set-password` | yes | `{token, password}`: sets the password, ends the account's sessions and signs this browser in: `204`. Errors: `400` with the reason when a rule fails; `404` when the link is not valid; `403` for plain HTTP from a public address. |
 
