@@ -1068,3 +1068,21 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
     - a fixer;
     - one PR at the end, to spare the review bot's usage.
   - #45 lists its four slices. The maintainer starts the run from a fresh session.
+
+## 2026-12-06 — Accounts and sign-in (#45), AFK run, PR #240
+
+- **Run:** the first run of `doc/agents/afk-workflow.md`, while the maintainer was away.
+  - Four slices, each by a Sonnet `tdd-implementer`, test-first:
+    - accounts and commands (schema v11, argon2id, `account add` / `reset-password`);
+    - sessions and the 401 gate;
+    - protections (429 with `Retry-After`, the plain-HTTP rule, `CrossOriginProtection`);
+    - the web UI (sign-in, set-password, Settings → Account, Change password).
+  - Then a two-axis Opus review (19 standards and 9 spec findings), and one Sonnet fixer round on 20 of them.
+- **Review fixes worth knowing:**
+  - Parallel sign-ins could all pass the wait check before any failure counted. `GuessLimiter.Reserve` now checks and counts in one step, before the hash.
+  - Over-long passwords are refused before hashing.
+  - `openapi.yaml` documents the `om_session` cookie and the public routes, and a test ties them to the gate.
+  - The sign-in specs also run on a phone viewport.
+- **Tests:** the sign-in Playwright suite (`pnpm test:sign-in`) runs against its own binary, port 3201 and database. CI runs it in `test-frontend-prod`. The open-instance suite is unchanged.
+- **CI:** green on the first push. The review bot found no blocking issue; its notes are in the PR body.
+- **Waiting for the maintainer:** 6 decisions from the review, and the bot's notes, under "Decisions for the maintainer" in PR #240. Among them: a successful sign-in clears the counters an attacker built up, there is no cap on the counter map or the hash queue, and the issue says "5 free failures" against 4 in `doc/accounts.md`. Not merged.
