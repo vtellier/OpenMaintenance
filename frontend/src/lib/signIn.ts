@@ -70,11 +70,16 @@ function waitText(retryAfter: string | null): string {
   return 'in ' + minutes + (minutes === 1 ? ' minute' : ' minutes')
 }
 
+/** The message of a `429`, from its `Retry-After`. */
+export function tooManyAttemptsMessage(retryAfter: string | null): string {
+  return 'Too many attempts. Try again ' + waitText(retryAfter) + '.'
+}
+
 /** What a refused sign-in says, by the status the server answered. */
 export function signInFailureMessage(status: number, retryAfter: string | null): string {
   switch (status) {
     case 401: return 'Wrong username or password.'
-    case 429: return 'Too many attempts. Try again ' + waitText(retryAfter) + '.'
+    case 429: return tooManyAttemptsMessage(retryAfter)
     case 403: return 'Use HTTPS to sign in: your password would cross the network unencrypted.'
     default: return 'Could not sign in. Try again.'
   }
