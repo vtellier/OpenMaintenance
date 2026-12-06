@@ -97,6 +97,7 @@ test('Change password: success goes back to Settings and signs the other devices
 
   // The new password signs in.
   await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/sign-in$/)
   await signedIn(page, username, newPassword)
 })
 
