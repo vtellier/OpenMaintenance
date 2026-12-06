@@ -113,6 +113,8 @@ func main() {
 		BackupPath:    cfg.Backup.Path,
 		BackupKeep:    cfg.Backup.Keep,
 		Updates:       updates,
+
+		AllowInsecureSignIn: cfg.Auth.AllowInsecureSignIn,
 	}
 	handlers.Register(e, h, apiBaseURL)
 

@@ -21,6 +21,10 @@ import (
 
 const goodPassword = "correct horse battery"
 
+// localClient is the address requests come from unless a test says otherwise:
+// a private one, so that passwords may cross plain HTTP.
+const localClient = "127.0.0.1:50000"
+
 // do sends a request with an optional JSON body and cookies.
 func do(e *echo.Echo, method, path string, body any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 	var r *bytes.Reader
@@ -31,6 +35,7 @@ func do(e *echo.Echo, method, path string, body any, cookies ...*http.Cookie) *h
 		r = bytes.NewReader(nil)
 	}
 	req := httptest.NewRequest(method, path, r)
+	req.RemoteAddr = localClient
 	if body != nil {
 		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	}
@@ -227,6 +232,7 @@ func TestSignIn_EveryFailureGetsTheSameAnswer(t *testing.T) {
 	}
 
 	req := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader("{not json"))
+	req.RemoteAddr = localClient
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
@@ -619,6 +625,7 @@ func TestSignIn_CookieIsSecureOverHTTPSOnly(t *testing.T) {
 		"forwarded proto, untrusted": {"http://example.org/api/session", "https", false},
 	} {
 		req := httptest.NewRequest(http.MethodPost, tc.target, strings.NewReader(body))
+		req.RemoteAddr = localClient
 		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 		if tc.forwarded != "" {
 			req.Header.Set("X-Forwarded-Proto", tc.forwarded)

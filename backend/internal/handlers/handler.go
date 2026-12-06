@@ -17,6 +17,10 @@ type Handler struct {
 	BackupKeep    int
 	Updates       *updater.Checker // checks GitHub for a newer release
 	Now           func() time.Time // the clock; nil means time.Now (tests set it)
+
+	// AllowInsecureSignIn accepts a password over plain HTTP from a public
+	// address (config.yaml: auth.allow_insecure_sign_in).
+	AllowInsecureSignIn bool
 }
 
 var _ generated.ServerInterface = (*Handler)(nil)

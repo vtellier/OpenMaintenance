@@ -133,6 +133,9 @@ func (h *Handler) GetSession(ctx echo.Context) error {
 	})
 }
 func (h *Handler) CreateSession(ctx echo.Context) error {
+	if refused, err := h.refusePlainHTTP(ctx); refused {
+		return err
+	}
 	var in generated.SignInRequest
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
@@ -174,6 +177,9 @@ func (h *Handler) DeleteSession(ctx echo.Context) error {
 	return ctx.NoContent(http.StatusNoContent)
 }
 func (h *Handler) ChangePassword(ctx echo.Context) error {
+	if refused, err := h.refusePlainHTTP(ctx); refused {
+		return err
+	}
 	use, ok := ctx.Get(signedInKey).(db.SessionUse)
 	if !ok {
 		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
@@ -216,6 +222,9 @@ func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, generated.SetPasswordLookupResponse{Username: link.Account.Username})
 }
 func (h *Handler) SetPassword(ctx echo.Context) error {
+	if refused, err := h.refusePlainHTTP(ctx); refused {
+		return err
+	}
 	var in generated.SetPasswordRequest
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
