@@ -104,6 +104,8 @@ Failed sign-ins are counted in memory, per client IP and per username, whether t
 
 The client IP is the connection's address, or the one a trusted proxy reports (#227).
 
+Until #227 lands, nothing is trusted: **behind a reverse proxy, every client is the proxy's address** (often `127.0.0.1`). So all clients share one IP counter, and a few failures from one person make the others wait; the per-username counter still applies. The plain-HTTP rule below always passes (the proxy is a private address), and the session cookie is never `Secure` (the proxy terminates TLS). Serve the app directly over TLS, or behind a proxy that only your own network can reach, until then.
+
 ## Plain HTTP
 
 A request that carries a password (signing in, a set-password link, Change password) over plain HTTP is accepted only from a private address:

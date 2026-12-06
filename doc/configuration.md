@@ -48,6 +48,8 @@ auth:
 
 Accounts are not set in this file. They live in the database, and are created and reset with commands run on the server ([accounts.md — Server commands](./accounts.md#server-commands)). The database and its backups therefore hold password hashes; keep both readable by the service's user only.
 
+Behind a reverse proxy, every client looks like the proxy until trusted proxies exist (#227): they share one guess counter, the plain-HTTP rule always passes and the session cookie is never `Secure` ([accounts.md](./accounts.md)).
+
 ## Moving your data
 
 The database file and the `files/` directory next to it (attached documents and photos, see [file-storage.md](./file-storage.md)) form one unit. When you change `database.path`, move both together: the new location must hold `<db-dir>/maintenance.db` **and** `<db-dir>/files/`.

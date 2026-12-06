@@ -76,6 +76,8 @@ OpenMaintenance/
 ├── backend/
 │   ├── api/                  # OpenAPI spec (source of truth)
 │   ├── internal/
+│   │   ├── accounts/         # Account rules: username, password, hashing, guess limiter
+│   │   ├── cli/              # Server commands: `account add`, `account reset-password`
 │   │   ├── config/           # Deployment config loader
 │   │   ├── db/               # SQLite init and queries
 │   │   ├── generated/        # Auto-generated — do not edit
@@ -88,7 +90,8 @@ OpenMaintenance/
 ├── frontend/
 │   ├── generated/            # Auto-generated — do not edit
 │   ├── src/                  # App code, with Vitest unit tests beside it (*.test.ts)
-│   └── tests/non-regression/ # Playwright non-regression specs
+│   ├── tests/non-regression/ # Playwright non-regression specs
+│   └── tests/sign-in/        # Sign-in specs, run on their own instance (pnpm test:sign-in)
 ├── doc/                      # Product specs (source of truth for behaviour)
 │   ├── overview.md
 │   ├── data-model.md
