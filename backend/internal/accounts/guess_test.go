@@ -107,3 +107,24 @@ func TestGuessLimiter_ClearAndExpiry(t *testing.T) {
 		t.Errorf("fifth failure just under a day after: wait = %v, want 1m", got)
 	}
 }
+
+// Issue #45: Reserve checks the wait and counts the attempt in one step; a
+// refused attempt is not counted; Clear takes a reservation back.
+func TestGuessLimiter_ReserveCountsAtOnceAndRefusesWhileWaiting(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	l := NewGuessLimiter()
+	for n := 1; n <= 5; n++ {
+		if got := l.Reserve(now, "k"); got != 0 {
+			t.Fatalf("reservation %d: wait = %v, want 0", n, got)
+		}
+	}
+	for range 3 {
+		if got := l.Reserve(now, "k"); got != time.Minute {
+			t.Fatalf("6th reservation: wait = %v, want 1m (and not counted)", got)
+		}
+	}
+	l.Clear("k")
+	if got := l.Reserve(now, "k"); got != 0 {
+		t.Errorf("after Clear: wait = %v, want 0", got)
+	}
+}

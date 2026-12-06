@@ -40,6 +40,11 @@ func NewGuessLimiter() *GuessLimiter {
 func (l *GuessLimiter) Wait(now time.Time, keys ...string) time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	return l.wait(now, keys)
+}
+
+// wait is Wait; the caller holds l.mu.
+func (l *GuessLimiter) wait(now time.Time, keys []string) time.Duration {
 	var wait time.Duration
 	for _, k := range keys {
 		if g, ok := l.guesses[k]; ok {
@@ -51,10 +56,30 @@ func (l *GuessLimiter) Wait(now time.Time, keys ...string) time.Duration {
 	return wait
 }
 
+// Reserve checks the wait and, when the attempt may go on, counts it as a
+// failure in the same step, so that attempts running in parallel cannot all
+// pass the check before the first failure counts. It returns the wait when
+// the attempt must be refused (nothing is counted then), 0 otherwise. A
+// successful attempt calls Clear, which forgets the reservation.
+func (l *GuessLimiter) Reserve(now time.Time, keys ...string) time.Duration {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if wait := l.wait(now, keys); wait > 0 {
+		return wait
+	}
+	l.fail(now, keys)
+	return 0
+}
+
 // Fail records one failure for each key.
 func (l *GuessLimiter) Fail(now time.Time, keys ...string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.fail(now, keys)
+}
+
+// fail is Fail; the caller holds l.mu.
+func (l *GuessLimiter) fail(now time.Time, keys []string) {
 	l.sweep(now)
 	for _, k := range keys {
 		g := l.guesses[k]

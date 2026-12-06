@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
@@ -114,6 +115,12 @@ func (h *Handler) now() time.Time {
 	return time.Now().Truncate(time.Second)
 }
 
+// tooLong reports a password that no account can have: it is refused before
+// it is hashed, so that a huge one costs nothing.
+func tooLong(password string) bool {
+	return utf8.RuneCountInString(password) > accounts.MaxPasswordLength
+}
+
 func errorBody(msg string) generated.ErrorResponse { return generated.ErrorResponse{Error: msg} }
 
 func (h *Handler) GetSession(ctx echo.Context) error {
@@ -141,7 +148,7 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
 	g := guessOf(ctx.Request(), in.Username)
-	if waiting, err := h.refuseWhileWaiting(ctx, g); waiting {
+	if waiting, err := h.reserveAttempt(ctx, g); waiting {
 		return err
 	}
 	acc, hash, found, err := db.FindAccountForSignIn(h.DB, in.Username)
@@ -151,7 +158,8 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	if !found {
 		hash = "" // the dummy hash below: an unknown username costs the same time
 	}
-	if !accounts.VerifyPasswordOrDummy(in.Password, hash) || !found {
+	// An over-long password is refused before the slow hash: it cannot be one.
+	if tooLong(in.Password) || !accounts.VerifyPasswordOrDummy(in.Password, hash) || !found {
 		h.guessFailed(g)
 		return ctx.JSON(http.StatusUnauthorized, errorBody(wrongCredentials))
 	}
@@ -195,14 +203,14 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
 	g := guessOf(ctx.Request(), use.Account.Username)
-	if waiting, err := h.refuseWhileWaiting(ctx, g); waiting {
+	if waiting, err := h.reserveAttempt(ctx, g); waiting {
 		return err
 	}
 	hash, err := db.PasswordHash(h.DB, use.Account.ID)
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
 	}
-	if !accounts.VerifyPasswordOrDummy(in.CurrentPassword, hash) {
+	if tooLong(in.CurrentPassword) || !accounts.VerifyPasswordOrDummy(in.CurrentPassword, hash) {
 		h.guessFailed(g)
 		return ctx.JSON(http.StatusBadRequest, errorBody("The current password is wrong."))
 	}

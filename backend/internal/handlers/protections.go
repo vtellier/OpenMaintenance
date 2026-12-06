@@ -84,10 +84,13 @@ func (h *Handler) guessLimiter() *accounts.GuessLimiter {
 	return h.guesses
 }
 
-// refuseWhileWaiting answers 429 with Retry-After to an attempt that must
-// still wait, before its password is checked. It reports whether it answered.
-func (h *Handler) refuseWhileWaiting(ctx echo.Context, g guess) (bool, error) {
-	wait := h.guessLimiter().Wait(h.now(), g.keys()...)
+// reserveAttempt answers 429 with Retry-After to an attempt that must still
+// wait, before its password is checked. Otherwise it counts the attempt as a
+// failure at once, so that parallel attempts cannot slip past the check
+// before any failure counts; guessSucceeded takes the count back. It reports
+// whether it answered.
+func (h *Handler) reserveAttempt(ctx echo.Context, g guess) (bool, error) {
+	wait := h.guessLimiter().Reserve(h.now(), g.keys()...)
 	if wait <= 0 {
 		return false, nil
 	}
@@ -95,14 +98,15 @@ func (h *Handler) refuseWhileWaiting(ctx echo.Context, g guess) (bool, error) {
 	return true, ctx.JSON(http.StatusTooManyRequests, errorBody("Too many failed attempts. Try again later."))
 }
 
-// guessFailed counts a failure and logs it on one line that tools such as
-// fail2ban can match. The username is quoted: it cannot forge a line.
+// guessFailed logs a failure on one line that tools such as fail2ban can
+// match; reserveAttempt already counted it. The username is quoted: it cannot
+// forge a line.
 func (h *Handler) guessFailed(g guess) {
-	h.guessLimiter().Fail(h.now(), g.keys()...)
 	log.Printf("sign-in failed: username=%q ip=%s", g.username, g.ip)
 }
 
-// guessSucceeded clears the counters of the IP and the username.
+// guessSucceeded clears the counters of the IP and the username, the
+// reservation of this attempt included.
 func (h *Handler) guessSucceeded(g guess) {
 	h.guessLimiter().Clear(g.keys()...)
 }
