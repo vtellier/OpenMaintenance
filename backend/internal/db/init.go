@@ -5,15 +5,24 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/vtellier/OpenMaintenance/internal/filestore"
 )
 
 // InitDB opens the database for the server: it takes the startup backup every
-// time, then migrates.
+// time, migrates, then deletes the sessions that have expired.
 func InitDB(dbPath, appVersion string, backupCfg BackupConfig) (*sql.DB, error) {
-	return open(dbPath, appVersion, backupCfg, false)
+	database, err := open(dbPath, appVersion, backupCfg, false)
+	if err != nil {
+		return nil, err
+	}
+	if err := DeleteExpiredSessions(database, time.Now()); err != nil {
+		database.Close()
+		return nil, err
+	}
+	return database, nil
 }
 
 // OpenForCommand opens the database for a server command such as

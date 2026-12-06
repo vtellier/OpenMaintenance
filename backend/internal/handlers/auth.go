@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -70,6 +71,7 @@ const (
 	sessionCookieName = "om_session"
 	signedInKey       = "signed-in"
 	wrongCredentials  = "Wrong username or password"
+	linkInvalid       = "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
 )
 
 // sessionCookie is the session cookie for a token whose session ends at
@@ -96,10 +98,6 @@ func (h *Handler) now() time.Time {
 }
 
 func errorBody(msg string) generated.ErrorResponse { return generated.ErrorResponse{Error: msg} }
-
-func notYet(ctx echo.Context) error {
-	return ctx.NoContent(http.StatusNotImplemented)
-}
 
 func (h *Handler) GetSession(ctx echo.Context) error {
 	exists, err := db.AccountsExist(h.DB)
@@ -186,5 +184,47 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 	}
 	return ctx.NoContent(http.StatusNoContent)
 }
-func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error { return notYet(ctx) }
-func (h *Handler) SetPassword(ctx echo.Context) error           { return notYet(ctx) }
+func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error {
+	var in generated.SetPasswordLookupRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	link, ok, err := db.FindPasswordLink(h.DB, in.Token, h.now())
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if !ok {
+		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
+	}
+	return ctx.JSON(http.StatusOK, generated.SetPasswordLookupResponse{Username: link.Account.Username})
+}
+func (h *Handler) SetPassword(ctx echo.Context) error {
+	var in generated.SetPasswordRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	now := h.now()
+	link, ok, err := db.FindPasswordLink(h.DB, in.Token, now)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if !ok {
+		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
+	}
+	if err := accounts.ValidatePassword(link.Account.Username, in.Password); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
+	}
+	hash, err := accounts.HashPassword(in.Password)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	token, expiresAt, err := db.UsePasswordLink(h.DB, link, hash, now)
+	if errors.Is(err, db.ErrLinkInvalid) {
+		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
+	}
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	ctx.SetCookie(sessionCookie(ctx, token, expiresAt, now))
+	return ctx.NoContent(http.StatusNoContent)
+}

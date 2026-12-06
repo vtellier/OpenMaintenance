@@ -2,10 +2,12 @@ package tests
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -406,5 +408,228 @@ func TestChangePassword_OnAnOpenInstanceIsRefused(t *testing.T) {
 		map[string]string{"current_password": goodPassword, "new_password": "a brand new passphrase"})
 	if rec.Code != http.StatusUnauthorized {
 		t.Errorf("expected 401, got %d (%s)", rec.Code, rec.Body.String())
+	}
+}
+
+func newAccountWithLink(t *testing.T, h *handlers.Handler, username string, now time.Time) string {
+	t.Helper()
+	_, token, err := db.AddAccount(h.DB, username, true, now)
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+	return token
+}
+
+// Issue #45: a set-password link names its account, without being used up.
+func TestSetPasswordLookup_NamesTheAccountOfAValidLink(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	token := newAccountWithLink(t, h, "Alice", time.Now())
+
+	for i := 0; i < 2; i++ { // looking up does not use the link
+		rec := do(e, http.MethodPost, "/api/set-password/lookup", map[string]string{"token": token})
+		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"username":"alice"}` {
+			t.Fatalf("lookup: got %d %s, want 200 {\"username\":\"alice\"}", rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestSetPasswordLookup_ExpiredOrUnknownLinkIs404(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	token := newAccountWithLink(t, h, "alice", time.Now().Add(-24*time.Hour-time.Minute))
+	if _, err := h.DB.Exec(`UPDATE password_links SET expires_at = ? WHERE token_hash = ?`,
+		time.Now().Add(-time.Second).UTC(), accounts.HashToken(token)); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, tok := range map[string]string{
+		"expired":     token,
+		"unknown":     strings.Repeat("A", 43),
+		"not a token": "nonsense",
+		"empty":       "",
+	} {
+		rec := do(e, http.MethodPost, "/api/set-password/lookup", map[string]string{"token": tok})
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s: expected 404, got %d (%s)", name, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// Issue #45: using a link sets the password, ends every session of the
+// account, uses the link up, and signs this browser in.
+func TestSetPassword_ChoosesThePasswordAndSignsIn(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	token := newAccountWithLink(t, h, "alice", time.Now())
+
+	const pw = "my first passphrase"
+	rec := do(e, http.MethodPost, "/api/set-password", map[string]string{"token": token, "password": pw})
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("set password: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	c := sessionCookie(t, rec)
+	if c.MaxAge != 90*24*60*60 || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode {
+		t.Errorf("cookie: %+v", c)
+	}
+	rec = do(e, http.MethodGet, "/api/session", nil, c)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"username":"alice"`) {
+		t.Errorf("not signed in by the cookie: %d %s", rec.Code, rec.Body.String())
+	}
+	signIn(t, e, "alice", pw)
+
+	// Used once.
+	rec = do(e, http.MethodPost, "/api/set-password", map[string]string{"token": token, "password": "another passphrase"})
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("second use: expected 404, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if rec := do(e, http.MethodPost, "/api/set-password/lookup", map[string]string{"token": token}); rec.Code != http.StatusNotFound {
+		t.Errorf("lookup after use: expected 404, got %d", rec.Code)
+	}
+}
+
+func TestSetPassword_EndsEverySessionOfTheAccount(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, false)
+	bobs := signIn(t, e, "bob", goodPassword)
+
+	// The reset ends the sessions it finds; a session opened between the
+	// reset and the use of the link must end too.
+	acc, token, err := db.ResetPassword(h.DB, "alice", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	late, _, err := db.CreateSession(h.DB, acc.ID, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if rec := do(e, http.MethodPost, "/api/set-password", map[string]string{"token": token, "password": "my first passphrase"}); rec.Code != http.StatusNoContent {
+		t.Fatalf("set password: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, &http.Cookie{Name: "om_session", Value: late}); rec.Code != http.StatusUnauthorized {
+		t.Errorf("a session of the account survived the link: %d", rec.Code)
+	}
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, bobs); rec.Code != http.StatusOK {
+		t.Errorf("another account's session was ended: %d", rec.Code)
+	}
+}
+
+func TestSetPassword_BreakingARuleIs400AndKeepsTheLink(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	token := newAccountWithLink(t, h, "maintenance.admin", time.Now())
+
+	for password, reason := range map[string]string{
+		"short":             accounts.ErrPasswordTooShort.Error(),
+		"Maintenance.Admin": accounts.ErrPasswordIsUsername.Error(),
+		"passwordpassword":  accounts.ErrPasswordTooCommon.Error(),
+	} {
+		rec := do(e, http.MethodPost, "/api/set-password", map[string]string{"token": token, "password": password})
+		if rec.Code != http.StatusBadRequest || errorOf(t, rec) != reason {
+			t.Errorf("%q: got %d %s, want 400 %q", password, rec.Code, rec.Body.String(), reason)
+		}
+	}
+	if rec := do(e, http.MethodPost, "/api/set-password", map[string]string{"token": token, "password": "my first passphrase"}); rec.Code != http.StatusNoContent {
+		t.Errorf("the link did not survive the refusals: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestSetPassword_InvalidLinkIs404BeforeAnyPasswordCheck(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	newAccountWithLink(t, h, "alice", time.Now())
+	rec := do(e, http.MethodPost, "/api/set-password", map[string]string{"token": strings.Repeat("A", 43), "password": "x"})
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("expected 404, got %d (%s)", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #45: a new link cancels the previous one.
+func TestSetPassword_ANewLinkCancelsThePreviousOne(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	first := newAccountWithLink(t, h, "alice", time.Now())
+	_, second, err := db.ResetPassword(h.DB, "alice", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := do(e, http.MethodPost, "/api/set-password", map[string]string{"token": first, "password": "my first passphrase"}); rec.Code != http.StatusNotFound {
+		t.Errorf("cancelled link: expected 404, got %d", rec.Code)
+	}
+	if rec := do(e, http.MethodPost, "/api/set-password", map[string]string{"token": second, "password": "my first passphrase"}); rec.Code != http.StatusNoContent {
+		t.Errorf("new link: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #45: expired sessions are deleted at startup, and only then.
+func TestInitDB_DeletesExpiredSessionsAtStartup(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "maintenance.db")
+	cfg := db.BackupConfig{Enabled: false}
+	database, err := db.InitDB(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	acc, _, err := db.AddAccount(database, "alice", true, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One session ended a minute ago, one still has a minute to go.
+	for _, ends := range []time.Duration{-time.Minute, time.Minute} {
+		if _, _, err := db.CreateSession(database, acc.ID, time.Now().Add(ends-90*24*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func(d *sql.DB) (n int) {
+		if err := d.QueryRow(`SELECT COUNT(*) FROM sessions`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	database.Close()
+
+	// A server command opens the database without cleaning it.
+	cmdDB, err := db.OpenForCommand(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := count(cmdDB); n != 2 {
+		t.Errorf("after a command: %d sessions, want 2", n)
+	}
+	cmdDB.Close()
+
+	database, err = db.InitDB(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	if n := count(database); n != 1 {
+		t.Errorf("after startup: %d sessions, want 1 (the live one)", n)
+	}
+}
+
+// Issue #45: the cookie is Secure when the request came over HTTPS, and a
+// forwarded header is not believed until trusted proxies exist (#227).
+func TestSignIn_CookieIsSecureOverHTTPSOnly(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	body := `{"username":"alice","password":"` + goodPassword + `"}`
+
+	for name, tc := range map[string]struct {
+		target, forwarded string
+		secure            bool
+	}{
+		"https":                      {"https://example.org/api/session", "", true},
+		"plain http":                 {"http://example.org/api/session", "", false},
+		"forwarded proto, untrusted": {"http://example.org/api/session", "https", false},
+	} {
+		req := httptest.NewRequest(http.MethodPost, tc.target, strings.NewReader(body))
+		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+		if tc.forwarded != "" {
+			req.Header.Set("X-Forwarded-Proto", tc.forwarded)
+		}
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("%s: sign in: %d (%s)", name, rec.Code, rec.Body.String())
+		}
+		if got := sessionCookie(t, rec).Secure; got != tc.secure {
+			t.Errorf("%s: Secure = %v, want %v", name, got, tc.secure)
+		}
 	}
 }

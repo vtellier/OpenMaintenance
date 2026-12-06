@@ -136,3 +136,72 @@ func ChangePassword(db *sql.DB, accountID, keepSessionID int64, hash string) err
 		return err
 	})
 }
+
+// ErrLinkInvalid says a set-password link is expired, used or cancelled.
+var ErrLinkInvalid = errors.New("this link has expired or was already used")
+
+// PasswordLink is a live set-password link, found by its token.
+type PasswordLink struct {
+	ID      int64
+	Account Account
+}
+
+// FindPasswordLink looks a link up by the token the client sent, without
+// using it. ok is false for a token that names no link, or an expired one.
+func FindPasswordLink(db *sql.DB, token string, now time.Time) (link PasswordLink, ok bool, err error) {
+	hash := accounts.HashToken(token)
+	if hash == "" {
+		return PasswordLink{}, false, nil
+	}
+	var expiresAt time.Time
+	err = db.QueryRow(`
+		SELECT l.id, l.expires_at, a.id, a.username, a.admin, a.created_at
+		FROM password_links l JOIN accounts a ON a.id = l.account_id
+		WHERE l.token_hash = ?`, hash).
+		Scan(&link.ID, &expiresAt, &link.Account.ID, &link.Account.Username, &link.Account.Admin, &link.Account.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return PasswordLink{}, false, nil
+	}
+	if err != nil {
+		return PasswordLink{}, false, err
+	}
+	if !expiresAt.After(now.UTC()) {
+		return PasswordLink{}, false, nil
+	}
+	return link, true, nil
+}
+
+// UsePasswordLink uses a link up: it stores the password hash, ends every
+// session of the account and signs in a new one, whose token it returns, all
+// or nothing. It returns ErrLinkInvalid if the link was used or cancelled
+// since it was found.
+func UsePasswordLink(db *sql.DB, link PasswordLink, hash string, now time.Time) (token string, expiresAt time.Time, err error) {
+	now = now.UTC().Truncate(time.Second)
+	err = InTx(db, func(tx *sql.Tx) error {
+		res, err := tx.Exec(`DELETE FROM password_links WHERE id = ? AND expires_at > ?`, link.ID, now)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return err
+		} else if n == 0 {
+			return ErrLinkInvalid
+		}
+		if _, err := tx.Exec(`UPDATE accounts SET password_hash = ? WHERE id = ?`, hash, link.Account.ID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ?`, link.Account.ID); err != nil {
+			return err
+		}
+		token, expiresAt, err = CreateSession(tx, link.Account.ID, now)
+		return err
+	})
+	return token, expiresAt, err
+}
+
+// DeleteExpiredSessions removes the sessions that have ended; the server does
+// so at startup.
+func DeleteExpiredSessions(db *sql.DB, now time.Time) error {
+	_, err := db.Exec(`DELETE FROM sessions WHERE expires_at <= ?`, now.UTC().Truncate(time.Second))
+	return err
+}
