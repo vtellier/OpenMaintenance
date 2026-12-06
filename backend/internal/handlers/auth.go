@@ -237,6 +237,7 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 		code := wrongCurrentPasswordCode
 		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{Error: "The current password is wrong.", Code: &code})
 	}
+	h.guessSucceeded(reservation) // the current password was right
 	if err := accounts.ValidatePassword(use.Account.Username, in.NewPassword); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
 	}

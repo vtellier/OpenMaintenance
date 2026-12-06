@@ -610,3 +610,19 @@ func TestSignIn_TooManyPasswordChecksAtOnceAreRefused(t *testing.T) {
 		t.Errorf("sign in after the burst: got %d (%s), want 204", rec.Code, rec.Body.String())
 	}
 }
+
+// Issue #45: a successful Change password clears no earlier failure, but it
+// is not a failure itself: it gives back its own attempt, as a sign-in does.
+func TestGuessing_ASuccessfulPasswordChangeIsNotCountedAsAFailure(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	cookie := signIn(t, e, "alice", goodPassword)
+
+	failTimes(t, e, 4, "10.0.0.5:1", "alice")
+	body := `{"current_password":"` + goodPassword + `","new_password":"a brand new passphrase"}`
+	if rec := post(e, http.MethodPut, "/api/account/password", "10.0.0.5:1", body, cookie); rec.Code != http.StatusNoContent {
+		t.Fatalf("change password: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+	failTimes(t, e, 1, "10.0.0.5:1", "alice") // the 5th failure, not the 6th: no wait yet
+	expectWaiting(t, attempt(e, "10.0.0.5:1", "alice", "a brand new passphrase"), "60")
+}

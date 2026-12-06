@@ -103,7 +103,7 @@ Failed sign-ins are counted in memory, per client IP and per username, whether t
   - The price: someone who keeps guessing can keep one username waiting on new devices.
   - **A deliberate trade-off**: anyone who knows a username can make that user wait 1 to 15 minutes before signing in, by failing on it. The account is never locked.
 - **Each failure is logged on one line** that tools such as fail2ban can match: `sign-in failed: username="alice" ip=203.0.113.7`.
-- **The current password that Change password asks for is counted the same way.** A successful change clears nothing, as a successful sign-in does not.
+- **The current password that Change password asks for is counted the same way.** A right current password gives back the count of its own attempt, as a successful sign-in does, and clears nothing else.
 - **Password checks are bounded.** At most 2 hashes run at once, and at most 8 more wait for a slot. Past that, the request is refused with `429` and `Retry-After: 5`, before anything is counted, so a burst cannot pile up memory or time.
 
 The client IP is the connection's address, or the one a trusted proxy reports (#227).
