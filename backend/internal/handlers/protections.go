@@ -89,13 +89,13 @@ func (h *Handler) guessLimiter() *accounts.GuessLimiter {
 // failure at once, so that parallel attempts cannot slip past the check
 // before any failure counts; guessSucceeded takes the count back. It reports
 // whether it answered.
-func (h *Handler) reserveAttempt(ctx echo.Context, g guess) (bool, error) {
-	wait := h.guessLimiter().Reserve(h.now(), g.keys()...)
+func (h *Handler) reserveAttempt(ctx echo.Context, g guess) (accounts.Reservation, bool, error) {
+	wait, reservation := h.guessLimiter().Reserve(h.now(), g.keys()...)
 	if wait <= 0 {
-		return false, nil
+		return reservation, false, nil
 	}
 	ctx.Response().Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
-	return true, ctx.JSON(http.StatusTooManyRequests, errorBody("Too many failed attempts. Try again later."))
+	return accounts.Reservation{}, true, ctx.JSON(http.StatusTooManyRequests, errorBody("Too many failed attempts. Try again later."))
 }
 
 // guessFailed logs a failure on one line that tools such as fail2ban can
@@ -105,8 +105,15 @@ func (h *Handler) guessFailed(g guess) {
 	log.Printf("sign-in failed: username=%q ip=%s", g.username, g.ip)
 }
 
-// guessSucceeded clears the counters of the IP and the username, the
-// reservation of this attempt included.
-func (h *Handler) guessSucceeded(g guess) {
-	h.guessLimiter().Clear(g.keys()...)
+// guessSucceeded gives back the reservation of this attempt; the failures
+// before it keep counting.
+func (h *Handler) guessSucceeded(r accounts.Reservation) {
+	h.guessLimiter().Release(r)
+}
+
+// tooBusy answers 429 with a short Retry-After: too many password checks wait
+// for a hash slot.
+func tooBusy(ctx echo.Context) error {
+	ctx.Response().Header().Set("Retry-After", strconv.Itoa(int(accounts.BusyRetryAfter.Seconds())))
+	return ctx.JSON(http.StatusTooManyRequests, errorBody("Too many requests at once. Try again in a moment."))
 }

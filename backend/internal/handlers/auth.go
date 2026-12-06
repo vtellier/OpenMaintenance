@@ -123,6 +123,10 @@ func tooLong(password string) bool {
 
 func errorBody(msg string) generated.ErrorResponse { return generated.ErrorResponse{Error: msg} }
 
+// wrongCurrentPasswordCode is the code of a wrong current password in Change
+// password (doc/accounts.md).
+const wrongCurrentPasswordCode = "wrong_current_password"
+
 func (h *Handler) GetSession(ctx echo.Context) error {
 	exists, err := db.AccountsExist(h.DB)
 	if err != nil {
@@ -148,7 +152,8 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
 	g := guessOf(ctx.Request(), in.Username)
-	if waiting, err := h.reserveAttempt(ctx, g); waiting {
+	reservation, waiting, err := h.reserveAttempt(ctx, g)
+	if waiting {
 		return err
 	}
 	acc, hash, found, err := db.FindAccountForSignIn(h.DB, in.Username)
@@ -159,11 +164,19 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 		hash = "" // the dummy hash below: an unknown username costs the same time
 	}
 	// An over-long password is refused before the slow hash: it cannot be one.
-	if tooLong(in.Password) || !accounts.VerifyPasswordOrDummy(in.Password, hash) || !found {
+	verified, verr := false, error(nil)
+	if !tooLong(in.Password) {
+		verified, verr = accounts.VerifyPasswordOrDummy(in.Password, hash)
+	}
+	if errors.Is(verr, accounts.ErrBusy) {
+		h.guessSucceeded(reservation) // nothing was checked: nothing counts
+		return tooBusy(ctx)
+	}
+	if !verified || !found {
 		h.guessFailed(g)
 		return ctx.JSON(http.StatusUnauthorized, errorBody(wrongCredentials))
 	}
-	h.guessSucceeded(g)
+	h.guessSucceeded(reservation)
 	if accounts.NeedsRehash(hash) {
 		if newHash, err := accounts.HashPassword(in.Password); err == nil {
 			if err := db.SetPasswordHash(h.DB, acc.ID, newHash); err != nil {
@@ -203,21 +216,34 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
 	g := guessOf(ctx.Request(), use.Account.Username)
-	if waiting, err := h.reserveAttempt(ctx, g); waiting {
+	reservation, waiting, err := h.reserveAttempt(ctx, g)
+	if waiting {
 		return err
 	}
 	hash, err := db.PasswordHash(h.DB, use.Account.ID)
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
 	}
-	if tooLong(in.CurrentPassword) || !accounts.VerifyPasswordOrDummy(in.CurrentPassword, hash) {
+	verified, verr := false, error(nil)
+	if !tooLong(in.CurrentPassword) {
+		verified, verr = accounts.VerifyPasswordOrDummy(in.CurrentPassword, hash)
+	}
+	if errors.Is(verr, accounts.ErrBusy) {
+		h.guessSucceeded(reservation) // nothing was checked: nothing counts
+		return tooBusy(ctx)
+	}
+	if !verified {
 		h.guessFailed(g)
-		return ctx.JSON(http.StatusBadRequest, errorBody("The current password is wrong."))
+		code := wrongCurrentPasswordCode
+		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{Error: "The current password is wrong.", Code: &code})
 	}
 	if err := accounts.ValidatePassword(use.Account.Username, in.NewPassword); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
 	}
 	newHash, err := accounts.HashPassword(in.NewPassword)
+	if errors.Is(err, accounts.ErrBusy) {
+		return tooBusy(ctx)
+	}
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
 	}
@@ -260,6 +286,9 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
 	}
 	hash, err := accounts.HashPassword(in.Password)
+	if errors.Is(err, accounts.ErrBusy) {
+		return tooBusy(ctx)
+	}
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
 	}

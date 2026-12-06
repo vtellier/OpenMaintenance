@@ -410,6 +410,30 @@ func TestChangePassword_RefusesWithTheReasonAs400(t *testing.T) {
 	signIn(t, e, "maintenance.admin", goodPassword)
 }
 
+// Issue #45: a wrong current password carries a machine-readable code; the
+// other 400s do not.
+func TestChangePassword_WrongCurrentPasswordHasACode(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	c := signIn(t, e, "alice", goodPassword)
+
+	for name, tc := range map[string]struct{ current, next, code string }{
+		"wrong current password": {"not my password", "a brand new passphrase", "wrong_current_password"},
+		"a rule fails":           {goodPassword, "short", ""},
+	} {
+		rec := do(e, http.MethodPut, "/api/account/password",
+			map[string]string{"current_password": tc.current, "new_password": tc.next}, c)
+		var body map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatalf("%s: %v (%s)", name, err, rec.Body.String())
+		}
+		got, _ := body["code"].(string)
+		if rec.Code != http.StatusBadRequest || got != tc.code {
+			t.Errorf("%s: got %d %s, want 400 with code %q", name, rec.Code, rec.Body.String(), tc.code)
+		}
+	}
+}
+
 func TestChangePassword_OnAnOpenInstanceIsRefused(t *testing.T) {
 	e, _, _ := newTestServer(t)
 	rec := do(e, http.MethodPut, "/api/account/password",

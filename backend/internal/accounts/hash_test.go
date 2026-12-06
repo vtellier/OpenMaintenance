@@ -56,8 +56,8 @@ func TestVerifyPassword(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := VerifyPassword(tt.password, tt.hash); got != tt.want {
-				t.Errorf("VerifyPassword = %v, want %v", got, tt.want)
+			if got, err := VerifyPassword(tt.password, tt.hash); err != nil || got != tt.want {
+				t.Errorf("VerifyPassword = %v, %v, want %v", got, err, tt.want)
 			}
 		})
 	}
@@ -96,7 +96,7 @@ func TestWithHashSlot_AtMostTwoAtOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			withHashSlot(func() {
+			_ = withHashSlot(func() {
 				n := running.Add(1)
 				for {
 					p := peak.Load()
@@ -112,5 +112,45 @@ func TestWithHashSlot_AtMostTwoAtOnce(t *testing.T) {
 	wg.Wait()
 	if got := peak.Load(); got != 2 {
 		t.Errorf("peak concurrent hashes = %d, want 2", got)
+	}
+}
+
+// Issue #45: past 2 running hashes and 8 waiting for a slot, a check is
+// refused with ErrBusy instead of queueing for ever.
+func TestWithHashSlot_RefusesWhenTheQueueIsFull(t *testing.T) {
+	const total = 20
+	release := make(chan struct{})
+	started := make(chan struct{}, total)
+	refused := make(chan error, total)
+	var wg sync.WaitGroup
+	for i := 0; i < total; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			err := withHashSlot(func() {
+				started <- struct{}{}
+				<-release
+			})
+			if err != nil {
+				refused <- err
+			}
+		}()
+	}
+	want := total - maxConcurrentHashes - maxQueuedHashes
+	for i := 0; i < want; i++ {
+		if err := <-refused; err != ErrBusy {
+			t.Fatalf("refused with %v, want ErrBusy", err)
+		}
+	}
+	close(release)
+	wg.Wait()
+	if n := len(refused); n != 0 {
+		t.Errorf("%d more refused, want exactly %d", n, want)
+	}
+	if n := len(started); n != maxConcurrentHashes+maxQueuedHashes {
+		t.Errorf("%d ran, want %d", n, maxConcurrentHashes+maxQueuedHashes)
+	}
+	if err := withHashSlot(func() {}); err != nil {
+		t.Errorf("after the burst: %v, want a free slot", err)
 	}
 }

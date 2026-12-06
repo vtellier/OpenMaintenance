@@ -939,7 +939,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
-          description: Too many failed attempts; the attempt is refused before its password is checked. `Retry-After` is the wait, in seconds
+          description: Too many failed attempts, or too many password checks waiting for a slot; the attempt is refused before its password is checked and, in the second case, not counted. `Retry-After` is the wait, in seconds
           headers:
             Retry-After:
               description: Seconds to wait before the next attempt
@@ -984,7 +984,9 @@ paths:
         '204':
           description: Password changed
         '400':
-          description: The current password is wrong, or the new one breaks a rule; the reason is in `error`
+          description: >
+            The current password is wrong (`code` is `wrong_current_password`),
+            or the new one breaks a rule; the reason is in `error`
           content:
             application/json:
               schema:
@@ -1002,7 +1004,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
-          description: Too many failed attempts; the attempt is refused before its password is checked. `Retry-After` is the wait, in seconds
+          description: Too many failed attempts, or too many password checks waiting for a slot; the attempt is refused before its password is checked and, in the second case, not counted. `Retry-After` is the wait, in seconds
           headers:
             Retry-After:
               description: Seconds to wait before the next attempt
@@ -1076,6 +1078,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many password checks waiting for a slot. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     sessionCookie:
@@ -1094,6 +1107,11 @@ components:
         error:
           type: string
           description: Why the request was refused
+        code:
+          type: string
+          description: >
+            A machine-readable reason, for the few errors a client acts on.
+            Absent otherwise. Known codes: `wrong_current_password`.
     AccountInfo:
       type: object
       required:

@@ -339,9 +339,10 @@ func TestGuessing_CountedPerIPAndPerUsername(t *testing.T) {
 	})
 }
 
-// Issue #45: a successful sign-in clears the counters of that IP and that
-// username; those of others stay.
-func TestGuessing_SuccessClearsTheCounters(t *testing.T) {
+// Issue #45: a successful sign-in only gives back its own attempt: the
+// failures before it keep counting, for that IP and that username, and those
+// of others are untouched.
+func TestGuessing_SuccessClearsOnlyItsOwnAttempt(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	seedAccount(t, h, "alice", goodPassword, true)
 	seedAccount(t, h, "bob", goodPassword, false)
@@ -351,9 +352,13 @@ func TestGuessing_SuccessClearsTheCounters(t *testing.T) {
 	if rec := attempt(e, "10.0.0.5:1", "alice", goodPassword); rec.Code != http.StatusNoContent {
 		t.Fatalf("sign in: got %d (%s)", rec.Code, rec.Body.String())
 	}
-	failTimes(t, e, 4, "10.0.0.5:1", "alice") // 4 again: cleared, so still free
-	failTimes(t, e, 1, "10.0.0.7:1", "bob")   // bob's 4th
-	failTimes(t, e, 1, "10.0.0.8:1", "bob")   // bob's 5th, not cleared by alice's success
+	// The success counted for nothing: one more failure is the 5th.
+	failTimes(t, e, 1, "10.0.0.5:1", "alice")
+	expectWaiting(t, attempt(e, "10.0.0.5:1", "alice", goodPassword), "60")
+	expectWaiting(t, attempt(e, "10.0.0.9:1", "alice", goodPassword), "60") // the username alone
+
+	failTimes(t, e, 1, "10.0.0.7:1", "bob") // bob's 4th
+	failTimes(t, e, 1, "10.0.0.8:1", "bob") // bob's 5th
 	expectWaiting(t, attempt(e, "10.0.0.9:1", "bob", goodPassword), "60")
 }
 
@@ -560,5 +565,48 @@ func TestCrossOrigin_RefusesACrossSiteMultipartUpload(t *testing.T) {
 	// The same upload from this site goes through.
 	if rec := uploadDoc(t, e, id, "manual.pdf", []byte("%PDF-1.4")); rec.Code != http.StatusCreated {
 		t.Errorf("same-site upload: got %d (%s), want 201", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #45: when too many password checks wait for a hash slot, the extra
+// sign-ins are refused with 429 and a short Retry-After, and are not counted.
+func TestSignIn_TooManyPasswordChecksAtOnceAreRefused(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+
+	const burst = 80
+	codes := make([]int, burst)
+	retry := make([]string, burst)
+	var wg sync.WaitGroup
+	for i := range burst {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			// Every attempt has its own IP and username: no wait applies.
+			rec := attempt(e, "10.1."+itoa(i/200)+"."+itoa(i%200+1)+":1", "ghost"+itoa(i), "not the password")
+			codes[i], retry[i] = rec.Code, rec.Header().Get("Retry-After")
+		}()
+	}
+	wg.Wait()
+
+	busy := 0
+	for i, code := range codes {
+		switch code {
+		case http.StatusUnauthorized:
+		case http.StatusTooManyRequests:
+			busy++
+			if retry[i] != "5" {
+				t.Errorf("Retry-After = %q, want 5", retry[i])
+			}
+		default:
+			t.Errorf("attempt %d: got %d, want 401 or 429", i, code)
+		}
+	}
+	if busy == 0 {
+		t.Errorf("no attempt was refused out of %d at once, want some 429", burst)
+	}
+	// A refused attempt is not counted: alice is not waiting.
+	if rec := attempt(e, localClient, "alice", goodPassword); rec.Code != http.StatusNoContent {
+		t.Errorf("sign in after the burst: got %d (%s), want 204", rec.Code, rec.Body.String())
 	}
 }

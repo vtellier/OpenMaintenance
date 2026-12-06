@@ -4,9 +4,12 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -21,15 +24,41 @@ const (
 
 	// maxConcurrentHashes bounds the memory a burst of sign-ins can take.
 	maxConcurrentHashes = 2
+
+	// maxQueuedHashes bounds the checks waiting for a slot: past it, a check
+	// is refused with ErrBusy instead of piling up memory and time.
+	maxQueuedHashes = 8
+
+	// BusyRetryAfter is what to tell a refused client (Retry-After).
+	BusyRetryAfter = 5 * time.Second
 )
 
-var hashSlots = make(chan struct{}, maxConcurrentHashes)
+// ErrBusy is returned when too many password checks are already waiting.
+var ErrBusy = errors.New("too many password checks at once")
 
-// withHashSlot runs fn once one of the hash slots is free.
-func withHashSlot(fn func()) {
-	hashSlots <- struct{}{}
+var (
+	hashSlots = make(chan struct{}, maxConcurrentHashes)
+	hashQueue atomic.Int32 // the checks waiting for a slot
+)
+
+// withHashSlot runs fn once one of the hash slots is free, or returns ErrBusy
+// when maxQueuedHashes checks already wait.
+func withHashSlot(fn func()) error { return runInHashSlot(true, fn) }
+
+func runInHashSlot(bounded bool, fn func()) error {
+	select {
+	case hashSlots <- struct{}{}:
+	default:
+		if hashQueue.Add(1) > maxQueuedHashes && bounded {
+			hashQueue.Add(-1)
+			return ErrBusy
+		}
+		hashSlots <- struct{}{}
+		hashQueue.Add(-1)
+	}
 	defer func() { <-hashSlots }()
 	fn()
+	return nil
 }
 
 type argonParams struct {
@@ -41,24 +70,35 @@ type argonParams struct {
 var currentParams = argonParams{memory: argonMemoryKiB, time: argonTime, threads: argonThreads}
 
 // HashPassword returns the argon2id PHC string of password, with a random
-// salt: $argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>.
-func HashPassword(password string) (string, error) {
+// salt: $argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>. It returns ErrBusy when
+// too many checks wait for a slot.
+func HashPassword(password string) (string, error) { return hashPassword(password, true) }
+
+func hashPassword(password string, bounded bool) (string, error) {
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", fmt.Errorf("hash password: %w", err)
 	}
-	return encodeHash(currentParams, salt, deriveKey(password, salt, currentParams, argonKeyLen)), nil
+	key, err := deriveKey(password, salt, currentParams, argonKeyLen, bounded)
+	if err != nil {
+		return "", err
+	}
+	return encodeHash(currentParams, salt, key), nil
 }
 
 // VerifyPassword reports whether password matches hash. An empty or
-// unreadable hash (no password chosen yet) never matches.
-func VerifyPassword(password, hash string) bool {
+// unreadable hash (no password chosen yet) never matches. It returns ErrBusy
+// when too many checks wait for a slot.
+func VerifyPassword(password, hash string) (bool, error) {
 	p, salt, want, ok := decodeHash(hash)
 	if !ok {
-		return false
+		return false, nil
 	}
-	got := deriveKey(password, salt, p, uint32(len(want)))
-	return subtle.ConstantTimeCompare(got, want) == 1
+	got, err := deriveKey(password, salt, p, uint32(len(want)), true)
+	if err != nil {
+		return false, err
+	}
+	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }
 
 var (
@@ -70,13 +110,15 @@ var (
 // read (an account with no password chosen, an unknown username) is checked
 // against a dummy one, so that every failure takes the same time. It reports
 // false for such a hash.
-func VerifyPasswordOrDummy(password, hash string) bool {
+func VerifyPasswordOrDummy(password, hash string) (bool, error) {
 	if _, _, _, ok := decodeHash(hash); ok {
 		return VerifyPassword(password, hash)
 	}
-	dummyOnce.Do(func() { dummyHash, _ = HashPassword("dummy password, never matched") })
-	VerifyPassword(password, dummyHash)
-	return false
+	dummyOnce.Do(func() { dummyHash, _ = hashPassword("dummy password, never matched", false) })
+	if _, err := VerifyPassword(password, dummyHash); err != nil {
+		return false, err
+	}
+	return false, nil
 }
 
 // NeedsRehash reports whether hash was made with other settings than the
@@ -87,12 +129,12 @@ func NeedsRehash(hash string) bool {
 	return !ok || p != currentParams
 }
 
-func deriveKey(password string, salt []byte, p argonParams, keyLen uint32) []byte {
+func deriveKey(password string, salt []byte, p argonParams, keyLen uint32, bounded bool) ([]byte, error) {
 	var key []byte
-	withHashSlot(func() {
+	err := runInHashSlot(bounded, func() {
 		key = argon2.IDKey([]byte(password), salt, p.time, p.memory, p.threads, keyLen)
 	})
-	return key
+	return key, err
 }
 
 func encodeHash(p argonParams, salt, key []byte) string {
