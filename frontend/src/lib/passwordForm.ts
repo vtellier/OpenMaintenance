@@ -18,8 +18,8 @@ export const linkExpiredMessage =
 
 const httpsMessage = httpsRefusedMessage()
 
-/** What the backend answers when Change password's current password is not the account's. */
-export const wrongCurrentPassword = 'The current password is wrong.'
+/** The `code` the backend gives when Change password's current password is not the account's. */
+const wrongCurrentPasswordCode = 'wrong_current_password'
 
 /** The token of a set-password link: what follows the `#` (`window.location.hash`). */
 export function tokenOfHash(hash: string): string | null {
@@ -117,8 +117,8 @@ export async function changePassword(form: ChangePasswordForm, api: PasswordChan
     await api.changePassword({ changePasswordRequest: { currentPassword: form.currentPassword, newPassword: form.newPassword } })
     return { kind: 'changed' }
   } catch (err: unknown) {
-    const { message } = await failureOf(err, { fallback: 'Could not change the password. Try again.', https: httpsMessage })
-    return { kind: 'failed', message, clearCurrent: message === wrongCurrentPassword }
+    const { message, code } = await failureOf(err, { fallback: 'Could not change the password. Try again.', https: httpsMessage })
+    return { kind: 'failed', message, clearCurrent: code === wrongCurrentPasswordCode }
   }
 }
 

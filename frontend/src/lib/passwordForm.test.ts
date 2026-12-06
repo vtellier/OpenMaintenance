@@ -3,7 +3,7 @@ import type { SessionInfo } from '@generated/api/models/SessionInfo'
 import { ResponseError } from '@generated/api/runtime'
 import {
   accountLine, accountViewOf, changePassword, loadPasswordChangeAccount, signOut, linkExpiredMessage, lookupLink, passwordChangedNotice, passwordFormProblem, saveNewPassword,
-  tokenOfHash, wrongCurrentPassword,
+  tokenOfHash,
 } from '@/lib/passwordForm'
 import type { AccountLoader, PasswordChanger, PasswordSetter, SessionEnder } from '@/lib/passwordForm'
 
@@ -140,10 +140,17 @@ describe('changePassword', () => {
     expect(calls).toEqual([])
   })
 
-  it('says the current password is wrong, and clears it', async () => {
-    const { api } = fakeApi(answer(400, { error: wrongCurrentPassword }))
+  it('clears the current password on the code wrong_current_password, whatever the text', async () => {
+    const { api } = fakeApi(answer(400, { error: 'Le mot de passe actuel est faux.', code: 'wrong_current_password' }))
     expect(await changePassword(form, api)).toEqual({
-      kind: 'failed', message: 'The current password is wrong.', clearCurrent: true,
+      kind: 'failed', message: 'Le mot de passe actuel est faux.', clearCurrent: true,
+    })
+  })
+
+  it('does not clear it on the same text without the code', async () => {
+    const { api } = fakeApi(answer(400, { error: 'The current password is wrong.' }))
+    expect(await changePassword(form, api)).toEqual({
+      kind: 'failed', message: 'The current password is wrong.', clearCurrent: false,
     })
   })
 

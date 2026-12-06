@@ -30,32 +30,38 @@ describe('httpsRefusedMessage', () => {
 describe('failureOf', () => {
   it('says the server could not be reached when there is no answer', async () => {
     expect(await failureOf(new TypeError('Failed to fetch'), options)).toEqual({
-      status: null, message: '⚠ Could not reach the OpenMaintenance server.',
+      status: null, message: '⚠ Could not reach the OpenMaintenance server.', code: null,
     })
   })
 
   it('says how long to wait on a 429', async () => {
     expect(await failureOf(answer(429, {}, { 'Retry-After': '120' }), options)).toEqual({
-      status: 429, message: 'Too many attempts. Try again in 2 minutes.',
+      status: 429, message: 'Too many attempts. Try again in 2 minutes.', code: null,
     })
   })
 
   it('gives the HTTPS message on a 403', async () => {
     expect(await failureOf(answer(403), options)).toEqual({
-      status: 403, message: 'Use HTTPS to sign in: your password would cross the network unencrypted.',
+      status: 403, message: 'Use HTTPS to sign in: your password would cross the network unencrypted.', code: null,
+    })
+  })
+
+  it('gives the code of the error body, whatever its text', async () => {
+    expect(await failureOf(answer(400, { error: 'Autre texte.', code: 'wrong_current_password' }), options)).toEqual({
+      status: 400, message: 'Autre texte.', code: 'wrong_current_password',
     })
   })
 
   it('prefers the text of the caller for a status', async () => {
-    expect(await failureOf(answer(401), { ...options, byStatus: { 401: 'Wrong.' } })).toEqual({ status: 401, message: 'Wrong.' })
+    expect(await failureOf(answer(401), { ...options, byStatus: { 401: 'Wrong.' } })).toEqual({ status: 401, message: 'Wrong.', code: null })
   })
 
   it("gives the server's reason, else the fallback", async () => {
-    expect(await failureOf(answer(400, { error: 'Too short.' }), options)).toEqual({ status: 400, message: 'Too short.' })
-    expect(await failureOf(answer(500, 'not json'), options)).toEqual({ status: 500, message: 'Could not. Try again.' })
+    expect(await failureOf(answer(400, { error: 'Too short.' }), options)).toEqual({ status: 400, message: 'Too short.', code: null })
+    expect(await failureOf(answer(500, 'not json'), options)).toEqual({ status: 500, message: 'Could not. Try again.', code: null })
   })
 
   it('keeps the server reason out when the caller says so', async () => {
-    expect(await failureOf(answer(500), { ...options, serverReason: false })).toEqual({ status: 500, message: 'Could not. Try again.' })
+    expect(await failureOf(answer(500), { ...options, serverReason: false })).toEqual({ status: 500, message: 'Could not. Try again.', code: null })
   })
 })

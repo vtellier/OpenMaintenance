@@ -36,17 +36,30 @@ export interface Failure {
   /** The status the server answered, null when it did not answer. */
   status: number | null
   message: string
+  /** The machine-readable `code` of the error body, null when it has none. */
+  code: string | null
+}
+
+/** The `code` of an error body (read from a copy, so the body stays readable). */
+async function codeOf(response: Response): Promise<string | null> {
+  try {
+    const json = await response.clone().json()
+    return typeof json.code === 'string' ? json.code : null
+  } catch {
+    return null
+  }
 }
 
 /** What a failed account request says: the one place that maps its statuses to text. */
 export async function failureOf(err: unknown, options: FailureOptions): Promise<Failure> {
   const response = responseOf(err)
-  if (!response) return { status: null, message: serverUnreachableMessage }
+  if (!response) return { status: null, message: serverUnreachableMessage, code: null }
   const { status } = response
   const chosen = options.byStatus?.[status]
-  if (chosen !== undefined) return { status, message: chosen }
-  if (status === 429) return { status, message: tooManyAttemptsMessage(response.headers.get('Retry-After')) }
-  if (status === 403) return { status, message: options.https }
+  if (chosen !== undefined) return { status, message: chosen, code: null }
+  if (status === 429) return { status, message: tooManyAttemptsMessage(response.headers.get('Retry-After')), code: null }
+  if (status === 403) return { status, message: options.https, code: null }
+  const code = await codeOf(response) // before the message: reading that one uses up the body
   const message = options.serverReason === false ? options.fallback : await extractErrorMessage(err, options.fallback)
-  return { status, message }
+  return { status, message, code }
 }
