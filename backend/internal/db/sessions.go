@@ -33,8 +33,8 @@ func FindAccountForSignIn(db *sql.DB, username string) (acc Account, passwordHas
 	if nerr != nil {
 		return Account{}, "", false, nil
 	}
-	err = db.QueryRow(`SELECT id, username, admin, created_at, password_hash FROM accounts WHERE username = ?`, name).
-		Scan(&acc.ID, &acc.Username, &acc.Admin, &acc.CreatedAt, &passwordHash)
+	err = db.QueryRow(`SELECT `+accountColumns+`, password_hash FROM accounts WHERE username = ?`, name).
+		Scan(append(accountDest(&acc), &passwordHash)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Account{}, "", false, nil
 	}
@@ -85,7 +85,7 @@ func UseSession(db *sql.DB, token string, now time.Time) (use SessionUse, ok boo
 		SELECT s.id, s.last_used_at, s.expires_at, a.id, a.username, a.admin, a.created_at
 		FROM sessions s JOIN accounts a ON a.id = s.account_id
 		WHERE s.token_hash = ?`, hash).
-		Scan(&use.ID, &lastUsed, &use.ExpiresAt, &use.Account.ID, &use.Account.Username, &use.Account.Admin, &use.Account.CreatedAt)
+		Scan(append([]any{&use.ID, &lastUsed, &use.ExpiresAt}, accountDest(&use.Account)...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SessionUse{}, false, nil
 	}
@@ -158,7 +158,7 @@ func FindPasswordLink(db *sql.DB, token string, now time.Time) (link PasswordLin
 		SELECT l.id, l.expires_at, a.id, a.username, a.admin, a.created_at
 		FROM password_links l JOIN accounts a ON a.id = l.account_id
 		WHERE l.token_hash = ?`, hash).
-		Scan(&link.ID, &expiresAt, &link.Account.ID, &link.Account.Username, &link.Account.Admin, &link.Account.CreatedAt)
+		Scan(append([]any{&link.ID, &expiresAt}, accountDest(&link.Account)...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PasswordLink{}, false, nil
 	}

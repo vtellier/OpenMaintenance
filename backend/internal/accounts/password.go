@@ -6,6 +6,7 @@ package accounts
 import (
 	_ "embed"
 	"errors"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 )
@@ -17,8 +18,8 @@ const (
 
 // Each error is the reason shown to the person whose password was refused.
 var (
-	ErrPasswordTooShort   = errors.New("Use at least 12 characters.")
-	ErrPasswordTooLong    = errors.New("Use at most 256 characters.")
+	ErrPasswordTooShort   = fmt.Errorf("Use at least %d characters.", MinPasswordLength)
+	ErrPasswordTooLong    = fmt.Errorf("Use at most %d characters.", MaxPasswordLength)
 	ErrPasswordIsUsername = errors.New("The password must not be the username.")
 	ErrPasswordTooCommon  = errors.New("This password is too common. Choose another one.")
 )

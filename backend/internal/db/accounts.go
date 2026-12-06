@@ -10,6 +10,16 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
 )
 
+// accountColumns are the columns of an accounts row that make an Account, in
+// the order accountDest fills them.
+const accountColumns = `id, username, admin, created_at`
+
+// accountDest lists what to scan accountColumns into. With a table alias a,
+// the columns are a.id, a.username, a.admin, a.created_at.
+func accountDest(acc *Account) []any {
+	return []any{&acc.ID, &acc.Username, &acc.Admin, &acc.CreatedAt}
+}
+
 // PasswordLinkValidity is how long a set-password link works.
 const PasswordLinkValidity = 24 * time.Hour
 
@@ -79,8 +89,8 @@ func ResetPassword(db *sql.DB, username string, now time.Time) (Account, string,
 	var acc Account
 	var token string
 	err = InTx(db, func(tx *sql.Tx) error {
-		err := tx.QueryRow(`SELECT id, username, admin, created_at FROM accounts WHERE username = ?`, name).
-			Scan(&acc.ID, &acc.Username, &acc.Admin, &acc.CreatedAt)
+		err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE username = ?`, name).
+			Scan(accountDest(&acc)...)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrAccountNotFound
 		}

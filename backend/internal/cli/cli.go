@@ -20,6 +20,9 @@ const Usage = `Usage:
   openmaintenance account reset-password <username>     clear a password and print a new set-password link
 `
 
+// linkValidity is how long a set-password link works, as printed.
+var linkValidity = fmt.Sprintf("%d hours", int(db.PasswordLinkValidity.Hours()))
+
 // ErrUsage means the arguments are not a command.
 var ErrUsage = errors.New("usage")
 
@@ -88,14 +91,14 @@ func Execute(cmd Command, database *sql.DB, port int, now time.Time, out io.Writ
 		if acc.Admin {
 			suffix = " (admin)"
 		}
-		fmt.Fprintf(out, "Account %q created%s.\nTo choose a password, open within 24 hours:\n", acc.Username, suffix)
+		fmt.Fprintf(out, "Account %q created%s.\nTo choose a password, open within %s:\n", acc.Username, suffix, linkValidity)
 		printLink(out, token, port)
 	case ResetPassword:
 		acc, token, err := db.ResetPassword(database, cmd.Username, now)
 		if err != nil {
 			return fmt.Errorf("account %q: %w", cmd.Username, err)
 		}
-		fmt.Fprintf(out, "Password of account %q reset: it no longer works and its sessions are ended.\nTo choose a new password, open within 24 hours:\n", acc.Username)
+		fmt.Fprintf(out, "Password of account %q reset: it no longer works and its sessions are ended.\nTo choose a new password, open within %s:\n", acc.Username, linkValidity)
 		printLink(out, token, port)
 	default:
 		return ErrUsage
