@@ -8,7 +8,7 @@ import (
 // Issue #45: the first 4 failures cost nothing; from the 5th the next attempt
 // waits 1 minute, and each further failure doubles the wait up to 15 minutes.
 func TestGuessLimiter_WaitGrowsFromTheFifthFailure(t *testing.T) {
-	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	now := time.Now().Truncate(time.Hour)
 	l := NewGuessLimiter()
 
 	for n := 1; n <= 4; n++ {
@@ -28,7 +28,7 @@ func TestGuessLimiter_WaitGrowsFromTheFifthFailure(t *testing.T) {
 }
 
 func TestGuessLimiter_WaitRunsDown(t *testing.T) {
-	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	now := time.Now().Truncate(time.Hour)
 	l := NewGuessLimiter()
 	for range 5 {
 		l.Fail(now, "k")
@@ -51,7 +51,7 @@ func TestGuessLimiter_WaitRunsDown(t *testing.T) {
 
 // Issue #45: the longest wait of the keys counts; other keys are not affected.
 func TestGuessLimiter_KeysAreIndependentAndTheLongestWaitCounts(t *testing.T) {
-	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	now := time.Now().Truncate(time.Hour)
 	l := NewGuessLimiter()
 	for range 5 {
 		l.Fail(now, "ip:a", "user:alice")
@@ -74,7 +74,7 @@ func TestGuessLimiter_KeysAreIndependentAndTheLongestWaitCounts(t *testing.T) {
 // Issue #45: a success clears the counters of its keys, 24 hours without a
 // failure clear a counter.
 func TestGuessLimiter_ClearAndExpiry(t *testing.T) {
-	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	now := time.Now().Truncate(time.Hour)
 	l := NewGuessLimiter()
 	for range 5 {
 		l.Fail(now, "ip:a", "user:alice")
@@ -111,7 +111,7 @@ func TestGuessLimiter_ClearAndExpiry(t *testing.T) {
 // Issue #45: Reserve checks the wait and counts the attempt in one step; a
 // refused attempt is not counted; Clear takes a reservation back.
 func TestGuessLimiter_ReserveCountsAtOnceAndRefusesWhileWaiting(t *testing.T) {
-	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	now := time.Now().Truncate(time.Hour)
 	l := NewGuessLimiter()
 	for n := 1; n <= 5; n++ {
 		if got := l.Reserve(now, "k"); got != 0 {

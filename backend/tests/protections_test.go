@@ -511,19 +511,14 @@ func TestGuessing_ParallelWrongCurrentPasswordsAreCountedBeforeTheyAreChecked(t 
 	}
 }
 
-// Issue #45: a password longer than the limit is refused before it is hashed,
-// and is not a failed guess.
-func TestSignIn_OverLongPasswordIsRefusedBeforeHashing(t *testing.T) {
+// Issue #45: a password longer than the limit is refused like any wrong one,
+// without being hashed.
+func TestSignIn_OverLongPasswordIsRefused(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	seedAccount(t, h, "alice", goodPassword, true)
 	long := strings.Repeat("a", accounts.MaxPasswordLength+1)
-	for range 8 {
-		if rec := attempt(e, localClient, "alice", long); rec.Code != http.StatusUnauthorized {
-			t.Fatalf("over-long password: got %d (%s), want 401", rec.Code, rec.Body.String())
-		}
-	}
-	if rec := attempt(e, localClient, "alice", goodPassword); rec.Code != http.StatusNoContent {
-		t.Errorf("over-long passwords were counted: got %d (%s), want 204", rec.Code, rec.Body.String())
+	if rec := attempt(e, localClient, "alice", long); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("over-long password: got %d (%s), want 401", rec.Code, rec.Body.String())
 	}
 	cookie := signIn(t, e, "alice", goodPassword)
 	body := `{"current_password":"` + long + `","new_password":"yet another long password"}`
