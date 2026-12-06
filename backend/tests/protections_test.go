@@ -7,10 +7,12 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/accounts"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
 )
 
@@ -452,5 +454,80 @@ func TestGuessing_APlainHTTPRefusalIsNotCounted(t *testing.T) {
 	}
 	if rec := attempt(e, "10.0.0.5:1", "alice", goodPassword); rec.Code != http.StatusNoContent {
 		t.Errorf("got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #45: the wait is checked and the attempt counted before the slow
+// password check, so a burst of parallel attempts cannot all get past the
+// check before the first failure counts: 5 are answered 401, the rest 429.
+func TestGuessing_ParallelAttemptsAreCountedBeforeTheyAreChecked(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	const n = 20
+	codes := make(chan int, n)
+	var wg sync.WaitGroup
+	for range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- attempt(e, localClient, "alice", "not the password").Code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	got := map[int]int{}
+	for c := range codes {
+		got[c]++
+	}
+	if got[http.StatusUnauthorized] != 5 || got[http.StatusTooManyRequests] != n-5 {
+		t.Errorf("answers = %v, want 5x401 and %dx429", got, n-5)
+	}
+}
+
+// Issue #45: the same holds for the current password of Change password.
+func TestGuessing_ParallelWrongCurrentPasswordsAreCountedBeforeTheyAreChecked(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	cookie := signIn(t, e, "alice", goodPassword)
+	wrong := `{"current_password":"not the password","new_password":"yet another long password"}`
+	const n = 20
+	codes := make(chan int, n)
+	var wg sync.WaitGroup
+	for range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- post(e, http.MethodPut, "/api/account/password", localClient, wrong, cookie).Code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	got := map[int]int{}
+	for c := range codes {
+		got[c]++
+	}
+	if got[http.StatusBadRequest] != 5 || got[http.StatusTooManyRequests] != n-5 {
+		t.Errorf("answers = %v, want 5x400 and %dx429", got, n-5)
+	}
+}
+
+// Issue #45: a password longer than the limit is refused before it is hashed,
+// and is not a failed guess.
+func TestSignIn_OverLongPasswordIsRefusedBeforeHashing(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	long := strings.Repeat("a", accounts.MaxPasswordLength+1)
+	for range 8 {
+		if rec := attempt(e, localClient, "alice", long); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("over-long password: got %d (%s), want 401", rec.Code, rec.Body.String())
+		}
+	}
+	if rec := attempt(e, localClient, "alice", goodPassword); rec.Code != http.StatusNoContent {
+		t.Errorf("over-long passwords were counted: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+	cookie := signIn(t, e, "alice", goodPassword)
+	body := `{"current_password":"` + long + `","new_password":"yet another long password"}`
+	if rec := post(e, http.MethodPut, "/api/account/password", localClient, body, cookie); rec.Code != http.StatusBadRequest {
+		t.Errorf("over-long current password: got %d, want 400", rec.Code)
 	}
 }
