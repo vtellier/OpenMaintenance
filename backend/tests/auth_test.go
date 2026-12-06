@@ -343,3 +343,68 @@ func TestSession_GarbageCookieIsNotASession(t *testing.T) {
 		}
 	}
 }
+
+// Issue #45: Change password checks the current password, applies the
+// password rules, and ends the account's other sessions.
+func TestChangePassword_EndsTheOtherSessionsAndKeepsThisOne(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, false)
+	phone := signIn(t, e, "alice", goodPassword)
+	laptop := signIn(t, e, "alice", goodPassword)
+	bobs := signIn(t, e, "bob", goodPassword)
+
+	const next = "a brand new passphrase"
+	rec := do(e, http.MethodPut, "/api/account/password",
+		map[string]string{"current_password": goodPassword, "new_password": next}, phone)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("change: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, phone); rec.Code != http.StatusOK {
+		t.Errorf("the session in use was ended: %d", rec.Code)
+	}
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, laptop); rec.Code != http.StatusUnauthorized {
+		t.Errorf("the other session still works: %d", rec.Code)
+	}
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, bobs); rec.Code != http.StatusOK {
+		t.Errorf("another account's session was ended: %d", rec.Code)
+	}
+
+	if rec := do(e, http.MethodPost, "/api/session", map[string]string{"username": "alice", "password": goodPassword}); rec.Code != http.StatusUnauthorized {
+		t.Errorf("the old password still signs in: %d", rec.Code)
+	}
+	signIn(t, e, "alice", next)
+}
+
+func TestChangePassword_RefusesWithTheReasonAs400(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "maintenance.admin", goodPassword, true)
+	c := signIn(t, e, "maintenance.admin", goodPassword)
+
+	for name, tc := range map[string]struct {
+		current, next, reason string
+	}{
+		"wrong current password": {"not my password", "a brand new passphrase", "The current password is wrong."},
+		"too short":              {goodPassword, "short", accounts.ErrPasswordTooShort.Error()},
+		"the username":           {goodPassword, "Maintenance.Admin", accounts.ErrPasswordIsUsername.Error()},
+		"too common":             {goodPassword, "passwordpassword", accounts.ErrPasswordTooCommon.Error()},
+	} {
+		rec := do(e, http.MethodPut, "/api/account/password",
+			map[string]string{"current_password": tc.current, "new_password": tc.next}, c)
+		if rec.Code != http.StatusBadRequest || errorOf(t, rec) != tc.reason {
+			t.Errorf("%s: got %d %s, want 400 %q", name, rec.Code, rec.Body.String(), tc.reason)
+		}
+	}
+	// Nothing changed.
+	signIn(t, e, "maintenance.admin", goodPassword)
+}
+
+func TestChangePassword_OnAnOpenInstanceIsRefused(t *testing.T) {
+	e, _, _ := newTestServer(t)
+	rec := do(e, http.MethodPut, "/api/account/password",
+		map[string]string{"current_password": goodPassword, "new_password": "a brand new passphrase"})
+	if rec.Code != http.StatusUnauthorized {
+		t.Errorf("expected 401, got %d (%s)", rec.Code, rec.Body.String())
+	}
+}

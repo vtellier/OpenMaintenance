@@ -158,6 +158,33 @@ func (h *Handler) DeleteSession(ctx echo.Context) error {
 	ctx.SetCookie(cleared)
 	return ctx.NoContent(http.StatusNoContent)
 }
-func (h *Handler) ChangePassword(ctx echo.Context) error        { return notYet(ctx) }
+func (h *Handler) ChangePassword(ctx echo.Context) error {
+	use, ok := ctx.Get(signedInKey).(db.SessionUse)
+	if !ok {
+		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+	}
+	var in generated.ChangePasswordRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	hash, err := db.PasswordHash(h.DB, use.Account.ID)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if !accounts.VerifyPasswordOrDummy(in.CurrentPassword, hash) {
+		return ctx.JSON(http.StatusBadRequest, errorBody("The current password is wrong."))
+	}
+	if err := accounts.ValidatePassword(use.Account.Username, in.NewPassword); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
+	}
+	newHash, err := accounts.HashPassword(in.NewPassword)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if err := db.ChangePassword(h.DB, use.Account.ID, use.ID, newHash); err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	return ctx.NoContent(http.StatusNoContent)
+}
 func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error { return notYet(ctx) }
 func (h *Handler) SetPassword(ctx echo.Context) error           { return notYet(ctx) }

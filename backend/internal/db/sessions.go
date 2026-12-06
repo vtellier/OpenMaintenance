@@ -116,3 +116,23 @@ func DeleteSession(db *sql.DB, id int64) error {
 	_, err := db.Exec(`DELETE FROM sessions WHERE id = ?`, id)
 	return err
 }
+
+// PasswordHash returns the account's stored password hash, empty until a
+// password is chosen.
+func PasswordHash(db *sql.DB, accountID int64) (string, error) {
+	var hash string
+	err := db.QueryRow(`SELECT password_hash FROM accounts WHERE id = ?`, accountID).Scan(&hash)
+	return hash, err
+}
+
+// ChangePassword stores a new password hash and ends the account's sessions
+// but the one in use, together.
+func ChangePassword(db *sql.DB, accountID, keepSessionID int64, hash string) error {
+	return InTx(db, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`UPDATE accounts SET password_hash = ? WHERE id = ?`, hash, accountID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ? AND id <> ?`, accountID, keepSessionID)
+		return err
+	})
+}
