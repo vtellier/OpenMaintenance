@@ -1,4 +1,5 @@
 import type { UpdateStatus, UpdateStatusErrorEnum } from '@generated/api/models/UpdateStatus'
+import { serverUnreachableMessage as unreachableText } from '@/lib/format'
 
 // Settings → About: the update status line and the "Check for updates"
 // button (doc/gui/settings.md, "About"). The status line shows the backend's
@@ -51,7 +52,7 @@ export function checkMessageOf(status: Pick<UpdateStatus, 'error' | 'cached'>): 
 }
 
 /** The message when the OpenMaintenance server itself did not answer. */
-export const serverUnreachableMessage: CheckMessage = { text: '⚠ Could not reach the OpenMaintenance server.', failed: true }
+export const serverUnreachableMessage: CheckMessage = { text: unreachableText, failed: true }
 
 /** The part of the generated SystemApi that a manual check goes through. */
 export interface UpdateChecker {

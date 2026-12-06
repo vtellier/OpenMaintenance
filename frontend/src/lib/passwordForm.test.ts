@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
+import type { SessionInfo } from '@generated/api/models/SessionInfo'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  accountViewOf, changePassword, linkExpiredMessage, lookupLink, passwordChangedNotice, passwordFormProblem, saveNewPassword,
+  accountLine, accountViewOf, changePassword, loadPasswordChangeAccount, signOut, linkExpiredMessage, lookupLink, passwordChangedNotice, passwordFormProblem, saveNewPassword,
   tokenOfHash, wrongCurrentPassword,
 } from '@/lib/passwordForm'
-import type { PasswordChanger, PasswordSetter } from '@/lib/passwordForm'
+import type { AccountLoader, PasswordChanger, PasswordSetter, SessionEnder } from '@/lib/passwordForm'
 
 const answer = (status: number, body: unknown = { error: 'reason' }, headers: Record<string, string> = {}) =>
   new ResponseError(new Response(JSON.stringify(body), { status, headers }))
 
 const twelve = 'abcdefghijkl'
+const form = { password: twelve, repeat: twelve }
 
 describe('tokenOfHash', () => {
   it('is what follows the #', () => {
@@ -79,28 +81,35 @@ describe('saveNewPassword', () => {
 
   it('sends the token and the password, and resolves to null', async () => {
     const { api, calls } = fakeApi()
-    expect(await saveNewPassword('tok', twelve, api)).toBeNull()
+    expect(await saveNewPassword('tok', form, api)).toBeNull()
     expect(calls).toEqual([{ token: 'tok', password: twelve }])
+  })
+
+  it('checks the two fields before asking the server', async () => {
+    const { api, calls } = fakeApi()
+    expect(await saveNewPassword('tok', { password: twelve, repeat: twelve + 'x' }, api)).toBe('The two passwords do not match.')
+    expect(await saveNewPassword('tok', { password: 'short', repeat: 'short' }, api)).toBe('The password must be at least 12 characters.')
+    expect(calls).toEqual([])
   })
 
   it("gives the server's reason when a rule fails", async () => {
     const { api } = fakeApi(answer(400, { error: 'That password is too common.' }))
-    expect(await saveNewPassword('tok', twelve, api)).toBe('That password is too common.')
+    expect(await saveNewPassword('tok', form, api)).toBe('That password is too common.')
   })
 
   it('says the link is expired on a 404', async () => {
     const { api } = fakeApi(answer(404))
-    expect(await saveNewPassword('tok', twelve, api)).toBe(linkExpiredMessage)
+    expect(await saveNewPassword('tok', form, api)).toBe(linkExpiredMessage)
   })
 
   it('refuses plain HTTP with the HTTPS message', async () => {
     const { api } = fakeApi(answer(403))
-    expect(await saveNewPassword('tok', twelve, api)).toBe('Use HTTPS: your password would cross the network unencrypted.')
+    expect(await saveNewPassword('tok', form, api)).toBe('Use HTTPS: your password would cross the network unencrypted.')
   })
 
   it('says the server did not answer', async () => {
     const { api } = fakeApi(new TypeError('Failed to fetch'))
-    expect(await saveNewPassword('tok', twelve, api)).toBe('⚠ Could not reach the OpenMaintenance server.')
+    expect(await saveNewPassword('tok', form, api)).toBe('⚠ Could not reach the OpenMaintenance server.')
   })
 })
 
@@ -181,6 +190,57 @@ describe('accountViewOf', () => {
 
   it('shows nothing for an answer that names no account', () => {
     expect(accountViewOf({ open: false })).toBeNull()
+  })
+})
+
+describe('accountLine', () => {
+  it('names the account, and marks an admin', () => {
+    expect(accountLine({ kind: 'signed-in', username: 'alice', admin: true })).toEqual({ username: 'alice', role: ' · admin' })
+    expect(accountLine({ kind: 'signed-in', username: 'bob', admin: false })).toEqual({ username: 'bob', role: '' })
+  })
+})
+
+describe('signOut', () => {
+  const endingApi = (outcome?: unknown): SessionEnder => ({
+    async deleteSession() {
+      if (outcome) throw outcome
+    },
+  })
+
+  it('resolves to null once the session is ended', async () => {
+    expect(await signOut(endingApi())).toBeNull()
+  })
+
+  it('says it could not, whatever the failure', async () => {
+    expect(await signOut(endingApi(new TypeError('Failed to fetch')))).toBe('Could not sign out. Try again.')
+    expect(await signOut(endingApi(answer(500)))).toBe('Could not sign out. Try again.')
+  })
+})
+
+describe('loadPasswordChangeAccount', () => {
+  const sessionApi = (outcome: unknown): AccountLoader => ({
+    async getSession() {
+      if (outcome instanceof Error) throw outcome
+      return outcome as SessionInfo
+    },
+  })
+
+  it('gives the username of the signed-in account', async () => {
+    const api = sessionApi({ open: false, account: { username: 'alice', admin: false } })
+    expect(await loadPasswordChangeAccount(api)).toEqual({ kind: 'ready', username: 'alice' })
+  })
+
+  it('says there is nothing to change on an open instance', async () => {
+    expect(await loadPasswordChangeAccount(sessionApi({ open: true }))).toEqual({ kind: 'none' })
+  })
+
+  it('says the server did not answer, and gives the reason of a server error', async () => {
+    expect(await loadPasswordChangeAccount(sessionApi(new TypeError('Failed to fetch')))).toEqual({
+      kind: 'failed', message: '⚠ Could not reach the OpenMaintenance server.',
+    })
+    expect(await loadPasswordChangeAccount(sessionApi(answer(500, { error: 'database is locked' })))).toEqual({
+      kind: 'failed', message: 'database is locked',
+    })
   })
 })
 

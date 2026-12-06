@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatFileSize, formatHours } from '@/lib/format'
+import { ResponseError } from '@generated/api/runtime'
+import { formatFileSize, formatHours, responseOf, serverUnreachableMessage } from '@/lib/format'
 
 describe('formatFileSize', () => {
   it('returns an empty string when the size is unknown', () => {
@@ -41,5 +42,24 @@ describe('formatHours', () => {
     // The separator depends on the locale (1,235 / 1 235 / 1.235), so the
     // expectation is built with the same locale rather than hard-coded.
     expect(formatHours(1234.6)).toBe(`${new Intl.NumberFormat().format(1235)} h`)
+  })
+})
+
+describe('responseOf', () => {
+  it('is the answer an error of the generated client carries', () => {
+    const response = new Response('{}', { status: 500 })
+    expect(responseOf(new ResponseError(response))).toBe(response)
+  })
+
+  it('is null when there was no answer', () => {
+    expect(responseOf(new TypeError('Failed to fetch'))).toBeNull()
+    expect(responseOf(null)).toBeNull()
+    expect(responseOf({ response: 'text' })).toBeNull()
+  })
+})
+
+describe('serverUnreachableMessage', () => {
+  it('says the OpenMaintenance server could not be reached', () => {
+    expect(serverUnreachableMessage).toBe('⚠ Could not reach the OpenMaintenance server.')
   })
 })

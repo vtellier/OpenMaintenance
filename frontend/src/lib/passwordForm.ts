@@ -3,21 +3,20 @@ import type { SessionInfo } from '@generated/api/models/SessionInfo'
 import type { SetPasswordLookupRequest } from '@generated/api/models/SetPasswordLookupRequest'
 import type { SetPasswordLookupResponse } from '@generated/api/models/SetPasswordLookupResponse'
 import type { SetPasswordRequest } from '@generated/api/models/SetPasswordRequest'
-import { extractErrorMessage } from '@/lib/format'
-import { responseOf, serverUnreachableMessage, tooManyAttemptsMessage } from '@/lib/signIn'
+import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
 
 // The set-password page, Change password and Settings → Account
 // (doc/gui/sign-in.md, doc/gui/settings.md; the rules are in doc/accounts.md).
 
-/** The hint under the new-password fields. */
-export const passwordHint = 'At least 12 characters.'
-
 const minPasswordLength = 12
+
+/** The hint under the new-password fields. */
+export const passwordHint = 'At least ' + minPasswordLength + ' characters.'
 
 export const linkExpiredMessage =
   'This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one.'
 
-const httpsMessage = 'Use HTTPS: your password would cross the network unencrypted.'
+const httpsMessage = httpsRefusedMessage()
 
 /** What the backend answers when Change password's current password is not the account's. */
 export const wrongCurrentPassword = 'The current password is wrong.'
@@ -57,10 +56,9 @@ export async function lookupLink(token: string, api: LinkLookup): Promise<LinkLo
     const found = await api.lookupSetPasswordLink({ setPasswordLookupRequest: { token } })
     return { kind: 'ready', username: found.username }
   } catch (err: unknown) {
-    const response = responseOf(err)
-    if (response?.status === 404) return { kind: 'expired' }
-    if (!response) return { kind: 'failed', message: serverUnreachableMessage }
-    return { kind: 'failed', message: await extractErrorMessage(err, 'Could not check this link. Try again.') }
+    const failure = await failureOf(err, { fallback: 'Could not check this link. Try again.', https: httpsMessage })
+    if (failure.status === 404) return { kind: 'expired' }
+    return { kind: 'failed', message: failure.message }
   }
 }
 
@@ -69,17 +67,28 @@ export interface PasswordSetter {
   setPassword(req: { setPasswordRequest: SetPasswordRequest }): Promise<unknown>
 }
 
-/** Saves the chosen password. Resolves to null on success, or to the reason it failed. */
-export async function saveNewPassword(token: string, password: string, api: PasswordSetter): Promise<string | null> {
+export interface SetPasswordForm {
+  password: string
+  repeat: string
+}
+
+/**
+ * Checks the two fields in the browser, then saves the chosen password.
+ * Resolves to null on success, or to the reason it failed.
+ */
+export async function saveNewPassword(token: string, form: SetPasswordForm, api: PasswordSetter): Promise<string | null> {
+  const problem = passwordFormProblem(form.password, form.repeat)
+  if (problem) return problem
   try {
-    await api.setPassword({ setPasswordRequest: { token, password } })
+    await api.setPassword({ setPasswordRequest: { token, password: form.password } })
     return null
   } catch (err: unknown) {
-    const response = responseOf(err)
-    if (!response) return serverUnreachableMessage
-    if (response.status === 404) return linkExpiredMessage
-    if (response.status === 403) return httpsMessage
-    return extractErrorMessage(err, 'Could not save the password. Try again.')
+    const failure = await failureOf(err, {
+      fallback: 'Could not save the password. Try again.',
+      https: httpsMessage,
+      byStatus: { 404: linkExpiredMessage },
+    })
+    return failure.message
   }
 }
 
@@ -108,13 +117,7 @@ export async function changePassword(form: ChangePasswordForm, api: PasswordChan
     await api.changePassword({ changePasswordRequest: { currentPassword: form.currentPassword, newPassword: form.newPassword } })
     return { kind: 'changed' }
   } catch (err: unknown) {
-    const response = responseOf(err)
-    if (!response) return { kind: 'failed', message: serverUnreachableMessage, clearCurrent: false }
-    if (response.status === 429) {
-      return { kind: 'failed', message: tooManyAttemptsMessage(response.headers.get('Retry-After')), clearCurrent: false }
-    }
-    if (response.status === 403) return { kind: 'failed', message: httpsMessage, clearCurrent: false }
-    const message = await extractErrorMessage(err, 'Could not change the password. Try again.')
+    const { message } = await failureOf(err, { fallback: 'Could not change the password. Try again.', https: httpsMessage })
     return { kind: 'failed', message, clearCurrent: message === wrongCurrentPassword }
   }
 }
@@ -134,6 +137,47 @@ export const passwordChangedMessage = 'Password changed. Your other devices are 
 export type AccountView =
   | { kind: 'open' }
   | { kind: 'signed-in', username: string, admin: boolean }
+
+/** The username and the role suffix of the line "Signed in as …". */
+export function accountLine(view: Extract<AccountView, { kind: 'signed-in' }>): { username: string, role: string } {
+  return { username: view.username, role: view.admin ? ' · admin' : '' }
+}
+
+/** The part of the generated AccountsApi that signing out goes through. */
+export interface SessionEnder {
+  deleteSession(): Promise<unknown>
+}
+
+/** Ends this session. Resolves to null on success, or to what to show. */
+export async function signOut(api: SessionEnder): Promise<string | null> {
+  try {
+    await api.deleteSession()
+    return null
+  } catch {
+    return 'Could not sign out. Try again.'
+  }
+}
+
+/** The part of the generated AccountsApi that Change password reads the session through. */
+export interface AccountLoader {
+  getSession(init?: { signal?: AbortSignal }): Promise<SessionInfo>
+}
+
+export type PasswordChangeAccount =
+  | { kind: 'ready', username: string }
+  | { kind: 'none' }
+  | { kind: 'failed', message: string }
+
+/** Who Change password is for: the signed-in account, or none (an open instance). */
+export async function loadPasswordChangeAccount(api: AccountLoader, signal?: AbortSignal): Promise<PasswordChangeAccount> {
+  try {
+    const view = accountViewOf(await api.getSession({ signal }))
+    return view?.kind === 'signed-in' ? { kind: 'ready', username: view.username } : { kind: 'none' }
+  } catch (err: unknown) {
+    const failure = await failureOf(err, { fallback: 'Could not load your account. Try again.', https: httpsMessage })
+    return { kind: 'failed', message: failure.message }
+  }
+}
 
 /** What the Account section shows for `GET /api/session`; null when it names no account. */
 export function accountViewOf(session: SessionInfo): AccountView | null {

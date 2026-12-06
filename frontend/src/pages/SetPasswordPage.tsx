@@ -4,8 +4,8 @@ import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { AuthPage } from '@/components/AuthPage'
 import { PasswordField } from '@/components/PasswordField'
-import { linkExpiredMessage, lookupLink, passwordFormProblem, passwordHint, saveNewPassword, tokenOfHash } from '@/lib/passwordForm'
-import type { LinkLookupResult } from '@/lib/passwordForm'
+import { linkExpiredMessage, lookupLink, passwordHint, saveNewPassword, tokenOfHash } from '@/lib/passwordForm'
+import type { LinkLookupResult, SetPasswordForm } from '@/lib/passwordForm'
 
 const accountsApi = new AccountsApi(apiConfig)
 
@@ -14,8 +14,7 @@ export function SetPasswordPage() {
   // The token sits after `#`, so it never reaches a request line or a log.
   const [token] = useState(() => tokenOfHash(window.location.hash))
   const [link, setLink] = useState<LinkLookupResult | null>(token === null ? { kind: 'expired' } : null)
-  const [password, setPassword] = useState('')
-  const [repeat, setRepeat] = useState('')
+  const [form, setForm] = useState<SetPasswordForm>({ password: '', repeat: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -35,14 +34,9 @@ export function SetPasswordPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (saving || token === null) return
-    const problem = passwordFormProblem(password, repeat)
-    if (problem) {
-      setError(problem)
-      return
-    }
     setSaving(true)
     setError(null)
-    const failure = await saveNewPassword(token, password, accountsApi)
+    const failure = await saveNewPassword(token, form, accountsApi)
     if (failure === null) {
       window.location.href = '/'
       return
@@ -60,12 +54,12 @@ export function SetPasswordPage() {
       <form onSubmit={onSubmit}>
         <p className="auth-card__lead">Choose a password for <strong>{link.username}</strong></p>
         <input type="text" className="visually-hidden" value={link.username} autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" />
-        <PasswordField label="New password" value={password} onChange={setPassword} autoComplete="new-password" reveal autoFocus />
-        <PasswordField label="Repeat" value={repeat} onChange={setRepeat} autoComplete="new-password" hint={passwordHint} />
-        <button type="submit" className="btn btn--accent auth-card__submit" disabled={saving}>
-          {saving ? 'Saving…' : 'Save'}
-        </button>
+        <PasswordField label="New password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="new-password" reveal autoFocus />
+        <PasswordField label="Repeat" value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint} />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
+        <button type="submit" className="btn btn--accent auth-card__submit" disabled={saving}>
+          {saving ? 'Saving...' : 'Save'}
+        </button>
       </form>
     </AuthPage>
   )

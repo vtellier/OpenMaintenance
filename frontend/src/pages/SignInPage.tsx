@@ -5,14 +5,14 @@ import { apiConfig } from '@/api/config'
 import { AuthPage } from '@/components/AuthPage'
 import { PasswordField } from '@/components/PasswordField'
 import { nextOf, signIn } from '@/lib/signIn'
+import type { SignInRequest } from '@generated/api/models/SignInRequest'
 
 const accountsApi = new AccountsApi(apiConfig)
 
 /** Sign-in (doc/gui/sign-in.md, "Sign-in page"). */
 export function SignInPage() {
   const [checking, setChecking] = useState(true)
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  const [form, setForm] = useState<SignInRequest>({ username: '', password: '' })
   const [signingIn, setSigningIn] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -41,13 +41,13 @@ export function SignInPage() {
     if (signingIn) return
     setSigningIn(true)
     setError(null)
-    const result = await signIn({ username, password }, accountsApi)
+    const result = await signIn(form, accountsApi)
     if (result.kind === 'signed-in') {
       window.location.href = nextOf(window.location.search)
       return
     }
     setError(result.message)
-    if (result.clearPassword) setPassword('')
+    if (result.clearPassword) setForm(f => ({ ...f, password: '' }))
     setSigningIn(false)
   }
 
@@ -63,8 +63,8 @@ export function SignInPage() {
           <input
             id="sign-in-username"
             type="text"
-            value={username}
-            onChange={e => setUsername(e.target.value)}
+            value={form.username}
+            onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
             autoComplete="username"
             autoCapitalize="off"
             autoCorrect="off"
@@ -72,7 +72,7 @@ export function SignInPage() {
             autoFocus
           />
         </div>
-        <PasswordField label="Password" value={password} onChange={setPassword} autoComplete="current-password" reveal />
+        <PasswordField label="Password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="current-password" reveal />
         <button type="submit" className="btn btn--accent auth-card__submit" disabled={signingIn}>
           {signingIn ? 'Signing in…' : 'Sign in'}
         </button>

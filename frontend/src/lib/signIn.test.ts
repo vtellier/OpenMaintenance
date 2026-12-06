@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  nextOf, safeNext, shouldGoToSignIn, signIn, signInFailureMessage, signInUrl,
+  nextOf, safeNext, shouldGoToSignIn, signIn, signInUrl,
 } from '@/lib/signIn'
 import type { SessionCreator } from '@/lib/signIn'
 
@@ -78,22 +78,6 @@ describe('shouldGoToSignIn', () => {
   })
 })
 
-describe('signInFailureMessage', () => {
-  it.each<[number, string | null, string]>([
-    [401, null, 'Wrong username or password.'],
-    [429, '60', 'Too many attempts. Try again in 1 minute.'],
-    [429, '61', 'Too many attempts. Try again in 2 minutes.'],
-    [429, '900', 'Too many attempts. Try again in 15 minutes.'],
-    [429, '1', 'Too many attempts. Try again in 1 minute.'],
-    [429, null, 'Too many attempts. Try again later.'],
-    [429, 'soon', 'Too many attempts. Try again later.'],
-    [403, null, 'Use HTTPS to sign in: your password would cross the network unencrypted.'],
-    [500, null, 'Could not sign in. Try again.'],
-  ])('%i with Retry-After %j: %j', (status, retryAfter, expected) => {
-    expect(signInFailureMessage(status, retryAfter)).toBe(expected)
-  })
-})
-
 describe('signIn', () => {
   function fakeApi(outcome?: unknown) {
     const calls: { username: string, password: string }[] = []
@@ -130,6 +114,13 @@ describe('signIn', () => {
     const { api } = fakeApi(answer(403))
     const result = await signIn({ username: 'a', password: 'b' }, api)
     expect(result).toMatchObject({ kind: 'failed', message: 'Use HTTPS to sign in: your password would cross the network unencrypted.' })
+  })
+
+  it('does not show a reason it was not given by the sign-in form', async () => {
+    const { api } = fakeApi(answer(500))
+    expect(await signIn({ username: 'a', password: 'b' }, api)).toEqual({
+      kind: 'failed', message: 'Could not sign in. Try again.', clearPassword: false,
+    })
   })
 
   it('says the server could not be reached when there is no answer', async () => {

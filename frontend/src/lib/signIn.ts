@@ -1,4 +1,5 @@
 import type { SignInRequest } from '@generated/api/models/SignInRequest'
+import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
 
 // The sign-in page and the 401 redirect (doc/gui/sign-in.md). The pages only
 // render what these functions decide.
@@ -61,29 +62,6 @@ export function shouldGoToSignIn(a: ApiAnswer): boolean {
   return !isSignInPath(a.currentPath)
 }
 
-/** The wait to show: `Retry-After` in seconds, rounded up to whole minutes. */
-function waitText(retryAfter: string | null): string {
-  const seconds = retryAfter === null || retryAfter.trim() === '' ? NaN : Number(retryAfter)
-  if (!Number.isFinite(seconds) || seconds < 0) return 'later'
-  const minutes = Math.max(1, Math.ceil(seconds / 60))
-  return 'in ' + minutes + (minutes === 1 ? ' minute' : ' minutes')
-}
-
-/** The message of a `429`, from its `Retry-After`. */
-export function tooManyAttemptsMessage(retryAfter: string | null): string {
-  return 'Too many attempts. Try again ' + waitText(retryAfter) + '.'
-}
-
-/** What a refused sign-in says, by the status the server answered. */
-export function signInFailureMessage(status: number, retryAfter: string | null): string {
-  switch (status) {
-    case 401: return 'Wrong username or password.'
-    case 429: return tooManyAttemptsMessage(retryAfter)
-    case 403: return 'Use HTTPS to sign in: your password would cross the network unencrypted.'
-    default: return 'Could not sign in. Try again.'
-  }
-}
-
 /** The part of the generated AccountsApi that signing in goes through. */
 export interface SessionCreator {
   createSession(req: { signInRequest: SignInRequest }): Promise<unknown>
@@ -93,26 +71,18 @@ export type SignInResult =
   | { kind: 'signed-in' }
   | { kind: 'failed', message: string, clearPassword: boolean }
 
-export const serverUnreachableMessage = '⚠ Could not reach the OpenMaintenance server.'
-
-/** The answer carried by an error of the generated client, null when there was none. */
-export function responseOf(err: unknown): Response | null {
-  if (err && typeof err === 'object' && 'response' in err && err.response instanceof Response) return err.response
-  return null
-}
-
 /** Signs in with the username and password as typed: nothing is trimmed or lower-cased. */
 export async function signIn(form: SignInRequest, api: SessionCreator): Promise<SignInResult> {
   try {
     await api.createSession({ signInRequest: form })
     return { kind: 'signed-in' }
   } catch (err: unknown) {
-    const response = responseOf(err)
-    if (!response) return { kind: 'failed', message: serverUnreachableMessage, clearPassword: false }
-    return {
-      kind: 'failed',
-      message: signInFailureMessage(response.status, response.headers.get('Retry-After')),
-      clearPassword: response.status === 401,
-    }
+    const failure = await failureOf(err, {
+      fallback: 'Could not sign in. Try again.',
+      https: httpsRefusedMessage(' to sign in'),
+      byStatus: { 401: 'Wrong username or password.' },
+      serverReason: false,
+    })
+    return { kind: 'failed', message: failure.message, clearPassword: failure.status === 401 }
   }
 }
