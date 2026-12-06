@@ -6,14 +6,23 @@ info:
     every instance, a POST, PUT or DELETE that a browser sends from another
     site is refused with 403 (Go's CrossOriginProtection); requests with
     neither Sec-Fetch-Site nor Origin, such as curl, go through.
+
+
+    Once an account exists, every route except the public ones (marked
+    `security: []`) answers 401 with `{"error": "sign in required"}` to a
+    request without a valid `om_session` cookie. On an open instance (no
+    account) nothing is gated.
   version: 1.0.0
 servers:
   - url: http://localhost:3001/api
     description: Local development server
+security:
+  - sessionCookie: []
 paths:
   /version:
     get:
       operationId: getVersion
+      security: []
       summary: Get application version
       tags:
         - System
@@ -869,6 +878,7 @@ paths:
   /session:
     get:
       operationId: getSession
+      security: []
       summary: Who is signed in
       description: >
         Public. On an open instance (no account) answers `{"open": true}`.
@@ -892,6 +902,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     post:
       operationId: createSession
+      security: []
       summary: Sign in
       description: >
         Public. Username in any case, and password. Sets the `om_session`
@@ -1004,6 +1015,7 @@ paths:
   /set-password/lookup:
     post:
       operationId: lookupSetPasswordLink
+      security: []
       summary: Look up a set-password link
       description: Public. Tells whose password a link sets, without using it.
       tags:
@@ -1030,6 +1042,7 @@ paths:
   /set-password:
     post:
       operationId: setPassword
+      security: []
       summary: Choose a password with a set-password link
       description: >
         Public. Sets the password, uses up the link, ends every session of the
@@ -1064,6 +1077,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: om_session
+      description: >
+        Set by sign-in and set-password (HttpOnly, SameSite=Strict). Without
+        a valid one, a gated route answers 401 `{"error": "sign in required"}`.
   schemas:
     ErrorResponse:
       type: object
