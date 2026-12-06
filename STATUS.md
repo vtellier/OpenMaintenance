@@ -1039,3 +1039,21 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
   Two points from the CI bot were fixed by hand: backslashes escaped in cells, and Copy no longer stuck after a failed download. Squash-merged as PR #222 once CI was green.
 - **Known limits:** dates use `formatCalendarDate` (ISO) and hours `formatHours`, as elsewhere. The app has no date-format setting yet, so the export follows those helpers. The dialog has no Escape-to-close, like the other modals.
 - **Release:** tagged `v1.1.0` on `main`. Frontend only, no schema change since v1.0.0, so rolling back is safe. It is not deployed to the local install.
+
+## 2026-12-06 — Plan: safe on a public server, accounts and shared spaces
+
+- **Asked:** make the app safe to deploy on a publicly reachable server. No code in this session; the outcome is a set of GitHub issues.
+- **Review of today's state:** anyone who reaches the port can read, change and delete everything, over plain HTTP. On top of that: no server timeouts (`new(http.Server)`), no request size limit (an upload is parsed before its cap is checked), no security headers, `RealIP()` believes `X-Forwarded-For` from any client, about 50 handlers send raw `err.Error()` in their `500`s, and fonts load from Google. Already fine: bound SQL parameters, random attachment names behind a database row check, sniffed photo types, documents served as `attachment`, React escaping.
+- **Decided with the maintainer:**
+  - Accounts instead of one shared password. Sign-in stays optional: an instance with no account is open, which is allowed only on loopback or with an opt-in.
+  - The first admin is created by a server command; others join by invite link. The operator resets forgotten passwords. No email.
+  - Passwords: at least 12 characters, hashed with argon2id. Sessions in SQLite, 90 days, renewed on use. Guessing is slowed down, never locked.
+  - HTTPS comes from a reverse proxy. New installs listen on `127.0.0.1`, and the binary refuses to start when open on a reachable address.
+  - Phase 1 ships as v2.0.0. Phase 2 adds shared spaces with owners and members.
+- **Issues:**
+  - #45 rewritten to "Accounts and sign-in".
+  - Phase 1 tracking issue #224, with #226–#232.
+  - Phase 2 tracking issue #225, with #233 and #234, and the bugs #237, #238 and #239 found while sizing it (deletes answer `204` for unknown ids, updating an unknown intervention answers `200`, tasks accept a missing equipment).
+  - Later: open sign-up #235, optional second factor #236.
+  - Sub-issues and "blocked by" links are set. Feature issues carry no readiness label until their spec is approved.
+- **Docs:** ROADMAP Milestones 28 and 29 added.

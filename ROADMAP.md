@@ -259,6 +259,27 @@ The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose
 
 - [x] **Export tasks as a Markdown table** (issue #221, PR #222): an Export button on the Tasks tab opens a dialog to pick tasks (All, Overdue, Due soon, None); Copy puts a Markdown table of the tasks and their last intervention on the clipboard, or downloads it as a `.md` file when the clipboard is unavailable (plain `http`)
 
+## Milestone 28 — Safe on a Public Server, v2.0.0 (tracking issue #224)
+
+Planned 2026-12-06. Each issue gets its spec in `doc/` approved before code.
+
+- [ ] Accounts and sign-in: username and password, sessions, guessing protection, cross-site checks (#45)
+- [ ] Invite links and the admin's Instance section (#226)
+- [ ] Bind address, trusted proxies and host-name check (#227)
+- [ ] Refuse to start when open on a reachable address (#228)
+- [ ] Harden the HTTP server: timeouts, request size limits, generic 500s (#229)
+- [ ] Security headers, Content-Security-Policy and shipped fonts (#230)
+- [ ] Security docs and `SECURITY.md` (#231)
+- [ ] CI dependency scanning (#232)
+
+## Milestone 29 — Shared Spaces (tracking issue #225)
+
+Several owners on one instance, each space's data kept apart. After Milestone 28.
+
+- [ ] Fix first: deletes of unknown ids answer 204 (#237), updating an unknown intervention answers 200 (#238), tasks accept a missing equipment (#239)
+- [ ] Spaces in the data model and the API (#233)
+- [ ] Space switcher and membership screens (#234)
+
 ## V1 — Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0
@@ -275,5 +296,7 @@ The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose
 - Equipment icon (#2) done; equipment picture dropped from scope
 - Backup of attached files (#27)
 - Mobile app (native)
+- Open sign-up (#235), after shared spaces
+- Optional second factor, authenticator app codes (#236)
 
 > See [`doc/overview.md`](./doc/overview.md) for the product vision and [`doc/data-model.md`](./doc/data-model.md) for data model details.
