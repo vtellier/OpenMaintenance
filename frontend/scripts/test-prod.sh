@@ -16,6 +16,9 @@
 # 3. Starts it, refusing a port something already listens on and checking that
 #    /api/version answers with the version just built, so the suite can never
 #    test a server left over from older code.
+#    Arguments go to Playwright: `pnpm test:sign-in` passes
+#    --config=playwright.sign-in.config.ts, so the sign-in specs get their own
+#    instance and database the same way.
 # 4. Runs the suite with OM_TEST_BASE_URL pointing at it (tests/target.ts),
 #    then stops the binary and deletes its directory. Its log is kept as
 #    test-results/prod-server.log.
@@ -97,6 +100,10 @@ case "$answer" in
   *) fail "$url/api/version answered $answer, not version $version" ;;
 esac
 echo "test-prod: running the suite against $version on $url"
+
+# For specs that run the binary's own commands (tests/sign-in/ adds accounts
+# with `openmaintenance account add`): the directory the binary runs from.
+export OM_TEST_SERVER_DIR="$run_dir"
 
 cd "$frontend_dir"
 OM_TEST_BASE_URL="$url" pnpm exec playwright test "$@"
