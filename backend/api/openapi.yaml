@@ -862,8 +862,243 @@ paths:
           description: Photo deleted
         '404':
           description: Photo not found
+  /session:
+    get:
+      operationId: getSession
+      summary: Who is signed in
+      description: >
+        Public. On an open instance (no account) answers `{"open": true}`.
+        Once an account exists, answers the signed-in account, or 401 when
+        the request carries no valid session cookie. A session in use is
+        renewed here as on any other route.
+      tags:
+        - Accounts
+      responses:
+        '200':
+          description: Open instance, or the signed-in account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfo'
+        '401':
+          description: Sign-in is on and the request has no valid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createSession
+      summary: Sign in
+      description: >
+        Public. Username in any case, and password. Sets the `om_session`
+        cookie (HttpOnly, SameSite=Strict, Path=/, Secure over HTTPS). Every
+        failure gets the same answer: a wrong username, a wrong password, an
+        account with no password chosen yet.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '204':
+          description: Signed in; the session cookie is set
+        '400':
+          description: Malformed body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Wrong username or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: deleteSession
+      summary: Sign out
+      description: Ends this session only and clears the cookie.
+      tags:
+        - Accounts
+      responses:
+        '204':
+          description: Signed out
+        '401':
+          description: Sign-in is on and the request has no valid session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/password:
+    put:
+      operationId: changePassword
+      summary: Change the signed-in account's password
+      description: >
+        Ends the account's other sessions; the one in use stays. A wrong
+        current password is a 400, not a 401, which would send the UI to the
+        sign-in page.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Password changed
+        '400':
+          description: The current password is wrong, or the new one breaks a rule; the reason is in `error`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /set-password/lookup:
+    post:
+      operationId: lookupSetPasswordLink
+      summary: Look up a set-password link
+      description: Public. Tells whose password a link sets, without using it.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordLookupRequest'
+      responses:
+        '200':
+          description: The link is valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetPasswordLookupResponse'
+        '404':
+          description: The link is expired, used or cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /set-password:
+    post:
+      operationId: setPassword
+      summary: Choose a password with a set-password link
+      description: >
+        Public. Sets the password, uses up the link, ends every session of the
+        account and signs this browser in (sets the session cookie).
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPasswordRequest'
+      responses:
+        '204':
+          description: Password set and signed in
+        '400':
+          description: The password breaks a rule; the reason is in `error`. The link stays valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The link is expired, used or cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Why the request was refused
+    AccountInfo:
+      type: object
+      required:
+        - username
+        - admin
+      properties:
+        username:
+          type: string
+          example: alice
+        admin:
+          type: boolean
+    SessionInfo:
+      type: object
+      required:
+        - open
+      properties:
+        open:
+          type: boolean
+          description: True on an instance with no account, where nobody signs in
+        account:
+          $ref: '#/components/schemas/AccountInfo'
+    SignInRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+    ChangePasswordRequest:
+      type: object
+      required:
+        - current_password
+        - new_password
+      properties:
+        current_password:
+          type: string
+          format: password
+        new_password:
+          type: string
+          format: password
+    SetPasswordLookupRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          description: The token after `#` in the set-password link
+    SetPasswordLookupResponse:
+      type: object
+      required:
+        - username
+      properties:
+        username:
+          type: string
+    SetPasswordRequest:
+      type: object
+      required:
+        - token
+        - password
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          format: password
     Equipment:
       type: object
       properties:

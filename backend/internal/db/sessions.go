@@ -1,0 +1,106 @@
+package db
+
+import (
+	"database/sql"
+	"errors"
+	"time"
+
+	"github.com/vtellier/OpenMaintenance/internal/accounts"
+)
+
+const (
+	// SessionLifetime is how long a session lasts from its last use.
+	SessionLifetime = 90 * 24 * time.Hour
+	// SessionRenewAfter is the least time between two renewals, so a busy
+	// session does not write to the database on every request.
+	SessionRenewAfter = 24 * time.Hour
+)
+
+// AccountsExist reports whether the instance has any account: if not, it is
+// open. Asked on every request, so that creating the first account turns
+// sign-in on at once, even while the server runs.
+func AccountsExist(db *sql.DB) (bool, error) {
+	var exists bool
+	err := db.QueryRow(`SELECT EXISTS (SELECT 1 FROM accounts)`).Scan(&exists)
+	return exists, err
+}
+
+// FindAccountForSignIn returns the account of a typed username (any case) and
+// its password hash, which is empty until a password is chosen. ok is false
+// when the username is not valid or names no account.
+func FindAccountForSignIn(db *sql.DB, username string) (acc Account, passwordHash string, ok bool, err error) {
+	name, nerr := accounts.NormalizeUsername(username)
+	if nerr != nil {
+		return Account{}, "", false, nil
+	}
+	err = db.QueryRow(`SELECT id, username, admin, created_at, password_hash FROM accounts WHERE username = ?`, name).
+		Scan(&acc.ID, &acc.Username, &acc.Admin, &acc.CreatedAt, &passwordHash)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Account{}, "", false, nil
+	}
+	return acc, passwordHash, err == nil, err
+}
+
+// sessionEnd is when a session last used at now ends.
+func sessionEnd(now time.Time) time.Time { return now.Add(SessionLifetime) }
+
+// CreateSession stores a new session for the account and returns its token,
+// which is stored only as a hash, and the time the session ends.
+func CreateSession(q execer, accountID int64, now time.Time) (token string, expiresAt time.Time, err error) {
+	token, hash, err := accounts.NewToken()
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	now = now.UTC().Truncate(time.Second)
+	expiresAt = sessionEnd(now)
+	_, err = q.Exec(
+		`INSERT INTO sessions (account_id, token_hash, created_at, last_used_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
+		accountID, hash, now, now, expiresAt,
+	)
+	return token, expiresAt, err
+}
+
+// SessionUse is a session found for a request.
+type SessionUse struct {
+	ID      int64
+	Account Account
+	// ExpiresAt is when the session ends; Renewed says it was pushed back by
+	// this use, so the cookie's Max-Age must follow.
+	ExpiresAt time.Time
+	Renewed   bool
+}
+
+// UseSession finds the live session of a token a client sent, and pushes its
+// end back if it was last used at least a day ago. ok is false for a token
+// that names no session, or an expired one.
+func UseSession(db *sql.DB, token string, now time.Time) (use SessionUse, ok bool, err error) {
+	hash := accounts.HashToken(token)
+	if hash == "" {
+		return SessionUse{}, false, nil
+	}
+	now = now.UTC().Truncate(time.Second)
+
+	var lastUsed time.Time
+	err = db.QueryRow(`
+		SELECT s.id, s.last_used_at, s.expires_at, a.id, a.username, a.admin, a.created_at
+		FROM sessions s JOIN accounts a ON a.id = s.account_id
+		WHERE s.token_hash = ?`, hash).
+		Scan(&use.ID, &lastUsed, &use.ExpiresAt, &use.Account.ID, &use.Account.Username, &use.Account.Admin, &use.Account.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return SessionUse{}, false, nil
+	}
+	if err != nil {
+		return SessionUse{}, false, err
+	}
+	if !use.ExpiresAt.After(now) {
+		return SessionUse{}, false, nil
+	}
+	if now.Sub(lastUsed) >= SessionRenewAfter {
+		use.ExpiresAt = sessionEnd(now)
+		use.Renewed = true
+		if _, err := db.Exec(`UPDATE sessions SET last_used_at = ?, expires_at = ? WHERE id = ?`, now, use.ExpiresAt, use.ID); err != nil {
+			return SessionUse{}, false, err
+		}
+	}
+	return use, true, nil
+}

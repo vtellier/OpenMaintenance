@@ -1,0 +1,143 @@
+package handlers
+
+import (
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
+)
+
+// Register mounts the API at baseURL, behind the sign-in gate.
+func Register(e *echo.Echo, h *Handler, baseURL string) {
+	e.Use(h.gate(baseURL))
+	generated.RegisterHandlersWithBaseURL(e, h, baseURL)
+}
+
+// publicRoutes answer without a session (doc/accounts.md, API). GET
+// /api/version stays public: Playwright, the seed command and test-prod use
+// it to know the server is up.
+var publicRoutes = map[string]bool{
+	"GET /version":              true,
+	"GET /session":              true,
+	"POST /session":             true,
+	"POST /set-password/lookup": true,
+	"POST /set-password":        true,
+}
+
+// gate answers 401 to every request under baseURL that has no valid session,
+// once an account exists, except the public routes. The web UI's own files
+// stay public: they hold no data.
+func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(ctx echo.Context) error {
+			path := ctx.Request().URL.Path
+			if path != baseURL && !strings.HasPrefix(path, baseURL+"/") {
+				return next(ctx)
+			}
+			exists, err := db.AccountsExist(h.DB)
+			if err != nil {
+				return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+			}
+			if !exists {
+				return next(ctx)
+			}
+			if c, err := ctx.Cookie(sessionCookieName); err == nil {
+				use, ok, err := db.UseSession(h.DB, c.Value, h.now())
+				if err != nil {
+					return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+				}
+				if ok {
+					ctx.Set(signedInKey, use)
+					if use.Renewed {
+						ctx.SetCookie(sessionCookie(ctx, c.Value, use.ExpiresAt, h.now()))
+					}
+					return next(ctx)
+				}
+			}
+			if publicRoutes[ctx.Request().Method+" "+strings.TrimPrefix(path, baseURL)] {
+				return next(ctx)
+			}
+			return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		}
+	}
+}
+
+const (
+	sessionCookieName = "om_session"
+	signedInKey       = "signed-in"
+	wrongCredentials  = "Wrong username or password"
+)
+
+// sessionCookie is the session cookie for a token whose session ends at
+// expiresAt. Secure only when the request came over TLS: a trusted proxy's
+// X-Forwarded-Proto is not believed yet (#227).
+func sessionCookie(ctx echo.Context, token string, expiresAt, now time.Time) *http.Cookie {
+	return &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   int(expiresAt.Sub(now).Seconds()),
+		HttpOnly: true,
+		Secure:   ctx.Request().TLS != nil,
+		SameSite: http.SameSiteStrictMode,
+	}
+}
+
+// now is the clock, to the second: what sessions store.
+func (h *Handler) now() time.Time {
+	if h.Now != nil {
+		return h.Now().Truncate(time.Second)
+	}
+	return time.Now().Truncate(time.Second)
+}
+
+func errorBody(msg string) generated.ErrorResponse { return generated.ErrorResponse{Error: msg} }
+
+func notYet(ctx echo.Context) error {
+	return ctx.NoContent(http.StatusNotImplemented)
+}
+
+func (h *Handler) GetSession(ctx echo.Context) error {
+	exists, err := db.AccountsExist(h.DB)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if !exists {
+		return ctx.JSON(http.StatusOK, generated.SessionInfo{Open: true})
+	}
+	use, ok := ctx.Get(signedInKey).(db.SessionUse)
+	if !ok {
+		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+	}
+	return ctx.JSON(http.StatusOK, generated.SessionInfo{
+		Account: &generated.AccountInfo{Username: use.Account.Username, Admin: use.Account.Admin},
+	})
+}
+func (h *Handler) CreateSession(ctx echo.Context) error {
+	var in generated.SignInRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	acc, hash, found, err := db.FindAccountForSignIn(h.DB, in.Username)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if !found || !accounts.VerifyPassword(in.Password, hash) {
+		return ctx.JSON(http.StatusUnauthorized, errorBody(wrongCredentials))
+	}
+	now := h.now()
+	token, expiresAt, err := db.CreateSession(h.DB, acc.ID, now)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	ctx.SetCookie(sessionCookie(ctx, token, expiresAt, now))
+	return ctx.NoContent(http.StatusNoContent)
+}
+func (h *Handler) DeleteSession(ctx echo.Context) error         { return notYet(ctx) }
+func (h *Handler) ChangePassword(ctx echo.Context) error        { return notYet(ctx) }
+func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error { return notYet(ctx) }
+func (h *Handler) SetPassword(ctx echo.Context) error           { return notYet(ctx) }

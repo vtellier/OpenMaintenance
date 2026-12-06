@@ -16,7 +16,6 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/config"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/filestore"
-	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
 	"github.com/vtellier/OpenMaintenance/internal/spa"
 	"github.com/vtellier/OpenMaintenance/internal/updater"
@@ -115,7 +114,7 @@ func main() {
 		BackupKeep:    cfg.Backup.Keep,
 		Updates:       updates,
 	}
-	generated.RegisterHandlersWithBaseURL(e, h, apiBaseURL)
+	handlers.Register(e, h, apiBaseURL)
 
 	go updates.Check(context.Background())
 

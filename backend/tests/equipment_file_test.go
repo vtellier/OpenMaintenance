@@ -34,7 +34,7 @@ func newTestServer(t *testing.T) (*echo.Echo, *handlers.Handler, string) {
 
 	h := &handlers.Handler{DB: database, Version: "test", BaseDir: dir}
 	e := echo.New()
-	generated.RegisterHandlersWithBaseURL(e, h, "/api")
+	handlers.Register(e, h, "/api")
 	return e, h, dir
 }
 
