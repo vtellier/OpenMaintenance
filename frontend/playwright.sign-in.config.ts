@@ -31,5 +31,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'sign-in', use: { ...devices['Desktop Chrome'] } },
+    // A phone, as the main config has: the sign-in pages are used on one.
+    { name: 'sign-in-mobile', use: { ...devices['Pixel 7'] } },
   ],
 })
