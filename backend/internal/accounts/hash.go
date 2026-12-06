@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"strings"
+	"sync"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -58,6 +59,24 @@ func VerifyPassword(password, hash string) bool {
 	}
 	got := deriveKey(password, salt, p, uint32(len(want)))
 	return subtle.ConstantTimeCompare(got, want) == 1
+}
+
+var (
+	dummyOnce sync.Once
+	dummyHash string
+)
+
+// VerifyPasswordOrDummy is VerifyPassword, except that a hash that cannot be
+// read (an account with no password chosen, an unknown username) is checked
+// against a dummy one, so that every failure takes the same time. It reports
+// false for such a hash.
+func VerifyPasswordOrDummy(password, hash string) bool {
+	if _, _, _, ok := decodeHash(hash); ok {
+		return VerifyPassword(password, hash)
+	}
+	dummyOnce.Do(func() { dummyHash, _ = HashPassword("dummy password, never matched") })
+	VerifyPassword(password, dummyHash)
+	return false
 }
 
 // NeedsRehash reports whether hash was made with other settings than the

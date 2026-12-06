@@ -104,3 +104,9 @@ func UseSession(db *sql.DB, token string, now time.Time) (use SessionUse, ok boo
 	}
 	return use, true, nil
 }
+
+// SetPasswordHash stores a new hash of the account's current password.
+func SetPasswordHash(db *sql.DB, accountID int64, hash string) error {
+	_, err := db.Exec(`UPDATE accounts SET password_hash = ? WHERE id = ?`, hash, accountID)
+	return err
+}

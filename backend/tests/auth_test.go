@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
+	"golang.org/x/crypto/argon2"
 )
 
 const goodPassword = "correct horse battery"
@@ -195,4 +197,62 @@ func TestSignIn_StoresOnlyAHashOfTheToken(t *testing.T) {
 	if err := h.DB.QueryRow(`SELECT COUNT(*) FROM sessions WHERE token_hash = ?`, accounts.HashToken(c.Value)).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("the token's hash is not stored (n=%d, err=%v)", n, err)
 	}
+}
+
+// Issue #45: every sign-in failure gets the same answer.
+func TestSignIn_EveryFailureGetsTheSameAnswer(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	if _, _, err := db.AddAccount(h.DB, "bob", false, time.Now()); err != nil { // no password chosen yet
+		t.Fatal(err)
+	}
+
+	for name, body := range map[string]map[string]string{
+		"wrong password":     {"username": "alice", "password": "not the password"},
+		"unknown username":   {"username": "carol", "password": goodPassword},
+		"invalid username":   {"username": "a", "password": goodPassword},
+		"no password chosen": {"username": "bob", "password": ""},
+		"empty password":     {"username": "alice", "password": ""},
+		"password of no one": {"username": "bob", "password": goodPassword},
+	} {
+		rec := do(e, http.MethodPost, "/api/session", body)
+		if rec.Code != http.StatusUnauthorized || errorOf(t, rec) != "Wrong username or password" {
+			t.Errorf("%s: got %d %s, want 401 Wrong username or password", name, rec.Code, rec.Body.String())
+		}
+		if len(rec.Result().Cookies()) != 0 {
+			t.Errorf("%s: a cookie was set", name)
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader("{not json"))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("malformed body: expected 400, got %d (%s)", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #45: a password hashed with older settings is hashed again at the
+// next successful sign-in.
+func TestSignIn_RehashesAPasswordMadeWithOlderSettings(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	acc := seedAccount(t, h, "alice", goodPassword, true)
+	salt := []byte("0123456789abcdef")
+	old := "$argon2id$v=19$m=8192,t=1,p=1$" + base64.RawStdEncoding.EncodeToString(salt) + "$" +
+		base64.RawStdEncoding.EncodeToString(argon2.IDKey([]byte(goodPassword), salt, 1, 8192, 1, 32))
+	if _, err := h.DB.Exec(`UPDATE accounts SET password_hash = ? WHERE id = ?`, old, acc.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	signIn(t, e, "alice", goodPassword)
+
+	var hash string
+	if err := h.DB.QueryRow(`SELECT password_hash FROM accounts WHERE id = ?`, acc.ID).Scan(&hash); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(hash, "$argon2id$v=19$m=19456,t=2,p=1$") {
+		t.Errorf("hash = %q, want the current settings", hash)
+	}
+	signIn(t, e, "alice", goodPassword) // and it still works
 }

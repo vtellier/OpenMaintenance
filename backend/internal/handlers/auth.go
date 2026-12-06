@@ -126,8 +126,18 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
 	}
-	if !found || !accounts.VerifyPassword(in.Password, hash) {
+	if !found {
+		hash = "" // the dummy hash below: an unknown username costs the same time
+	}
+	if !accounts.VerifyPasswordOrDummy(in.Password, hash) || !found {
 		return ctx.JSON(http.StatusUnauthorized, errorBody(wrongCredentials))
+	}
+	if accounts.NeedsRehash(hash) {
+		if newHash, err := accounts.HashPassword(in.Password); err == nil {
+			if err := db.SetPasswordHash(h.DB, acc.ID, newHash); err != nil {
+				return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+			}
+		}
 	}
 	now := h.now()
 	token, expiresAt, err := db.CreateSession(h.DB, acc.ID, now)
