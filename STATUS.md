@@ -1085,4 +1085,11 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
   - The sign-in specs also run on a phone viewport.
 - **Tests:** the sign-in Playwright suite (`pnpm test:sign-in`) runs against its own binary, port 3201 and database. CI runs it in `test-frontend-prod`. The open-instance suite is unchanged.
 - **CI:** green on the first push. The review bot found no blocking issue; its notes are in the PR body.
-- **Waiting for the maintainer:** 6 decisions from the review, and the bot's notes, under "Decisions for the maintainer" in PR #240. Among them: a successful sign-in clears the counters an attacker built up, there is no cap on the counter map or the hash queue, and the issue says "5 free failures" against 4 in `doc/accounts.md`. Not merged.
+- **Decisions, settled with the maintainer the same evening:**
+  - A successful sign-in releases only its own attempt; earlier failures keep counting.
+  - The hash queue is capped (2 running, 8 waiting, then `429`). The guess counters are capped at 10,000, oldest evicted.
+  - A wrong current password carries `code: "wrong_current_password"`.
+  - The 401 loop guard, the cross-site 403 text and the per-username wait trade-off are written into the spec.
+  - The issue now says the first 4 failures are free.
+  - One CI round fixed a clock-dependent test (`Retry-After` 59 vs 60).
+- **State:** PR #240 green, not merged. One open point: Change password releases its own attempt (added so a correct password isn't counted as a failure).
