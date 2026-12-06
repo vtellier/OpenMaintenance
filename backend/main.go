@@ -6,10 +6,13 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"os"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/vtellier/OpenMaintenance/internal/cli"
 	"github.com/vtellier/OpenMaintenance/internal/config"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/filestore"
@@ -28,10 +31,41 @@ var staticFiles embed.FS
 // apiBaseURL is where the API is mounted; the web UI's catch-all leaves it alone.
 const apiBaseURL = "/api"
 
+// runCommand runs an account command and returns the exit status. It opens
+// the database as the server does, but backs it up only when it migrates it.
+func runCommand(cmd cli.Command, cfg *config.Config) int {
+	database, err := db.OpenForCommand(cfg.Database.Path, Version, db.BackupConfig{
+		Enabled: cfg.Backup.Enabled,
+		Path:    cfg.Backup.Path,
+		Keep:    cfg.Backup.Keep,
+	})
+	if err == nil {
+		err = cli.Execute(cmd, database, cfg.Server.Port, time.Now(), os.Stdout)
+		database.Close()
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "openmaintenance: %v\n", err)
+		return 1
+	}
+	return 0
+}
+
 func main() {
+	// Parse before anything is opened: an argument that is not a command
+	// prints the usage and exits, without touching config.yaml or the database.
+	cmd, err := cli.Parse(os.Args[1:])
+	if err != nil {
+		fmt.Fprint(os.Stderr, cli.Usage)
+		os.Exit(2)
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatal(err)
+	}
+
+	if cmd.Kind != cli.Serve {
+		os.Exit(runCommand(cmd, cfg))
 	}
 
 	database, err := db.InitDB(cfg.Database.Path, Version, db.BackupConfig{

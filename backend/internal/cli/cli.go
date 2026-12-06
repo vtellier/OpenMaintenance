@@ -1,0 +1,108 @@
+// Package cli is the server's command line: no argument starts the server,
+// and `account add` and `account reset-password` manage accounts. See
+// doc/accounts.md.
+package cli
+
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+	"time"
+
+	"github.com/vtellier/OpenMaintenance/internal/db"
+)
+
+// Usage is printed, with exit status 2, for any argument that is not a command.
+const Usage = `Usage:
+  openmaintenance                                       start the server
+  openmaintenance account add <username> [--admin]      create an account and print its set-password link
+  openmaintenance account reset-password <username>     clear a password and print a new set-password link
+`
+
+// ErrUsage means the arguments are not a command.
+var ErrUsage = errors.New("usage")
+
+type Kind int
+
+const (
+	Serve Kind = iota + 1
+	AddAccount
+	ResetPassword
+)
+
+// Command is what the arguments ask for. The zero Command is not a command.
+type Command struct {
+	Kind     Kind
+	Username string // as typed
+	Admin    bool
+}
+
+// Parse reads the arguments after the program name. Anything that is not
+// exactly a command gives ErrUsage, so a typo never starts the server.
+func Parse(args []string) (Command, error) {
+	if len(args) == 0 {
+		return Command{Kind: Serve}, nil
+	}
+	if len(args) < 3 || args[0] != "account" {
+		return Command{}, ErrUsage
+	}
+	rest := args[2:]
+	switch args[1] {
+	case "add":
+		cmd := Command{Kind: AddAccount}
+		for _, a := range rest {
+			switch {
+			case a == "--admin" && !cmd.Admin:
+				cmd.Admin = true
+			case a != "" && a[0] != '-' && cmd.Username == "":
+				cmd.Username = a
+			default:
+				return Command{}, ErrUsage
+			}
+		}
+		if cmd.Username == "" {
+			return Command{}, ErrUsage
+		}
+		return cmd, nil
+	case "reset-password":
+		if len(rest) != 1 || rest[0] == "" || rest[0][0] == '-' {
+			return Command{}, ErrUsage
+		}
+		return Command{Kind: ResetPassword, Username: rest[0]}, nil
+	}
+	return Command{}, ErrUsage
+}
+
+// Execute runs an account command against the database and prints its result
+// to out. port is the server's, for the example address of the link. Nothing
+// is printed when it fails.
+func Execute(cmd Command, database *sql.DB, port int, now time.Time, out io.Writer) error {
+	switch cmd.Kind {
+	case AddAccount:
+		acc, token, err := db.AddAccount(database, cmd.Username, cmd.Admin, now)
+		if err != nil {
+			return fmt.Errorf("account %q: %w", cmd.Username, err)
+		}
+		suffix := ""
+		if acc.Admin {
+			suffix = " (admin)"
+		}
+		fmt.Fprintf(out, "Account %q created%s.\nTo choose a password, open within 24 hours:\n", acc.Username, suffix)
+		printLink(out, token, port)
+	case ResetPassword:
+		acc, token, err := db.ResetPassword(database, cmd.Username, now)
+		if err != nil {
+			return fmt.Errorf("account %q: %w", cmd.Username, err)
+		}
+		fmt.Fprintf(out, "Password of account %q reset: it no longer works and its sessions are ended.\nTo choose a new password, open within 24 hours:\n", acc.Username)
+		printLink(out, token, port)
+	default:
+		return ErrUsage
+	}
+	return nil
+}
+
+func printLink(out io.Writer, token string, port int) {
+	fmt.Fprintf(out, "  <your address>/set-password#%s\n  (e.g. http://localhost:%d/set-password#%s)\n", token, port, token)
+}
