@@ -147,7 +147,17 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	ctx.SetCookie(sessionCookie(ctx, token, expiresAt, now))
 	return ctx.NoContent(http.StatusNoContent)
 }
-func (h *Handler) DeleteSession(ctx echo.Context) error         { return notYet(ctx) }
+func (h *Handler) DeleteSession(ctx echo.Context) error {
+	if use, ok := ctx.Get(signedInKey).(db.SessionUse); ok {
+		if err := db.DeleteSession(h.DB, use.ID); err != nil {
+			return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		}
+	}
+	cleared := sessionCookie(ctx, "", h.now(), h.now())
+	cleared.MaxAge = -1
+	ctx.SetCookie(cleared)
+	return ctx.NoContent(http.StatusNoContent)
+}
 func (h *Handler) ChangePassword(ctx echo.Context) error        { return notYet(ctx) }
 func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error { return notYet(ctx) }
 func (h *Handler) SetPassword(ctx echo.Context) error           { return notYet(ctx) }

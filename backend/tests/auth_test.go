@@ -256,3 +256,90 @@ func TestSignIn_RehashesAPasswordMadeWithOlderSettings(t *testing.T) {
 	}
 	signIn(t, e, "alice", goodPassword) // and it still works
 }
+
+// Issue #45: signing out ends this session only, and clears the cookie.
+func TestSignOut_EndsThisSessionOnly(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	phone := signIn(t, e, "alice", goodPassword)
+	laptop := signIn(t, e, "alice", goodPassword)
+
+	rec := do(e, http.MethodDelete, "/api/session", nil, phone)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("sign out: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	cleared := sessionCookie(t, rec)
+	if cleared.MaxAge >= 0 || cleared.Value != "" || cleared.Path != "/" || !cleared.HttpOnly || cleared.SameSite != http.SameSiteStrictMode {
+		t.Errorf("cookie not cleared the way it was set: %+v", cleared)
+	}
+
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, phone); rec.Code != http.StatusUnauthorized {
+		t.Errorf("the signed-out session still works: %d", rec.Code)
+	}
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, laptop); rec.Code != http.StatusOK {
+		t.Errorf("the other session was ended: %d", rec.Code)
+	}
+}
+
+func TestSignOut_OnAnOpenInstanceIsHarmless(t *testing.T) {
+	e, _, _ := newTestServer(t)
+	if rec := do(e, http.MethodDelete, "/api/session", nil); rec.Code != http.StatusNoContent {
+		t.Errorf("expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #45: a session lasts 90 days from its last use; using it pushes the
+// end back, at most once a day, and the cookie's Max-Age follows.
+func TestSession_LastsNinetyDaysFromLastUseAndRenewsOncePerDay(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	clock := time.Now().UTC().Truncate(time.Second)
+	h.Now = func() time.Time { return clock }
+	seedAccount(t, h, "alice", goodPassword, true)
+	c := signIn(t, e, "alice", goodPassword)
+	endOf := func() time.Time {
+		var end time.Time
+		if err := h.DB.QueryRow(`SELECT expires_at FROM sessions`).Scan(&end); err != nil {
+			t.Fatal(err)
+		}
+		return end
+	}
+	start := endOf()
+	if want := clock.Add(90 * 24 * time.Hour); !start.Equal(want) {
+		t.Fatalf("session ends %v, want %v", start, want)
+	}
+
+	// Within a day: no write, no new cookie.
+	clock = clock.Add(23 * time.Hour)
+	rec := do(e, http.MethodGet, "/api/equipments", nil, c)
+	if rec.Code != http.StatusOK || len(rec.Result().Cookies()) != 0 || !endOf().Equal(start) {
+		t.Errorf("within a day: got %d, %d cookies, end %v (was %v)", rec.Code, len(rec.Result().Cookies()), endOf(), start)
+	}
+
+	// A day after the last use: the end moves, the cookie follows.
+	clock = clock.Add(2 * time.Hour)
+	rec = do(e, http.MethodGet, "/api/equipments", nil, c)
+	if want := clock.Add(90 * 24 * time.Hour); rec.Code != http.StatusOK || !endOf().Equal(want) {
+		t.Errorf("after a day: got %d, end %v, want %v", rec.Code, endOf(), want)
+	}
+	renewed := sessionCookie(t, rec)
+	if renewed.Value != c.Value || renewed.MaxAge != 90*24*60*60 || !renewed.HttpOnly || renewed.SameSite != http.SameSiteStrictMode {
+		t.Errorf("renewed cookie: %+v", renewed)
+	}
+
+	// 90 days without use: over.
+	clock = clock.Add(90*24*time.Hour + time.Second)
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, c); rec.Code != http.StatusUnauthorized {
+		t.Errorf("expired session: expected 401, got %d", rec.Code)
+	}
+}
+
+func TestSession_GarbageCookieIsNotASession(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	for _, v := range []string{"", "x", strings.Repeat("A", 43), "%%%"} {
+		rec := do(e, http.MethodGet, "/api/equipments", nil, &http.Cookie{Name: "om_session", Value: v})
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("cookie %q: expected 401, got %d", v, rec.Code)
+		}
+	}
+}

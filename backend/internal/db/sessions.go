@@ -110,3 +110,9 @@ func SetPasswordHash(db *sql.DB, accountID int64, hash string) error {
 	_, err := db.Exec(`UPDATE accounts SET password_hash = ? WHERE id = ?`, hash, accountID)
 	return err
 }
+
+// DeleteSession ends one session.
+func DeleteSession(db *sql.DB, id int64) error {
+	_, err := db.Exec(`DELETE FROM sessions WHERE id = ?`, id)
+	return err
+}
