@@ -140,6 +140,10 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
+	g := guessOf(ctx.Request(), in.Username)
+	if waiting, err := h.refuseWhileWaiting(ctx, g); waiting {
+		return err
+	}
 	acc, hash, found, err := db.FindAccountForSignIn(h.DB, in.Username)
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
@@ -148,8 +152,10 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 		hash = "" // the dummy hash below: an unknown username costs the same time
 	}
 	if !accounts.VerifyPasswordOrDummy(in.Password, hash) || !found {
+		h.guessFailed(g)
 		return ctx.JSON(http.StatusUnauthorized, errorBody(wrongCredentials))
 	}
+	h.guessSucceeded(g)
 	if accounts.NeedsRehash(hash) {
 		if newHash, err := accounts.HashPassword(in.Password); err == nil {
 			if err := db.SetPasswordHash(h.DB, acc.ID, newHash); err != nil {
@@ -188,11 +194,16 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
+	g := guessOf(ctx.Request(), use.Account.Username)
+	if waiting, err := h.refuseWhileWaiting(ctx, g); waiting {
+		return err
+	}
 	hash, err := db.PasswordHash(h.DB, use.Account.ID)
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
 	}
 	if !accounts.VerifyPasswordOrDummy(in.CurrentPassword, hash) {
+		h.guessFailed(g)
 		return ctx.JSON(http.StatusBadRequest, errorBody("The current password is wrong."))
 	}
 	if err := accounts.ValidatePassword(use.Account.Username, in.NewPassword); err != nil {

@@ -214,6 +214,7 @@ func TestSignIn_EveryFailureGetsTheSameAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	i := 0 // each failure comes from its own address: one address waits after 5 (see protections_test.go)
 	for name, body := range map[string]map[string]string{
 		"wrong password":     {"username": "alice", "password": "not the password"},
 		"unknown username":   {"username": "carol", "password": goodPassword},
@@ -222,7 +223,8 @@ func TestSignIn_EveryFailureGetsTheSameAnswer(t *testing.T) {
 		"empty password":     {"username": "alice", "password": ""},
 		"password of no one": {"username": "bob", "password": goodPassword},
 	} {
-		rec := do(e, http.MethodPost, "/api/session", body)
+		i++
+		rec := attempt(e, "127.0.0."+itoa(i)+":50000", body["username"], body["password"])
 		if rec.Code != http.StatusUnauthorized || errorOf(t, rec) != "Wrong username or password" {
 			t.Errorf("%s: got %d %s, want 401 Wrong username or password", name, rec.Code, rec.Body.String())
 		}
