@@ -4,6 +4,20 @@ App-wide settings. Kept intentionally short — OpenMaintenance is minimalist.
 
 ## Sections
 
+### Account
+
+Shown first. Its content depends on whether the instance has accounts ([accounts.md](../accounts.md)).
+
+**Signed in:**
+
+- "Signed in as **alice**", followed by " · admin" for an admin.
+- **Change password**: opens the [Change password page](#change-password-page).
+- **Sign out**: ends this session (`DELETE /api/session`) and loads the sign-in page. No confirmation.
+
+**Open instance:**
+
+- A note: "Anyone who can reach this app can use it. To require sign-in, create an account on the server: `openmaintenance account add <name> --admin`."
+
 ### Appearance
 - **Theme**: Auto (follow system) / Light / Dark. Default: Auto.
 
@@ -61,6 +75,24 @@ Read-only section — shows the current backup configuration and lists existing 
 - **Retention**: How many backups are kept (0 = unlimited)
 - **Backup files**: Table listing existing backups with name, size, and creation date (newest first). Backups are `.tar.gz` archives holding the database and the attached files; legacy `.bak` files left by older releases (database only) are listed too until rotation removes them. See [configuration.md — Backups](../configuration.md#backups). Shows "No backups yet" when the list is empty. Hidden when backup is disabled.
 
+## Change password page
+
+Path `/settings/password`. Shown only when signed in. Without a session, the sign-in page opens, as for any page; on an open instance, the page goes back to Settings.
+
+- **← Back** returns to Settings.
+- **Fields**:
+  - **Current password**: `autocomplete="current-password"`.
+  - **New password** and **Repeat**: `autocomplete="new-password"`, with a hint: "At least 12 characters."
+- **Save** sends `PUT /api/account/password`.
+
+  | Outcome | What happens |
+  |---|---|
+  | Success | Back to Settings, with "Password changed. Your other devices are signed out." |
+  | Wrong current password (`400`) | "The current password is wrong." The field is cleared. |
+  | Too many wrong attempts (`429`) | "Too many attempts. Try again in N minutes." |
+  | A rule fails (`400`) | Its reason, under the fields. |
+  | Plain HTTP from a public address (`403`) | "Use HTTPS: your password would cross the network unencrypted." |
+
 ## Future settings (out of scope for v1)
 
 - "Due soon" window (currently fixed at 30 days for time-based tasks).
@@ -74,6 +106,10 @@ Read-only section — shows the current backup configuration and lists existing 
 +------------------------------------------------------+
 |  Settings                                            |
 +------------------------------------------------------+
+|                                                      |
+|  Account                                             |
+|    Signed in as alice · admin                        |
+|    [ Change password ]  [ Sign out ]                 |
 |                                                      |
 |  Appearance                                          |
 |    Theme   ( ) Auto   ( ) Light   ( ) Dark           |

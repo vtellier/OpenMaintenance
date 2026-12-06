@@ -4,6 +4,8 @@ Tracking the maintenance of owned equipment (boats, cars, homes): what must be d
 
 ## Language
 
+### Maintenance
+
 **Equipment**:
 A maintained thing, or a component of one, that tasks and interventions belong to (e.g. "Main Engine", "Life jacket (red)").
 _Avoid_: Asset, item
@@ -41,3 +43,25 @@ _Avoid_: Log entry, job
 **Attachment**:
 A file the user adds to an equipment (a document, e.g. a manual or an invoice) or to an intervention (a photo).
 _Avoid_: Upload, blob, file
+
+### Access
+
+**Instance**:
+One running OpenMaintenance and its data.
+_Avoid_: server, site, deployment
+
+**Open instance**:
+An instance with no account: anyone who reaches it uses it without signing in.
+_Avoid_: guest mode, anonymous mode, no-auth mode
+
+**Account**:
+What a person signs in with: a username and a password. "User" stays the person.
+_Avoid_: user (for the account), login, profile
+
+**Admin**:
+An account that also manages the instance, not only its data.
+_Avoid_: superuser, root, owner (owners belong to spaces)
+
+**Set-password link**:
+A one-time link, valid for a day, where the person behind an account chooses its password: when the account is created, or when the operator resets a forgotten one.
+_Avoid_: reset link, activation link, magic link
