@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -65,7 +66,7 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 			}
 			exists, err := db.AccountsExist(h.DB)
 			if err != nil {
-				return err
+				return h.gateFailed(ctx, baseURL, next, err)
 			}
 			if !exists {
 				return next(ctx)
@@ -73,7 +74,7 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 			if c, err := ctx.Cookie(sessionCookieName); err == nil {
 				use, ok, err := db.UseSession(h.DB, c.Value, h.now())
 				if err != nil {
-					return err
+					return h.gateFailed(ctx, baseURL, next, err)
 				}
 				if ok {
 					ctx.Set(signedInKey, use)
@@ -89,6 +90,18 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 			return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 		}
 	}
+}
+
+// gateFailed answers a database error in the gate. Sign-out is the exception:
+// it must always clear the cookie and answer 204 (doc/accounts.md), so its
+// error is logged and the request goes on, signed out.
+func (h *Handler) gateFailed(ctx echo.Context, baseURL string, next echo.HandlerFunc, err error) error {
+	req := ctx.Request()
+	if req.Method == http.MethodDelete && req.URL.Path == baseURL+"/session" {
+		log.Printf("%s %s: %v", req.Method, req.URL.EscapedPath(), err)
+		return next(ctx)
+	}
+	return err
 }
 
 const (
@@ -201,7 +214,9 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 func (h *Handler) DeleteSession(ctx echo.Context) error {
 	if use, ok := ctx.Get(signedInKey).(db.SessionUse); ok {
 		if err := db.DeleteSession(h.DB, use.ID); err != nil {
-			return err
+			// The cookie is cleared all the same: the session expires on its own.
+			req := ctx.Request()
+			log.Printf("%s %s: %v", req.Method, req.URL.EscapedPath(), err)
 		}
 	}
 	cleared := h.sessionCookie(ctx, "", h.now(), h.now())
