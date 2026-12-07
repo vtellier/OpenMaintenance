@@ -45,7 +45,7 @@ function parseWaivers(text) {
 }
 
 function runAudit() {
-  const r = spawnSync('pnpm', ['audit', '--prod', '--audit-level', 'high', '--json'], {
+  const r = spawnSync('pnpm', ['audit', '--prod', '--json'], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
     shell: process.platform === 'win32',
