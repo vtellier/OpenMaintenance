@@ -258,3 +258,31 @@ test('Invites says when none is pending, and names a creator that was removed', 
   await expect(row).toContainText('by a removed account')
   await expect(row).toContainText('expires in 3 days')
 })
+
+test('the Instance section fits the screen, even with the longest username and an open menu and dialog', async ({ page, expectErrors }) => {
+  // 32 characters with no break opportunity, the longest a username can be.
+  const longName = ('x' + Date.now().toString(36) + 'averyveryverylongusername').padEnd(32, 'z').slice(0, 32)
+  await createAccount(longName)
+  expectErrors(failedRequest('/api/session', 401))
+  await adminOnSettings(page)
+  const row = accountRow(page, longName)
+  await expect(row).toBeVisible()
+
+  const width = page.viewportSize()!.width
+  const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth)
+  await expect.poll(pageWidth, { message: 'the list is no wider than the screen' }).toBeLessThanOrEqual(width)
+
+  await row.getByRole('button', { name: `Actions for ${longName}` }).click()
+  await expect(page.getByRole('button', { name: 'Reset password' })).toBeVisible()
+  await expect.poll(pageWidth, { message: 'the menu is no wider than the screen' }).toBeLessThanOrEqual(width)
+  const menu = await page.getByRole('button', { name: 'Reset password' }).boundingBox()
+  expect(menu!.x).toBeGreaterThanOrEqual(0)
+  expect(menu!.x + menu!.width).toBeLessThanOrEqual(width)
+
+  await page.getByRole('button', { name: 'Reset password' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Reset password' }).click()
+  await expect(page.getByRole('dialog').getByLabel('Link')).toBeVisible()
+  await expect.poll(pageWidth, { message: 'the link dialog is no wider than the screen' }).toBeLessThanOrEqual(width)
+  const dialog = await page.getByRole('dialog').locator('.link-field').boundingBox()
+  expect(dialog!.x + dialog!.width).toBeLessThanOrEqual(width)
+})
