@@ -78,10 +78,12 @@ OpenMaintenance/
 │   ├── internal/
 │   │   ├── accounts/         # Account rules: username, password, hashing, guess limiter
 │   │   ├── cli/              # Server commands: `account add`, `account reset-password`
+│   │   ├── clientip/         # Client IP and HTTPS, through trusted proxies only
 │   │   ├── config/           # Deployment config loader
 │   │   ├── db/               # SQLite init and queries
 │   │   ├── generated/        # Auto-generated — do not edit
 │   │   ├── handlers/         # Echo route handlers
+│   │   ├── hostcheck/        # Host header check: 421 for names that are not listed
 │   │   ├── logic/            # Business logic (due status, etc.)
 │   │   └── models/           # Go data models
 │   ├── static/               # Auto-generated — do not edit
