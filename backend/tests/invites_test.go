@@ -1,14 +1,17 @@
 package tests
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/handlers"
 )
 
 // createdInvite is the answer of POST /api/invites.
@@ -306,5 +309,255 @@ func TestLookupInvite_InvalidTokensMakeTheIPWait(t *testing.T) {
 	expectWaiting(t, post(e, http.MethodPost, lookupRoute, ip, `{"token":"`+invalid+`"}`), "60")
 	if rec := attempt(e, ip, "alice", goodPassword); rec.Code != http.StatusNoContent {
 		t.Errorf("sign-in from the IP that waits on links: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+}
+
+func useInvite(e *echo.Echo, token, username, password string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+	return do(e, http.MethodPost, inviteRoute, map[string]string{"token": token, "username": username, "password": password}, cookies...)
+}
+
+func codeOf(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	var b struct {
+		Code string `json:"code"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil {
+		t.Fatalf("body is not an error object: %q", rec.Body.String())
+	}
+	return b.Code
+}
+
+// inviteInstance is an instance with an admin, alice, and one pending invite.
+func inviteInstance(t *testing.T) (*echo.Echo, *handlers.Handler, createdInvite) {
+	t.Helper()
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	seedAccount(t, h, "alice", goodPassword, true)
+	return e, h, newInvite(t, e, signIn(t, e, "alice", goodPassword))
+}
+
+func accountCount(t *testing.T, h *handlers.Handler) (n int) {
+	t.Helper()
+	if err := h.DB.QueryRow(`SELECT COUNT(*) FROM accounts`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// Issue #226: using an invite creates the account (not an admin, with the
+// chosen password), signs this browser in, and uses the invite up.
+func TestUseInvite_CreatesAMemberAndSignsIn(t *testing.T) {
+	e, h, inv := inviteInstance(t)
+
+	rec := useInvite(e, inv.Token, "Dana", "a long enough password")
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+	cookie := sessionCookie(t, rec)
+	if !cookie.HttpOnly || cookie.SameSite != http.SameSiteStrictMode || cookie.MaxAge <= 0 {
+		t.Errorf("cookie = %+v, want HttpOnly, SameSite=Strict and a Max-Age", cookie)
+	}
+
+	session := do(e, http.MethodGet, "/api/session", nil, cookie)
+	var got struct {
+		Account struct {
+			Username string `json:"username"`
+			Admin    bool   `json:"admin"`
+		} `json:"account"`
+	}
+	if err := json.Unmarshal(session.Body.Bytes(), &got); err != nil || got.Account.Username != "dana" || got.Account.Admin {
+		t.Errorf("session = %d %s, want dana, not an admin", session.Code, session.Body.String())
+	}
+	signIn(t, e, "dana", "a long enough password") // the password was stored
+
+	var seen sql.NullTime
+	if err := h.DB.QueryRow(`SELECT last_seen_at FROM accounts WHERE username = 'dana'`).Scan(&seen); err != nil || !seen.Valid {
+		t.Errorf("last_seen_at = %v (err %v), want set by the sign-in", seen, err)
+	}
+	if rec := useInvite(e, inv.Token, "erin", "a long enough password"); rec.Code != http.StatusNotFound {
+		t.Errorf("second use: got %d (%s), want 404", rec.Code, rec.Body.String())
+	}
+	if n := accountCount(t, h); n != 2 {
+		t.Errorf("%d accounts, want 2", n)
+	}
+}
+
+// Issue #226: a session this browser already had ends when it uses an invite;
+// other accounts' sessions stay.
+func TestUseInvite_EndsTheSessionTheBrowserHad(t *testing.T) {
+	e, _, inv := inviteInstance(t)
+	alice := signIn(t, e, "alice", goodPassword)
+	aliceElsewhere := signIn(t, e, "alice", goodPassword)
+
+	rec := useInvite(e, inv.Token, "dana", "a long enough password", alice)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+	if got := do(e, http.MethodGet, "/api/session", nil, alice); got.Code != http.StatusUnauthorized {
+		t.Errorf("the old session: got %d, want 401", got.Code)
+	}
+	if got := do(e, http.MethodGet, "/api/session", nil, aliceElsewhere); got.Code != http.StatusOK {
+		t.Errorf("alice's other session: got %d, want 200", got.Code)
+	}
+	if got := do(e, http.MethodGet, "/api/session", nil, sessionCookie(t, rec)); got.Code != http.StatusOK {
+		t.Errorf("the new session: got %d, want 200", got.Code)
+	}
+}
+
+// Issue #226: a username that breaks a rule, a username that is taken (code
+// username_taken) and a refused password leave the invite valid.
+func TestUseInvite_RefusalsLeaveTheInviteValid(t *testing.T) {
+	tests := []struct {
+		name, username, password string
+		wantError, wantCode      string
+	}{
+		{"username taken", "alice", "a long enough password", "This username is taken.", "username_taken"},
+		{"username taken in another case", "ALICE", "a long enough password", "This username is taken.", "username_taken"},
+		{"username breaks a rule", "a b", "a long enough password", accounts.ErrInvalidUsername.Error(), ""},
+		{"password too short", "dana", "short", accounts.ErrPasswordTooShort.Error(), ""},
+		{"password is the username", "dana.dana.dana", "dana.dana.dana", accounts.ErrPasswordIsUsername.Error(), ""},
+		{"password too common", "dana", "password1234", accounts.ErrPasswordTooCommon.Error(), ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e, h, inv := inviteInstance(t)
+
+			rec := useInvite(e, inv.Token, tt.username, tt.password)
+			if rec.Code != http.StatusBadRequest || errorOf(t, rec) != tt.wantError || codeOf(t, rec) != tt.wantCode {
+				t.Errorf("got %d %s, want 400 %q with code %q", rec.Code, rec.Body.String(), tt.wantError, tt.wantCode)
+			}
+			if len(rec.Result().Cookies()) != 0 {
+				t.Errorf("a cookie was set")
+			}
+			if n := accountCount(t, h); n != 1 {
+				t.Errorf("%d accounts, want 1", n)
+			}
+			if ok := do(e, http.MethodPost, inviteLookupRoute, map[string]string{"token": inv.Token}); ok.Code != http.StatusOK {
+				t.Errorf("the invite after the refusal: got %d, want 200", ok.Code)
+			}
+			if rec := useInvite(e, inv.Token, "dana", "a long enough password"); rec.Code != http.StatusNoContent {
+				t.Errorf("a good use afterwards: got %d (%s), want 204", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
+// Issue #226: an invite that is expired, used, cancelled or no token is a 404
+// before any username or password check, and creates no account.
+func TestUseInvite_InvalidInviteIs404BeforeAnyCheck(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	seedAccount(t, h, "alice", goodPassword, true)
+	admin := signIn(t, e, "alice", goodPassword)
+	expired := newInvite(t, e, admin)
+	cancelled := newInvite(t, e, admin)
+	if _, err := h.DB.Exec(`UPDATE invites SET expires_at = ? WHERE id = ?`, h.Now().Add(-time.Second).UTC(), expired.ID); err != nil {
+		t.Fatal(err)
+	}
+	if rec := do(e, http.MethodDelete, "/api/invites/"+itoa(cancelled.ID), nil, admin); rec.Code != http.StatusNoContent {
+		t.Fatal(rec.Code)
+	}
+
+	for name, token := range map[string]string{
+		"expired": expired.Token, "cancelled": cancelled.Token,
+		"not a token": "nope", "unknown": strings.Repeat("A", 43),
+	} {
+		t.Run(name, func(t *testing.T) {
+			// A taken username and a short password: the invite is judged first.
+			rec := useInvite(e, token, "alice", "short")
+			if rec.Code != http.StatusNotFound || errorOf(t, rec) != inviteExpired {
+				t.Errorf("got %d %s, want 404 %q", rec.Code, rec.Body.String(), inviteExpired)
+			}
+		})
+	}
+	if n := accountCount(t, h); n != 1 {
+		t.Errorf("%d accounts, want 1", n)
+	}
+}
+
+// Issue #226: an invalid token sent to the use route counts on the link
+// counter; while the IP waits, a valid invite is refused with 429.
+func TestUseInvite_InvalidTokensMakeTheIPWait(t *testing.T) {
+	const ip = "203.0.113.7:4000"
+	e, h, inv := inviteInstance(t)
+	h.AllowInsecureSignIn = true
+	invalid := strings.Repeat("A", 43)
+	body := func(token string) string {
+		return `{"token":"` + token + `","username":"dana","password":"a long enough password"}`
+	}
+
+	for i := 1; i <= 5; i++ {
+		if rec := post(e, http.MethodPost, inviteRoute, ip, body(invalid)); rec.Code != http.StatusNotFound {
+			t.Fatalf("invalid token %d: got %d, want 404", i, rec.Code)
+		}
+	}
+	expectWaiting(t, post(e, http.MethodPost, inviteRoute, ip, body(inv.Token)), "60")
+	if n := accountCount(t, h); n != 1 {
+		t.Errorf("%d accounts, want 1", n)
+	}
+}
+
+// Issue #226: a password over plain HTTP from a public address is refused
+// with 403 and leaves the invite valid, unless auth.allow_insecure_sign_in.
+func TestUseInvite_PlainHTTPFromAPublicAddress(t *testing.T) {
+	const public = "203.0.113.7:4000"
+	e, h, inv := inviteInstance(t)
+	body := `{"token":"` + inv.Token + `","username":"dana","password":"a long enough password"}`
+
+	rec := post(e, http.MethodPost, inviteRoute, public, body)
+	if rec.Code != http.StatusForbidden || errorOf(t, rec) != plainHTTP {
+		t.Fatalf("got %d (%s), want 403 %q", rec.Code, rec.Body.String(), plainHTTP)
+	}
+	if n := accountCount(t, h); n != 1 {
+		t.Errorf("%d accounts, want 1", n)
+	}
+	h.AllowInsecureSignIn = true
+	if rec := post(e, http.MethodPost, inviteRoute, public, body); rec.Code != http.StatusNoContent {
+		t.Errorf("with the setting: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #226: the account's removal leaves the invites it created valid.
+func TestUseInvite_StillValidAfterItsCreatorIsRemoved(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "carol", goodPassword, true)
+	alice := signIn(t, e, "alice", goodPassword)
+	inv := newInvite(t, e, signIn(t, e, "carol", goodPassword))
+	if rec := do(e, http.MethodDelete, "/api/accounts/carol", nil, alice); rec.Code != http.StatusNoContent {
+		t.Fatal(rec.Code)
+	}
+
+	if rec := useInvite(e, inv.Token, "dana", "a long enough password"); rec.Code != http.StatusNoContent {
+		t.Errorf("got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #226: two uses of the same token at the same moment, with different
+// usernames, create exactly one account; the other gets a 404.
+func TestUseInvite_RaceCreatesOneAccount(t *testing.T) {
+	e, h, inv := inviteInstance(t)
+	const racers = 4
+
+	codes := make(chan int, racers)
+	start := make(chan struct{})
+	for i := 0; i < racers; i++ {
+		go func() {
+			<-start
+			codes <- useInvite(e, inv.Token, "racer"+itoa(i), "a long enough password").Code
+		}()
+	}
+	close(start)
+	got := map[int]int{}
+	for i := 0; i < racers; i++ {
+		got[<-codes]++
+	}
+
+	if got[http.StatusNoContent] != 1 || got[http.StatusNotFound] != racers-1 {
+		t.Errorf("answers = %v, want one 204 and %d 404", got, racers-1)
+	}
+	if n := accountCount(t, h); n != 2 {
+		t.Errorf("%d accounts, want 2 (alice and one racer)", n)
 	}
 }
