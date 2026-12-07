@@ -125,12 +125,15 @@ func TestResetPassword(t *testing.T) {
 		}
 	}
 
-	got, token, err := ResetPassword(database, "ALICE", now)
+	got, token, expiresAt, err := ResetPassword(database, "ALICE", now)
 	if err != nil {
 		t.Fatalf("ResetPassword: %v", err)
 	}
 	if got.ID != acc.ID || got.Username != "alice" || !got.Admin {
 		t.Errorf("account = %+v, want alice", got)
+	}
+	if want := now.UTC().Add(PasswordLinkValidity); !expiresAt.Equal(want) {
+		t.Errorf("expiresAt = %v, want %v", expiresAt, want)
 	}
 
 	if hash := scanString(t, database, `SELECT password_hash FROM accounts WHERE id = ?`, acc.ID); hash != "" {
@@ -162,10 +165,10 @@ func TestResetPassword(t *testing.T) {
 
 func TestResetPassword_UnknownAccount(t *testing.T) {
 	database := openTestDB(t)
-	if _, _, err := ResetPassword(database, "nobody", time.Now()); !errors.Is(err, ErrAccountNotFound) {
+	if _, _, _, err := ResetPassword(database, "nobody", time.Now()); !errors.Is(err, ErrAccountNotFound) {
 		t.Errorf("err = %v, want ErrAccountNotFound", err)
 	}
-	if _, _, err := ResetPassword(database, "a b", time.Now()); !errors.Is(err, ErrAccountNotFound) {
+	if _, _, _, err := ResetPassword(database, "a b", time.Now()); !errors.Is(err, ErrAccountNotFound) {
 		t.Errorf("invalid username: err = %v, want ErrAccountNotFound", err)
 	}
 }

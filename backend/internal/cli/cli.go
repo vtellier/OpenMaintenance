@@ -96,7 +96,7 @@ func Execute(cmd Command, database *sql.DB, port int, hostnames []string, now ti
 		fmt.Fprintf(out, "Account %q created%s.\nTo choose a password, open within %s:\n", acc.Username, suffix, linkValidity)
 		printLink(out, token, port, hostnames)
 	case ResetPassword:
-		acc, token, err := db.ResetPassword(database, cmd.Username, now)
+		acc, token, _, err := db.ResetPassword(database, cmd.Username, now)
 		if err != nil {
 			return fmt.Errorf("account %q: %w", cmd.Username, err)
 		}

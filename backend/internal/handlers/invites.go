@@ -95,7 +95,7 @@ func (h *Handler) UseInvite(ctx echo.Context) error {
 		return err
 	}
 	now := h.now()
-	invite, ok, err := db.FindInvite(h.DB, in.Token, now)
+	inviteID, ok, err := db.FindInvite(h.DB, in.Token, now)
 	if err != nil {
 		h.linkValid(reservation) // nothing was checked: nothing counts
 		return err
@@ -123,7 +123,7 @@ func (h *Handler) UseInvite(ctx echo.Context) error {
 	if use, signedIn := ctx.Get(signedInKey).(db.SessionUse); signedIn {
 		hadSession = use.ID
 	}
-	token, expiresAt, err := db.UseInvite(h.DB, invite, username, hash, hadSession, now)
+	token, expiresAt, err := db.UseInvite(h.DB, inviteID, username, hash, hadSession, now)
 	if errors.Is(err, db.ErrUsernameTaken) {
 		code := usernameTakenCode
 		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{Error: "This username is taken.", Code: &code})

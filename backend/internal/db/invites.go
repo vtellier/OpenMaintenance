@@ -3,7 +3,6 @@ package db
 import (
 	"database/sql"
 	"errors"
-	"strings"
 	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
@@ -86,23 +85,19 @@ func CancelInvite(db *sql.DB, id int64, now time.Time) error {
 	return nil
 }
 
-// Invite is a live invite, found by its token.
-type Invite struct {
-	ID int64
-}
-
 // FindInvite looks an invite up by the token the client sent, without using
-// it. ok is false for a token that names no invite, or an expired one.
-func FindInvite(db *sql.DB, token string, now time.Time) (inv Invite, ok bool, err error) {
+// it, and returns its id. ok is false for a token that names no invite, or an
+// expired one.
+func FindInvite(db *sql.DB, token string, now time.Time) (id int64, ok bool, err error) {
 	hash := accounts.HashToken(token)
 	if hash == "" {
-		return Invite{}, false, nil
+		return 0, false, nil
 	}
-	err = db.QueryRow(`SELECT id FROM invites WHERE token_hash = ? AND expires_at > ?`, hash, now.UTC().Truncate(time.Second)).Scan(&inv.ID)
+	err = db.QueryRow(`SELECT id FROM invites WHERE token_hash = ? AND expires_at > ?`, hash, now.UTC().Truncate(time.Second)).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Invite{}, false, nil
+		return 0, false, nil
 	}
-	return inv, err == nil, err
+	return id, err == nil, err
 }
 
 // UseInvite uses an invite up: it creates the account (not an admin) with its
@@ -111,14 +106,14 @@ func FindInvite(db *sql.DB, token string, now time.Time) (inv Invite, ok bool, e
 // It returns ErrInviteInvalid if the invite was used or cancelled since it was
 // found, and ErrUsernameTaken if the username is taken, in which case the
 // invite stays valid.
-func UseInvite(db *sql.DB, inv Invite, username, passwordHash string, endSessionID int64, now time.Time) (token string, expiresAt time.Time, err error) {
+func UseInvite(db *sql.DB, inviteID int64, username, passwordHash string, endSessionID int64, now time.Time) (token string, expiresAt time.Time, err error) {
 	name, err := accounts.NormalizeUsername(username)
 	if err != nil {
 		return "", time.Time{}, err
 	}
 	now = now.UTC().Truncate(time.Second)
 	err = InTx(db, func(tx *sql.Tx) error {
-		res, err := tx.Exec(`DELETE FROM invites WHERE id = ? AND expires_at > ?`, inv.ID, now)
+		res, err := tx.Exec(`DELETE FROM invites WHERE id = ? AND expires_at > ?`, inviteID, now)
 		if err != nil {
 			return err
 		}
@@ -127,14 +122,7 @@ func UseInvite(db *sql.DB, inv Invite, username, passwordHash string, endSession
 		} else if n == 0 {
 			return ErrInviteInvalid
 		}
-		res, err = tx.Exec(`INSERT INTO accounts (username, password_hash, admin, created_at) VALUES (?, ?, 0, ?)`, name, passwordHash, now)
-		if err != nil {
-			if strings.Contains(err.Error(), "UNIQUE constraint failed") {
-				return ErrUsernameTaken
-			}
-			return err
-		}
-		id, err := res.LastInsertId()
+		id, err := insertAccount(tx, name, passwordHash, false, now)
 		if err != nil {
 			return err
 		}

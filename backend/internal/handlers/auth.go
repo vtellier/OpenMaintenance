@@ -102,11 +102,26 @@ const adminOnly = "admin only"
 // with no session once an account exists. The admin flag comes from the
 // database on every request, so a change takes effect on the next one.
 func refuseNonAdmin(ctx echo.Context) (refused bool, err error) {
+	_, ok, err := checkAdmin(ctx, true)
+	return !ok, err
+}
+
+// checkAdmin is the check behind requireAdmin and refuseNonAdmin: it returns
+// the signed-in admin, or has answered 403 to an account that is not one.
+// With no signed-in account (an open instance, or no session), openInstanceOK
+// says whether the request goes on (ok, with an empty use) or is answered 401.
+func checkAdmin(ctx echo.Context, openInstanceOK bool) (use db.SessionUse, ok bool, err error) {
 	use, signedIn := ctx.Get(signedInKey).(db.SessionUse)
-	if !signedIn || use.Account.Admin {
-		return false, nil
+	if !signedIn {
+		if openInstanceOK {
+			return db.SessionUse{}, true, nil
+		}
+		return db.SessionUse{}, false, ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 	}
-	return true, ctx.JSON(http.StatusForbidden, errorBody(adminOnly))
+	if !use.Account.Admin {
+		return db.SessionUse{}, false, ctx.JSON(http.StatusForbidden, errorBody(adminOnly))
+	}
+	return use, true, nil
 }
 
 // gateFailed answers a database error in the gate. Sign-out is the exception:

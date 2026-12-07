@@ -55,19 +55,12 @@ func AddAccount(db *sql.DB, username string, admin bool, now time.Time) (Account
 		}
 		admin = admin || existing == 0
 
-		res, err := tx.Exec(`INSERT INTO accounts (username, admin, created_at) VALUES (?, ?, ?)`, name, admin, now)
-		if err != nil {
-			if strings.Contains(err.Error(), "UNIQUE constraint failed") {
-				return ErrUsernameTaken
-			}
-			return err
-		}
-		id, err := res.LastInsertId()
+		id, err := insertAccount(tx, name, "", admin, now)
 		if err != nil {
 			return err
 		}
 		acc = Account{ID: id, Username: name, Admin: admin, CreatedAt: now}
-		token, err = replacePasswordLink(tx, id, now)
+		token, _, err = replacePasswordLink(tx, id, now)
 		return err
 	})
 	if err != nil {
@@ -79,15 +72,17 @@ func AddAccount(db *sql.DB, username string, admin bool, now time.Time) (Account
 // ResetPassword is `account reset-password`: it clears the account's
 // password, ends all its sessions and issues a new set-password link, which
 // cancels the previous one. The old password stops working at once.
-func ResetPassword(db *sql.DB, username string, now time.Time) (Account, string, error) {
+// It returns the new link's token and the moment the link expires.
+func ResetPassword(db *sql.DB, username string, now time.Time) (Account, string, time.Time, error) {
 	name, err := accounts.NormalizeUsername(username)
 	if err != nil {
-		return Account{}, "", ErrAccountNotFound
+		return Account{}, "", time.Time{}, ErrAccountNotFound
 	}
 	now = now.UTC()
 
 	var acc Account
 	var token string
+	var expiresAt time.Time
 	err = InTx(db, func(tx *sql.Tx) error {
 		err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE username = ?`, name).
 			Scan(accountDest(&acc)...)
@@ -103,31 +98,47 @@ func ResetPassword(db *sql.DB, username string, now time.Time) (Account, string,
 		if _, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ?`, acc.ID); err != nil {
 			return err
 		}
-		token, err = replacePasswordLink(tx, acc.ID, now)
+		token, expiresAt, err = replacePasswordLink(tx, acc.ID, now)
 		return err
 	})
 	if err != nil {
-		return Account{}, "", err
+		return Account{}, "", time.Time{}, err
 	}
-	return acc, token, nil
+	return acc, token, expiresAt, nil
 }
 
-// replacePasswordLink cancels the account's previous link and stores a new one.
-func replacePasswordLink(tx *sql.Tx, accountID int64, now time.Time) (string, error) {
+// replacePasswordLink cancels the account's previous link and stores a new
+// one. It returns the token and the moment the link expires.
+func replacePasswordLink(tx *sql.Tx, accountID int64, now time.Time) (string, time.Time, error) {
 	token, hash, err := accounts.NewToken()
 	if err != nil {
-		return "", err
+		return "", time.Time{}, err
 	}
 	if _, err := tx.Exec(`DELETE FROM password_links WHERE account_id = ?`, accountID); err != nil {
-		return "", err
+		return "", time.Time{}, err
 	}
+	expiresAt := now.Add(PasswordLinkValidity)
 	if _, err := tx.Exec(
 		`INSERT INTO password_links (account_id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?)`,
-		accountID, hash, now, now.Add(PasswordLinkValidity),
+		accountID, hash, now, expiresAt,
 	); err != nil {
-		return "", fmt.Errorf("store password link: %w", err)
+		return "", time.Time{}, fmt.Errorf("store password link: %w", err)
 	}
-	return token, nil
+	return token, expiresAt, nil
+}
+
+// insertAccount stores a new account and returns its id, or ErrUsernameTaken
+// when the username (already normalized) is in use. passwordHash is empty for
+// an account that has not chosen a password.
+func insertAccount(tx *sql.Tx, name, passwordHash string, admin bool, now time.Time) (int64, error) {
+	res, err := tx.Exec(`INSERT INTO accounts (username, password_hash, admin, created_at) VALUES (?, ?, ?, ?)`, name, passwordHash, admin, now)
+	if err != nil {
+		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
+			return 0, ErrUsernameTaken
+		}
+		return 0, err
+	}
+	return res.LastInsertId()
 }
 
 // AccountSummary is an account as an admin sees it in the list.

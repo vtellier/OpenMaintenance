@@ -15,14 +15,7 @@ import (
 // account that is not an admin. The admin flag comes from the database on
 // every request, so a change takes effect on the account's next request.
 func requireAdmin(ctx echo.Context) (admin db.SessionUse, ok bool, err error) {
-	use, signedIn := ctx.Get(signedInKey).(db.SessionUse)
-	if !signedIn {
-		return db.SessionUse{}, false, ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
-	}
-	if !use.Account.Admin {
-		return db.SessionUse{}, false, ctx.JSON(http.StatusForbidden, errorBody(adminOnly))
-	}
-	return use, true, nil
+	return checkAdmin(ctx, false)
 }
 
 func (h *Handler) ListAccounts(ctx echo.Context) error {
@@ -52,10 +45,11 @@ const ownAccount = "You cannot do this to your own account."
 
 const noSuchAccount = "No such account."
 
-// target finds the account an admin route acts on: the username in the path,
-// in any case. It has answered when ok is false: 404 for a username that
-// names no account, 400 for the admin's own account.
-func target(ctx echo.Context, admin db.SessionUse, username string) (name string, ok bool, err error) {
+// targetUsername returns the normalized username of the account an admin
+// route acts on (the username in the path, in any case). It has answered
+// when ok is false: 404 for a username that names no account, 400 for the
+// admin's own account.
+func targetUsername(ctx echo.Context, admin db.SessionUse, username string) (name string, ok bool, err error) {
 	name, nerr := accounts.NormalizeUsername(username)
 	if nerr != nil {
 		return "", false, ctx.JSON(http.StatusNotFound, errorBody(noSuchAccount))
@@ -83,7 +77,7 @@ func (h *Handler) SetAccountAdmin(ctx echo.Context, username string) error {
 	if !ok {
 		return err
 	}
-	name, ok, err := target(ctx, admin, username)
+	name, ok, err := targetUsername(ctx, admin, username)
 	if !ok {
 		return err
 	}
@@ -105,24 +99,23 @@ func (h *Handler) CreateAccountPasswordLink(ctx echo.Context, username string) e
 	if !ok {
 		return err
 	}
-	name, ok, err := target(ctx, admin, username)
+	name, ok, err := targetUsername(ctx, admin, username)
 	if !ok {
 		return err
 	}
-	now := h.now()
 	// The same code as `account reset-password`.
-	_, token, err := db.ResetPassword(h.DB, name, now)
+	_, token, expiresAt, err := db.ResetPassword(h.DB, name, h.now())
 	if err != nil {
 		return answerAccountError(ctx, err)
 	}
-	return ctx.JSON(http.StatusOK, generated.PasswordLink{Token: token, ExpiresAt: now.UTC().Add(db.PasswordLinkValidity)})
+	return ctx.JSON(http.StatusOK, generated.PasswordLink{Token: token, ExpiresAt: expiresAt})
 }
 func (h *Handler) DeleteAccount(ctx echo.Context, username string) error {
 	admin, ok, err := requireAdmin(ctx)
 	if !ok {
 		return err
 	}
-	name, ok, err := target(ctx, admin, username)
+	name, ok, err := targetUsername(ctx, admin, username)
 	if !ok {
 		return err
 	}
