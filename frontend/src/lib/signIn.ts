@@ -9,9 +9,9 @@ const home = '/'
 
 // The pages that sign in. A `next` that names one would loop, and a 401 on
 // them must not send the browser to itself.
-const signInPaths = ['/sign-in', '/set-password']
+const signInPaths = ['/sign-in', '/set-password', '/invite']
 
-const isSignInPath = (path: string) => signInPaths.some(p => path === p || path.startsWith(p + '?') || path.startsWith(p + '/'))
+const isSignInPath = (path: string) => signInPaths.some(p => path === p || path.startsWith(p + '?') || path.startsWith(p + '#') || path.startsWith(p + '/'))
 
 /**
  * Where to go once signed in: `raw` (the `next` of the sign-in URL) when it is
