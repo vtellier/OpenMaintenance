@@ -53,8 +53,28 @@ func (h *Handler) DeleteInvite(ctx echo.Context, id int) error {
 	return ctx.NoContent(http.StatusNoContent)
 }
 
+// inviteInvalid is the answer to a token that names no pending invite.
+const inviteInvalid = "This invite has expired or was already used. Ask the person who sent it for a new one."
+
 func (h *Handler) LookupInvite(ctx echo.Context) error {
-	return ctx.NoContent(http.StatusNotImplemented)
+	var in generated.InviteLookupRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	reservation, waiting, err := h.reserveLinkAttempt(ctx)
+	if waiting {
+		return err
+	}
+	_, ok, err := db.FindInvite(h.DB, in.Token, h.now())
+	if err != nil {
+		h.linkValid(reservation) // nothing was checked: nothing counts
+		return err
+	}
+	if !ok {
+		return ctx.JSON(http.StatusNotFound, errorBody(inviteInvalid))
+	}
+	h.linkValid(reservation)
+	return ctx.JSON(http.StatusOK, struct{}{})
 }
 
 func (h *Handler) UseInvite(ctx echo.Context) error {

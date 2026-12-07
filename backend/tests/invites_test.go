@@ -3,6 +3,7 @@ package tests
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -233,5 +234,77 @@ func TestDeleteInvite_AnyAdminCancelsAPendingInvite(t *testing.T) {
 	}
 	if rows := pendingInvites(t, e, alice); len(rows) != 1 || rows[0].ID != kept.ID {
 		t.Errorf("pending after the cancel = %+v, want only invite %d", rows, kept.ID)
+	}
+}
+
+const (
+	inviteLookupRoute = "/api/invite/lookup"
+	inviteRoute       = "/api/invite"
+	inviteExpired     = "This invite has expired or was already used. Ask the person who sent it for a new one."
+)
+
+// Issue #226: a lookup says 200 {} for a valid invite without using it up,
+// with no session, and 404 for one that is expired, used, cancelled or no
+// token at all.
+func TestLookupInvite_ValidIsPublicAndNotUsedUp(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	seedAccount(t, h, "alice", goodPassword, true)
+	admin := signIn(t, e, "alice", goodPassword)
+	valid := newInvite(t, e, admin)
+	expired := newInvite(t, e, admin)
+	cancelled := newInvite(t, e, admin)
+	if _, err := h.DB.Exec(`UPDATE invites SET expires_at = ? WHERE id = ?`, h.Now().Add(-time.Second).UTC(), expired.ID); err != nil {
+		t.Fatal(err)
+	}
+	if rec := do(e, http.MethodDelete, "/api/invites/"+itoa(cancelled.ID), nil, admin); rec.Code != http.StatusNoContent {
+		t.Fatal(rec.Code)
+	}
+
+	for i := 0; i < 2; i++ { // twice: the first lookup does not use it up
+		rec := do(e, http.MethodPost, inviteLookupRoute, map[string]string{"token": valid.Token})
+		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "{}" {
+			t.Errorf("lookup %d: got %d %q, want 200 {}", i+1, rec.Code, rec.Body.String())
+		}
+	}
+	for name, token := range map[string]string{
+		"expired":     expired.Token,
+		"cancelled":   cancelled.Token,
+		"not a token": "nope",
+		"unknown":     strings.Repeat("A", 43),
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := do(e, http.MethodPost, inviteLookupRoute, map[string]string{"token": token})
+			if rec.Code != http.StatusNotFound || errorOf(t, rec) != inviteExpired {
+				t.Errorf("got %d %s, want 404 %q", rec.Code, rec.Body.String(), inviteExpired)
+			}
+		})
+	}
+}
+
+// Issue #226: a lookup with a token that is not valid counts on the link
+// counter of the client IP, shared with the set-password links and apart from
+// sign-in; while the IP waits, even a valid invite is refused with 429.
+func TestLookupInvite_InvalidTokensMakeTheIPWait(t *testing.T) {
+	const ip = "203.0.113.7:4000"
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	h.AllowInsecureSignIn = true
+	seedAccount(t, h, "alice", goodPassword, true)
+	admin := signIn(t, e, "alice", goodPassword)
+	valid := newInvite(t, e, admin)
+	invalid := strings.Repeat("A", 43)
+
+	for i := 1; i <= 5; i++ { // the first failures cost nothing
+		rec := post(e, http.MethodPost, inviteLookupRoute, ip, `{"token":"`+invalid+`"}`)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("invalid token %d: got %d, want 404", i, rec.Code)
+		}
+	}
+	expectWaiting(t, post(e, http.MethodPost, inviteLookupRoute, ip, `{"token":"`+valid.Token+`"}`), "60")
+	// The set-password links share the counter; sign-in has its own.
+	expectWaiting(t, post(e, http.MethodPost, lookupRoute, ip, `{"token":"`+invalid+`"}`), "60")
+	if rec := attempt(e, ip, "alice", goodPassword); rec.Code != http.StatusNoContent {
+		t.Errorf("sign-in from the IP that waits on links: got %d (%s), want 204", rec.Code, rec.Body.String())
 	}
 }

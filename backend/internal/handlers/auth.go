@@ -50,6 +50,8 @@ var publicRoutes = map[string]bool{
 	"DELETE /session":           true,
 	"POST /set-password/lookup": true,
 	"POST /set-password":        true,
+	"POST /invite/lookup":       true,
+	"POST /invite":              true,
 }
 
 // gate answers 401 to every request under baseURL that has no valid session,
