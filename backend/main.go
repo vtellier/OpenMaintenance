@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"os"
@@ -49,6 +50,27 @@ func runCommand(cmd cli.Command, cfg *config.Config) int {
 	return 0
 }
 
+// useMiddleware registers what runs before every route: the request log, the
+// host check and CORS. The log is written to logOut.
+func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
+	// The request log (and c.RealIP) read the client IP through the trusted
+	// proxies only. Without this, Echo believes any client's X-Forwarded-For.
+	e.IPExtractor = srv.TrustedProxySet.ClientIP
+
+	logger := middleware.DefaultLoggerConfig
+	logger.Output = logOut
+	e.Use(middleware.LoggerWithConfig(logger))
+	// Registered before the CORS rule, the API and the web UI's files, so it
+	// covers every path (#227).
+	if srv.CheckHost {
+		e.Use(srv.HostChecker.Middleware())
+	}
+	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
+		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
+		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
+	}))
+}
+
 func main() {
 	// Parse before anything is opened: an argument that is not a command
 	// prints the usage and exits, without touching config.yaml or the database.
@@ -89,20 +111,7 @@ func main() {
 
 	e := echo.New()
 	e.HideBanner = true
-	// The request log (and c.RealIP) read the client IP through the trusted
-	// proxies only. Without this, Echo believes any client's X-Forwarded-For.
-	e.IPExtractor = cfg.Server.TrustedProxySet.ClientIP
-
-	e.Use(middleware.Logger())
-	// Registered before the CORS rule, the API and the web UI's files, so it
-	// covers every path (#227).
-	if cfg.Server.CheckHost {
-		e.Use(cfg.Server.HostChecker.Middleware())
-	}
-	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
-		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
-		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
-	}))
+	useMiddleware(e, cfg.Server, os.Stdout)
 
 	sub, err := fs.Sub(staticFiles, "static")
 	if err != nil {
