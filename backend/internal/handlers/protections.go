@@ -35,7 +35,8 @@ func (h *Handler) refusePlainHTTP(ctx echo.Context) (bool, error) {
 		return false, nil
 	}
 	// The address of the client, not of a trusted proxy in front of it. c.RealIP()
-	// is not used: without an IPExtractor, Echo believes any X-Forwarded-For.
+	// is not used: the address comes from clientip, which only reads X-Forwarded-For
+	// from a trusted proxy and does not depend on how Echo is configured.
 	if addr, ok := h.TrustedProxies.Addr(r); ok && isPrivateAddr(addr) {
 		return false, nil
 	}

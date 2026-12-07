@@ -1,0 +1,4 @@
+# a comment
+
+GO-2026-6883 2026-12-08 no fixed version yet
+GHSA-35jh-r3h4-6jhm 2026-12-08 no fixed version yet

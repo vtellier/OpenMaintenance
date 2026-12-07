@@ -1,4 +1,4 @@
-.PHONY: generate-openapi build build-backend build-backend-linux-amd64 build-backend-windows-amd64 check-cgo build-frontend copy-frontend install-oapi-codegen dev test-backend vet-backend fmt-check-backend static-placeholder seed
+.PHONY: generate-openapi build build-backend build-backend-linux-amd64 build-backend-windows-amd64 check-cgo build-frontend copy-frontend install-oapi-codegen dev test-backend vet-backend fmt-check-backend static-placeholder seed vulncheck audit-frontend
 
 # Named after the latest v[0-9]* release tag, so other tags (pre-react, or a
 # vnext that starts with v) never name a build and the update check can
@@ -85,3 +85,11 @@ dev:
 	@echo "Starting backend on :3001 and frontend on :5173 ..."
 	cd backend && go run . &
 	cd frontend && pnpm dev --host
+
+# Dependency checks (#232), the same commands as CI. A finding fails them
+# unless .github/vulnerability-waivers.txt waives its advisory.
+vulncheck:
+	cd backend && go run ./cmd/vulncheck
+
+audit-frontend:
+	cd frontend && node scripts/audit-check.mjs

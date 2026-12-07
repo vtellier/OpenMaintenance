@@ -60,6 +60,8 @@ The backend serves the frontend as embedded static files. The frontend TypeScrip
 | Run frontend tests | `pnpm test` | `frontend/` |
 | Run the sign-in specs (`tests/sign-in/`, their own instance and database) | `pnpm test:sign-in` | `frontend/` |
 | Run backend tests | `go test ./...` | `backend/` |
+| Check the backend dependencies for vulnerabilities (waivers in `.github/vulnerability-waivers.txt`) | `make vulncheck` | repo root |
+| Check the frontend dependencies for vulnerabilities | `make audit-frontend` | repo root |
 
 Servers run on:
 - Backend: `http://localhost:3001`
