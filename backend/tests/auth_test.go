@@ -149,6 +149,8 @@ func TestGate_PublicRoutesStayPublic(t *testing.T) {
 		{http.MethodPost, "/api/session"},
 		{http.MethodPost, "/api/set-password/lookup"},
 		{http.MethodPost, "/api/set-password"},
+		{http.MethodPost, "/api/invite/lookup"},
+		{http.MethodPost, "/api/invite"},
 	} {
 		rec := do(e, tc.method, tc.path, map[string]string{})
 		if rec.Code == http.StatusUnauthorized && errorOf(t, rec) == "sign in required" {

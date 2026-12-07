@@ -1397,6 +1397,7 @@ paths:
   /invite/lookup:
     post:
       operationId: lookupInvite
+      security: []
       summary: Check an invite link
       description: >
         Public. The token goes in the body, never in the URL. An invalid
@@ -1437,6 +1438,7 @@ paths:
   /invite:
     post:
       operationId: useInvite
+      security: []
       summary: Use an invite
       description: >
         Public. Creates an account that is not an admin, signs this browser

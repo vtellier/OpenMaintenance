@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
 )
 
@@ -559,5 +561,62 @@ func TestUseInvite_RaceCreatesOneAccount(t *testing.T) {
 	}
 	if n := accountCount(t, h); n != 2 {
 		t.Errorf("%d accounts, want 2 (alice and one racer)", n)
+	}
+}
+
+// Issue #226: expired invites are deleted at startup with the sessions and
+// the set-password links, and only then; a pending one stays.
+func TestInitDB_DeletesExpiredInvitesAtStartup(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "maintenance.db")
+	cfg := db.BackupConfig{Enabled: false}
+	database, err := db.InitDB(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	acc, _, err := db.AddAccount(database, "alice", true, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One invite ended a minute ago, one has a minute to go.
+	_, expiredToken, _, err := db.CreateInvite(database, acc.ID, time.Now().Add(-db.InviteValidity-time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, liveToken, _, err := db.CreateInvite(database, acc.ID, time.Now().Add(-db.InviteValidity+time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	invites := func(d *sql.DB) (n int) {
+		if err := d.QueryRow(`SELECT COUNT(*) FROM invites`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	database.Close()
+
+	// A server command opens the database without cleaning it.
+	cmdDB, err := db.OpenForCommand(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := invites(cmdDB); n != 2 {
+		t.Errorf("after a command: %d invites, want 2", n)
+	}
+	cmdDB.Close()
+
+	database, err = db.InitDB(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	if n := invites(database); n != 1 {
+		t.Errorf("after startup: %d invites, want 1 (the pending one)", n)
+	}
+	if _, ok, err := db.FindInvite(database, liveToken, time.Now()); err != nil || !ok {
+		t.Errorf("the pending invite was lost (ok=%v, err=%v)", ok, err)
+	}
+	var left int
+	if err := database.QueryRow(`SELECT COUNT(*) FROM invites WHERE token_hash = ?`, accounts.HashToken(expiredToken)).Scan(&left); err != nil || left != 0 {
+		t.Errorf("the expired invite is still stored (%d, err %v)", left, err)
 	}
 }

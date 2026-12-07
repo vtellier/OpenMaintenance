@@ -12,14 +12,14 @@ import (
 )
 
 // InitDB opens the database for the server: it takes the startup backup every
-// time, migrates, then deletes the sessions and set-password links that have expired.
+// time, migrates, then deletes the sessions, set-password links and invites that have expired.
 func InitDB(dbPath, appVersion string, backupCfg BackupConfig) (*sql.DB, error) {
 	database, err := open(dbPath, appVersion, backupCfg, false)
 	if err != nil {
 		return nil, err
 	}
 	now := time.Now()
-	for _, deleteExpired := range []func(*sql.DB, time.Time) error{DeleteExpiredSessions, DeleteExpiredPasswordLinks} {
+	for _, deleteExpired := range []func(*sql.DB, time.Time) error{DeleteExpiredSessions, DeleteExpiredPasswordLinks, DeleteExpiredInvites} {
 		if err := deleteExpired(database, now); err != nil {
 			database.Close()
 			return nil, err
