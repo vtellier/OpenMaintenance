@@ -1,38 +1,20 @@
 import { useEffect, useState } from 'react'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { accountLine, accountViewOf, passwordChangedMessage, passwordChangedNotice, signOut } from '@/lib/passwordForm'
+import { accountLine, passwordChangedMessage, passwordChangedNotice, signOut } from '@/lib/passwordForm'
 import type { AccountView } from '@/lib/passwordForm'
 
 const accountsApi = new AccountsApi(apiConfig)
 
 /**
  * Settings → Account (doc/gui/settings.md): who is signed in, with Change
- * password and Sign out, or the note an open instance shows.
+ * password and Sign out, or the note an open instance shows. `view` is the
+ * session the page loaded, null until it has: the section shows only its title.
  */
-export function AccountSection() {
-  // Null until the session has loaded: the section shows only its title.
-  const [view, setView] = useState<AccountView | null>(null)
+export function AccountSection({ view }: { view: AccountView | null }) {
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [changed] = useState(() => passwordChangedNotice(window.location.search))
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    async function load() {
-      try {
-        const loaded = accountViewOf(await accountsApi.getSession({ signal }))
-        if (signal.aborted) return
-        setView(loaded)
-      } catch {
-        // A 401 has sent the browser to the sign-in page; with no answer the
-        // section shows only its title.
-      }
-    }
-    load()
-    return () => controller.abort()
-  }, [])
 
   // The notice is for this visit only: a reload does not repeat it.
   useEffect(() => {
