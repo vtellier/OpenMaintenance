@@ -120,6 +120,7 @@ export function AccountsPanel({ me }: { me: string }) {
             <div key={row.username} className="instance-row account-row">
               <div className="instance-row__main">
                 <span className="instance-row__name">{row.username}{row.roleSuffix}{row.you && ' (you)'}</span>
+                <span className="instance-row__meta">{row.createdAt}</span>
                 {row.passwordNotChosen && <span className="instance-row__meta">Password not chosen yet</span>}
                 <span className="instance-row__meta">{row.lastSeen}</span>
               </div>

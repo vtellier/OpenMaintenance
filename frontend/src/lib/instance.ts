@@ -56,6 +56,8 @@ export interface AccountRow {
   roleSuffix: string
   /** The account of the admin who is signed in: shown with "(you)" and no actions. */
   you: boolean
+  /** "Created 2026-06-01". */
+  createdAt: string
   lastSeen: string
   /** Its password is still empty: "Password not chosen yet". */
   passwordNotChosen: boolean
@@ -67,6 +69,7 @@ export function accountRowOf(account: Account, me: string, now: Date): AccountRo
     username: account.username,
     roleSuffix: account.admin ? ' · admin' : '',
     you: account.username.toLowerCase() === me.toLowerCase(),
+    createdAt: 'Created ' + formatTimestampDate(account.createdAt),
     lastSeen: lastSeenText(account.lastSeenAt, now),
     passwordNotChosen: !account.passwordSet,
   }

@@ -81,6 +81,9 @@ test('Accounts lists every account: the own one marked, the others with their la
   const own = accountRow(page, admin)
   await expect(own).toContainText(`${admin} · admin (you)`)
   await expect(own).toContainText('Last seen today')
+  const today = new Date()
+  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  await expect(own).toContainText(`Created ${day}`)
   await expect(own.getByRole('button')).toHaveCount(0)
 
   const other = accountRow(page, member)

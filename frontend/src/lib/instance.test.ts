@@ -48,11 +48,11 @@ describe('lastSeenText', () => {
 })
 
 describe('accountRowOf', () => {
-  const json = { username: 'bob', admin: false, created_at: '2026-06-01T10:00:00Z', last_seen_at: null, password_set: true }
+  const json = { username: 'bob', admin: false, created_at: new Date(2026, 5, 1, 12).toISOString(), last_seen_at: null, password_set: true }
 
   it('reads a member who has never signed in', () => {
     expect(accountRowOf(AccountFromJSON({ ...json, password_set: false }), 'alice', now)).toEqual({
-      username: 'bob', roleSuffix: '', you: false, lastSeen: 'Never', passwordNotChosen: true,
+      username: 'bob', roleSuffix: '', you: false, createdAt: 'Created 2026-06-01', lastSeen: 'Never', passwordNotChosen: true,
     })
   })
 
@@ -64,7 +64,7 @@ describe('accountRowOf', () => {
 
 describe('accountActions', () => {
   const row = (admin: boolean, you = false) => ({
-    username: 'bob', roleSuffix: admin ? ' · admin' : '', you, lastSeen: 'Never', passwordNotChosen: false,
+    username: 'bob', roleSuffix: admin ? ' · admin' : '', you, createdAt: 'Created 2026-06-01', lastSeen: 'Never', passwordNotChosen: false,
   })
 
   it('offers a member Make admin, Reset password and Remove', () => {
