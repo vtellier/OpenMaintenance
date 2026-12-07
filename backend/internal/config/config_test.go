@@ -1,6 +1,8 @@
 package config
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -121,5 +123,97 @@ func TestListenAddress(t *testing.T) {
 		if got := s.ListenAddress(); got != tt.want {
 			t.Errorf("ListenAddress(%q, %d) = %q, want %q", tt.host, tt.port, got, tt.want)
 		}
+	}
+}
+
+// trustsLoopbackOnly reports whether the trusted proxies are exactly what the
+// default is: 127.0.0.0/8 and ::1.
+func trustsLoopbackOnly(t *testing.T, cfg *Config) bool {
+	t.Helper()
+	r := func(remote string) *http.Request {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.RemoteAddr = remote
+		return req
+	}
+	p := cfg.Server.Proxies
+	return p.FromTrustedProxy(r("127.0.0.1:1")) && p.FromTrustedProxy(r("127.8.8.8:1")) &&
+		p.FromTrustedProxy(r("[::1]:1")) && !p.FromTrustedProxy(r("10.0.0.1:1")) && !p.FromTrustedProxy(r("192.168.1.1:1"))
+}
+
+func TestLoadFromNewFileTrustsLoopbackProxies(t *testing.T) {
+	dir := t.TempDir()
+	cfg, err := LoadFrom(dir)
+	if err != nil {
+		t.Fatalf("LoadFrom: %v", err)
+	}
+	if !trustsLoopbackOnly(t, cfg) {
+		t.Errorf("a new install does not trust exactly loopback")
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"trusted_proxies:", "- 127.0.0.0/8", "- ::1"} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("created config.yaml has no %q:\n%s", want, data)
+		}
+	}
+	// The file just created reads back to the same list.
+	again, err := LoadFrom(dir)
+	if err != nil {
+		t.Fatalf("second LoadFrom: %v", err)
+	}
+	if !trustsLoopbackOnly(t, again) {
+		t.Errorf("the created file does not trust exactly loopback")
+	}
+}
+
+func TestLoadFromTrustedProxiesValues(t *testing.T) {
+	tests := []struct {
+		name         string
+		yaml         string
+		wantLoopback bool // the default
+		trusts       map[string]bool
+		wantErr      bool
+	}{
+		{"key missing: loopback", "port: 3001", true, nil, false},
+		{"empty list trusts nothing", "trusted_proxies: []", false, map[string]bool{"127.0.0.1:1": false, "[::1]:1": false, "10.0.0.1:1": false}, false},
+		{"key without value trusts nothing", "trusted_proxies:", false, map[string]bool{"127.0.0.1:1": false}, false},
+		{"addresses and CIDRs", "trusted_proxies: [\"10.0.0.0/8\", \"192.168.1.5\", \"fd00::/8\"]",
+			false, map[string]bool{"10.1.2.3:1": true, "192.168.1.5:1": true, "192.168.1.6:1": false, "[fd00::1]:1": true, "127.0.0.1:1": false}, false},
+		{"a host name", "trusted_proxies: [proxy.example.com]", false, nil, true},
+		{"localhost", "trusted_proxies: [localhost]", false, nil, true},
+		{"a bad prefix length", "trusted_proxies: [\"10.0.0.0/33\"]", false, nil, true},
+		{"a bad address among good ones", "trusted_proxies: [\"10.0.0.1\", \"nope\"]", false, nil, true},
+		{"not a list", "trusted_proxies: 10.0.0.1", false, nil, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeConfig(t, dir, "server:\n  "+tt.yaml+"\n")
+			cfg, err := LoadFrom(dir)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("LoadFrom accepted %s, want an error", tt.yaml)
+				}
+				if !strings.Contains(err.Error(), "trusted_proxies") && !strings.Contains(err.Error(), "invalid config.yaml") {
+					t.Errorf("error %q does not name server.trusted_proxies", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("LoadFrom: %v", err)
+			}
+			if tt.wantLoopback && !trustsLoopbackOnly(t, cfg) {
+				t.Errorf("does not trust exactly loopback")
+			}
+			for remote, want := range tt.trusts {
+				req := httptest.NewRequest(http.MethodGet, "/", nil)
+				req.RemoteAddr = remote
+				if got := cfg.Server.Proxies.FromTrustedProxy(req); got != want {
+					t.Errorf("trusts %s = %v, want %v", remote, got, want)
+				}
+			}
+		})
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/vtellier/OpenMaintenance/internal/clientip"
 	"gopkg.in/yaml.v3"
 )
 
@@ -16,6 +17,13 @@ type Server struct {
 	// leaves it empty, as before (#227).
 	Host string `yaml:"host"`
 	Port int    `yaml:"port"`
+
+	// TrustedProxies are IP addresses or CIDRs whose X-Forwarded-For and
+	// X-Forwarded-Proto are believed. A missing key is loopback; [] trusts
+	// nothing (#227).
+	TrustedProxies []string `yaml:"trusted_proxies"`
+	// Proxies is TrustedProxies, validated.
+	Proxies clientip.Trusted `yaml:"-"`
 }
 
 // ListenAddress is the host:port the HTTP server listens on.
@@ -56,6 +64,9 @@ const defaultYAML = `# OpenMaintenance configuration
 server:
   host: 127.0.0.1     # Address to listen on; "" for every interface
   port: 3001          # TCP port the HTTP server listens on
+  trusted_proxies:    # Proxies whose X-Forwarded-For / -Proto are believed
+    - 127.0.0.0/8
+    - ::1
 
 database:
   path: ./maintenance.db  # Path to the SQLite file (relative to the binary or absolute)
@@ -87,6 +98,28 @@ func validateHost(host string) error {
 	return nil
 }
 
+var defaultTrustedProxies = []string{"127.0.0.0/8", "::1"}
+
+// applyDefaultProxies trusts loopback when server.trusted_proxies is missing.
+// A key that is present trusts what it lists, nothing for [] or an empty
+// value.
+func applyDefaultProxies(data []byte, cfg *Config) error {
+	var raw struct {
+		Server struct {
+			TrustedProxies yaml.Node `yaml:"trusted_proxies"`
+		} `yaml:"server"`
+	}
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return fmt.Errorf("config: invalid config.yaml: %w", err)
+	}
+	if raw.Server.TrustedProxies.IsZero() {
+		cfg.Server.TrustedProxies = defaultTrustedProxies
+	} else if cfg.Server.TrustedProxies == nil {
+		cfg.Server.TrustedProxies = []string{}
+	}
+	return nil
+}
+
 // LoadFrom reads exeDir/config.yaml, creating it with the defaults when it
 // is missing. Relative paths in it are resolved from exeDir.
 func LoadFrom(exeDir string) (*Config, error) {
@@ -95,6 +128,7 @@ func LoadFrom(exeDir string) (*Config, error) {
 	cfg := defaults
 	if _, err := os.Stat(cfgPath); os.IsNotExist(err) {
 		cfg.Server.Host = "127.0.0.1"
+		cfg.Server.TrustedProxies = defaultTrustedProxies
 		if err := os.WriteFile(cfgPath, []byte(defaultYAML), 0644); err != nil {
 			return nil, fmt.Errorf("config: cannot write default config.yaml: %w", err)
 		}
@@ -109,6 +143,9 @@ func LoadFrom(exeDir string) (*Config, error) {
 		if err := validateHost(cfg.Server.Host); err != nil {
 			return nil, err
 		}
+		if err := applyDefaultProxies(data, &cfg); err != nil {
+			return nil, err
+		}
 		if cfg.Server.Port < 1 || cfg.Server.Port > 65535 {
 			return nil, fmt.Errorf("config: server.port %d is not a valid port number", cfg.Server.Port)
 		}
@@ -116,6 +153,12 @@ func LoadFrom(exeDir string) (*Config, error) {
 			return nil, fmt.Errorf("config: database.path must not be empty")
 		}
 	}
+
+	proxies, err := clientip.ParseTrusted(cfg.Server.TrustedProxies)
+	if err != nil {
+		return nil, fmt.Errorf("config: server.trusted_proxies: %w", err)
+	}
+	cfg.Server.Proxies = proxies
 
 	if !filepath.IsAbs(cfg.Backup.Path) {
 		cfg.Backup.Path = filepath.Join(exeDir, cfg.Backup.Path)
