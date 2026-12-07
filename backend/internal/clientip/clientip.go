@@ -93,6 +93,23 @@ func (t Trusted) FromTrustedProxy(r *http.Request) bool {
 	return ok && t.contains(addr)
 }
 
+// IsHTTPS reports whether the request came over HTTPS: over TLS, or from a
+// trusted proxy that sends X-Forwarded-Proto: https. From anyone else the
+// header is ignored. Anything but a single "https" (any case) from the proxy
+// does not count: a list such as "https, http" or a second header line is
+// doubtful, and doubt means plain HTTP. Echo's c.Scheme() believes the header
+// from any client, so nothing uses it.
+func (t Trusted) IsHTTPS(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	if !t.FromTrustedProxy(r) {
+		return false
+	}
+	values := r.Header.Values(echo.HeaderXForwardedProto)
+	return len(values) == 1 && strings.EqualFold(strings.TrimSpace(values[0]), "https")
+}
+
 // ClientIP is the address of the client:
 //   - from a trusted proxy, the right-most address of X-Forwarded-For that is
 //     not trusted;

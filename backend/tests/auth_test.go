@@ -636,7 +636,8 @@ func TestInitDB_DeletesExpiredSessionsAtStartup(t *testing.T) {
 }
 
 // Issue #45: the cookie is Secure when the request came over HTTPS, and a
-// forwarded header is not believed until trusted proxies exist (#227).
+// forwarded header is not believed from a client that is not a trusted proxy
+// (#227; TestTrustedProxies_ForwardedProtoMakesTheCookieSecure covers one).
 func TestSignIn_CookieIsSecureOverHTTPSOnly(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	seedAccount(t, h, "alice", goodPassword, true)

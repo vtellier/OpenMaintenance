@@ -72,7 +72,7 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 				if ok {
 					ctx.Set(signedInKey, use)
 					if use.Renewed {
-						ctx.SetCookie(sessionCookie(ctx, c.Value, use.ExpiresAt, h.now()))
+						ctx.SetCookie(h.sessionCookie(ctx, c.Value, use.ExpiresAt, h.now()))
 					}
 					return next(ctx)
 				}
@@ -93,16 +93,16 @@ const (
 )
 
 // sessionCookie is the session cookie for a token whose session ends at
-// expiresAt. Secure only when the request came over TLS: a trusted proxy's
-// X-Forwarded-Proto is not believed yet (#227).
-func sessionCookie(ctx echo.Context, token string, expiresAt, now time.Time) *http.Cookie {
+// expiresAt. Secure when the request came over HTTPS, directly or through a
+// trusted proxy (doc/server.md, Trusted proxies).
+func (h *Handler) sessionCookie(ctx echo.Context, token string, expiresAt, now time.Time) *http.Cookie {
 	return &http.Cookie{
 		Name:     sessionCookieName,
 		Value:    token,
 		Path:     "/",
 		MaxAge:   int(expiresAt.Sub(now).Seconds()),
 		HttpOnly: true,
-		Secure:   ctx.Request().TLS != nil,
+		Secure:   h.TrustedProxies.IsHTTPS(ctx.Request()),
 		SameSite: http.SameSiteStrictMode,
 	}
 }
@@ -189,7 +189,7 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
 	}
-	ctx.SetCookie(sessionCookie(ctx, token, expiresAt, now))
+	ctx.SetCookie(h.sessionCookie(ctx, token, expiresAt, now))
 	return ctx.NoContent(http.StatusNoContent)
 }
 func (h *Handler) DeleteSession(ctx echo.Context) error {
@@ -198,7 +198,7 @@ func (h *Handler) DeleteSession(ctx echo.Context) error {
 			return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
 		}
 	}
-	cleared := sessionCookie(ctx, "", h.now(), h.now())
+	cleared := h.sessionCookie(ctx, "", h.now(), h.now())
 	cleared.MaxAge = -1
 	ctx.SetCookie(cleared)
 	return ctx.NoContent(http.StatusNoContent)
@@ -300,6 +300,6 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 	if err != nil {
 		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
 	}
-	ctx.SetCookie(sessionCookie(ctx, token, expiresAt, now))
+	ctx.SetCookie(h.sessionCookie(ctx, token, expiresAt, now))
 	return ctx.NoContent(http.StatusNoContent)
 }

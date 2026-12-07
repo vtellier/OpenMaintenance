@@ -130,3 +130,97 @@ func TestTrustedProxies_PlainHTTPRuleSeesTheClient(t *testing.T) {
 		t.Errorf("public client with a private X-Forwarded-For: got %d (%s), want 403", rec.Code, rec.Body.String())
 	}
 }
+
+// signInWithProto signs in from a connection address with an
+// X-Forwarded-Proto, over plain HTTP.
+func signInWithProto(e *echo.Echo, remote string, proto ...string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "http://example.org/api/session", strings.NewReader(signInBody))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	for _, p := range proto {
+		req.Header.Add("X-Forwarded-Proto", p)
+	}
+	req.RemoteAddr = remote
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	return rec
+}
+
+// doc/server.md, Trusted proxies: X-Forwarded-Proto: https counts from a
+// trusted proxy, from anyone else it does not. The cookie is Secure to match.
+func TestTrustedProxies_ForwardedProtoMakesTheCookieSecure(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	h.TrustedProxies = clientip.Default()
+
+	for name, tc := range map[string]struct {
+		remote string
+		proto  []string
+		secure bool
+	}{
+		"https from a trusted proxy":      {"127.0.0.1:50000", []string{"https"}, true},
+		"HTTPS in capitals":               {"127.0.0.1:50000", []string{"HTTPS"}, true},
+		"http from a trusted proxy":       {"127.0.0.1:50000", []string{"http"}, false},
+		"no header from a trusted proxy":  {"127.0.0.1:50000", nil, false},
+		"anything else from a proxy":      {"127.0.0.1:50000", []string{"wss"}, false},
+		"a list, from a trusted proxy":    {"127.0.0.1:50000", []string{"https, http"}, false},
+		"two headers, from a trusted one": {"127.0.0.1:50000", []string{"https", "http"}, false},
+		"https from a private client":     {"192.168.1.5:50000", []string{"https"}, false},
+		"https from a public client":      {"8.8.8.8:50000", []string{"https"}, false},
+	} {
+		rec := signInWithProto(e, tc.remote, tc.proto...)
+		if tc.remote != "8.8.8.8:50000" && rec.Code != http.StatusNoContent {
+			t.Fatalf("%s: sign in: %d (%s)", name, rec.Code, rec.Body.String())
+		}
+		if tc.remote == "8.8.8.8:50000" {
+			if len(rec.Result().Cookies()) != 0 {
+				t.Errorf("%s: a cookie was set", name)
+			}
+			continue
+		}
+		if got := sessionCookie(t, rec).Secure; got != tc.secure {
+			t.Errorf("%s: Secure = %v, want %v", name, got, tc.secure)
+		}
+	}
+
+	// With no trusted proxy, the header is never believed.
+	h.TrustedProxies = clientip.Trusted{}
+	if got := sessionCookie(t, signInWithProto(e, "127.0.0.1:50000", "https")).Secure; got {
+		t.Error("no trusted proxy: Secure = true, want false")
+	}
+}
+
+// The plain-HTTP rule (#45) lets a public client through when a trusted proxy
+// says the request came over HTTPS, and not otherwise.
+func TestTrustedProxies_ForwardedProtoLiftsThePlainHTTPRule(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	h.TrustedProxies = clientip.Default()
+
+	// A public client behind a trusted proxy.
+	req := func(proto string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader(signInBody))
+		r.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+		r.Header.Set("X-Forwarded-For", "203.0.113.7")
+		if proto != "" {
+			r.Header.Set("X-Forwarded-Proto", proto)
+		}
+		r.RemoteAddr = "127.0.0.1:50000"
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, r)
+		return rec
+	}
+	if rec := req("https"); rec.Code != http.StatusNoContent {
+		t.Errorf("https from a trusted proxy: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+	if rec := req("http"); rec.Code != http.StatusForbidden {
+		t.Errorf("http from a trusted proxy: got %d (%s), want 403", rec.Code, rec.Body.String())
+	}
+	if rec := req(""); rec.Code != http.StatusForbidden {
+		t.Errorf("no header from a trusted proxy: got %d (%s), want 403", rec.Code, rec.Body.String())
+	}
+
+	// A client that is not a trusted proxy cannot claim HTTPS.
+	if rec := signInWithProto(e, "8.8.8.8:50000", "https"); rec.Code != http.StatusForbidden {
+		t.Errorf("https from a public client: got %d (%s), want 403", rec.Code, rec.Body.String())
+	}
+}
