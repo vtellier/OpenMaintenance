@@ -25,7 +25,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 
 ## Self-Hosting
 
-OpenMaintenance ships as a **single binary** — no runtime, no database server, no reverse proxy required.
+OpenMaintenance ships as a **single binary** — no runtime, no database server, no reverse proxy required on a home or boat network. To put an instance on the public internet, read [doc/security.md](./doc/security.md) first.
 
 ### Quick start
 
