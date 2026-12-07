@@ -1117,6 +1117,191 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /accounts:
+    get:
+      operationId: listAccounts
+      summary: List the accounts
+      description: >
+        Admins only. Every account, by username. Answers 401 on an open
+        instance: there is no account to act as.
+      tags:
+        - Accounts
+      responses:
+        '200':
+          description: Every account, by username
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 'The account is not an admin (`{"error": "admin only"}`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /accounts/{username}/admin:
+    put:
+      operationId: setAccountAdmin
+      summary: Make an account admin, or remove its admin flag
+      description: >
+        Admins only. Takes effect on the account's next request. The check
+        that the instance keeps an admin runs in the same transaction as the
+        change.
+      tags:
+        - Accounts
+      parameters:
+        - in: path
+          name: username
+          schema:
+            type: string
+          required: true
+          description: The account's username, in any case
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAccountAdminRequest'
+      responses:
+        '204':
+          description: The flag is set
+        '400':
+          description: The admin acts on their own account, or the body is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The change would leave the instance with no admin (`The instance needs at least one admin.`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /accounts/{username}/password-link:
+    post:
+      operationId: createAccountPasswordLink
+      summary: Reset an account's password
+      description: >
+        Admins only. Clears the account's password, ends every session of the
+        account and creates a set-password link (24 hours, once) that cancels
+        the previous one: what `account reset-password` does. The UI builds
+        the link from its own address.
+      tags:
+        - Accounts
+      parameters:
+        - in: path
+          name: username
+          schema:
+            type: string
+          required: true
+          description: The account's username, in any case
+      responses:
+        '200':
+          description: The new link's token and when it expires
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordLink'
+        '400':
+          description: The admin acts on their own account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /accounts/{username}:
+    delete:
+      operationId: deleteAccount
+      summary: Remove an account
+      description: >
+        Admins only. Ends the account's sessions and deletes its set-password
+        link. Invites it created stay valid. The check that the instance keeps
+        an admin runs in the same transaction as the removal.
+      tags:
+        - Accounts
+      parameters:
+        - in: path
+          name: username
+          schema:
+            type: string
+          required: true
+          description: The account's username, in any case
+      responses:
+        '204':
+          description: The account is removed
+        '400':
+          description: The admin acts on their own account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The removal would leave the instance with no admin (`The instance needs at least one admin.`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     sessionCookie:
@@ -1184,6 +1369,50 @@ components:
         new_password:
           type: string
           format: password
+    Account:
+      type: object
+      required:
+        - username
+        - admin
+        - created_at
+        - last_seen_at
+        - password_set
+      properties:
+        username:
+          type: string
+          example: alice
+        admin:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the account last signed in or used a session; null until the first sign-in
+        password_set:
+          type: boolean
+          description: False until the person has chosen a password
+    SetAccountAdminRequest:
+      type: object
+      required:
+        - admin
+      properties:
+        admin:
+          type: boolean
+    PasswordLink:
+      type: object
+      required:
+        - token
+        - expires_at
+      properties:
+        token:
+          type: string
+          description: The token that goes after `#` in the set-password link
+        expires_at:
+          type: string
+          format: date-time
     SetPasswordLookupRequest:
       type: object
       required:

@@ -129,3 +129,33 @@ func replacePasswordLink(tx *sql.Tx, accountID int64, now time.Time) (string, er
 	}
 	return token, nil
 }
+
+// AccountSummary is an account as an admin sees it in the list.
+type AccountSummary struct {
+	Account
+	LastSeenAt  *time.Time
+	PasswordSet bool
+}
+
+// ListAccounts returns every account, by username.
+func ListAccounts(db *sql.DB) ([]AccountSummary, error) {
+	rows, err := db.Query(`SELECT ` + accountColumns + `, last_seen_at, password_hash <> '' FROM accounts ORDER BY username`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []AccountSummary{}
+	for rows.Next() {
+		var s AccountSummary
+		var seen sql.NullTime
+		if err := rows.Scan(append(accountDest(&s.Account), &seen, &s.PasswordSet)...); err != nil {
+			return nil, err
+		}
+		if seen.Valid {
+			t := seen.Time.UTC()
+			s.LastSeenAt = &t
+		}
+		list = append(list, s)
+	}
+	return list, rows.Err()
+}
