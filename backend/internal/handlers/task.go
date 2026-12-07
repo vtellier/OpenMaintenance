@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"database/sql"
-	"fmt"
+	"errors"
 	"log"
 	"time"
 
@@ -76,7 +76,7 @@ func (h *Handler) CreateTask(ctx echo.Context) error {
 		task.Kind = models.KindInterval
 	}
 	if err := validateTask(h.DB, task); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return answerInvalidTask(ctx, err)
 	}
 
 	if err := dbpackage.CreateTask(h.DB, task); err != nil {
@@ -118,7 +118,7 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	}
 
 	if err := validateTask(h.DB, task); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return answerInvalidTask(ctx, err)
 	}
 
 	// While the equipment does not track hours, the task's hours interval
@@ -128,8 +128,11 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	// one interval the task needs.
 	if task.Kind == models.KindInterval && task.HoursInterval == nil && existing.HoursInterval != nil {
 		equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ctx.JSON(400, map[string]string{"error": "equipment not found"})
+		}
 		if err != nil {
-			return ctx.JSON(400, map[string]string{"error": fmt.Sprintf("equipment not found: %v", err)})
+			return err
 		}
 		if !equipment.TracksHours {
 			task.HoursInterval = existing.HoursInterval
@@ -145,6 +148,22 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	return ctx.JSON(200, task)
 }
 
+// refusal is a task the client got wrong: a 400 with its message. Any other
+// error from validateTask is a failure of the server, a generic 500.
+type refusal string
+
+func (r refusal) Error() string { return string(r) }
+
+// answerInvalidTask answers what validateTask returned: a 400 for a refusal,
+// the error itself (a 500) for anything else.
+func answerInvalidTask(ctx echo.Context, err error) error {
+	var r refusal
+	if errors.As(err, &r) {
+		return ctx.JSON(400, map[string]string{"error": r.Error()})
+	}
+	return err
+}
+
 // validateTask checks a task's fields against its kind (see "Task kinds" in
 // doc/data-model.md). An empty current_expiry_date reads as none.
 func validateTask(db *sql.DB, task *models.Task) error {
@@ -155,19 +174,19 @@ func validateTask(db *sql.DB, task *models.Task) error {
 	switch task.Kind {
 	case models.KindExpiry:
 		if task.HoursInterval != nil || task.MonthsInterval != nil {
-			return fmt.Errorf("an expiry task has no hours_interval or months_interval")
+			return refusal("an expiry task has no hours_interval or months_interval")
 		}
 		if task.CurrentExpiryDate != nil && !isCalendarDate(*task.CurrentExpiryDate) {
-			return fmt.Errorf("current_expiry_date must be a YYYY-MM-DD date")
+			return refusal("current_expiry_date must be a YYYY-MM-DD date")
 		}
 		return nil
 	case models.KindInterval:
 		if task.CurrentExpiryDate != nil {
-			return fmt.Errorf("current_expiry_date is only for expiry tasks")
+			return refusal("current_expiry_date is only for expiry tasks")
 		}
 		return validateTaskIntervals(db, task)
 	}
-	return fmt.Errorf("kind must be interval or expiry")
+	return refusal("kind must be interval or expiry")
 }
 
 // isCalendarDate reports whether s is a valid YYYY-MM-DD date.
@@ -178,23 +197,26 @@ func isCalendarDate(s string) bool {
 
 func validateTaskIntervals(db *sql.DB, task *models.Task) error {
 	if task.HoursInterval == nil && task.MonthsInterval == nil {
-		return fmt.Errorf("at least one of hours_interval or months_interval must be set")
+		return refusal("at least one of hours_interval or months_interval must be set")
 	}
 
 	if task.MonthsInterval != nil && *task.MonthsInterval < 1 {
-		return fmt.Errorf("months_interval must be at least 1")
+		return refusal("months_interval must be at least 1")
 	}
 	if task.HoursInterval != nil && *task.HoursInterval < 1 {
-		return fmt.Errorf("hours_interval must be at least 1")
+		return refusal("hours_interval must be at least 1")
 	}
 
 	if task.HoursInterval != nil {
 		equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return refusal("equipment not found")
+		}
 		if err != nil {
-			return fmt.Errorf("equipment not found: %w", err)
+			return err
 		}
 		if !equipment.TracksHours {
-			return fmt.Errorf("hours_interval requires the equipment to have hour-meter tracking enabled")
+			return refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
 		}
 	}
 
