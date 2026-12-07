@@ -17,10 +17,15 @@ const script = path.join(frontendDir, 'scripts', 'audit-check.mjs')
 const tmp = mkdtempSync(path.join(tmpdir(), 'audit-check-'))
 afterAll(() => rmSync(tmp, { recursive: true, force: true }))
 
+// Waiver files shared with backend/cmd/vulncheck/main_test.go, so the two
+// parsers accept and reject the same lines. A "@" prefix names one of them.
+const shared = (name: string) => '@' + path.join(frontendDir, '..', '.github', 'testdata', name)
+
 let n = 0
 function check(fixture: string, waivers: string) {
-  const waiversFile = path.join(tmp, `waivers-${n++}.txt`)
-  writeFileSync(waiversFile, waivers)
+  let waiversFile = path.join(tmp, `waivers-${n++}.txt`)
+  if (waivers.startsWith('@')) waiversFile = waivers.slice(1)
+  else writeFileSync(waiversFile, waivers)
   const r = spawnSync(
     process.execPath,
     [script, '--input', path.join(frontendDir, 'scripts', 'testdata', fixture), '--waivers', waiversFile],
@@ -60,6 +65,13 @@ describe('audit-check', () => {
     expect(r.stdout).toContain('waived')
   })
 
+  test('the shared valid waivers file parses and waives one of the two', () => {
+    const r = check('audit-finding.json', shared('waivers-valid.txt'))
+    expect(r.code).toBe(1)
+    expect(r.stderr).toContain('GHSA-r5fr-rjxr-66jc')
+    expect(r.stdout).toContain('GHSA-35jh-r3h4-6jhm waived')
+  })
+
   test('waiving only one of two high advisories still fails on the other', () => {
     const r = check('audit-finding.json', 'GHSA-35jh-r3h4-6jhm 2026-12-08 no fixed version yet\n')
     expect(r.code).toBe(1)
@@ -68,9 +80,9 @@ describe('audit-check', () => {
   })
 
   test.each([
-    ['no reason', 'GHSA-35jh-r3h4-6jhm 2026-12-08\n', 'line 1', 'reason'],
-    ['a bad date', '\nGHSA-35jh-r3h4-6jhm yesterday because\n', 'line 2', 'date'],
-    ['an unknown id', 'CVE-2021-23337 2026-12-08 because\n', 'line 1', 'advisory ID'],
+    ['no reason', shared('waivers-no-reason.txt'), 'line 1', 'reason'],
+    ['a bad date', shared('waivers-bad-date.txt'), 'line 2', 'date'],
+    ['an unknown id', shared('waivers-unknown-id.txt'), 'line 1', 'advisory ID'],
   ])('a waiver line with %s fails', (_name, waivers, line, what) => {
     const r = check('audit-clean.json', waivers)
     expect(r.code).toBe(1)
@@ -79,9 +91,9 @@ describe('audit-check', () => {
   })
 
   test('a malformed waiver fails even when the other waivers cover every finding', () => {
-    const r = check('audit-finding.json', waiveBoth + 'GHSA-35jh-r3h4-6jhm\n')
+    const r = check('audit-finding.json', shared('waivers-malformed-second.txt'))
     expect(r.code).toBe(1)
-    expect(r.stderr).toContain('line 3')
+    expect(r.stderr).toContain('line 2')
   })
 
   test.each(['audit-not-json.txt', 'audit-empty.json'])('output that is not audit JSON (%s) fails', fixture => {

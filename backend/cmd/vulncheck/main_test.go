@@ -12,6 +12,9 @@ import (
 // no waiver covers, and on nothing else. Inputs are recorded outputs of
 // `govulncheck -format json ./...` (testdata/), not the live tool.
 func TestRun_Govulncheck(t *testing.T) {
+	// Waiver files shared with frontend/audit-check.test.ts, so the two parsers
+	// accept and reject the same lines. A "@" prefix names one of them.
+	const shared = "@../../../.github/testdata/"
 	const waiverHeader = "# a comment\n\n"
 	tests := []struct {
 		name       string
@@ -41,6 +44,13 @@ func TestRun_Govulncheck(t *testing.T) {
 			wantStdout: []string{"GO-2026-6883", "waived"},
 		},
 		{
+			name:       "the shared valid waivers file covers the finding",
+			input:      "testdata/finding.json",
+			waivers:    shared + "waivers-valid.txt",
+			wantCode:   0,
+			wantStdout: []string{"waived"},
+		},
+		{
 			name:       "finding waived by its GHSA alias passes",
 			input:      "testdata/finding.json",
 			waivers:    "GHSA-v753-g4cw-jm48 2026-12-08 no fixed version yet\n",
@@ -57,28 +67,28 @@ func TestRun_Govulncheck(t *testing.T) {
 		{
 			name:       "waiver line with no reason fails",
 			input:      "testdata/clean.json",
-			waivers:    "GO-2026-6883 2026-12-08\n",
+			waivers:    shared + "waivers-no-reason.txt",
 			wantCode:   1,
 			wantStderr: []string{"line 1", "reason"},
 		},
 		{
 			name:       "waiver line with a bad date fails",
 			input:      "testdata/clean.json",
-			waivers:    "\nGO-2026-6883 yesterday because\n",
+			waivers:    shared + "waivers-bad-date.txt",
 			wantCode:   1,
 			wantStderr: []string{"line 2", "date"},
 		},
 		{
 			name:       "waiver line with an unknown id fails",
 			input:      "testdata/clean.json",
-			waivers:    "CVE-2026-1234 2026-12-08 because\n",
+			waivers:    shared + "waivers-unknown-id.txt",
 			wantCode:   1,
 			wantStderr: []string{"line 1", "advisory ID"},
 		},
 		{
 			name:       "malformed waiver fails even when the run is otherwise waived",
 			input:      "testdata/finding.json",
-			waivers:    "GO-2026-6883 2026-12-08 ok\nGO-2026-6884\n",
+			waivers:    shared + "waivers-malformed-second.txt",
 			wantCode:   1,
 			wantStderr: []string{"line 2"},
 		},
@@ -98,7 +108,9 @@ func TestRun_Govulncheck(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			waiverFile := filepath.Join(t.TempDir(), "waivers.txt")
-			if err := os.WriteFile(waiverFile, []byte(tt.waivers), 0o600); err != nil {
+			if path, ok := strings.CutPrefix(tt.waivers, "@"); ok {
+				waiverFile = path
+			} else if err := os.WriteFile(waiverFile, []byte(tt.waivers), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			var stdout, stderr bytes.Buffer
