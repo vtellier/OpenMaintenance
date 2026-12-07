@@ -59,7 +59,7 @@ database:
 
 ### Limits
 
-Requests are capped at 1 MB, except uploads: 50 MB for a document, 10 MB for a photo. Repeated wrong set-password links make that address wait before it can try again. See [doc/server.md](./doc/server.md).
+Requests are capped at 1 MB, except uploads: 50 MB for a document, 10 MB for a photo. Repeated wrong set-password links make that address wait before it can try again. Every response carries a strict Content-Security-Policy and other security headers, and the fonts ship with the app: a page load reaches no other site. See [doc/server.md](./doc/server.md).
 
 ### Deploy as a systemd service on Ubuntu
 
