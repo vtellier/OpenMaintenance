@@ -85,7 +85,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	log.Printf("OpenMaintenance %s — db=%s port=%d", Version, cfg.Database.Path, cfg.Server.Port)
+	log.Printf("OpenMaintenance %s — db=%s listening on %s", Version, cfg.Database.Path, cfg.Server.ListenAddress())
 
 	e := echo.New()
 	e.HideBanner = true
@@ -120,5 +120,5 @@ func main() {
 
 	go updates.Check(context.Background())
 
-	log.Fatal(e.Start(fmt.Sprintf(":%d", cfg.Server.Port)))
+	log.Fatal(e.Start(cfg.Server.ListenAddress()))
 }
