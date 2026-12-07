@@ -94,6 +94,11 @@ func main() {
 	e.IPExtractor = cfg.Server.Proxies.Extractor()
 
 	e.Use(middleware.Logger())
+	// Registered before the CORS rule, the API and the web UI's files, so it
+	// covers every path (#227).
+	if cfg.Server.CheckHost {
+		e.Use(cfg.Server.HostCheck.Middleware())
+	}
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
 		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},

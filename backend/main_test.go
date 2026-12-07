@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -102,5 +105,83 @@ func TestBinary_AccountCommands(t *testing.T) {
 	}
 	if exists(filepath.Join(dir, "backups")) {
 		t.Errorf("a backup was taken although nothing migrated")
+	}
+}
+
+// startServer runs the binary with the given server keys and returns its
+// origin once it answers. The process is stopped when the test ends.
+func startServer(t *testing.T, bin, dir, serverKeys string) string {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := l.Addr().(*net.TCPAddr).Port
+	l.Close()
+	cfg := fmt.Sprintf("server:\n  host: 127.0.0.1\n  port: %d\n%s", port, serverKeys)
+	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(cfg), 0644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(bin)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
+
+	origin := fmt.Sprintf("http://127.0.0.1:%d", port)
+	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		if resp, err := http.Get(origin + "/api/version"); err == nil {
+			resp.Body.Close()
+			return origin
+		}
+	}
+	t.Fatalf("the server did not answer on %s", origin)
+	return ""
+}
+
+func getWithHost(t *testing.T, origin, path, host string) (int, string) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, origin+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = host
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var body bytes.Buffer
+	body.ReadFrom(resp.Body)
+	return resp.StatusCode, body.String()
+}
+
+// Issue #227: the server answers only to IP addresses, localhost and the
+// names in server.hostnames, on the API and on the web UI's files alike.
+func TestBinary_HostCheck(t *testing.T) {
+	bin, dir := buildBinary(t)
+	origin := startServer(t, bin, dir, "  hostnames: [boat.local]\n")
+
+	for _, path := range []string{"/", "/index.html", "/equipments", "/api/version"} {
+		for _, host := range []string{"127.0.0.1:3001", "localhost", "boat.local", "BOAT.local:3001"} {
+			if code, _ := getWithHost(t, origin, path, host); code == http.StatusMisdirectedRequest {
+				t.Errorf("GET %s with Host %q: 421, want it served", path, host)
+			}
+		}
+		code, body := getWithHost(t, origin, path, "evil.example.com")
+		if code != http.StatusMisdirectedRequest || !strings.Contains(body, `does not answer to the name "evil.example.com"`) {
+			t.Errorf("GET %s with Host evil.example.com: %d %q, want 421 and the explanation", path, code, body)
+		}
+	}
+}
+
+func TestBinary_CheckHostFalseServesEveryName(t *testing.T) {
+	bin, dir := buildBinary(t)
+	origin := startServer(t, bin, dir, "  check_host: false\n")
+
+	for _, path := range []string{"/", "/api/version"} {
+		if code, _ := getWithHost(t, origin, path, "evil.example.com"); code != http.StatusOK {
+			t.Errorf("GET %s with Host evil.example.com: %d, want 200", path, code)
+		}
 	}
 }
