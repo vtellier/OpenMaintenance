@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"net/http"
 	"os"
 	"time"
 
@@ -92,6 +93,21 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 	}))
 }
 
+// newHTTPServer is the server Echo runs on: the short timeouts of
+// doc/server.md (#229). The upload and download handlers extend their own
+// deadline, so a slow client holds a connection for long only where a large
+// file justifies it.
+func newHTTPServer(e *echo.Echo, addr string) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           e,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       time.Minute,
+		WriteTimeout:      2 * time.Minute,
+		IdleTimeout:       2 * time.Minute,
+	}
+}
+
 func main() {
 	// Parse before anything is opened: an argument that is not a command
 	// prints the usage and exits, without touching config.yaml or the database.
@@ -165,5 +181,5 @@ func main() {
 
 	go updates.Check(context.Background())
 
-	log.Fatal(e.Start(cfg.Server.ListenAddress()))
+	log.Fatal(e.StartServer(newHTTPServer(e, cfg.Server.ListenAddress())))
 }
