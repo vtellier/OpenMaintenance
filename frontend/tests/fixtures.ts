@@ -102,12 +102,9 @@ const APP_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', new URL(APP_URL).h
 
 /**
  * Keeps every test off the internet, so a slow or unreachable third party
- * cannot fail it. `index.html` loads its fonts from Google Fonts; a failed
- * font request is a console error, and so it would fail a test that has
- * nothing to do with fonts.
- * - The Google Fonts stylesheet is answered with an empty stylesheet, so no
- *   font file is ever requested. The pages fall back to the system fonts.
- * - Any other request off the app's hosts is blocked. Its console error
+ * cannot fail it. The fonts ship with the app (#230), so the pages request
+ * nothing off the app's hosts.
+ * - Any request off the app's hosts is blocked. Its console error
  *   (`net::ERR_BLOCKED_BY_CLIENT`) then fails the test every time, rather than
  *   only when the network is down.
  * Requests to the app itself are never touched: their failures stay visible.
@@ -115,9 +112,6 @@ const APP_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', new URL(APP_URL).h
 async function stayOffline(context: BrowserContext): Promise<void> {
   const offApp = (url: URL) => /^https?:$/.test(url.protocol) && !APP_HOSTS.has(url.hostname)
   await context.route(offApp, (route: Route) => {
-    if (new URL(route.request().url()).hostname === 'fonts.googleapis.com') {
-      return route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    }
     return route.abort('blockedbyclient')
   })
 }

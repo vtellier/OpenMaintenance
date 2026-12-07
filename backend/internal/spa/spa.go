@@ -3,11 +3,26 @@ package spa
 
 import (
 	"io/fs"
+	"mime"
 	"net/http"
 	"strings"
 
 	"github.com/labstack/echo/v4"
 )
+
+func init() { registerFontTypes() }
+
+// registerFontTypes gives .woff2 its content type. Go answers a file's type
+// from its own list and the host's mime tables (/etc/mime.types, which a
+// minimal container may lack); .js, .css, .json and .svg are in Go's own list,
+// .woff2 is not. With X-Content-Type-Options: nosniff (#230) a script or a
+// stylesheet under the wrong type is refused, and a font would be sent with a
+// guessed one, so the web UI's fonts get font/woff2 whatever the host has.
+func registerFontTypes() {
+	if err := mime.AddExtensionType(".woff2", "font/woff2"); err != nil {
+		panic(err)
+	}
+}
 
 // Register serves the files of fsys at the root of e. A path that names no
 // file gets index.html, so the app's own routes (/equipments, …) load it too.

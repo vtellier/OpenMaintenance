@@ -59,7 +59,7 @@ database:
 
 ### Limits
 
-Requests are capped at 1 MB, except uploads: 50 MB for a document, 10 MB for a photo. Repeated wrong set-password links make that address wait before it can try again. See [doc/server.md](./doc/server.md).
+Requests are capped at 1 MB, except uploads: 50 MB for a document, 10 MB for a photo. Repeated wrong set-password links make that address wait before it can try again. Every response carries a strict Content-Security-Policy and other security headers, and the fonts ship with the app: a page load reaches no other site. See [doc/server.md](./doc/server.md).
 
 ### Deploy as a systemd service on Ubuntu
 
@@ -174,7 +174,7 @@ Run the Playwright non-regression suite (it starts the backend and the dev serve
 cd frontend && pnpm test
 ```
 
-A test fails when the page throws an uncaught error or logs a console error it did not declare. The suite needs no internet access: it stubs the Google Fonts stylesheet and blocks any other outside request. It runs on a desktop browser and, for the navigation and phone-layout specs, on a phone viewport. `frontend/tests/non-regression/README.md` maps every flow of `doc/gui/` to the specs that check it.
+A test fails when the page throws an uncaught error or logs a console error it did not declare. The suite needs no internet access: it blocks any request that leaves the app (the fonts ship with it). It runs on a desktop browser and, for the navigation and phone-layout specs, on a phone viewport. `frontend/tests/non-regression/README.md` maps every flow of `doc/gui/` to the specs that check it.
 
 Run the same suite against the production build: it runs `make build`, then starts the binary from a temporary directory with its own config and database on port 3201, so your data is untouched and it can run next to `make dev`:
 
