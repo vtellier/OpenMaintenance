@@ -4,9 +4,9 @@ A guide for the person who runs the server: what the app protects, what it does 
 
 ## What is protected
 
-- **Accounts.** Once one account exists, every `/api` route needs a signed-in session. Passwords are hashed with argon2id, and the session cookie is `HttpOnly` and `SameSite=Strict` ([accounts.md](./accounts.md#sessions)).
+- **Accounts.** Once one account exists, every `/api` route needs a signed-in session, except the public ones: sign-in, set-password, invite and version ([accounts.md](./accounts.md#api)). Passwords are hashed with argon2id, and the session cookie is `HttpOnly` and `SameSite=Strict` ([accounts.md](./accounts.md#sessions)).
 - **Guessing.** Repeated wrong passwords make that address and that username wait, up to 15 minutes. Nobody is ever locked out ([accounts.md](./accounts.md#guessing-protection)).
-- **Passwords cross the network encrypted.** A password sent over plain HTTP from a public address is refused. Behind a reverse proxy with HTTPS, the session cookie also gets `Secure` ([accounts.md](./accounts.md#plain-http)).
+- **Passwords are not accepted in the clear from the internet.** Sign-in over plain HTTP from a public address is refused (unless `auth.allow_insecure_sign_in` is set, which you should not do). Behind a reverse proxy with HTTPS, the session cookie also gets `Secure` ([accounts.md](./accounts.md#plain-http)).
 - **Fail-safe defaults.** A new install listens on `127.0.0.1` only, and refuses to start on a reachable address while it has no account ([server.md](./server.md#refuse-to-start-228)). It answers only to the host names you list ([server.md](./server.md#host-names-227)).
 - **Browser headers.** Every response carries a strict `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Cross-Origin-Opener-Policy`. Fonts ship with the app, so a page load reaches no other site ([server.md](./server.md#security-headers-230)). A request from another site that would change data is refused ([accounts.md](./accounts.md#requests-from-other-sites)).
 - **Limits.** Short timeouts and request sizes keep a slow or oversized request from holding the server ([server.md](./server.md#limits-229)).
@@ -31,7 +31,7 @@ The safest setup: the app is not on the internet at all. Your devices reach it t
 
 - Install the VPN on the server and on each device.
 - Open no port on the router or in the server's firewall. Forward nothing.
-- Set `server.host` in `config.yaml` to the server's address **on the private network** (for example its Tailscale address), not to `""`. The app then does not listen on the public interface at all. That address must exist when the service starts.
+- Set `server.host` in `config.yaml` to the server's address **on the private network** (for example its Tailscale address), not to `""`. The app then does not listen on the public interface at all. That address must exist when the service starts: in the unit's `[Unit]` section, add `After=network-online.target tailscaled.service` and `Wants=network-online.target tailscaled.service` (use the VPN's own service for WireGuard, e.g. `wg-quick@wg0.service`), and `RestartSec=5` under `[Service]` so it retries while the interface comes up. The other way, `server.host: ""` with the firewall closed, starts without waiting, but a single firewall mistake then puts the app on the internet, so prefer the first.
 - Open the app at that address, e.g. `http://100.64.0.7:3001`. Plain HTTP is accepted from `100.64.0.0/10` (the range Tailscale uses) and from the other private ranges, and the VPN already encrypts the traffic ([accounts.md](./accounts.md#plain-http)).
 - To use a name instead of an address, list it in `server.hostnames`. If you reach it by a name that is not local (`boat.tailnet.ts.net`, say), the link printed by the server commands starts with `https://`: change it to `http://` and add the port.
 - Still create an account. Without one, the server refuses to start on any address but loopback unless `server.allow_open_access: true` says it is on purpose. With an account, the private network is one layer and the password a second.
@@ -109,8 +109,6 @@ It answers `401` once an account exists. From another machine, `http://maintenan
 maintenance.example.com {
 	encode zstd gzip
 
-	header Strict-Transport-Security "max-age=31536000"
-
 	reverse_proxy 127.0.0.1:3001
 }
 ```
@@ -125,7 +123,7 @@ sudo systemctl reload caddy
 - **`reverse_proxy 127.0.0.1:3001`** is the app's `server.host` and `server.port`. Write the address, not `localhost`, which may resolve to `::1`, where the app does not listen.
 - **`X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`** are set by Caddy's `reverse_proxy` on its own. It ignores any value a client sends for them, so nothing is added to the `Caddyfile`. The app believes them because step 5 trusts the proxy.
 - **`Host`** goes through unchanged, which is why the name must be in `server.hostnames`.
-- **HSTS** tells browsers to use only HTTPS for this name for a year (`31536000` seconds). The app does not send it ([server.md](./server.md#security-headers-230)). Once a browser has seen it, plain HTTP to the name no longer works there until the year ends, so add it when HTTPS works. Subdomains and the browsers' preload list are not included on purpose.
+- **HSTS is not in this file yet.** It comes after step 9, once HTTPS is confirmed to work.
 - **Do not set the security headers again.** The app sends the others (`Content-Security-Policy`, `X-Frame-Options`…). Repeating them in Caddy would send each twice.
 - **Do not add request or timeout limits.** The app has its own, with larger ones on the upload routes ([server.md](./server.md#limits-229)). Caddy adds none unless you ask.
 - Replace `maintenance.example.com` in the whole file. Check the file before the reload:
@@ -142,9 +140,17 @@ sudo systemctl reload caddy
 - ```bash
   curl -sI https://maintenance.example.com/
   ```
-  shows `strict-transport-security`, `content-security-policy` and `x-frame-options`.
+  shows `content-security-policy` and `x-frame-options` (and `strict-transport-security` after step 10).
 - The cookie `om_session` carries `Secure` (the browser's developer tools show it).
 - The sign-in page asks again after you sign out.
+
+**10. Turn on HSTS**, once the checks above pass. Add this line in the site block of the `Caddyfile`, under `encode zstd gzip`, then `caddy validate` and `sudo systemctl reload caddy`:
+
+```
+	header Strict-Transport-Security "max-age=31536000"
+```
+
+It tells browsers to use only HTTPS for this name for a year (`31536000` seconds). The app does not send it ([server.md](./server.md#security-headers-230)). Once a browser has seen it, plain HTTP to the name no longer works there until the year ends, which is why it comes last. Subdomains and the browsers' preload list are not included on purpose. After this step, the `curl -sI` check of step 9 also shows `strict-transport-security`.
 
 Add the other people with invite links from Settings, Instance ([accounts.md](./accounts.md#invite-links)).
 
