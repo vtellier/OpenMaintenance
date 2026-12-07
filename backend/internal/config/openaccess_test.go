@@ -19,29 +19,29 @@ func TestCheckOpenAccess_Outcome(t *testing.T) {
 		allowOpen  bool
 		want       OpenAccessOutcome
 	}{
-		{"account, every interface", true, "", false, Start},
-		{"account, LAN address", true, "192.168.1.20", false, Start},
-		{"account, opt-in on: the opt-in is not needed, no warning", true, "", true, Start},
-		{"no account, 127.0.0.1", false, "127.0.0.1", false, Start},
-		{"no account, 127.0.0.2 (127.0.0.0/8)", false, "127.0.0.2", false, Start},
-		{"no account, 127.255.255.255", false, "127.255.255.255", false, Start},
-		{"no account, ::1", false, "::1", false, Start},
-		{"no account, ::ffff:127.0.0.1", false, "::ffff:127.0.0.1", false, Start},
-		{"no account, loopback, opt-in on: no warning", false, "127.0.0.1", true, Start},
-		{"no account, empty host", false, "", false, Refuse},
-		{"no account, 0.0.0.0", false, "0.0.0.0", false, Refuse},
-		{"no account, ::", false, "::", false, Refuse},
-		{"no account, LAN address", false, "192.168.1.20", false, Refuse},
-		{"no account, public address", false, "203.0.113.7", false, Refuse},
-		{"no account, global IPv6", false, "2001:db8::1", false, Refuse},
-		{"no account, 128.0.0.1 is not loopback", false, "128.0.0.1", false, Refuse},
-		{"no account, every interface, opt-in on", false, "", true, StartWithWarning},
-		{"no account, 0.0.0.0, opt-in on", false, "0.0.0.0", true, StartWithWarning},
-		{"no account, LAN address, opt-in on", false, "192.168.1.20", true, StartWithWarning},
+		{"account, every interface", true, "", false, OpenAccessStart},
+		{"account, LAN address", true, "192.168.1.20", false, OpenAccessStart},
+		{"account, opt-in on: the opt-in is not needed, no warning", true, "", true, OpenAccessStart},
+		{"no account, 127.0.0.1", false, "127.0.0.1", false, OpenAccessStart},
+		{"no account, 127.0.0.2 (127.0.0.0/8)", false, "127.0.0.2", false, OpenAccessStart},
+		{"no account, 127.255.255.255", false, "127.255.255.255", false, OpenAccessStart},
+		{"no account, ::1", false, "::1", false, OpenAccessStart},
+		{"no account, ::ffff:127.0.0.1", false, "::ffff:127.0.0.1", false, OpenAccessStart},
+		{"no account, loopback, opt-in on: no warning", false, "127.0.0.1", true, OpenAccessStart},
+		{"no account, empty host", false, "", false, OpenAccessRefuse},
+		{"no account, 0.0.0.0", false, "0.0.0.0", false, OpenAccessRefuse},
+		{"no account, ::", false, "::", false, OpenAccessRefuse},
+		{"no account, LAN address", false, "192.168.1.20", false, OpenAccessRefuse},
+		{"no account, public address", false, "203.0.113.7", false, OpenAccessRefuse},
+		{"no account, global IPv6", false, "2001:db8::1", false, OpenAccessRefuse},
+		{"no account, 128.0.0.1 is not loopback", false, "128.0.0.1", false, OpenAccessRefuse},
+		{"no account, every interface, opt-in on", false, "", true, OpenAccessWarn},
+		{"no account, 0.0.0.0, opt-in on", false, "0.0.0.0", true, OpenAccessWarn},
+		{"no account, LAN address, opt-in on", false, "192.168.1.20", true, OpenAccessWarn},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CheckOpenAccess(tt.hasAccount, tt.host, 3001, tt.allowOpen)
+			got := Server{Host: tt.host, Port: 3001, AllowOpenAccess: tt.allowOpen}.CheckOpenAccess(tt.hasAccount)
 			if got.Outcome != tt.want {
 				t.Errorf("CheckOpenAccess(%v, %q, %v).Outcome = %v, want %v", tt.hasAccount, tt.host, tt.allowOpen, got.Outcome, tt.want)
 			}
@@ -64,7 +64,7 @@ func TestCheckOpenAccess_RefusalMessage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CheckOpenAccess(false, tt.host, 3001, false)
+			got := Server{Host: tt.host, Port: 3001}.CheckOpenAccess(false)
 			if got.Message != tt.want {
 				t.Errorf("Message =\n%s\nwant\n%s", got.Message, tt.want)
 			}
@@ -88,7 +88,7 @@ func TestCheckOpenAccess_WarningMessage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CheckOpenAccess(false, tt.host, tt.port, true)
+			got := Server{Host: tt.host, Port: tt.port, AllowOpenAccess: true}.CheckOpenAccess(false)
 			if got.Message != tt.want {
 				t.Errorf("Message = %q, want %q", got.Message, tt.want)
 			}
@@ -109,7 +109,7 @@ func TestCheckOpenAccess_NoMessageWhenStartingCleanly(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CheckOpenAccess(tt.hasAccount, tt.host, 3001, tt.allowOpen)
+			got := Server{Host: tt.host, Port: 3001, AllowOpenAccess: tt.allowOpen}.CheckOpenAccess(tt.hasAccount)
 			if got.Message != "" {
 				t.Errorf("Message = %q, want empty", got.Message)
 			}

@@ -60,12 +60,12 @@ func checkOpenAccess(cfg *config.Config, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "openmaintenance: %v\n", err)
 		return 1
 	}
-	rule := config.CheckOpenAccess(hasAccount, cfg.Server.Host, cfg.Server.Port, cfg.Server.AllowOpenAccess)
+	rule := cfg.Server.CheckOpenAccess(hasAccount)
 	switch rule.Outcome {
-	case config.Refuse:
+	case config.OpenAccessRefuse:
 		fmt.Fprintln(stderr, rule.Message)
 		return 1
-	case config.StartWithWarning:
+	case config.OpenAccessWarn:
 		log.Print(rule.Message)
 	}
 	return 0
