@@ -83,17 +83,24 @@ function main(argv) {
   for (const a of high) {
     const id = a.github_advisory_id ?? String(a.id)
     const w = waivers.get(id)
-    if (w) {
+    const hasFix = a.patched_versions && a.patched_versions !== '<0.0.0'
+    if (w && hasFix) {
+      // The waiver is for an advisory with no fix: a fix has shipped.
+      failing.push(a)
+      console.error(
+        `${id}: waived, but fixed in ${a.patched_versions}. Update the dependency and remove the waiver from .github/vulnerability-waivers.txt\n    ${a.severity} in ${a.module_name} ${a.vulnerable_versions}`,
+      )
+    } else if (w) {
       console.log(`${id} waived (${w.date}: ${w.reason}) - ${a.module_name}: ${a.title}`)
     } else {
       failing.push(a)
-      const fixed = a.patched_versions && a.patched_versions !== '<0.0.0' ? a.patched_versions : 'no fixed version yet (waive it)'
+      const fixed = hasFix ? a.patched_versions : 'no fixed version yet (waive it)'
       console.error(`${id}: ${a.title}\n    ${a.severity} in ${a.module_name} ${a.vulnerable_versions}\n    fixed in ${fixed}`)
     }
   }
   if (failing.length > 0) {
     console.error(
-      `audit-check: ${failing.length} high or critical vulnerabilities with no waiver. Update the dependency, or waive an advisory with no fix in .github/vulnerability-waivers.txt`,
+      `audit-check: ${failing.length} high or critical vulnerabilities with no valid waiver. Update the dependency, or waive an advisory with no fix in .github/vulnerability-waivers.txt`,
     )
     return 1
   }

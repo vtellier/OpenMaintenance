@@ -204,6 +204,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 				break
 			}
 		}
+		if w != nil && len(f.fixed) > 0 {
+			// The waiver is for an advisory with no fix: a fix has shipped.
+			failed++
+			fmt.Fprintf(stderr, "%s: waived by %s, but fixed in %s. Update the dependency and remove the waiver from .github/vulnerability-waivers.txt\n    found in %s\n", f.id, w.id, fixedIn(f), strings.Join(unique(f.found), ", "))
+			continue
+		}
 		if w != nil {
 			fmt.Fprintf(stdout, "%s waived (%s on %s: %s)\n", f.id, w.id, w.date, w.reason)
 			continue
@@ -212,7 +218,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "%s: %s\n    found in %s\n    fixed in %s\n", f.id, f.summary, strings.Join(unique(f.found), ", "), fixedIn(f))
 	}
 	if failed > 0 {
-		fmt.Fprintf(stderr, "vulncheck: %d reachable vulnerabilities with no waiver. Update the dependency, or waive an advisory with no fix in .github/vulnerability-waivers.txt\n", failed)
+		fmt.Fprintf(stderr, "vulncheck: %d reachable vulnerabilities with no valid waiver. Update the dependency, or waive an advisory with no fix in .github/vulnerability-waivers.txt\n", failed)
 		return 1
 	}
 	if len(findings) == 0 {
