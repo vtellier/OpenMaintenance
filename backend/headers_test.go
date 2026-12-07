@@ -25,7 +25,7 @@ import (
 // securityHeaders is the table of doc/server.md, "Security headers", written
 // out literally: the test must disagree with the code if either drifts.
 var wantSecurityHeaders = map[string]string{
-	"Content-Security-Policy":    "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+	"Content-Security-Policy":    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 	"X-Content-Type-Options":     "nosniff",
 	"X-Frame-Options":            "DENY",
 	"Referrer-Policy":            "same-origin",

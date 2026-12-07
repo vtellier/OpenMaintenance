@@ -119,13 +119,14 @@ Every response carries these headers, API routes and attachments included:
 
 | Header | Value |
 |---|---|
-| `Content-Security-Policy` | `default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` |
+| `Content-Security-Policy` | `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` |
 | `X-Content-Type-Options` | `nosniff` |
 | `X-Frame-Options` | `DENY` |
 | `Referrer-Policy` | `same-origin` |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 
 - **The policy can only be loosened with a reason.** If the emoji picker (`emoji-picker-element`, styles in a shadow DOM) or React needs more, the smallest addition (e.g. `style-src 'self' 'unsafe-inline'`) is added and its reason written here.
+- **One loosening: `style-src 'self' 'unsafe-inline'`.** The emoji picker builds a `<style>` element in its shadow DOM and writes `style="…"` attributes into its markup (the grid's `--num-rows`, the skin-tone list and the category indicator's `transform`). It has no nonce option, and the attribute values change as the user moves, so a hash cannot cover them; without the directive Chromium refuses all of it and the picker is unstyled. Inline styles cannot run script, so the directive loosens nothing else: `script-src` stays `'self'` (from `default-src`). The app's own code sets styles through the CSSOM (`element.style`, React's `style` prop), which the policy never blocked. Every other load stays `'self'`: the suite (`csp-holds-in-the-app.spec.ts`) fails on any violation.
 - **No inline script.** The theme script that sets `data-theme` before the first paint moves to `/theme.js`, loaded without `defer` or `async` in `<head>`, so there is still no flash.
 - **Fonts are shipped with the app.**
   - Inter (400 to 900) and JetBrains Mono (400, 500) are committed as woff2 files, Latin and Latin Extended subsets, with their SIL Open Font License. They are declared with `@font-face` and `font-display: swap`.
