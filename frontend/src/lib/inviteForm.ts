@@ -88,7 +88,7 @@ export type InviteResult =
  * Checks the fields in the browser, then creates the account. The username
  * goes as typed (the server stores it in lower case).
  */
-export async function useInvite(token: string, form: InviteForm, api: InviteUser): Promise<InviteResult> {
+export async function acceptInvite(token: string, form: InviteForm, api: InviteUser): Promise<InviteResult> {
   const usernameFault = usernameProblem(form.username)
   if (usernameFault) return { kind: 'failed', field: 'username', message: usernameFault }
   const passwordFault = passwordFormProblem(form.password, form.repeat)

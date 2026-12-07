@@ -206,7 +206,7 @@ export const test = base.extend<Fixtures>({
 })
 
 export { expect }
-export type { Page } from '@playwright/test'
+export type { Browser, Page } from '@playwright/test'
 
 /**
  * The backend's REST API (`API`) and origin (`BACKEND_URL`, for a stored

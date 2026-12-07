@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
-import { inviteExpiredMessage, lookupInvite, signedInUsername, useInvite, usernameProblem } from '@/lib/inviteForm'
+import { acceptInvite, inviteExpiredMessage, lookupInvite, signedInUsername, usernameProblem } from '@/lib/inviteForm'
 import type { InviteLookup, InviteUser, SessionReader } from '@/lib/inviteForm'
 
 const answer = (status: number, body: unknown = { error: 'reason' }, headers: Record<string, string> = {}) =>
@@ -74,7 +74,7 @@ describe('signedInUsername', () => {
   })
 })
 
-describe('useInvite', () => {
+describe('acceptInvite', () => {
   function fakeApi(outcome?: unknown) {
     const calls: unknown[] = []
     const api: InviteUser = {
@@ -88,19 +88,19 @@ describe('useInvite', () => {
 
   it('sends the token, the username and the password', async () => {
     const { api, calls } = fakeApi()
-    expect(await useInvite('tok', form, api)).toEqual({ kind: 'created' })
+    expect(await acceptInvite('tok', form, api)).toEqual({ kind: 'created' })
     expect(calls).toEqual([{ token: 'tok', username: 'bob', password: twelve }])
   })
 
   it('sends the username as typed: the server stores it in lower case', async () => {
     const { api, calls } = fakeApi()
-    await useInvite('tok', { ...form, username: 'Bob' }, api)
+    await acceptInvite('tok', { ...form, username: 'Bob' }, api)
     expect(calls).toEqual([{ token: 'tok', username: 'Bob', password: twelve }])
   })
 
   it('checks the username before asking the server, under the username', async () => {
     const { api, calls } = fakeApi()
-    expect(await useInvite('tok', { ...form, username: 'b!' }, api)).toEqual({
+    expect(await acceptInvite('tok', { ...form, username: 'b!' }, api)).toEqual({
       kind: 'failed', field: 'username', message: 'A username has 3 to 32 characters: a–z, 0–9, . _ -',
     })
     expect(calls).toEqual([])
@@ -108,10 +108,10 @@ describe('useInvite', () => {
 
   it('checks the two passwords before asking the server, under the fields', async () => {
     const { api, calls } = fakeApi()
-    expect(await useInvite('tok', { ...form, repeat: 'other' }, api)).toEqual({
+    expect(await acceptInvite('tok', { ...form, repeat: 'other' }, api)).toEqual({
       kind: 'failed', field: 'form', message: 'The two passwords do not match.',
     })
-    expect(await useInvite('tok', { ...form, password: 'short', repeat: 'short' }, api)).toEqual({
+    expect(await acceptInvite('tok', { ...form, password: 'short', repeat: 'short' }, api)).toEqual({
       kind: 'failed', field: 'form', message: 'The password must be at least 12 characters.',
     })
     expect(calls).toEqual([])
@@ -119,36 +119,36 @@ describe('useInvite', () => {
 
   it('says a taken username under the username', async () => {
     const { api } = fakeApi(answer(400, { error: 'That username is taken.', code: 'username_taken' }))
-    expect(await useInvite('tok', form, api)).toEqual({ kind: 'failed', field: 'username', message: 'This username is taken.' })
+    expect(await acceptInvite('tok', form, api)).toEqual({ kind: 'failed', field: 'username', message: 'This username is taken.' })
   })
 
   it("gives the server's reason under the fields for any other 400", async () => {
     const { api } = fakeApi(answer(400, { error: 'That password is too common.' }))
-    expect(await useInvite('tok', form, api)).toEqual({ kind: 'failed', field: 'form', message: 'That password is too common.' })
+    expect(await acceptInvite('tok', form, api)).toEqual({ kind: 'failed', field: 'form', message: 'That password is too common.' })
   })
 
   it('is expired on a 404', async () => {
     const { api } = fakeApi(answer(404))
-    expect(await useInvite('tok', form, api)).toEqual({ kind: 'expired' })
+    expect(await acceptInvite('tok', form, api)).toEqual({ kind: 'expired' })
   })
 
   it('gives the wait on a 429', async () => {
     const { api } = fakeApi(answer(429, {}, { 'Retry-After': '60' }))
-    expect(await useInvite('tok', form, api)).toEqual({
+    expect(await acceptInvite('tok', form, api)).toEqual({
       kind: 'failed', field: 'form', message: 'Too many attempts. Try again in 1 minute.',
     })
   })
 
   it('refuses plain HTTP with the HTTPS message', async () => {
     const { api } = fakeApi(answer(403))
-    expect(await useInvite('tok', form, api)).toEqual({
+    expect(await acceptInvite('tok', form, api)).toEqual({
       kind: 'failed', field: 'form', message: 'Use HTTPS: your password would cross the network unencrypted.',
     })
   })
 
   it('says the server did not answer', async () => {
     const { api } = fakeApi(new TypeError('Failed to fetch'))
-    expect(await useInvite('tok', form, api)).toEqual({
+    expect(await acceptInvite('tok', form, api)).toEqual({
       kind: 'failed', field: 'form', message: '⚠ Could not reach the OpenMaintenance server.',
     })
   })
