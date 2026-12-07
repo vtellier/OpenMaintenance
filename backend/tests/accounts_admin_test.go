@@ -5,9 +5,11 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
 )
@@ -250,4 +252,86 @@ func TestSetAccountAdmin_TwoAdminsAtOnce(t *testing.T) {
 	if adminFlagOf(t, h, "alice") == adminFlagOf(t, h, "bob") {
 		t.Error("the instance must keep exactly one of the two as admin")
 	}
+}
+
+// resetLink asks for a set-password link for the account and returns its
+// token and expiry.
+func resetLink(t *testing.T, e *echo.Echo, username string, admin *http.Cookie) (string, time.Time) {
+	t.Helper()
+	rec := do(e, http.MethodPost, "/api/accounts/"+username+"/password-link", nil, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("password-link of %s: got %d (%s), want 200", username, rec.Code, rec.Body.String())
+	}
+	var link struct {
+		Token     string    `json:"token"`
+		ExpiresAt time.Time `json:"expires_at"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &link); err != nil || link.Token == "" {
+		t.Fatalf("body is not a link: %q", rec.Body.String())
+	}
+	return link.Token, link.ExpiresAt
+}
+
+// Issue #226: POST /api/accounts/{username}/password-link does what
+// `account reset-password` does: it clears the password, ends every session
+// and creates a set-password link valid 24 hours, which cancels the previous.
+func TestCreateAccountPasswordLink_ResetsThePassword(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, false)
+	alice := signIn(t, e, "alice", goodPassword)
+	bob := signIn(t, e, "bob", goodPassword)
+
+	first, _ := resetLink(t, e, "BOB", alice) // any case
+
+	if rec := do(e, http.MethodPost, "/api/session", map[string]string{"username": "bob", "password": goodPassword}); rec.Code != http.StatusUnauthorized {
+		t.Errorf("sign in with the old password: got %d, want 401", rec.Code)
+	}
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, bob); rec.Code != http.StatusUnauthorized {
+		t.Errorf("bob's old session: got %d, want 401", rec.Code)
+	}
+	// Alice, the admin who acted, is untouched.
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, alice); rec.Code != http.StatusOK {
+		t.Errorf("alice's session: got %d, want 200", rec.Code)
+	}
+
+	before := time.Now()
+	second, expiresAt := resetLink(t, e, "bob", alice)
+	if d := expiresAt.Sub(before); d < 24*time.Hour-time.Minute || d > 24*time.Hour+time.Minute {
+		t.Errorf("link expires in %v, want 24 hours", d)
+	}
+	if rec := do(e, http.MethodPost, "/api/set-password/lookup", map[string]string{"token": second}); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"bob"`) {
+		t.Errorf("lookup of the new link: got %d (%s), want 200 for bob", rec.Code, rec.Body.String())
+	}
+	if rec := do(e, http.MethodPost, "/api/set-password/lookup", map[string]string{"token": first}); rec.Code != http.StatusNotFound {
+		t.Errorf("lookup of the cancelled link: got %d, want 404", rec.Code)
+	}
+}
+
+// Issue #226: resetting one's own password through the admin route is a 400,
+// an unknown or invalid username a 404; nothing changes.
+func TestCreateAccountPasswordLink_Refusals(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	alice := signIn(t, e, "alice", goodPassword)
+
+	for _, tt := range []struct {
+		name, path string
+		want       int
+	}{
+		{"own account", "/api/accounts/Alice/password-link", http.StatusBadRequest},
+		{"unknown username", "/api/accounts/nobody/password-link", http.StatusNotFound},
+		{"invalid username", "/api/accounts/a%20b/password-link", http.StatusNotFound},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := do(e, http.MethodPost, tt.path, nil, alice)
+			if rec.Code != tt.want || errorOf(t, rec) == "" {
+				t.Errorf("got %d (%s), want %d with a reason", rec.Code, rec.Body.String(), tt.want)
+			}
+		})
+	}
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, alice); rec.Code != http.StatusOK {
+		t.Errorf("alice's session after the refusals: got %d, want 200", rec.Code)
+	}
+	signIn(t, e, "alice", goodPassword) // her password still works
 }
