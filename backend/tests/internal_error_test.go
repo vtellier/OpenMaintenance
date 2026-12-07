@@ -67,6 +67,9 @@ func TestInternalError_UnhandledErrorAndPanicAreGeneric(t *testing.T) {
 		{"500 with an internal cause", func(echo.Context) error {
 			return echo.NewHTTPError(500, "boom").SetInternal(errors.New("disk /var/lib/x"))
 		}, 500, `{"error":"internal error"}`, "disk /var/lib/x"},
+		{"5xx other than 500 keeps its status", func(echo.Context) error {
+			return echo.NewHTTPError(503, "upstream /var/lib/x down")
+		}, 503, `{"error":"internal error"}`, "upstream /var/lib/x down"},
 		{"panic", func(echo.Context) error { panic("nil map in /srv/app.go") },
 			500, `{"error":"internal error"}`, "nil map in /srv/app.go"},
 		{"4xx keeps its reason", func(echo.Context) error { return echo.NewHTTPError(400, "bad thing") },
