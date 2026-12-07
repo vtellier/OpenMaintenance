@@ -147,6 +147,17 @@ All existing tests must still pass before you commit.
 
 The SQLite database carries its own `schema_version` in a `meta` table. When you change the schema, append a numbered migration in `backend/internal/db/migrations.go` and bump `CurrentSchemaVersion`. See [`doc/db-migration.md`](./doc/db-migration.md) for the bootstrap rules and startup flow.
 
+### Dependency checks
+
+CI checks the dependencies against known vulnerabilities on every pull request (#232). A finding fails the build:
+
+- **Backend**: `govulncheck ./...`. It reports only vulnerabilities in code the binary can reach, the Go standard library included. The usual fix is a dependency bump, or a newer Go toolchain in `go.mod`.
+- **Frontend**: `pnpm audit --prod --audit-level high`. It checks the shipped dependencies only (React, the emoji picker), at high severity or above.
+
+A finding that has no fixed version yet can be waived: its advisory ID (`GO-…` or `GHSA-…`), the date and the reason go on one line of `.github/vulnerability-waivers.txt`, and CI skips that ID. Remove the line once a fix ships.
+
+Dependabot proposes updates every week for `gomod` (`backend/`), `npm` (`frontend/`) and `github-actions`, with minor and patch updates grouped into one pull request per ecosystem.
+
 ### Releases and versioning
 
 Versions follow [Semantic Versioning](https://semver.org/) with a `v` prefix (`v1.2.3`). The version is derived at build time from the latest release tag (`v` and a digit) via `git describe --tags --match 'v[0-9]*' --always --dirty` (the `Makefile`'s `VERSION` and `getVersion()` in `frontend/vite.config.ts`) — no `VERSION` file to maintain. Tags of any other name, such as `pre-react`, never name a build.

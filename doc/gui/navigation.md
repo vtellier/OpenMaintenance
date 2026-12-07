@@ -47,6 +47,7 @@ Opening the app at `/` lands on the **Dashboard**.
 | `/settings/password`          | Change password                 |
 | `/sign-in`                    | Sign-in (no navbar or tab bar)  |
 | `/set-password#<token>`       | Set-password (no navbar or tab bar) |
+| `/invite#<token>`             | Invite (no navbar or tab bar)   |
 
 ## Layout sketch
 

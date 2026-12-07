@@ -66,14 +66,42 @@ The backend, not the browser, asks GitHub for the latest release (`GET https://a
   - A click less than 60 seconds after the previous check ended (successful or not) does not query GitHub. It returns the previous result with `cached: true`.
 - Every check records when it ended (`checked_at`). A failed check also records why (`error`) and keeps `latest_version` and `release_url` from the last successful check.
 
-### Backup
+### Instance
 
-Read-only section — shows the current backup configuration and lists existing backup files.
+Shown to admins, and to everyone on an open instance ([accounts.md — Admins](../accounts.md#admins-226)). An account that is not an admin never sees it. On an open instance it holds only Backup; update notices stay in About.
+
+#### Accounts
+
+Signed in as an admin only.
+
+- **A list of every account**, by username: " · admin" for an admin, "Last seen today", "yesterday" or "N days ago" (or "Never"), and "Password not chosen yet" when it is empty. The admin's own row reads "(you)" and has no actions.
+- **Actions on another account**, in a menu (⋯) on its row:
+  - **Make admin**: a confirmation, "Make bob an admin? An admin manages every account, invites people and sees the backups."
+  - **Remove admin**: applied at once, no confirmation.
+  - **Reset password**: a confirmation says "This signs alice out everywhere, and the current password stops working. You will get a link to send to alice." Then a dialog shows the link (`<this address>/set-password#<token>`) with a **Copy** button and "Valid for 24 hours, once."
+  - **Remove**: a confirmation, "Remove alice? The account is signed out everywhere and can no longer sign in. The data stays.", with **Remove** in the danger style.
+- **The last admin**: the `409` message "The instance needs at least one admin." is shown under the list.
+
+#### Invites
+
+Signed in as an admin only.
+
+- **Create invite** shows a dialog with the link (`<this address>/invite#<token>`), a **Copy** button and "Valid for 7 days, once. Anyone with this link can create an account."
+- **Pending invites**: created by (or "a removed account"), created at, expires (relative date), each with **Cancel**, no confirmation. "No pending invites." when the list is empty.
+- The token is shown only in the dialog, once: the server keeps only its hash.
+
+#### Backup
+
+Read-only — shows the current backup configuration and lists existing backup files.
 
 - **Status**: Enabled / Disabled (reflects the `backup.enabled` config value)
 - **Backup directory**: Absolute path where backup files are stored. A long path wraps inside the section, so the page is never wider than a phone screen
 - **Retention**: How many backups are kept (0 = unlimited)
 - **Backup files**: Table listing existing backups with name, size, and creation date (newest first). Backups are `.tar.gz` archives holding the database and the attached files; legacy `.bak` files left by older releases (database only) are listed too until rotation removes them. See [configuration.md — Backups](../configuration.md#backups). Shows "No backups yet" when the list is empty. Hidden when backup is disabled.
+
+#### Updates
+
+The update status line and **Check for updates** of [About](#about) are shown only to admins and on an open instance. Other accounts see the version, the repository link and the license.
 
 ## Change password page
 
@@ -121,13 +149,20 @@ Path `/settings/password`. Shown only when signed in. Without a session, the sig
 |    First day       ( ) Monday    ( ) Sunday          |
 |    Number format   [ 1,234.5        v ]              |
 |                                                      |
-|  Backup                                              |
-|    Status     Enabled                                |
-|    Directory  /data/backups                          |
-|    Retention  7 backups                              |
+|  Instance                       (admins only)        |
+|    Accounts                                          |
+|      alice · admin (you)        Last seen today      |
+|      bob                        Last seen 3d ago  ⋯  |
+|      carol  Password not chosen yet   Never       ⋯  |
 |                                                      |
-|    maintenance.20260622-140000.tar.gz  4.2 MB  Today |
-|    maintenance.20260621-140000.bak     1.1 MB  1d ago|
+|    Invites                      [ Create invite ]    |
+|      by alice   expires in 6 days     [ Cancel ]     |
+|                                                      |
+|    Backup                                            |
+|      Status     Enabled                              |
+|      Directory  /data/backups                        |
+|      Retention  7 backups                            |
+|      maintenance.20260622-140000.tar.gz 4.2 MB Today |
 |                                                      |
 |  About                                               |
 |    OpenMaintenance v0.1.0                            |
