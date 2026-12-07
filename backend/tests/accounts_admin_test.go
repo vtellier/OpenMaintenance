@@ -2,12 +2,14 @@ package tests
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/handlers"
 )
 
 // accountRow is one entry of GET /api/accounts.
@@ -115,5 +117,137 @@ func TestAccountRoutes_AdminOnly(t *testing.T) {
 	var admin bool
 	if err := h.DB.QueryRow(`SELECT admin FROM accounts WHERE username = 'bob'`).Scan(&admin); err != nil || admin {
 		t.Errorf("bob: admin = %v, err = %v, want an account that is not an admin", admin, err)
+	}
+}
+
+func adminFlagOf(t *testing.T, h *handlers.Handler, username string) bool {
+	t.Helper()
+	var admin bool
+	if err := h.DB.QueryRow(`SELECT admin FROM accounts WHERE username = ?`, username).Scan(&admin); err != nil {
+		t.Fatalf("read the admin flag of %s: %v", username, err)
+	}
+	return admin
+}
+
+// Issue #226: PUT /api/accounts/{username}/admin makes an account admin or
+// removes the flag; it takes effect on the account's next request.
+func TestSetAccountAdmin_MakeAndRemove(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, false)
+	alice := signIn(t, e, "alice", goodPassword)
+	bob := signIn(t, e, "bob", goodPassword)
+
+	if rec := do(e, http.MethodGet, "/api/accounts", nil, bob); rec.Code != http.StatusForbidden {
+		t.Fatalf("before: got %d, want 403", rec.Code)
+	}
+	// The username is accepted in any case.
+	if rec := do(e, http.MethodPut, "/api/accounts/BoB/admin", map[string]bool{"admin": true}, alice); rec.Code != http.StatusNoContent {
+		t.Fatalf("make admin: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+	if !adminFlagOf(t, h, "bob") {
+		t.Error("bob is not an admin after being made one")
+	}
+	if rec := do(e, http.MethodGet, "/api/accounts", nil, bob); rec.Code != http.StatusOK {
+		t.Errorf("bob's next request: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+
+	if rec := do(e, http.MethodPut, "/api/accounts/bob/admin", map[string]bool{"admin": false}, alice); rec.Code != http.StatusNoContent {
+		t.Fatalf("remove admin: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+	if adminFlagOf(t, h, "bob") {
+		t.Error("bob is still an admin after the flag was removed")
+	}
+	if rec := do(e, http.MethodGet, "/api/accounts", nil, bob); rec.Code != http.StatusForbidden {
+		t.Errorf("bob's next request: got %d (%s), want 403", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #226: an admin never changes their own flag in the app (400), and an
+// unknown or invalid username is a 404; nothing changes.
+func TestSetAccountAdmin_Refusals(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, true)
+	alice := signIn(t, e, "alice", goodPassword)
+
+	tests := []struct {
+		name, path string
+		body       any
+		want       int
+	}{
+		{"own account", "/api/accounts/alice/admin", map[string]bool{"admin": false}, http.StatusBadRequest},
+		{"own account in another case", "/api/accounts/ALICE/admin", map[string]bool{"admin": false}, http.StatusBadRequest},
+		{"unknown username", "/api/accounts/nobody/admin", map[string]bool{"admin": true}, http.StatusNotFound},
+		{"invalid username", "/api/accounts/a%20b/admin", map[string]bool{"admin": true}, http.StatusNotFound},
+		{"body is not a flag", "/api/accounts/bob/admin", map[string]string{"admin": "yes"}, http.StatusBadRequest},
+		{"no body", "/api/accounts/bob/admin", nil, http.StatusBadRequest},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := do(e, http.MethodPut, tt.path, tt.body, alice)
+			if rec.Code != tt.want || errorOf(t, rec) == "" {
+				t.Errorf("got %d (%s), want %d with a reason", rec.Code, rec.Body.String(), tt.want)
+			}
+		})
+	}
+	if !adminFlagOf(t, h, "alice") || !adminFlagOf(t, h, "bob") {
+		t.Error("a refused request changed an admin flag")
+	}
+}
+
+// Issue #226: the check that the instance keeps an admin runs in the same
+// transaction as the change. Two admins who remove each other's flag, both
+// authorised before either change landed, cannot both succeed: the second is
+// refused with the spec's message and changes nothing.
+func TestSetAccountAdmin_LastAdminIsKept(t *testing.T) {
+	_, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, true)
+
+	if err := db.SetAccountAdmin(h.DB, "bob", false); err != nil {
+		t.Fatalf("alice removes bob's flag: %v", err)
+	}
+	err := db.SetAccountAdmin(h.DB, "alice", false)
+	if !errors.Is(err, db.ErrLastAdmin) || err.Error() != "The instance needs at least one admin." {
+		t.Fatalf("bob removes alice's flag: got %v, want ErrLastAdmin", err)
+	}
+	if !adminFlagOf(t, h, "alice") {
+		t.Error("alice lost the flag although she was the last admin")
+	}
+}
+
+// Issue #226: removing an admin's flag and removing an admin at the same time
+// from two sessions leaves one admin and answers 409 or 403 to the other.
+func TestSetAccountAdmin_TwoAdminsAtOnce(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, true)
+	cookies := map[string]*http.Cookie{
+		"alice": signIn(t, e, "alice", goodPassword),
+		"bob":   signIn(t, e, "bob", goodPassword),
+	}
+
+	codes := make(chan int, 2)
+	start := make(chan struct{})
+	for actor, other := range map[string]string{"alice": "bob", "bob": "alice"} {
+		go func() {
+			<-start
+			codes <- do(e, http.MethodPut, "/api/accounts/"+other+"/admin", map[string]bool{"admin": false}, cookies[actor]).Code
+		}()
+	}
+	close(start)
+	first, second := <-codes, <-codes
+
+	if first != http.StatusNoContent && second != http.StatusNoContent || first == second {
+		t.Errorf("answers %d and %d, want one 204 and one refusal", first, second)
+	}
+	for _, c := range []int{first, second} {
+		if c != http.StatusNoContent && c != http.StatusConflict && c != http.StatusForbidden {
+			t.Errorf("a refusal answered %d, want 409 or 403", c)
+		}
+	}
+	if adminFlagOf(t, h, "alice") == adminFlagOf(t, h, "bob") {
+		t.Error("the instance must keep exactly one of the two as admin")
 	}
 }

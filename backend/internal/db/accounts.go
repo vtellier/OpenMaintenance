@@ -159,3 +159,44 @@ func ListAccounts(db *sql.DB) ([]AccountSummary, error) {
 	}
 	return list, rows.Err()
 }
+
+// ErrLastAdmin says a change would leave the instance with no admin.
+var ErrLastAdmin = errors.New("The instance needs at least one admin.")
+
+// requireAnAdminRemains is the last step of a change that can remove an admin:
+// it fails if the change, as the transaction sees it, left none. Every such
+// change starts with a write, which takes SQLite's write lock, so that the
+// check sees the state the other writers left and two admins changing each
+// other at once cannot both pass.
+func requireAnAdminRemains(tx *sql.Tx) error {
+	var admins int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM accounts WHERE admin = 1`).Scan(&admins); err != nil {
+		return err
+	}
+	if admins == 0 {
+		return ErrLastAdmin
+	}
+	return nil
+}
+
+// SetAccountAdmin makes the account an admin, or removes its flag. It returns
+// ErrAccountNotFound for an unknown username and ErrLastAdmin when the change
+// would leave no admin, in which case nothing changes.
+func SetAccountAdmin(db *sql.DB, username string, admin bool) error {
+	name, err := accounts.NormalizeUsername(username)
+	if err != nil {
+		return ErrAccountNotFound
+	}
+	return InTx(db, func(tx *sql.Tx) error {
+		res, err := tx.Exec(`UPDATE accounts SET admin = ? WHERE username = ?`, admin, name)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return err
+		} else if n == 0 {
+			return ErrAccountNotFound
+		}
+		return requireAnAdminRemains(tx)
+	})
+}
