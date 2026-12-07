@@ -107,8 +107,9 @@ func (t Trusted) FromTrustedProxy(r *http.Request) bool {
 // trusted proxy that sends X-Forwarded-Proto: https. From anyone else the
 // header is ignored. Anything but a single "https" (any case) from the proxy
 // does not count: a list such as "https, http" or a second header line is
-// doubtful, and doubt means plain HTTP. Echo's c.Scheme() believes the header
-// from any client, so nothing uses it.
+// doubtful, and doubt means plain HTTP. Echo's c.Scheme() trusts the forwarded
+// headers only from private and loopback peers, which is not the configured
+// trusted-proxy list, so nothing uses it.
 func (t Trusted) IsHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true

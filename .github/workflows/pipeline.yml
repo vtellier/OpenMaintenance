@@ -44,6 +44,11 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
+      # Known vulnerabilities in the shipped dependencies (#232): high or
+      # above fails the job, unless waived in .github/vulnerability-waivers.txt.
+      - name: Check the frontend dependencies
+        run: make audit-frontend
+
       # openapi-generator-cli downloads its jar from Maven Central, which
       # rate-limits GitHub's runners (#164). openapitools.json keeps the jar in
       # ~/.cache/openapi-generator-cli, so it is restored from the cache, and
@@ -125,6 +130,12 @@ jobs:
       # `go test ./...` — includes in-package tests such as internal/updater.
       - name: Run backend tests
         run: make test-backend
+
+      # Known vulnerabilities reachable from the backend, the Go standard
+      # library included (#232): a finding fails the job, unless waived in
+      # .github/vulnerability-waivers.txt.
+      - name: Check the backend dependencies
+        run: make vulncheck
 
   test-frontend:
     runs-on: ubuntu-24.04
