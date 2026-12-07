@@ -90,6 +90,23 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 	}
 }
 
+// adminOnly is the answer to an account that is not an admin on a route that
+// is for admins (doc/accounts.md, Admins).
+const adminOnly = "admin only"
+
+// refuseNonAdmin answers 403 to a signed-in account that is not an admin, and
+// reports that it did. On an open instance the request has no account and
+// goes on, as before v2.0.0; the gate has already answered 401 to a request
+// with no session once an account exists. The admin flag comes from the
+// database on every request, so a change takes effect on the next one.
+func refuseNonAdmin(ctx echo.Context) (refused bool, err error) {
+	use, signedIn := ctx.Get(signedInKey).(db.SessionUse)
+	if !signedIn || use.Account.Admin {
+		return false, nil
+	}
+	return true, ctx.JSON(http.StatusForbidden, errorBody(adminOnly))
+}
+
 // gateFailed answers a database error in the gate. Sign-out is the exception:
 // it must always clear the cookie and answer 204 (doc/accounts.md), so its
 // error is logged and the request goes on, signed out.

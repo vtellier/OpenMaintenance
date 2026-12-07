@@ -40,7 +40,7 @@ paths:
       description: >
         Returns the result of the last update check, kept in memory by the
         backend. Never queries GitHub. The backend checks once at startup and
-        on each POST /update-status/check.
+        on each POST /update-status/check. Admins only once an account exists.
       tags:
         - System
       responses:
@@ -50,6 +50,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UpdateStatus'
+        '403':
+          description: 'The account is not an admin (`{"error": "admin only"}`). Open instances answer as before'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /update-status/check:
     post:
       operationId: checkForUpdates
@@ -60,7 +66,8 @@ paths:
         that arrive while a check is running share that check, and a request
         less than 60 seconds after the previous check ended returns the
         previous result with `cached: true` without querying GitHub. A failed
-        check still answers 200; the reason is in `error`.
+        check still answers 200; the reason is in `error`. Admins only once
+        an account exists.
       tags:
         - System
       responses:
@@ -70,10 +77,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UpdateStatus'
+        '403':
+          description: 'The account is not an admin (`{"error": "admin only"}`). Open instances answer as before'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /backups:
     get:
       operationId: getBackupStatus
       summary: Get backup configuration and list of existing backup files
+      description: Admins only once an account exists.
       tags:
         - System
       responses:
@@ -83,6 +97,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BackupStatus'
+        '403':
+          description: 'The account is not an admin (`{"error": "admin only"}`). Open instances answer as before'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /equipments:
     get:
       operationId: listEquipments

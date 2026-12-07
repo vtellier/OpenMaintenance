@@ -23,6 +23,9 @@ type backupStatusResp struct {
 }
 
 func (h *Handler) GetBackupStatus(ctx echo.Context) error {
+	if refused, err := refuseNonAdmin(ctx); refused {
+		return err
+	}
 	resp := backupStatusResp{
 		Enabled: h.BackupEnabled,
 		Path:    h.BackupPath,
