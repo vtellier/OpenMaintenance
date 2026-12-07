@@ -59,21 +59,29 @@ describe('audit-check', () => {
   })
 
   test('waiving every high advisory passes', () => {
-    const r = check('audit-finding.json', header + waiveBoth)
+    const r = check('audit-finding-nofix.json', header + waiveBoth)
     expect(r.code).toBe(0)
     expect(r.stdout).toContain('GHSA-35jh-r3h4-6jhm')
     expect(r.stdout).toContain('waived')
   })
 
+  test('a waived advisory that has a fixed version fails: remove the waiver', () => {
+    const r = check('audit-finding.json', header + waiveBoth)
+    expect(r.code).toBe(1)
+    expect(r.stderr).toContain('GHSA-35jh-r3h4-6jhm')
+    expect(r.stderr).toContain('>=4.17.21')
+    expect(r.stderr).toContain('remove the waiver')
+  })
+
   test('the shared valid waivers file parses and waives one of the two', () => {
-    const r = check('audit-finding.json', shared('waivers-valid.txt'))
+    const r = check('audit-finding-nofix.json', shared('waivers-valid.txt'))
     expect(r.code).toBe(1)
     expect(r.stderr).toContain('GHSA-r5fr-rjxr-66jc')
     expect(r.stdout).toContain('GHSA-35jh-r3h4-6jhm waived')
   })
 
   test('waiving only one of two high advisories still fails on the other', () => {
-    const r = check('audit-finding.json', 'GHSA-35jh-r3h4-6jhm 2026-12-08 no fixed version yet\n')
+    const r = check('audit-finding-nofix.json', 'GHSA-35jh-r3h4-6jhm 2026-12-08 no fixed version yet\n')
     expect(r.code).toBe(1)
     expect(r.stderr).toContain('GHSA-r5fr-rjxr-66jc')
     expect(r.stderr).not.toContain('GHSA-35jh-r3h4-6jhm')
