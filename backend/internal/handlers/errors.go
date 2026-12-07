@@ -13,8 +13,8 @@ import (
 const internalErrorBody = "internal error"
 
 // HTTPErrorHandler is the one place that answers an error a handler returned
-// (#229). A 5xx is (a plain error is a 500) {"error": "internal error"} and the real error goes to the
-// log, with the method and the path of the request. Anything else is Echo's
+// (#229). A 5xx (a 500, unless an HTTPError says another)
+// is {"error": "internal error"} and the real error goes to the log, with the method and the path of the request. Anything else is Echo's
 // own answer: a 4xx keeps its reason.
 //
 // Install it as Echo's HTTPErrorHandler, with the Recover middleware right
