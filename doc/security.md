@@ -1,0 +1,192 @@
+# Running OpenMaintenance safely
+
+A guide for the person who runs the server: what the app protects, what it does not, and how to go from a fresh server to an HTTPS instance with accounts. The decisions behind it are [ADR 0006](./adr/0006-accounts-and-sign-in.md) (accounts) and [ADR 0007](./adr/0007-fail-safe-network-defaults.md) (network defaults). The settings are listed in [configuration.md](./configuration.md), [server.md](./server.md) and [accounts.md](./accounts.md). To report a vulnerability, see `SECURITY.md` at the root (#231).
+
+## What is protected
+
+- **Accounts.** Once one account exists, every `/api` route needs a signed-in session. Passwords are hashed with argon2id, and the session cookie is `HttpOnly` and `SameSite=Strict` ([accounts.md](./accounts.md#sessions)).
+- **Guessing.** Repeated wrong passwords make that address and that username wait, up to 15 minutes. Nobody is ever locked out ([accounts.md](./accounts.md#guessing-protection)).
+- **Passwords cross the network encrypted.** A password sent over plain HTTP from a public address is refused. Behind a reverse proxy with HTTPS, the session cookie also gets `Secure` ([accounts.md](./accounts.md#plain-http)).
+- **Fail-safe defaults.** A new install listens on `127.0.0.1` only, and refuses to start on a reachable address while it has no account ([server.md](./server.md#refuse-to-start-228)). It answers only to the host names you list ([server.md](./server.md#host-names-227)).
+- **Browser headers.** Every response carries a strict `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Cross-Origin-Opener-Policy`. Fonts ship with the app, so a page load reaches no other site ([server.md](./server.md#security-headers-230)). A request from another site that would change data is refused ([accounts.md](./accounts.md#requests-from-other-sites)).
+- **Limits.** Short timeouts and request sizes keep a slow or oversized request from holding the server ([server.md](./server.md#limits-229)).
+- **Server commands.** Creating the first admin and resetting a password need a shell on the server ([accounts.md](./accounts.md#server-commands)). Nobody can sign up on a public instance.
+
+## What is not protected
+
+- **No second factor.** A password is the only proof of identity (#236).
+- **No audit log.** Failed sign-ins are logged, one line each. Nothing records who changed what.
+- **Data is not encrypted on disk.** The database, the attached files and the backups are plain files. Anyone who can read the server's disk can read them: the passwords are hashes, the rest is not hidden. Use an encrypted disk if that matters to you.
+- **Every account sees all the data.** Until shared spaces exist (#225), an account is a way in, not a way to keep owners apart. Give an account only to someone you would show everything.
+- **HTTPS is not built in.** The binary speaks plain HTTP. HTTPS comes from a reverse proxy in front of it, as below.
+- **No protection from the machine itself.** Someone with a shell on the server, or with the service's files, can read everything. Keep the server up to date and its accounts few.
+
+## Pick a setup
+
+From safest to least safe.
+
+### 1. A private network, with no open port
+
+The safest setup: the app is not on the internet at all. Your devices reach it through a private network such as Tailscale or WireGuard.
+
+- Install the VPN on the server and on each device.
+- Open no port on the router or in the server's firewall. Forward nothing.
+- Set `server.host` in `config.yaml` to the server's address **on the private network** (for example its Tailscale address), not to `""`. The app then does not listen on the public interface at all. That address must exist when the service starts.
+- Open the app at that address, e.g. `http://100.64.0.7:3001`. Plain HTTP is accepted from `100.64.0.0/10` (the range Tailscale uses) and from the other private ranges, and the VPN already encrypts the traffic ([accounts.md](./accounts.md#plain-http)).
+- To use a name instead of an address, list it in `server.hostnames`. If you reach it by a name that is not local (`boat.tailnet.ts.net`, say), the link printed by the server commands starts with `https://`: change it to `http://` and add the port.
+- Still create an account. Without one, the server refuses to start on any address but loopback unless `server.allow_open_access: true` says it is on purpose. With an account, the private network is one layer and the password a second.
+
+### 2. A public server, with accounts and Caddy in front
+
+For an instance reached from the internet, by a name, over HTTPS. [Caddy](https://caddyserver.com) gets and renews the certificate by itself. The steps below take a fresh server to a working instance. The example name is `maintenance.example.com`: use your own.
+
+You need:
+
+- a server you can reach with SSH, and a user with `sudo`;
+- a domain name you control;
+- ports 80 and 443 reachable from the internet. Port 80 is for the certificate and for the redirect to HTTPS.
+
+**1. Point the name at the server.** Create an `A` record (and an `AAAA` record for IPv6) for `maintenance.example.com` with the server's public address. Wait until it resolves.
+
+**2. Open ports 80 and 443 only.** For example, with `ufw`:
+
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 80,443/tcp
+sudo ufw enable
+```
+
+The app's port (3001) stays closed: only Caddy, on the same machine, talks to it.
+
+**3. Install OpenMaintenance** in `/opt/openmaintenance`, as its own user, with the steps 1 to 3 of [Deploy as a systemd service on Ubuntu](../README.md#deploy-as-a-systemd-service-on-ubuntu). The next sections assume that location and the user `openmaintenance`.
+
+**4. Create the first admin**, before the first start, as the service's user ([Accounts](#create-the-first-admin-and-reset-a-password)):
+
+```bash
+sudo -u openmaintenance /opt/openmaintenance/openmaintenance account add alice --admin
+```
+
+It also writes `config.yaml` with its defaults, next to the binary. It prints the set-password link: keep it for step 8. It is valid for 24 hours.
+
+**5. Edit `/opt/openmaintenance/config.yaml`** (with `sudo -u openmaintenance vim /opt/openmaintenance/config.yaml`):
+
+```yaml
+server:
+  host: 127.0.0.1
+  port: 3001
+  trusted_proxies:
+    - 127.0.0.1
+    - ::1
+  hostnames:
+    - maintenance.example.com
+```
+
+- **`host: 127.0.0.1`** keeps the app off the network: only Caddy on this machine reaches it. A new `config.yaml` already has it.
+- **`trusted_proxies`** lists the proxy: its `X-Forwarded-For` and `X-Forwarded-Proto` are believed, and nobody else's. Caddy runs on the same machine, so loopback is enough, and it is also the default. Keep the key anyway, so the file says it. Without it, every client would look like the proxy: they would share one guess counter, and the session cookie would never be `Secure` ([server.md](./server.md#trusted-proxies-227)).
+  - **Never list `0.0.0.0/0` or `::/0`.** Anyone could then claim any address, and the guessing protection would count nothing.
+  - If Caddy runs on another machine or in a container, list its address here, and set `host` to the one address the proxy reaches the app at, not to `""`. Then change the Caddy address in `reverse_proxy` too.
+- **`hostnames`** lists the name the proxy forwards. Caddy passes the browser's `Host` through. A name that is not listed gets `421` ([server.md](./server.md#host-names-227)), so without this line the site shows only that refusal. The name only: no `https://`, no port.
+- **Leave `auth.allow_insecure_sign_in` and `server.check_host` alone.** Both lower a protection.
+
+**6. Start the service** ([Run it as a service](#run-it-as-a-service)). Check that it answers on the machine:
+
+```bash
+curl -i http://127.0.0.1:3001/api/session
+```
+
+It answers `401` once an account exists. From another machine, `http://maintenance.example.com:3001` must not answer at all.
+
+**7. Install Caddy and write its `Caddyfile`.** Install Caddy 2 from its [packages](https://caddyserver.com/docs/install) (on Ubuntu, the Caddy apt repository), which also runs it as a service. Then put this in `/etc/caddy/Caddyfile`:
+
+```
+maintenance.example.com {
+	encode zstd gzip
+
+	header Strict-Transport-Security "max-age=31536000"
+
+	reverse_proxy 127.0.0.1:3001
+}
+```
+
+Reload it:
+
+```bash
+sudo systemctl reload caddy
+```
+
+- **The site address** is the name only. Caddy sees it, gets a certificate for it and redirects `http://` to `https://` by itself. Nothing else is needed for HTTPS.
+- **`reverse_proxy 127.0.0.1:3001`** is the app's `server.host` and `server.port`. Write the address, not `localhost`, which may resolve to `::1`, where the app does not listen.
+- **`X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`** are set by Caddy's `reverse_proxy` on its own. It ignores any value a client sends for them, so nothing is added to the `Caddyfile`. The app believes them because step 5 trusts the proxy.
+- **`Host`** goes through unchanged, which is why the name must be in `server.hostnames`.
+- **HSTS** tells browsers to use only HTTPS for this name for a year (`31536000` seconds). The app does not send it ([server.md](./server.md#security-headers-230)). Once a browser has seen it, plain HTTP to the name no longer works there until the year ends, so add it when HTTPS works. Subdomains and the browsers' preload list are not included on purpose.
+- **Do not set the security headers again.** The app sends the others (`Content-Security-Policy`, `X-Frame-Options`…). Repeating them in Caddy would send each twice.
+- **Do not add request or timeout limits.** The app has its own, with larger ones on the upload routes ([server.md](./server.md#limits-229)). Caddy adds none unless you ask.
+- Replace `maintenance.example.com` in the whole file. Check the file before the reload:
+
+  ```bash
+  caddy validate --config /etc/caddy/Caddyfile
+  ```
+
+**8. Open the link.** The link printed in step 4 shows `<your address>/set-password#…`. Replace `<your address>` with `https://maintenance.example.com`, open it, and choose a password of 12 characters or more ([accounts.md](./accounts.md#password-rules)). You are signed in.
+
+**9. Check it.**
+
+- `http://maintenance.example.com` redirects to `https://`.
+- ```bash
+  curl -sI https://maintenance.example.com/
+  ```
+  shows `strict-transport-security`, `content-security-policy` and `x-frame-options`.
+- The cookie `om_session` carries `Secure` (the browser's developer tools show it).
+- The sign-in page asks again after you sign out.
+
+Add the other people with invite links from Settings, Instance ([accounts.md](./accounts.md#invite-links)).
+
+### 3. Never: the bare binary on a public port
+
+Do not listen on a public address with the binary alone: `server.host: ""` and a router or firewall that lets the port through.
+
+- Traffic is plain HTTP. Passwords and the session cookie cross the internet readable, and the plain-HTTP rule refuses sign-in from public addresses, so the instance cannot even be used safely.
+- Do not lift that rule with `auth.allow_insecure_sign_in: true` to make it work. That is the setting that makes it unsafe.
+- With no account, the server refuses to start there. `server.allow_open_access: true` removes that guard and puts the data in the open: use it only on a network you trust.
+
+If you cannot run Caddy, use setup 1.
+
+## Run it as a service
+
+The hardened systemd unit, and the file permissions of the database, `files/` and the backups, go here (#231). Until then, use the unit of [Deploy as a systemd service on Ubuntu](../README.md#deploy-as-a-systemd-service-on-ubuntu), step 4 and 5.
+
+## Create the first admin and reset a password
+
+Both are commands of the binary, run on the server ([accounts.md](./accounts.md#server-commands)):
+
+```bash
+sudo -u openmaintenance /opt/openmaintenance/openmaintenance account add alice --admin
+sudo -u openmaintenance /opt/openmaintenance/openmaintenance account reset-password alice
+```
+
+- **Run them as the service's user** and with the binary the service runs. The database and its files then stay that user's. Run as `root`, they would create files the service cannot write.
+- **They read the `config.yaml` next to the binary**, so they find the same database as the service, wherever you run them from. The port and the first `server.hostnames` name build the link.
+- **`account add`** creates the account with no password and prints a link to choose one. `--admin` makes it an admin. The first account is always an admin, and creating it turns sign-in on for good.
+- **`account reset-password`** is for a forgotten or stolen password. At once, the old password stops working and every session of the account ends. It prints a new link.
+- **The link** is valid for 24 hours and works once. With `server.hostnames` set, it is printed whole (`https://maintenance.example.com/set-password#…`). Without, it is printed as `<your address>/set-password#…`: put your address in place of `<your address>`.
+  - Send it to the person by a channel only they read. Whoever opens it first chooses the password.
+  - It works while the service runs. No restart is needed.
+- **If you lost every admin password**, run `account reset-password` for an admin: it is the only way back in, and needs only the shell.
+- An admin can also reset another account's password, and invite people, in Settings, Instance. For one's own password, there is Change password.
+
+## Keep a copy of the backups off the server
+
+The backups are on the same machine as the data. A failed disk, a deleted server or an intruder takes both.
+
+- **Where they are.** One `.tar.gz` per start of the service, in `backup.path` (`/opt/openmaintenance/backups` here), with the database and the attached files ([configuration.md](./configuration.md#backups)).
+- **How fresh they are.** A backup is taken when the service starts, and holds the state left by the previous run. Work done since the last start is not in any backup yet. To capture today's data, restart the service (`sudo systemctl restart openmaintenance`), then copy.
+- **Copy the folder to another machine** you control, on a schedule. For example, from that machine, over SSH:
+
+  ```bash
+  rsync -a admin@maintenance.example.com:/opt/openmaintenance/backups/ ~/openmaintenance-backups/
+  ```
+
+  The user must be able to read the folder. Do not delete the archives on the copy: `backup.keep` only trims the server's.
+- **Treat the copy like the server.** It holds every record and file, and the password hashes ([accounts.md](./accounts.md#data)). Keep it on an encrypted disk, or encrypt it before it leaves.
+- **Restoring a backup restores the accounts and sessions it holds.** After restoring an old one, run `account reset-password` for anyone whose password changed since ([Restoring a backup](./configuration.md#restoring-a-backup)).
+- **Try a restore once**, on another machine, before you need it.

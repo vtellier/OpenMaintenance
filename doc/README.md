@@ -10,6 +10,7 @@ This folder contains the **features and specifications** of OpenMaintenance. It 
 - [data-model.md](./data-model.md) — Domain entities and their relationships
 - [accounts.md](./accounts.md) — Accounts, sign-in, sessions, invites, admins and the server commands
 - [server.md](./server.md) — Listening address, trusted proxies, host names, refuse-to-start, limits and security headers
+- [security.md](./security.md) — Running safely: what is protected, the setups (private network, public server behind Caddy), first admin, off-server backups
 - [file-storage.md](./file-storage.md) — File attachment storage design (pictures, documents, photos)
 - [localisation.md](./localisation.md) — Locale and format settings (language, date, time, number)
 - **GUI specs** ([./gui](./gui))
