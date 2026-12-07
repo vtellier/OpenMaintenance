@@ -2,6 +2,7 @@ package config
 
 import (
 	"net"
+	"strconv"
 	"strings"
 )
 
@@ -44,8 +45,9 @@ func listensOnEveryInterface(host string) bool {
 
 // CheckOpenAccess applies the "refuse to start" rule of doc/server.md: with
 // no account and a host that is not loopback, the server refuses to start,
-// unless allowOpen is set, in which case it starts with a warning.
-func CheckOpenAccess(hasAccount bool, host string, allowOpen bool) OpenAccess {
+// unless allowOpen is set, in which case it starts with a warning. The
+// warning names the listen address, host:port.
+func CheckOpenAccess(hasAccount bool, host string, port int, allowOpen bool) OpenAccess {
 	if hasAccount || listensOnLoopback(host) {
 		return OpenAccess{Outcome: Start}
 	}
@@ -54,9 +56,13 @@ func CheckOpenAccess(hasAccount bool, host string, allowOpen bool) OpenAccess {
 		address = "every interface"
 	}
 	if allowOpen {
+		reached := net.JoinHostPort(host, strconv.Itoa(port))
+		if listensOnEveryInterface(host) {
+			reached = "port " + strconv.Itoa(port) + " on every interface"
+		}
 		return OpenAccess{
 			Outcome: StartWithWarning,
-			Message: "warning: no account and server.allow_open_access is on: anyone who reaches " + address + " can use this OpenMaintenance",
+			Message: "warning: no account and server.allow_open_access is on: anyone who reaches " + reached + " can use this OpenMaintenance",
 		}
 	}
 	return OpenAccess{

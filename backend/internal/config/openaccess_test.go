@@ -41,7 +41,7 @@ func TestCheckOpenAccess_Outcome(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CheckOpenAccess(tt.hasAccount, tt.host, tt.allowOpen)
+			got := CheckOpenAccess(tt.hasAccount, tt.host, 3001, tt.allowOpen)
 			if got.Outcome != tt.want {
 				t.Errorf("CheckOpenAccess(%v, %q, %v).Outcome = %v, want %v", tt.hasAccount, tt.host, tt.allowOpen, got.Outcome, tt.want)
 			}
@@ -64,7 +64,7 @@ func TestCheckOpenAccess_RefusalMessage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CheckOpenAccess(false, tt.host, false)
+			got := CheckOpenAccess(false, tt.host, 3001, false)
 			if got.Message != tt.want {
 				t.Errorf("Message =\n%s\nwant\n%s", got.Message, tt.want)
 			}
@@ -77,14 +77,18 @@ func TestCheckOpenAccess_WarningMessage(t *testing.T) {
 	tests := []struct {
 		name string
 		host string
+		port int
 		want string
 	}{
-		{"a single address", "192.168.1.20", "warning: no account and server.allow_open_access is on: anyone who reaches 192.168.1.20 can use this OpenMaintenance"},
-		{"every interface", "", "warning: no account and server.allow_open_access is on: anyone who reaches every interface can use this OpenMaintenance"},
+		{"a single address", "192.168.1.20", 3001, "warning: no account and server.allow_open_access is on: anyone who reaches 192.168.1.20:3001 can use this OpenMaintenance"},
+		{"a single IPv6 address is bracketed", "2001:db8::1", 8080, "warning: no account and server.allow_open_access is on: anyone who reaches [2001:db8::1]:8080 can use this OpenMaintenance"},
+		{"every interface (empty)", "", 3001, "warning: no account and server.allow_open_access is on: anyone who reaches port 3001 on every interface can use this OpenMaintenance"},
+		{"every interface (0.0.0.0)", "0.0.0.0", 8080, "warning: no account and server.allow_open_access is on: anyone who reaches port 8080 on every interface can use this OpenMaintenance"},
+		{"every interface (::)", "::", 3001, "warning: no account and server.allow_open_access is on: anyone who reaches port 3001 on every interface can use this OpenMaintenance"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := CheckOpenAccess(false, tt.host, true)
+			got := CheckOpenAccess(false, tt.host, tt.port, true)
 			if got.Message != tt.want {
 				t.Errorf("Message = %q, want %q", got.Message, tt.want)
 			}
@@ -95,8 +99,8 @@ func TestCheckOpenAccess_WarningMessage(t *testing.T) {
 // Issue #228: nothing to say when the server starts without a warning.
 func TestCheckOpenAccess_NoMessageWhenStartingCleanly(t *testing.T) {
 	for _, got := range []OpenAccess{
-		CheckOpenAccess(true, "", false),
-		CheckOpenAccess(false, "127.0.0.1", true),
+		CheckOpenAccess(true, "", 3001, false),
+		CheckOpenAccess(false, "127.0.0.1", 3001, true),
 	} {
 		if got.Message != "" || strings.Contains(got.Message, "warning") {
 			t.Errorf("Message = %q, want empty", got.Message)
