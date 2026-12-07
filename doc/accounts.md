@@ -151,7 +151,7 @@ openmaintenance account reset-password <username>
 
   The old password stops working even if the account was compromised.
 - **The printed link**:
-  - uses the first name in `server.hostnames` when there is one ([server.md](./server.md#host-names-227));
+  - uses the first name in `server.hostnames` when there is one ([server.md](./server.md#host-names-227)), and is then printed whole, with no placeholder or example;
   - otherwise it is the path, with a `localhost` example to adapt:
 
   ```

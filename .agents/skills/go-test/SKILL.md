@@ -30,6 +30,8 @@ Use this skill whenever the bug reproduces without a browser.
 - DB access: `backend/internal/db/`
 - Attachments (documents, photos: their rows and their files under `files/`): `backend/internal/attachments/`
 - Handlers: `backend/internal/handlers/`
+- Client IP and HTTPS through trusted proxies: `backend/internal/clientip/`
+- Host header check (421): `backend/internal/hostcheck/`
 - Models: `backend/internal/models/`
 - Black-box HTTP tests: `backend/tests/`
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"os"
@@ -39,7 +40,7 @@ func runCommand(cmd cli.Command, cfg *config.Config) int {
 		Keep:    cfg.Backup.Keep,
 	})
 	if err == nil {
-		err = cli.Execute(cmd, database, cfg.Server.Port, time.Now(), os.Stdout)
+		err = cli.Execute(cmd, database, cfg.Server.Port, cfg.Server.Hostnames, time.Now(), os.Stdout)
 		database.Close()
 	}
 	if err != nil {
@@ -47,6 +48,27 @@ func runCommand(cmd cli.Command, cfg *config.Config) int {
 		return 1
 	}
 	return 0
+}
+
+// useMiddleware registers what runs before every route: the request log, the
+// host check and CORS. The log is written to logOut.
+func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
+	// The request log (and c.RealIP) read the client IP through the trusted
+	// proxies only. Without this, Echo believes any client's X-Forwarded-For.
+	e.IPExtractor = srv.TrustedProxySet.ClientIP
+
+	logger := middleware.DefaultLoggerConfig
+	logger.Output = logOut
+	e.Use(middleware.LoggerWithConfig(logger))
+	// Registered before the CORS rule, the API and the web UI's files, so it
+	// covers every path (#227).
+	if srv.CheckHost {
+		e.Use(srv.HostChecker.Middleware())
+	}
+	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
+		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
+		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
+	}))
 }
 
 func main() {
@@ -85,16 +107,11 @@ func main() {
 		log.Fatal(err)
 	}
 
-	log.Printf("OpenMaintenance %s — db=%s port=%d", Version, cfg.Database.Path, cfg.Server.Port)
+	log.Printf("OpenMaintenance %s — db=%s listening on %s", Version, cfg.Database.Path, cfg.Server.ListenAddress())
 
 	e := echo.New()
 	e.HideBanner = true
-
-	e.Use(middleware.Logger())
-	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
-		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
-		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
-	}))
+	useMiddleware(e, cfg.Server, os.Stdout)
 
 	sub, err := fs.Sub(staticFiles, "static")
 	if err != nil {
@@ -115,10 +132,11 @@ func main() {
 		Updates:       updates,
 
 		AllowInsecureSignIn: cfg.Auth.AllowInsecureSignIn,
+		TrustedProxies:      cfg.Server.TrustedProxySet,
 	}
 	handlers.Register(e, h, apiBaseURL)
 
 	go updates.Check(context.Background())
 
-	log.Fatal(e.Start(fmt.Sprintf(":%d", cfg.Server.Port)))
+	log.Fatal(e.Start(cfg.Server.ListenAddress()))
 }
