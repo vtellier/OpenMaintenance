@@ -162,6 +162,8 @@ CI checks the dependencies against known vulnerabilities on every pull request (
 
 A finding that has no fixed version yet can be waived: add one line to `.github/vulnerability-waivers.txt`, `<advisory ID> <YYYY-MM-DD> <reason>`, for example `GO-2026-1234 2026-12-08 no fixed version yet`. The ID is `GO-…` or `GHSA-…`, the date is the day of the waiver, and the reason runs to the end of the line. A malformed line fails the check. Remove the line once a fix ships: CI enforces it, because a waived advisory that has a fixed version fails the check until you update the dependency and delete the waiver.
 
+Report a vulnerability privately, as [SECURITY.md](./SECURITY.md) describes, not in a public issue.
+
 Dependabot proposes updates every week for `gomod` (`backend/`), `npm` (`frontend/`) and `github-actions` (`.github/dependabot.yml`), with minor and patch updates grouped into one pull request per ecosystem. A major update gets its own pull request.
 
 ### Releases and versioning

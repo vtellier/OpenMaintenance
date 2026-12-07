@@ -17,7 +17,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 - **Equipment documents** — attach manuals, invoices, or warranty papers to each equipment, up to 50 MB each; a file gone from the server is flagged as missing and can be removed
 - **Intervention photos** — attach photos to an intervention to record the state of a part before/after the work
 - **Hour-meter tracking** — optional, for engine hours or similar metrics; a "Same hours" shortcut dismisses the freshness reminder when a machine hasn't run; the reading is never lowered silently, and "Correct reading" fixes a wrong one; turning it off keeps the tasks' hours intervals, hidden, for when it comes back
-- **Optional accounts** — an instance with no account is open, as before; create one on the server (`openmaintenance account add`) and everyone signs in, with passwords hashed on the server, guessing protection and a Change password page; admins manage accounts and invite people with one-time links from the Settings Instance section
+- **Accounts** — the first admin is created on the server (`openmaintenance account add`), then every `/api` route but the public ones needs a session; admins invite people with one-time links. Sign-in over plain HTTP from a public address is refused (unless `auth.allow_insecure_sign_in`). A new install listens on `127.0.0.1`, and an install with no account refuses to start on a reachable address unless `server.allow_open_access` (an old config without `server.host` listens on every interface). See [doc/security.md](./doc/security.md)
 - **Multi-device friendly** — works on desktop, tablet, and mobile
 - **Update notifications** — the Settings page notifies admins (and everyone on an open instance) when a new release is available on GitHub, and has a button to check again on demand
 - **Automatic backups** — on every start, the database and all attached files are archived into a timestamped `.tar.gz`, with configurable retention (a backup missing attached files never pushes a complete one out); the Settings page shows where backups are stored and lists them
@@ -25,7 +25,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 
 ## Self-Hosting
 
-OpenMaintenance ships as a **single binary** — no runtime, no database server, no reverse proxy required on a home or boat network. To put an instance on the public internet, read [doc/security.md](./doc/security.md) first.
+OpenMaintenance ships as a **single binary** — no runtime, no database server, no reverse proxy required on a home or boat network. To put an instance on the public internet, read [doc/security.md](./doc/security.md) first. To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ### Quick start
 
@@ -37,9 +37,11 @@ OpenMaintenance ships as a **single binary** — no runtime, no database server,
    Replace `vX.Y.Z` with the version you downloaded (e.g. `v1.2.3`).
 3. Open your browser at `http://localhost:3001`.
 
-On first run, the binary creates two files next to itself:
+On first run, the binary creates two files next to itself, if they are missing:
 - `maintenance.db` — your SQLite database
 - `config.yaml` — configuration file with default values
+
+The service install below writes `config.yaml` first and keeps the data in its own folder.
 
 ### No account yet
 
@@ -82,43 +84,38 @@ make build
 
 **3. Install**
 
+The program and its settings belong to `root`, so the service cannot change them. The data is in its own folder, private to the service's user: the database holds password hashes.
+
 ```bash
-sudo mkdir -p /opt/openmaintenance
-sudo cp backend/bin/openmaintenance /opt/openmaintenance/
-sudo useradd --system --no-create-home --home /opt/openmaintenance openmaintenance
-sudo chown -R openmaintenance:openmaintenance /opt/openmaintenance
+sudo install -D -m 0755 backend/bin/openmaintenance /opt/openmaintenance/openmaintenance
+sudo useradd --system --no-create-home --home /var/lib/openmaintenance openmaintenance
+sudo install -d -m 0700 -o openmaintenance -g openmaintenance /var/lib/openmaintenance
+sudo install -m 0640 -g openmaintenance /dev/null /opt/openmaintenance/config.yaml
+sudo tee /opt/openmaintenance/config.yaml <<'EOF'
+server:
+  host: 127.0.0.1
+database:
+  path: /var/lib/openmaintenance/maintenance.db
+backup:
+  path: /var/lib/openmaintenance/backups
+EOF
 ```
+
+You write `config.yaml` yourself here, so the service never has to create it. Change it later as `root`.
 
 **4. Create the systemd unit**
 
-Create `/etc/systemd/system/openmaintenance.service`:
-```bash
-sudo touch /etc/systemd/system/openmaintenance.service
-```
+Put the unit of [Run it as a service](./doc/security.md#run-it-as-a-service) in `/etc/systemd/system/openmaintenance.service`. It lets the service write only in `/var/lib/openmaintenance`, hides `/home`, and creates files readable by the service's user only. That page explains each line, and how to put the instance behind HTTPS.
 
-```ini
-[Unit]
-Description=OpenMaintenance
-After=network.target
-
-[Service]
-User=openmaintenance
-WorkingDirectory=/opt/openmaintenance
-ExecStart=/opt/openmaintenance/openmaintenance
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-**5. Enable and start**
+**5. Create the first admin, then start**
 
 ```bash
+sudo -u openmaintenance /opt/openmaintenance/openmaintenance account add alice --admin
 sudo systemctl daemon-reload
 sudo systemctl enable --now openmaintenance
 ```
 
-The app is now running at `http://localhost:3001`. The database and config file are created in `/opt/openmaintenance/` on first start.
+The app is now running at `http://localhost:3001`, and the link printed by the first command sets the password. The database is in `/var/lib/openmaintenance`. Before opening it to other machines, read [doc/security.md](./doc/security.md).
 
 ### Run on Windows
 
