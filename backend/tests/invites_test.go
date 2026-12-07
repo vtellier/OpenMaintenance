@@ -1,0 +1,237 @@
+package tests
+
+import (
+	"encoding/json"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/accounts"
+)
+
+// createdInvite is the answer of POST /api/invites.
+type createdInvite struct {
+	ID        int       `json:"id"`
+	Token     string    `json:"token"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// inviteRow is one entry of GET /api/invites.
+type inviteRow struct {
+	ID        int       `json:"id"`
+	CreatedBy *string   `json:"created_by"`
+	CreatedAt time.Time `json:"created_at"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+func newInvite(t *testing.T, e *echo.Echo, admin *http.Cookie) createdInvite {
+	t.Helper()
+	rec := do(e, http.MethodPost, "/api/invites", nil, admin)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST /api/invites: got %d (%s), want 201", rec.Code, rec.Body.String())
+	}
+	var in createdInvite
+	if err := json.Unmarshal(rec.Body.Bytes(), &in); err != nil {
+		t.Fatalf("body is not an invite: %q", rec.Body.String())
+	}
+	return in
+}
+
+func pendingInvites(t *testing.T, e *echo.Echo, admin *http.Cookie) []inviteRow {
+	t.Helper()
+	rec := do(e, http.MethodGet, "/api/invites", nil, admin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/invites: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+	var rows []inviteRow
+	if err := json.Unmarshal(rec.Body.Bytes(), &rows); err != nil {
+		t.Fatalf("body is not a list of invites: %q", rec.Body.String())
+	}
+	return rows
+}
+
+var inviteAdminRoutes = []struct {
+	method, path string
+	body         any
+}{
+	{http.MethodGet, "/api/invites", nil},
+	{http.MethodPost, "/api/invites", nil},
+	{http.MethodDelete, "/api/invites/1", nil},
+}
+
+// Issue #226: the invite routes for admins answer 401 on an open instance and
+// without a session, and 403 "admin only" to an account that is not an admin.
+func TestInviteRoutes_AdminOnly(t *testing.T) {
+	e, h, _ := newTestServer(t)
+
+	for _, r := range inviteAdminRoutes {
+		t.Run("open instance "+r.method+" "+r.path, func(t *testing.T) {
+			if rec := do(e, r.method, r.path, r.body); rec.Code != http.StatusUnauthorized {
+				t.Errorf("got %d (%s), want 401", rec.Code, rec.Body.String())
+			}
+		})
+	}
+
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, false)
+	member := signIn(t, e, "bob", goodPassword)
+
+	for _, r := range inviteAdminRoutes {
+		t.Run("no session "+r.method+" "+r.path, func(t *testing.T) {
+			if rec := do(e, r.method, r.path, r.body); rec.Code != http.StatusUnauthorized {
+				t.Errorf("got %d (%s), want 401", rec.Code, rec.Body.String())
+			}
+		})
+		t.Run("not an admin "+r.method+" "+r.path, func(t *testing.T) {
+			rec := do(e, r.method, r.path, r.body, member)
+			if rec.Code != http.StatusForbidden || errorOf(t, rec) != "admin only" {
+				t.Errorf("got %d %s, want 403 admin only", rec.Code, rec.Body.String())
+			}
+		})
+	}
+
+	var n int
+	if err := h.DB.QueryRow(`SELECT COUNT(*) FROM invites`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("%d invites stored (err %v), want none", n, err)
+	}
+}
+
+// Issue #226: POST /api/invites answers 201 with the id, a token of 32 random
+// bytes and the end of its 7 days; only a hash of the token is stored.
+func TestCreateInvite_TokenValidForSevenDaysStoredAsHash(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	seedAccount(t, h, "alice", goodPassword, true)
+	admin := signIn(t, e, "alice", goodPassword)
+
+	first := newInvite(t, e, admin)
+	second := newInvite(t, e, admin)
+
+	if first.ID == 0 || first.ID == second.ID {
+		t.Errorf("ids %d and %d should be set and differ", first.ID, second.ID)
+	}
+	if first.Token == second.Token {
+		t.Errorf("two invites share a token")
+	}
+	if want := h.Now().Add(7 * 24 * time.Hour); !first.ExpiresAt.Equal(want.Truncate(time.Second)) {
+		t.Errorf("expires_at = %s, want %s", first.ExpiresAt, want)
+	}
+	if got := accounts.HashToken(first.Token); got == "" {
+		t.Errorf("token %q is not 32 bytes of base64url", first.Token)
+	}
+	var stored string
+	if err := h.DB.QueryRow(`SELECT token_hash FROM invites WHERE id = ?`, first.ID).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if stored != accounts.HashToken(first.Token) || stored == first.Token {
+		t.Errorf("stored %q, want the hash of the token", stored)
+	}
+}
+
+// Issue #226: GET /api/invites lists the pending invites for every admin, with
+// who created them (a username, or null once that account is removed).
+func TestListInvites_PendingOnesWithTheirCreator(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "carol", goodPassword, true)
+	alice := signIn(t, e, "alice", goodPassword)
+	carol := signIn(t, e, "carol", goodPassword)
+
+	fromAlice := newInvite(t, e, alice)
+	fromCarol := newInvite(t, e, carol)
+
+	for _, viewer := range []*http.Cookie{alice, carol} {
+		rows := pendingInvites(t, e, viewer)
+		if len(rows) != 2 {
+			t.Fatalf("got %d invites, want 2: %+v", len(rows), rows)
+		}
+		for i, want := range []struct {
+			id        int
+			createdBy string
+		}{{fromAlice.ID, "alice"}, {fromCarol.ID, "carol"}} {
+			got := rows[i]
+			if got.ID != want.id || got.CreatedBy == nil || *got.CreatedBy != want.createdBy {
+				t.Errorf("row %d = %+v, want id %d by %s", i, got, want.id, want.createdBy)
+			}
+			if got.CreatedAt.IsZero() || !got.ExpiresAt.Equal(got.CreatedAt.Add(7*24*time.Hour)) {
+				t.Errorf("row %d: created %s, expires %s, want 7 days apart", i, got.CreatedAt, got.ExpiresAt)
+			}
+		}
+	}
+}
+
+// Issue #226: an invite whose creator is removed stays valid and is listed
+// with a null creator; one that expired or was used is not listed.
+func TestListInvites_OnlyPendingAndAnOrphanHasNoCreator(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "carol", goodPassword, true)
+	alice := signIn(t, e, "alice", goodPassword)
+	carol := signIn(t, e, "carol", goodPassword)
+
+	orphan := newInvite(t, e, carol)
+	expired := newInvite(t, e, alice)
+	used := newInvite(t, e, alice)
+	live := newInvite(t, e, alice)
+	if _, err := h.DB.Exec(`UPDATE invites SET expires_at = ? WHERE id = ?`, h.Now().Add(-time.Second).UTC(), expired.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.DB.Exec(`DELETE FROM invites WHERE id = ?`, used.ID); err != nil {
+		t.Fatal(err)
+	}
+	if rec := do(e, http.MethodDelete, "/api/accounts/carol", nil, alice); rec.Code != http.StatusNoContent {
+		t.Fatalf("remove carol: %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	rows := pendingInvites(t, e, alice)
+	if len(rows) != 2 || rows[0].ID != orphan.ID || rows[1].ID != live.ID {
+		t.Fatalf("got %+v, want the orphan and the live invite", rows)
+	}
+	if rows[0].CreatedBy != nil {
+		t.Errorf("orphan created_by = %q, want null", *rows[0].CreatedBy)
+	}
+	if rows[1].CreatedBy == nil || *rows[1].CreatedBy != "alice" {
+		t.Errorf("live created_by = %v, want alice", rows[1].CreatedBy)
+	}
+}
+
+// Issue #226: any admin can cancel a pending invite, which then stops
+// working; an unknown, cancelled or expired one is a 404.
+func TestDeleteInvite_AnyAdminCancelsAPendingInvite(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "carol", goodPassword, true)
+	alice := signIn(t, e, "alice", goodPassword)
+	carol := signIn(t, e, "carol", goodPassword)
+	cancelled := newInvite(t, e, alice)
+	kept := newInvite(t, e, alice)
+	expired := newInvite(t, e, alice)
+	if _, err := h.DB.Exec(`UPDATE invites SET expires_at = ? WHERE id = ?`, h.Now().Add(-time.Second).UTC(), expired.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name string
+		path string
+		code int
+	}{
+		{"another admin cancels it", "/api/invites/" + itoa(cancelled.ID), http.StatusNoContent},
+		{"cancelled already", "/api/invites/" + itoa(cancelled.ID), http.StatusNotFound},
+		{"expired", "/api/invites/" + itoa(expired.ID), http.StatusNotFound},
+		{"unknown", "/api/invites/9999", http.StatusNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if rec := do(e, http.MethodDelete, tt.path, nil, carol); rec.Code != tt.code {
+				t.Errorf("got %d (%s), want %d", rec.Code, rec.Body.String(), tt.code)
+			}
+		})
+	}
+	if rows := pendingInvites(t, e, alice); len(rows) != 1 || rows[0].ID != kept.ID {
+		t.Errorf("pending after the cancel = %+v, want only invite %d", rows, kept.ID)
+	}
+}
