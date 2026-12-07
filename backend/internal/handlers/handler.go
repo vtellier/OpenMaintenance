@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/clientip"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/updater"
 )
@@ -23,6 +24,10 @@ type Handler struct {
 	// AllowInsecureSignIn accepts a password over plain HTTP from a public
 	// address (config.yaml: auth.allow_insecure_sign_in).
 	AllowInsecureSignIn bool
+
+	// TrustedProxies are the proxies whose X-Forwarded-For is believed
+	// (config.yaml: server.trusted_proxies). The zero value trusts none.
+	TrustedProxies clientip.Trusted
 
 	guessOnce sync.Once
 	guesses   *accounts.GuessLimiter

@@ -151,7 +151,7 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
-	g := guessOf(ctx.Request(), in.Username)
+	g := h.guessOf(ctx.Request(), in.Username)
 	reservation, waiting, err := h.reserveAttempt(ctx, g)
 	if waiting {
 		return err
@@ -215,7 +215,7 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
-	g := guessOf(ctx.Request(), use.Account.Username)
+	g := h.guessOf(ctx.Request(), use.Account.Username)
 	reservation, waiting, err := h.reserveAttempt(ctx, g)
 	if waiting {
 		return err
