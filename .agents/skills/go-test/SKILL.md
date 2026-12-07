@@ -154,9 +154,9 @@ Conventions:
 
 `package tests` can only reach exported API. If the test needs an unexported function or field, that is the signal it belongs in-package instead.
 
-### 2. `make test-backend` does not run in-package tests yet
+### 2. `make test-backend` runs every package
 
-It is `go test ./tests/...`. An in-package test you add today passes CI-silently because nothing runs it. Run `cd backend && go test ./...` yourself until issue #61 widens the target.
+It is `go test ./...` (in-package tests included), so a test you add under `backend/internal/` or `backend/cmd/` runs in CI. `backend/tests/` stays the black-box suite.
 
 ### 3. Don't reach for the DB when the function is pure
 
