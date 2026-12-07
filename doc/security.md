@@ -58,17 +58,9 @@ sudo ufw enable
 
 The app's port (3001) stays closed: only Caddy, on the same machine, talks to it.
 
-**3. Install OpenMaintenance** in `/opt/openmaintenance`, as its own user, with the steps 1 to 3 of [Deploy as a systemd service on Ubuntu](../README.md#deploy-as-a-systemd-service-on-ubuntu). The next sections assume that location and the user `openmaintenance`.
+**3. Install OpenMaintenance** with the steps 1 to 3 of [Deploy as a systemd service on Ubuntu](../README.md#deploy-as-a-systemd-service-on-ubuntu). The binary and `config.yaml` stay in `/opt/openmaintenance`, owned by `root`: the service cannot change them. The data is in `/var/lib/openmaintenance`, owned by the user `openmaintenance`. The next sections assume those locations.
 
-**4. Create the first admin**, before the first start, as the service's user ([Accounts](#create-the-first-admin-and-reset-a-password)):
-
-```bash
-sudo -u openmaintenance /opt/openmaintenance/openmaintenance account add alice --admin
-```
-
-It also writes `config.yaml` with its defaults, next to the binary. It prints the set-password link: keep it for step 8. It is valid for 24 hours.
-
-**5. Edit `/opt/openmaintenance/config.yaml`** (with `sudo -u openmaintenance vim /opt/openmaintenance/config.yaml`):
+**4. Edit `/opt/openmaintenance/config.yaml`**, as `root` (`sudo vim /opt/openmaintenance/config.yaml`), before any other command. The file is the one step 3 wrote:
 
 ```yaml
 server:
@@ -79,14 +71,29 @@ server:
     - ::1
   hostnames:
     - maintenance.example.com
+
+database:
+  path: /var/lib/openmaintenance/maintenance.db
+
+backup:
+  path: /var/lib/openmaintenance/backups
 ```
 
-- **`host: 127.0.0.1`** keeps the app off the network: only Caddy on this machine reaches it. A new `config.yaml` already has it.
-- **`trusted_proxies`** lists the proxy: its `X-Forwarded-For` and `X-Forwarded-Proto` are believed, and nobody else's. Caddy runs on the same machine, so loopback is enough, and it is also the default. Keep the key anyway, so the file says it. Without it, every client would look like the proxy: they would share one guess counter, and the session cookie would never be `Secure` ([server.md](./server.md#trusted-proxies-227)).
+- **`host: 127.0.0.1`** keeps the app off the network: only Caddy on this machine reaches it.
+- **`trusted_proxies`** lists the proxy: its `X-Forwarded-For` and `X-Forwarded-Proto` are believed, and nobody else's. Caddy runs on the same machine, so loopback is enough, and it is also the default (`127.0.0.0/8` and `::1`). Keep the key anyway, so the file says it. If the proxy is not trusted, every client would look like the proxy: they would share one guess counter, and the session cookie would never be `Secure` ([server.md](./server.md#trusted-proxies-227)).
   - **Never list `0.0.0.0/0` or `::/0`.** Anyone could then claim any address, and the guessing protection would count nothing.
   - If Caddy runs on another machine or in a container, list its address here, and set `host` to the one address the proxy reaches the app at, not to `""`. Then change the Caddy address in `reverse_proxy` too.
-- **`hostnames`** lists the name the proxy forwards. Caddy passes the browser's `Host` through. A name that is not listed gets `421` ([server.md](./server.md#host-names-227)), so without this line the site shows only that refusal. The name only: no `https://`, no port.
+- **`hostnames`** lists the name the proxy forwards. Caddy passes the browser's `Host` through. A name that is not listed gets `421` ([server.md](./server.md#host-names-227)), so without this line the site shows only that refusal. The name only: no `https://`, no port. With it set, the link printed in step 5 is whole.
+- **`database.path` and `backup.path`** put everything the service writes in `/var/lib/openmaintenance`, apart from the program and its settings. `files/` follows the database, in the same folder ([file-storage.md](./file-storage.md)).
 - **Leave `auth.allow_insecure_sign_in` and `server.check_host` alone.** Both lower a protection.
+
+**5. Create the first admin**, before the first start, as the service's user ([Accounts](#create-the-first-admin-and-reset-a-password)):
+
+```bash
+sudo -u openmaintenance /opt/openmaintenance/openmaintenance account add alice --admin
+```
+
+It prints the set-password link, whole because `server.hostnames` is set: keep it for step 8. It is valid for 24 hours. It creates the database in `/var/lib/openmaintenance`. It does not write `config.yaml`, which exists and which the user can only read.
 
 **6. Start the service** ([Run it as a service](#run-it-as-a-service)). Check that it answers on the machine:
 
@@ -127,7 +134,7 @@ sudo systemctl reload caddy
   caddy validate --config /etc/caddy/Caddyfile
   ```
 
-**8. Open the link.** The link printed in step 4 shows `<your address>/set-password#…`. Replace `<your address>` with `https://maintenance.example.com`, open it, and choose a password of 12 characters or more ([accounts.md](./accounts.md#password-rules)). You are signed in.
+**8. Open the link** printed in step 5. It starts with `https://maintenance.example.com/set-password#…`. Open it and choose a password of 12 characters or more ([accounts.md](./accounts.md#password-rules)). You are signed in.
 
 **9. Check it.**
 
@@ -153,7 +160,9 @@ If you cannot run Caddy, use setup 1.
 
 ## Run it as a service
 
-The service runs as its own user, `openmaintenance`, in `/opt/openmaintenance`, with the steps 1 to 3 of [Deploy as a systemd service on Ubuntu](../README.md#deploy-as-a-systemd-service-on-ubuntu). Step 3 there also makes that folder private to the user: `sudo chmod 700 /opt/openmaintenance`.
+The service runs as its own user, `openmaintenance`. The program and its settings are in `/opt/openmaintenance`, owned by `root`. The data is in `/var/lib/openmaintenance`, owned by `openmaintenance`. Install them with the steps 1 to 3 of [Deploy as a systemd service on Ubuntu](../README.md#deploy-as-a-systemd-service-on-ubuntu).
+
+Why two places: a service that could write to its own binary or to `config.yaml` could replace the program it runs, or loosen its own settings, and a flaw in the app would then last past a restart. Here the service can only write its data.
 
 Put this in `/etc/systemd/system/openmaintenance.service`:
 
@@ -164,7 +173,7 @@ After=network.target
 
 [Service]
 User=openmaintenance
-WorkingDirectory=/opt/openmaintenance
+WorkingDirectory=/var/lib/openmaintenance
 ExecStart=/opt/openmaintenance/openmaintenance
 Restart=on-failure
 
@@ -174,7 +183,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
-ReadWritePaths=/opt/openmaintenance
+ReadWritePaths=/var/lib/openmaintenance
 
 [Install]
 WantedBy=multi-user.target
@@ -187,34 +196,32 @@ What each line does:
 - **`UMask=0077`** makes every file the service creates readable by its user only: new files get `0600` and new folders `0700`, whatever mode the binary asks for (`0644`, `0666` or `0755`). That covers the database, `files/` and the backups, which hold password hashes ([accounts.md](./accounts.md#data)).
 - **`NoNewPrivileges=true`** stops the process, and anything it starts, from gaining privileges (setuid programs, for example).
 - **`PrivateTmp=true`** gives the service its own `/tmp`, which nobody else can read. The app does not use it for its data: a big upload that does not fit in memory is the only thing that lands there, and it is deleted afterwards.
-- **`ProtectHome=true`** hides `/home`, `/root` and `/run/user` from the service. The install is in `/opt`, so nothing is lost.
-- **`ProtectSystem=strict`** makes the whole file system read-only for the service, except `/dev`, `/proc`, `/sys` and the paths of `ReadWritePaths=`.
-- **`ReadWritePaths=/opt/openmaintenance`** is the one place the service writes. Everything it writes is in it by default: `config.yaml` (written on a first start), `maintenance.db` and the SQLite journal files beside it, `files/` and `backups/`. The update check only reads from the network. Nothing else is written, so nothing else is listed.
+- **`ProtectHome=true`** hides `/home`, `/root` and `/run/user` from the service. Nothing it needs is there.
+- **`ProtectSystem=strict`** makes the whole file system read-only for the service, except `/dev`, `/proc`, `/sys` and the paths of `ReadWritePaths=`. The binary and `config.yaml` are therefore read-only to it, twice: by their owner and by this line.
+- **`ReadWritePaths=/var/lib/openmaintenance`** is the one place the service writes: `maintenance.db` and the SQLite journal files beside it, `files/` and `backups/`. The app writes next to the binary only to create a missing `config.yaml`, which step 4 of the setup has already done. The update check only reads from the network. Nothing else is written, so nothing else is listed.
 
-### If you moved the data
+### If you keep the backups elsewhere
 
-`database.path` and `backup.path` can point elsewhere ([configuration.md](./configuration.md)). Each place the service writes must then be in `ReadWritePaths=`, and must exist before the service starts, or it fails to start:
-
-- **The database's folder.** `files/` and the SQLite journal files are always beside the database, so one folder covers the three: `ReadWritePaths=/var/lib/openmaintenance`.
-- **The backup folder**, if it is somewhere else: `ReadWritePaths=/opt/openmaintenance /var/lib/openmaintenance /srv/openmaintenance-backups`. Paths are separated by spaces.
-- Own them by `openmaintenance` with mode `0700`, like the install folder.
-- **The install under `/home`.** `ProtectHome=true` would hide the binary and the service would not start. Either move the install to `/opt` (copy the folder, with its `maintenance.db`, `files/` and `config.yaml`, and change `WorkingDirectory=` and `ExecStart=`), or keep it and use `ProtectHome=read-only`, which shows `/home` read-only, with the data folder in `ReadWritePaths=`. The first is safer: `read-only` still lets the service read every home folder its user can reach.
+`backup.path` can point to another disk. It must then be in `ReadWritePaths=` and exist before the service starts, or the service fails to start: `ReadWritePaths=/var/lib/openmaintenance /srv/openmaintenance-backups` (paths are separated by spaces), owned by `openmaintenance` with mode `0700`. If you move the database, its folder replaces `/var/lib/openmaintenance`: `files/` and the journal files always follow it ([configuration.md](./configuration.md)).
 
 ### File permissions
 
 | What | Mode | Owner |
 |------|------|-------|
-| `/opt/openmaintenance` (and `backups/`, `files/` and their folders) | `0700` | `openmaintenance` |
-| `maintenance.db`, its journal files, `config.yaml`, the backup archives and the attached files | `0600` | `openmaintenance` |
+| `/opt/openmaintenance`, the binary | `0755` | `root` |
+| `/opt/openmaintenance/config.yaml` | `0640` | `root`, group `openmaintenance` |
+| `/var/lib/openmaintenance` (and `backups/`, `files/` and their folders) | `0700` | `openmaintenance` |
+| `maintenance.db`, its journal files, the backup archives and the attached files | `0600` | `openmaintenance` |
 
-- **Why the folder matters most.** A folder at `0700` stops everyone else from reaching what is inside it, whatever the mode of the files. Keep it that way: it protects a file created by a command you ran with another umask.
-- **`UMask=0077` applies to the service only.** The server commands you run with `sudo -u openmaintenance` use the umask of `sudo`, usually `0022`, so the first `config.yaml` or `maintenance.db` they write can be `0644`. The folder at `0700` still keeps it private. Make it tight once, after your first command:
+- **The program side belongs to `root`.** The service reads the binary and `config.yaml` (through its group) and cannot change either. `config.yaml` holds no secret, but it holds the settings that protect the instance. Edit it as `root`, then restart the service.
+- **Why the data folder matters most.** A folder at `0700` stops everyone else from reaching what is inside it, whatever the mode of the files. Keep it that way: it protects a file created by a command you ran with another umask.
+- **`UMask=0077` applies to the service only.** The server commands you run with `sudo -u openmaintenance` use the umask of `sudo`, usually `0022`, so the first `maintenance.db` they write can be `0644`. The folder at `0700` still keeps it private. Make it tight once, after your first command:
 
   ```bash
-  sudo chmod -R go-rwx /opt/openmaintenance
+  sudo chmod -R go-rwx /var/lib/openmaintenance
   ```
 
-- **An install made before this unit.** Its files were created with `0644`. Run the `chmod` above, and `sudo chmod 700 /opt/openmaintenance`, then restart.
+- **An install made before this layout** (everything in `/opt/openmaintenance`, owned by the service): stop the service, move `maintenance.db`, `files/` and `backups/` to `/var/lib/openmaintenance`, own them by `openmaintenance`, set `database.path` and `backup.path`, make the binary and `config.yaml` owned by `root` as in the table, and restart.
 - **Check it:**
 
   ```bash

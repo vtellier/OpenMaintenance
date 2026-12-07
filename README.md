@@ -82,56 +82,38 @@ make build
 
 **3. Install**
 
+The program and its settings belong to `root`, so the service cannot change them. The data is in its own folder, private to the service's user: the database holds password hashes.
+
 ```bash
-sudo mkdir -p /opt/openmaintenance
-sudo cp backend/bin/openmaintenance /opt/openmaintenance/
-sudo useradd --system --no-create-home --home /opt/openmaintenance openmaintenance
-sudo chown -R openmaintenance:openmaintenance /opt/openmaintenance
-sudo chmod 700 /opt/openmaintenance
+sudo install -D -m 0755 backend/bin/openmaintenance /opt/openmaintenance/openmaintenance
+sudo useradd --system --no-create-home --home /var/lib/openmaintenance openmaintenance
+sudo install -d -m 0700 -o openmaintenance -g openmaintenance /var/lib/openmaintenance
+sudo install -m 0640 -g openmaintenance /dev/null /opt/openmaintenance/config.yaml
+sudo tee /opt/openmaintenance/config.yaml <<'EOF'
+server:
+  host: 127.0.0.1
+database:
+  path: /var/lib/openmaintenance/maintenance.db
+backup:
+  path: /var/lib/openmaintenance/backups
+EOF
 ```
 
-The folder is private to the service's user: the database holds password hashes.
+You write `config.yaml` yourself here, so the service never has to create it. Change it later as `root`.
 
 **4. Create the systemd unit**
 
-Create `/etc/systemd/system/openmaintenance.service`:
-```bash
-sudo touch /etc/systemd/system/openmaintenance.service
-```
+Put the unit of [Run it as a service](./doc/security.md#run-it-as-a-service) in `/etc/systemd/system/openmaintenance.service`. It lets the service write only in `/var/lib/openmaintenance`, hides `/home`, and creates files readable by the service's user only. That page explains each line, and how to put the instance behind HTTPS.
 
-```ini
-[Unit]
-Description=OpenMaintenance
-After=network.target
-
-[Service]
-User=openmaintenance
-WorkingDirectory=/opt/openmaintenance
-ExecStart=/opt/openmaintenance/openmaintenance
-Restart=on-failure
-
-# Hardening: see doc/security.md
-UMask=0077
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectHome=true
-ProtectSystem=strict
-ReadWritePaths=/opt/openmaintenance
-
-[Install]
-WantedBy=multi-user.target
-```
-
-The service can write only in `/opt/openmaintenance` (the database, `files/`, `backups/` and `config.yaml`), cannot see `/home`, and creates its files readable by its user only. If you move the database or the backups elsewhere, add their folders to `ReadWritePaths=`. [doc/security.md](./doc/security.md#run-it-as-a-service) explains each line, and how to put the instance behind HTTPS.
-
-**5. Enable and start**
+**5. Create the first admin, then start**
 
 ```bash
+sudo -u openmaintenance /opt/openmaintenance/openmaintenance account add alice --admin
 sudo systemctl daemon-reload
 sudo systemctl enable --now openmaintenance
 ```
 
-The app is now running at `http://localhost:3001`. The database and config file are created in `/opt/openmaintenance/` on first start. Before opening it to other machines, read [doc/security.md](./doc/security.md).
+The app is now running at `http://localhost:3001`, and the link printed by the first command sets the password. The database is in `/var/lib/openmaintenance`. Before opening it to other machines, read [doc/security.md](./doc/security.md).
 
 ### Run on Windows
 
