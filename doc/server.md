@@ -70,9 +70,9 @@ Choose one:
   3. stay open on purpose:  server.allow_open_access: true in config.yaml
 ```
 
-The second line names the address when it is a single one: "it listens on 192.168.1.20".
+The first line names the address when it is a single one: "it listens on 192.168.1.20".
 
-- **With `server.allow_open_access: true`**, the server starts. On every start, it logs: `warning: no account and server.allow_open_access is on: anyone who reaches <address> can use this OpenMaintenance`.
+- **With `server.allow_open_access: true`**, the server starts. On every start, it logs: `warning: no account and server.allow_open_access is on: anyone who reaches <address> can use this OpenMaintenance`. The address is `host:port` (an IPv6 host in brackets: `[2001:db8::1]:8080`), or `port N on every interface` when the host is `""`, `0.0.0.0` or `::`.
 - **Server commands** (`openmaintenance account …`) are not affected.
 - **Development and tests** keep working through loopback or the opt-in in their own `config.yaml`:
   - `make dev` and `make seed`;

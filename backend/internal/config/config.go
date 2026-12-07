@@ -34,6 +34,11 @@ type Server struct {
 	CheckHost bool `yaml:"check_host"`
 	// HostChecker is Hostnames, validated. It is used only when CheckHost is true.
 	HostChecker *hostcheck.Checker `yaml:"-"`
+
+	// AllowOpenAccess lets the server start with no account while it listens
+	// on a reachable address, with a warning in the log. A missing key is
+	// false (#228).
+	AllowOpenAccess bool `yaml:"allow_open_access"`
 }
 
 // ListenAddress is the host:port the HTTP server listens on.
@@ -79,6 +84,7 @@ server:
     - ::1
   hostnames: []       # Names the instance answers to, e.g. maintenance.example.com
   check_host: true    # Refuse requests for names not listed above
+  allow_open_access: false  # Start with no account on a reachable address
 
 database:
   path: ./maintenance.db  # Path to the SQLite file (relative to the binary or absolute)

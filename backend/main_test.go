@@ -3,14 +3,17 @@ package main
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -117,6 +120,33 @@ func TestBinary_AccountCommands(t *testing.T) {
 // not taken for ours.
 func startServer(t *testing.T, bin, dir, serverKeys string) string {
 	t.Helper()
+	origin, _ := startServerOn(t, bin, dir, "127.0.0.1", serverKeys)
+	return origin
+}
+
+// lockedBuffer is a Buffer that the process's output and the test can use at
+// the same time.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+// startServerOn is startServer with the server.host to listen on ("" is every
+// interface). It also returns what the server logs on stderr, so far.
+func startServerOn(t *testing.T, bin, dir, host, serverKeys string) (string, func() string) {
+	t.Helper()
 	const attempts = 5
 	for attempt := 1; attempt <= attempts; attempt++ {
 		l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -125,11 +155,10 @@ func startServer(t *testing.T, bin, dir, serverKeys string) string {
 		}
 		port := l.Addr().(*net.TCPAddr).Port
 		l.Close()
-		cfg := fmt.Sprintf("server:\n  host: 127.0.0.1\n  port: %d\n%s", port, serverKeys)
-		if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(cfg), 0644); err != nil {
-			t.Fatal(err)
-		}
+		writeServerConfig(t, dir, host, port, serverKeys)
 		cmd := exec.Command(bin)
+		logs := &lockedBuffer{}
+		cmd.Stderr = logs
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}
@@ -147,7 +176,7 @@ func startServer(t *testing.T, bin, dir, serverKeys string) string {
 					select {
 					case <-exited: // the answer was another process's
 					default:
-						return origin
+						return origin, logs.String
 					}
 				}
 				select {
@@ -163,7 +192,7 @@ func startServer(t *testing.T, bin, dir, serverKeys string) string {
 		t.Logf("attempt %d: the server did not start on %s, trying another port", attempt, origin)
 	}
 	t.Fatalf("the server did not start after %d attempts", attempts)
-	return ""
+	return "", nil
 }
 
 func getWithHost(t *testing.T, origin, path, host string) (int, string) {
@@ -210,5 +239,167 @@ func TestBinary_CheckHostFalseServesEveryName(t *testing.T) {
 		if code, _ := getWithHost(t, origin, path, "evil.example.com"); code != http.StatusOK {
 			t.Errorf("GET %s with Host evil.example.com: %d, want 200", path, code)
 		}
+	}
+}
+
+// refusedPort is the port of a server that never starts: it is never bound
+// when the server refuses.
+const refusedPort = 3999
+
+// writeServerConfig writes the config.yaml of a server listening on host:port.
+func writeServerConfig(t *testing.T, dir, host string, port int, serverKeys string) {
+	t.Helper()
+	cfg := fmt.Sprintf("server:\n  host: %q\n  port: %d\n%s", host, port, serverKeys)
+	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(cfg), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Issue #228: with no account and an address that is not loopback, the server
+// refuses to start, before it takes a backup or migrates anything.
+func TestBinary_RefusesToStartWithoutAccountWhenReachable(t *testing.T) {
+	wantMessage := "OpenMaintenance has no account, and it listens on every interface: anyone who reaches it could read and change all the data.\n" +
+		"Choose one:\n" +
+		"  1. create an account:  openmaintenance account add <username> --admin\n" +
+		"  2. listen on this machine only:  server.host: 127.0.0.1 in config.yaml\n" +
+		"  3. stay open on purpose:  server.allow_open_access: true in config.yaml\n"
+
+	// A database at schema 10, before accounts: starting would back it up and
+	// migrate it.
+	oldDatabase := func(t *testing.T, dir string) {
+		database, err := sql.Open("sqlite3", filepath.Join(dir, "maintenance.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer database.Close()
+		for _, stmt := range []string{
+			`CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+			`INSERT INTO meta (key, value) VALUES ('schema_version', '10')`,
+		} {
+			if _, err := database.Exec(stmt); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	tests := []struct {
+		name  string
+		setup func(t *testing.T, dir string)
+		host  string
+	}{
+		{"no database, every interface (empty)", func(t *testing.T, dir string) {}, ""},
+		{"no database, 0.0.0.0", func(t *testing.T, dir string) {}, "0.0.0.0"},
+		{"database from before accounts, every interface", oldDatabase, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			bin, dir := buildBinary(t)
+			tt.setup(t, dir)
+			writeServerConfig(t, dir, tt.host, refusedPort, "")
+			dbPath := filepath.Join(dir, "maintenance.db")
+			before, dbBefore := dirListing(t, dir), readIfExists(dbPath)
+
+			stdout, stderr, code := run(t, bin)
+			if code != 1 {
+				t.Errorf("exit status %d, want 1\nstdout: %s\nstderr: %s", code, stdout, stderr)
+			}
+			if !strings.Contains(stderr, wantMessage) {
+				t.Errorf("stderr:\n%s\nwant it to contain:\n%s", stderr, wantMessage)
+			}
+			if exists(filepath.Join(dir, "backups")) {
+				t.Errorf("a backup was taken before the refusal")
+			}
+			if after := dirListing(t, dir); after != before {
+				t.Errorf("files changed by the refusal:\n%s\nwas:\n%s", after, before)
+			}
+			if !bytes.Equal(readIfExists(dbPath), dbBefore) {
+				t.Errorf("the database was changed by the refusal")
+			}
+		})
+	}
+}
+
+func dirListing(t *testing.T, dir string) string {
+	t.Helper()
+	var names []string
+	filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && filepath.Base(path) != "openmaintenance" && filepath.Base(path) != "config.yaml" {
+			names = append(names, path)
+		}
+		return nil
+	})
+	return strings.Join(names, "\n")
+}
+
+func readIfExists(path string) []byte {
+	b, _ := os.ReadFile(path)
+	return b
+}
+
+// Issue #228: the refusal names the address when it is a single one.
+func TestBinary_RefusalNamesASingleAddress(t *testing.T) {
+	bin, dir := buildBinary(t)
+	writeServerConfig(t, dir, "192.168.1.20", refusedPort, "")
+
+	_, stderr, code := run(t, bin)
+	if code != 1 || !strings.Contains(stderr, "it listens on 192.168.1.20: anyone who reaches it") {
+		t.Errorf("exit %d, stderr:\n%s", code, stderr)
+	}
+}
+
+// Issue #228: an account is enough to start on every interface, without a
+// warning.
+func TestBinary_StartsWithAnAccountOnEveryInterface(t *testing.T) {
+	bin, dir := buildBinary(t)
+	if _, stderr, code := run(t, bin, "account", "add", "alice"); code != 0 {
+		t.Fatalf("account add: exit %d: %s", code, stderr)
+	}
+
+	_, logs := startServerOn(t, bin, dir, "", "")
+	if strings.Contains(logs(), "allow_open_access") {
+		t.Errorf("a warning was logged although an account exists:\n%s", logs())
+	}
+}
+
+// Issue #228: on loopback, no account is fine: nothing else can reach it.
+func TestBinary_StartsOnLoopbackWithoutAccount(t *testing.T) {
+	bin, dir := buildBinary(t)
+
+	_, logs := startServerOn(t, bin, dir, "127.0.0.1", "")
+	if strings.Contains(logs(), "allow_open_access") {
+		t.Errorf("a warning was logged on loopback:\n%s", logs())
+	}
+}
+
+// Issue #228: with server.allow_open_access, the server starts without an
+// account and warns on every start.
+func TestBinary_OpenAccessOptInStartsAndWarnsOnEveryStart(t *testing.T) {
+	bin, dir := buildBinary(t)
+
+	// Each start is a subtest, so the first server is stopped (its cleanup runs
+	// when the subtest ends) before the second one opens the same database.
+	for _, start := range []string{"first start", "second start"} {
+		t.Run(start, func(t *testing.T) {
+			origin, logs := startServerOn(t, bin, dir, "", "  allow_open_access: true\n")
+			want := "warning: no account and server.allow_open_access is on: anyone who reaches port "
+			if got := logs(); !strings.Contains(got, want) || !strings.Contains(got, " on every interface can use this OpenMaintenance") {
+				t.Errorf("%s (%s): log:\n%s\nwant the open-access warning", start, origin, got)
+			}
+		})
+	}
+}
+
+// Issue #228: the refusal rule is for the server only: the account commands
+// still work with no account on every interface.
+func TestBinary_AccountCommandsWorkWithoutAccountOnEveryInterface(t *testing.T) {
+	bin, dir := buildBinary(t)
+	writeServerConfig(t, dir, "", refusedPort, "")
+
+	stdout, stderr, code := run(t, bin, "account", "add", "alice", "--admin")
+	if code != 0 {
+		t.Fatalf("account add: exit %d\nstdout: %s\nstderr: %s", code, stdout, stderr)
+	}
+	if !strings.HasPrefix(stdout, "Account \"alice\" created (admin).\n") {
+		t.Errorf("account add printed:\n%s", stdout)
 	}
 }

@@ -50,6 +50,27 @@ func runCommand(cmd cli.Command, cfg *config.Config) int {
 	return 0
 }
 
+// checkOpenAccess applies the refuse-to-start rule (#228) and returns the exit
+// status: 0 to start, 1 to refuse, with the message on stderr. With the
+// opt-in, the server starts and the warning goes to the log. The database is
+// only read.
+func checkOpenAccess(cfg *config.Config, stderr io.Writer) int {
+	hasAccount, err := db.HasAccount(cfg.Database.Path)
+	if err != nil {
+		fmt.Fprintf(stderr, "openmaintenance: %v\n", err)
+		return 1
+	}
+	rule := cfg.Server.CheckOpenAccess(hasAccount)
+	switch rule.Outcome {
+	case config.OpenAccessRefuse:
+		fmt.Fprintln(stderr, rule.Message)
+		return 1
+	case config.OpenAccessWarn:
+		log.Print(rule.Message)
+	}
+	return 0
+}
+
 // useMiddleware registers what runs before every route: the request log, the
 // host check and CORS. The log is written to logOut.
 func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
@@ -87,6 +108,12 @@ func main() {
 
 	if cmd.Kind != cli.Serve {
 		os.Exit(runCommand(cmd, cfg))
+	}
+
+	// Before anything is written, no backup and no migration: a server that
+	// has no account and is reachable does not start (#228).
+	if code := checkOpenAccess(cfg, os.Stderr); code != 0 {
+		os.Exit(code)
 	}
 
 	database, err := db.InitDB(cfg.Database.Path, Version, db.BackupConfig{

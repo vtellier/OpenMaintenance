@@ -9,6 +9,9 @@ import (
 // Bump this and append to `migrations` whenever a schema change is added.
 const CurrentSchemaVersion = 11
 
+// accountsSchemaVersion is the schema version that added the accounts table.
+const accountsSchemaVersion = 11
+
 type migration struct {
 	Version int
 	SQL     []string
@@ -120,7 +123,7 @@ var migrations = []migration{
 		},
 	},
 	{
-		Version: 11,
+		Version: accountsSchemaVersion,
 		// Accounts and sign-in (#45, doc/accounts.md). Foreign keys are
 		// declared but not enforced: the code removes an account's sessions
 		// and links together with the account. Only hashes are stored, never
