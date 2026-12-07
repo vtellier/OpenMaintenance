@@ -179,7 +179,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if *input != "" {
 		raw, err = os.ReadFile(*input)
 	} else {
-		raw, err = runGovulncheck()
+		raw, err = runGovulncheck(stderr)
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "vulncheck: %v\n", err)
@@ -221,11 +221,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func runGovulncheck() ([]byte, error) {
+func runGovulncheck(stderr io.Writer) ([]byte, error) {
 	cmd := exec.Command(govulncheckCmd[0], govulncheckCmd[1:]...)
 	var out bytes.Buffer
 	cmd.Stdout = &out
-	cmd.Stderr = os.Stderr
+	cmd.Stderr = stderr
 	// govulncheck exits 0 in JSON mode, so a failure here is the tool's own.
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("running govulncheck: %w", err)
