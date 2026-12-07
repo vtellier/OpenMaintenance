@@ -1302,6 +1302,187 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /invites:
+    get:
+      operationId: listInvites
+      summary: List the pending invites
+      description: >
+        Admins only. The invites that are not used, cancelled or expired.
+        Answers 401 on an open instance: there is no account to act as.
+      tags:
+        - Invites
+      responses:
+        '200':
+          description: The pending invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invite'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createInvite
+      summary: Create an invite
+      description: >
+        Admins only. An invite is valid for 7 days, and once. Only a hash of
+        its token is stored. The UI builds the link from its own address.
+      tags:
+        - Invites
+      responses:
+        '201':
+          description: The new invite's id, token and when it expires
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedInvite'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /invites/{id}:
+    delete:
+      operationId: deleteInvite
+      summary: Cancel an invite
+      description: Admins only. Any admin can cancel any pending invite.
+      tags:
+        - Invites
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: The invite's id
+      responses:
+        '204':
+          description: The invite is cancelled
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such pending invite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /invite/lookup:
+    post:
+      operationId: lookupInvite
+      summary: Check an invite link
+      description: >
+        Public. The token goes in the body, never in the URL. An invalid
+        token counts as a failure on the link counter of the client IP, apart
+        from the sign-in counters.
+      tags:
+        - Invites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteLookupRequest'
+      responses:
+        '200':
+          description: The invite is valid
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: The invite is expired, used or cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: The client IP waits after too many invalid tokens; the invite is not looked up. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /invite:
+    post:
+      operationId: useInvite
+      summary: Use an invite
+      description: >
+        Public. Creates an account that is not an admin, signs this browser
+        in and ends a session it already had. The invite is used up only when
+        the account is created: a taken username or a refused password leaves
+        it valid.
+      tags:
+        - Invites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UseInviteRequest'
+      responses:
+        '204':
+          description: Account created and signed in
+        '400':
+          description: 'The username or the password breaks a rule; the reason is in `error`. A taken username carries `"code": "username_taken"`. The invite stays valid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The invite is expired, used or cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: The client IP waits after too many invalid tokens, or too many password checks wait for a slot. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     sessionCookie:
@@ -1324,7 +1505,7 @@ components:
           type: string
           description: >
             A machine-readable reason, for the few errors a client acts on.
-            Absent otherwise. Known codes: `wrong_current_password`.
+            Absent otherwise. Known codes: `wrong_current_password`, `username_taken`.
     AccountInfo:
       type: object
       required:
@@ -1413,6 +1594,63 @@ components:
         expires_at:
           type: string
           format: date-time
+    Invite:
+      type: object
+      required:
+        - id
+        - created_by
+        - created_at
+        - expires_at
+      properties:
+        id:
+          type: integer
+        created_by:
+          type: string
+          nullable: true
+          description: The username of the admin who created it; null once that account is removed
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+    CreatedInvite:
+      type: object
+      required:
+        - id
+        - token
+        - expires_at
+      properties:
+        id:
+          type: integer
+        token:
+          type: string
+          description: The token that goes after `#` in the invite link
+        expires_at:
+          type: string
+          format: date-time
+    InviteLookupRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          description: The token after `#` in the invite link
+    UseInviteRequest:
+      type: object
+      required:
+        - token
+        - username
+        - password
+      properties:
+        token:
+          type: string
+        username:
+          type: string
+        password:
+          type: string
+          format: password
     SetPasswordLookupRequest:
       type: object
       required:
