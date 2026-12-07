@@ -23,6 +23,8 @@ The backend embeds the compiled frontend and serves it as static files. The Type
 make dev        # starts backend (port 3001) and frontend dev server (port 5173)
 ```
 
+`make dev` and `go run .` run the backend from a temporary directory with a fresh `config.yaml`, which listens on `127.0.0.1`, so they start with no account. A built binary (`backend/bin/openmaintenance`) keeps its own `config.yaml`: if an older version wrote it, it has no `server.host` and the server refuses to start with no account. Add `host: 127.0.0.1` under `server:`, or `allow_open_access: true` to reach it from a phone ([doc/server.md](./doc/server.md#refuse-to-start-228)).
+
 Or separately:
 
 ```bash

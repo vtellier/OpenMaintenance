@@ -55,6 +55,7 @@ auth:
 - If `config.yaml` is missing: created automatically with defaults, then startup continues normally.
 - If a field is missing from an existing file: the default value is used for that field.
 - Invalid values (e.g. non-integer port): startup fails with a clear error message.
+- No account and a `server.host` that is not loopback: the server refuses to start (exit status 1, before any backup or migration) unless `server.allow_open_access` is `true`. A `config.yaml` written by an older version has no `server.host`, which means every interface. Three ways out: create an account, set `server.host: 127.0.0.1`, or set `server.allow_open_access: true`. See [server.md](./server.md#refuse-to-start-228).
 
 ## Accounts
 

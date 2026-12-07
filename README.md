@@ -41,6 +41,10 @@ On first run, the binary creates two files next to itself:
 - `maintenance.db` — your SQLite database
 - `config.yaml` — configuration file with default values
 
+### No account yet
+
+An install with no account starts only on loopback (`server.host: 127.0.0.1`, the default of a new `config.yaml`) or with `server.allow_open_access: true`. An existing `config.yaml` without `server.host` listens on every interface, and the server then refuses to start until you choose one of three ways out: create an account (`openmaintenance account add <username> --admin`), listen on this machine only, or stay open on purpose with `server.allow_open_access`. See [doc/server.md](./doc/server.md#refuse-to-start-228).
+
 ### Configuration
 
 Edit `config.yaml` to change the port or database path, then restart the binary:

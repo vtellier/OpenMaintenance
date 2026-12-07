@@ -35,7 +35,9 @@ export default defineConfig({
   // OM_TEST_BASE_URL runs it.
   webServer: EXTERNAL_SERVER ? [] : [
     {
-      // Backend. `/api/version` is the readiness probe — there is no
+      // Backend. `go run` builds into a temporary directory, so the backend
+      // starts with a fresh config.yaml that listens on 127.0.0.1 and an empty
+      // database: it starts with no account (#228). `/api/version` is the readiness probe — there is no
       // `/api/health` endpoint. `cwd` is resolved against this config file.
       command: 'go run .',
       cwd: '../backend',

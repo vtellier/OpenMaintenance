@@ -39,8 +39,14 @@ make seed                                   # demo data: overdue / due-soon / OK
 echo "Phone: http://$(hostname -I | awk '{print $1}'):3001"
 ```
 
-The Go server binds all interfaces, so the built app on `:3001` is already
-reachable from other devices — no `--host` flag needed for the agent path.
+The built binary listens on `127.0.0.1` only (`server.host` in
+`backend/bin/config.yaml`), so a phone cannot reach `:3001` until you set
+`server.host: ""` and `server.allow_open_access: true` in that file (the
+instance has no account, #228), then restart. Or serve the phone with
+`cd frontend && pnpm dev --host`: Vite forwards `/api` to the backend on loopback.
+A `backend/bin/config.yaml` written by an older version has no `server.host`
+key, so the binary listens on every interface and refuses to start with no
+account: add `host: 127.0.0.1` under `server:`.
 Check logs any time with `BashOutput` against the background task id.
 
 Then drive via Chrome DevTools MCP:
