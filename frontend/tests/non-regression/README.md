@@ -228,6 +228,7 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `latest-reload-wins-pages.spec.ts` | Same on History (a deleted intervention), the intervention photos (a deleted photo), the Dashboard (a task just done) and the Equipments list (a new equipment): an older reload landing last brought stale data back (response held back with `page.route`, helpers in `tests/held-reload.ts`) (issue #214) | — |
 | `task-export.spec.ts` | Flow, not a bug: Export on the Tasks tab, hidden with no tasks; the dialog's shortcuts and count; Copy writes the Markdown table to the clipboard, or downloads it when the write fails; Overdue and Due soon disabled on a decommissioned equipment (issue #221) | — |
 | `account-open-instance.spec.ts` | Flow, not a bug: on an open instance Settings → Account shows the note that says how to require sign-in, the sign-in page goes straight to `next` (an off-site `next` goes to `/`), and Change password goes back to Settings (issue #45) | — |
+| `theme-set-before-render.spec.ts` | Flow, not a bug: a stored light or dark theme is on `<html>` before the body is parsed and before React renders, set by the external `/theme.js` (served as JavaScript), not an inline script (the app's bundle is stubbed empty) (issue #230) | — |
 | `tests/sign-in/sign-in.spec.ts` | Flow, not a bug, **own instance** (`pnpm test:sign-in`): an API call that answers 401 loads `/sign-in?next=…` and signing in returns to the page (the username in any case); wrong credentials say so and clear the password; Enter submits and the password shows and hides; an off-site `next` goes to the Dashboard; a signed-in browser skips the page; the forgotten-password line (issue #45) | — |
 | `tests/sign-in/sign-in-failures.spec.ts` | Flow, not a bug, own instance: the 429 (wait rounded up to minutes), 403 (HTTPS) and no-answer messages, and the busy "Signing in…" button; the refusals are stubbed (issue #45) | — |
 | `tests/sign-in/set-password.spec.ts` | Flow, not a bug, own instance: a link from `account add` chooses a password and signs the browser in; the browser's match and length checks; a server rule shows its reason and the link stays valid; a used, cancelled, unknown or missing link shows only the expired message (issue #45) | — |
@@ -365,7 +366,7 @@ is the bug.
 
 | Flow | Spec |
 |---|---|
-| Appearance: theme | `settings.spec.ts` |
+| Appearance: theme | `settings.spec.ts`; the stored theme before the first paint: `theme-set-before-render.spec.ts` |
 | Localisation: language, date, time and number formats, first day of the week | Uncovered: not built yet (the Settings screen has no Localisation section) |
 | About: version, repository link, license | `settings.spec.ts` |
 | About: update status and Check for updates | `manual-update-check.spec.ts`, `update-status-not-shown-when-check-pending.spec.ts` |
