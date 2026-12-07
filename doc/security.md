@@ -1,6 +1,6 @@
 # Running OpenMaintenance safely
 
-A guide for the person who runs the server: what the app protects, what it does not, and how to go from a fresh server to an HTTPS instance with accounts. The decisions behind it are [ADR 0006](./adr/0006-accounts-and-sign-in.md) (accounts) and [ADR 0007](./adr/0007-fail-safe-network-defaults.md) (network defaults). The settings are listed in [configuration.md](./configuration.md), [server.md](./server.md) and [accounts.md](./accounts.md). To report a vulnerability, see `SECURITY.md` at the root (#231).
+A guide for the person who runs the server: what the app protects, what it does not, and how to go from a fresh server to an HTTPS instance with accounts. The decisions behind it are [ADR 0006](./adr/0006-accounts-and-sign-in.md) (accounts) and [ADR 0007](./adr/0007-fail-safe-network-defaults.md) (network defaults). The settings are listed in [configuration.md](./configuration.md), [server.md](./server.md) and [accounts.md](./accounts.md). To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
 ## What is protected
 
