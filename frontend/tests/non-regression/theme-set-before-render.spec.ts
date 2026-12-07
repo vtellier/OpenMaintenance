@@ -27,7 +27,9 @@ for (const theme of ['light', 'dark'] as const) {
     await page.route('**/*', route => {
       const { pathname } = new URL(route.request().url())
       if (pathname !== '/src/entry-client.tsx' && !pathname.startsWith('/assets/')) return route.fallback()
-      return route.fulfill({ contentType: 'text/javascript', body: '' })
+      // Empty, and typed as what the built page links: a stylesheet answered as
+      // script would be refused.
+      return route.fulfill({ contentType: pathname.endsWith('.css') ? 'text/css' : 'text/javascript', body: '' })
     })
 
     const themeScript = page.waitForResponse(r => new URL(r.url()).pathname === '/theme.js')
