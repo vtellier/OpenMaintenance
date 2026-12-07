@@ -52,7 +52,7 @@ func (h *Handler) ListInterventionFiles(ctx echo.Context, id int) error {
 }
 
 func (h *Handler) UploadInterventionFile(ctx echo.Context, id int) error {
-	extendReadDeadline(ctx)
+	extendUploadDeadlines(ctx)
 	photos, ok := h.photosOf(id)
 	if !ok {
 		return interventionNotFound(ctx)

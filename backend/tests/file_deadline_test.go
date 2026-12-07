@@ -60,8 +60,9 @@ func multipartPost(t *testing.T, url, filename string, content []byte) *http.Req
 
 // Issue #229: the server's read deadline is short (1 min); the two upload
 // handlers extend it to 10 minutes, first thing, so a 50 MB document over a
-// slow link fits. The write deadline is left alone.
-func TestUploadFile_ExtendsTheReadDeadline(t *testing.T) {
+// slow link fits. The write deadline too (2 min): an upload that takes longer
+// must still be able to write its response.
+func TestUploadFile_ExtendsTheReadAndWriteDeadlines(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
 	invID := seedIntervention(t, h, eqID, seedTask(t, h, eqID))
@@ -87,9 +88,7 @@ func TestUploadFile_ExtendsTheReadDeadline(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := serveWithDeadlines(e, tt.req())
 			wantAbout10Min(t, "read deadline", rec.read)
-			if !rec.write.IsZero() {
-				t.Errorf("write deadline set to %v, want it left to the server", rec.write)
-			}
+			wantAbout10Min(t, "write deadline", rec.write)
 		})
 	}
 }
