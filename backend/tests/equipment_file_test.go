@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
@@ -34,6 +35,8 @@ func newTestServer(t *testing.T) (*echo.Echo, *handlers.Handler, string) {
 
 	h := &handlers.Handler{DB: database, Version: "test", BaseDir: dir}
 	e := echo.New()
+	e.HTTPErrorHandler = handlers.HTTPErrorHandler
+	e.Use(middleware.Recover())
 	handlers.Register(e, h, "/api")
 	return e, h, dir
 }

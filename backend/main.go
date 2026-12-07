@@ -73,7 +73,7 @@ func checkOpenAccess(cfg *config.Config, stderr io.Writer) int {
 }
 
 // useMiddleware registers what runs before every route: the request log, the
-// host check and CORS. The log is written to logOut.
+// panic recovery, the host check and CORS. The log is written to logOut.
 func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 	// The request log (and c.RealIP) read the client IP through the trusted
 	// proxies only. Without this, Echo believes any client's X-Forwarded-For.
@@ -82,6 +82,10 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 	logger := middleware.DefaultLoggerConfig
 	logger.Output = logOut
 	e.Use(middleware.LoggerWithConfig(logger))
+	// Right after the log, so a panic below (the host check, CORS, the API)
+	// is logged as a 500 and answers the generic body (#229).
+	e.HTTPErrorHandler = handlers.HTTPErrorHandler
+	e.Use(middleware.Recover())
 	// Registered before the CORS rule, the API and the web UI's files, so it
 	// covers every path (#227).
 	if srv.CheckHost {

@@ -9,17 +9,15 @@ import (
 	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
-// Register mounts the API at baseURL, behind the sign-in gate.
+// Register mounts the API at baseURL, behind the sign-in gate. The server
+// must also install HTTPErrorHandler and middleware.Recover (main.go does,
+// after the request log; the tests' newTestServer does too).
 func Register(e *echo.Echo, h *Handler, baseURL string) {
-	e.HTTPErrorHandler = httpErrorHandler
-	// First, so a panic anywhere below answers like any other 500.
-	e.Use(middleware.Recover())
 	e.Use(bodyLimit(baseURL))
 	e.Use(crossOriginProtection())
 	e.Use(h.gate(baseURL))

@@ -12,14 +12,17 @@ import (
 // of the real error, which can hold SQL, a path or a driver message.
 const internalErrorBody = "internal error"
 
-// httpErrorHandler is the one place that answers an error a handler returned
+// HTTPErrorHandler is the one place that answers an error a handler returned
 // (#229). A 500 is {"error": "internal error"} and the real error goes to the
 // log, with the method and the path of the request. Anything else is Echo's
 // own answer: a 4xx keeps its reason.
 //
+// Install it as Echo's HTTPErrorHandler, with the Recover middleware right
+// after the request log, so a panic anywhere answers like any other 500.
+//
 // A handler fails with a 500 by returning its error; it never writes the
 // error into a response. A panic reaches here through the Recover middleware.
-func httpErrorHandler(err error, ctx echo.Context) {
+func HTTPErrorHandler(err error, ctx echo.Context) {
 	if ctx.Response().Committed {
 		return
 	}
