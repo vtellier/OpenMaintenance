@@ -89,6 +89,9 @@ func main() {
 
 	e := echo.New()
 	e.HideBanner = true
+	// The request log (and c.RealIP) read the client IP through the trusted
+	// proxies only. Without this, Echo believes any client's X-Forwarded-For.
+	e.IPExtractor = cfg.Server.Proxies.Extractor()
 
 	e.Use(middleware.Logger())
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
@@ -115,6 +118,7 @@ func main() {
 		Updates:       updates,
 
 		AllowInsecureSignIn: cfg.Auth.AllowInsecureSignIn,
+		TrustedProxies:      cfg.Server.Proxies,
 	}
 	handlers.Register(e, h, apiBaseURL)
 

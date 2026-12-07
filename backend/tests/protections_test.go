@@ -140,8 +140,8 @@ func TestPlainHTTP_PasswordsOnlyFromPrivateAddresses(t *testing.T) {
 	}
 }
 
-// Issue #45: HTTPS lifts the rule; a forwarded header does not, until trusted
-// proxies exist (#227).
+// Issue #45: HTTPS lifts the rule; a forwarded header does not, from a client
+// that is not a trusted proxy (#227).
 func TestPlainHTTP_TLSIsAcceptedAForwardedProtoIsNot(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	seedAccount(t, h, "alice", goodPassword, true)
