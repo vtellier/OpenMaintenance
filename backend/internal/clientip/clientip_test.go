@@ -27,8 +27,8 @@ func mustParse(t *testing.T, entries ...string) Trusted {
 	return trusted
 }
 
-// doc/server.md, Trusted proxies: the client IP.
-func TestClientIP(t *testing.T) {
+// Issue #227: doc/server.md, Trusted proxies: the client IP.
+func TestClientIP_FromTrustedProxies(t *testing.T) {
 	loopback := []string{"127.0.0.0/8", "::1"}
 	tests := []struct {
 		name    string
@@ -76,7 +76,8 @@ func TestClientIP(t *testing.T) {
 	}
 }
 
-func TestZeroValueTrustsNothing(t *testing.T) {
+// Issue #227: zero value trusts nothing.
+func TestTrusted_ZeroValueTrustsNothing(t *testing.T) {
 	var trusted Trusted
 	req := request("127.0.0.1:5000", []string{"203.0.113.7"}, "")
 	if got := trusted.ClientIP(req); got != "127.0.0.1" {
@@ -87,24 +88,31 @@ func TestZeroValueTrustsNothing(t *testing.T) {
 	}
 }
 
-func TestFromTrustedProxy(t *testing.T) {
+// Issue #227: by connection address.
+func TestFromTrustedProxy_ByConnectionAddress(t *testing.T) {
 	trusted := mustParse(t, "127.0.0.0/8", "::1")
-	for remote, want := range map[string]bool{
-		"127.0.0.1:1":   true,
-		"[::1]:1":       true,
-		"10.0.0.1:1":    false,
-		"203.0.113.7:1": false,
-		"garbage":       false,
-		"":              false,
-		"127.0.0.1":     true, // no port: still an address
+	for _, tt := range []struct {
+		name   string
+		remote string
+		want   bool
+	}{
+		{"loopback IPv4", "127.0.0.1:1", true},
+		{"loopback IPv6", "[::1]:1", true},
+		{"private address", "10.0.0.1:1", false},
+		{"public address", "203.0.113.7:1", false},
+		{"garbage", "garbage", false},
+		{"empty", "", false},
+		{"no port is still an address", "127.0.0.1", true},
 	} {
-		if got := trusted.FromTrustedProxy(request(remote, nil, "")); got != want {
-			t.Errorf("FromTrustedProxy(%q) = %v, want %v", remote, got, want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			if got := trusted.FromTrustedProxy(request(tt.remote, nil, "")); got != tt.want {
+				t.Errorf("FromTrustedProxy(%q) = %v, want %v", tt.remote, got, tt.want)
+			}
+		})
 	}
 }
 
-// echo's IPExtractor is the same rule.
+// Issue #227: echo's IPExtractor is the same rule.
 func TestExtractor(t *testing.T) {
 	trusted := mustParse(t, "127.0.0.0/8")
 	got := trusted.Extractor()(request("127.0.0.1:5000", []string{"203.0.113.7"}, ""))
@@ -113,24 +121,42 @@ func TestExtractor(t *testing.T) {
 	}
 }
 
-func TestParseTrusted(t *testing.T) {
+// Issue #227: accepts addresses and CIDRs only.
+func TestParseTrusted_AcceptsAddressesAndCIDRsOnly(t *testing.T) {
 	for _, entry := range []string{"127.0.0.1", "10.0.0.0/8", "::1", "fd00::/8", "::ffff:10.0.0.1", " 10.0.0.1 "} {
-		if _, err := ParseTrusted([]string{entry}); err != nil {
-			t.Errorf("ParseTrusted(%q): %v", entry, err)
-		}
+		t.Run("accepts "+entry, func(t *testing.T) {
+			if _, err := ParseTrusted([]string{entry}); err != nil {
+				t.Errorf("ParseTrusted(%q): %v", entry, err)
+			}
+		})
 	}
 	for _, entry := range []string{"", "localhost", "proxy.example.com", "10.0.0.0/33", "10.0.0.0/", "10.0.0.1/8x", "256.0.0.1", "::ffff:10.0.0.0/104", "*"} {
-		if _, err := ParseTrusted([]string{entry}); err == nil {
-			t.Errorf("ParseTrusted(%q) was accepted", entry)
-		}
+		t.Run("refuses "+entry, func(t *testing.T) {
+			if _, err := ParseTrusted([]string{entry}); err == nil {
+				t.Errorf("ParseTrusted(%q) was accepted", entry)
+			}
+		})
 	}
 }
 
-func TestDefaultIsLoopback(t *testing.T) {
+// Issue #227: is loopback.
+func TestDefault_IsLoopback(t *testing.T) {
 	trusted := Default()
-	for remote, want := range map[string]bool{"127.0.0.1:1": true, "127.9.9.9:1": true, "[::1]:1": true, "10.0.0.1:1": false, "[fe80::1]:1": false} {
-		if got := trusted.FromTrustedProxy(request(remote, nil, "")); got != want {
-			t.Errorf("Default trusts %q = %v, want %v", remote, got, want)
-		}
+	for _, tt := range []struct {
+		name   string
+		remote string
+		want   bool
+	}{
+		{"loopback IPv4", "127.0.0.1:1", true},
+		{"any 127.x address", "127.9.9.9:1", true},
+		{"loopback IPv6", "[::1]:1", true},
+		{"private address", "10.0.0.1:1", false},
+		{"link-local IPv6", "[fe80::1]:1", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := trusted.FromTrustedProxy(request(tt.remote, nil, "")); got != tt.want {
+				t.Errorf("Default trusts %q = %v, want %v", tt.remote, got, tt.want)
+			}
+		})
 	}
 }

@@ -98,24 +98,30 @@ func TestTrustedProxies_PlainHTTPRuleSeesTheClient(t *testing.T) {
 	seedAccount(t, h, "alice", goodPassword, true)
 	h.TrustedProxies = clientip.Default()
 
-	for forwardedFor, want := range map[string]int{
-		"":                          http.StatusNoContent, // the proxy itself, on loopback
-		"192.168.1.20":              http.StatusNoContent,
-		"203.0.113.7":               http.StatusForbidden,
-		"192.168.1.20, 203.0.113.7": http.StatusForbidden,
-		"203.0.113.7, 192.168.1.20": http.StatusNoContent,
+	for _, tt := range []struct {
+		name         string
+		forwardedFor string
+		want         int
+	}{
+		{"the proxy itself, on loopback", "", http.StatusNoContent},
+		{"private client", "192.168.1.20", http.StatusNoContent},
+		{"public client", "203.0.113.7", http.StatusForbidden},
+		{"public client behind a private hop", "192.168.1.20, 203.0.113.7", http.StatusForbidden},
+		{"a forged private address left of the client", "203.0.113.7, 192.168.1.20", http.StatusNoContent},
 	} {
-		req := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader(signInBody))
-		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
-		if forwardedFor != "" {
-			req.Header.Set("X-Forwarded-For", forwardedFor)
-		}
-		req.RemoteAddr = "127.0.0.1:50000"
-		rec := httptest.NewRecorder()
-		e.ServeHTTP(rec, req)
-		if rec.Code != want {
-			t.Errorf("X-Forwarded-For %q: got %d (%s), want %d", forwardedFor, rec.Code, rec.Body.String(), want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader(signInBody))
+			req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+			if tt.forwardedFor != "" {
+				req.Header.Set("X-Forwarded-For", tt.forwardedFor)
+			}
+			req.RemoteAddr = "127.0.0.1:50000"
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, req)
+			if rec.Code != tt.want {
+				t.Errorf("X-Forwarded-For %q: got %d (%s), want %d", tt.forwardedFor, rec.Code, rec.Body.String(), tt.want)
+			}
+		})
 	}
 
 	// A public client cannot pass for a private one.

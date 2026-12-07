@@ -17,7 +17,8 @@ func writeConfig(t *testing.T, dir, content string) {
 	}
 }
 
-func TestLoadFromNewFileListensOnLoopback(t *testing.T) {
+// Issue #227: new file listens on loopback.
+func TestLoadFrom_NewFileListensOnLoopback(t *testing.T) {
 	dir := t.TempDir()
 
 	cfg, err := LoadFrom(dir)
@@ -46,7 +47,8 @@ func TestLoadFromNewFileListensOnLoopback(t *testing.T) {
 	}
 }
 
-func TestLoadFromExistingFileWithoutHostListensOnEveryInterface(t *testing.T) {
+// Issue #227: existing file without host listens on every interface.
+func TestLoadFrom_ExistingFileWithoutHostListensOnEveryInterface(t *testing.T) {
 	dir := t.TempDir()
 	writeConfig(t, dir, "server:\n  port: 4000\n")
 
@@ -62,7 +64,8 @@ func TestLoadFromExistingFileWithoutHostListensOnEveryInterface(t *testing.T) {
 	}
 }
 
-func TestLoadFromHostValues(t *testing.T) {
+// Issue #227: host values.
+func TestLoadFrom_HostValues(t *testing.T) {
 	tests := []struct {
 		name    string
 		yaml    string
@@ -107,7 +110,8 @@ func TestLoadFromHostValues(t *testing.T) {
 	}
 }
 
-func TestListenAddress(t *testing.T) {
+// Issue #227: listen address.
+func TestServer_ListenAddress(t *testing.T) {
 	tests := []struct {
 		host string
 		port int
@@ -141,7 +145,8 @@ func trustsLoopbackOnly(t *testing.T, cfg *Config) bool {
 		p.FromTrustedProxy(r("[::1]:1")) && !p.FromTrustedProxy(r("10.0.0.1:1")) && !p.FromTrustedProxy(r("192.168.1.1:1"))
 }
 
-func TestLoadFromNewFileTrustsLoopbackProxies(t *testing.T) {
+// Issue #227: new file trusts loopback proxies.
+func TestLoadFrom_NewFileTrustsLoopbackProxies(t *testing.T) {
 	dir := t.TempDir()
 	cfg, err := LoadFrom(dir)
 	if err != nil {
@@ -169,7 +174,8 @@ func TestLoadFromNewFileTrustsLoopbackProxies(t *testing.T) {
 	}
 }
 
-func TestLoadFromTrustedProxiesValues(t *testing.T) {
+// Issue #227: trusted proxies values.
+func TestLoadFrom_TrustedProxiesValues(t *testing.T) {
 	tests := []struct {
 		name         string
 		yaml         string
@@ -219,7 +225,8 @@ func TestLoadFromTrustedProxiesValues(t *testing.T) {
 	}
 }
 
-func TestLoadFromNewFileChecksHostsAndListsNoName(t *testing.T) {
+// Issue #227: new file checks hosts and lists no name.
+func TestLoadFrom_NewFileChecksHostsAndListsNoName(t *testing.T) {
 	dir := t.TempDir()
 	cfg, err := LoadFrom(dir)
 	if err != nil {
@@ -246,7 +253,8 @@ func TestLoadFromNewFileChecksHostsAndListsNoName(t *testing.T) {
 	}
 }
 
-func TestLoadFromHostnamesAndCheckHostValues(t *testing.T) {
+// Issue #227: hostnames and check host values.
+func TestLoadFrom_HostnamesAndCheckHostValues(t *testing.T) {
 	tests := []struct {
 		name          string
 		yaml          string
@@ -288,7 +296,8 @@ func TestLoadFromHostnamesAndCheckHostValues(t *testing.T) {
 	}
 }
 
-func TestLoadFromBuildsTheHostCheckFromHostnames(t *testing.T) {
+// Issue #227: builds the host check from hostnames.
+func TestLoadFrom_BuildsTheHostCheckFromHostnames(t *testing.T) {
 	dir := t.TempDir()
 	writeConfig(t, dir, "server:\n  hostnames: [Boat.Local]\n")
 	cfg, err := LoadFrom(dir)

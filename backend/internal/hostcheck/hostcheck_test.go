@@ -36,7 +36,8 @@ func get(e *echo.Echo, path, host string) *httptest.ResponseRecorder {
 	return rec
 }
 
-func TestServesIPAddressesLocalhostAndListedNames(t *testing.T) {
+// Issue #227: serves IP addresses localhost and listed names.
+func TestChecker_ServesIPAddressesLocalhostAndListedNames(t *testing.T) {
 	e := newServer(t, []string{"boat.local", "Maintenance.Example.com"})
 
 	for _, host := range []string{
@@ -55,7 +56,8 @@ func TestServesIPAddressesLocalhostAndListedNames(t *testing.T) {
 	}
 }
 
-func TestRefusesOtherNamesWith421OnEveryPath(t *testing.T) {
+// Issue #227: refuses other names with 421 on every path.
+func TestChecker_RefusesOtherNamesWith421OnEveryPath(t *testing.T) {
 	e := newServer(t, []string{"boat.local"})
 
 	for _, host := range []string{"evil.example.com", "evil.example.com:3001", "boat.local.evil.com", "", "boat.localx", "localhost.evil.com"} {
@@ -71,7 +73,8 @@ func TestRefusesOtherNamesWith421OnEveryPath(t *testing.T) {
 	}
 }
 
-func TestRefusalBodyIsPlainTextNamingTheHost(t *testing.T) {
+// Issue #227: the refusal body is plain text naming the host.
+func TestChecker_RefusalBodyIsPlainTextNamingTheHost(t *testing.T) {
 	e := newServer(t, nil)
 
 	rec := get(e, "/", "Boat.Local:3001")
@@ -89,7 +92,8 @@ func TestRefusalBodyIsPlainTextNamingTheHost(t *testing.T) {
 	}
 }
 
-func TestRefusalBodyCannotCarryMarkupOrControlCharacters(t *testing.T) {
+// Issue #227: the refusal body cannot carry markup or control characters.
+func TestChecker_RefusalBodyCannotCarryMarkupOrControlCharacters(t *testing.T) {
 	e := newServer(t, nil)
 
 	rec := get(e, "/", "<script>alert(1)</script>\r\nx"+strings.Repeat("a", 500))
@@ -106,7 +110,8 @@ func TestRefusalBodyCannotCarryMarkupOrControlCharacters(t *testing.T) {
 	}
 }
 
-func TestNoNameListedServesOnlyIPAddressesAndLocalhost(t *testing.T) {
+// Issue #227: no name listed serves only IP addresses and localhost.
+func TestChecker_NoNameListedServesOnlyIPAddressesAndLocalhost(t *testing.T) {
 	e := newServer(t, nil)
 
 	if rec := get(e, "/", "127.0.0.1:3001"); rec.Code != http.StatusOK {
@@ -117,7 +122,8 @@ func TestNoNameListedServesOnlyIPAddressesAndLocalhost(t *testing.T) {
 	}
 }
 
-func TestNewRejectsWhatIsNotAHostName(t *testing.T) {
+// Issue #227: rejects what is not a host name.
+func TestNew_RejectsWhatIsNotAHostName(t *testing.T) {
 	for _, bad := range []string{"", "  ", "boat.local:3001", "https://boat.local", "boat.local/path", "two words", "[::1]"} {
 		if _, err := New([]string{bad}); err == nil {
 			t.Errorf("New([%q]) = nil error, want one", bad)
@@ -125,7 +131,8 @@ func TestNewRejectsWhatIsNotAHostName(t *testing.T) {
 	}
 }
 
-func TestRefusalsAreLoggedWithTheNameAtMostOnceAMinute(t *testing.T) {
+// Issue #227: refusals are logged with the name at most once a minute.
+func TestChecker_RefusalsAreLoggedWithTheNameAtMostOnceAMinute(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	var lines []string
 	checker, err := New(nil)
