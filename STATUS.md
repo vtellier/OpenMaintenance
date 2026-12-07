@@ -1093,3 +1093,15 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
   - The issue now says the first 4 failures are free.
   - One CI round fixed a clock-dependent test (`Retry-After` 59 vs 60).
 - **State:** PR #240 green, not merged. One open point: Change password releases its own attempt (added so a correct password isn't counted as a failure).
+
+## 2026-12-08 — AFK night: v2.0.0 on `release/v2.0.0` (#227, #228, #229, #230, #226, #232, #231)
+
+- **Run:** `doc/agents/afk-night.md`, the seven phase 1 issues of #224 in queue order, each through the lane of `afk-workflow.md` on `release/v2.0.0`: 3 to 5 Sonnet slices test-first, a two-axis Opus review, one Sonnet fixer round, a PR into `release/v2.0.0`, squash-merged once green.
+- **Landed:** #227 (#241), #228 (#242), #229 (#243), #230 (#244), #226 (#245), #232 (#246), #231 (#247). None stopped or skipped.
+- **CI:** GitHub Actions failed at startup or queued from about 19:28 to 21:29. #242 (#228) was merged on a full local run (go test, build, lint, typecheck, unit, `pnpm test`, `test:sign-in`, `test:prod`), the maintainer's call; every later PR's CI ran on top of it. One CI fix round on #243: the sign-in specs now claim a per-test client address, so their deliberate bad links do not make `127.0.0.1` wait on the new link counter.
+- **Review fixes worth knowing:**
+  - Slow uploads extend their write deadline too, or a 2-minute upload lost its answer (#229).
+  - The CSP allows the emoji picker's `<style>` by hash and only style attributes inline, not `style-src 'unsafe-inline'` (#230).
+  - Waivers fail once a fix ships; Go moves to 1.26.11 and echo to v4.16.6, which cleared 20 reachable advisories (#232).
+  - The hardened install keeps the binary and `config.yaml` root-owned and only `/var/lib/openmaintenance` writable; the backup pull is a read-only `rrsync`, not `sudo rsync` (#231).
+- **Waiting for the maintainer:** the release PR into `main`, the decisions listed in it, turning on private vulnerability reporting, `caddy validate` on the guide's `Caddyfile`, an upgrade test on a copy of a real database, and the tag.
