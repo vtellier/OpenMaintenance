@@ -10,9 +10,6 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/filestore"
 )
 
-// accountsSchemaVersion is the schema version that added the accounts table.
-const accountsSchemaVersion = 11
-
 // HasAccount reports whether an account exists, without writing anything: the
 // database is opened read-only, and nothing is created, migrated or backed
 // up. A database that is missing, has no schema version, is older than the
@@ -41,7 +38,5 @@ func HasAccount(dbPath string) (bool, error) {
 	if err != nil || !present || version < accountsSchemaVersion {
 		return false, err
 	}
-	var exists bool
-	err = conn.QueryRow(`SELECT EXISTS (SELECT 1 FROM accounts)`).Scan(&exists)
-	return exists, err
+	return AccountsExist(conn)
 }
