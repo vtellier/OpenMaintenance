@@ -17,7 +17,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 - **Equipment documents** — attach manuals, invoices, or warranty papers to each equipment, up to 50 MB each; a file gone from the server is flagged as missing and can be removed
 - **Intervention photos** — attach photos to an intervention to record the state of a part before/after the work
 - **Hour-meter tracking** — optional, for engine hours or similar metrics; a "Same hours" shortcut dismisses the freshness reminder when a machine hasn't run; the reading is never lowered silently, and "Correct reading" fixes a wrong one; turning it off keeps the tasks' hours intervals, hidden, for when it comes back
-- **Accounts** — create the first admin on the server (`openmaintenance account add`) and every `/api` route needs a signed-in session: passwords are hashed with argon2id, wrong guesses make the guesser wait, the session cookie is `HttpOnly` and `SameSite=Strict`, and a password never crosses a public network in plain HTTP; admins manage accounts and invite people with one-time links from the Settings Instance section. Until the first account exists, an instance is open and listens on this machine only. See [doc/security.md](./doc/security.md) for what accounts do not cover
+- **Accounts** — the first admin is created on the server (`openmaintenance account add`), then every `/api` route but the public ones needs a session; admins invite people with one-time links. Sign-in over plain HTTP from a public address is refused (unless `auth.allow_insecure_sign_in`). A new install listens on `127.0.0.1`, and an install with no account refuses to start on a reachable address unless `server.allow_open_access` (an old config without `server.host` listens on every interface). See [doc/security.md](./doc/security.md)
 - **Multi-device friendly** — works on desktop, tablet, and mobile
 - **Update notifications** — the Settings page notifies admins (and everyone on an open instance) when a new release is available on GitHub, and has a button to check again on demand
 - **Automatic backups** — on every start, the database and all attached files are archived into a timestamped `.tar.gz`, with configurable retention (a backup missing attached files never pushes a complete one out); the Settings page shows where backups are stored and lists them
@@ -37,9 +37,11 @@ OpenMaintenance ships as a **single binary** — no runtime, no database server,
    Replace `vX.Y.Z` with the version you downloaded (e.g. `v1.2.3`).
 3. Open your browser at `http://localhost:3001`.
 
-On first run, the binary creates two files next to itself:
+On first run, the binary creates two files next to itself, if they are missing:
 - `maintenance.db` — your SQLite database
 - `config.yaml` — configuration file with default values
+
+The service install below writes `config.yaml` first and keeps the data in its own folder.
 
 ### No account yet
 
