@@ -232,6 +232,7 @@ Requests to the app itself are not touched.
 | `tests/sign-in/sign-in-failures.spec.ts` | Flow, not a bug, own instance: the 429 (wait rounded up to minutes), 403 (HTTPS) and no-answer messages, and the busy "Signing in…" button; the refusals are stubbed (issue #45) | — |
 | `tests/sign-in/set-password.spec.ts` | Flow, not a bug, own instance: a link from `account add` chooses a password and signs the browser in; the browser's match and length checks; a server rule shows its reason and the link stays valid; a used, cancelled, unknown or missing link shows only the expired message (issue #45) | — |
 | `tests/sign-in/settings-account.spec.ts` | Flow, not a bug, own instance: Settings → Account names the account (and "· admin"); Sign out; Change password (success signs the other devices out, wrong current password, a rule's reason, the match check, Back, no session redirects and returns) (issue #45) | — |
+| `csp-holds-in-the-app.spec.ts` | Flow, not a bug, binary only (skipped on the Vite dev server, which sends no policy): the Content-Security-Policy holds in the app. The headers are on the page, no `securitypolicyviolation` fires, and the emoji picker opens and an emoji is chosen (issue #230) | — |
 
 ## Flow map
 
@@ -287,7 +288,7 @@ is the bug.
 | Documents tab: list, upload, download, delete | `equipment-documents.spec.ts` |
 | Documents tab: refused upload, missing file | `equipment-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
 | Flow: Add an equipment (with an hour-meter) | `equipment-create-and-decommission.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
-| Picking an emoji in the icon picker | Uncovered: the grid is the third-party `emoji-picker-element`, inside its shadow DOM; its Reset button, which saves the same way, is covered by `equipment-groups.spec.ts` and `group-rename.spec.ts` |
+| Picking an emoji in the icon picker | `csp-holds-in-the-app.spec.ts` (binary only); Reset is also covered by `equipment-groups.spec.ts` and `group-rename.spec.ts` |
 | The Group picker: No group, the groups by name, + New group last | `group-picker.spec.ts` |
 | The Group picker: "+ New group" creates the group at once and selects it; it stays if the form is cancelled | `equipment-groups.spec.ts` |
 | The Group picker: a name another group has is refused | `group-picker.spec.ts` |
