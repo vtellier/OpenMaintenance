@@ -119,14 +119,19 @@ Every response carries these headers, API routes and attachments included:
 
 | Header | Value |
 |---|---|
-| `Content-Security-Policy` | `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` |
+| `Content-Security-Policy` | `default-src 'self'; style-src-elem 'self' 'sha256-rg2BpwZ4T9EADaas/dlxn0KsISPDXXIabE9pnJ++3UQ='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` |
 | `X-Content-Type-Options` | `nosniff` |
 | `X-Frame-Options` | `DENY` |
 | `Referrer-Policy` | `same-origin` |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 
-- **The policy can only be loosened with a reason.** If the emoji picker (`emoji-picker-element`, styles in a shadow DOM) or React needs more, the smallest addition (e.g. `style-src 'self' 'unsafe-inline'`) is added and its reason written here.
-- **One loosening: `style-src 'self' 'unsafe-inline'`.** The emoji picker builds a `<style>` element in its shadow DOM and writes `style="…"` attributes into its markup (the grid's `--num-rows`, the skin-tone list and the category indicator's `transform`). It has no nonce option, and the attribute values change as the user moves, so a hash cannot cover them; without the directive Chromium refuses all of it and the picker is unstyled. Inline styles cannot run script, so the directive loosens nothing else: `script-src` stays `'self'` (from `default-src`). The app's own code sets styles through the CSSOM (`element.style`, React's `style` prop), which the policy never blocked. Every other load stays `'self'`: the suite (`csp-holds-in-the-app.spec.ts`) fails on any violation.
+- **The policy can only be loosened with a reason.** If the emoji picker (`emoji-picker-element`, styles in a shadow DOM) or React needs more, the smallest addition (a hash before `'unsafe-inline'`, an element or attribute directive before a general one) is added and its reason written here.
+- **One loosening, in two directives: `style-src-elem` with a hash and `style-src-attr 'unsafe-inline'`.** The emoji picker builds a `<style>` element in its shadow DOM and writes `style="…"` attributes into its markup (the grid's `--num-rows`, the skin-tone list and the category indicator's `transform`). It has no nonce option.
+  - The `<style>` element's text is fixed (`baseStyles + EXTRA_STYLES` in `emoji-picker-element/picker.js`), so it is allowed by its SHA-256 hash, not by `'unsafe-inline'`: no other inline `<style>` can load.
+  - The attribute values change as the user moves, so a hash cannot cover them; `style-src-attr 'unsafe-inline'` allows them. Inline styles cannot run script, and `script-src` stays `'self'` (from `default-src`).
+  - **The hash must change when `emoji-picker-element` is upgraded** and its styles differ. `csp-holds-in-the-app.spec.ts` fails if it does not (the browser reports a violation and prints the hash it expected); update the policy in `backend/main.go`, `backend/headers_test.go`, this table and the spec.
+  - **No `style-src` fallback.** A browser without CSP3's `style-src-elem` and `style-src-attr` (before 2019 to 2022) falls back to `default-src 'self'`: the picker is unstyled there, but nothing is loosened. Adding `style-src 'self' 'unsafe-inline'` for them would be ignored by modern browsers, but would put the broad loosening back in the header; a tighter policy was chosen over those browsers.
+  - The app's own code sets styles through the CSSOM (`element.style`, React's `style` prop), which the policy never blocked. Every other load stays `'self'`: the suite (`csp-holds-in-the-app.spec.ts`) fails on any violation.
 - **No inline script.** The theme script that sets `data-theme` before the first paint moves to `/theme.js`, loaded without `defer` or `async` in `<head>`, so there is still no flash.
 - **Fonts are shipped with the app.**
   - Inter (400 to 900) and JetBrains Mono (400, 500) are committed as woff2 files, Latin and Latin Extended subsets, with their SIL Open Font License. They are declared with `@font-face` and `font-display: swap`.

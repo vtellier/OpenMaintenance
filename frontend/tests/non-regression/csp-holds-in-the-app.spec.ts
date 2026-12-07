@@ -7,7 +7,9 @@ import { EXTERNAL_SERVER } from '../target'
  * script, style, image, font or connection is refused, and the emoji picker
  * (emoji-picker-element, styles in a shadow DOM) still works.
  * The Vite dev server sends no policy, so this runs only against the binary
- * (`pnpm test:prod`). A refused load also logs a console error, which the
+ * (`pnpm test:prod`). The style hash in the expected policy is the picker's
+ * `<style>` text: when emoji-picker-element is upgraded and this fails with a
+ * violation, recompute it (doc/server.md). A refused load also logs a console error, which the
  * shared fixture fails on; the `securitypolicyviolation` events below name it.
  * Issue: #230
  */
@@ -25,13 +27,15 @@ test('the app and its emoji picker run under the policy with no violation', asyn
   const eq = await apiPost(page, '/equipments', { name: 'Policy Holds Dinghy', icon: '⛵' })
   const response = await page.goto(`/equipments/${eq.id}`)
   const headers = response!.headers()
-  expect(headers['content-security-policy']).toContain("default-src 'self'")
+  expect(headers['content-security-policy']).toBe(
+    "default-src 'self'; style-src-elem 'self' 'sha256-rg2BpwZ4T9EADaas/dlxn0KsISPDXXIabE9pnJ++3UQ='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  )
   expect(headers['x-content-type-options']).toBe('nosniff')
   await expect(page.getByRole('heading', { name: 'Policy Holds Dinghy' })).toBeVisible()
 
   // The emoji picker: its shadow DOM styles, its data, and a choice.
   await page.getByTitle('Change icon').click()
-  const first = page.locator('emoji-picker').getByRole('menuitem').first()
+  const first = page.getByRole('region', { name: 'Emoji picker' }).getByRole('menuitem').first()
   await expect(first).toBeVisible()
   const chosen = (await first.textContent())!.trim()
   await first.click()

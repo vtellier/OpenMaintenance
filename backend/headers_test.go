@@ -22,10 +22,10 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/spa"
 )
 
-// securityHeaders is the table of doc/server.md, "Security headers", written
+// wantSecurityHeaders is the table of doc/server.md, "Security headers", written
 // out literally: the test must disagree with the code if either drifts.
 var wantSecurityHeaders = map[string]string{
-	"Content-Security-Policy":    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+	"Content-Security-Policy":    "default-src 'self'; style-src-elem 'self' 'sha256-rg2BpwZ4T9EADaas/dlxn0KsISPDXXIabE9pnJ++3UQ='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 	"X-Content-Type-Options":     "nosniff",
 	"X-Frame-Options":            "DENY",
 	"Referrer-Policy":            "same-origin",
