@@ -141,7 +141,7 @@ func TestSetAccountAdmin_MakeAndRemove(t *testing.T) {
 	bob := signIn(t, e, "bob", goodPassword)
 
 	if rec := do(e, http.MethodGet, "/api/accounts", nil, bob); rec.Code != http.StatusForbidden {
-		t.Fatalf("before: got %d, want 403", rec.Code)
+		t.Fatalf("before: got %d (%s), want 403", rec.Code, rec.Body.String())
 	}
 	// The username is accepted in any case.
 	if rec := do(e, http.MethodPut, "/api/accounts/BoB/admin", map[string]bool{"admin": true}, alice); rec.Code != http.StatusNoContent {
@@ -177,19 +177,20 @@ func TestSetAccountAdmin_Refusals(t *testing.T) {
 		name, path string
 		body       any
 		want       int
+		wantError  string
 	}{
-		{"own account", "/api/accounts/alice/admin", map[string]bool{"admin": false}, http.StatusBadRequest},
-		{"own account in another case", "/api/accounts/ALICE/admin", map[string]bool{"admin": false}, http.StatusBadRequest},
-		{"unknown username", "/api/accounts/nobody/admin", map[string]bool{"admin": true}, http.StatusNotFound},
-		{"invalid username", "/api/accounts/a%20b/admin", map[string]bool{"admin": true}, http.StatusNotFound},
-		{"body is not a flag", "/api/accounts/bob/admin", map[string]string{"admin": "yes"}, http.StatusBadRequest},
-		{"no body", "/api/accounts/bob/admin", nil, http.StatusBadRequest},
+		{"own account", "/api/accounts/alice/admin", map[string]bool{"admin": false}, http.StatusBadRequest, "You cannot do this to your own account."},
+		{"own account in another case", "/api/accounts/ALICE/admin", map[string]bool{"admin": false}, http.StatusBadRequest, "You cannot do this to your own account."},
+		{"unknown username", "/api/accounts/nobody/admin", map[string]bool{"admin": true}, http.StatusNotFound, "No such account."},
+		{"invalid username", "/api/accounts/a%20b/admin", map[string]bool{"admin": true}, http.StatusNotFound, "No such account."},
+		{"body is not a flag", "/api/accounts/bob/admin", map[string]string{"admin": "yes"}, http.StatusBadRequest, "invalid request body"},
+		{"no body", "/api/accounts/bob/admin", nil, http.StatusBadRequest, "invalid request body"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := do(e, http.MethodPut, tt.path, tt.body, alice)
-			if rec.Code != tt.want || errorOf(t, rec) == "" {
-				t.Errorf("got %d (%s), want %d with a reason", rec.Code, rec.Body.String(), tt.want)
+			if rec.Code != tt.want || errorOf(t, rec) != tt.wantError {
+				t.Errorf("got %d (%s), want %d %q", rec.Code, rec.Body.String(), tt.want, tt.wantError)
 			}
 		})
 	}
@@ -285,14 +286,14 @@ func TestCreateAccountPasswordLink_ResetsThePassword(t *testing.T) {
 	first, _ := resetLink(t, e, "BOB", alice) // any case
 
 	if rec := do(e, http.MethodPost, "/api/session", map[string]string{"username": "bob", "password": goodPassword}); rec.Code != http.StatusUnauthorized {
-		t.Errorf("sign in with the old password: got %d, want 401", rec.Code)
+		t.Errorf("sign in with the old password: got %d (%s), want 401", rec.Code, rec.Body.String())
 	}
 	if rec := do(e, http.MethodGet, "/api/equipments", nil, bob); rec.Code != http.StatusUnauthorized {
-		t.Errorf("bob's old session: got %d, want 401", rec.Code)
+		t.Errorf("bob's old session: got %d (%s), want 401", rec.Code, rec.Body.String())
 	}
 	// Alice, the admin who acted, is untouched.
 	if rec := do(e, http.MethodGet, "/api/equipments", nil, alice); rec.Code != http.StatusOK {
-		t.Errorf("alice's session: got %d, want 200", rec.Code)
+		t.Errorf("alice's session: got %d (%s), want 200", rec.Code, rec.Body.String())
 	}
 
 	before := time.Now()
@@ -304,7 +305,7 @@ func TestCreateAccountPasswordLink_ResetsThePassword(t *testing.T) {
 		t.Errorf("lookup of the new link: got %d (%s), want 200 for bob", rec.Code, rec.Body.String())
 	}
 	if rec := do(e, http.MethodPost, "/api/set-password/lookup", map[string]string{"token": first}); rec.Code != http.StatusNotFound {
-		t.Errorf("lookup of the cancelled link: got %d, want 404", rec.Code)
+		t.Errorf("lookup of the cancelled link: got %d (%s), want 404", rec.Code, rec.Body.String())
 	}
 }
 
@@ -318,20 +319,21 @@ func TestCreateAccountPasswordLink_Refusals(t *testing.T) {
 	for _, tt := range []struct {
 		name, path string
 		want       int
+		wantError  string
 	}{
-		{"own account", "/api/accounts/Alice/password-link", http.StatusBadRequest},
-		{"unknown username", "/api/accounts/nobody/password-link", http.StatusNotFound},
-		{"invalid username", "/api/accounts/a%20b/password-link", http.StatusNotFound},
+		{"own account", "/api/accounts/Alice/password-link", http.StatusBadRequest, "You cannot do this to your own account."},
+		{"unknown username", "/api/accounts/nobody/password-link", http.StatusNotFound, "No such account."},
+		{"invalid username", "/api/accounts/a%20b/password-link", http.StatusNotFound, "No such account."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := do(e, http.MethodPost, tt.path, nil, alice)
-			if rec.Code != tt.want || errorOf(t, rec) == "" {
-				t.Errorf("got %d (%s), want %d with a reason", rec.Code, rec.Body.String(), tt.want)
+			if rec.Code != tt.want || errorOf(t, rec) != tt.wantError {
+				t.Errorf("got %d (%s), want %d %q", rec.Code, rec.Body.String(), tt.want, tt.wantError)
 			}
 		})
 	}
 	if rec := do(e, http.MethodGet, "/api/equipments", nil, alice); rec.Code != http.StatusOK {
-		t.Errorf("alice's session after the refusals: got %d, want 200", rec.Code)
+		t.Errorf("alice's session after the refusals: got %d (%s), want 200", rec.Code, rec.Body.String())
 	}
 	signIn(t, e, "alice", goodPassword) // her password still works
 }
@@ -384,10 +386,10 @@ func TestDeleteAccount_RemovesTheAccountAndWhatBelongsToIt(t *testing.T) {
 		t.Errorf("%d sessions remain, want those of alice and carol only", n)
 	}
 	if rec := do(e, http.MethodGet, "/api/equipments", nil, bobCookie); rec.Code != http.StatusUnauthorized {
-		t.Errorf("bob's old session: got %d, want 401", rec.Code)
+		t.Errorf("bob's old session: got %d (%s), want 401", rec.Code, rec.Body.String())
 	}
 	if rec := do(e, http.MethodGet, "/api/equipments", nil, alice); rec.Code != http.StatusOK {
-		t.Errorf("alice's session: got %d, want 200", rec.Code)
+		t.Errorf("alice's session: got %d (%s), want 200", rec.Code, rec.Body.String())
 	}
 }
 
@@ -402,15 +404,16 @@ func TestDeleteAccount_Refusals(t *testing.T) {
 	for _, tt := range []struct {
 		name, path string
 		want       int
+		wantError  string
 	}{
-		{"own account", "/api/accounts/ALICE", http.StatusBadRequest},
-		{"unknown username", "/api/accounts/nobody", http.StatusNotFound},
-		{"invalid username", "/api/accounts/a%20b", http.StatusNotFound},
+		{"own account", "/api/accounts/ALICE", http.StatusBadRequest, "You cannot do this to your own account."},
+		{"unknown username", "/api/accounts/nobody", http.StatusNotFound, "No such account."},
+		{"invalid username", "/api/accounts/a%20b", http.StatusNotFound, "No such account."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := do(e, http.MethodDelete, tt.path, nil, alice)
-			if rec.Code != tt.want || errorOf(t, rec) == "" {
-				t.Errorf("got %d (%s), want %d with a reason", rec.Code, rec.Body.String(), tt.want)
+			if rec.Code != tt.want || errorOf(t, rec) != tt.wantError {
+				t.Errorf("got %d (%s), want %d %q", rec.Code, rec.Body.String(), tt.want, tt.wantError)
 			}
 		})
 	}

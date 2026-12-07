@@ -69,7 +69,7 @@ func TestInstanceRoutes_AdminFlagTakesEffectOnTheNextRequest(t *testing.T) {
 	c := signIn(t, e, "bob", goodPassword)
 
 	if rec := do(e, http.MethodGet, "/api/backups", nil, c); rec.Code != http.StatusForbidden {
-		t.Fatalf("before: got %d, want 403", rec.Code)
+		t.Fatalf("before: got %d (%s), want 403", rec.Code, rec.Body.String())
 	}
 	if _, err := h.DB.Exec(`UPDATE accounts SET admin = 1 WHERE id = ?`, bob.ID); err != nil {
 		t.Fatal(err)

@@ -303,7 +303,7 @@ func TestLookupInvite_InvalidTokensMakeTheIPWait(t *testing.T) {
 	for i := 1; i <= 5; i++ { // the first failures cost nothing
 		rec := post(e, http.MethodPost, inviteLookupRoute, ip, `{"token":"`+invalid+`"}`)
 		if rec.Code != http.StatusNotFound {
-			t.Fatalf("invalid token %d: got %d, want 404", i, rec.Code)
+			t.Fatalf("invalid token %d: got %d (%s), want 404", i, rec.Code, rec.Body.String())
 		}
 	}
 	expectWaiting(t, post(e, http.MethodPost, inviteLookupRoute, ip, `{"token":"`+valid.Token+`"}`), "60")
@@ -490,7 +490,7 @@ func TestUseInvite_InvalidTokensMakeTheIPWait(t *testing.T) {
 
 	for i := 1; i <= 5; i++ {
 		if rec := post(e, http.MethodPost, inviteRoute, ip, body(invalid)); rec.Code != http.StatusNotFound {
-			t.Fatalf("invalid token %d: got %d, want 404", i, rec.Code)
+			t.Fatalf("invalid token %d: got %d (%s), want 404", i, rec.Code, rec.Body.String())
 		}
 	}
 	expectWaiting(t, post(e, http.MethodPost, inviteRoute, ip, body(inv.Token)), "60")

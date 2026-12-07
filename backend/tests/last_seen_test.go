@@ -55,7 +55,7 @@ func TestLastSeen_FollowsSignInAndSessionRenewal(t *testing.T) {
 	renewedAt := clock
 	clock = clock.Add(time.Hour)
 	if rec := do(e, http.MethodDelete, "/api/session", nil, c); rec.Code != http.StatusNoContent {
-		t.Fatalf("sign out: %d", rec.Code)
+		t.Fatalf("sign out: %d (%s)", rec.Code, rec.Body.String())
 	}
 	if got, ok := lastSeenOf(t, h.DB, "alice"); !ok || !got.Equal(renewedAt) {
 		t.Errorf("after sign-out: last_seen_at = %v (set=%v), want %v kept", got, ok, renewedAt)
