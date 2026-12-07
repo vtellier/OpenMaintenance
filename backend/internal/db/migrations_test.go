@@ -3,6 +3,7 @@ package db
 import (
 	"database/sql"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -123,5 +124,68 @@ func TestMigrateV8_ExistingEquipmentHasNoGroup(t *testing.T) {
 	}
 	if len(groups) != 0 {
 		t.Errorf("groups = %v, want none", groups)
+	}
+}
+
+// Issue #45: schema v11 adds accounts, sessions and password links; a v10
+// database migrates to it without touching the data it holds.
+func TestMigrateV10_AddsAccountTables(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "maintenance.db")
+	old := openAtSchema(t, path, 10)
+	now := time.Now()
+	if _, err := old.Exec(`INSERT INTO equipments (id, name, description, created_at, updated_at) VALUES (1, 'Sailboat', '', ?, ?)`, now, now); err != nil {
+		t.Fatalf("seed equipment: %v", err)
+	}
+	old.Close()
+
+	database, err := InitDB(path, "test", BackupConfig{})
+	if err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	defer database.Close()
+
+	wantColumns := map[string][]string{
+		"accounts":       {"id", "username", "password_hash", "admin", "created_at"},
+		"sessions":       {"id", "account_id", "token_hash", "created_at", "last_used_at", "expires_at"},
+		"password_links": {"id", "account_id", "token_hash", "created_at", "expires_at"},
+	}
+	for table, want := range wantColumns {
+		rows, err := database.Query(`SELECT name FROM pragma_table_info(?) ORDER BY cid`, table)
+		if err != nil {
+			t.Fatalf("table_info %s: %v", table, err)
+		}
+		var got []string
+		for rows.Next() {
+			var name string
+			if err := rows.Scan(&name); err != nil {
+				t.Fatalf("scan: %v", err)
+			}
+			got = append(got, name)
+		}
+		rows.Close()
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("%s columns = %v, want %v", table, got, want)
+		}
+	}
+
+	var name string
+	if err := database.QueryRow(`SELECT name FROM equipments WHERE id = 1`).Scan(&name); err != nil || name != "Sailboat" {
+		t.Errorf("existing equipment lost: name=%q err=%v", name, err)
+	}
+}
+
+// Issue #45: a username is unique whatever its case.
+func TestAccountsTable_UsernameIsUniqueWhateverTheCase(t *testing.T) {
+	database, err := InitDB(filepath.Join(t.TempDir(), "maintenance.db"), "test", BackupConfig{})
+	if err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	defer database.Close()
+
+	if _, err := database.Exec(`INSERT INTO accounts (username) VALUES ('alice')`); err != nil {
+		t.Fatalf("first insert: %v", err)
+	}
+	if _, err := database.Exec(`INSERT INTO accounts (username) VALUES ('Alice')`); err == nil {
+		t.Errorf("inserting 'Alice' next to 'alice' succeeded, want a unique violation")
 	}
 }

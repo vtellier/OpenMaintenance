@@ -1,0 +1,305 @@
+package handlers
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
+)
+
+// Register mounts the API at baseURL, behind the sign-in gate.
+func Register(e *echo.Echo, h *Handler, baseURL string) {
+	e.Use(crossOriginProtection())
+	e.Use(h.gate(baseURL))
+	generated.RegisterHandlersWithBaseURL(e, h, baseURL)
+}
+
+// crossOriginProtection refuses, with 403, a POST, PUT or DELETE that a
+// browser sends from another site. It runs on every instance, open or not,
+// before the gate. Requests with neither Sec-Fetch-Site nor Origin (curl,
+// scripts, the seed command) go through.
+func crossOriginProtection() echo.MiddlewareFunc {
+	protection := http.NewCrossOriginProtection()
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(ctx echo.Context) error {
+			if err := protection.Check(ctx.Request()); err != nil {
+				return ctx.JSON(http.StatusForbidden, errorBody("Request refused: it comes from another site."))
+			}
+			return next(ctx)
+		}
+	}
+}
+
+// publicRoutes answer without a session (doc/accounts.md, API). GET
+// /api/version stays public: Playwright, the seed command and test-prod use
+// it to know the server is up.
+var publicRoutes = map[string]bool{
+	"GET /version":              true,
+	"GET /session":              true,
+	"POST /session":             true,
+	"POST /set-password/lookup": true,
+	"POST /set-password":        true,
+}
+
+// gate answers 401 to every request under baseURL that has no valid session,
+// once an account exists, except the public routes. The web UI's own files
+// stay public: they hold no data.
+func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(ctx echo.Context) error {
+			path := ctx.Request().URL.Path
+			if path != baseURL && !strings.HasPrefix(path, baseURL+"/") {
+				return next(ctx)
+			}
+			exists, err := db.AccountsExist(h.DB)
+			if err != nil {
+				return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+			}
+			if !exists {
+				return next(ctx)
+			}
+			if c, err := ctx.Cookie(sessionCookieName); err == nil {
+				use, ok, err := db.UseSession(h.DB, c.Value, h.now())
+				if err != nil {
+					return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+				}
+				if ok {
+					ctx.Set(signedInKey, use)
+					if use.Renewed {
+						ctx.SetCookie(sessionCookie(ctx, c.Value, use.ExpiresAt, h.now()))
+					}
+					return next(ctx)
+				}
+			}
+			if publicRoutes[ctx.Request().Method+" "+strings.TrimPrefix(path, baseURL)] {
+				return next(ctx)
+			}
+			return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		}
+	}
+}
+
+const (
+	sessionCookieName = "om_session"
+	signedInKey       = "signed-in"
+	wrongCredentials  = "Wrong username or password"
+	linkInvalid       = "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
+)
+
+// sessionCookie is the session cookie for a token whose session ends at
+// expiresAt. Secure only when the request came over TLS: a trusted proxy's
+// X-Forwarded-Proto is not believed yet (#227).
+func sessionCookie(ctx echo.Context, token string, expiresAt, now time.Time) *http.Cookie {
+	return &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   int(expiresAt.Sub(now).Seconds()),
+		HttpOnly: true,
+		Secure:   ctx.Request().TLS != nil,
+		SameSite: http.SameSiteStrictMode,
+	}
+}
+
+// now is the clock, to the second: what sessions store.
+func (h *Handler) now() time.Time {
+	if h.Now != nil {
+		return h.Now().Truncate(time.Second)
+	}
+	return time.Now().Truncate(time.Second)
+}
+
+// tooLong reports a password that no account can have: it is refused before
+// it is hashed, so that a huge one costs nothing.
+func tooLong(password string) bool {
+	return utf8.RuneCountInString(password) > accounts.MaxPasswordLength
+}
+
+func errorBody(msg string) generated.ErrorResponse { return generated.ErrorResponse{Error: msg} }
+
+// wrongCurrentPasswordCode is the code of a wrong current password in Change
+// password (doc/accounts.md).
+const wrongCurrentPasswordCode = "wrong_current_password"
+
+func (h *Handler) GetSession(ctx echo.Context) error {
+	exists, err := db.AccountsExist(h.DB)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if !exists {
+		return ctx.JSON(http.StatusOK, generated.SessionInfo{Open: true})
+	}
+	use, ok := ctx.Get(signedInKey).(db.SessionUse)
+	if !ok {
+		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+	}
+	return ctx.JSON(http.StatusOK, generated.SessionInfo{
+		Account: &generated.AccountInfo{Username: use.Account.Username, Admin: use.Account.Admin},
+	})
+}
+func (h *Handler) CreateSession(ctx echo.Context) error {
+	if refused, err := h.refusePlainHTTP(ctx); refused {
+		return err
+	}
+	var in generated.SignInRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	g := guessOf(ctx.Request(), in.Username)
+	reservation, waiting, err := h.reserveAttempt(ctx, g)
+	if waiting {
+		return err
+	}
+	acc, hash, found, err := db.FindAccountForSignIn(h.DB, in.Username)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if !found {
+		hash = "" // the dummy hash below: an unknown username costs the same time
+	}
+	// An over-long password is refused before the slow hash: it cannot be one.
+	verified, verr := false, error(nil)
+	if !tooLong(in.Password) {
+		verified, verr = accounts.VerifyPasswordOrDummy(in.Password, hash)
+	}
+	if errors.Is(verr, accounts.ErrBusy) {
+		h.guessSucceeded(reservation) // nothing was checked: nothing counts
+		return tooBusy(ctx)
+	}
+	if !verified || !found {
+		h.guessFailed(g)
+		return ctx.JSON(http.StatusUnauthorized, errorBody(wrongCredentials))
+	}
+	h.guessSucceeded(reservation)
+	if accounts.NeedsRehash(hash) {
+		if newHash, err := accounts.HashPassword(in.Password); err == nil {
+			if err := db.SetPasswordHash(h.DB, acc.ID, newHash); err != nil {
+				return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+			}
+		}
+	}
+	now := h.now()
+	token, expiresAt, err := db.CreateSession(h.DB, acc.ID, now)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	ctx.SetCookie(sessionCookie(ctx, token, expiresAt, now))
+	return ctx.NoContent(http.StatusNoContent)
+}
+func (h *Handler) DeleteSession(ctx echo.Context) error {
+	if use, ok := ctx.Get(signedInKey).(db.SessionUse); ok {
+		if err := db.DeleteSession(h.DB, use.ID); err != nil {
+			return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		}
+	}
+	cleared := sessionCookie(ctx, "", h.now(), h.now())
+	cleared.MaxAge = -1
+	ctx.SetCookie(cleared)
+	return ctx.NoContent(http.StatusNoContent)
+}
+func (h *Handler) ChangePassword(ctx echo.Context) error {
+	if refused, err := h.refusePlainHTTP(ctx); refused {
+		return err
+	}
+	use, ok := ctx.Get(signedInKey).(db.SessionUse)
+	if !ok {
+		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+	}
+	var in generated.ChangePasswordRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	g := guessOf(ctx.Request(), use.Account.Username)
+	reservation, waiting, err := h.reserveAttempt(ctx, g)
+	if waiting {
+		return err
+	}
+	hash, err := db.PasswordHash(h.DB, use.Account.ID)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	verified, verr := false, error(nil)
+	if !tooLong(in.CurrentPassword) {
+		verified, verr = accounts.VerifyPasswordOrDummy(in.CurrentPassword, hash)
+	}
+	if errors.Is(verr, accounts.ErrBusy) {
+		h.guessSucceeded(reservation) // nothing was checked: nothing counts
+		return tooBusy(ctx)
+	}
+	if !verified {
+		h.guessFailed(g)
+		code := wrongCurrentPasswordCode
+		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{Error: "The current password is wrong.", Code: &code})
+	}
+	h.guessSucceeded(reservation) // the current password was right
+	if err := accounts.ValidatePassword(use.Account.Username, in.NewPassword); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
+	}
+	newHash, err := accounts.HashPassword(in.NewPassword)
+	if errors.Is(err, accounts.ErrBusy) {
+		return tooBusy(ctx)
+	}
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if err := db.ChangePassword(h.DB, use.Account.ID, use.ID, newHash); err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	return ctx.NoContent(http.StatusNoContent)
+}
+func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error {
+	var in generated.SetPasswordLookupRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	link, ok, err := db.FindPasswordLink(h.DB, in.Token, h.now())
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if !ok {
+		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
+	}
+	return ctx.JSON(http.StatusOK, generated.SetPasswordLookupResponse{Username: link.Account.Username})
+}
+func (h *Handler) SetPassword(ctx echo.Context) error {
+	if refused, err := h.refusePlainHTTP(ctx); refused {
+		return err
+	}
+	var in generated.SetPasswordRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	now := h.now()
+	link, ok, err := db.FindPasswordLink(h.DB, in.Token, now)
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	if !ok {
+		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
+	}
+	if err := accounts.ValidatePassword(link.Account.Username, in.Password); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
+	}
+	hash, err := accounts.HashPassword(in.Password)
+	if errors.Is(err, accounts.ErrBusy) {
+		return tooBusy(ctx)
+	}
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	token, expiresAt, err := db.UsePasswordLink(h.DB, link, hash, now)
+	if errors.Is(err, db.ErrLinkInvalid) {
+		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
+	}
+	if err != nil {
+		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+	}
+	ctx.SetCookie(sessionCookie(ctx, token, expiresAt, now))
+	return ctx.NoContent(http.StatusNoContent)
+}

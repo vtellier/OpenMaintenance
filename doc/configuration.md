@@ -22,6 +22,9 @@ backup:
   enabled: true         # Set to false to disable automatic backups
   path: ./backups       # Directory for backup files (relative to the binary or absolute)
   keep: 7               # Number of backups to retain (0 = unlimited)
+
+auth:
+  allow_insecure_sign_in: false  # Allow passwords over plain HTTP from public addresses
 ```
 
 ## Fields
@@ -33,12 +36,19 @@ backup:
 | `backup.enabled` | `true` | Take a backup on every startup (see [Backups](#backups)) |
 | `backup.path` | `./backups` | Directory where backups are written. Relative paths are resolved from the binary's directory |
 | `backup.keep` | `7` | Number of backups to retain; older ones are deleted. `0` keeps them all |
+| `auth.allow_insecure_sign_in` | `false` | Accept a password (signing in, a set-password link, Change password) sent over plain HTTP from a public address. Leave it `false` unless something else encrypts the traffic. See [accounts.md — Plain HTTP](./accounts.md#plain-http) |
 
 ## Behaviour
 
 - If `config.yaml` is missing: created automatically with defaults, then startup continues normally.
 - If a field is missing from an existing file: the default value is used for that field.
 - Invalid values (e.g. non-integer port): startup fails with a clear error message.
+
+## Accounts
+
+Accounts are not set in this file. They live in the database, and are created and reset with commands run on the server ([accounts.md — Server commands](./accounts.md#server-commands)). The database and its backups therefore hold password hashes; keep both readable by the service's user only.
+
+Behind a reverse proxy, every client looks like the proxy until trusted proxies exist (#227): they share one guess counter, the plain-HTTP rule always passes and the session cookie is never `Secure` ([accounts.md](./accounts.md)).
 
 ## Moving your data
 

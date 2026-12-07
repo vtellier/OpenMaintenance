@@ -60,7 +60,8 @@ export default defineConfig({
       // Desktop: every spec except the phone-only ones.
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: /\/mobile-[^/]*\.spec\.ts$/,
+      // The sign-in specs run against their own instance (playwright.sign-in.config.ts).
+      testIgnore: [/\/mobile-[^/]*\.spec\.ts$/, /\/tests\/sign-in\//],
     },
     {
       // A phone: the bottom tab bar replaces the top navbar (doc/gui/navigation.md).

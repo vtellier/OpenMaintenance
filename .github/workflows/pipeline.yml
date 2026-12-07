@@ -294,6 +294,12 @@ jobs:
         working-directory: frontend
         run: pnpm test:prod
 
+      # The sign-in specs (#45) need an instance with accounts, so the same
+      # script runs them against their own binary and database.
+      - name: Run the sign-in specs on their own instance
+        working-directory: frontend
+        run: pnpm test:sign-in
+
       - name: Upload Playwright results
         if: failure()
         uses: actions/upload-artifact@v4

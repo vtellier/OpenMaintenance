@@ -7,7 +7,7 @@ import (
 
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = 10
+const CurrentSchemaVersion = 11
 
 type migration struct {
 	Version int
@@ -117,6 +117,39 @@ var migrations = []migration{
 		// left service. Existing equipments are in service (NULL).
 		SQL: []string{
 			`ALTER TABLE equipments ADD COLUMN decommissioned_at TEXT`,
+		},
+	},
+	{
+		Version: 11,
+		// Accounts and sign-in (#45, doc/accounts.md). Foreign keys are
+		// declared but not enforced: the code removes an account's sessions
+		// and links together with the account. Only hashes are stored, never
+		// a password or a token in clear.
+		SQL: []string{
+			`CREATE TABLE accounts (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+				password_hash TEXT NOT NULL DEFAULT '',
+				admin INTEGER NOT NULL DEFAULT 0,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+			)`,
+			`CREATE TABLE sessions (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				account_id INTEGER NOT NULL,
+				token_hash TEXT NOT NULL UNIQUE,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				last_used_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				expires_at TIMESTAMP NOT NULL,
+				FOREIGN KEY (account_id) REFERENCES accounts(id)
+			)`,
+			`CREATE TABLE password_links (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				account_id INTEGER NOT NULL,
+				token_hash TEXT NOT NULL UNIQUE,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				expires_at TIMESTAMP NOT NULL,
+				FOREIGN KEY (account_id) REFERENCES accounts(id)
+			)`,
 		},
 	},
 }

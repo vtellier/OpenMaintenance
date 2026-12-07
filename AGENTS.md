@@ -58,6 +58,7 @@ The backend serves the frontend as embedded static files. The frontend TypeScrip
 | Typecheck frontend | `pnpm run typecheck` | `frontend/` |
 | Run frontend unit tests (Vitest, `src/**/*.test.{ts,tsx}`, plus build tests in `*.test.ts` at the frontend root) | `pnpm test:unit` | `frontend/` |
 | Run frontend tests | `pnpm test` | `frontend/` |
+| Run the sign-in specs (`tests/sign-in/`, their own instance and database) | `pnpm test:sign-in` | `frontend/` |
 | Run backend tests | `go test ./...` | `backend/` |
 
 Servers run on:

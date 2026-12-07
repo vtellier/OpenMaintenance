@@ -30,7 +30,7 @@ Opening the app at `/` lands on the **Dashboard**.
 ## Global elements
 
 - **Theme**: follows system preference by default; manual toggle in Settings.
-- **No login screen**, no user menu.
+- **Sign-in page** when the instance has accounts ([sign-in.md](./sign-in.md)); none on an open instance. No user menu: the account is in Settings.
 - **Add buttons** are contextual to each screen, not in the global nav.
 
 ## URL structure (proposed)
@@ -44,6 +44,9 @@ Opening the app at `/` lands on the **Dashboard**.
 | `/equipments/:id/info`        | Equipment detail (Info tab)     |
 | `/history`                    | Global history                  |
 | `/settings`                   | Settings                        |
+| `/settings/password`          | Change password                 |
+| `/sign-in`                    | Sign-in (no navbar or tab bar)  |
+| `/set-password#<token>`       | Set-password (no navbar or tab bar) |
 
 ## Layout sketch
 

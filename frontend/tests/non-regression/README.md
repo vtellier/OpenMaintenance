@@ -68,6 +68,32 @@ Arguments go to Playwright: `pnpm test:prod --project=mobile`,
 
 A fresh directory keeps each run isolated.
 
+### The sign-in specs: their own instance
+
+```sh
+cd frontend && pnpm test:sign-in
+```
+
+An instance with an account never goes back to open, and then every API call
+needs a session, so the specs under `tests/sign-in/` cannot share the database
+of the main suite. `pnpm test:sign-in` is `scripts/test-prod.sh` with
+`--config=playwright.sign-in.config.ts`: the same fresh binary, directory,
+port (3201) and database, and no global setup. The main suite ignores
+`tests/sign-in/`; `pnpm test` and `pnpm test:prod` run on an open instance,
+unchanged.
+
+- The script exports `OM_TEST_SERVER_DIR`. `tests/sign-in/instance.ts` runs the
+  binary there, `openmaintenance account add <username>`, and uses the printed
+  set-password token (`POST /api/set-password`, with plain `fetch`, so no
+  browser is signed in by the set-up).
+- Each spec makes its own accounts with `uniqueUsername`, so the specs depend
+  on no order and on no earlier spec.
+- The instance counts failed sign-ins per client address (guessing protection,
+  `doc/accounts.md`): after 4 failures from `127.0.0.1` it makes the next
+  attempt wait. The specs type a wrong password for real only twice, and stub
+  the 429 and 403 answers.
+- The CI job `test-frontend-prod` runs it after `pnpm test:prod`.
+
 ### Against any running server: `OM_TEST_BASE_URL`
 
 `OM_TEST_BASE_URL` is the one setting that moves the whole suite. When it is
@@ -201,6 +227,11 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `equipment-detail-latest-reload-wins.spec.ts` | On Equipment detail, an older reload whose response landed last brought back a task or a document a newer reload had removed (the older response held back with `page.route`) (issue #196) | — |
 | `latest-reload-wins-pages.spec.ts` | Same on History (a deleted intervention), the intervention photos (a deleted photo), the Dashboard (a task just done) and the Equipments list (a new equipment): an older reload landing last brought stale data back (response held back with `page.route`, helpers in `tests/held-reload.ts`) (issue #214) | — |
 | `task-export.spec.ts` | Flow, not a bug: Export on the Tasks tab, hidden with no tasks; the dialog's shortcuts and count; Copy writes the Markdown table to the clipboard, or downloads it when the write fails; Overdue and Due soon disabled on a decommissioned equipment (issue #221) | — |
+| `account-open-instance.spec.ts` | Flow, not a bug: on an open instance Settings → Account shows the note that says how to require sign-in, the sign-in page goes straight to `next` (an off-site `next` goes to `/`), and Change password goes back to Settings (issue #45) | — |
+| `tests/sign-in/sign-in.spec.ts` | Flow, not a bug, **own instance** (`pnpm test:sign-in`): an API call that answers 401 loads `/sign-in?next=…` and signing in returns to the page (the username in any case); wrong credentials say so and clear the password; Enter submits and the password shows and hides; an off-site `next` goes to the Dashboard; a signed-in browser skips the page; the forgotten-password line (issue #45) | — |
+| `tests/sign-in/sign-in-failures.spec.ts` | Flow, not a bug, own instance: the 429 (wait rounded up to minutes), 403 (HTTPS) and no-answer messages, and the busy "Signing in…" button; the refusals are stubbed (issue #45) | — |
+| `tests/sign-in/set-password.spec.ts` | Flow, not a bug, own instance: a link from `account add` chooses a password and signs the browser in; the browser's match and length checks; a server rule shows its reason and the link stays valid; a used, cancelled, unknown or missing link shows only the expired message (issue #45) | — |
+| `tests/sign-in/settings-account.spec.ts` | Flow, not a bug, own instance: Settings → Account names the account (and "· admin"); Sign out; Change password (success signs the other devices out, wrong current password, a rule's reason, the match check, Back, no session redirects and returns) (issue #45) | — |
 
 ## Flow map
 
@@ -339,6 +370,18 @@ is the bug.
 | About: version, repository link, license | `settings.spec.ts` |
 | About: update status and Check for updates | `manual-update-check.spec.ts`, `update-status-not-shown-when-check-pending.spec.ts` |
 | Backup: status, directory, retention, files | `settings.spec.ts`; a long directory on a phone: `mobile-settings-long-backup-path.spec.ts` |
+| Account: signed in (name, admin, Sign out), open instance note | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
+| Change password page | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
+
+### Sign-in and accounts (`doc/gui/sign-in.md`, `doc/accounts.md`)
+
+| Flow | Spec |
+|---|---|
+| Sign-in page: fields, Enter, show/hide, outcomes (401, 429, 403, no answer), `next` | `tests/sign-in/sign-in.spec.ts`, `tests/sign-in/sign-in-failures.spec.ts` |
+| The 401 redirect with `next`; an unsafe `next` | `tests/sign-in/sign-in.spec.ts` |
+| Sign-in page on an open instance or when signed in | `account-open-instance.spec.ts`, `tests/sign-in/sign-in.spec.ts` |
+| Set-password page: link, checks, expired link | `tests/sign-in/set-password.spec.ts` |
+| Signed out from elsewhere (another device changed the password) | `tests/sign-in/settings-account.spec.ts` |
 
 ### Where the app and the doc word things differently
 

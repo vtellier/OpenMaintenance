@@ -1,0 +1,131 @@
+package db
+
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/vtellier/OpenMaintenance/internal/accounts"
+)
+
+// accountColumns are the columns of an accounts row that make an Account, in
+// the order accountDest fills them.
+const accountColumns = `id, username, admin, created_at`
+
+// accountDest lists what to scan accountColumns into. With a table alias a,
+// the columns are a.id, a.username, a.admin, a.created_at.
+func accountDest(acc *Account) []any {
+	return []any{&acc.ID, &acc.Username, &acc.Admin, &acc.CreatedAt}
+}
+
+// PasswordLinkValidity is how long a set-password link works.
+const PasswordLinkValidity = 24 * time.Hour
+
+var (
+	ErrUsernameTaken   = errors.New("this username is already taken")
+	ErrAccountNotFound = errors.New("no such account")
+)
+
+// Account is a row of the accounts table, without its password hash.
+type Account struct {
+	ID        int64
+	Username  string
+	Admin     bool
+	CreatedAt time.Time
+}
+
+// AddAccount creates an account without a password, and a set-password link
+// for it, in one transaction. The first account is always an admin. It returns
+// the link's token, which is stored only as a hash.
+func AddAccount(db *sql.DB, username string, admin bool, now time.Time) (Account, string, error) {
+	name, err := accounts.NormalizeUsername(username)
+	if err != nil {
+		return Account{}, "", err
+	}
+	now = now.UTC()
+
+	var acc Account
+	var token string
+	err = InTx(db, func(tx *sql.Tx) error {
+		var existing int
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM accounts`).Scan(&existing); err != nil {
+			return err
+		}
+		admin = admin || existing == 0
+
+		res, err := tx.Exec(`INSERT INTO accounts (username, admin, created_at) VALUES (?, ?, ?)`, name, admin, now)
+		if err != nil {
+			if strings.Contains(err.Error(), "UNIQUE constraint failed") {
+				return ErrUsernameTaken
+			}
+			return err
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		acc = Account{ID: id, Username: name, Admin: admin, CreatedAt: now}
+		token, err = replacePasswordLink(tx, id, now)
+		return err
+	})
+	if err != nil {
+		return Account{}, "", err
+	}
+	return acc, token, nil
+}
+
+// ResetPassword is `account reset-password`: it clears the account's
+// password, ends all its sessions and issues a new set-password link, which
+// cancels the previous one. The old password stops working at once.
+func ResetPassword(db *sql.DB, username string, now time.Time) (Account, string, error) {
+	name, err := accounts.NormalizeUsername(username)
+	if err != nil {
+		return Account{}, "", ErrAccountNotFound
+	}
+	now = now.UTC()
+
+	var acc Account
+	var token string
+	err = InTx(db, func(tx *sql.Tx) error {
+		err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE username = ?`, name).
+			Scan(accountDest(&acc)...)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrAccountNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE accounts SET password_hash = '' WHERE id = ?`, acc.ID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ?`, acc.ID); err != nil {
+			return err
+		}
+		token, err = replacePasswordLink(tx, acc.ID, now)
+		return err
+	})
+	if err != nil {
+		return Account{}, "", err
+	}
+	return acc, token, nil
+}
+
+// replacePasswordLink cancels the account's previous link and stores a new one.
+func replacePasswordLink(tx *sql.Tx, accountID int64, now time.Time) (string, error) {
+	token, hash, err := accounts.NewToken()
+	if err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(`DELETE FROM password_links WHERE account_id = ?`, accountID); err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(
+		`INSERT INTO password_links (account_id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?)`,
+		accountID, hash, now, now.Add(PasswordLinkValidity),
+	); err != nil {
+		return "", fmt.Errorf("store password link: %w", err)
+	}
+	return token, nil
+}

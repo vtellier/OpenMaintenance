@@ -22,10 +22,15 @@ type Backup struct {
 	Keep    int    `yaml:"keep"`
 }
 
+type Auth struct {
+	AllowInsecureSignIn bool `yaml:"allow_insecure_sign_in"`
+}
+
 type Config struct {
 	Server   Server   `yaml:"server"`
 	Database Database `yaml:"database"`
 	Backup   Backup   `yaml:"backup"`
+	Auth     Auth     `yaml:"auth"`
 }
 
 var defaults = Config{
@@ -47,6 +52,9 @@ backup:
   enabled: true         # Set to false to disable automatic backups
   path: ./backups       # Directory for backup files (relative to the binary or absolute)
   keep: 7               # Number of backups to retain (0 = unlimited)
+
+auth:
+  allow_insecure_sign_in: false  # Allow passwords over plain HTTP from public addresses
 `
 
 func Load() (*Config, error) {

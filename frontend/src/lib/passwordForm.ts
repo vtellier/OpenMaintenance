@@ -1,0 +1,187 @@
+import type { ChangePasswordRequest } from '@generated/api/models/ChangePasswordRequest'
+import type { SessionInfo } from '@generated/api/models/SessionInfo'
+import type { SetPasswordLookupRequest } from '@generated/api/models/SetPasswordLookupRequest'
+import type { SetPasswordLookupResponse } from '@generated/api/models/SetPasswordLookupResponse'
+import type { SetPasswordRequest } from '@generated/api/models/SetPasswordRequest'
+import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
+
+// The set-password page, Change password and Settings → Account
+// (doc/gui/sign-in.md, doc/gui/settings.md; the rules are in doc/accounts.md).
+
+const minPasswordLength = 12
+
+/** The hint under the new-password fields. */
+export const passwordHint = 'At least ' + minPasswordLength + ' characters.'
+
+export const linkExpiredMessage =
+  'This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one.'
+
+const httpsMessage = httpsRefusedMessage()
+
+/** The `code` the backend gives when Change password's current password is not the account's. */
+const wrongCurrentPasswordCode = 'wrong_current_password'
+
+/** The token of a set-password link: what follows the `#` (`window.location.hash`). */
+export function tokenOfHash(hash: string): string | null {
+  const token = hash.startsWith('#') ? hash.slice(1) : hash
+  return token === '' ? null : token
+}
+
+/**
+ * The browser's own check before a password is sent: the two fields match and
+ * hold 12 characters or more (characters, not bytes; nothing is trimmed). The
+ * server checks every other rule. Null when the form may be sent.
+ */
+export function passwordFormProblem(password: string, repeat: string): string | null {
+  if (password !== repeat) return 'The two passwords do not match.'
+  if ([...password].length < minPasswordLength) return 'The password must be at least ' + minPasswordLength + ' characters.'
+  return null
+}
+
+// ── Set-password page ──
+
+/** The part of the generated AccountsApi that the set-password page looks a link up through. */
+export interface LinkLookup {
+  lookupSetPasswordLink(req: { setPasswordLookupRequest: SetPasswordLookupRequest }): Promise<SetPasswordLookupResponse>
+}
+
+export type LinkLookupResult =
+  | { kind: 'ready', username: string }
+  | { kind: 'expired' }
+  | { kind: 'failed', message: string }
+
+/** Looks the link up: the account it is for, or that it is expired, used or cancelled (a 404). */
+export async function lookupLink(token: string, api: LinkLookup): Promise<LinkLookupResult> {
+  try {
+    const found = await api.lookupSetPasswordLink({ setPasswordLookupRequest: { token } })
+    return { kind: 'ready', username: found.username }
+  } catch (err: unknown) {
+    const failure = await failureOf(err, { fallback: 'Could not check this link. Try again.', https: httpsMessage })
+    if (failure.status === 404) return { kind: 'expired' }
+    return { kind: 'failed', message: failure.message }
+  }
+}
+
+/** The part of the generated AccountsApi that the set-password page saves through. */
+export interface PasswordSetter {
+  setPassword(req: { setPasswordRequest: SetPasswordRequest }): Promise<unknown>
+}
+
+export interface SetPasswordForm {
+  password: string
+  repeat: string
+}
+
+/**
+ * Checks the two fields in the browser, then saves the chosen password.
+ * Resolves to null on success, or to the reason it failed.
+ */
+export async function saveNewPassword(token: string, form: SetPasswordForm, api: PasswordSetter): Promise<string | null> {
+  const problem = passwordFormProblem(form.password, form.repeat)
+  if (problem) return problem
+  try {
+    await api.setPassword({ setPasswordRequest: { token, password: form.password } })
+    return null
+  } catch (err: unknown) {
+    const failure = await failureOf(err, {
+      fallback: 'Could not save the password. Try again.',
+      https: httpsMessage,
+      byStatus: { 404: linkExpiredMessage },
+    })
+    return failure.message
+  }
+}
+
+// ── Change password ──
+
+export interface ChangePasswordForm {
+  currentPassword: string
+  newPassword: string
+  repeat: string
+}
+
+export type ChangePasswordResult =
+  | { kind: 'changed' }
+  | { kind: 'failed', message: string, clearCurrent: boolean }
+
+/** The part of the generated AccountsApi that Change password saves through. */
+export interface PasswordChanger {
+  changePassword(req: { changePasswordRequest: ChangePasswordRequest }): Promise<unknown>
+}
+
+/** Checks the new password in the browser, then sends the change. */
+export async function changePassword(form: ChangePasswordForm, api: PasswordChanger): Promise<ChangePasswordResult> {
+  const problem = passwordFormProblem(form.newPassword, form.repeat)
+  if (problem) return { kind: 'failed', message: problem, clearCurrent: false }
+  try {
+    await api.changePassword({ changePasswordRequest: { currentPassword: form.currentPassword, newPassword: form.newPassword } })
+    return { kind: 'changed' }
+  } catch (err: unknown) {
+    const { message, code } = await failureOf(err, { fallback: 'Could not change the password. Try again.', https: httpsMessage })
+    return { kind: 'failed', message, clearCurrent: code === wrongCurrentPasswordCode }
+  }
+}
+
+/** The query string Change password sends the browser back to Settings with. */
+export const passwordChangedSearch = '?password=changed'
+
+/** Whether Settings opens right after a password change, to say so. */
+export function passwordChangedNotice(search: string): boolean {
+  return new URLSearchParams(search).get('password') === 'changed'
+}
+
+export const passwordChangedMessage = 'Password changed. Your other devices are signed out.'
+
+// ── Settings → Account ──
+
+export type AccountView =
+  | { kind: 'open' }
+  | { kind: 'signed-in', username: string, admin: boolean }
+
+/** The username and the role suffix of the line "Signed in as …". */
+export function accountLine(view: Extract<AccountView, { kind: 'signed-in' }>): { username: string, role: string } {
+  return { username: view.username, role: view.admin ? ' · admin' : '' }
+}
+
+/** The part of the generated AccountsApi that signing out goes through. */
+export interface SessionEnder {
+  deleteSession(): Promise<unknown>
+}
+
+/** Ends this session. Resolves to null on success, or to what to show. */
+export async function signOut(api: SessionEnder): Promise<string | null> {
+  try {
+    await api.deleteSession()
+    return null
+  } catch {
+    return 'Could not sign out. Try again.'
+  }
+}
+
+/** The part of the generated AccountsApi that Change password reads the session through. */
+export interface AccountLoader {
+  getSession(init?: { signal?: AbortSignal }): Promise<SessionInfo>
+}
+
+export type PasswordChangeAccount =
+  | { kind: 'ready', username: string }
+  | { kind: 'none' }
+  | { kind: 'failed', message: string }
+
+/** Who Change password is for: the signed-in account, or none (an open instance). */
+export async function loadPasswordChangeAccount(api: AccountLoader, signal?: AbortSignal): Promise<PasswordChangeAccount> {
+  try {
+    const view = accountViewOf(await api.getSession({ signal }))
+    return view?.kind === 'signed-in' ? { kind: 'ready', username: view.username } : { kind: 'none' }
+  } catch (err: unknown) {
+    const failure = await failureOf(err, { fallback: 'Could not load your account. Try again.', https: httpsMessage })
+    return { kind: 'failed', message: failure.message }
+  }
+}
+
+/** What the Account section shows for `GET /api/session`; null when it names no account. */
+export function accountViewOf(session: SessionInfo): AccountView | null {
+  if (session.open) return { kind: 'open' }
+  if (!session.account) return null
+  return { kind: 'signed-in', username: session.account.username, admin: session.account.admin }
+}

@@ -5,6 +5,7 @@ import { apiConfig } from '@/api/config'
 import { NotFound } from '@/components/NotFound'
 import type { DetailTab } from '@/lib/equipmentDetail'
 import { toEquipmentRow } from '@/lib/rows'
+import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { EquipmentCorrectHoursPage } from '@/pages/EquipmentCorrectHoursPage'
 import { EquipmentDeletePage } from '@/pages/EquipmentDeletePage'
@@ -13,7 +14,9 @@ import { EquipmentEditPage } from '@/pages/EquipmentEditPage'
 import { EquipmentHoursPage } from '@/pages/EquipmentHoursPage'
 import { EquipmentsPage } from '@/pages/EquipmentsPage'
 import { HistoryPage } from '@/pages/HistoryPage'
+import { SetPasswordPage } from '@/pages/SetPasswordPage'
 import { SettingsPage } from '@/pages/SettingsPage'
+import { SignInPage } from '@/pages/SignInPage'
 
 export interface Page {
   description: string
@@ -132,6 +135,32 @@ export async function routeToPage(url: string): Promise<Page> {
       description: 'App settings',
       title: 'Settings | OpenMaintenance',
       view: <App currentPath={pathname}><SettingsPage /></App>,
+    }
+  }
+
+  if (pathname === '/settings/password') {
+    return {
+      description: 'Change your password',
+      title: 'Change password | OpenMaintenance',
+      view: <App currentPath={pathname}><ChangePasswordPage /></App>,
+    }
+  }
+
+  // The sign-in pages bring no navigation: nothing here is for someone who is
+  // not signed in yet (doc/gui/sign-in.md).
+  if (pathname === '/sign-in') {
+    return {
+      description: 'Sign in to OpenMaintenance',
+      title: 'Sign in | OpenMaintenance',
+      view: <SignInPage />,
+    }
+  }
+
+  if (pathname === '/set-password') {
+    return {
+      description: 'Choose a password',
+      title: 'Set password | OpenMaintenance',
+      view: <SetPasswordPage />,
     }
   }
 

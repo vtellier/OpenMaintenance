@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SystemApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { AccountSection } from '@/components/AccountSection'
 import { UpdateCheck } from '@/components/UpdateCheck'
 import { BackupSummary, backupSummaryOf, unknownBackupSummary } from '@/lib/backups'
 import { formatFileSize } from '@/lib/format'
@@ -48,6 +49,8 @@ export function SettingsPage() {
   return (
     <section className="page">
       <h1>Settings</h1>
+
+      <AccountSection />
 
       <section className="settings-section">
         <h2 className="settings-section__title">Appearance</h2>

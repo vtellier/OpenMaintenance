@@ -19,6 +19,7 @@ The branching decision itself is Step 3.5 of [`.agents/skills/bug-fix/SKILL.md`]
 ## Where things live
 
 - Config: `frontend/playwright.config.ts`. Two projects: `chromium` (desktop) runs every spec except `mobile-*.spec.ts`; `mobile` (Pixel 7, on Chromium) runs only `smoke.spec.ts`, `navigation.spec.ts` and `mobile-*.spec.ts`. Name a phone-only spec `mobile-*.spec.ts`. A spec that runs in both projects runs twice on one database, so it must not rely on a name being unique.
+- Sign-in specs: `frontend/tests/sign-in/*.spec.ts`, with their own config (`frontend/playwright.sign-in.config.ts`; projects `sign-in` on desktop and `sign-in-mobile` on a Pixel 7). An instance that has accounts never goes back to open, so they run against their own binary, port and database, and make their accounts with `account add` (`tests/sign-in/instance.ts`). Run them with `pnpm test:sign-in`; the main suite ignores them. Anything that needs an account, or a test of sign-in itself, goes there; every other spec stays on the open instance.
 - Global setup (wipes DB via API before every run): `frontend/tests/global-setup.ts`
 - Shared fixture (fails a test on any page error or console error): `frontend/tests/fixtures.ts`
 - Specs: `frontend/tests/non-regression/*.spec.ts`
@@ -248,6 +249,7 @@ pnpm test            # headless, all specs
 pnpm test:ui         # interactive UI mode (debug)
 pnpm test <file>     # single spec
 pnpm test:prod       # all specs against the production build (make build, then the binary on :3201)
+pnpm test:sign-in    # the sign-in specs (tests/sign-in/) on their own instance, built the same way
 ```
 
 Exit code is 0 on pass, non-zero on fail — used as-is by the `test-frontend` and `test-frontend-prod` jobs in CI (`.github/workflows/pipeline.yml`).

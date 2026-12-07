@@ -263,7 +263,7 @@ The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose
 
 Planned 2026-12-06. Each issue gets its spec in `doc/` approved before code.
 
-- [ ] Accounts and sign-in: username and password, sessions, guessing protection, cross-site checks (#45)
+- [x] **Accounts and sign-in** (#45, PR #240): username and password, sessions, guessing protection, cross-site checks; `openmaintenance account add | reset-password` print a set-password link
 - [ ] Invite links and the admin's Instance section (#226)
 - [ ] Bind address, trusted proxies and host-name check (#227)
 - [ ] Refuse to start when open on a reachable address (#228)

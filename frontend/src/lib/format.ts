@@ -33,3 +33,12 @@ export async function extractErrorMessage(err: unknown, fallback: string): Promi
   }
   return fallback
 }
+
+/** What a page says when the server did not answer. */
+export const serverUnreachableMessage = '⚠ Could not reach the OpenMaintenance server.'
+
+/** The answer carried by an error of the generated client, null when there was none. */
+export function responseOf(err: unknown): Response | null {
+  if (err && typeof err === 'object' && 'response' in err && err.response instanceof Response) return err.response
+  return null
+}
