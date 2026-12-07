@@ -169,7 +169,7 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
 	g := h.guessOf(ctx.Request(), in.Username)
-	reservation, waiting, err := h.reserveAttempt(ctx, g)
+	reservation, waiting, err := h.reserveOn(ctx, h.guessLimiter(), g.keys()...)
 	if waiting {
 		return err
 	}
@@ -235,7 +235,7 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
 	g := h.guessOf(ctx.Request(), use.Account.Username)
-	reservation, waiting, err := h.reserveAttempt(ctx, g)
+	reservation, waiting, err := h.reserveOn(ctx, h.guessLimiter(), g.keys()...)
 	if waiting {
 		return err
 	}
@@ -327,7 +327,7 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 	token, expiresAt, err := db.UsePasswordLink(h.DB, link, hash, now)
 	if errors.Is(err, db.ErrLinkInvalid) {
 		// Used up since it was looked up: the token was not valid after all.
-		h.linkCounter().Fail(now, "ip:"+h.clientIP(ctx.Request()))
+		h.linkFailed(ctx, now)
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
 	}
 	if err != nil {

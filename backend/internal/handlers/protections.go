@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/netip"
 	"strconv"
+	"time"
 	"strings"
 
 	"github.com/labstack/echo/v4"
@@ -69,16 +70,11 @@ func (h *Handler) guessLimiter() *accounts.GuessLimiter {
 	return h.guesses
 }
 
-// reserveAttempt answers 429 with Retry-After to an attempt that must still
+// reserveOn answers 429 with Retry-After to an attempt that must still
 // wait, before its password is checked. Otherwise it counts the attempt as a
 // failure at once, so that parallel attempts cannot slip past the check
 // before any failure counts; guessSucceeded takes the count back. It reports
 // whether it answered.
-func (h *Handler) reserveAttempt(ctx echo.Context, g guess) (accounts.Reservation, bool, error) {
-	return h.reserveOn(ctx, h.guessLimiter(), g.keys()...)
-}
-
-// reserveOn is reserveAttempt on one limiter and its keys.
 func (h *Handler) reserveOn(ctx echo.Context, l *accounts.GuessLimiter, keys ...string) (accounts.Reservation, bool, error) {
 	wait, reservation := l.Reserve(h.now(), keys...)
 	if wait <= 0 {
@@ -102,12 +98,23 @@ func (h *Handler) linkCounter() *accounts.GuessLimiter {
 // at once; linkValid takes the count back when the token was valid. It
 // reports whether it answered.
 func (h *Handler) reserveLinkAttempt(ctx echo.Context) (accounts.Reservation, bool, error) {
-	return h.reserveOn(ctx, h.linkCounter(), "ip:"+h.clientIP(ctx.Request()))
+	return h.reserveOn(ctx, h.linkCounter(), h.linkKey(ctx.Request()))
+}
+
+// linkKey is what the link counter counts by: the client IP.
+func (h *Handler) linkKey(r *http.Request) string {
+	return "ip:" + h.clientIP(r)
 }
 
 // linkValid gives back the reservation of an attempt whose token was valid.
 func (h *Handler) linkValid(r accounts.Reservation) {
 	h.linkCounter().Release(r)
+}
+
+// linkFailed counts an attempt as a failure that was not reserved: a link
+// that was valid when looked up and used up since.
+func (h *Handler) linkFailed(ctx echo.Context, now time.Time) {
+	h.linkCounter().Fail(now, h.linkKey(ctx.Request()))
 }
 
 // clientIP is the address of the client, not of a trusted proxy in front of it.
@@ -119,7 +126,7 @@ func (h *Handler) clientIP(r *http.Request) string {
 }
 
 // guessFailed logs a failure on one line that tools such as fail2ban can
-// match; reserveAttempt already counted it. The username is quoted: it cannot
+// match; reserveOn already counted it. The username is quoted: it cannot
 // forge a line.
 func (h *Handler) guessFailed(g guess) {
 	log.Printf("sign-in failed: username=%q ip=%s", g.username, g.ip)
