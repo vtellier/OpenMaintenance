@@ -70,6 +70,8 @@ sudo apt install golang-go nodejs
 sudo npm install -g pnpm
 ```
 
+The build needs Go 1.26.11. Ubuntu 24.04 or later downloads it on first use (Go 1.21 and later fetch the toolchain `backend/go.mod` asks for, unless `GOTOOLCHAIN=local` is set). On an older Ubuntu, install Go from [go.dev/dl](https://go.dev/dl/) instead of `golang-go`.
+
 **2. Build**
 
 ```bash

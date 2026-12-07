@@ -12,7 +12,7 @@ The backend embeds the compiled frontend and serves it as static files. The Type
 
 ## Prerequisites
 
-- Go 1.26.11 or later (the `go` line of `backend/go.mod`; an older `go` downloads it on first use)
+- Go 1.26.11 or later (the `go` line of `backend/go.mod`; a `go` of 1.21 or later downloads it on first use, unless `GOTOOLCHAIN=local` is set; an older one needs Go installed from go.dev/dl)
 - Node.js 22.12+ (required by Vitest) + pnpm
 - A C compiler (`gcc`): the SQLite driver needs cgo. Cross-building the Windows binary also needs `x86_64-w64-mingw32-gcc` (Debian/Ubuntu: `gcc-mingw-w64-x86-64`)
 - `oapi-codegen` (`go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest`)
