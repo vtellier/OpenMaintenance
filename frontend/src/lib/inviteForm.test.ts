@@ -55,6 +55,21 @@ describe('lookupInvite', () => {
   })
 })
 
+describe('lookupInvite signal', () => {
+  it('passes the abort signal to the request', async () => {
+    const controller = new AbortController()
+    let seen: AbortSignal | undefined
+    const api: InviteLookup = {
+      async lookupInvite(_req, init) {
+        seen = init?.signal
+        return {}
+      },
+    }
+    await lookupInvite('tok', api, controller.signal)
+    expect(seen).toBe(controller.signal)
+  })
+})
+
 describe('signedInUsername', () => {
   const reader = (outcome: unknown): SessionReader => ({
     async getSession() {

@@ -28,7 +28,7 @@ export function InvitePage() {
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
-      const found = await lookupInvite(token!, invitesApi)
+      const found = await lookupInvite(token!, invitesApi, signal)
       if (signal.aborted) return
       // Whether this browser is signed in only matters for a valid invite.
       const username = found.kind === 'ready' ? await signedInUsername(accountsApi, signal) : null

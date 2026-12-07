@@ -32,7 +32,7 @@ export function usernameProblem(username: string): string | null {
 
 /** The part of the generated InvitesApi that the invite page looks an invite up through. */
 export interface InviteLookup {
-  lookupInvite(req: { inviteLookupRequest: InviteLookupRequest }): Promise<unknown>
+  lookupInvite(req: { inviteLookupRequest: InviteLookupRequest }, init?: { signal?: AbortSignal }): Promise<unknown>
 }
 
 export type InviteLookupResult =
@@ -41,9 +41,9 @@ export type InviteLookupResult =
   | { kind: 'failed', message: string }
 
 /** Looks the invite up: valid, or expired, used or cancelled (a 404). */
-export async function lookupInvite(token: string, api: InviteLookup): Promise<InviteLookupResult> {
+export async function lookupInvite(token: string, api: InviteLookup, signal?: AbortSignal): Promise<InviteLookupResult> {
   try {
-    await api.lookupInvite({ inviteLookupRequest: { token } })
+    await api.lookupInvite({ inviteLookupRequest: { token } }, { signal })
     return { kind: 'ready' }
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: 'Could not check this invite. Try again.', https: httpsMessage })
