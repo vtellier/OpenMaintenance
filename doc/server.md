@@ -110,7 +110,7 @@ The server sets the short values. The upload handlers extend both the read and t
 
 ### Errors
 
-- **A `500` answers `{"error": "internal error"}`.** The real error is logged with the method and the path: `GET /api/tasks/12: <error>`.
+- **A `500` answers `{"error": "internal error"}`. Another 5xx keeps its status and gets the same body.** The real error is logged with the method and the path: `GET /api/tasks/12: <error>`.
 - **A `4xx` keeps its reason.** The user can act on it.
 
 ## Security headers (#230)

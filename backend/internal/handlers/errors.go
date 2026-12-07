@@ -13,7 +13,7 @@ import (
 const internalErrorBody = "internal error"
 
 // HTTPErrorHandler is the one place that answers an error a handler returned
-// (#229). A 500 is {"error": "internal error"} and the real error goes to the
+// (#229). A 5xx is (a plain error is a 500) {"error": "internal error"} and the real error goes to the
 // log, with the method and the path of the request. Anything else is Echo's
 // own answer: a 4xx keeps its reason.
 //
@@ -27,6 +27,7 @@ func HTTPErrorHandler(err error, ctx echo.Context) {
 		return
 	}
 	cause := err
+	code := http.StatusInternalServerError
 	var he *echo.HTTPError
 	if errors.As(err, &he) {
 		// Echo answers with the HTTPError an HTTPError wraps, if any.
@@ -37,6 +38,7 @@ func HTTPErrorHandler(err error, ctx echo.Context) {
 			ctx.Echo().DefaultHTTPErrorHandler(he, ctx)
 			return
 		}
+		code = he.Code // a 5xx other than 500 keeps its status, not its message
 		if he.Internal != nil {
 			cause = he.Internal
 		} else {
@@ -49,9 +51,9 @@ func HTTPErrorHandler(err error, ctx echo.Context) {
 
 	var werr error
 	if req.Method == http.MethodHead {
-		werr = ctx.NoContent(http.StatusInternalServerError)
+		werr = ctx.NoContent(code)
 	} else {
-		werr = ctx.JSON(http.StatusInternalServerError, errorBody(internalErrorBody))
+		werr = ctx.JSON(code, errorBody(internalErrorBody))
 	}
 	if werr != nil {
 		ctx.Echo().Logger.Error(werr)
