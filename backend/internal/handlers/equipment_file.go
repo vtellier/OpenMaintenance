@@ -39,7 +39,7 @@ func (h *Handler) UploadEquipmentFile(ctx echo.Context, equipmentId int) error {
 
 	fileHeader, err := ctx.FormFile("file")
 	if err != nil {
-		return ctx.JSON(400, map[string]string{"error": "missing file"})
+		return uploadReadError(ctx, attachments.Document, err)
 	}
 	src, err := fileHeader.Open()
 	if err != nil {

@@ -110,7 +110,7 @@ func TestEquipmentFile_RefusesADocumentOver50MB(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	id := seedEquipment(t, h)
 
-	rec := uploadDoc(t, e, id, "huge.pdf", make([]byte, 51<<20))
+	rec := uploadDoc(t, e, id, "huge.pdf", make([]byte, 50<<20+1))
 	if rec.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("upload: expected 413, got %d (%s)", rec.Code, rec.Body.String())
 	}

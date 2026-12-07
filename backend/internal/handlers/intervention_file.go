@@ -60,7 +60,7 @@ func (h *Handler) UploadInterventionFile(ctx echo.Context, id int) error {
 
 	fileHeader, err := ctx.FormFile("file")
 	if err != nil {
-		return ctx.JSON(400, map[string]string{"error": "missing file"})
+		return uploadReadError(ctx, attachments.Photo, err)
 	}
 	src, err := fileHeader.Open()
 	if err != nil {

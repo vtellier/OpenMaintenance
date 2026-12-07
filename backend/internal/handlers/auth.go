@@ -15,6 +15,7 @@ import (
 
 // Register mounts the API at baseURL, behind the sign-in gate.
 func Register(e *echo.Echo, h *Handler, baseURL string) {
+	e.Use(bodyLimit(baseURL))
 	e.Use(crossOriginProtection())
 	e.Use(h.gate(baseURL))
 	generated.RegisterHandlersWithBaseURL(e, h, baseURL)
