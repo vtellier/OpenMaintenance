@@ -153,7 +153,77 @@ If you cannot run Caddy, use setup 1.
 
 ## Run it as a service
 
-The hardened systemd unit, and the file permissions of the database, `files/` and the backups, go here (#231). Until then, use the unit of [Deploy as a systemd service on Ubuntu](../README.md#deploy-as-a-systemd-service-on-ubuntu), step 4 and 5.
+The service runs as its own user, `openmaintenance`, in `/opt/openmaintenance`, with the steps 1 to 3 of [Deploy as a systemd service on Ubuntu](../README.md#deploy-as-a-systemd-service-on-ubuntu). Step 3 there also makes that folder private to the user: `sudo chmod 700 /opt/openmaintenance`.
+
+Put this in `/etc/systemd/system/openmaintenance.service`:
+
+```ini
+[Unit]
+Description=OpenMaintenance
+After=network.target
+
+[Service]
+User=openmaintenance
+WorkingDirectory=/opt/openmaintenance
+ExecStart=/opt/openmaintenance/openmaintenance
+Restart=on-failure
+
+# Hardening: see doc/security.md
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/openmaintenance
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then `sudo systemctl daemon-reload` and `sudo systemctl enable --now openmaintenance`.
+
+What each line does:
+
+- **`UMask=0077`** makes every file the service creates readable by its user only: new files get `0600` and new folders `0700`, whatever mode the binary asks for (`0644`, `0666` or `0755`). That covers the database, `files/` and the backups, which hold password hashes ([accounts.md](./accounts.md#data)).
+- **`NoNewPrivileges=true`** stops the process, and anything it starts, from gaining privileges (setuid programs, for example).
+- **`PrivateTmp=true`** gives the service its own `/tmp`, which nobody else can read. The app does not use it for its data: a big upload that does not fit in memory is the only thing that lands there, and it is deleted afterwards.
+- **`ProtectHome=true`** hides `/home`, `/root` and `/run/user` from the service. The install is in `/opt`, so nothing is lost.
+- **`ProtectSystem=strict`** makes the whole file system read-only for the service, except `/dev`, `/proc`, `/sys` and the paths of `ReadWritePaths=`.
+- **`ReadWritePaths=/opt/openmaintenance`** is the one place the service writes. Everything it writes is in it by default: `config.yaml` (written on a first start), `maintenance.db` and the SQLite journal files beside it, `files/` and `backups/`. The update check only reads from the network. Nothing else is written, so nothing else is listed.
+
+### If you moved the data
+
+`database.path` and `backup.path` can point elsewhere ([configuration.md](./configuration.md)). Each place the service writes must then be in `ReadWritePaths=`, and must exist before the service starts, or it fails to start:
+
+- **The database's folder.** `files/` and the SQLite journal files are always beside the database, so one folder covers the three: `ReadWritePaths=/var/lib/openmaintenance`.
+- **The backup folder**, if it is somewhere else: `ReadWritePaths=/opt/openmaintenance /var/lib/openmaintenance /srv/openmaintenance-backups`. Paths are separated by spaces.
+- Own them by `openmaintenance` with mode `0700`, like the install folder.
+- **The install under `/home`.** `ProtectHome=true` would hide the binary and the service would not start. Either move the install to `/opt` (copy the folder, with its `maintenance.db`, `files/` and `config.yaml`, and change `WorkingDirectory=` and `ExecStart=`), or keep it and use `ProtectHome=read-only`, which shows `/home` read-only, with the data folder in `ReadWritePaths=`. The first is safer: `read-only` still lets the service read every home folder its user can reach.
+
+### File permissions
+
+| What | Mode | Owner |
+|------|------|-------|
+| `/opt/openmaintenance` (and `backups/`, `files/` and their folders) | `0700` | `openmaintenance` |
+| `maintenance.db`, its journal files, `config.yaml`, the backup archives and the attached files | `0600` | `openmaintenance` |
+
+- **Why the folder matters most.** A folder at `0700` stops everyone else from reaching what is inside it, whatever the mode of the files. Keep it that way: it protects a file created by a command you ran with another umask.
+- **`UMask=0077` applies to the service only.** The server commands you run with `sudo -u openmaintenance` use the umask of `sudo`, usually `0022`, so the first `config.yaml` or `maintenance.db` they write can be `0644`. The folder at `0700` still keeps it private. Make it tight once, after your first command:
+
+  ```bash
+  sudo chmod -R go-rwx /opt/openmaintenance
+  ```
+
+- **An install made before this unit.** Its files were created with `0644`. Run the `chmod` above, and `sudo chmod 700 /opt/openmaintenance`, then restart.
+- **Check it:**
+
+  ```bash
+  sudo ls -la /opt/openmaintenance /opt/openmaintenance/backups
+  sudo systemd-analyze security openmaintenance
+  ```
+
+  Nothing in the first listing should have a `r`, `w` or `x` in its last six permission characters. The second prints the service's exposure score.
+- **Reading the data yourself** (a copy for the off-server backup, below) needs `sudo` or the service's user. This is on purpose.
 
 ## Create the first admin and reset a password
 
@@ -183,10 +253,10 @@ The backups are on the same machine as the data. A failed disk, a deleted server
 - **Copy the folder to another machine** you control, on a schedule. For example, from that machine, over SSH:
 
   ```bash
-  rsync -a admin@maintenance.example.com:/opt/openmaintenance/backups/ ~/openmaintenance-backups/
+  rsync -a --rsync-path="sudo rsync" admin@maintenance.example.com:/opt/openmaintenance/backups/ ~/openmaintenance-backups/
   ```
 
-  The user must be able to read the folder. Do not delete the archives on the copy: `backup.keep` only trims the server's.
+  The folder is private to the service's user ([file permissions](#file-permissions)), so the account that reads it needs `sudo` for `rsync` on the server, with no password prompt (a `sudoers` line for that one command). Do not open the folder to everyone instead. Do not delete the archives on the copy: `backup.keep` only trims the server's.
 - **Treat the copy like the server.** It holds every record and file, and the password hashes ([accounts.md](./accounts.md#data)). Keep it on an encrypted disk, or encrypt it before it leaves.
 - **Restoring a backup restores the accounts and sessions it holds.** After restoring an old one, run `account reset-password` for anyone whose password changed since ([Restoring a backup](./configuration.md#restoring-a-backup)).
 - **Try a restore once**, on another machine, before you need it.

@@ -17,7 +17,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 - **Equipment documents** — attach manuals, invoices, or warranty papers to each equipment, up to 50 MB each; a file gone from the server is flagged as missing and can be removed
 - **Intervention photos** — attach photos to an intervention to record the state of a part before/after the work
 - **Hour-meter tracking** — optional, for engine hours or similar metrics; a "Same hours" shortcut dismisses the freshness reminder when a machine hasn't run; the reading is never lowered silently, and "Correct reading" fixes a wrong one; turning it off keeps the tasks' hours intervals, hidden, for when it comes back
-- **Optional accounts** — an instance with no account is open, as before; create one on the server (`openmaintenance account add`) and everyone signs in, with passwords hashed on the server, guessing protection and a Change password page; admins manage accounts and invite people with one-time links from the Settings Instance section
+- **Accounts** — create the first admin on the server (`openmaintenance account add`) and every `/api` route needs a signed-in session: passwords are hashed with argon2id, wrong guesses make the guesser wait, the session cookie is `HttpOnly` and `SameSite=Strict`, and a password never crosses a public network in plain HTTP; admins manage accounts and invite people with one-time links from the Settings Instance section. Until the first account exists, an instance is open and listens on this machine only. See [doc/security.md](./doc/security.md) for what accounts do not cover
 - **Multi-device friendly** — works on desktop, tablet, and mobile
 - **Update notifications** — the Settings page notifies admins (and everyone on an open instance) when a new release is available on GitHub, and has a button to check again on demand
 - **Automatic backups** — on every start, the database and all attached files are archived into a timestamped `.tar.gz`, with configurable retention (a backup missing attached files never pushes a complete one out); the Settings page shows where backups are stored and lists them
@@ -87,7 +87,10 @@ sudo mkdir -p /opt/openmaintenance
 sudo cp backend/bin/openmaintenance /opt/openmaintenance/
 sudo useradd --system --no-create-home --home /opt/openmaintenance openmaintenance
 sudo chown -R openmaintenance:openmaintenance /opt/openmaintenance
+sudo chmod 700 /opt/openmaintenance
 ```
+
+The folder is private to the service's user: the database holds password hashes.
 
 **4. Create the systemd unit**
 
@@ -107,9 +110,19 @@ WorkingDirectory=/opt/openmaintenance
 ExecStart=/opt/openmaintenance/openmaintenance
 Restart=on-failure
 
+# Hardening: see doc/security.md
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/openmaintenance
+
 [Install]
 WantedBy=multi-user.target
 ```
+
+The service can write only in `/opt/openmaintenance` (the database, `files/`, `backups/` and `config.yaml`), cannot see `/home`, and creates its files readable by its user only. If you move the database or the backups elsewhere, add their folders to `ReadWritePaths=`. [doc/security.md](./doc/security.md#run-it-as-a-service) explains each line, and how to put the instance behind HTTPS.
 
 **5. Enable and start**
 
@@ -118,7 +131,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now openmaintenance
 ```
 
-The app is now running at `http://localhost:3001`. The database and config file are created in `/opt/openmaintenance/` on first start.
+The app is now running at `http://localhost:3001`. The database and config file are created in `/opt/openmaintenance/` on first start. Before opening it to other machines, read [doc/security.md](./doc/security.md).
 
 ### Run on Windows
 
