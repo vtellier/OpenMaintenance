@@ -225,11 +225,12 @@ What each line does:
 - **Check it:**
 
   ```bash
-  sudo ls -la /opt/openmaintenance /opt/openmaintenance/backups
+  sudo find /var/lib/openmaintenance -perm /077
+  stat -c '%a %U:%G %n' /opt/openmaintenance /opt/openmaintenance/openmaintenance /opt/openmaintenance/config.yaml
   sudo systemd-analyze security openmaintenance
   ```
 
-  Nothing in the first listing should have a `r`, `w` or `x` in its last six permission characters. The second prints the service's exposure score.
+  The `find` must print nothing: no file or folder of the data gives anything to the group or to others. The `stat` lines must read `755 root:root`, `755 root:root` and `640 root:openmaintenance`. (Do not use `ls -la /opt/openmaintenance`: its `..` line is `/opt`, which is `0755` on a correct install.) The last command prints the service's exposure score.
 - **Reading the data yourself** (a copy for the off-server backup, below) needs `sudo` or the service's user. This is on purpose.
 
 ## Create the first admin and reset a password
