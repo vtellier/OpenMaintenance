@@ -18,17 +18,6 @@ const plainHTTPRefused = "Use HTTPS to sign in: your password would cross the ne
 // already encrypted.
 var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
 
-// clientAddr is the address of the client: the connection's, or the one a
-// trusted proxy reports (doc/server.md, Trusted proxies). c.RealIP() is not
-// used: without an IPExtractor, Echo believes any client's X-Forwarded-For.
-func (h *Handler) clientAddr(r *http.Request) (netip.Addr, bool) {
-	addr, err := netip.ParseAddr(h.TrustedProxies.ClientIP(r))
-	if err != nil {
-		return netip.Addr{}, false
-	}
-	return addr.Unmap(), true
-}
-
 // isPrivateAddr reports whether addr is loopback, private, link-local or in
 // the shared address space (doc/accounts.md, Plain HTTP).
 func isPrivateAddr(addr netip.Addr) bool {
@@ -44,7 +33,9 @@ func (h *Handler) refusePlainHTTP(ctx echo.Context) (bool, error) {
 	if h.AllowInsecureSignIn || h.TrustedProxies.IsHTTPS(r) {
 		return false, nil
 	}
-	if addr, ok := h.clientAddr(r); ok && isPrivateAddr(addr) {
+	// The address of the client, not of a trusted proxy in front of it. c.RealIP()
+	// is not used: without an IPExtractor, Echo believes any X-Forwarded-For.
+	if addr, ok := h.TrustedProxies.Addr(r); ok && isPrivateAddr(addr) {
 		return false, nil
 	}
 	return true, ctx.JSON(http.StatusForbidden, errorBody(plainHTTPRefused))
@@ -64,7 +55,7 @@ type guess struct {
 // lower-cased: "Alice" and "alice" are one account.
 func (h *Handler) guessOf(r *http.Request, username string) guess {
 	ip := r.RemoteAddr
-	if addr, ok := h.clientAddr(r); ok {
+	if addr, ok := h.TrustedProxies.Addr(r); ok {
 		ip = addr.String()
 	}
 	username = strings.ToLower(username)

@@ -91,7 +91,7 @@ func main() {
 	e.HideBanner = true
 	// The request log (and c.RealIP) read the client IP through the trusted
 	// proxies only. Without this, Echo believes any client's X-Forwarded-For.
-	e.IPExtractor = cfg.Server.Proxies.Extractor()
+	e.IPExtractor = cfg.Server.Proxies.ClientIP
 
 	e.Use(middleware.Logger())
 	// Registered before the CORS rule, the API and the web UI's files, so it

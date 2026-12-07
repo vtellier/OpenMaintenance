@@ -116,12 +116,18 @@ func TestFromTrustedProxy_ByConnectionAddress(t *testing.T) {
 	}
 }
 
-// Issue #227: echo's IPExtractor is the same rule.
-func TestExtractor(t *testing.T) {
+// Issue #227: Addr is the same rule as ClientIP, as an address.
+func TestTrusted_AddrIsTheClientIPAsAnAddress(t *testing.T) {
 	trusted := mustParse(t, "127.0.0.0/8")
-	got := trusted.Extractor()(request("127.0.0.1:5000", []string{"203.0.113.7"}, ""))
-	if got != "203.0.113.7" {
-		t.Errorf("Extractor = %q, want 203.0.113.7", got)
+	addr, ok := trusted.Addr(request("127.0.0.1:5000", []string{"203.0.113.7"}, ""))
+	if !ok || addr.String() != "203.0.113.7" {
+		t.Errorf("Addr = %v, %v, want 203.0.113.7", addr, ok)
+	}
+	if _, ok := trusted.Addr(request("garbage", nil, "")); ok {
+		t.Errorf("Addr of a connection that is not an IP address reported ok")
+	}
+	if got := trusted.ClientIP(request("garbage", nil, "")); got != "garbage" {
+		t.Errorf("ClientIP = %q, want RemoteAddr as is", got)
 	}
 }
 

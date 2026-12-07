@@ -110,20 +110,33 @@ func (t Trusted) IsHTTPS(r *http.Request) bool {
 	return len(values) == 1 && strings.EqualFold(strings.TrimSpace(values[0]), "https")
 }
 
-// ClientIP is the address of the client:
+// parseHop reads an X-Forwarded-For entry: an address, or one with a port
+// (1.2.3.4:5678, [2001:db8::1]:443) or in brackets ([2001:db8::1]).
+func parseHop(hop string) (netip.Addr, error) {
+	if addr, err := netip.ParseAddr(hop); err == nil {
+		return addr, nil
+	}
+	if ap, err := netip.ParseAddrPort(hop); err == nil {
+		return ap.Addr(), nil
+	}
+	if strings.HasPrefix(hop, "[") && strings.HasSuffix(hop, "]") {
+		return netip.ParseAddr(hop[1 : len(hop)-1])
+	}
+	return netip.Addr{}, fmt.Errorf("%q is not an IP address", hop)
+}
+
+// Addr is the address of the client:
 //   - from a trusted proxy, the right-most address of X-Forwarded-For that is
 //     not trusted;
 //   - otherwise, and when every address is trusted, the header is missing or
 //     an address in it is not an IP address, the connection's address.
 //
-// X-Real-IP is never read.
-func (t Trusted) ClientIP(r *http.Request) string {
+// X-Real-IP is never read. ok is false when the connection's address is not
+// an IP address.
+func (t Trusted) Addr(r *http.Request) (addr netip.Addr, ok bool) {
 	conn, ok := connectionAddr(r)
-	if !ok {
-		return r.RemoteAddr
-	}
-	if !t.contains(conn) {
-		return conn.String()
+	if !ok || !t.contains(conn) {
+		return conn, ok
 	}
 	hops := strings.Split(strings.Join(r.Header.Values(echo.HeaderXForwardedFor), ","), ",")
 	for i := len(hops) - 1; i >= 0; i-- {
@@ -131,19 +144,24 @@ func (t Trusted) ClientIP(r *http.Request) string {
 		if hop == "" && len(hops) == 1 {
 			break // no header at all
 		}
-		addr, err := netip.ParseAddr(hop)
+		addr, err := parseHop(hop)
 		if err != nil {
-			return conn.String()
+			return conn, true
 		}
 		if addr = normalize(addr); !t.contains(addr) {
-			return addr.String()
+			return addr, true
 		}
 	}
-	return conn.String()
+	return conn, true
 }
 
-// Extractor is the same rule as an Echo IPExtractor, for e.IPExtractor: Echo
-// then uses it for c.RealIP() and the request log.
-func (t Trusted) Extractor() echo.IPExtractor {
-	return t.ClientIP
+// ClientIP is Addr as a string, the rule of an Echo IPExtractor (e.IPExtractor
+// = trusted.ClientIP): Echo then uses it for c.RealIP() and the request log.
+// When the connection's address is not an IP address, it is RemoteAddr as is.
+func (t Trusted) ClientIP(r *http.Request) string {
+	addr, ok := t.Addr(r)
+	if !ok {
+		return r.RemoteAddr
+	}
+	return addr.String()
 }
