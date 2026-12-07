@@ -98,13 +98,22 @@ func TestCheckOpenAccess_WarningMessage(t *testing.T) {
 
 // Issue #228: nothing to say when the server starts without a warning.
 func TestCheckOpenAccess_NoMessageWhenStartingCleanly(t *testing.T) {
-	for _, got := range []OpenAccess{
-		CheckOpenAccess(true, "", 3001, false),
-		CheckOpenAccess(false, "127.0.0.1", 3001, true),
-	} {
-		if got.Message != "" || strings.Contains(got.Message, "warning") {
-			t.Errorf("Message = %q, want empty", got.Message)
-		}
+	tests := []struct {
+		name       string
+		hasAccount bool
+		host       string
+		allowOpen  bool
+	}{
+		{"account, every interface", true, "", false},
+		{"no account, loopback, opt-in on", false, "127.0.0.1", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := CheckOpenAccess(tt.hasAccount, tt.host, 3001, tt.allowOpen)
+			if got.Message != "" {
+				t.Errorf("Message = %q, want empty", got.Message)
+			}
+		})
 	}
 }
 

@@ -25,7 +25,7 @@ func dirNames(t *testing.T, dir string) []string {
 
 // Issue #228: HasAccount tells whether an account exists without writing: no
 // file is created, no migration runs, the database file is left as it was.
-func TestHasAccount(t *testing.T) {
+func TestHasAccount_ReadsWithoutWriting(t *testing.T) {
 	tests := []struct {
 		name  string
 		setup func(t *testing.T, path string) // leaves the database at path in some state
