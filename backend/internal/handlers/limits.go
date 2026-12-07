@@ -85,5 +85,5 @@ func uploadReadError(ctx echo.Context, kind *attachments.Kind, err error) error 
 	if errors.As(err, &tooLarge) {
 		return ctx.JSON(http.StatusRequestEntityTooLarge, errorBody(fileTooLarge(kind)))
 	}
-	return ctx.JSON(400, map[string]string{"error": "missing file"})
+	return ctx.JSON(http.StatusBadRequest, errorBody("missing file"))
 }
