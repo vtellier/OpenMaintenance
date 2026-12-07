@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
@@ -54,10 +55,7 @@ type guess struct {
 // guessOf names the client and the username of an attempt. The username is
 // lower-cased: "Alice" and "alice" are one account.
 func (h *Handler) guessOf(r *http.Request, username string) guess {
-	ip := r.RemoteAddr
-	if addr, ok := h.TrustedProxies.Addr(r); ok {
-		ip = addr.String()
-	}
+	ip := h.clientIP(r)
 	username = strings.ToLower(username)
 	if len(username) > maxKeyedName {
 		username = username[:maxKeyedName]
@@ -72,13 +70,13 @@ func (h *Handler) guessLimiter() *accounts.GuessLimiter {
 	return h.guesses
 }
 
-// reserveAttempt answers 429 with Retry-After to an attempt that must still
+// reserveOn answers 429 with Retry-After to an attempt that must still
 // wait, before its password is checked. Otherwise it counts the attempt as a
 // failure at once, so that parallel attempts cannot slip past the check
 // before any failure counts; guessSucceeded takes the count back. It reports
 // whether it answered.
-func (h *Handler) reserveAttempt(ctx echo.Context, g guess) (accounts.Reservation, bool, error) {
-	wait, reservation := h.guessLimiter().Reserve(h.now(), g.keys()...)
+func (h *Handler) reserveOn(ctx echo.Context, l *accounts.GuessLimiter, keys ...string) (accounts.Reservation, bool, error) {
+	wait, reservation := l.Reserve(h.now(), keys...)
 	if wait <= 0 {
 		return reservation, false, nil
 	}
@@ -86,8 +84,49 @@ func (h *Handler) reserveAttempt(ctx echo.Context, g guess) (accounts.Reservatio
 	return accounts.Reservation{}, true, ctx.JSON(http.StatusTooManyRequests, errorBody("Too many failed attempts. Try again later."))
 }
 
+// linkCounter is the counter of the link routes (set-password links, invite
+// links): invalid tokens, per client IP. It follows the waits of the guessing
+// protection but is kept apart from the sign-in counters, so reloading an
+// expired link never makes sign-in wait (doc/accounts.md, Set-password links).
+func (h *Handler) linkCounter() *accounts.GuessLimiter {
+	h.linkOnce.Do(func() { h.linkGuesses = accounts.NewGuessLimiter() })
+	return h.linkGuesses
+}
+
+// reserveLinkAttempt answers 429 to a link route while the client IP waits,
+// before the token is looked up. Otherwise it counts the attempt as a failure
+// at once; linkValid takes the count back when the token was valid. It
+// reports whether it answered.
+func (h *Handler) reserveLinkAttempt(ctx echo.Context) (accounts.Reservation, bool, error) {
+	return h.reserveOn(ctx, h.linkCounter(), h.linkKey(ctx.Request()))
+}
+
+// linkKey is what the link counter counts by: the client IP.
+func (h *Handler) linkKey(r *http.Request) string {
+	return "ip:" + h.clientIP(r)
+}
+
+// linkValid gives back the reservation of an attempt whose token was valid.
+func (h *Handler) linkValid(r accounts.Reservation) {
+	h.linkCounter().Release(r)
+}
+
+// linkFailed counts an attempt as a failure that was not reserved: a link
+// that was valid when looked up and used up since.
+func (h *Handler) linkFailed(ctx echo.Context, now time.Time) {
+	h.linkCounter().Fail(now, h.linkKey(ctx.Request()))
+}
+
+// clientIP is the address of the client, not of a trusted proxy in front of it.
+func (h *Handler) clientIP(r *http.Request) string {
+	if addr, ok := h.TrustedProxies.Addr(r); ok {
+		return addr.String()
+	}
+	return r.RemoteAddr
+}
+
 // guessFailed logs a failure on one line that tools such as fail2ban can
-// match; reserveAttempt already counted it. The username is quoted: it cannot
+// match; reserveOn already counted it. The username is quoted: it cannot
 // forge a line.
 func (h *Handler) guessFailed(g guess) {
 	log.Printf("sign-in failed: username=%q ip=%s", g.username, g.ip)

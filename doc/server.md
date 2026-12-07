@@ -91,9 +91,10 @@ The first line names the address when it is a single one: "it listens on 192.168
 | Read, on the two upload routes | 10 min | A 50 MB document over a slow mobile link (about 1 Mbit/s) fits. |
 | Write (whole response) | 2 min | Covers a sign-in waiting for a password check, or the update check waiting for GitHub. |
 | Write, on the two file download routes | 10 min | The same 50 MB document, downloaded. |
+| Write, on the two upload routes | 10 min | The response of an upload that took long to arrive can still be written (the write deadline runs from the headers). |
 | Idle (keep-alive) | 2 min | |
 
-The server sets the short values. The upload and download handlers extend their own deadline first thing, with `http.ResponseController` (Echo's response supports it). A slow client therefore holds a connection for long only where a large file justifies it.
+The server sets the short values. The upload handlers extend both the read and the write deadline, the download handlers the write deadline, first thing, with `http.ResponseController` (Echo's response supports it). A slow client therefore holds a connection for long only where a large file justifies it.
 
 ### Request size
 
@@ -109,7 +110,7 @@ The server sets the short values. The upload and download handlers extend their 
 
 ### Errors
 
-- **A `500` answers `{"error": "internal error"}`.** The real error is logged with the method and the path: `GET /api/tasks/12: <error>`.
+- **A `500` answers `{"error": "internal error"}`. Another 5xx keeps its status and gets the same body.** The real error is logged with the method and the path: `GET /api/tasks/12: <error>`.
 - **A `4xx` keeps its reason.** The user can act on it.
 
 ## Security headers (#230)

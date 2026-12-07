@@ -31,6 +31,11 @@ type Handler struct {
 
 	guessOnce sync.Once
 	guesses   *accounts.GuessLimiter
+
+	// linkGuesses counts the invalid tokens sent to the link routes (set-password
+	// now, invites with #226), per client IP, apart from the sign-in counters.
+	linkOnce    sync.Once
+	linkGuesses *accounts.GuessLimiter
 }
 
 var _ generated.ServerInterface = (*Handler)(nil)

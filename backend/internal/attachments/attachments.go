@@ -80,6 +80,9 @@ func equipmentDir(equipmentID int) string {
 	return "files/equipments/" + strconv.Itoa(equipmentID)
 }
 
+// MaxSize is the largest file of this kind accepted, in bytes.
+func (k *Kind) MaxSize() int64 { return k.maxSize }
+
 // tooLarge is the refusal for a file over the kind's cap. It is built from the
 // cap, so the number in the message cannot drift from it.
 func (k *Kind) tooLarge() error {

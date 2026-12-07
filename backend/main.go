@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"net/http"
 	"os"
 	"time"
 
@@ -72,7 +73,7 @@ func checkOpenAccess(cfg *config.Config, stderr io.Writer) int {
 }
 
 // useMiddleware registers what runs before every route: the request log, the
-// host check and CORS. The log is written to logOut.
+// panic recovery, the host check and CORS. The log is written to logOut.
 func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 	// The request log (and c.RealIP) read the client IP through the trusted
 	// proxies only. Without this, Echo believes any client's X-Forwarded-For.
@@ -81,6 +82,10 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 	logger := middleware.DefaultLoggerConfig
 	logger.Output = logOut
 	e.Use(middleware.LoggerWithConfig(logger))
+	// Right after the log, so a panic below (the host check, CORS, the API)
+	// is logged as a 500 and answers the generic body (#229).
+	e.HTTPErrorHandler = handlers.HTTPErrorHandler
+	e.Use(middleware.Recover())
 	// Registered before the CORS rule, the API and the web UI's files, so it
 	// covers every path (#227).
 	if srv.CheckHost {
@@ -90,6 +95,21 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
 		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
 	}))
+}
+
+// newHTTPServer is the server Echo runs on: the short timeouts of
+// doc/server.md (#229). The upload and download handlers extend their own
+// deadline, so a slow client holds a connection for long only where a large
+// file justifies it.
+func newHTTPServer(e *echo.Echo, addr string) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           e,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       time.Minute,
+		WriteTimeout:      2 * time.Minute,
+		IdleTimeout:       2 * time.Minute,
+	}
 }
 
 func main() {
@@ -165,5 +185,5 @@ func main() {
 
 	go updates.Check(context.Background())
 
-	log.Fatal(e.Start(cfg.Server.ListenAddress()))
+	log.Fatal(e.StartServer(newHTTPServer(e, cfg.Server.ListenAddress())))
 }

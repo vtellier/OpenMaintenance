@@ -951,19 +951,16 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     delete:
       operationId: deleteSession
+      security: []
       summary: Sign out
-      description: Ends this session only and clears the cookie.
+      description: >
+        Public. Ends this session only, if there is one, and always clears the
+        cookie, even when the session had already ended.
       tags:
         - Accounts
       responses:
         '204':
-          description: Signed out
-        '401':
-          description: Sign-in is on and the request has no valid session
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          description: Signed out; the session cookie is cleared
   /account/password:
     put:
       operationId: changePassword
@@ -1041,6 +1038,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: The client IP waits after too many invalid tokens; the link is not looked up. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /set-password:
     post:
       operationId: setPassword
@@ -1079,7 +1087,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
-          description: Too many password checks waiting for a slot. `Retry-After` is the wait, in seconds
+          description: The client IP waits after too many invalid tokens (the link is not looked up), or too many password checks wait for a slot. `Retry-After` is the wait, in seconds
           headers:
             Retry-After:
               description: Seconds to wait before the next attempt

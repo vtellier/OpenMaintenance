@@ -205,3 +205,10 @@ func DeleteExpiredSessions(db *sql.DB, now time.Time) error {
 	_, err := db.Exec(`DELETE FROM sessions WHERE expires_at <= ?`, now.UTC().Truncate(time.Second))
 	return err
 }
+
+// DeleteExpiredPasswordLinks removes the set-password links that have ended;
+// the server does so at startup, with the sessions.
+func DeleteExpiredPasswordLinks(db *sql.DB, now time.Time) error {
+	_, err := db.Exec(`DELETE FROM password_links WHERE expires_at <= ?`, now.UTC().Truncate(time.Second))
+	return err
+}

@@ -143,6 +143,24 @@ async function settle(context: BrowserContext): Promise<void> {
   }
 }
 
+let clientCounter = 0
+
+/**
+ * The sign-in specs' instance counts failed set-password links per client
+ * address (doc/accounts.md, "Set-password links"), and the specs use bad
+ * links on purpose, all from 127.0.0.1: the count would add up across tests
+ * until the address waits. So each test's browser context claims an address
+ * of its own through X-Forwarded-For, which the instance believes because it
+ * runs with the default trusted proxies (loopback). No test-only hook exists
+ * in the server. Only the sign-in specs' instance (OM_TEST_SERVER_DIR) gets it.
+ */
+async function ownClientAddress(context: BrowserContext): Promise<void> {
+  if (!process.env.OM_TEST_SERVER_DIR) return
+  clientCounter += 1
+  const n = clientCounter + (process.pid % 200) * 1000
+  await context.setExtraHTTPHeaders({ 'X-Forwarded-For': `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}` })
+}
+
 export const test = base.extend<Fixtures>({
   _expectedErrors: async ({}, use) => {
     await use([])
@@ -167,6 +185,7 @@ export const test = base.extend<Fixtures>({
       logged.push({ kind: 'console.error', text: msg.text(), url, where: url ? `${url}:${lineNumber}` : '' })
     })
     await stayOffline(context)
+    await ownClientAddress(context)
 
     await use(context)
 

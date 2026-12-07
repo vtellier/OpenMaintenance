@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -13,8 +14,11 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
-// Register mounts the API at baseURL, behind the sign-in gate.
+// Register mounts the API at baseURL, behind the sign-in gate. The server
+// must also install HTTPErrorHandler and middleware.Recover (main.go does,
+// after the request log; the tests' newTestServer does too).
 func Register(e *echo.Echo, h *Handler, baseURL string) {
+	e.Use(bodyLimit(baseURL))
 	e.Use(crossOriginProtection())
 	e.Use(h.gate(baseURL))
 	generated.RegisterHandlersWithBaseURL(e, h, baseURL)
@@ -43,6 +47,7 @@ var publicRoutes = map[string]bool{
 	"GET /version":              true,
 	"GET /session":              true,
 	"POST /session":             true,
+	"DELETE /session":           true,
 	"POST /set-password/lookup": true,
 	"POST /set-password":        true,
 }
@@ -59,7 +64,7 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 			}
 			exists, err := db.AccountsExist(h.DB)
 			if err != nil {
-				return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+				return h.gateFailed(ctx, baseURL, next, err)
 			}
 			if !exists {
 				return next(ctx)
@@ -67,7 +72,7 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 			if c, err := ctx.Cookie(sessionCookieName); err == nil {
 				use, ok, err := db.UseSession(h.DB, c.Value, h.now())
 				if err != nil {
-					return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+					return h.gateFailed(ctx, baseURL, next, err)
 				}
 				if ok {
 					ctx.Set(signedInKey, use)
@@ -83,6 +88,18 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 			return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 		}
 	}
+}
+
+// gateFailed answers a database error in the gate. Sign-out is the exception:
+// it must always clear the cookie and answer 204 (doc/accounts.md), so its
+// error is logged and the request goes on, signed out.
+func (h *Handler) gateFailed(ctx echo.Context, baseURL string, next echo.HandlerFunc, err error) error {
+	req := ctx.Request()
+	if req.Method == http.MethodDelete && req.URL.Path == baseURL+"/session" {
+		log.Printf("%s %s: %v", req.Method, req.URL.EscapedPath(), err)
+		return next(ctx)
+	}
+	return err
 }
 
 const (
@@ -130,7 +147,7 @@ const wrongCurrentPasswordCode = "wrong_current_password"
 func (h *Handler) GetSession(ctx echo.Context) error {
 	exists, err := db.AccountsExist(h.DB)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	if !exists {
 		return ctx.JSON(http.StatusOK, generated.SessionInfo{Open: true})
@@ -152,13 +169,13 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
 	g := h.guessOf(ctx.Request(), in.Username)
-	reservation, waiting, err := h.reserveAttempt(ctx, g)
+	reservation, waiting, err := h.reserveOn(ctx, h.guessLimiter(), g.keys()...)
 	if waiting {
 		return err
 	}
 	acc, hash, found, err := db.FindAccountForSignIn(h.DB, in.Username)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	if !found {
 		hash = "" // the dummy hash below: an unknown username costs the same time
@@ -180,14 +197,14 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	if accounts.NeedsRehash(hash) {
 		if newHash, err := accounts.HashPassword(in.Password); err == nil {
 			if err := db.SetPasswordHash(h.DB, acc.ID, newHash); err != nil {
-				return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+				return err
 			}
 		}
 	}
 	now := h.now()
 	token, expiresAt, err := db.CreateSession(h.DB, acc.ID, now)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	ctx.SetCookie(h.sessionCookie(ctx, token, expiresAt, now))
 	return ctx.NoContent(http.StatusNoContent)
@@ -195,7 +212,9 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 func (h *Handler) DeleteSession(ctx echo.Context) error {
 	if use, ok := ctx.Get(signedInKey).(db.SessionUse); ok {
 		if err := db.DeleteSession(h.DB, use.ID); err != nil {
-			return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+			// The cookie is cleared all the same: the session expires on its own.
+			req := ctx.Request()
+			log.Printf("%s %s: %v", req.Method, req.URL.EscapedPath(), err)
 		}
 	}
 	cleared := h.sessionCookie(ctx, "", h.now(), h.now())
@@ -216,13 +235,13 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
 	g := h.guessOf(ctx.Request(), use.Account.Username)
-	reservation, waiting, err := h.reserveAttempt(ctx, g)
+	reservation, waiting, err := h.reserveOn(ctx, h.guessLimiter(), g.keys()...)
 	if waiting {
 		return err
 	}
 	hash, err := db.PasswordHash(h.DB, use.Account.ID)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	verified, verr := false, error(nil)
 	if !tooLong(in.CurrentPassword) {
@@ -246,10 +265,10 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 		return tooBusy(ctx)
 	}
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	if err := db.ChangePassword(h.DB, use.Account.ID, use.ID, newHash); err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	return ctx.NoContent(http.StatusNoContent)
 }
@@ -258,13 +277,19 @@ func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error {
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
+	reservation, waiting, err := h.reserveLinkAttempt(ctx)
+	if waiting {
+		return err
+	}
 	link, ok, err := db.FindPasswordLink(h.DB, in.Token, h.now())
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		h.linkValid(reservation) // nothing was checked: nothing counts
+		return err
 	}
 	if !ok {
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
 	}
+	h.linkValid(reservation)
 	return ctx.JSON(http.StatusOK, generated.SetPasswordLookupResponse{Username: link.Account.Username})
 }
 func (h *Handler) SetPassword(ctx echo.Context) error {
@@ -275,14 +300,20 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
+	reservation, waiting, err := h.reserveLinkAttempt(ctx)
+	if waiting {
+		return err
+	}
 	now := h.now()
 	link, ok, err := db.FindPasswordLink(h.DB, in.Token, now)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		h.linkValid(reservation) // nothing was checked: nothing counts
+		return err
 	}
 	if !ok {
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
 	}
+	h.linkValid(reservation)
 	if err := accounts.ValidatePassword(link.Account.Username, in.Password); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
 	}
@@ -291,14 +322,16 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 		return tooBusy(ctx)
 	}
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	token, expiresAt, err := db.UsePasswordLink(h.DB, link, hash, now)
 	if errors.Is(err, db.ErrLinkInvalid) {
+		// Used up since it was looked up: the token was not valid after all.
+		h.linkFailed(ctx, now)
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
 	}
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	ctx.SetCookie(h.sessionCookie(ctx, token, expiresAt, now))
 	return ctx.NoContent(http.StatusNoContent)
