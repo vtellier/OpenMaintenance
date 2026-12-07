@@ -41,7 +41,7 @@ func (h *Handler) ListInterventionFiles(ctx echo.Context, id int) error {
 
 	list, err := h.attachments().List(photos)
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	files := make([]generated.FileInfo, 0, len(list))
@@ -64,7 +64,7 @@ func (h *Handler) UploadInterventionFile(ctx echo.Context, id int) error {
 	}
 	src, err := fileHeader.Open()
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	defer src.Close()
 

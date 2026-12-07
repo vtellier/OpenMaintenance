@@ -14,7 +14,7 @@ import (
 func (h *Handler) ListEquipments(ctx echo.Context) error {
 	equipments, err := dbpackage.ListEquipments(h.DB)
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	return ctx.JSON(200, equipments)
 }
@@ -28,9 +28,11 @@ func (h *Handler) CreateEquipment(ctx echo.Context) error {
 	// Checked before the equipment is stored so that a rejected reading
 	// creates nothing.
 	if err := checkInputHours(input); err != nil {
-		return ctx.JSON(hourMeterStatus(err), map[string]string{"error": err.Error()})
+		return hourMeterError(ctx, err)
 	}
-	if status, msg := h.checkEquipmentGroup(input.GroupID); status != 0 {
+	if status, msg, err := h.checkEquipmentGroup(input.GroupID); err != nil {
+		return err
+	} else if status != 0 {
 		return ctx.JSON(status, map[string]string{"error": msg})
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
@@ -39,12 +41,12 @@ func (h *Handler) CreateEquipment(ctx echo.Context) error {
 
 	equipment := equipmentMetadata(input)
 	if err := dbpackage.CreateEquipment(h.DB, equipment); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	if equipment.TracksHours {
 		if err := hourmeter.TurnOn(h.DB, equipment, input.Hours); err != nil {
-			return ctx.JSON(hourMeterStatus(err), map[string]string{"error": err.Error()})
+			return hourMeterError(ctx, err)
 		}
 	}
 
@@ -75,9 +77,11 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 	}
 
 	if err := checkInputHours(input); err != nil {
-		return ctx.JSON(hourMeterStatus(err), map[string]string{"error": err.Error()})
+		return hourMeterError(ctx, err)
 	}
-	if status, msg := h.checkEquipmentGroup(input.GroupID); status != 0 {
+	if status, msg, err := h.checkEquipmentGroup(input.GroupID); err != nil {
+		return err
+	} else if status != 0 {
 		return ctx.JSON(status, map[string]string{"error": msg})
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
@@ -87,19 +91,19 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 	// Recorded before the metadata so that a rejected reading changes nothing.
 	if input.TracksHours && !existing.TracksHours {
 		if err := hourmeter.TurnOn(h.DB, existing, input.Hours); err != nil {
-			return ctx.JSON(hourMeterStatus(err), map[string]string{"error": err.Error()})
+			return hourMeterError(ctx, err)
 		}
 	}
 
 	equipment := equipmentMetadata(input)
 	equipment.ID = id
 	if err := dbpackage.UpdateEquipment(h.DB, equipment); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	updated, err := dbpackage.GetEquipment(h.DB, id)
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	return ctx.JSON(200, updated)
 }
@@ -121,7 +125,7 @@ func (h *Handler) UpdateEquipmentHours(ctx echo.Context, id int) error {
 		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
 	}
 	if err := hourmeter.Confirm(h.DB, existing, input.Hours); err != nil {
-		return ctx.JSON(hourMeterStatus(err), map[string]string{"error": err.Error()})
+		return hourMeterError(ctx, err)
 	}
 
 	return ctx.JSON(200, existing)
@@ -147,7 +151,7 @@ func (h *Handler) CorrectEquipmentHours(ctx echo.Context, id int) error {
 		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
 	}
 	if err := hourmeter.Correct(h.DB, existing, *input.Hours); err != nil {
-		return ctx.JSON(hourMeterStatus(err), map[string]string{"error": err.Error()})
+		return hourMeterError(ctx, err)
 	}
 
 	return ctx.JSON(200, existing)
@@ -155,7 +159,7 @@ func (h *Handler) CorrectEquipmentHours(ctx echo.Context, id int) error {
 
 func (h *Handler) DeleteEquipment(ctx echo.Context, id int) error {
 	if err := dbpackage.DeleteEquipment(h.DB, h.attachments(), id); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	return ctx.NoContent(204)
 }
@@ -177,18 +181,19 @@ func equipmentMetadata(in *models.Equipment) *models.Equipment {
 
 // checkEquipmentGroup refuses a group_id that names no existing group. It
 // returns the HTTP status and reason of a refusal, or 0 when the group is
-// allowed (an existing one, or none).
-func (h *Handler) checkEquipmentGroup(groupID *int) (int, string) {
+// allowed (an existing one, or none). A failure that is no refusal comes back
+// as an error.
+func (h *Handler) checkEquipmentGroup(groupID *int) (int, string, error) {
 	if groupID == nil {
-		return 0, ""
+		return 0, "", nil
 	}
 	if _, err := dbpackage.GetGroup(h.DB, *groupID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return 400, errGroupNotFound
+			return 400, errGroupNotFound, nil
 		}
-		return 500, err.Error()
+		return 0, "", err
 	}
-	return 0, ""
+	return 0, "", nil
 }
 
 // earliestZone is the earliest timezone on Earth. The API does not know the
@@ -234,12 +239,12 @@ func checkInputHours(in *models.Equipment) error {
 	return hourmeter.CheckReading(*in.Hours)
 }
 
-// hourMeterStatus maps an hourmeter error to an HTTP status: a broken
-// hour-meter rule is a bad request, anything else a server error.
-func hourMeterStatus(err error) int {
+// hourMeterError answers an hourmeter error: a broken hour-meter rule is a
+// bad request with its reason, anything else a server error.
+func hourMeterError(ctx echo.Context, err error) error {
 	if errors.Is(err, hourmeter.ErrBackwards) || errors.Is(err, hourmeter.ErrNotTracked) ||
 		errors.Is(err, hourmeter.ErrNegative) {
-		return 400
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
-	return 500
+	return err
 }

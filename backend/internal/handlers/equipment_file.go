@@ -21,7 +21,7 @@ func (h *Handler) ListEquipmentFiles(ctx echo.Context, equipmentId int) error {
 
 	list, err := h.attachments().List(attachments.EquipmentDocuments(equipmentId))
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	files := make([]generated.FileInfo, 0, len(list))
@@ -43,7 +43,7 @@ func (h *Handler) UploadEquipmentFile(ctx echo.Context, equipmentId int) error {
 	}
 	src, err := fileHeader.Open()
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	defer src.Close()
 

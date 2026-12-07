@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
@@ -15,6 +16,9 @@ import (
 
 // Register mounts the API at baseURL, behind the sign-in gate.
 func Register(e *echo.Echo, h *Handler, baseURL string) {
+	e.HTTPErrorHandler = httpErrorHandler
+	// First, so a panic anywhere below answers like any other 500.
+	e.Use(middleware.Recover())
 	e.Use(bodyLimit(baseURL))
 	e.Use(crossOriginProtection())
 	e.Use(h.gate(baseURL))
@@ -60,7 +64,7 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 			}
 			exists, err := db.AccountsExist(h.DB)
 			if err != nil {
-				return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+				return err
 			}
 			if !exists {
 				return next(ctx)
@@ -68,7 +72,7 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 			if c, err := ctx.Cookie(sessionCookieName); err == nil {
 				use, ok, err := db.UseSession(h.DB, c.Value, h.now())
 				if err != nil {
-					return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+					return err
 				}
 				if ok {
 					ctx.Set(signedInKey, use)
@@ -131,7 +135,7 @@ const wrongCurrentPasswordCode = "wrong_current_password"
 func (h *Handler) GetSession(ctx echo.Context) error {
 	exists, err := db.AccountsExist(h.DB)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	if !exists {
 		return ctx.JSON(http.StatusOK, generated.SessionInfo{Open: true})
@@ -159,7 +163,7 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	}
 	acc, hash, found, err := db.FindAccountForSignIn(h.DB, in.Username)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	if !found {
 		hash = "" // the dummy hash below: an unknown username costs the same time
@@ -181,14 +185,14 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	if accounts.NeedsRehash(hash) {
 		if newHash, err := accounts.HashPassword(in.Password); err == nil {
 			if err := db.SetPasswordHash(h.DB, acc.ID, newHash); err != nil {
-				return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+				return err
 			}
 		}
 	}
 	now := h.now()
 	token, expiresAt, err := db.CreateSession(h.DB, acc.ID, now)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	ctx.SetCookie(h.sessionCookie(ctx, token, expiresAt, now))
 	return ctx.NoContent(http.StatusNoContent)
@@ -196,7 +200,7 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 func (h *Handler) DeleteSession(ctx echo.Context) error {
 	if use, ok := ctx.Get(signedInKey).(db.SessionUse); ok {
 		if err := db.DeleteSession(h.DB, use.ID); err != nil {
-			return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+			return err
 		}
 	}
 	cleared := h.sessionCookie(ctx, "", h.now(), h.now())
@@ -223,7 +227,7 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 	}
 	hash, err := db.PasswordHash(h.DB, use.Account.ID)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	verified, verr := false, error(nil)
 	if !tooLong(in.CurrentPassword) {
@@ -247,10 +251,10 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 		return tooBusy(ctx)
 	}
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	if err := db.ChangePassword(h.DB, use.Account.ID, use.ID, newHash); err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	return ctx.NoContent(http.StatusNoContent)
 }
@@ -261,7 +265,7 @@ func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error {
 	}
 	link, ok, err := db.FindPasswordLink(h.DB, in.Token, h.now())
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	if !ok {
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
@@ -279,7 +283,7 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 	now := h.now()
 	link, ok, err := db.FindPasswordLink(h.DB, in.Token, now)
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	if !ok {
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
@@ -292,14 +296,14 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 		return tooBusy(ctx)
 	}
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	token, expiresAt, err := db.UsePasswordLink(h.DB, link, hash, now)
 	if errors.Is(err, db.ErrLinkInvalid) {
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
 	}
 	if err != nil {
-		return ctx.JSON(http.StatusInternalServerError, errorBody(err.Error()))
+		return err
 	}
 	ctx.SetCookie(h.sessionCookie(ctx, token, expiresAt, now))
 	return ctx.NoContent(http.StatusNoContent)

@@ -18,7 +18,7 @@ const (
 func (h *Handler) ListGroups(ctx echo.Context) error {
 	groups, err := dbpackage.ListGroups(h.DB)
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	return ctx.JSON(200, groups)
 }
@@ -29,11 +29,13 @@ func (h *Handler) CreateGroup(ctx echo.Context) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 	group := &models.Group{Name: strings.TrimSpace(input.Name), Icon: input.Icon}
-	if status, msg := h.checkGroupName(group.Name, 0); status != 0 {
+	if status, msg, err := h.checkGroupName(group.Name, 0); err != nil {
+		return err
+	} else if status != 0 {
 		return ctx.JSON(status, map[string]string{"error": msg})
 	}
 	if err := dbpackage.CreateGroup(h.DB, group); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	return ctx.JSON(201, group)
 }
@@ -47,15 +49,17 @@ func (h *Handler) UpdateGroup(ctx echo.Context, id int) error {
 	if errors.Is(err, sql.ErrNoRows) {
 		return ctx.JSON(404, map[string]string{"error": errGroupNotFound})
 	} else if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	group.Name = strings.TrimSpace(input.Name)
 	group.Icon = input.Icon
-	if status, msg := h.checkGroupName(group.Name, id); status != 0 {
+	if status, msg, err := h.checkGroupName(group.Name, id); err != nil {
+		return err
+	} else if status != 0 {
 		return ctx.JSON(status, map[string]string{"error": msg})
 	}
 	if err := dbpackage.UpdateGroup(h.DB, group); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	return ctx.JSON(200, group)
 }
@@ -67,7 +71,7 @@ func (h *Handler) DeleteGroup(ctx echo.Context, id int) error {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ctx.JSON(404, map[string]string{"error": errGroupNotFound})
 		}
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	return ctx.NoContent(204)
 }
@@ -75,19 +79,19 @@ func (h *Handler) DeleteGroup(ctx echo.Context, id int) error {
 // checkGroupName enforces the group name rules (doc/data-model.md, "Group"):
 // not empty, and unique ignoring case among the groups other than exceptID.
 // It returns the HTTP status and reason of a refusal, or 0 when the name is
-// allowed.
-func (h *Handler) checkGroupName(name string, exceptID int) (int, string) {
+// allowed. A failure that is no refusal comes back as an error.
+func (h *Handler) checkGroupName(name string, exceptID int) (int, string, error) {
 	if name == "" {
-		return 400, "Name is required"
+		return 400, "Name is required", nil
 	}
 	groups, err := dbpackage.ListGroups(h.DB)
 	if err != nil {
-		return 500, err.Error()
+		return 0, "", err
 	}
 	for _, g := range groups {
 		if g.ID != exceptID && strings.EqualFold(g.Name, name) {
-			return 409, errGroupNameTaken
+			return 409, errGroupNameTaken, nil
 		}
 	}
-	return 0, ""
+	return 0, "", nil
 }

@@ -39,7 +39,7 @@ func (h *Handler) enrichTask(task *models.Task) {
 func (h *Handler) ListTasks(ctx echo.Context) error {
 	tasks, err := dbpackage.ListTasks(h.DB)
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	for i := range tasks {
@@ -52,7 +52,7 @@ func (h *Handler) ListTasks(ctx echo.Context) error {
 func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int) error {
 	tasks, err := dbpackage.ListTasksByEquipment(h.DB, equipmentId)
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	for i := range tasks {
@@ -80,7 +80,7 @@ func (h *Handler) CreateTask(ctx echo.Context) error {
 	}
 
 	if err := dbpackage.CreateTask(h.DB, task); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	h.enrichTask(task)
@@ -137,7 +137,7 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	}
 
 	if err := dbpackage.UpdateTask(h.DB, task); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	h.enrichTask(task)
@@ -203,7 +203,7 @@ func validateTaskIntervals(db *sql.DB, task *models.Task) error {
 
 func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
 	if err := dbpackage.DeleteTask(h.DB, h.attachments(), id); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	return ctx.NoContent(204)
 }
