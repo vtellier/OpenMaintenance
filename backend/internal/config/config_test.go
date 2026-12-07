@@ -1,6 +1,7 @@
 package config
 
 import (
+	"github.com/labstack/echo/v4"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -215,5 +216,95 @@ func TestLoadFromTrustedProxiesValues(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLoadFromNewFileChecksHostsAndListsNoName(t *testing.T) {
+	dir := t.TempDir()
+	cfg, err := LoadFrom(dir)
+	if err != nil {
+		t.Fatalf("LoadFrom: %v", err)
+	}
+	if !cfg.Server.CheckHost || len(cfg.Server.Hostnames) != 0 {
+		t.Errorf("CheckHost = %v, Hostnames = %v, want true and none", cfg.Server.CheckHost, cfg.Server.Hostnames)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"hostnames: []", "check_host: true"} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("created config.yaml has no %q:\n%s", want, data)
+		}
+	}
+	again, err := LoadFrom(dir)
+	if err != nil {
+		t.Fatalf("second LoadFrom: %v", err)
+	}
+	if !again.Server.CheckHost || len(again.Server.Hostnames) != 0 {
+		t.Errorf("the created file reads back as CheckHost = %v, Hostnames = %v", again.Server.CheckHost, again.Server.Hostnames)
+	}
+}
+
+func TestLoadFromHostnamesAndCheckHostValues(t *testing.T) {
+	tests := []struct {
+		name          string
+		yaml          string
+		wantCheck     bool
+		wantHostnames []string
+		wantErr       bool
+	}{
+		{"keys missing: checked, no name", "port: 3001", true, nil, false},
+		{"names listed", "hostnames: [boat.local, Maintenance.Example.com]", true, []string{"boat.local", "Maintenance.Example.com"}, false},
+		{"check_host false", "check_host: false", false, nil, false},
+		{"check_host true", "check_host: true", true, nil, false},
+		{"key without value keeps the check", "check_host:", true, nil, false},
+		{"a name with a port", "hostnames: [\"boat.local:3001\"]", true, nil, true},
+		{"a URL", "hostnames: [\"https://boat.local\"]", true, nil, true},
+		{"not a list", "hostnames: boat.local", true, nil, true},
+		{"check_host not a boolean", "check_host: sometimes", true, nil, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeConfig(t, dir, "server:\n  "+tt.yaml+"\n")
+			cfg, err := LoadFrom(dir)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("LoadFrom accepted %s, want an error", tt.yaml)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("LoadFrom: %v", err)
+			}
+			if cfg.Server.CheckHost != tt.wantCheck {
+				t.Errorf("CheckHost = %v, want %v", cfg.Server.CheckHost, tt.wantCheck)
+			}
+			if strings.Join(cfg.Server.Hostnames, ",") != strings.Join(tt.wantHostnames, ",") {
+				t.Errorf("Hostnames = %v, want %v", cfg.Server.Hostnames, tt.wantHostnames)
+			}
+		})
+	}
+}
+
+func TestLoadFromBuildsTheHostCheckFromHostnames(t *testing.T) {
+	dir := t.TempDir()
+	writeConfig(t, dir, "server:\n  hostnames: [Boat.Local]\n")
+	cfg, err := LoadFrom(dir)
+	if err != nil {
+		t.Fatalf("LoadFrom: %v", err)
+	}
+	e := echo.New()
+	e.Use(cfg.Server.HostCheck.Middleware())
+	e.GET("/", func(c echo.Context) error { return c.String(http.StatusOK, "ok") })
+	for host, want := range map[string]int{"boat.local:3001": http.StatusOK, "127.0.0.1": http.StatusOK, "other.local": http.StatusMisdirectedRequest} {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Host = host
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Errorf("Host %q: status %d, want %d", host, rec.Code, want)
+		}
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/vtellier/OpenMaintenance/internal/clientip"
+	"github.com/vtellier/OpenMaintenance/internal/hostcheck"
 	"gopkg.in/yaml.v3"
 )
 
@@ -24,6 +25,14 @@ type Server struct {
 	TrustedProxies []string `yaml:"trusted_proxies"`
 	// Proxies is TrustedProxies, validated.
 	Proxies clientip.Trusted `yaml:"-"`
+
+	// Hostnames are the names the instance answers to, besides IP addresses
+	// and localhost (#227).
+	Hostnames []string `yaml:"hostnames"`
+	// CheckHost false serves every name. A missing key is true.
+	CheckHost bool `yaml:"check_host"`
+	// HostCheck is Hostnames, validated. It is used only when CheckHost is true.
+	HostCheck *hostcheck.Checker `yaml:"-"`
 }
 
 // ListenAddress is the host:port the HTTP server listens on.
@@ -53,7 +62,7 @@ type Config struct {
 }
 
 var defaults = Config{
-	Server:   Server{Port: 3001},
+	Server:   Server{Port: 3001, CheckHost: true},
 	Database: Database{Path: "./maintenance.db"},
 	Backup:   Backup{Enabled: true, Path: "./backups", Keep: 7},
 }
@@ -67,6 +76,8 @@ server:
   trusted_proxies:    # Proxies whose X-Forwarded-For / -Proto are believed
     - 127.0.0.0/8
     - ::1
+  hostnames: []       # Names the instance answers to, e.g. maintenance.example.com
+  check_host: true    # Refuse requests for names not listed above
 
 database:
   path: ./maintenance.db  # Path to the SQLite file (relative to the binary or absolute)
@@ -159,6 +170,12 @@ func LoadFrom(exeDir string) (*Config, error) {
 		return nil, fmt.Errorf("config: server.trusted_proxies: %w", err)
 	}
 	cfg.Server.Proxies = proxies
+
+	hostCheck, err := hostcheck.New(cfg.Server.Hostnames)
+	if err != nil {
+		return nil, fmt.Errorf("config: server.hostnames: %w", err)
+	}
+	cfg.Server.HostCheck = hostCheck
 
 	if !filepath.IsAbs(cfg.Backup.Path) {
 		cfg.Backup.Path = filepath.Join(exeDir, cfg.Backup.Path)
