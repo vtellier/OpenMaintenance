@@ -32,6 +32,7 @@ func (h *Handler) ListEquipmentFiles(ctx echo.Context, equipmentId int) error {
 }
 
 func (h *Handler) UploadEquipmentFile(ctx echo.Context, equipmentId int) error {
+	extendReadDeadline(ctx)
 	if _, err := dbpackage.GetEquipment(h.DB, equipmentId); err != nil {
 		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
 	}
@@ -55,6 +56,7 @@ func (h *Handler) UploadEquipmentFile(ctx echo.Context, equipmentId int) error {
 }
 
 func (h *Handler) GetEquipmentFile(ctx echo.Context, equipmentId int, filename string) error {
+	extendWriteDeadline(ctx)
 	return h.serveAttachment(ctx, attachments.EquipmentDocuments(equipmentId), filename)
 }
 
