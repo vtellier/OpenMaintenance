@@ -17,9 +17,9 @@ Define your own maintenance program, log interventions, and see at a glance what
 - **Equipment documents** — attach manuals, invoices, or warranty papers to each equipment, up to 50 MB each; a file gone from the server is flagged as missing and can be removed
 - **Intervention photos** — attach photos to an intervention to record the state of a part before/after the work
 - **Hour-meter tracking** — optional, for engine hours or similar metrics; a "Same hours" shortcut dismisses the freshness reminder when a machine hasn't run; the reading is never lowered silently, and "Correct reading" fixes a wrong one; turning it off keeps the tasks' hours intervals, hidden, for when it comes back
-- **Optional accounts** — an instance with no account is open, as before; create one on the server (`openmaintenance account add`) and everyone signs in, with passwords hashed on the server, guessing protection and a Change password page
+- **Optional accounts** — an instance with no account is open, as before; create one on the server (`openmaintenance account add`) and everyone signs in, with passwords hashed on the server, guessing protection and a Change password page; admins manage accounts and invite people with one-time links from the Settings Instance section
 - **Multi-device friendly** — works on desktop, tablet, and mobile
-- **Update notifications** — the Settings page notifies you when a new release is available on GitHub, and has a button to check again on demand
+- **Update notifications** — the Settings page notifies admins (and everyone on an open instance) when a new release is available on GitHub, and has a button to check again on demand
 - **Automatic backups** — on every start, the database and all attached files are archived into a timestamped `.tar.gz`, with configurable retention (a backup missing attached files never pushes a complete one out); the Settings page shows where backups are stored and lists them
 - **Safe data moves** — the app refuses to start when the database was moved without its `files/` folder of attachments, and says what to move where
 
