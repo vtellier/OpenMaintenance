@@ -52,6 +52,7 @@ export function lastSeenText(lastSeenAt: Date | null, now: Date): string {
 
 export interface AccountRow {
   username: string
+  admin: boolean
   /** " · admin" for an admin, otherwise empty. */
   roleSuffix: string
   /** The account of the admin who is signed in: shown with "(you)" and no actions. */
@@ -67,6 +68,7 @@ export interface AccountRow {
 export function accountRowOf(account: Account, me: string, now: Date): AccountRow {
   return {
     username: account.username,
+    admin: account.admin,
     roleSuffix: account.admin ? ' · admin' : '',
     you: account.username.toLowerCase() === me.toLowerCase(),
     createdAt: 'Created ' + formatTimestampDate(account.createdAt),
@@ -80,7 +82,7 @@ export type AccountAction = 'make-admin' | 'remove-admin' | 'reset-password' | '
 /** The actions of an account's menu: none for the admin's own account. */
 export function accountActions(row: AccountRow): AccountAction[] {
   if (row.you) return []
-  return [row.roleSuffix === '' ? 'make-admin' : 'remove-admin', 'reset-password', 'remove']
+  return [row.admin ? 'remove-admin' : 'make-admin', 'reset-password', 'remove']
 }
 
 export function makeAdminText(username: string): string {
@@ -93,6 +95,29 @@ export function resetPasswordText(username: string): string {
 
 export function removeText(username: string): string {
   return 'Remove ' + username + '? The account is signed out everywhere and can no longer sign in. The data stays.'
+}
+
+/** What the menu and the confirmation say and do for each action. */
+export interface AccountActionInfo {
+  /** The menu item. */
+  label: string
+  /** The confirmation's title (and name). */
+  title: string
+  /** The confirmation's question; empty where there is none. */
+  text: (username: string) => string
+  /** The confirmation's button. */
+  confirmLabel: string
+  /** The menu item and the confirm button are in the danger style. */
+  danger: boolean
+  /** False: the action is applied at once. */
+  needsConfirmation: boolean
+}
+
+export const accountActionInfo: Record<AccountAction, AccountActionInfo> = {
+  'make-admin': { label: 'Make admin', title: 'Make admin', text: makeAdminText, confirmLabel: 'Make admin', danger: false, needsConfirmation: true },
+  'remove-admin': { label: 'Remove admin', title: 'Remove admin', text: () => '', confirmLabel: 'Remove admin', danger: false, needsConfirmation: false },
+  'reset-password': { label: 'Reset password', title: 'Reset password', text: resetPasswordText, confirmLabel: 'Reset password', danger: false, needsConfirmation: true },
+  remove: { label: 'Remove', title: 'Remove account', text: removeText, confirmLabel: 'Remove', danger: true, needsConfirmation: true },
 }
 
 /** The link of a set-password token, from the address of this page. */
@@ -141,13 +166,13 @@ export function inviteRowOf(invite: Invite, now: Date): InviteRow {
 
 export const lastAdminMessage = 'The instance needs at least one admin.'
 const accountGoneMessage = 'This account no longer exists.'
+const inviteGoneMessage = 'This invite no longer exists.'
 const adminOnlyMessage = 'Only an admin can do this.'
 
 /** What a failed admin request says; the one place that maps their statuses to text. */
 async function reasonOf(err: unknown, fallback: string, byStatus: Record<number, string> = {}): Promise<string> {
   const failure = await failureOf(err, {
     fallback,
-    https: adminOnlyMessage,
     byStatus: { 403: adminOnlyMessage, ...byStatus },
   })
   return failure.message
@@ -228,7 +253,7 @@ export async function cancelInvite(id: number, api: InviteCanceller): Promise<st
     await api.deleteInvite({ id })
     return null
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not cancel the invite. Try again.', https: adminOnlyMessage, byStatus: { 403: adminOnlyMessage } })
-    return failure.status === 404 ? null : failure.message
+    const reason = await reasonOf(err, 'Could not cancel the invite. Try again.', { 404: inviteGoneMessage })
+    return reason === inviteGoneMessage ? null : reason
   }
 }

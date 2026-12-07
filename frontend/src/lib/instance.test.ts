@@ -3,7 +3,7 @@ import { AccountFromJSON } from '@generated/api/models/Account'
 import { InviteFromJSON } from '@generated/api/models/Invite'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  accountActions, accountRowOf, cancelInvite, createInvite, expiresText, inviteLink, inviteRowOf, instanceAccess,
+  accountActionInfo, accountActions, accountRowOf, cancelInvite, createInvite, expiresText, inviteLink, inviteRowOf, instanceAccess,
   lastSeenText, lastAdminMessage, makeAdminText, removeAccount, removeText, resetPassword, resetPasswordText, setAdmin, setPasswordLink,
 } from '@/lib/instance'
 
@@ -52,19 +52,35 @@ describe('accountRowOf', () => {
 
   it('reads a member who has never signed in', () => {
     expect(accountRowOf(AccountFromJSON({ ...json, password_set: false }), 'alice', now)).toEqual({
-      username: 'bob', roleSuffix: '', you: false, createdAt: 'Created 2026-06-01', lastSeen: 'Never', passwordNotChosen: true,
+      username: 'bob', admin: false, roleSuffix: '', you: false, createdAt: 'Created 2026-06-01', lastSeen: 'Never', passwordNotChosen: true,
     })
   })
 
   it('marks an admin, and the account of the one who is signed in (in any case)', () => {
     const row = accountRowOf(AccountFromJSON({ ...json, username: 'alice', admin: true, last_seen_at: daysAgo(0, 8).toISOString() }), 'Alice', now)
-    expect(row).toMatchObject({ username: 'alice', roleSuffix: ' · admin', you: true, lastSeen: 'Last seen today', passwordNotChosen: false })
+    expect(row).toMatchObject({ username: 'alice', admin: true, roleSuffix: ' · admin', you: true, lastSeen: 'Last seen today', passwordNotChosen: false })
+  })
+})
+
+describe('accountActionInfo', () => {
+  it('asks before every action but Remove admin, and only Remove is in the danger style', () => {
+    expect(accountActionInfo['remove-admin'].needsConfirmation).toBe(false)
+    for (const a of ['make-admin', 'reset-password', 'remove'] as const) expect(accountActionInfo[a].needsConfirmation).toBe(true)
+    expect(Object.entries(accountActionInfo).filter(([, i]) => i.danger).map(([a]) => a)).toEqual(['remove'])
+  })
+
+  it('names each action and says what it does to the account', () => {
+    expect(accountActionInfo['make-admin']).toMatchObject({ label: 'Make admin', title: 'Make admin', confirmLabel: 'Make admin' })
+    expect(accountActionInfo['reset-password']).toMatchObject({ label: 'Reset password', title: 'Reset password', confirmLabel: 'Reset password' })
+    expect(accountActionInfo.remove).toMatchObject({ label: 'Remove', title: 'Remove account', confirmLabel: 'Remove' })
+    expect(accountActionInfo['remove-admin'].label).toBe('Remove admin')
+    expect(accountActionInfo.remove.text('alice')).toBe(removeText('alice'))
   })
 })
 
 describe('accountActions', () => {
   const row = (admin: boolean, you = false) => ({
-    username: 'bob', roleSuffix: admin ? ' · admin' : '', you, createdAt: 'Created 2026-06-01', lastSeen: 'Never', passwordNotChosen: false,
+    username: 'bob', admin, roleSuffix: admin ? ' · admin' : '', you, createdAt: 'Created 2026-06-01', lastSeen: 'Never', passwordNotChosen: false,
   })
 
   it('offers a member Make admin, Reset password and Remove', () => {

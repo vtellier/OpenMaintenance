@@ -1,25 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { ConfirmModal } from '@/components/ConfirmModal'
 import { LinkModal } from '@/components/LinkModal'
-import {
-  accountActions, accountRowOf, makeAdminText, removeAccount, removeText, resetPassword, resetPasswordText, setAdmin,
-} from '@/lib/instance'
+import { accountActionInfo, accountActions, accountRowOf, removeAccount, resetPassword, setAdmin } from '@/lib/instance'
 import type { AccountAction, AccountRow } from '@/lib/instance'
 
 const accountsApi = new AccountsApi(apiConfig)
 
-const actionLabels: Record<AccountAction, string> = {
-  'make-admin': 'Make admin',
-  'remove-admin': 'Remove admin',
-  'reset-password': 'Reset password',
-  remove: 'Remove',
-}
-
 /** An action that waits for the admin's confirmation, on one account. */
 interface Pending {
-  action: 'make-admin' | 'reset-password' | 'remove'
+  action: AccountAction
   username: string
 }
 
@@ -80,32 +70,30 @@ export function AccountsPanel({ me }: { me: string }) {
     setActing(false)
   }
 
+  /** What an action does to an account: resolves to null on success, or to the reason it failed. */
+  async function perform(action: AccountAction, username: string): Promise<string | null> {
+    if (action === 'make-admin') return setAdmin(username, true, accountsApi)
+    if (action === 'remove-admin') return setAdmin(username, false, accountsApi)
+    if (action === 'remove') return removeAccount(username, accountsApi)
+    const result = await resetPassword(username, window.location.origin, accountsApi)
+    if ('link' in result) {
+      setResetLink({ username, link: result.link })
+      return null
+    }
+    return result.message
+  }
+
   function chooseAction(username: string, action: AccountAction) {
     setMenuFor(null)
-    if (action === 'remove-admin') {
-      // Applied at once, with no confirmation.
-      run(() => setAdmin(username, false, accountsApi))
-      return
-    }
-    setPending({ action, username })
+    if (accountActionInfo[action].needsConfirmation) setPending({ action, username })
+    else run(() => perform(action, username))
   }
 
   async function onConfirm() {
     if (!pending || acting) return
     const { action, username } = pending
-    if (action === 'reset-password') {
-      setActing(true)
-      setActionError(null)
-      const result = await resetPassword(username, window.location.origin, accountsApi)
-      setPending(null)
-      if ('link' in result) setResetLink({ username, link: result.link })
-      else setActionError(result.message)
-      await reload()
-      setActing(false)
-      return
-    }
     setPending(null)
-    await run(() => action === 'make-admin' ? setAdmin(username, true, accountsApi) : removeAccount(username, accountsApi))
+    await run(() => perform(action, username))
   }
 
   return (
@@ -141,9 +129,9 @@ export function AccountsPanel({ me }: { me: string }) {
                           <button
                             key={action}
                             type="button"
-                            className={'menu__item' + (action === 'remove' ? ' menu__item--danger' : '')}
+                            className={'menu__item' + (accountActionInfo[action].danger ? ' menu__item--danger' : '')}
                             onClick={() => chooseAction(row.username, action)}
-                          >{actionLabels[action]}</button>
+                          >{accountActionInfo[action].label}</button>
                         ))}
                       </div>
                     </>
@@ -155,32 +143,12 @@ export function AccountsPanel({ me }: { me: string }) {
         </div>
       )}
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
-      {pending?.action === 'make-admin' && (
+      {pending && (
         <ConfirmModal
-          title="Make admin"
-          text={makeAdminText(pending.username)}
-          confirmLabel="Make admin"
-          busy={acting}
-          onCancel={() => setPending(null)}
-          onConfirm={onConfirm}
-        />
-      )}
-      {pending?.action === 'reset-password' && (
-        <ConfirmModal
-          title="Reset password"
-          text={resetPasswordText(pending.username)}
-          confirmLabel="Reset password"
-          busy={acting}
-          onCancel={() => setPending(null)}
-          onConfirm={onConfirm}
-        />
-      )}
-      {pending?.action === 'remove' && (
-        <ConfirmModal
-          title="Remove account"
-          text={removeText(pending.username)}
-          confirmLabel="Remove"
-          danger
+          title={accountActionInfo[pending.action].title}
+          text={accountActionInfo[pending.action].text(pending.username)}
+          confirmLabel={accountActionInfo[pending.action].confirmLabel}
+          danger={accountActionInfo[pending.action].danger}
           busy={acting}
           onCancel={() => setPending(null)}
           onConfirm={onConfirm}
@@ -194,6 +162,36 @@ export function AccountsPanel({ me }: { me: string }) {
           onClose={() => setResetLink(null)}
         />
       )}
+    </div>
+  )
+}
+
+interface ConfirmModalProps {
+  title: string
+  text: string
+  /** The button that goes ahead. */
+  confirmLabel: string
+  /** Shows the confirm button in the danger style. */
+  danger: boolean
+  busy: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}
+
+/** A question with Cancel and a confirm button, for an action on an account. */
+function ConfirmModal({ title, text, confirmLabel, danger, busy, onCancel, onConfirm }: ConfirmModalProps) {
+  return (
+    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onCancel() }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+        <h2 className="modal__title">{title}</h2>
+        <p className="confirm-text">{text}</p>
+        <div className="modal__actions">
+          <button type="button" className="btn" onClick={onCancel} disabled={busy} autoFocus>Cancel</button>
+          <button type="button" className={'btn ' + (danger ? 'btn--danger' : 'btn--accent')} onClick={onConfirm} disabled={busy}>
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
