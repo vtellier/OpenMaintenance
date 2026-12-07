@@ -1,6 +1,6 @@
 # OpenMaintenance Documentation
 
-This folder contains the **features and specifications** of OpenMaintenance. It captures the target product vision so the design isn't lost between sessions.
+This folder contains the **features, specifications and the security guide** of OpenMaintenance. It captures the target product vision so the design isn't lost between sessions.
 
 > Status: target spec (future vision). May differ from what is currently implemented.
 

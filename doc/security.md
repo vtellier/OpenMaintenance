@@ -121,7 +121,7 @@ sudo systemctl reload caddy
 
 - **The site address** is the name only. Caddy sees it, gets a certificate for it and redirects `http://` to `https://` by itself. Nothing else is needed for HTTPS.
 - **`reverse_proxy 127.0.0.1:3001`** is the app's `server.host` and `server.port`. Write the address, not `localhost`, which may resolve to `::1`, where the app does not listen.
-- **`X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`** are set by Caddy's `reverse_proxy` on its own. It ignores any value a client sends for them, so nothing is added to the `Caddyfile`. The app believes them because step 5 trusts the proxy.
+- **`X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`** are set by Caddy's `reverse_proxy` on its own. It ignores any value a client sends for them, so nothing is added to the `Caddyfile`. The app believes them because step 4 trusts the proxy.
 - **`Host`** goes through unchanged, which is why the name must be in `server.hostnames`.
 - **HSTS is not in this file yet.** It comes after step 9, once HTTPS is confirmed to work.
 - **Do not set the security headers again.** The app sends the others (`Content-Security-Policy`, `X-Frame-Options`…). Repeating them in Caddy would send each twice.
