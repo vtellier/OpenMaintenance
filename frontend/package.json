@@ -15,6 +15,7 @@
     "test:ui": "playwright test --ui",
     "test:prod": "scripts/test-prod.sh",
     "test:sign-in": "scripts/test-prod.sh --config=playwright.sign-in.config.ts",
+    "audit:deps": "node scripts/audit-check.mjs",
     "test:unit": "vitest run"
   },
   "dependencies": {
