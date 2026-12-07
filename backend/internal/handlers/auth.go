@@ -264,13 +264,19 @@ func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error {
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
+	reservation, waiting, err := h.reserveLinkAttempt(ctx)
+	if waiting {
+		return err
+	}
 	link, ok, err := db.FindPasswordLink(h.DB, in.Token, h.now())
 	if err != nil {
+		h.linkValid(reservation) // nothing was checked: nothing counts
 		return err
 	}
 	if !ok {
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
 	}
+	h.linkValid(reservation)
 	return ctx.JSON(http.StatusOK, generated.SetPasswordLookupResponse{Username: link.Account.Username})
 }
 func (h *Handler) SetPassword(ctx echo.Context) error {
@@ -281,14 +287,20 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
+	reservation, waiting, err := h.reserveLinkAttempt(ctx)
+	if waiting {
+		return err
+	}
 	now := h.now()
 	link, ok, err := db.FindPasswordLink(h.DB, in.Token, now)
 	if err != nil {
+		h.linkValid(reservation) // nothing was checked: nothing counts
 		return err
 	}
 	if !ok {
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
 	}
+	h.linkValid(reservation)
 	if err := accounts.ValidatePassword(link.Account.Username, in.Password); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
 	}
@@ -301,6 +313,8 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 	}
 	token, expiresAt, err := db.UsePasswordLink(h.DB, link, hash, now)
 	if errors.Is(err, db.ErrLinkInvalid) {
+		// Used up since it was looked up: the token was not valid after all.
+		h.linkCounter().Fail(now, "ip:"+h.clientIP(ctx.Request()))
 		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
 	}
 	if err != nil {

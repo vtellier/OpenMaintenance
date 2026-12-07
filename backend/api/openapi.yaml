@@ -1038,6 +1038,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: The client IP waits after too many invalid tokens; the link is not looked up. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /set-password:
     post:
       operationId: setPassword
@@ -1076,7 +1087,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
-          description: Too many password checks waiting for a slot. `Retry-After` is the wait, in seconds
+          description: The client IP waits after too many invalid tokens (the link is not looked up), or too many password checks wait for a slot. `Retry-After` is the wait, in seconds
           headers:
             Retry-After:
               description: Seconds to wait before the next attempt

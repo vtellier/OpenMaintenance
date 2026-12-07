@@ -54,10 +54,7 @@ type guess struct {
 // guessOf names the client and the username of an attempt. The username is
 // lower-cased: "Alice" and "alice" are one account.
 func (h *Handler) guessOf(r *http.Request, username string) guess {
-	ip := r.RemoteAddr
-	if addr, ok := h.TrustedProxies.Addr(r); ok {
-		ip = addr.String()
-	}
+	ip := h.clientIP(r)
 	username = strings.ToLower(username)
 	if len(username) > maxKeyedName {
 		username = username[:maxKeyedName]
@@ -78,12 +75,47 @@ func (h *Handler) guessLimiter() *accounts.GuessLimiter {
 // before any failure counts; guessSucceeded takes the count back. It reports
 // whether it answered.
 func (h *Handler) reserveAttempt(ctx echo.Context, g guess) (accounts.Reservation, bool, error) {
-	wait, reservation := h.guessLimiter().Reserve(h.now(), g.keys()...)
+	return h.reserveOn(ctx, h.guessLimiter(), g.keys()...)
+}
+
+// reserveOn is reserveAttempt on one limiter and its keys.
+func (h *Handler) reserveOn(ctx echo.Context, l *accounts.GuessLimiter, keys ...string) (accounts.Reservation, bool, error) {
+	wait, reservation := l.Reserve(h.now(), keys...)
 	if wait <= 0 {
 		return reservation, false, nil
 	}
 	ctx.Response().Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 	return accounts.Reservation{}, true, ctx.JSON(http.StatusTooManyRequests, errorBody("Too many failed attempts. Try again later."))
+}
+
+// linkCounter is the counter of the link routes (set-password links, invite
+// links): invalid tokens, per client IP. It follows the waits of the guessing
+// protection but is kept apart from the sign-in counters, so reloading an
+// expired link never makes sign-in wait (doc/accounts.md, Set-password links).
+func (h *Handler) linkCounter() *accounts.GuessLimiter {
+	h.linkOnce.Do(func() { h.linkGuesses = accounts.NewGuessLimiter() })
+	return h.linkGuesses
+}
+
+// reserveLinkAttempt answers 429 to a link route while the client IP waits,
+// before the token is looked up. Otherwise it counts the attempt as a failure
+// at once; linkValid takes the count back when the token was valid. It
+// reports whether it answered.
+func (h *Handler) reserveLinkAttempt(ctx echo.Context) (accounts.Reservation, bool, error) {
+	return h.reserveOn(ctx, h.linkCounter(), "ip:"+h.clientIP(ctx.Request()))
+}
+
+// linkValid gives back the reservation of an attempt whose token was valid.
+func (h *Handler) linkValid(r accounts.Reservation) {
+	h.linkCounter().Release(r)
+}
+
+// clientIP is the address of the client, not of a trusted proxy in front of it.
+func (h *Handler) clientIP(r *http.Request) string {
+	if addr, ok := h.TrustedProxies.Addr(r); ok {
+		return addr.String()
+	}
+	return r.RemoteAddr
 }
 
 // guessFailed logs a failure on one line that tools such as fail2ban can
