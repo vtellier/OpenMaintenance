@@ -74,7 +74,7 @@ Shown to admins, and to everyone on an open instance ([accounts.md — Admins](.
 
 Signed in as an admin only.
 
-- **A list of every account**, by username: " · admin" for an admin, "Last seen today", "yesterday" or "N days ago" (or "Never"), and "Password not chosen yet" when it is empty. The admin's own row reads "(you)" and has no actions.
+- **A list of every account**, by username: " · admin" for an admin, "Created YYYY-MM-DD" (the day it was created, as the invites' "created YYYY-MM-DD"), "Last seen today", "yesterday" or "N days ago" (or "Never"), and "Password not chosen yet" when it is empty. The admin's own row reads "(you)" and has no actions.
 - **Actions on another account**, in a menu (⋯) on its row:
   - **Make admin**: a confirmation, "Make bob an admin? An admin manages every account, invites people and sees the backups."
   - **Remove admin**: applied at once, no confirmation.

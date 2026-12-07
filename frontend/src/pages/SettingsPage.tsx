@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { SystemApi } from '@generated/api'
+import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { AccountSection } from '@/components/AccountSection'
+import { InstanceSection } from '@/components/InstanceSection'
 import { UpdateCheck } from '@/components/UpdateCheck'
-import { BackupSummary, backupSummaryOf, unknownBackupSummary } from '@/lib/backups'
-import { formatFileSize } from '@/lib/format'
-import { relativeTime } from '@/lib/timestamp'
+import { instanceAccess } from '@/lib/instance'
+import { accountViewOf } from '@/lib/passwordForm'
+import type { AccountView } from '@/lib/passwordForm'
 import { applyTheme, getStoredTheme, setStoredTheme } from '@/theme'
 import type { Theme } from '@/theme'
 
-const systemApi = new SystemApi(apiConfig)
+const accountsApi = new AccountsApi(apiConfig)
 
 const themeOptions: { value: Theme, label: string }[] = [
   { value: 'auto', label: 'Auto' },
@@ -17,28 +18,30 @@ const themeOptions: { value: Theme, label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
-/** Settings: the theme, the backup configuration and About (doc/gui/settings.md). */
+/** Settings: Account, the theme, the Instance section and About (doc/gui/settings.md). */
 export function SettingsPage() {
   const [theme, setTheme] = useState<Theme>(getStoredTheme)
-  // Null until the backup status has loaded: the section shows only its title.
-  const [backups, setBackups] = useState<BackupSummary | null>(null)
+  // Null until the session has loaded: the sections it decides stay hidden.
+  const [view, setView] = useState<AccountView | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
-      let summary = unknownBackupSummary
       try {
-        summary = backupSummaryOf(await systemApi.getBackupStatus({ signal }))
+        const loaded = accountViewOf(await accountsApi.getSession({ signal }))
+        if (signal.aborted) return
+        setView(loaded)
       } catch {
-        // Shown as unknown, with no error.
+        // A 401 has sent the browser to the sign-in page; with no answer the
+        // page shows neither the Instance section nor the update status.
       }
-      if (signal.aborted) return
-      setBackups(summary)
     }
     load()
     return () => controller.abort()
   }, [])
+
+  const access = instanceAccess(view)
 
   function chooseTheme(next: Theme) {
     setTheme(next)
@@ -50,7 +53,7 @@ export function SettingsPage() {
     <section className="page">
       <h1>Settings</h1>
 
-      <AccountSection />
+      <AccountSection view={view} />
 
       <section className="settings-section">
         <h2 className="settings-section__title">Appearance</h2>
@@ -64,38 +67,12 @@ export function SettingsPage() {
         </fieldset>
       </section>
 
-      <section className="settings-section">
-        <h2 className="settings-section__title">Backup</h2>
-        {backups && (
-          <>
-            <p className="settings-about__line">Status: {backups.status}</p>
-            <p className="settings-about__line">Directory: {backups.directory}</p>
-            <p className="settings-about__line">Retention: {backups.retention}</p>
-            {backups.files && (
-              <div className="backup-files">
-                {backups.files.length === 0
-                  ? <p className="backup-files__empty">No backups yet.</p>
-                  : (
-                    <div className="backup-file-list">
-                      {backups.files.map(f => (
-                        <div key={f.name} className="backup-file-item">
-                          <span className="backup-file-item__name">{f.name}</span>
-                          <span className="backup-file-item__size">{formatFileSize(f.size)}</span>
-                          <span className="backup-file-item__date">{relativeTime(f.createdAt)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-              </div>
-            )}
-          </>
-        )}
-      </section>
+      {access.instance && <InstanceSection access={access} me={view?.kind === 'signed-in' ? view.username : null} />}
 
       <section className="settings-section">
         <h2 className="settings-section__title">About</h2>
         <p className="settings-about__line">OpenMaintenance {__APP_VERSION__}</p>
-        <UpdateCheck />
+        {access.updates && <UpdateCheck />}
         <p className="settings-about__line"><a href="https://github.com/vtellier/OpenMaintenance">github.com/vtellier/OpenMaintenance</a></p>
         <p className="settings-about__line">MIT License</p>
       </section>

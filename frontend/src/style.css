@@ -1983,3 +1983,94 @@ code {
   gap: 8px;
   margin-top: 12px;
 }
+
+/* ── Settings → Instance: accounts, invites, backup ── */
+
+.settings-subsection {
+  margin-bottom: 24px;
+}
+
+.settings-subsection__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.settings-subsection__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.instance-list {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.instance-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.instance-row:last-child {
+  border-bottom: none;
+}
+
+.instance-row__main {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  min-width: 0;
+  /* A username or a link can be one long word: wrap it anywhere rather than
+     let it widen the page on a phone (#176). */
+  overflow-wrap: anywhere;
+}
+
+.instance-row__name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.instance-row__meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.instance-row__menu {
+  position: relative;
+}
+
+/* The link of a dialog (a password link or an invite) and its Copy button. */
+.link-field {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.link-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+
+.link-field__status {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}

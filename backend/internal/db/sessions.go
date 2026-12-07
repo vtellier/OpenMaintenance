@@ -57,6 +57,11 @@ func CreateSession(q execer, accountID int64, now time.Time) (token string, expi
 		`INSERT INTO sessions (account_id, token_hash, created_at, last_used_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
 		accountID, hash, now, now, expiresAt,
 	)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	// Signing in is a use: the account was last seen now (kept after sign-out).
+	_, err = q.Exec(`UPDATE accounts SET last_seen_at = ? WHERE id = ?`, now, accountID)
 	return token, expiresAt, err
 }
 
@@ -98,7 +103,15 @@ func UseSession(db *sql.DB, token string, now time.Time) (use SessionUse, ok boo
 	if now.Sub(lastUsed) >= SessionRenewAfter {
 		use.ExpiresAt = sessionEnd(now)
 		use.Renewed = true
-		if _, err := db.Exec(`UPDATE sessions SET last_used_at = ?, expires_at = ? WHERE id = ?`, now, use.ExpiresAt, use.ID); err != nil {
+		// The renewal also records the account's last seen, once a day at most.
+		err := InTx(db, func(tx *sql.Tx) error {
+			if _, err := tx.Exec(`UPDATE sessions SET last_used_at = ?, expires_at = ? WHERE id = ?`, now, use.ExpiresAt, use.ID); err != nil {
+				return err
+			}
+			_, err := tx.Exec(`UPDATE accounts SET last_seen_at = ? WHERE id = ?`, now, use.Account.ID)
+			return err
+		})
+		if err != nil {
 			return SessionUse{}, false, err
 		}
 	}

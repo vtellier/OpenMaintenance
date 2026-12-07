@@ -14,6 +14,7 @@ import { EquipmentEditPage } from '@/pages/EquipmentEditPage'
 import { EquipmentHoursPage } from '@/pages/EquipmentHoursPage'
 import { EquipmentsPage } from '@/pages/EquipmentsPage'
 import { HistoryPage } from '@/pages/HistoryPage'
+import { InvitePage } from '@/pages/InvitePage'
 import { SetPasswordPage } from '@/pages/SetPasswordPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { SignInPage } from '@/pages/SignInPage'
@@ -161,6 +162,14 @@ export async function routeToPage(url: string): Promise<Page> {
       description: 'Choose a password',
       title: 'Set password | OpenMaintenance',
       view: <SetPasswordPage />,
+    }
+  }
+
+  if (pathname === '/invite') {
+    return {
+      description: 'Join this OpenMaintenance',
+      title: 'Invite | OpenMaintenance',
+      view: <InvitePage />,
     }
   }
 

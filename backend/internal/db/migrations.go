@@ -7,10 +7,14 @@ import (
 
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = 11
+const CurrentSchemaVersion = 12
 
 // accountsSchemaVersion is the schema version that added the accounts table.
 const accountsSchemaVersion = 11
+
+// invitesSchemaVersion is the schema version that added invites and
+// accounts.last_seen_at.
+const invitesSchemaVersion = 12
 
 type migration struct {
 	Version int
@@ -152,6 +156,24 @@ var migrations = []migration{
 				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 				expires_at TIMESTAMP NOT NULL,
 				FOREIGN KEY (account_id) REFERENCES accounts(id)
+			)`,
+		},
+	},
+	{
+		Version: invitesSchemaVersion,
+		// Admins and invites (#226, doc/accounts.md). last_seen_at is empty
+		// until the account first signs in; sessions cannot hold it, as they
+		// are deleted at sign-out. created_by is an account id; foreign keys
+		// are not enforced, and an invite outlives its creator.
+		SQL: []string{
+			`ALTER TABLE accounts ADD COLUMN last_seen_at TIMESTAMP`,
+			`CREATE TABLE invites (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				token_hash TEXT NOT NULL UNIQUE,
+				created_by INTEGER,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				expires_at TIMESTAMP NOT NULL,
+				FOREIGN KEY (created_by) REFERENCES accounts(id)
 			)`,
 		},
 	},

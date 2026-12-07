@@ -28,6 +28,9 @@ describe('safeNext', () => {
     ['/sign-in', '/'],
     ['/sign-in?next=/history', '/'],
     ['/set-password', '/'],
+    ['/invite', '/'],
+    ['/invite#tok', '/'],
+    ['/invite?x=1', '/'],
   ])('%j loads %j', (raw, expected) => {
     expect(safeNext(raw)).toBe(expected)
   })
@@ -72,9 +75,10 @@ describe('shouldGoToSignIn', () => {
     }
   })
 
-  it('is false on the sign-in and set-password pages, which would loop', () => {
+  it('is false on the sign-in, set-password and invite pages, which would loop', () => {
     expect(shouldGoToSignIn({ ...base, currentPath: '/sign-in' })).toBe(false)
     expect(shouldGoToSignIn({ ...base, currentPath: '/set-password' })).toBe(false)
+    expect(shouldGoToSignIn({ ...base, currentPath: '/invite' })).toBe(false)
   })
 })
 

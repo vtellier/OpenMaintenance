@@ -6,7 +6,7 @@ import { expect, test } from '../fixtures'
  * and Change password goes back to Settings (doc/gui/settings.md, "Account";
  * doc/gui/sign-in.md, "Not needed"). The signed-in side runs against its own
  * instance: tests/sign-in/.
- * Issue: #45
+ * Issue: #45 (the Instance section: #226)
  */
 
 test('Settings tells an open instance how to require sign-in', async ({ page }) => {
@@ -34,4 +34,13 @@ test('Change password goes back to Settings on an open instance', async ({ page 
   await page.goto('/settings/password')
   await expect(page).toHaveURL(/\/settings$/)
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+})
+
+test('on an open instance the Instance section holds only Backup, and About keeps the update check', async ({ page }) => {
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { name: 'Instance' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Backup' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Check for updates' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Accounts' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Invites' })).toHaveCount(0)
 })

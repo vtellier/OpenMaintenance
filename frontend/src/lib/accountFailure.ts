@@ -24,8 +24,8 @@ export function httpsRefusedMessage(what = ''): string {
 export interface FailureOptions {
   /** Said when the server gave no reason. */
   fallback: string
-  /** Said on a `403`. */
-  https: string
+  /** Said on a `403`; without it a `403` is told like any other status, by `byStatus` or the server's reason. */
+  https?: string
   /** Text for a status, which wins over the common ones below. */
   byStatus?: Record<number, string>
   /** Whether the server's own reason is shown for any other status (default: yes). */
@@ -58,7 +58,7 @@ export async function failureOf(err: unknown, options: FailureOptions): Promise<
   const chosen = options.byStatus?.[status]
   if (chosen !== undefined) return { status, message: chosen, code: null }
   if (status === 429) return { status, message: tooManyAttemptsMessage(response.headers.get('Retry-After')), code: null }
-  if (status === 403) return { status, message: options.https, code: null }
+  if (status === 403 && options.https !== undefined) return { status, message: options.https, code: null }
   const code = await codeOf(response) // before the message: reading that one uses up the body
   const message = options.serverReason === false ? options.fallback : await extractErrorMessage(err, options.fallback)
   return { status, message, code }

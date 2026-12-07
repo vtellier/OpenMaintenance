@@ -40,7 +40,7 @@ paths:
       description: >
         Returns the result of the last update check, kept in memory by the
         backend. Never queries GitHub. The backend checks once at startup and
-        on each POST /update-status/check.
+        on each POST /update-status/check. Admins only once an account exists.
       tags:
         - System
       responses:
@@ -50,6 +50,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UpdateStatus'
+        '403':
+          description: 'The account is not an admin (`{"error": "admin only"}`). Open instances answer as before'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /update-status/check:
     post:
       operationId: checkForUpdates
@@ -60,7 +66,8 @@ paths:
         that arrive while a check is running share that check, and a request
         less than 60 seconds after the previous check ended returns the
         previous result with `cached: true` without querying GitHub. A failed
-        check still answers 200; the reason is in `error`.
+        check still answers 200; the reason is in `error`. Admins only once
+        an account exists.
       tags:
         - System
       responses:
@@ -70,10 +77,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UpdateStatus'
+        '403':
+          description: 'The account is not an admin (`{"error": "admin only"}`). Open instances answer as before'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /backups:
     get:
       operationId: getBackupStatus
       summary: Get backup configuration and list of existing backup files
+      description: Admins only once an account exists.
       tags:
         - System
       responses:
@@ -83,6 +97,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BackupStatus'
+        '403':
+          description: 'The account is not an admin (`{"error": "admin only"}`). Open instances answer as before'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /equipments:
     get:
       operationId: listEquipments
@@ -1097,6 +1117,374 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /accounts:
+    get:
+      operationId: listAccounts
+      summary: List the accounts
+      description: >
+        Admins only. Every account, by username. Answers 401 on an open
+        instance: there is no account to act as.
+      tags:
+        - Accounts
+      responses:
+        '200':
+          description: Every account, by username
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 'The account is not an admin (`{"error": "admin only"}`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /accounts/{username}/admin:
+    put:
+      operationId: setAccountAdmin
+      summary: Make an account admin, or remove its admin flag
+      description: >
+        Admins only. Takes effect on the account's next request. The check
+        that the instance keeps an admin runs in the same transaction as the
+        change.
+      tags:
+        - Accounts
+      parameters:
+        - in: path
+          name: username
+          schema:
+            type: string
+          required: true
+          description: The account's username, in any case
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAccountAdminRequest'
+      responses:
+        '204':
+          description: The flag is set
+        '400':
+          description: The admin acts on their own account, or the body is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The change would leave the instance with no admin (`The instance needs at least one admin.`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /accounts/{username}/password-link:
+    post:
+      operationId: createAccountPasswordLink
+      summary: Reset an account's password
+      description: >
+        Admins only. Clears the account's password, ends every session of the
+        account and creates a set-password link (24 hours, once) that cancels
+        the previous one: what `account reset-password` does. The UI builds
+        the link from its own address.
+      tags:
+        - Accounts
+      parameters:
+        - in: path
+          name: username
+          schema:
+            type: string
+          required: true
+          description: The account's username, in any case
+      responses:
+        '200':
+          description: The new link's token and when it expires
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordLink'
+        '400':
+          description: The admin acts on their own account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /accounts/{username}:
+    delete:
+      operationId: deleteAccount
+      summary: Remove an account
+      description: >
+        Admins only. Ends the account's sessions and deletes its set-password
+        link. Invites it created stay valid. The check that the instance keeps
+        an admin runs in the same transaction as the removal.
+      tags:
+        - Accounts
+      parameters:
+        - in: path
+          name: username
+          schema:
+            type: string
+          required: true
+          description: The account's username, in any case
+      responses:
+        '204':
+          description: The account is removed
+        '400':
+          description: The admin acts on their own account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The removal would leave the instance with no admin (`The instance needs at least one admin.`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /invites:
+    get:
+      operationId: listInvites
+      summary: List the pending invites
+      description: >
+        Admins only. The invites that are not used, cancelled or expired.
+        Answers 401 on an open instance: there is no account to act as.
+      tags:
+        - Invites
+      responses:
+        '200':
+          description: The pending invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invite'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createInvite
+      summary: Create an invite
+      description: >
+        Admins only. An invite is valid for 7 days, and once. Only a hash of
+        its token is stored. The UI builds the link from its own address.
+      tags:
+        - Invites
+      responses:
+        '201':
+          description: The new invite's id, token and when it expires
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedInvite'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /invites/{id}:
+    delete:
+      operationId: deleteInvite
+      summary: Cancel an invite
+      description: Admins only. Any admin can cancel any pending invite.
+      tags:
+        - Invites
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: The invite's id
+      responses:
+        '204':
+          description: The invite is cancelled
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The account is not an admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such pending invite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /invite/lookup:
+    post:
+      operationId: lookupInvite
+      security: []
+      summary: Check an invite link
+      description: >
+        Public. The token goes in the body, never in the URL. An invalid
+        token counts as a failure on the link counter of the client IP, apart
+        from the sign-in counters.
+      tags:
+        - Invites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteLookupRequest'
+      responses:
+        '200':
+          description: The invite is valid
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: The invite is expired, used or cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: The client IP waits after too many invalid tokens; the invite is not looked up. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /invite:
+    post:
+      operationId: useInvite
+      security: []
+      summary: Use an invite
+      description: >
+        Public. Creates an account that is not an admin, signs this browser
+        in and ends a session it already had. The invite is used up only when
+        the account is created: a taken username or a refused password leaves
+        it valid.
+      tags:
+        - Invites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UseInviteRequest'
+      responses:
+        '204':
+          description: Account created and signed in
+        '400':
+          description: 'The username or the password breaks a rule; the reason is in `error`. A taken username carries `"code": "username_taken"`. The invite stays valid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The invite is expired, used or cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: The client IP waits after too many invalid tokens, or too many password checks wait for a slot. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     sessionCookie:
@@ -1119,7 +1507,7 @@ components:
           type: string
           description: >
             A machine-readable reason, for the few errors a client acts on.
-            Absent otherwise. Known codes: `wrong_current_password`.
+            Absent otherwise. Known codes: `wrong_current_password`, `username_taken`.
     AccountInfo:
       type: object
       required:
@@ -1162,6 +1550,107 @@ components:
           type: string
           format: password
         new_password:
+          type: string
+          format: password
+    Account:
+      type: object
+      required:
+        - username
+        - admin
+        - created_at
+        - last_seen_at
+        - password_set
+      properties:
+        username:
+          type: string
+          example: alice
+        admin:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the account last signed in or used a session; null until the first sign-in
+        password_set:
+          type: boolean
+          description: False until the person has chosen a password
+    SetAccountAdminRequest:
+      type: object
+      required:
+        - admin
+      properties:
+        admin:
+          type: boolean
+    PasswordLink:
+      type: object
+      required:
+        - token
+        - expires_at
+      properties:
+        token:
+          type: string
+          description: The token that goes after `#` in the set-password link
+        expires_at:
+          type: string
+          format: date-time
+    Invite:
+      type: object
+      required:
+        - id
+        - created_by
+        - created_at
+        - expires_at
+      properties:
+        id:
+          type: integer
+        created_by:
+          type: string
+          nullable: true
+          description: The username of the admin who created it; null once that account is removed
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+    CreatedInvite:
+      type: object
+      required:
+        - id
+        - token
+        - expires_at
+      properties:
+        id:
+          type: integer
+        token:
+          type: string
+          description: The token that goes after `#` in the invite link
+        expires_at:
+          type: string
+          format: date-time
+    InviteLookupRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          description: The token after `#` in the invite link
+    UseInviteRequest:
+      type: object
+      required:
+        - token
+        - username
+        - password
+      properties:
+        token:
+          type: string
+        username:
+          type: string
+        password:
           type: string
           format: password
     SetPasswordLookupRequest:

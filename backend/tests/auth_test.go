@@ -149,6 +149,8 @@ func TestGate_PublicRoutesStayPublic(t *testing.T) {
 		{http.MethodPost, "/api/session"},
 		{http.MethodPost, "/api/set-password/lookup"},
 		{http.MethodPost, "/api/set-password"},
+		{http.MethodPost, "/api/invite/lookup"},
+		{http.MethodPost, "/api/invite"},
 	} {
 		rec := do(e, tc.method, tc.path, map[string]string{})
 		if rec.Code == http.StatusUnauthorized && errorOf(t, rec) == "sign in required" {
@@ -555,7 +557,7 @@ func TestSetPassword_EndsEverySessionOfTheAccount(t *testing.T) {
 
 	// The reset ends the sessions it finds; a session opened between the
 	// reset and the use of the link must end too.
-	acc, token, err := db.ResetPassword(h.DB, "alice", time.Now())
+	acc, token, _, err := db.ResetPassword(h.DB, "alice", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -607,7 +609,7 @@ func TestSetPassword_InvalidLinkIs404BeforeAnyPasswordCheck(t *testing.T) {
 func TestSetPassword_ANewLinkCancelsThePreviousOne(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	first := newAccountWithLink(t, h, "alice", time.Now())
-	_, second, err := db.ResetPassword(h.DB, "alice", time.Now())
+	_, second, _, err := db.ResetPassword(h.DB, "alice", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
