@@ -68,6 +68,8 @@ Put each test next to the module it covers, named `<module>.test.ts` (e.g. `src/
 | Run the sign-in specs on their own instance | `pnpm test:sign-in` | `frontend/` |
 | Run backend tests | `go test ./...` | `backend/` |
 | Seed demo data into a running, empty backend | `make seed` | repo root |
+| Check the backend dependencies for vulnerabilities | `make vulncheck` | repo root |
+| Check the frontend dependencies for vulnerabilities | `make audit-frontend` | repo root |
 
 `make seed` only runs on an empty database. If the database already holds an equipment or a group, it creates nothing and exits with an error. To start again, stop the backend, delete its database file (`database.path` in `config.yaml`, `./maintenance.db` by default), and start it again.
 
@@ -153,14 +155,14 @@ The SQLite database carries its own `schema_version` in a `meta` table. When you
 
 ### Dependency checks
 
-CI checks the dependencies against known vulnerabilities on every pull request (#232). A finding fails the build:
+CI checks the dependencies against known vulnerabilities on every pull request (#232). A finding fails the build. Run the same checks locally from the repo root:
 
-- **Backend**: `govulncheck ./...`. It reports only vulnerabilities in code the binary can reach, the Go standard library included. The usual fix is a dependency bump, or a newer Go version in the `go` line of `backend/go.mod`: CI's `actions/setup-go` installs exactly that version (it ignores a `toolchain` line), and the pinned `govulncheck` itself needs Go 1.26 or later.
-- **Frontend**: `pnpm audit --prod --audit-level high`. It checks the shipped dependencies only (React, the emoji picker), at high severity or above.
+- **Backend**: `make vulncheck` runs `govulncheck` (pinned) through `backend/cmd/vulncheck`. It reports only vulnerabilities in code the binary can reach, the Go standard library included. The usual fix is a dependency bump, or a newer Go version in the `go` line of `backend/go.mod` (now 1.26.11): CI's `actions/setup-go` installs exactly that version (it ignores a `toolchain` line), and the pinned `govulncheck` itself needs Go 1.26 or later.
+- **Frontend**: `make audit-frontend` runs `pnpm audit --prod` through `frontend/scripts/audit-check.mjs`. It checks the shipped dependencies only (React, the emoji picker), at high severity or above.
 
-A finding that has no fixed version yet can be waived: its advisory ID (`GO-…` or `GHSA-…`), the date and the reason go on one line of `.github/vulnerability-waivers.txt`, and CI skips that ID. Remove the line once a fix ships.
+A finding that has no fixed version yet can be waived: add one line to `.github/vulnerability-waivers.txt`, `<advisory ID> <YYYY-MM-DD> <reason>`, for example `GO-2026-1234 2026-12-08 no fixed version yet`. The ID is `GO-…` or `GHSA-…`, the date is the day of the waiver, and the reason runs to the end of the line. A malformed line fails the check. Remove the line once a fix ships.
 
-Dependabot proposes updates every week for `gomod` (`backend/`), `npm` (`frontend/`) and `github-actions`, with minor and patch updates grouped into one pull request per ecosystem.
+Dependabot proposes updates every week for `gomod` (`backend/`), `npm` (`frontend/`) and `github-actions` (`.github/dependabot.yml`), with minor and patch updates grouped into one pull request per ecosystem. A major update gets its own pull request.
 
 ### Releases and versioning
 
