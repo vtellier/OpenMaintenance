@@ -256,15 +256,35 @@ sudo -u openmaintenance /opt/openmaintenance/openmaintenance account reset-passw
 
 The backups are on the same machine as the data. A failed disk, a deleted server or an intruder takes both.
 
-- **Where they are.** One `.tar.gz` per start of the service, in `backup.path` (`/opt/openmaintenance/backups` here), with the database and the attached files ([configuration.md](./configuration.md#backups)).
+- **Where they are.** One `.tar.gz` per start of the service, plus one when a server command has to migrate the database, in `backup.path` (`/var/lib/openmaintenance/backups` here), with the database and the attached files. `backup.enabled: false` turns them off ([configuration.md](./configuration.md#backups)).
 - **How fresh they are.** A backup is taken when the service starts, and holds the state left by the previous run. Work done since the last start is not in any backup yet. To capture today's data, restart the service (`sudo systemctl restart openmaintenance`), then copy.
-- **Copy the folder to another machine** you control, on a schedule. For example, from that machine, over SSH:
+- **Copy the folder to another machine** you control, on a schedule, by pulling it over SSH with a key that can do nothing else but read that folder. Do not give the pulling account `sudo rsync`: `rsync` with free arguments reads or writes any file as root, so it amounts to root.
 
-  ```bash
-  rsync -a --rsync-path="sudo rsync" admin@maintenance.example.com:/opt/openmaintenance/backups/ ~/openmaintenance-backups/
+  On the server, give the service's user a shell, since SSH runs the forced command through it (a system user has `nologin`), and make `sshd` accept only the key, read-only, for that user. Put this at the end of `/etc/ssh/sshd_config` (not in a file the service can write):
+
+  ```
+  Match User openmaintenance
+  	AuthorizedKeysFile /etc/ssh/openmaintenance_backup_keys
+  	ForceCommand /usr/bin/rrsync -ro /var/lib/openmaintenance/backups
+  	PasswordAuthentication no
+  	AllowTcpForwarding no
+  	X11Forwarding no
+  	PermitTTY no
   ```
 
-  The folder is private to the service's user ([file permissions](#file-permissions)), so the account that reads it needs `sudo` for `rsync` on the server, with no password prompt (a `sudoers` line for that one command). Do not open the folder to everyone instead. Do not delete the archives on the copy: `backup.keep` only trims the server's.
+  ```bash
+  sudo usermod -s /bin/sh openmaintenance
+  echo "restrict $(cat ~/.ssh/openmaintenance_backup.pub)" | sudo tee /etc/ssh/openmaintenance_backup_keys
+  sudo sshd -t && sudo systemctl reload ssh
+  ```
+
+  Then, from the other machine (the key pair was made there with `ssh-keygen -t ed25519 -f ~/.ssh/openmaintenance_backup`):
+
+  ```bash
+  rsync -a -e "ssh -i ~/.ssh/openmaintenance_backup" openmaintenance@maintenance.example.com:/ ~/openmaintenance-backups/
+  ```
+
+  `rrsync -ro` limits rsync to reading below the backup folder, whatever the client asks, and `restrict` turns off forwarding, a terminal and the rest. The key file is owned by `root`, so a flaw in the app cannot add a key. The key reads the archives only: not the database, the attached files or the config. Do not delete the archives on the copy: `backup.keep` only trims the server's.
 - **Treat the copy like the server.** It holds every record and file, and the password hashes ([accounts.md](./accounts.md#data)). Keep it on an encrypted disk, or encrypt it before it leaves.
 - **Restoring a backup restores the accounts and sessions it holds.** After restoring an old one, run `account reset-password` for anyone whose password changed since ([Restoring a backup](./configuration.md#restoring-a-backup)).
 - **Try a restore once**, on another machine, before you need it.
