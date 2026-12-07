@@ -64,6 +64,10 @@ func TestClientIP_FromTrustedProxies(t *testing.T) {
 		{"garbage from a trusted proxy is not believed", loopback, "127.0.0.1:5000", []string{"not an address"}, "", "127.0.0.1"},
 		{"garbage right of the client is not skipped", loopback, "127.0.0.1:5000", []string{"203.0.113.7, garbage"}, "", "127.0.0.1"},
 		{"an empty entry is garbage", loopback, "127.0.0.1:5000", []string{"203.0.113.7,"}, "", "127.0.0.1"},
+		{"entry with a port", loopback, "127.0.0.1:5000", []string{"203.0.113.7:4321"}, "", "203.0.113.7"},
+		{"IPv6 entry with a port", loopback, "127.0.0.1:5000", []string{"[2001:db8::7]:443"}, "", "2001:db8::7"},
+		{"bracketed IPv6 entry", loopback, "127.0.0.1:5000", []string{"[2001:db8::7]"}, "", "2001:db8::7"},
+		{"trusted entry with a port is skipped", loopback, "127.0.0.1:5000", []string{"203.0.113.7, 127.0.0.2:80"}, "", "203.0.113.7"},
 		{"zone of a link-local address is dropped", []string{"fe80::/10"}, "[fe80::1%eth0]:5000", []string{"2001:db8::7"}, "", "2001:db8::7"},
 	}
 	for _, tt := range tests {
