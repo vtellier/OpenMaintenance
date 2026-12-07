@@ -1,0 +1,43 @@
+import { apiPost, expect, test } from '../fixtures'
+import { EXTERNAL_SERVER } from '../target'
+
+/**
+ * Flow, not a bug: the Content-Security-Policy the binary sends holds in the
+ * app (doc/server.md, "Security headers"): the headers are on the page, no
+ * script, style, image, font or connection is refused, and the emoji picker
+ * (emoji-picker-element, styles in a shadow DOM) still works.
+ * The Vite dev server sends no policy, so this runs only against the binary
+ * (`pnpm test:prod`). A refused load also logs a console error, which the
+ * shared fixture fails on; the `securitypolicyviolation` events below name it.
+ * Issue: #230
+ */
+test.skip(!EXTERNAL_SERVER, 'the Vite dev server sends no policy: run it with pnpm test:prod')
+
+test('the app and its emoji picker run under the policy with no violation', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __violations: string[] }
+    w.__violations = []
+    document.addEventListener('securitypolicyviolation', e => {
+      w.__violations.push(`${e.violatedDirective} blocked ${e.blockedURI || e.sample || 'inline'}`)
+    })
+  })
+
+  const eq = await apiPost(page, '/equipments', { name: 'Policy Holds Dinghy', icon: '⛵' })
+  const response = await page.goto(`/equipments/${eq.id}`)
+  const headers = response!.headers()
+  expect(headers['content-security-policy']).toContain("default-src 'self'")
+  expect(headers['x-content-type-options']).toBe('nosniff')
+  await expect(page.getByRole('heading', { name: 'Policy Holds Dinghy' })).toBeVisible()
+
+  // The emoji picker: its shadow DOM styles, its data, and a choice.
+  await page.getByTitle('Change icon').click()
+  const first = page.locator('emoji-picker').getByRole('menuitem').first()
+  await expect(first).toBeVisible()
+  const chosen = (await first.textContent())!.trim()
+  await first.click()
+  await expect(page.locator('.icon-picker__popover')).toBeHidden()
+  await expect(page.getByTitle('Change icon')).toHaveText(chosen)
+
+  const violations = await page.evaluate(() => (window as unknown as { __violations: string[] }).__violations)
+  expect(violations).toEqual([])
+})
