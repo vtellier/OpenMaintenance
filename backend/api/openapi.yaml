@@ -951,19 +951,16 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     delete:
       operationId: deleteSession
+      security: []
       summary: Sign out
-      description: Ends this session only and clears the cookie.
+      description: >
+        Public. Ends this session only, if there is one, and always clears the
+        cookie, even when the session had already ended.
       tags:
         - Accounts
       responses:
         '204':
-          description: Signed out
-        '401':
-          description: Sign-in is on and the request has no valid session
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+          description: Signed out; the session cookie is cleared
   /account/password:
     put:
       operationId: changePassword

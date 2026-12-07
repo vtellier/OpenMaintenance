@@ -48,6 +48,7 @@ var publicRoutes = map[string]bool{
 	"GET /version":              true,
 	"GET /session":              true,
 	"POST /session":             true,
+	"DELETE /session":           true,
 	"POST /set-password/lookup": true,
 	"POST /set-password":        true,
 }

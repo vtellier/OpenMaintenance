@@ -123,7 +123,6 @@ func TestGate_AnswersSignInRequiredOnceAnAccountExists(t *testing.T) {
 		{http.MethodPost, "/api/equipments"},
 		{http.MethodGet, "/api/backups"},
 		{http.MethodGet, "/api/update-status"},
-		{http.MethodDelete, "/api/session"},
 		{http.MethodPut, "/api/account/password"},
 		{http.MethodGet, "/api/nope"}, // no route: not told apart from the others
 	} {
@@ -288,6 +287,37 @@ func TestSignOut_EndsThisSessionOnly(t *testing.T) {
 	}
 	if rec := do(e, http.MethodGet, "/api/equipments", nil, laptop); rec.Code != http.StatusOK {
 		t.Errorf("the other session was ended: %d", rec.Code)
+	}
+}
+
+// Issue #229: signing out is public and always clears the cookie, 204, even
+// with no session or one that already ended.
+func TestSignOut_IsPublicAndAlwaysClearsTheCookie(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	ended := signIn(t, e, "alice", goodPassword)
+	if rec := do(e, http.MethodDelete, "/api/session", nil, ended); rec.Code != http.StatusNoContent {
+		t.Fatalf("first sign out: got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	tests := []struct {
+		name    string
+		cookies []*http.Cookie
+	}{
+		{"no cookie", nil},
+		{"a session that already ended", []*http.Cookie{ended}},
+		{"a garbage cookie", []*http.Cookie{{Name: "om_session", Value: "garbage"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := do(e, http.MethodDelete, "/api/session", nil, tt.cookies...)
+			if rec.Code != http.StatusNoContent {
+				t.Fatalf("got %d (%s), want 204", rec.Code, rec.Body.String())
+			}
+			if cleared := sessionCookie(t, rec); cleared.MaxAge >= 0 || cleared.Value != "" {
+				t.Errorf("cookie not cleared: %+v", cleared)
+			}
+		})
 	}
 }
 
