@@ -3,7 +3,6 @@ package tests
 import (
 	"bytes"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,20 +11,6 @@ import (
 
 	"github.com/labstack/echo/v4"
 )
-
-// multipartBody is a form with one "file" field of n zero bytes.
-func multipartBody(t *testing.T, filename string, n int) (*bytes.Buffer, string) {
-	t.Helper()
-	var body bytes.Buffer
-	w := multipart.NewWriter(&body)
-	part, err := w.CreateFormFile("file", filename)
-	if err != nil {
-		t.Fatalf("CreateFormFile: %v", err)
-	}
-	part.Write(make([]byte, n))
-	w.Close()
-	return &body, w.FormDataContentType()
-}
 
 // emptyTempDir points the temp directory at a new empty one and returns it:
 // multipart parsing spills big files there.
@@ -45,8 +30,11 @@ func TestRequestSize_OverTheLimitGets413(t *testing.T) {
 	invID := seedIntervention(t, h, eqID, seedTask(t, h, eqID))
 
 	jsonBody := `{"name":"` + strings.Repeat("x", 1<<20) + `"}`
-	docBody, docType := multipartBody(t, "manual.pdf", 51<<20)
-	photoBody, photoType := multipartBody(t, "photo.png", 11<<20)
+	docReq := multipartPost(t, "/", "manual.pdf", make([]byte, 51<<20))
+	docBody, _ := io.ReadAll(docReq.Body)
+	photoReq := multipartPost(t, "/", "photo.png", make([]byte, 11<<20))
+	photoBody, _ := io.ReadAll(photoReq.Body)
+	docType, photoType := docReq.Header.Get(echo.HeaderContentType), photoReq.Header.Get(echo.HeaderContentType)
 
 	tests := []struct {
 		name        string
@@ -58,9 +46,9 @@ func TestRequestSize_OverTheLimitGets413(t *testing.T) {
 		{"JSON body over 1 MB", "/api/equipments", echo.MIMEApplicationJSON,
 			[]byte(jsonBody), "the request is too large: at most 1 MB"},
 		{"document over 50 MB + 1 MB", "/api/equipments/" + itoa(eqID) + "/files", docType,
-			docBody.Bytes(), "the file is too large: at most 50 MB"},
+			docBody, "the file is too large: at most 50 MB"},
 		{"photo over 10 MB + 1 MB", "/api/interventions/" + itoa(invID) + "/files", photoType,
-			photoBody.Bytes(), "the file is too large: at most 10 MB"},
+			photoBody, "the file is too large: at most 10 MB"},
 	}
 	for _, tt := range tests {
 		for _, declared := range []bool{true, false} {
