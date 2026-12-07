@@ -114,6 +114,7 @@ var localSuffixes = []string{".local", ".lan", ".internal", ".home.arpa"}
 // isLocalName reports whether name is a private-network name: no dot, or one
 // of localSuffixes.
 func isLocalName(name string) bool {
+	name = strings.ToLower(name)
 	if !strings.Contains(name, ".") {
 		return true
 	}

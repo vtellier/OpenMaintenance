@@ -197,6 +197,7 @@ func TestExecute_LinkUsesTheFirstHostname(t *testing.T) {
 		{"dot lan", []string{"boat.lan"}, 8080, "http://boat.lan:8080"},
 		{"dot internal", []string{"boat.internal"}, 3001, "http://boat.internal:3001"},
 		{"dot home.arpa", []string{"boat.home.arpa"}, 3001, "http://boat.home.arpa:3001"},
+		{"upper case is compared without case", []string{"Boat.LOCAL"}, 3001, "http://Boat.LOCAL:3001"},
 		{"public name gets https and no port", []string{"maintenance.example.com"}, 3001, "https://maintenance.example.com"},
 		{"only the first name counts", []string{"maintenance.example.com", "boat.local"}, 3001, "https://maintenance.example.com"},
 		{"a name that merely contains local is public", []string{"mylocal.example.com"}, 3001, "https://mylocal.example.com"},
