@@ -1,4 +1,5 @@
 import { expect, failedRequest, test } from '../fixtures'
+import { API } from '../target'
 import type { Page } from '../fixtures'
 import { addAccount, choosePassword, createAccount, PASSWORD, uniqueUsername } from './instance'
 
@@ -190,4 +191,70 @@ test('the last admin message is shown under the list, and the row stays as it wa
   await page.getByRole('button', { name: 'Remove admin' }).click()
   await expect(page.getByRole('alert')).toHaveText('The instance needs at least one admin.')
   await expect(row).toContainText(`${other} · admin`)
+})
+
+/** Whether the server still takes the invite behind this link. */
+async function inviteIsValid(link: string): Promise<boolean> {
+  const res = await fetch(`${API}/invite/lookup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: link.split('#')[1] }),
+  })
+  return res.status === 200
+}
+
+test('Create invite shows its link once, and the pending list can cancel it without asking', async ({ page, context, expectErrors }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  expectErrors(failedRequest('/api/session', 401))
+  const admin = await adminOnSettings(page)
+  const invites = page.locator('.invite-row').filter({ hasText: `by ${admin}` })
+  await expect(invites).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Create invite' }).click()
+  const dialog = page.getByRole('dialog')
+  const link = dialog.getByLabel('Link')
+  await expect(link).toHaveValue(/\/invite#[A-Za-z0-9_-]+$/)
+  const value = await link.inputValue()
+  expect(value.startsWith(new URL(page.url()).origin + '/invite#')).toBe(true)
+  await expect(dialog).toContainText('Valid for 7 days, once. Anyone with this link can create an account.')
+  await dialog.getByRole('button', { name: 'Copy' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('Copied.')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value)
+  expect(await inviteIsValid(value)).toBe(true)
+
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toHaveCount(0)
+  // The token is not shown again: the list has the invite, not its link.
+  await expect(invites).toHaveCount(1)
+  await expect(invites).toContainText('expires in 7 days')
+  await expect(invites).toContainText(/created \d{4}-\d{2}-\d{2}/)
+  await expect(page.getByLabel('Link')).toHaveCount(0)
+
+  await invites.getByRole('button', { name: 'Cancel' }).click()
+  await expect(invites).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await inviteIsValid(value)).toBe(false)
+})
+
+test('Invites says when none is pending, and names a creator that was removed', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const admin = uniqueUsername('lister')
+  await createAccount(admin, { admin: true })
+  await page.route('**/api/invites', route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    return route.fulfill({ json: [] })
+  })
+  await signedIn(page, admin)
+  await page.goto('/settings')
+  await expect(page.getByText('No pending invites.')).toBeVisible()
+
+  await page.unroute('**/api/invites')
+  await page.route('**/api/invites', route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    return route.fulfill({ json: [{ id: 9001, created_by: null, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 3 * 86_400_000 - 1000).toISOString() }] })
+  })
+  await page.reload()
+  const row = page.locator('.invite-row')
+  await expect(row).toContainText('by a removed account')
+  await expect(row).toContainText('expires in 3 days')
 })
