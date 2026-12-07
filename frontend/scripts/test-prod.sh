@@ -8,7 +8,9 @@
 # 1. Runs `make build`, so the binary is always built from the code checked out
 #    now.
 # 2. Copies that binary into a fresh directory, /tmp/om-test-prod.XXXXXX, with
-#    its own config.yaml: port 3201 (OM_PROD_PORT overrides it), its own
+#    its own config.yaml: loopback only (server.host: 127.0.0.1, without it the
+#    server refuses to start with no account, #228), port 3201 (OM_PROD_PORT
+#    overrides it), its own
 #    database and files, no backups. The binary reads config.yaml from its own
 #    directory and resolves database.path against it, so the run never touches
 #    backend/maintenance.db, and it can run next to `make dev` (:3001, :5173).
@@ -70,6 +72,7 @@ cp "$repo/backend/bin/$link" "$run_dir/openmaintenance"
 cat >"$run_dir/config.yaml" <<EOF
 # Written by frontend/scripts/test-prod.sh for one Playwright run.
 server:
+  host: 127.0.0.1
   port: $port
 database:
   path: ./maintenance.db
