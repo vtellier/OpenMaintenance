@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"net/netip"
 	"strconv"
-	"time"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"

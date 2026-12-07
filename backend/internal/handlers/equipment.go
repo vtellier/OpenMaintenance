@@ -30,10 +30,8 @@ func (h *Handler) CreateEquipment(ctx echo.Context) error {
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
 	}
-	if status, msg, err := h.checkEquipmentGroup(input.GroupID); err != nil {
+	if refused, err := h.checkEquipmentGroup(ctx, input.GroupID); refused {
 		return err
-	} else if status != 0 {
-		return ctx.JSON(status, map[string]string{"error": msg})
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -79,10 +77,8 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
 	}
-	if status, msg, err := h.checkEquipmentGroup(input.GroupID); err != nil {
+	if refused, err := h.checkEquipmentGroup(ctx, input.GroupID); refused {
 		return err
-	} else if status != 0 {
-		return ctx.JSON(status, map[string]string{"error": msg})
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -179,21 +175,21 @@ func equipmentMetadata(in *models.Equipment) *models.Equipment {
 	}
 }
 
-// checkEquipmentGroup refuses a group_id that names no existing group. It
-// returns the HTTP status and reason of a refusal, or 0 when the group is
-// allowed (an existing one, or none). A failure that is no refusal comes back
-// as an error.
-func (h *Handler) checkEquipmentGroup(groupID *int) (int, string, error) {
+// checkEquipmentGroup refuses a group_id that names no existing group, and
+// answers the refusal itself: the handler returns the error with it when
+// refused is true (nil once the 400 is written, or the failure that is no
+// refusal, a 500). A group that exists, or none, is allowed.
+func (h *Handler) checkEquipmentGroup(ctx echo.Context, groupID *int) (refused bool, err error) {
 	if groupID == nil {
-		return 0, "", nil
+		return false, nil
 	}
 	if _, err := dbpackage.GetGroup(h.DB, *groupID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return 400, errGroupNotFound, nil
+			return true, ctx.JSON(400, map[string]string{"error": errGroupNotFound})
 		}
-		return 0, "", err
+		return true, err
 	}
-	return 0, "", nil
+	return false, nil
 }
 
 // earliestZone is the earliest timezone on Earth. The API does not know the

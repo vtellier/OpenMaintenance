@@ -29,10 +29,8 @@ func (h *Handler) CreateGroup(ctx echo.Context) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 	group := &models.Group{Name: strings.TrimSpace(input.Name), Icon: input.Icon}
-	if status, msg, err := h.checkGroupName(group.Name, 0); err != nil {
+	if refused, err := h.checkGroupName(ctx, group.Name, 0); refused {
 		return err
-	} else if status != 0 {
-		return ctx.JSON(status, map[string]string{"error": msg})
 	}
 	if err := dbpackage.CreateGroup(h.DB, group); err != nil {
 		return err
@@ -53,10 +51,8 @@ func (h *Handler) UpdateGroup(ctx echo.Context, id int) error {
 	}
 	group.Name = strings.TrimSpace(input.Name)
 	group.Icon = input.Icon
-	if status, msg, err := h.checkGroupName(group.Name, id); err != nil {
+	if refused, err := h.checkGroupName(ctx, group.Name, id); refused {
 		return err
-	} else if status != 0 {
-		return ctx.JSON(status, map[string]string{"error": msg})
 	}
 	if err := dbpackage.UpdateGroup(h.DB, group); err != nil {
 		return err
@@ -78,20 +74,21 @@ func (h *Handler) DeleteGroup(ctx echo.Context, id int) error {
 
 // checkGroupName enforces the group name rules (doc/data-model.md, "Group"):
 // not empty, and unique ignoring case among the groups other than exceptID.
-// It returns the HTTP status and reason of a refusal, or 0 when the name is
-// allowed. A failure that is no refusal comes back as an error.
-func (h *Handler) checkGroupName(name string, exceptID int) (int, string, error) {
+// A refusal is answered here: the handler returns the error with it when
+// refused is true (nil once the answer is written, or the failure that is no
+// refusal, a 500).
+func (h *Handler) checkGroupName(ctx echo.Context, name string, exceptID int) (refused bool, err error) {
 	if name == "" {
-		return 400, "Name is required", nil
+		return true, ctx.JSON(400, map[string]string{"error": "Name is required"})
 	}
 	groups, err := dbpackage.ListGroups(h.DB)
 	if err != nil {
-		return 0, "", err
+		return true, err
 	}
 	for _, g := range groups {
 		if g.ID != exceptID && strings.EqualFold(g.Name, name) {
-			return 409, errGroupNameTaken, nil
+			return true, ctx.JSON(409, map[string]string{"error": errGroupNameTaken})
 		}
 	}
-	return 0, "", nil
+	return false, nil
 }
