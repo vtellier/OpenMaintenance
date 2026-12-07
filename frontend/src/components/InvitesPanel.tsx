@@ -54,7 +54,7 @@ export function InvitesPanel() {
     setBusy(false)
   }
 
-  async function onCancel(id: number) {
+  async function cancelPending(id: number) {
     if (busy) return
     setBusy(true)
     setActionError(null)
@@ -81,7 +81,7 @@ export function InvitesPanel() {
                 <span className="instance-row__meta">{row.createdAt}</span>
                 <span className="instance-row__meta">{row.expires}</span>
               </div>
-              <button type="button" className="btn btn--small" onClick={() => onCancel(row.id)} disabled={busy}>Cancel</button>
+              <button type="button" className="btn btn--small" onClick={() => cancelPending(row.id)} disabled={busy}>Cancel</button>
             </div>
           ))}
         </div>
