@@ -24,7 +24,7 @@ import (
 
 // securityHeaders is the table of doc/server.md, "Security headers", written
 // out literally: the test must disagree with the code if either drifts.
-var securityHeaders = map[string]string{
+var wantSecurityHeaders = map[string]string{
 	"Content-Security-Policy":    "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 	"X-Content-Type-Options":     "nosniff",
 	"X-Frame-Options":            "DENY",
@@ -64,7 +64,7 @@ func newFullServer(t *testing.T, checkHost bool) (*echo.Echo, *handlers.Handler)
 
 func assertSecurityHeaders(t *testing.T, rec *httptest.ResponseRecorder) {
 	t.Helper()
-	for name, want := range securityHeaders {
+	for name, want := range wantSecurityHeaders {
 		if got := rec.Header().Values(name); len(got) != 1 || got[0] != want {
 			t.Errorf("%s = %q, want exactly %q (status %d, %s)", name, got, want, rec.Code, rec.Body.String())
 		}

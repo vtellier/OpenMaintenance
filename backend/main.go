@@ -82,6 +82,10 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 	logger := middleware.DefaultLoggerConfig
 	logger.Output = logOut
 	e.Use(middleware.LoggerWithConfig(logger))
+	// Before everything that can answer (Recover, the host check's 421, the
+	// body limit, the sign-in gate, the API, the web UI's files), so every
+	// response carries them, error answers included (#230).
+	e.Use(securityHeadersMiddleware)
 	// Right after the log, so a panic below (the host check, CORS, the API)
 	// is logged as a 500 and answers the generic body (#229).
 	e.HTTPErrorHandler = handlers.HTTPErrorHandler
@@ -95,6 +99,26 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
 		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
 	}))
+}
+
+// securityHeaders is the table of doc/server.md, "Security headers" (#230).
+var securityHeaders = [...][2]string{
+	{"Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"},
+	{"X-Content-Type-Options", "nosniff"},
+	{"X-Frame-Options", "DENY"},
+	{"Referrer-Policy", "same-origin"},
+	{"Cross-Origin-Opener-Policy", "same-origin"},
+}
+
+// securityHeadersMiddleware sets the security headers on every response.
+func securityHeadersMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		h := c.Response().Header()
+		for _, kv := range securityHeaders {
+			h.Set(kv[0], kv[1])
+		}
+		return next(c)
+	}
 }
 
 // newHTTPServer is the server Echo runs on: the short timeouts of
