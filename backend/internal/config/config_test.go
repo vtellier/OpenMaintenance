@@ -1,13 +1,17 @@
 package config
 
 import (
-	"github.com/labstack/echo/v4"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/clientip"
+	"gopkg.in/yaml.v3"
 )
 
 func writeConfig(t *testing.T, dir, content string) {
@@ -140,7 +144,7 @@ func trustsLoopbackOnly(t *testing.T, cfg *Config) bool {
 		req.RemoteAddr = remote
 		return req
 	}
-	p := cfg.Server.Proxies
+	p := cfg.Server.TrustedProxySet
 	return p.FromTrustedProxy(r("127.0.0.1:1")) && p.FromTrustedProxy(r("127.8.8.8:1")) &&
 		p.FromTrustedProxy(r("[::1]:1")) && !p.FromTrustedProxy(r("10.0.0.1:1")) && !p.FromTrustedProxy(r("192.168.1.1:1"))
 }
@@ -217,7 +221,7 @@ func TestLoadFrom_TrustedProxiesValues(t *testing.T) {
 			for remote, want := range tt.trusts {
 				req := httptest.NewRequest(http.MethodGet, "/", nil)
 				req.RemoteAddr = remote
-				if got := cfg.Server.Proxies.FromTrustedProxy(req); got != want {
+				if got := cfg.Server.TrustedProxySet.FromTrustedProxy(req); got != want {
 					t.Errorf("trusts %s = %v, want %v", remote, got, want)
 				}
 			}
@@ -305,7 +309,7 @@ func TestLoadFrom_BuildsTheHostCheckFromHostnames(t *testing.T) {
 		t.Fatalf("LoadFrom: %v", err)
 	}
 	e := echo.New()
-	e.Use(cfg.Server.HostCheck.Middleware())
+	e.Use(cfg.Server.HostChecker.Middleware())
 	e.GET("/", func(c echo.Context) error { return c.String(http.StatusOK, "ok") })
 	for host, want := range map[string]int{"boat.local:3001": http.StatusOK, "127.0.0.1": http.StatusOK, "other.local": http.StatusMisdirectedRequest} {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -315,5 +319,17 @@ func TestLoadFrom_BuildsTheHostCheckFromHostnames(t *testing.T) {
 		if rec.Code != want {
 			t.Errorf("Host %q: status %d, want %d", host, rec.Code, want)
 		}
+	}
+}
+
+// Issue #227: the loopback default written in defaultYAML is the one clientip
+// defines.
+func TestDefaultYAML_TrustsTheClientipDefault(t *testing.T) {
+	var cfg Config
+	if err := yaml.Unmarshal([]byte(defaultYAML), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(cfg.Server.TrustedProxies, clientip.DefaultEntries) {
+		t.Errorf("defaultYAML trusts %v, clientip.DefaultEntries is %v", cfg.Server.TrustedProxies, clientip.DefaultEntries)
 	}
 }

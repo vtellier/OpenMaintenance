@@ -20,9 +20,19 @@ import (
 // zero value trusts nothing.
 type Trusted []netip.Prefix
 
-// Default trusts loopback only: a proxy on the same machine works as is.
+// DefaultEntries is what a missing server.trusted_proxies trusts: loopback
+// only, so a proxy on the same machine works as is. It is the one place the
+// default is written in Go; config's defaultYAML repeats it as text, and a
+// test keeps the two equal.
+var DefaultEntries = []string{"127.0.0.0/8", "::1"}
+
+// Default is DefaultEntries, parsed.
 func Default() Trusted {
-	return Trusted{netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128")}
+	trusted, err := ParseTrusted(DefaultEntries)
+	if err != nil {
+		panic(err)
+	}
+	return trusted
 }
 
 // ParseTrusted reads IP addresses and CIDRs. It refuses anything else, host

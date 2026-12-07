@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 
 	"github.com/vtellier/OpenMaintenance/internal/clientip"
@@ -23,16 +24,16 @@ type Server struct {
 	// X-Forwarded-Proto are believed. A missing key is loopback; [] trusts
 	// nothing (#227).
 	TrustedProxies []string `yaml:"trusted_proxies"`
-	// Proxies is TrustedProxies, validated.
-	Proxies clientip.Trusted `yaml:"-"`
+	// TrustedProxySet is TrustedProxies, parsed.
+	TrustedProxySet clientip.Trusted `yaml:"-"`
 
 	// Hostnames are the names the instance answers to, besides IP addresses
 	// and localhost (#227).
 	Hostnames []string `yaml:"hostnames"`
 	// CheckHost false serves every name. A missing key is true.
 	CheckHost bool `yaml:"check_host"`
-	// HostCheck is Hostnames, validated. It is used only when CheckHost is true.
-	HostCheck *hostcheck.Checker `yaml:"-"`
+	// HostChecker is Hostnames, validated. It is used only when CheckHost is true.
+	HostChecker *hostcheck.Checker `yaml:"-"`
 }
 
 // ListenAddress is the host:port the HTTP server listens on.
@@ -109,8 +110,6 @@ func validateHost(host string) error {
 	return nil
 }
 
-var defaultTrustedProxies = []string{"127.0.0.0/8", "::1"}
-
 // applyDefaultProxies trusts loopback when server.trusted_proxies is missing.
 // A key that is present trusts what it lists, nothing for [] or an empty
 // value.
@@ -124,7 +123,7 @@ func applyDefaultProxies(data []byte, cfg *Config) error {
 		return fmt.Errorf("config: invalid config.yaml: %w", err)
 	}
 	if raw.Server.TrustedProxies.IsZero() {
-		cfg.Server.TrustedProxies = defaultTrustedProxies
+		cfg.Server.TrustedProxies = slices.Clone(clientip.DefaultEntries)
 	} else if cfg.Server.TrustedProxies == nil {
 		cfg.Server.TrustedProxies = []string{}
 	}
@@ -139,7 +138,7 @@ func LoadFrom(exeDir string) (*Config, error) {
 	cfg := defaults
 	if _, err := os.Stat(cfgPath); os.IsNotExist(err) {
 		cfg.Server.Host = "127.0.0.1"
-		cfg.Server.TrustedProxies = defaultTrustedProxies
+		cfg.Server.TrustedProxies = slices.Clone(clientip.DefaultEntries)
 		if err := os.WriteFile(cfgPath, []byte(defaultYAML), 0644); err != nil {
 			return nil, fmt.Errorf("config: cannot write default config.yaml: %w", err)
 		}
@@ -169,13 +168,13 @@ func LoadFrom(exeDir string) (*Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("config: server.trusted_proxies: %w", err)
 	}
-	cfg.Server.Proxies = proxies
+	cfg.Server.TrustedProxySet = proxies
 
 	hostCheck, err := hostcheck.New(cfg.Server.Hostnames)
 	if err != nil {
 		return nil, fmt.Errorf("config: server.hostnames: %w", err)
 	}
-	cfg.Server.HostCheck = hostCheck
+	cfg.Server.HostChecker = hostCheck
 
 	if !filepath.IsAbs(cfg.Backup.Path) {
 		cfg.Backup.Path = filepath.Join(exeDir, cfg.Backup.Path)
