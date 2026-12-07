@@ -60,3 +60,36 @@ func TestUseMiddleware_RequestLogShowsTheClientBehindATrustedProxy(t *testing.T)
 		})
 	}
 }
+
+// Issue #229: the server-wide pieces (the error handler and Recover, right
+// after the request log) are in useMiddleware, so a panic in anything that
+// runs before the API (the host check, CORS, a middleware) gets the generic
+// 500 and is logged as one.
+func TestUseMiddleware_APanicBeforeTheAPIGetsTheGenericBody(t *testing.T) {
+	cfg, err := config.LoadFrom(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reqLog bytes.Buffer
+	e := echo.New()
+	useMiddleware(e, cfg.Server, &reqLog)
+	e.Use(func(echo.HandlerFunc) echo.HandlerFunc {
+		return func(echo.Context) error { panic("nil map in /srv/app.go") }
+	})
+	e.GET("/api/x", func(c echo.Context) error { return c.String(http.StatusOK, "ok") })
+
+	req := httptest.NewRequest(http.MethodGet, "/api/x", nil)
+	req.Host = "127.0.0.1:3001"
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if got, want := strings.TrimSpace(rec.Body.String()), `{"error":"internal error"}`; got != want {
+		t.Errorf("body = %s, want %s", got, want)
+	}
+	if !strings.Contains(reqLog.String(), `"status":500`) {
+		t.Errorf("the request log does not show the 500:\n%s", reqLog.String())
+	}
+}
