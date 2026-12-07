@@ -68,3 +68,52 @@ func TestListAccounts_EveryAccountByUsername(t *testing.T) {
 		}
 	}
 }
+
+var accountRoutes = []struct {
+	method, path string
+	body         any
+}{
+	{http.MethodGet, "/api/accounts", nil},
+	{http.MethodPut, "/api/accounts/bob/admin", map[string]bool{"admin": true}},
+	{http.MethodPost, "/api/accounts/bob/password-link", nil},
+	{http.MethodDelete, "/api/accounts/bob", nil},
+}
+
+// Issue #226: the account routes answer 401 on an open instance and without
+// a session, and 403 "admin only" to an account that is not an admin, before
+// touching anything.
+func TestAccountRoutes_AdminOnly(t *testing.T) {
+	e, h, _ := newTestServer(t)
+
+	for _, r := range accountRoutes {
+		t.Run("open instance "+r.method+" "+r.path, func(t *testing.T) {
+			if rec := do(e, r.method, r.path, r.body); rec.Code != http.StatusUnauthorized {
+				t.Errorf("got %d (%s), want 401", rec.Code, rec.Body.String())
+			}
+		})
+	}
+
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, false)
+	member := signIn(t, e, "bob", goodPassword)
+
+	for _, r := range accountRoutes {
+		t.Run("no session "+r.method+" "+r.path, func(t *testing.T) {
+			if rec := do(e, r.method, r.path, r.body); rec.Code != http.StatusUnauthorized {
+				t.Errorf("got %d (%s), want 401", rec.Code, rec.Body.String())
+			}
+		})
+		t.Run("not an admin "+r.method+" "+r.path, func(t *testing.T) {
+			rec := do(e, r.method, r.path, r.body, member)
+			if rec.Code != http.StatusForbidden || errorOf(t, rec) != "admin only" {
+				t.Errorf("got %d %s, want 403 admin only", rec.Code, rec.Body.String())
+			}
+		})
+	}
+
+	// Nothing changed: bob is still there, and still not an admin.
+	var admin bool
+	if err := h.DB.QueryRow(`SELECT admin FROM accounts WHERE username = 'bob'`).Scan(&admin); err != nil || admin {
+		t.Errorf("bob: admin = %v, err = %v, want an account that is not an admin", admin, err)
+	}
+}

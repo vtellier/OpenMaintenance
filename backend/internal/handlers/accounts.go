@@ -44,11 +44,20 @@ func (h *Handler) ListAccounts(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, out)
 }
 func (h *Handler) SetAccountAdmin(ctx echo.Context, username string) error {
+	if _, ok, err := requireAdmin(ctx); !ok {
+		return err
+	}
 	return ctx.NoContent(http.StatusNotImplemented)
 }
 func (h *Handler) CreateAccountPasswordLink(ctx echo.Context, username string) error {
+	if _, ok, err := requireAdmin(ctx); !ok {
+		return err
+	}
 	return ctx.NoContent(http.StatusNotImplemented)
 }
 func (h *Handler) DeleteAccount(ctx echo.Context, username string) error {
+	if _, ok, err := requireAdmin(ctx); !ok {
+		return err
+	}
 	return ctx.NoContent(http.StatusNotImplemented)
 }
