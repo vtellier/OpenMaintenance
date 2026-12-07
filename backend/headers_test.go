@@ -55,10 +55,6 @@ func newFullServer(t *testing.T, checkHost bool) (*echo.Echo, *handlers.Handler)
 	spa.Register(e, fstest.MapFS{
 		"index.html":             {Data: []byte("<!doctype html><title>OpenMaintenance</title>")},
 		"theme.js":               {Data: []byte("document.documentElement.dataset.theme='light'")},
-		"assets/index-abc.js":    {Data: []byte("export {}")},
-		"assets/index-abc.css":   {Data: []byte("body{}")},
-		"assets/data-abc.json":   {Data: []byte("{}")},
-		"icon.svg":               {Data: []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>")},
 		"assets/inter-abc.woff2": {Data: []byte("wOF2")},
 	}, "/api")
 	h := &handlers.Handler{DB: database, Version: "test", BaseDir: dir}
@@ -190,35 +186,4 @@ func TestUseMiddleware_AnAttachmentCarriesTheSecurityHeaders(t *testing.T) {
 		t.Fatalf("download: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 	assertSecurityHeaders(t, rec)
-}
-
-// Issue #230: with nosniff a file served under the wrong type is not used, so
-// the web UI's script, stylesheet, fonts and data answer their own type, on
-// any machine (Go reads the system's mime tables, which may lack woff2).
-func TestUseMiddleware_WebUIFilesAnswerTheirContentType(t *testing.T) {
-	e, _ := newFullServer(t, false)
-	tests := []struct {
-		path     string
-		wantType string
-	}{
-		{"/theme.js", "text/javascript"},
-		{"/assets/index-abc.js", "text/javascript"},
-		{"/assets/index-abc.css", "text/css"},
-		{"/assets/inter-abc.woff2", "font/woff2"},
-		{"/assets/data-abc.json", "application/json"},
-		{"/icon.svg", "image/svg+xml"},
-		{"/", "text/html"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.path, func(t *testing.T) {
-			rec := httptest.NewRecorder()
-			e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tt.path, nil))
-			if rec.Code != http.StatusOK {
-				t.Fatalf("expected 200, got %d", rec.Code)
-			}
-			if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, tt.wantType) {
-				t.Errorf("Content-Type = %q, want %q", got, tt.wantType)
-			}
-		})
-	}
 }

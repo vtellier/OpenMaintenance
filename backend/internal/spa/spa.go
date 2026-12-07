@@ -10,21 +10,17 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// Go builds its content types from tables the machine may lack (a minimal
-// container has no /etc/mime.types), and its own list has no woff2. With
-// X-Content-Type-Options: nosniff (#230) a font served under the wrong type is
-// refused, so the types the web UI needs are set here, not left to the host.
-func init() {
-	for ext, typ := range map[string]string{
-		".woff2": "font/woff2",
-		".js":    "text/javascript; charset=utf-8",
-		".css":   "text/css; charset=utf-8",
-		".json":  "application/json",
-		".svg":   "image/svg+xml",
-	} {
-		if err := mime.AddExtensionType(ext, typ); err != nil {
-			panic(err)
-		}
+func init() { registerFontTypes() }
+
+// registerFontTypes gives .woff2 its content type. Go answers a file's type
+// from its own list and the host's mime tables (/etc/mime.types, which a
+// minimal container may lack); .js, .css, .json and .svg are in Go's own list,
+// .woff2 is not. With X-Content-Type-Options: nosniff (#230) a script or a
+// stylesheet under the wrong type is refused, and a font would be sent with a
+// guessed one, so the web UI's fonts get font/woff2 whatever the host has.
+func registerFontTypes() {
+	if err := mime.AddExtensionType(".woff2", "font/woff2"); err != nil {
+		panic(err)
 	}
 }
 

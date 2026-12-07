@@ -2,6 +2,7 @@ package tests
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -18,7 +19,12 @@ func newSPAServer(t *testing.T) *echo.Echo {
 	e, _, _ := newTestServer(t)
 	spa.Register(e, fstest.MapFS{
 		"index.html":              {Data: []byte(spaIndex)},
+		"theme.js":                {Data: []byte("document.documentElement.dataset.theme='light'")},
 		"assets/data-abc123.json": {Data: []byte(`{"emoji":[]}`)},
+		"assets/index-abc.js":     {Data: []byte("export {}")},
+		"assets/index-abc.css":    {Data: []byte("body{}")},
+		"assets/inter-abc.woff2":  {Data: []byte("wOF2")},
+		"icon.svg":                {Data: []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>")},
 	}, "/api")
 	return e
 }
@@ -73,5 +79,37 @@ func TestSPA_APIRoutesStillAnswer(t *testing.T) {
 		if rec.Code != http.StatusMethodNotAllowed {
 			t.Errorf("HEAD %s: expected 405, got %d (Content-Type %q)", path, rec.Code, rec.Header().Get(echo.HeaderContentType))
 		}
+	}
+}
+
+// Issue #230: with X-Content-Type-Options: nosniff a script or stylesheet
+// served under the wrong type is refused, and a font under none is a poor
+// answer: the web UI's files answer their own type, on any machine (Go reads
+// the system's mime tables, which a minimal container may lack, and its own
+// list has no woff2).
+func TestSPA_WebUIFilesAnswerTheirContentType(t *testing.T) {
+	e := newSPAServer(t)
+	tests := []struct {
+		path     string
+		wantType string
+	}{
+		{"/theme.js", "text/javascript"},
+		{"/assets/index-abc.js", "text/javascript"},
+		{"/assets/index-abc.css", "text/css"},
+		{"/assets/inter-abc.woff2", "font/woff2"},
+		{"/assets/data-abc123.json", "application/json"},
+		{"/icon.svg", "image/svg+xml"},
+		{"/", "text/html"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.path, func(t *testing.T) {
+			rec := serve(e, http.MethodGet, tt.path)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("expected 200, got %d", rec.Code)
+			}
+			if got := rec.Header().Get(echo.HeaderContentType); !strings.HasPrefix(got, tt.wantType) {
+				t.Errorf("Content-Type = %q, want %q", got, tt.wantType)
+			}
+		})
 	}
 }
