@@ -12,7 +12,7 @@ The backend embeds the compiled frontend and serves it as static files. The Type
 
 ## Prerequisites
 
-- Go 1.21+
+- Go 1.26.11 or later (the `go` line of `backend/go.mod`; an older `go` downloads it on first use)
 - Node.js 22.12+ (required by Vitest) + pnpm
 - A C compiler (`gcc`): the SQLite driver needs cgo. Cross-building the Windows binary also needs `x86_64-w64-mingw32-gcc` (Debian/Ubuntu: `gcc-mingw-w64-x86-64`)
 - `oapi-codegen` (`go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest`)
@@ -155,7 +155,7 @@ The SQLite database carries its own `schema_version` in a `meta` table. When you
 
 CI checks the dependencies against known vulnerabilities on every pull request (#232). A finding fails the build:
 
-- **Backend**: `govulncheck ./...`. It reports only vulnerabilities in code the binary can reach, the Go standard library included. The usual fix is a dependency bump, or a newer Go toolchain in `go.mod`.
+- **Backend**: `govulncheck ./...`. It reports only vulnerabilities in code the binary can reach, the Go standard library included. The usual fix is a dependency bump, or a newer Go version in the `go` line of `backend/go.mod`: CI's `actions/setup-go` installs exactly that version (it ignores a `toolchain` line), and the pinned `govulncheck` itself needs Go 1.26 or later.
 - **Frontend**: `pnpm audit --prod --audit-level high`. It checks the shipped dependencies only (React, the emoji picker), at high severity or above.
 
 A finding that has no fixed version yet can be waived: its advisory ID (`GO-…` or `GHSA-…`), the date and the reason go on one line of `.github/vulnerability-waivers.txt`, and CI skips that ID. Remove the line once a fix ships.
