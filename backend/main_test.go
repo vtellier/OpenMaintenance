@@ -110,32 +110,59 @@ func TestBinary_AccountCommands(t *testing.T) {
 
 // startServer runs the binary with the given server keys and returns its
 // origin once it answers. The process is stopped when the test ends.
+//
+// A free port is found by listening and closing, so another process can take
+// it before the server does. The server then exits at once: the attempt is
+// repeated with a new port, and an answer from a server that has exited is
+// not taken for ours.
 func startServer(t *testing.T, bin, dir, serverKeys string) string {
 	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	port := l.Addr().(*net.TCPAddr).Port
-	l.Close()
-	cfg := fmt.Sprintf("server:\n  host: 127.0.0.1\n  port: %d\n%s", port, serverKeys)
-	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(cfg), 0644); err != nil {
-		t.Fatal(err)
-	}
-	cmd := exec.Command(bin)
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
-
-	origin := fmt.Sprintf("http://127.0.0.1:%d", port)
-	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-		if resp, err := http.Get(origin + "/api/version"); err == nil {
-			resp.Body.Close()
-			return origin
+	const attempts = 5
+	for attempt := 1; attempt <= attempts; attempt++ {
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
 		}
+		port := l.Addr().(*net.TCPAddr).Port
+		l.Close()
+		cfg := fmt.Sprintf("server:\n  host: 127.0.0.1\n  port: %d\n%s", port, serverKeys)
+		if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(cfg), 0644); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command(bin)
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		exited := make(chan struct{})
+		go func() { cmd.Wait(); close(exited) }()
+		t.Cleanup(func() { cmd.Process.Kill(); <-exited })
+
+		origin := fmt.Sprintf("http://127.0.0.1:%d", port)
+		for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); {
+			select {
+			case <-exited:
+			default:
+				if resp, err := http.Get(origin + "/api/version"); err == nil {
+					resp.Body.Close()
+					select {
+					case <-exited: // the answer was another process's
+					default:
+						return origin
+					}
+				}
+				select {
+				case <-exited:
+				case <-time.After(50 * time.Millisecond):
+					continue
+				}
+			}
+			break // the server exited: most likely the port was taken
+		}
+		cmd.Process.Kill()
+		<-exited
+		t.Logf("attempt %d: the server did not start on %s, trying another port", attempt, origin)
 	}
-	t.Fatalf("the server did not answer on %s", origin)
+	t.Fatalf("the server did not start after %d attempts", attempts)
 	return ""
 }
 
