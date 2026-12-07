@@ -635,6 +635,58 @@ func TestInitDB_DeletesExpiredSessionsAtStartup(t *testing.T) {
 	}
 }
 
+// Issue #229: expired set-password links are deleted at startup with the
+// sessions, and only then; a link that is still valid stays.
+func TestInitDB_DeletesExpiredSetPasswordLinksAtStartup(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "maintenance.db")
+	cfg := db.BackupConfig{Enabled: false}
+	database, err := db.InitDB(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// alice's link ended a minute ago, bob's has a minute to go.
+	_, expiredToken, err := db.AddAccount(database, "alice", true, time.Now().Add(-db.PasswordLinkValidity-time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, liveToken, err := db.AddAccount(database, "bob", false, time.Now().Add(-db.PasswordLinkValidity+time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := func(d *sql.DB) (n int) {
+		if err := d.QueryRow(`SELECT COUNT(*) FROM password_links`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	database.Close()
+
+	// A server command opens the database without cleaning it.
+	cmdDB, err := db.OpenForCommand(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := links(cmdDB); n != 2 {
+		t.Errorf("after a command: %d links, want 2", n)
+	}
+	cmdDB.Close()
+
+	database, err = db.InitDB(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	if n := links(database); n != 1 {
+		t.Errorf("after startup: %d links, want 1 (the live one)", n)
+	}
+	if _, ok, err := db.FindPasswordLink(database, liveToken, time.Now()); err != nil || !ok {
+		t.Errorf("the live link was lost (ok=%v, err=%v)", ok, err)
+	}
+	if _, ok, _ := db.FindPasswordLink(database, expiredToken, time.Now()); ok {
+		t.Errorf("the expired link is still found")
+	}
+}
+
 // Issue #45: the cookie is Secure when the request came over HTTPS, and a
 // forwarded header is not believed from a client that is not a trusted proxy
 // (#227; TestTrustedProxies_ForwardedProtoMakesTheCookieSecure covers one).
