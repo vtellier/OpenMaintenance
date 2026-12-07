@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/db"
@@ -78,9 +79,9 @@ func Parse(args []string) (Command, error) {
 }
 
 // Execute runs an account command against the database and prints its result
-// to out. port is the server's, for the example address of the link. Nothing
-// is printed when it fails.
-func Execute(cmd Command, database *sql.DB, port int, now time.Time, out io.Writer) error {
+// to out. port and hostnames are the server's, for the address of the link.
+// Nothing is printed when it fails.
+func Execute(cmd Command, database *sql.DB, port int, hostnames []string, now time.Time, out io.Writer) error {
 	switch cmd.Kind {
 	case AddAccount:
 		acc, token, err := db.AddAccount(database, cmd.Username, cmd.Admin, now)
@@ -92,20 +93,49 @@ func Execute(cmd Command, database *sql.DB, port int, now time.Time, out io.Writ
 			suffix = " (admin)"
 		}
 		fmt.Fprintf(out, "Account %q created%s.\nTo choose a password, open within %s:\n", acc.Username, suffix, linkValidity)
-		printLink(out, token, port)
+		printLink(out, token, port, hostnames)
 	case ResetPassword:
 		acc, token, err := db.ResetPassword(database, cmd.Username, now)
 		if err != nil {
 			return fmt.Errorf("account %q: %w", cmd.Username, err)
 		}
 		fmt.Fprintf(out, "Password of account %q reset: it no longer works and its sessions are ended.\nTo choose a new password, open within %s:\n", acc.Username, linkValidity)
-		printLink(out, token, port)
+		printLink(out, token, port, hostnames)
 	default:
 		return ErrUsage
 	}
 	return nil
 }
 
-func printLink(out io.Writer, token string, port int) {
-	fmt.Fprintf(out, "  <your address>/set-password#%s\n  (e.g. http://localhost:%d/set-password#%s)\n", token, port, token)
+// localSuffixes end the names that sit on a private network, reached without
+// HTTPS (doc/server.md, Host names).
+var localSuffixes = []string{".local", ".lan", ".internal", ".home.arpa"}
+
+// isLocalName reports whether name is a private-network name: no dot, or one
+// of localSuffixes.
+func isLocalName(name string) bool {
+	if !strings.Contains(name, ".") {
+		return true
+	}
+	for _, suffix := range localSuffixes {
+		if strings.HasSuffix(name, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
+// printLink prints the set-password link with the first listed name, or the
+// path with an example to adapt when no name is listed.
+func printLink(out io.Writer, token string, port int, hostnames []string) {
+	if len(hostnames) == 0 {
+		fmt.Fprintf(out, "  <your address>/set-password#%s\n  (e.g. http://localhost:%d/set-password#%s)\n", token, port, token)
+		return
+	}
+	name := hostnames[0]
+	if isLocalName(name) {
+		fmt.Fprintf(out, "  http://%s:%d/set-password#%s\n", name, port, token)
+		return
+	}
+	fmt.Fprintf(out, "  https://%s/set-password#%s\n", name, token)
 }

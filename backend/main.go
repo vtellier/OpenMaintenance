@@ -39,7 +39,7 @@ func runCommand(cmd cli.Command, cfg *config.Config) int {
 		Keep:    cfg.Backup.Keep,
 	})
 	if err == nil {
-		err = cli.Execute(cmd, database, cfg.Server.Port, time.Now(), os.Stdout)
+		err = cli.Execute(cmd, database, cfg.Server.Port, cfg.Server.Hostnames, time.Now(), os.Stdout)
 		database.Close()
 	}
 	if err != nil {
