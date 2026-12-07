@@ -155,10 +155,7 @@ func startServerOn(t *testing.T, bin, dir, host, serverKeys string) (string, fun
 		}
 		port := l.Addr().(*net.TCPAddr).Port
 		l.Close()
-		cfg := fmt.Sprintf("server:\n  host: %q\n  port: %d\n%s", host, port, serverKeys)
-		if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(cfg), 0644); err != nil {
-			t.Fatal(err)
-		}
+		writeServerConfig(t, dir, host, port, serverKeys)
 		cmd := exec.Command(bin)
 		logs := &lockedBuffer{}
 		cmd.Stderr = logs
@@ -245,11 +242,14 @@ func TestBinary_CheckHostFalseServesEveryName(t *testing.T) {
 	}
 }
 
-// writeServerConfig writes the config.yaml of a server that does not start
-// for the whole test: the port is never bound when the server refuses.
-func writeServerConfig(t *testing.T, dir, host, serverKeys string) {
+// refusedPort is the port of a server that never starts: it is never bound
+// when the server refuses.
+const refusedPort = 3999
+
+// writeServerConfig writes the config.yaml of a server listening on host:port.
+func writeServerConfig(t *testing.T, dir, host string, port int, serverKeys string) {
 	t.Helper()
-	cfg := fmt.Sprintf("server:\n  host: %q\n  port: 3999\n%s", host, serverKeys)
+	cfg := fmt.Sprintf("server:\n  host: %q\n  port: %d\n%s", host, port, serverKeys)
 	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(cfg), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +295,7 @@ func TestBinary_RefusesToStartWithoutAccountWhenReachable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			bin, dir := buildBinary(t)
 			tt.setup(t, dir)
-			writeServerConfig(t, dir, tt.host, "")
+			writeServerConfig(t, dir, tt.host, refusedPort, "")
 			dbPath := filepath.Join(dir, "maintenance.db")
 			before, dbBefore := dirListing(t, dir), readIfExists(dbPath)
 
@@ -339,7 +339,7 @@ func readIfExists(path string) []byte {
 // Issue #228: the refusal names the address when it is a single one.
 func TestBinary_RefusalNamesASingleAddress(t *testing.T) {
 	bin, dir := buildBinary(t)
-	writeServerConfig(t, dir, "192.168.1.20", "")
+	writeServerConfig(t, dir, "192.168.1.20", refusedPort, "")
 
 	_, stderr, code := run(t, bin)
 	if code != 1 || !strings.Contains(stderr, "it listens on 192.168.1.20: anyone who reaches it") {
@@ -376,11 +376,30 @@ func TestBinary_StartsOnLoopbackWithoutAccount(t *testing.T) {
 func TestBinary_OpenAccessOptInStartsAndWarnsOnEveryStart(t *testing.T) {
 	bin, dir := buildBinary(t)
 
-	for start := 1; start <= 2; start++ {
-		cmd, logs := startServerOn(t, bin, dir, "", "  allow_open_access: true\n")
-		want := "warning: no account and server.allow_open_access is on: anyone who reaches port "
-		if got := logs(); !strings.Contains(got, want) || !strings.Contains(got, " on every interface can use this OpenMaintenance") {
-			t.Errorf("start %d (%s): log:\n%s\nwant the open-access warning", start, cmd, got)
-		}
+	// Each start is a subtest, so the first server is stopped (its cleanup runs
+	// when the subtest ends) before the second one opens the same database.
+	for _, start := range []string{"first start", "second start"} {
+		t.Run(start, func(t *testing.T) {
+			origin, logs := startServerOn(t, bin, dir, "", "  allow_open_access: true\n")
+			want := "warning: no account and server.allow_open_access is on: anyone who reaches port "
+			if got := logs(); !strings.Contains(got, want) || !strings.Contains(got, " on every interface can use this OpenMaintenance") {
+				t.Errorf("%s (%s): log:\n%s\nwant the open-access warning", start, origin, got)
+			}
+		})
+	}
+}
+
+// Issue #228: the refusal rule is for the server only: the account commands
+// still work with no account on every interface.
+func TestBinary_AccountCommandsWorkWithoutAccountOnEveryInterface(t *testing.T) {
+	bin, dir := buildBinary(t)
+	writeServerConfig(t, dir, "", refusedPort, "")
+
+	stdout, stderr, code := run(t, bin, "account", "add", "alice", "--admin")
+	if code != 0 {
+		t.Fatalf("account add: exit %d\nstdout: %s\nstderr: %s", code, stdout, stderr)
+	}
+	if !strings.HasPrefix(stdout, "Account \"alice\" created (admin).\n") {
+		t.Errorf("account add printed:\n%s", stdout)
 	}
 }
