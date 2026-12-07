@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -111,9 +112,12 @@ func Execute(cmd Command, database *sql.DB, port int, hostnames []string, now ti
 // HTTPS (doc/server.md, Host names).
 var localSuffixes = []string{".local", ".lan", ".internal", ".home.arpa"}
 
-// isLocalName reports whether name is a private-network name: no dot, or one
-// of localSuffixes.
+// isLocalName reports whether name is reached without HTTPS: an IP address,
+// a name with no dot, or one ending with one of localSuffixes.
 func isLocalName(name string) bool {
+	if _, err := netip.ParseAddr(name); err == nil {
+		return true
+	}
 	name = strings.ToLower(name)
 	if !strings.Contains(name, ".") {
 		return true
@@ -135,6 +139,9 @@ func printLink(out io.Writer, token string, port int, hostnames []string) {
 	}
 	name := hostnames[0]
 	if isLocalName(name) {
+		if addr, err := netip.ParseAddr(name); err == nil && addr.Is6() {
+			name = "[" + name + "]"
+		}
 		fmt.Fprintf(out, "  http://%s:%d/set-password#%s\n", name, port, token)
 		return
 	}
