@@ -3,11 +3,30 @@ package spa
 
 import (
 	"io/fs"
+	"mime"
 	"net/http"
 	"strings"
 
 	"github.com/labstack/echo/v4"
 )
+
+// Go builds its content types from tables the machine may lack (a minimal
+// container has no /etc/mime.types), and its own list has no woff2. With
+// X-Content-Type-Options: nosniff (#230) a font served under the wrong type is
+// refused, so the types the web UI needs are set here, not left to the host.
+func init() {
+	for ext, typ := range map[string]string{
+		".woff2": "font/woff2",
+		".js":    "text/javascript; charset=utf-8",
+		".css":   "text/css; charset=utf-8",
+		".json":  "application/json",
+		".svg":   "image/svg+xml",
+	} {
+		if err := mime.AddExtensionType(ext, typ); err != nil {
+			panic(err)
+		}
+	}
+}
 
 // Register serves the files of fsys at the root of e. A path that names no
 // file gets index.html, so the app's own routes (/equipments, …) load it too.
