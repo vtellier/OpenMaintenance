@@ -1,0 +1,132 @@
+// Package clientip decides which address a request comes from, and whether
+// its forwarded headers can be believed (doc/server.md, Trusted proxies).
+//
+// Forwarded headers are believed only when the connection comes from a
+// trusted proxy. Echo's own fallback, which believes X-Forwarded-For and
+// X-Real-IP from any client, and its trust of private networks are never used.
+package clientip
+
+import (
+	"fmt"
+	"net"
+	"net/http"
+	"net/netip"
+	"strings"
+
+	"github.com/labstack/echo/v4"
+)
+
+// Trusted is the list of proxies whose forwarded headers are believed. The
+// zero value trusts nothing.
+type Trusted []netip.Prefix
+
+// Default trusts loopback only: a proxy on the same machine works as is.
+func Default() Trusted {
+	return Trusted{netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128")}
+}
+
+// ParseTrusted reads IP addresses and CIDRs. It refuses anything else, host
+// names included.
+func ParseTrusted(entries []string) (Trusted, error) {
+	trusted := make(Trusted, 0, len(entries))
+	for _, entry := range entries {
+		prefix, err := parseEntry(strings.TrimSpace(entry))
+		if err != nil {
+			return nil, fmt.Errorf("%q is not an IP address or a CIDR (%w)", entry, err)
+		}
+		trusted = append(trusted, prefix)
+	}
+	return trusted, nil
+}
+
+func parseEntry(entry string) (netip.Prefix, error) {
+	if strings.Contains(entry, "/") {
+		prefix, err := netip.ParsePrefix(entry)
+		if err != nil {
+			return netip.Prefix{}, err
+		}
+		if prefix.Addr().Is4In6() {
+			return netip.Prefix{}, fmt.Errorf("write an IPv4-mapped network as IPv4")
+		}
+		return prefix.Masked(), nil
+	}
+	addr, err := netip.ParseAddr(entry)
+	if err != nil {
+		return netip.Prefix{}, err
+	}
+	addr = normalize(addr)
+	return netip.PrefixFrom(addr, addr.BitLen()), nil
+}
+
+// normalize makes an IPv4-mapped IPv6 address an IPv4 one and drops the zone,
+// so that an address compares the same however it was written.
+func normalize(addr netip.Addr) netip.Addr {
+	return addr.WithZone("").Unmap()
+}
+
+func (t Trusted) contains(addr netip.Addr) bool {
+	for _, prefix := range t {
+		if prefix.Contains(addr) {
+			return true
+		}
+	}
+	return false
+}
+
+// connectionAddr is the address the connection comes from.
+func connectionAddr(r *http.Request) (netip.Addr, bool) {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return netip.Addr{}, false
+	}
+	return normalize(addr), true
+}
+
+// FromTrustedProxy reports whether the connection comes from a trusted proxy,
+// so that its X-Forwarded-For and X-Forwarded-Proto can be believed.
+func (t Trusted) FromTrustedProxy(r *http.Request) bool {
+	addr, ok := connectionAddr(r)
+	return ok && t.contains(addr)
+}
+
+// ClientIP is the address of the client:
+//   - from a trusted proxy, the right-most address of X-Forwarded-For that is
+//     not trusted;
+//   - otherwise, and when every address is trusted, the header is missing or
+//     an address in it is not an IP address, the connection's address.
+//
+// X-Real-IP is never read.
+func (t Trusted) ClientIP(r *http.Request) string {
+	conn, ok := connectionAddr(r)
+	if !ok {
+		return r.RemoteAddr
+	}
+	if !t.contains(conn) {
+		return conn.String()
+	}
+	hops := strings.Split(strings.Join(r.Header.Values(echo.HeaderXForwardedFor), ","), ",")
+	for i := len(hops) - 1; i >= 0; i-- {
+		hop := strings.TrimSpace(hops[i])
+		if hop == "" && len(hops) == 1 {
+			break // no header at all
+		}
+		addr, err := netip.ParseAddr(hop)
+		if err != nil {
+			return conn.String()
+		}
+		if addr = normalize(addr); !t.contains(addr) {
+			return addr.String()
+		}
+	}
+	return conn.String()
+}
+
+// Extractor is the same rule as an Echo IPExtractor, for e.IPExtractor: Echo
+// then uses it for c.RealIP() and the request log.
+func (t Trusted) Extractor() echo.IPExtractor {
+	return t.ClientIP
+}
