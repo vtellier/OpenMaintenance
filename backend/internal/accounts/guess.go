@@ -16,8 +16,8 @@ const (
 	maxWait      = 15 * time.Minute
 	counterTTL   = 24 * time.Hour
 
-	// maxCounters bounds the memory of the table: when it is full, the
-	// counter with the oldest last failure goes first.
+	// maxCounters bounds the memory of the table: when it is full, a counter
+	// that is not waiting goes first (see evict).
 	maxCounters = 10000
 )
 
@@ -136,7 +136,7 @@ func (l *GuessLimiter) fail(now time.Time, keys []string) {
 		g := l.guesses[k]
 		if g == nil || now.Sub(g.last) >= counterTTL {
 			if g == nil && len(l.guesses) >= l.max {
-				l.evictOldest()
+				l.evict(now)
 			}
 			g = &guess{}
 			l.guesses[k] = g
@@ -153,17 +153,32 @@ func (l *GuessLimiter) fail(now time.Time, keys []string) {
 	}
 }
 
-// evictOldest drops the counter whose last failure is the oldest. The caller
-// holds l.mu.
-func (l *GuessLimiter) evictOldest() {
-	var oldest string
-	var at time.Time
+// evict makes room in a full table. A counter that is not waiting goes first,
+// the one whose last failure is the oldest; if every counter waits, the one
+// whose wait ends first goes. So a flood of new keys cannot free a key that is
+// being made to wait. The caller holds l.mu.
+func (l *GuessLimiter) evict(now time.Time) {
+	var victim string
+	var v *guess
 	for k, g := range l.guesses {
-		if oldest == "" || g.last.Before(at) {
-			oldest, at = k, g.last
+		if v == nil || evictsBefore(now, g, v) {
+			victim, v = k, g
 		}
 	}
-	delete(l.guesses, oldest)
+	delete(l.guesses, victim)
+}
+
+// evictsBefore says whether a should be evicted before b.
+func evictsBefore(now time.Time, a, b *guess) bool {
+	aWaits, bWaits := a.until.After(now), b.until.After(now)
+	switch {
+	case aWaits != bWaits:
+		return !aWaits
+	case aWaits:
+		return a.until.Before(b.until)
+	default:
+		return a.last.Before(b.last)
+	}
 }
 
 // sweep drops the counters nobody has failed on for a day, at most once a

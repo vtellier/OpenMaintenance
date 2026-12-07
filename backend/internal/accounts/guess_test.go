@@ -147,31 +147,100 @@ func TestGuessLimiter_ReleaseOfAKeyWithNoEarlierFailure(t *testing.T) {
 	}
 }
 
-// Issue #45: the table holds a fixed maximum of counters; when it is full,
-// the one with the oldest last failure goes first.
-func TestGuessLimiter_TheOldestCounterGoesWhenTheTableIsFull(t *testing.T) {
+// Issue #45: the table holds a fixed maximum of counters.
+func TestGuessLimiter_AKnownKeyNeverPushesAnotherOut(t *testing.T) {
 	now := time.Now().Truncate(time.Hour)
 	l := NewGuessLimiter()
 	l.max = 3
-	for range 5 {
-		l.Fail(now, "old")
-	}
+	l.Fail(now, "a")
 	l.Fail(now.Add(time.Second), "b")
 	l.Fail(now.Add(2*time.Second), "c")
-	l.Fail(now.Add(3*time.Second), "d") // full: "old" goes
-	if got := len(l.guesses); got != 3 {
-		t.Fatalf("%d counters, want 3", got)
-	}
-	if got := l.Wait(now.Add(3*time.Second), "old"); got != 0 {
-		t.Errorf("the evicted counter still waits %v", got)
-	}
-	if _, ok := l.guesses["b"]; !ok {
-		t.Errorf("a newer counter was dropped")
-	}
-	// A key that is already there never pushes another out.
-	l.Fail(now.Add(4*time.Second), "b")
+	l.Fail(now.Add(3*time.Second), "b")
 	if got := len(l.guesses); got != 3 {
 		t.Errorf("%d counters after a failure on a known key, want 3", got)
+	}
+	if _, ok := l.guesses["a"]; !ok {
+		t.Errorf("a counter was dropped by a failure on a known key")
+	}
+}
+
+// Issue #229: when the table is full, a counter that is not waiting goes
+// first (the oldest last failure); if every counter waits, the one whose wait
+// ends first goes. A flood of new addresses cannot free a username that waits.
+func TestGuessLimiter_EvictionWhenTheTableIsFull(t *testing.T) {
+	now := time.Now().Truncate(time.Hour)
+	// failN fails key n times, the last one at at.
+	failN := func(l *GuessLimiter, key string, n int, at time.Time) {
+		for range n {
+			l.Fail(at, key)
+		}
+	}
+	tests := []struct {
+		name    string
+		fill    func(l *GuessLimiter)
+		at      time.Time // the failure of the new key
+		evicted string
+	}{
+		{
+			name: "the oldest of the counters that are not waiting goes",
+			fill: func(l *GuessLimiter) {
+				failN(l, "b", 1, now.Add(time.Second))
+				failN(l, "a", 1, now.Add(2*time.Second))
+				failN(l, "c", 1, now.Add(3*time.Second))
+			},
+			at:      now.Add(4 * time.Second),
+			evicted: "b",
+		},
+		{
+			name: "a waiting counter stays, though its last failure is the oldest",
+			fill: func(l *GuessLimiter) {
+				failN(l, "waiting", 5, now)
+				failN(l, "b", 1, now.Add(time.Second))
+				failN(l, "c", 1, now.Add(2*time.Second))
+			},
+			at:      now.Add(3 * time.Second),
+			evicted: "b",
+		},
+		{
+			name: "a counter whose wait is over counts as not waiting",
+			fill: func(l *GuessLimiter) {
+				failN(l, "was-waiting", 5, now) // waits until now+1m
+				failN(l, "waiting", 5, now.Add(time.Minute))
+				failN(l, "c", 1, now.Add(time.Minute+time.Second))
+			},
+			at:      now.Add(2 * time.Minute),
+			evicted: "was-waiting",
+		},
+		{
+			name: "all waiting: the wait that ends first goes",
+			fill: func(l *GuessLimiter) {
+				failN(l, "long", 6, now.Add(time.Second))    // 2 minutes
+				failN(l, "short", 5, now.Add(2*time.Second)) // 1 minute, last failure newer
+				failN(l, "mid", 5, now.Add(3*time.Second))
+			},
+			at:      now.Add(4 * time.Second),
+			evicted: "short",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			l := NewGuessLimiter()
+			l.max = 3
+			tt.fill(l)
+			if got := len(l.guesses); got != 3 {
+				t.Fatalf("%d counters before, want 3", got)
+			}
+			l.Fail(tt.at, "new")
+			if got := len(l.guesses); got != 3 {
+				t.Errorf("%d counters after, want 3", got)
+			}
+			if _, ok := l.guesses[tt.evicted]; ok {
+				t.Errorf("%q is still there, it should have gone", tt.evicted)
+			}
+			if _, ok := l.guesses["new"]; !ok {
+				t.Errorf("the new counter was not kept")
+			}
+		})
 	}
 }
 
