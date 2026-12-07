@@ -335,3 +335,150 @@ func TestCreateAccountPasswordLink_Refusals(t *testing.T) {
 	}
 	signIn(t, e, "alice", goodPassword) // her password still works
 }
+
+func countOf(t *testing.T, h *handlers.Handler, query string, args ...any) int {
+	t.Helper()
+	var n int
+	if err := h.DB.QueryRow(query, args...).Scan(&n); err != nil {
+		t.Fatalf("%s: %v", query, err)
+	}
+	return n
+}
+
+// Issue #226: DELETE /api/accounts/{username} removes the account, ends its
+// sessions and deletes its set-password link; the invites it created stay.
+func TestDeleteAccount_RemovesTheAccountAndWhatBelongsToIt(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	bob := seedAccount(t, h, "bob", goodPassword, false)
+	seedAccount(t, h, "carol", goodPassword, false)
+	alice := signIn(t, e, "alice", goodPassword)
+	signIn(t, e, "carol", goodPassword)
+	bobCookie := signIn(t, e, "bob", goodPassword)
+	signIn(t, e, "bob", goodPassword) // a second session
+	// AddAccount left bob's set-password link in place.
+	if n := countOf(t, h, `SELECT COUNT(*) FROM password_links WHERE account_id = ?`, bob.ID); n != 1 {
+		t.Fatalf("setup: bob has %d links, want 1", n)
+	}
+	if _, err := h.DB.Exec(`INSERT INTO invites (token_hash, created_by, expires_at) VALUES ('h', ?, ?)`, bob.ID, time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+
+	if rec := do(e, http.MethodDelete, "/api/accounts/BOB", nil, alice); rec.Code != http.StatusNoContent {
+		t.Fatalf("got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+
+	if n := countOf(t, h, `SELECT COUNT(*) FROM accounts WHERE username = 'bob'`); n != 0 {
+		t.Error("bob is still an account")
+	}
+	if n := countOf(t, h, `SELECT COUNT(*) FROM sessions WHERE account_id = ?`, bob.ID); n != 0 {
+		t.Errorf("%d sessions of bob remain", n)
+	}
+	if n := countOf(t, h, `SELECT COUNT(*) FROM password_links WHERE account_id = ?`, bob.ID); n != 0 {
+		t.Errorf("%d set-password links of bob remain", n)
+	}
+	if n := countOf(t, h, `SELECT COUNT(*) FROM invites WHERE created_by = ?`, bob.ID); n != 1 {
+		t.Errorf("%d invites of bob remain, want the 1 he created", n)
+	}
+	if n := countOf(t, h, `SELECT COUNT(*) FROM sessions`); n != 2 {
+		t.Errorf("%d sessions remain, want those of alice and carol only", n)
+	}
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, bobCookie); rec.Code != http.StatusUnauthorized {
+		t.Errorf("bob's old session: got %d, want 401", rec.Code)
+	}
+	if rec := do(e, http.MethodGet, "/api/equipments", nil, alice); rec.Code != http.StatusOK {
+		t.Errorf("alice's session: got %d, want 200", rec.Code)
+	}
+}
+
+// Issue #226: removing one's own account is a 400, an unknown or invalid
+// username a 404; nothing is removed.
+func TestDeleteAccount_Refusals(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, false)
+	alice := signIn(t, e, "alice", goodPassword)
+
+	for _, tt := range []struct {
+		name, path string
+		want       int
+	}{
+		{"own account", "/api/accounts/ALICE", http.StatusBadRequest},
+		{"unknown username", "/api/accounts/nobody", http.StatusNotFound},
+		{"invalid username", "/api/accounts/a%20b", http.StatusNotFound},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := do(e, http.MethodDelete, tt.path, nil, alice)
+			if rec.Code != tt.want || errorOf(t, rec) == "" {
+				t.Errorf("got %d (%s), want %d with a reason", rec.Code, rec.Body.String(), tt.want)
+			}
+		})
+	}
+	if n := countOf(t, h, `SELECT COUNT(*) FROM accounts`); n != 2 {
+		t.Errorf("%d accounts remain, want 2", n)
+	}
+}
+
+// Issue #226: removing an account follows the same last-admin rule as the
+// flag: two admins who remove each other, both authorised before either
+// removal landed, cannot both succeed.
+func TestDeleteAccount_LastAdminIsKept(t *testing.T) {
+	_, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, true)
+	signIn := func(name string) {
+		t.Helper()
+		acc, _, _, err := db.FindAccountForSignIn(h.DB, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := db.CreateSession(h.DB, acc.ID, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	signIn("alice")
+
+	if err := db.DeleteAccount(h.DB, "bob"); err != nil {
+		t.Fatalf("alice removes bob: %v", err)
+	}
+	err := db.DeleteAccount(h.DB, "alice")
+	if !errors.Is(err, db.ErrLastAdmin) {
+		t.Fatalf("bob removes alice: got %v, want ErrLastAdmin", err)
+	}
+	if n := countOf(t, h, `SELECT COUNT(*) FROM accounts WHERE username = 'alice'`); n != 1 {
+		t.Error("alice was removed although she was the last admin")
+	}
+	if n := countOf(t, h, `SELECT COUNT(*) FROM sessions`); n != 1 {
+		t.Errorf("%d sessions remain, want alice's, kept with her account", n)
+	}
+}
+
+// Issue #226: an admin removing the other admin while that one removes them,
+// at the same moment, leaves exactly one of them.
+func TestDeleteAccount_TwoAdminsAtOnce(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, true)
+	cookies := map[string]*http.Cookie{
+		"alice": signIn(t, e, "alice", goodPassword),
+		"bob":   signIn(t, e, "bob", goodPassword),
+	}
+
+	codes := make(chan int, 2)
+	start := make(chan struct{})
+	for actor, other := range map[string]string{"alice": "bob", "bob": "alice"} {
+		go func() {
+			<-start
+			codes <- do(e, http.MethodDelete, "/api/accounts/"+other, nil, cookies[actor]).Code
+		}()
+	}
+	close(start)
+	first, second := <-codes, <-codes
+
+	if first != http.StatusNoContent && second != http.StatusNoContent || first == second {
+		t.Errorf("answers %d and %d, want one 204 and one refusal", first, second)
+	}
+	if n := countOf(t, h, `SELECT COUNT(*) FROM accounts WHERE admin = 1`); n != 1 {
+		t.Errorf("%d admins remain, want 1", n)
+	}
+}

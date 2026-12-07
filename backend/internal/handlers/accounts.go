@@ -118,8 +118,16 @@ func (h *Handler) CreateAccountPasswordLink(ctx echo.Context, username string) e
 	return ctx.JSON(http.StatusOK, generated.PasswordLink{Token: token, ExpiresAt: now.UTC().Add(db.PasswordLinkValidity)})
 }
 func (h *Handler) DeleteAccount(ctx echo.Context, username string) error {
-	if _, ok, err := requireAdmin(ctx); !ok {
+	admin, ok, err := requireAdmin(ctx)
+	if !ok {
 		return err
 	}
-	return ctx.NoContent(http.StatusNotImplemented)
+	name, ok, err := target(ctx, admin, username)
+	if !ok {
+		return err
+	}
+	if err := db.DeleteAccount(h.DB, name); err != nil {
+		return answerAccountError(ctx, err)
+	}
+	return ctx.NoContent(http.StatusNoContent)
 }

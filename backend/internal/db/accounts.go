@@ -200,3 +200,34 @@ func SetAccountAdmin(db *sql.DB, username string, admin bool) error {
 		return requireAnAdminRemains(tx)
 	})
 }
+
+// DeleteAccount removes an account, with its sessions and its set-password
+// link (foreign keys are not enforced, so the code does it). The invites it
+// created stay valid. It returns ErrAccountNotFound for an unknown username
+// and ErrLastAdmin when the removal would leave no admin, in which case
+// nothing changes.
+func DeleteAccount(db *sql.DB, username string) error {
+	name, err := accounts.NormalizeUsername(username)
+	if err != nil {
+		return ErrAccountNotFound
+	}
+	return InTx(db, func(tx *sql.Tx) error {
+		// Writes first, so the transaction holds the write lock before it
+		// counts the admins that remain.
+		for _, table := range []string{"sessions", "password_links"} {
+			if _, err := tx.Exec(`DELETE FROM `+table+` WHERE account_id = (SELECT id FROM accounts WHERE username = ?)`, name); err != nil {
+				return err
+			}
+		}
+		res, err := tx.Exec(`DELETE FROM accounts WHERE username = ?`, name)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return err
+		} else if n == 0 {
+			return ErrAccountNotFound
+		}
+		return requireAnAdminRemains(tx)
+	})
+}
