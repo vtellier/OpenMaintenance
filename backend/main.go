@@ -4,8 +4,10 @@ import (
 	"context"
 	"embed"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
+	"net/http"
 	"os"
 	"time"
 
@@ -39,7 +41,7 @@ func runCommand(cmd cli.Command, cfg *config.Config) int {
 		Keep:    cfg.Backup.Keep,
 	})
 	if err == nil {
-		err = cli.Execute(cmd, database, cfg.Server.Port, time.Now(), os.Stdout)
+		err = cli.Execute(cmd, database, cfg.Server.Port, cfg.Server.Hostnames, time.Now(), os.Stdout)
 		database.Close()
 	}
 	if err != nil {
@@ -47,6 +49,91 @@ func runCommand(cmd cli.Command, cfg *config.Config) int {
 		return 1
 	}
 	return 0
+}
+
+// checkOpenAccess applies the refuse-to-start rule (#228) and returns the exit
+// status: 0 to start, 1 to refuse, with the message on stderr. With the
+// opt-in, the server starts and the warning goes to the log. The database is
+// only read.
+func checkOpenAccess(cfg *config.Config, stderr io.Writer) int {
+	hasAccount, err := db.HasAccount(cfg.Database.Path)
+	if err != nil {
+		fmt.Fprintf(stderr, "openmaintenance: %v\n", err)
+		return 1
+	}
+	rule := cfg.Server.CheckOpenAccess(hasAccount)
+	switch rule.Outcome {
+	case config.OpenAccessRefuse:
+		fmt.Fprintln(stderr, rule.Message)
+		return 1
+	case config.OpenAccessWarn:
+		log.Print(rule.Message)
+	}
+	return 0
+}
+
+// useMiddleware registers what runs before every route: the request log, the
+// panic recovery, the host check and CORS. The log is written to logOut.
+func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
+	// The request log (and c.RealIP) read the client IP through the trusted
+	// proxies only. Without this, Echo believes any client's X-Forwarded-For.
+	e.IPExtractor = srv.TrustedProxySet.ClientIP
+
+	logger := middleware.DefaultLoggerConfig
+	logger.Output = logOut
+	e.Use(middleware.LoggerWithConfig(logger))
+	// Before everything that can answer (Recover, the host check's 421, the
+	// body limit, the sign-in gate, the API, the web UI's files), so every
+	// response carries them, error answers included (#230).
+	e.Use(securityHeadersMiddleware)
+	// After the log and the security headers, so a panic below (the host check, CORS, the API)
+	// is logged as a 500 and answers the generic body (#229).
+	e.HTTPErrorHandler = handlers.HTTPErrorHandler
+	e.Use(middleware.Recover())
+	// Registered before the CORS rule, the API and the web UI's files, so it
+	// covers every path (#227).
+	if srv.CheckHost {
+		e.Use(srv.HostChecker.Middleware())
+	}
+	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
+		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
+		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
+	}))
+}
+
+// securityHeaders is the table of doc/server.md, "Security headers" (#230).
+var securityHeaders = [...][2]string{
+	{"Content-Security-Policy", "default-src 'self'; style-src-elem 'self' 'sha256-rg2BpwZ4T9EADaas/dlxn0KsISPDXXIabE9pnJ++3UQ='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"},
+	{"X-Content-Type-Options", "nosniff"},
+	{"X-Frame-Options", "DENY"},
+	{"Referrer-Policy", "same-origin"},
+	{"Cross-Origin-Opener-Policy", "same-origin"},
+}
+
+// securityHeadersMiddleware sets the security headers on every response.
+func securityHeadersMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		h := c.Response().Header()
+		for _, kv := range securityHeaders {
+			h.Set(kv[0], kv[1])
+		}
+		return next(c)
+	}
+}
+
+// newHTTPServer is the server Echo runs on: the short timeouts of
+// doc/server.md (#229). The upload and download handlers extend their own
+// deadline, so a slow client holds a connection for long only where a large
+// file justifies it.
+func newHTTPServer(e *echo.Echo, addr string) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           e,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       time.Minute,
+		WriteTimeout:      2 * time.Minute,
+		IdleTimeout:       2 * time.Minute,
+	}
 }
 
 func main() {
@@ -67,6 +154,12 @@ func main() {
 		os.Exit(runCommand(cmd, cfg))
 	}
 
+	// Before anything is written, no backup and no migration: a server that
+	// has no account and is reachable does not start (#228).
+	if code := checkOpenAccess(cfg, os.Stderr); code != 0 {
+		os.Exit(code)
+	}
+
 	database, err := db.InitDB(cfg.Database.Path, Version, db.BackupConfig{
 		Enabled: cfg.Backup.Enabled,
 		Path:    cfg.Backup.Path,
@@ -85,16 +178,11 @@ func main() {
 		log.Fatal(err)
 	}
 
-	log.Printf("OpenMaintenance %s — db=%s port=%d", Version, cfg.Database.Path, cfg.Server.Port)
+	log.Printf("OpenMaintenance %s — db=%s listening on %s", Version, cfg.Database.Path, cfg.Server.ListenAddress())
 
 	e := echo.New()
 	e.HideBanner = true
-
-	e.Use(middleware.Logger())
-	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
-		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
-		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
-	}))
+	useMiddleware(e, cfg.Server, os.Stdout)
 
 	sub, err := fs.Sub(staticFiles, "static")
 	if err != nil {
@@ -115,10 +203,11 @@ func main() {
 		Updates:       updates,
 
 		AllowInsecureSignIn: cfg.Auth.AllowInsecureSignIn,
+		TrustedProxies:      cfg.Server.TrustedProxySet,
 	}
 	handlers.Register(e, h, apiBaseURL)
 
 	go updates.Check(context.Background())
 
-	log.Fatal(e.Start(fmt.Sprintf(":%d", cfg.Server.Port)))
+	log.Fatal(e.StartServer(newHTTPServer(e, cfg.Server.ListenAddress())))
 }

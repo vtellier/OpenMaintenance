@@ -13,7 +13,14 @@ At startup, the backend looks for `config.yaml` in the same directory as the bin
 # This file is auto-created with defaults if missing.
 
 server:
+  host: 127.0.0.1     # Address to listen on; "" for every interface
   port: 3001          # TCP port the HTTP server listens on
+  trusted_proxies:    # Proxies whose X-Forwarded-For / -Proto are believed
+    - 127.0.0.0/8
+    - ::1
+  hostnames: []       # Names the instance answers to, e.g. maintenance.example.com
+  check_host: true    # Refuse requests for names not listed above
+  allow_open_access: false  # Start with no account on a reachable address
 
 database:
   path: ./maintenance.db  # Path to the SQLite file (relative to the binary or absolute)
@@ -31,7 +38,12 @@ auth:
 
 | Key | Default | Description |
 |-----|---------|-------------|
+| `server.host` | `127.0.0.1` in a new file; every interface when the key is missing | Address to listen on: an IP address, or `""` / `0.0.0.0` / `::` for every interface. See [server.md](./server.md#where-it-listens-227) |
 | `server.port` | `3001` | TCP port the HTTP server listens on |
+| `server.trusted_proxies` | loopback (`127.0.0.0/8`, `::1`) | IP addresses or CIDRs whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed. `[]` trusts nothing. See [server.md](./server.md#trusted-proxies-227) |
+| `server.hostnames` | `[]` | Names the instance answers to. IP addresses and `localhost` are always served. See [server.md](./server.md#host-names-227) |
+| `server.check_host` | `true` | `false` serves requests for any host name |
+| `server.allow_open_access` | `false` | Start with no account while listening on a reachable address, and log a warning. See [server.md](./server.md#refuse-to-start-228) |
 | `database.path` | `./maintenance.db` | Path to the SQLite database file. Relative paths are resolved from the binary's directory |
 | `backup.enabled` | `true` | Take a backup on every startup (see [Backups](#backups)) |
 | `backup.path` | `./backups` | Directory where backups are written. Relative paths are resolved from the binary's directory |
@@ -43,12 +55,13 @@ auth:
 - If `config.yaml` is missing: created automatically with defaults, then startup continues normally.
 - If a field is missing from an existing file: the default value is used for that field.
 - Invalid values (e.g. non-integer port): startup fails with a clear error message.
+- No account and a `server.host` that is not loopback: the server refuses to start (exit status 1, before any backup or migration) unless `server.allow_open_access` is `true`. A `config.yaml` written by an older version has no `server.host`, which means every interface. Three ways out: create an account, set `server.host: 127.0.0.1`, or set `server.allow_open_access: true`. See [server.md](./server.md#refuse-to-start-228).
 
 ## Accounts
 
 Accounts are not set in this file. They live in the database, and are created and reset with commands run on the server ([accounts.md — Server commands](./accounts.md#server-commands)). The database and its backups therefore hold password hashes; keep both readable by the service's user only.
 
-Behind a reverse proxy, every client looks like the proxy until trusted proxies exist (#227): they share one guess counter, the plain-HTTP rule always passes and the session cookie is never `Secure` ([accounts.md](./accounts.md)).
+Behind a reverse proxy, list the proxy in `server.trusted_proxies` (loopback is trusted by default). Otherwise every client looks like the proxy: they share one guess counter, the plain-HTTP rule always passes and the session cookie is never `Secure` ([accounts.md](./accounts.md)).
 
 ## Moving your data
 

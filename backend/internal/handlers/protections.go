@@ -3,11 +3,11 @@ package handlers
 import (
 	"log"
 	"math"
-	"net"
 	"net/http"
 	"net/netip"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
@@ -19,20 +19,6 @@ const plainHTTPRefused = "Use HTTPS to sign in: your password would cross the ne
 // already encrypted.
 var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
 
-// clientAddr is the address of the connection. A forwarded header is not
-// believed until trusted proxies exist (#227).
-func clientAddr(r *http.Request) (netip.Addr, bool) {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	addr, err := netip.ParseAddr(host)
-	if err != nil {
-		return netip.Addr{}, false
-	}
-	return addr.Unmap(), true
-}
-
 // isPrivateAddr reports whether addr is loopback, private, link-local or in
 // the shared address space (doc/accounts.md, Plain HTTP).
 func isPrivateAddr(addr netip.Addr) bool {
@@ -41,13 +27,17 @@ func isPrivateAddr(addr netip.Addr) bool {
 
 // refusePlainHTTP answers 403 to a request that carries a password over plain
 // HTTP from a public address, unless config.yaml allows it. It reports
-// whether it answered. A request counts as HTTPS when it arrived over TLS.
+// whether it answered. A request counts as HTTPS when it arrived over TLS or a
+// trusted proxy says so (clientip.Trusted.IsHTTPS).
 func (h *Handler) refusePlainHTTP(ctx echo.Context) (bool, error) {
 	r := ctx.Request()
-	if h.AllowInsecureSignIn || r.TLS != nil {
+	if h.AllowInsecureSignIn || h.TrustedProxies.IsHTTPS(r) {
 		return false, nil
 	}
-	if addr, ok := clientAddr(r); ok && isPrivateAddr(addr) {
+	// The address of the client, not of a trusted proxy in front of it. c.RealIP()
+	// is not used: the address comes from clientip, which only reads X-Forwarded-For
+	// from a trusted proxy and does not depend on how Echo is configured.
+	if addr, ok := h.TrustedProxies.Addr(r); ok && isPrivateAddr(addr) {
 		return false, nil
 	}
 	return true, ctx.JSON(http.StatusForbidden, errorBody(plainHTTPRefused))
@@ -65,11 +55,8 @@ type guess struct {
 
 // guessOf names the client and the username of an attempt. The username is
 // lower-cased: "Alice" and "alice" are one account.
-func guessOf(r *http.Request, username string) guess {
-	ip := r.RemoteAddr
-	if addr, ok := clientAddr(r); ok {
-		ip = addr.String()
-	}
+func (h *Handler) guessOf(r *http.Request, username string) guess {
+	ip := h.clientIP(r)
 	username = strings.ToLower(username)
 	if len(username) > maxKeyedName {
 		username = username[:maxKeyedName]
@@ -84,13 +71,13 @@ func (h *Handler) guessLimiter() *accounts.GuessLimiter {
 	return h.guesses
 }
 
-// reserveAttempt answers 429 with Retry-After to an attempt that must still
+// reserveOn answers 429 with Retry-After to an attempt that must still
 // wait, before its password is checked. Otherwise it counts the attempt as a
 // failure at once, so that parallel attempts cannot slip past the check
 // before any failure counts; guessSucceeded takes the count back. It reports
 // whether it answered.
-func (h *Handler) reserveAttempt(ctx echo.Context, g guess) (accounts.Reservation, bool, error) {
-	wait, reservation := h.guessLimiter().Reserve(h.now(), g.keys()...)
+func (h *Handler) reserveOn(ctx echo.Context, l *accounts.GuessLimiter, keys ...string) (accounts.Reservation, bool, error) {
+	wait, reservation := l.Reserve(h.now(), keys...)
 	if wait <= 0 {
 		return reservation, false, nil
 	}
@@ -98,8 +85,49 @@ func (h *Handler) reserveAttempt(ctx echo.Context, g guess) (accounts.Reservatio
 	return accounts.Reservation{}, true, ctx.JSON(http.StatusTooManyRequests, errorBody("Too many failed attempts. Try again later."))
 }
 
+// linkCounter is the counter of the link routes (set-password links, invite
+// links): invalid tokens, per client IP. It follows the waits of the guessing
+// protection but is kept apart from the sign-in counters, so reloading an
+// expired link never makes sign-in wait (doc/accounts.md, Set-password links).
+func (h *Handler) linkCounter() *accounts.GuessLimiter {
+	h.linkOnce.Do(func() { h.linkGuesses = accounts.NewGuessLimiter() })
+	return h.linkGuesses
+}
+
+// reserveLinkAttempt answers 429 to a link route while the client IP waits,
+// before the token is looked up. Otherwise it counts the attempt as a failure
+// at once; linkValid takes the count back when the token was valid. It
+// reports whether it answered.
+func (h *Handler) reserveLinkAttempt(ctx echo.Context) (accounts.Reservation, bool, error) {
+	return h.reserveOn(ctx, h.linkCounter(), h.linkKey(ctx.Request()))
+}
+
+// linkKey is what the link counter counts by: the client IP.
+func (h *Handler) linkKey(r *http.Request) string {
+	return "ip:" + h.clientIP(r)
+}
+
+// linkValid gives back the reservation of an attempt whose token was valid.
+func (h *Handler) linkValid(r accounts.Reservation) {
+	h.linkCounter().Release(r)
+}
+
+// linkFailed counts an attempt as a failure that was not reserved: a link
+// that was valid when looked up and used up since.
+func (h *Handler) linkFailed(ctx echo.Context, now time.Time) {
+	h.linkCounter().Fail(now, h.linkKey(ctx.Request()))
+}
+
+// clientIP is the address of the client, not of a trusted proxy in front of it.
+func (h *Handler) clientIP(r *http.Request) string {
+	if addr, ok := h.TrustedProxies.Addr(r); ok {
+		return addr.String()
+	}
+	return r.RemoteAddr
+}
+
 // guessFailed logs a failure on one line that tools such as fail2ban can
-// match; reserveAttempt already counted it. The username is quoted: it cannot
+// match; reserveOn already counted it. The username is quoted: it cannot
 // forge a line.
 func (h *Handler) guessFailed(g guess) {
 	log.Printf("sign-in failed: username=%q ip=%s", g.username, g.ip)

@@ -102,12 +102,9 @@ const APP_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', new URL(APP_URL).h
 
 /**
  * Keeps every test off the internet, so a slow or unreachable third party
- * cannot fail it. `index.html` loads its fonts from Google Fonts; a failed
- * font request is a console error, and so it would fail a test that has
- * nothing to do with fonts.
- * - The Google Fonts stylesheet is answered with an empty stylesheet, so no
- *   font file is ever requested. The pages fall back to the system fonts.
- * - Any other request off the app's hosts is blocked. Its console error
+ * cannot fail it. The fonts ship with the app (#230), so the pages request
+ * nothing off the app's hosts.
+ * - Any request off the app's hosts is blocked. Its console error
  *   (`net::ERR_BLOCKED_BY_CLIENT`) then fails the test every time, rather than
  *   only when the network is down.
  * Requests to the app itself are never touched: their failures stay visible.
@@ -115,9 +112,6 @@ const APP_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', new URL(APP_URL).h
 async function stayOffline(context: BrowserContext): Promise<void> {
   const offApp = (url: URL) => /^https?:$/.test(url.protocol) && !APP_HOSTS.has(url.hostname)
   await context.route(offApp, (route: Route) => {
-    if (new URL(route.request().url()).hostname === 'fonts.googleapis.com') {
-      return route.fulfill({ status: 200, contentType: 'text/css', body: '' })
-    }
     return route.abort('blockedbyclient')
   })
 }
@@ -141,6 +135,24 @@ async function settle(context: BrowserContext): Promise<void> {
       }))
       .catch(() => {})
   }
+}
+
+let clientCounter = 0
+
+/**
+ * The sign-in specs' instance counts failed set-password links per client
+ * address (doc/accounts.md, "Set-password links"), and the specs use bad
+ * links on purpose, all from 127.0.0.1: the count would add up across tests
+ * until the address waits. So each test's browser context claims an address
+ * of its own through X-Forwarded-For, which the instance believes because it
+ * runs with the default trusted proxies (loopback). No test-only hook exists
+ * in the server. Only the sign-in specs' instance (OM_TEST_SERVER_DIR) gets it.
+ */
+async function ownClientAddress(context: BrowserContext): Promise<void> {
+  if (!process.env.OM_TEST_SERVER_DIR) return
+  clientCounter += 1
+  const n = clientCounter + (process.pid % 200) * 1000
+  await context.setExtraHTTPHeaders({ 'X-Forwarded-For': `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}` })
 }
 
 export const test = base.extend<Fixtures>({
@@ -167,6 +179,7 @@ export const test = base.extend<Fixtures>({
       logged.push({ kind: 'console.error', text: msg.text(), url, where: url ? `${url}:${lineNumber}` : '' })
     })
     await stayOffline(context)
+    await ownClientAddress(context)
 
     await use(context)
 
@@ -193,7 +206,7 @@ export const test = base.extend<Fixtures>({
 })
 
 export { expect }
-export type { Page } from '@playwright/test'
+export type { Browser, Page } from '@playwright/test'
 
 /**
  * The backend's REST API (`API`) and origin (`BACKEND_URL`, for a stored

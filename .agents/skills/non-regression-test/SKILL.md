@@ -116,7 +116,7 @@ test("a refused Update hours shows the backend's reason", async ({ page, expectE
 
 The same fixture routes every request that leaves the app's hosts (`localhost`, `127.0.0.1`), so a slow or unreachable third party cannot fail a test:
 
-- The Google Fonts stylesheet that `index.html` loads is answered with an empty stylesheet, so no font file is requested and the pages use the fallback fonts. Do not assert on the Inter or JetBrains Mono font faces.
+- The fonts (Inter, JetBrains Mono) ship with the app and load from the app itself; `frontend/build-fonts.test.ts` checks the build.
 - Any other off-app request is blocked, and its console error (`net::ERR_BLOCKED_BY_CLIENT`) fails the test every time. If the app starts loading something new from the internet, either stub it in `stayOffline` in `fixtures.ts` or serve it from the app.
 - Requests to the app itself are never routed by the fixture: their failures stay visible.
 

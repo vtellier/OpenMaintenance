@@ -29,9 +29,9 @@ func fileInfo(urlPrefix string, a attachments.Attachment) generated.FileInfo {
 
 // attachmentError answers an error from the attachments store: a refusal with
 // its reason (413 too large, 415 type not allowed), 404 for an unknown
-// attachment, 500 otherwise.
+// attachment, and the error itself (a 500) otherwise.
 func attachmentError(ctx echo.Context, err error) error {
-	status := 500
+	status := 0
 	switch {
 	case errors.Is(err, attachments.ErrTooLarge):
 		status = 413
@@ -39,6 +39,8 @@ func attachmentError(ctx echo.Context, err error) error {
 		status = 415
 	case errors.Is(err, attachments.ErrNotFound):
 		status = 404
+	default:
+		return err
 	}
 	return ctx.JSON(status, map[string]string{"error": err.Error()})
 }

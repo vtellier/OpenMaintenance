@@ -101,7 +101,7 @@ func TestExecute_AddAccountPrintsTheLink(t *testing.T) {
 	database := testDB(t)
 	var out bytes.Buffer
 
-	err := Execute(Command{Kind: AddAccount, Username: "Alice", Admin: true}, database, 3001, time.Now(), &out)
+	err := Execute(Command{Kind: AddAccount, Username: "Alice", Admin: true}, database, 3001, nil, time.Now(), &out)
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
@@ -119,11 +119,11 @@ To choose a password, open within 24 hours:
 func TestExecute_AddAccountThatIsNotAdmin(t *testing.T) {
 	database := testDB(t)
 	var out bytes.Buffer
-	if err := Execute(Command{Kind: AddAccount, Username: "alice"}, database, 3001, time.Now(), &out); err != nil {
+	if err := Execute(Command{Kind: AddAccount, Username: "alice"}, database, 3001, nil, time.Now(), &out); err != nil {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if err := Execute(Command{Kind: AddAccount, Username: "bob"}, database, 3001, time.Now(), &out); err != nil {
+	if err := Execute(Command{Kind: AddAccount, Username: "bob"}, database, 3001, nil, time.Now(), &out); err != nil {
 		t.Fatal(err)
 	}
 	if first := strings.SplitN(out.String(), "\n", 2)[0]; first != `Account "bob" created.` {
@@ -134,12 +134,12 @@ func TestExecute_AddAccountThatIsNotAdmin(t *testing.T) {
 func TestExecute_ResetPasswordPrintsANewLink(t *testing.T) {
 	database := testDB(t)
 	var out bytes.Buffer
-	if err := Execute(Command{Kind: AddAccount, Username: "alice"}, database, 3001, time.Now(), &out); err != nil {
+	if err := Execute(Command{Kind: AddAccount, Username: "alice"}, database, 3001, nil, time.Now(), &out); err != nil {
 		t.Fatal(err)
 	}
 	out.Reset()
 
-	if err := Execute(Command{Kind: ResetPassword, Username: "ALICE"}, database, 8080, time.Now(), &out); err != nil {
+	if err := Execute(Command{Kind: ResetPassword, Username: "ALICE"}, database, 8080, nil, time.Now(), &out); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 	token := linkTokenIn(t, database, out.String(), "alice")
@@ -157,7 +157,7 @@ To choose a new password, open within 24 hours:
 func TestExecute_Errors(t *testing.T) {
 	database := testDB(t)
 	var out bytes.Buffer
-	if err := Execute(Command{Kind: AddAccount, Username: "alice"}, database, 3001, time.Now(), &out); err != nil {
+	if err := Execute(Command{Kind: AddAccount, Username: "alice"}, database, 3001, nil, time.Now(), &out); err != nil {
 		t.Fatal(err)
 	}
 	out.Reset()
@@ -173,7 +173,7 @@ func TestExecute_Errors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := Execute(tt.cmd, database, 3001, time.Now(), &out)
+			err := Execute(tt.cmd, database, 3001, nil, time.Now(), &out)
 			if !errors.Is(err, tt.want) {
 				t.Errorf("err = %v, want %v", err, tt.want)
 			}
@@ -181,5 +181,55 @@ func TestExecute_Errors(t *testing.T) {
 				t.Errorf("printed %q on failure, want nothing", out.String())
 			}
 		})
+	}
+}
+
+// Issue #227: with server.hostnames, the link carries the first name.
+func TestExecute_LinkUsesTheFirstHostname(t *testing.T) {
+	tests := []struct {
+		name      string
+		hostnames []string
+		port      int
+		wantBase  string
+	}{
+		{"name without a dot is local", []string{"boat"}, 3001, "http://boat:3001"},
+		{"dot local", []string{"boat.local"}, 3001, "http://boat.local:3001"},
+		{"dot lan", []string{"boat.lan"}, 8080, "http://boat.lan:8080"},
+		{"dot internal", []string{"boat.internal"}, 3001, "http://boat.internal:3001"},
+		{"dot home.arpa", []string{"boat.home.arpa"}, 3001, "http://boat.home.arpa:3001"},
+		{"upper case is compared without case", []string{"Boat.LOCAL"}, 3001, "http://Boat.LOCAL:3001"},
+		{"IPv4 address is local", []string{"192.168.1.20"}, 3001, "http://192.168.1.20:3001"},
+		{"IPv6 address is local, in brackets", []string{"2001:db8::1"}, 8080, "http://[2001:db8::1]:8080"},
+		{"public name gets https and no port", []string{"maintenance.example.com"}, 3001, "https://maintenance.example.com"},
+		{"only the first name counts", []string{"maintenance.example.com", "boat.local"}, 3001, "https://maintenance.example.com"},
+		{"a name that merely contains local is public", []string{"mylocal.example.com"}, 3001, "https://mylocal.example.com"},
+		{"a name that merely ends like local is public", []string{"boat.notlocal"}, 3001, "https://boat.notlocal"},
+	}
+	for _, tt := range tests {
+		for _, cmd := range []Command{{Kind: AddAccount, Username: "alice"}, {Kind: ResetPassword, Username: "alice"}} {
+			t.Run(tt.name, func(t *testing.T) {
+				database := testDB(t)
+				var out bytes.Buffer
+				if cmd.Kind == ResetPassword {
+					if err := Execute(Command{Kind: AddAccount, Username: "alice"}, database, tt.port, nil, time.Now(), &out); err != nil {
+						t.Fatal(err)
+					}
+					out.Reset()
+				}
+				if err := Execute(cmd, database, tt.port, tt.hostnames, time.Now(), &out); err != nil {
+					t.Fatalf("Execute: %v", err)
+				}
+				m := regexp.MustCompile(`\n  (\S+)/set-password#([A-Za-z0-9_-]{43})\n$`).FindStringSubmatch(out.String())
+				if m == nil {
+					t.Fatalf("no link at the end of the output:\n%s", out.String())
+				}
+				if m[1] != tt.wantBase {
+					t.Errorf("link base = %q, want %q", m[1], tt.wantBase)
+				}
+				if strings.Contains(out.String(), "<your address>") || strings.Contains(out.String(), "localhost") {
+					t.Errorf("the placeholder must not appear when a name is listed:\n%s", out.String())
+				}
+			})
+		}
 	}
 }

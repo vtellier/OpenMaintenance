@@ -123,7 +123,6 @@ func TestGate_AnswersSignInRequiredOnceAnAccountExists(t *testing.T) {
 		{http.MethodPost, "/api/equipments"},
 		{http.MethodGet, "/api/backups"},
 		{http.MethodGet, "/api/update-status"},
-		{http.MethodDelete, "/api/session"},
 		{http.MethodPut, "/api/account/password"},
 		{http.MethodGet, "/api/nope"}, // no route: not told apart from the others
 	} {
@@ -150,6 +149,8 @@ func TestGate_PublicRoutesStayPublic(t *testing.T) {
 		{http.MethodPost, "/api/session"},
 		{http.MethodPost, "/api/set-password/lookup"},
 		{http.MethodPost, "/api/set-password"},
+		{http.MethodPost, "/api/invite/lookup"},
+		{http.MethodPost, "/api/invite"},
 	} {
 		rec := do(e, tc.method, tc.path, map[string]string{})
 		if rec.Code == http.StatusUnauthorized && errorOf(t, rec) == "sign in required" {
@@ -288,6 +289,37 @@ func TestSignOut_EndsThisSessionOnly(t *testing.T) {
 	}
 	if rec := do(e, http.MethodGet, "/api/equipments", nil, laptop); rec.Code != http.StatusOK {
 		t.Errorf("the other session was ended: %d", rec.Code)
+	}
+}
+
+// Issue #229: signing out is public and always clears the cookie, 204, even
+// with no session or one that already ended.
+func TestSignOut_IsPublicAndAlwaysClearsTheCookie(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	ended := signIn(t, e, "alice", goodPassword)
+	if rec := do(e, http.MethodDelete, "/api/session", nil, ended); rec.Code != http.StatusNoContent {
+		t.Fatalf("first sign out: got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	tests := []struct {
+		name    string
+		cookies []*http.Cookie
+	}{
+		{"no cookie", nil},
+		{"a session that already ended", []*http.Cookie{ended}},
+		{"a garbage cookie", []*http.Cookie{{Name: "om_session", Value: "garbage"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := do(e, http.MethodDelete, "/api/session", nil, tt.cookies...)
+			if rec.Code != http.StatusNoContent {
+				t.Fatalf("got %d (%s), want 204", rec.Code, rec.Body.String())
+			}
+			if cleared := sessionCookie(t, rec); cleared.MaxAge >= 0 || cleared.Value != "" {
+				t.Errorf("cookie not cleared: %+v", cleared)
+			}
+		})
 	}
 }
 
@@ -525,7 +557,7 @@ func TestSetPassword_EndsEverySessionOfTheAccount(t *testing.T) {
 
 	// The reset ends the sessions it finds; a session opened between the
 	// reset and the use of the link must end too.
-	acc, token, err := db.ResetPassword(h.DB, "alice", time.Now())
+	acc, token, _, err := db.ResetPassword(h.DB, "alice", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -577,7 +609,7 @@ func TestSetPassword_InvalidLinkIs404BeforeAnyPasswordCheck(t *testing.T) {
 func TestSetPassword_ANewLinkCancelsThePreviousOne(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	first := newAccountWithLink(t, h, "alice", time.Now())
-	_, second, err := db.ResetPassword(h.DB, "alice", time.Now())
+	_, second, _, err := db.ResetPassword(h.DB, "alice", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -635,8 +667,61 @@ func TestInitDB_DeletesExpiredSessionsAtStartup(t *testing.T) {
 	}
 }
 
+// Issue #229: expired set-password links are deleted at startup with the
+// sessions, and only then; a link that is still valid stays.
+func TestInitDB_DeletesExpiredSetPasswordLinksAtStartup(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "maintenance.db")
+	cfg := db.BackupConfig{Enabled: false}
+	database, err := db.InitDB(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// alice's link ended a minute ago, bob's has a minute to go.
+	_, expiredToken, err := db.AddAccount(database, "alice", true, time.Now().Add(-db.PasswordLinkValidity-time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, liveToken, err := db.AddAccount(database, "bob", false, time.Now().Add(-db.PasswordLinkValidity+time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := func(d *sql.DB) (n int) {
+		if err := d.QueryRow(`SELECT COUNT(*) FROM password_links`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	database.Close()
+
+	// A server command opens the database without cleaning it.
+	cmdDB, err := db.OpenForCommand(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := links(cmdDB); n != 2 {
+		t.Errorf("after a command: %d links, want 2", n)
+	}
+	cmdDB.Close()
+
+	database, err = db.InitDB(dbPath, "test", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	if n := links(database); n != 1 {
+		t.Errorf("after startup: %d links, want 1 (the live one)", n)
+	}
+	if _, ok, err := db.FindPasswordLink(database, liveToken, time.Now()); err != nil || !ok {
+		t.Errorf("the live link was lost (ok=%v, err=%v)", ok, err)
+	}
+	if _, ok, _ := db.FindPasswordLink(database, expiredToken, time.Now()); ok {
+		t.Errorf("the expired link is still found")
+	}
+}
+
 // Issue #45: the cookie is Secure when the request came over HTTPS, and a
-// forwarded header is not believed until trusted proxies exist (#227).
+// forwarded header is not believed from a client that is not a trusted proxy
+// (#227; TestTrustedProxies_ForwardedProtoMakesTheCookieSecure covers one).
 func TestSignIn_CookieIsSecureOverHTTPSOnly(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	seedAccount(t, h, "alice", goodPassword, true)

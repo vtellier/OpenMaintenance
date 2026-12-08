@@ -154,10 +154,9 @@ to the issue. End each spec on an assertion: the fixture waits one frame and
 one task before the check, not for longer timers. See the non-regression-test
 skill (`.agents/skills/non-regression-test/SKILL.md`) for the matchers.
 
-The fixture also keeps the suite off the internet. The Google Fonts
-stylesheet is answered with an empty one, so no font file is downloaded and
-the pages use the fallback fonts. Any other request that leaves `localhost`
-is blocked, which fails the test. Requests to the app itself are not touched.
+The fixture also keeps the suite off the internet. The fonts ship with the
+app, so any request that leaves `localhost` is blocked, which fails the test.
+Requests to the app itself are not touched.
 
 ## Index
 
@@ -227,11 +226,15 @@ is blocked, which fails the test. Requests to the app itself are not touched.
 | `equipment-detail-latest-reload-wins.spec.ts` | On Equipment detail, an older reload whose response landed last brought back a task or a document a newer reload had removed (the older response held back with `page.route`) (issue #196) | — |
 | `latest-reload-wins-pages.spec.ts` | Same on History (a deleted intervention), the intervention photos (a deleted photo), the Dashboard (a task just done) and the Equipments list (a new equipment): an older reload landing last brought stale data back (response held back with `page.route`, helpers in `tests/held-reload.ts`) (issue #214) | — |
 | `task-export.spec.ts` | Flow, not a bug: Export on the Tasks tab, hidden with no tasks; the dialog's shortcuts and count; Copy writes the Markdown table to the clipboard, or downloads it when the write fails; Overdue and Due soon disabled on a decommissioned equipment (issue #221) | — |
-| `account-open-instance.spec.ts` | Flow, not a bug: on an open instance Settings → Account shows the note that says how to require sign-in, the sign-in page goes straight to `next` (an off-site `next` goes to `/`), and Change password goes back to Settings (issue #45) | — |
+| `account-open-instance.spec.ts` | Flow, not a bug: on an open instance Settings → Account shows the note that says how to require sign-in, the sign-in page goes straight to `next` (an off-site `next` goes to `/`), and Change password goes back to Settings; the Instance section holds only Backup and About keeps the update check (issues #45, #226) | — |
 | `tests/sign-in/sign-in.spec.ts` | Flow, not a bug, **own instance** (`pnpm test:sign-in`): an API call that answers 401 loads `/sign-in?next=…` and signing in returns to the page (the username in any case); wrong credentials say so and clear the password; Enter submits and the password shows and hides; an off-site `next` goes to the Dashboard; a signed-in browser skips the page; the forgotten-password line (issue #45) | — |
 | `tests/sign-in/sign-in-failures.spec.ts` | Flow, not a bug, own instance: the 429 (wait rounded up to minutes), 403 (HTTPS) and no-answer messages, and the busy "Signing in…" button; the refusals are stubbed (issue #45) | — |
 | `tests/sign-in/set-password.spec.ts` | Flow, not a bug, own instance: a link from `account add` chooses a password and signs the browser in; the browser's match and length checks; a server rule shows its reason and the link stays valid; a used, cancelled, unknown or missing link shows only the expired message (issue #45) | — |
+| `tests/sign-in/invite.spec.ts` | Flow, not a bug, own instance: an admin creates an invite in Settings and a second browser uses it (capitals accepted, signed in as a member on the Dashboard, the token in no request URL), then the used link shows only the expired message; a taken username and a refused password keep the link valid; the browser's username and password checks; an unknown or missing token; a signed-in browser is offered Sign out first (issue #226) | — |
 | `tests/sign-in/settings-account.spec.ts` | Flow, not a bug, own instance: Settings → Account names the account (and "· admin"); Sign out; Change password (success signs the other devices out, wrong current password, a rule's reason, the match check, Back, no session redirects and returns) (issue #45) | — |
+| `tests/sign-in/instance-section.spec.ts` | Flow, not a bug, own instance: Settings → Instance is for admins only (a member sees no Instance section, no Backup and no update status); Accounts (the own row marked, last seen, password not chosen yet; Make admin and Reset password and Remove ask first, with the password link and Copy; Remove admin at once; the last-admin line); Invites (Create invite with its link and Copy, pending list, Cancel with no confirmation, none pending, a removed creator); the section fits the screen (issue #226) | — |
+| `theme-set-before-render.spec.ts` | Flow, not a bug: a stored light or dark theme is on `<html>` before the body is parsed and before React renders, set by the external `/theme.js` (served as JavaScript), not an inline script (the app's bundle is stubbed empty) (issue #230) | — |
+| `csp-holds-in-the-app.spec.ts` | Flow, not a bug, binary only (skipped on the Vite dev server, which sends no policy): the Content-Security-Policy holds in the app. The headers are on the page, no `securitypolicyviolation` fires, and the emoji picker opens and an emoji is chosen (issue #230) | — |
 
 ## Flow map
 
@@ -287,7 +290,7 @@ is the bug.
 | Documents tab: list, upload, download, delete | `equipment-documents.spec.ts` |
 | Documents tab: refused upload, missing file | `equipment-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
 | Flow: Add an equipment (with an hour-meter) | `equipment-create-and-decommission.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
-| Picking an emoji in the icon picker | Uncovered: the grid is the third-party `emoji-picker-element`, inside its shadow DOM; its Reset button, which saves the same way, is covered by `equipment-groups.spec.ts` and `group-rename.spec.ts` |
+| Picking an emoji in the icon picker | `csp-holds-in-the-app.spec.ts` (binary only); Reset is also covered by `equipment-groups.spec.ts` and `group-rename.spec.ts` |
 | The Group picker: No group, the groups by name, + New group last | `group-picker.spec.ts` |
 | The Group picker: "+ New group" creates the group at once and selects it; it stays if the form is cancelled | `equipment-groups.spec.ts` |
 | The Group picker: a name another group has is refused | `group-picker.spec.ts` |
@@ -365,10 +368,13 @@ is the bug.
 
 | Flow | Spec |
 |---|---|
-| Appearance: theme | `settings.spec.ts` |
+| Appearance: theme | `settings.spec.ts`; the stored theme before the first paint: `theme-set-before-render.spec.ts` |
 | Localisation: language, date, time and number formats, first day of the week | Uncovered: not built yet (the Settings screen has no Localisation section) |
 | About: version, repository link, license | `settings.spec.ts` |
-| About: update status and Check for updates | `manual-update-check.spec.ts`, `update-status-not-shown-when-check-pending.spec.ts` |
+| About: update status and Check for updates | `manual-update-check.spec.ts`, `update-status-not-shown-when-check-pending.spec.ts`; hidden from a member: `tests/sign-in/instance-section.spec.ts` |
+| Instance: shown to admins and on an open instance, Backup only on an open one | `tests/sign-in/instance-section.spec.ts`, `account-open-instance.spec.ts` |
+| Instance → Accounts: list, ⋯ menu, confirmations, password link, last admin | `tests/sign-in/instance-section.spec.ts` |
+| Instance → Invites: Create invite, pending list, Cancel | `tests/sign-in/instance-section.spec.ts` |
 | Backup: status, directory, retention, files | `settings.spec.ts`; a long directory on a phone: `mobile-settings-long-backup-path.spec.ts` |
 | Account: signed in (name, admin, Sign out), open instance note | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
 | Change password page | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
@@ -381,6 +387,7 @@ is the bug.
 | The 401 redirect with `next`; an unsafe `next` | `tests/sign-in/sign-in.spec.ts` |
 | Sign-in page on an open instance or when signed in | `account-open-instance.spec.ts`, `tests/sign-in/sign-in.spec.ts` |
 | Set-password page: link, checks, expired link | `tests/sign-in/set-password.spec.ts` |
+| Invite page: link, username and password checks, taken username, refused password, used or unknown invite, signed-in browser | `tests/sign-in/invite.spec.ts` |
 | Signed out from elsewhere (another device changed the password) | `tests/sign-in/settings-account.spec.ts` |
 
 ### Where the app and the doc word things differently

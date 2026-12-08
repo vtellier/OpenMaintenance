@@ -63,5 +63,9 @@ An account that also manages the instance, not only its data.
 _Avoid_: superuser, root, owner (owners belong to spaces)
 
 **Set-password link**:
-A one-time link, valid for a day, where the person behind an account chooses its password: when the account is created, or when the operator resets a forgotten one.
+A one-time link, valid for a day, where the person behind an account chooses its password: when the account is created, or when the operator or an admin resets a forgotten one.
 _Avoid_: reset link, activation link, magic link
+
+**Invite**:
+A one-time link, valid for a week, that an admin creates and sends: whoever opens it chooses a username and a password, and gets an account.
+_Avoid_: invitation code, sign-up link, referral

@@ -41,7 +41,7 @@ func (h *Handler) ListInterventionFiles(ctx echo.Context, id int) error {
 
 	list, err := h.attachments().List(photos)
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	files := make([]generated.FileInfo, 0, len(list))
@@ -52,6 +52,7 @@ func (h *Handler) ListInterventionFiles(ctx echo.Context, id int) error {
 }
 
 func (h *Handler) UploadInterventionFile(ctx echo.Context, id int) error {
+	extendUploadDeadlines(ctx)
 	photos, ok := h.photosOf(id)
 	if !ok {
 		return interventionNotFound(ctx)
@@ -59,11 +60,11 @@ func (h *Handler) UploadInterventionFile(ctx echo.Context, id int) error {
 
 	fileHeader, err := ctx.FormFile("file")
 	if err != nil {
-		return ctx.JSON(400, map[string]string{"error": "missing file"})
+		return uploadReadError(ctx, attachments.Photo, err)
 	}
 	src, err := fileHeader.Open()
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	defer src.Close()
 
@@ -75,6 +76,7 @@ func (h *Handler) UploadInterventionFile(ctx echo.Context, id int) error {
 }
 
 func (h *Handler) GetInterventionFile(ctx echo.Context, id int, filename string) error {
+	extendWriteDeadline(ctx)
 	photos, ok := h.photosOf(id)
 	if !ok {
 		return interventionNotFound(ctx)

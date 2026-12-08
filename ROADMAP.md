@@ -264,13 +264,13 @@ The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose
 Planned 2026-12-06. Each issue gets its spec in `doc/` approved before code.
 
 - [x] **Accounts and sign-in** (#45, PR #240): username and password, sessions, guessing protection, cross-site checks; `openmaintenance account add | reset-password` print a set-password link
-- [ ] Invite links and the admin's Instance section (#226)
-- [ ] Bind address, trusted proxies and host-name check (#227)
-- [ ] Refuse to start when open on a reachable address (#228)
-- [ ] Harden the HTTP server: timeouts, request size limits, generic 500s (#229)
-- [ ] Security headers, Content-Security-Policy and shipped fonts (#230)
-- [ ] Security docs and `SECURITY.md` (#231)
-- [ ] CI dependency scanning (#232)
+- [x] **Invite links and the admin's Instance section** (#226, PR #245): admins, invite links, Settings → Instance (accounts, invites, backup)
+- [x] **Bind address, trusted proxies and host-name check** (#227, PR #241)
+- [x] **Refuse to start when open on a reachable address** (#228, PR #242)
+- [x] **Harden the HTTP server**: timeouts, request size limits, generic 500s (#229, PR #243)
+- [x] **Security headers, Content-Security-Policy and shipped fonts** (#230, PR #244)
+- [x] **Security docs and `SECURITY.md`** (#231, PR #247)
+- [x] **CI dependency scanning** (#232, PR #246): `govulncheck`, `pnpm audit`, Dependabot
 
 ## Milestone 29 — Shared Spaces (tracking issue #225)
 

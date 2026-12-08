@@ -11,6 +11,9 @@ import (
 // GetUpdateStatus returns the result of the last update check. It never
 // queries GitHub.
 func (h *Handler) GetUpdateStatus(ctx echo.Context) error {
+	if refused, err := refuseNonAdmin(ctx); refused {
+		return err
+	}
 	return ctx.JSON(http.StatusOK, toUpdateStatusResponse(h.Updates.Status()))
 }
 
@@ -18,6 +21,9 @@ func (h *Handler) GetUpdateStatus(ctx echo.Context) error {
 // (see updater.Checker.Check). A failed check still answers 200: the reason
 // is in the body.
 func (h *Handler) CheckForUpdates(ctx echo.Context) error {
+	if refused, err := refuseNonAdmin(ctx); refused {
+		return err
+	}
 	status := h.Updates.Check(ctx.Request().Context())
 	resp := toUpdateStatusResponse(status)
 	resp.Cached = &status.Cached

@@ -1,6 +1,6 @@
 # OpenMaintenance Documentation
 
-This folder contains the **features and specifications** of OpenMaintenance. It captures the target product vision so the design isn't lost between sessions.
+This folder contains the **features, specifications and the security guide** of OpenMaintenance. It captures the target product vision so the design isn't lost between sessions.
 
 > Status: target spec (future vision). May differ from what is currently implemented.
 
@@ -8,7 +8,9 @@ This folder contains the **features and specifications** of OpenMaintenance. It 
 
 - [overview.md](./overview.md) — Vision, principles, scope
 - [data-model.md](./data-model.md) — Domain entities and their relationships
-- [accounts.md](./accounts.md) — Accounts, sign-in, sessions and the server commands
+- [accounts.md](./accounts.md) — Accounts, sign-in, sessions, invites, admins and the server commands
+- [server.md](./server.md) — Listening address, trusted proxies, host names, refuse-to-start, limits and security headers
+- [security.md](./security.md) — Running safely: what is protected, the setups (private network, public server behind Caddy), first admin, off-server backups
 - [file-storage.md](./file-storage.md) — File attachment storage design (pictures, documents, photos)
 - [localisation.md](./localisation.md) — Locale and format settings (language, date, time, number)
 - **GUI specs** ([./gui](./gui))
@@ -19,4 +21,4 @@ This folder contains the **features and specifications** of OpenMaintenance. It 
   - [interventions.md](./gui/interventions.md) — Logging a maintenance action
   - [history.md](./gui/history.md) — Global intervention history
   - [settings.md](./gui/settings.md) — App-wide settings (theme, etc.)
-  - [sign-in.md](./gui/sign-in.md) — Sign-in and set-password pages
+  - [sign-in.md](./gui/sign-in.md) — Sign-in, set-password and invite pages

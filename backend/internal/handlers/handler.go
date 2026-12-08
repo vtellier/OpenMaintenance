@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/clientip"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/updater"
 )
@@ -24,8 +25,17 @@ type Handler struct {
 	// address (config.yaml: auth.allow_insecure_sign_in).
 	AllowInsecureSignIn bool
 
+	// TrustedProxies are the proxies whose X-Forwarded-For is believed
+	// (config.yaml: server.trusted_proxies). The zero value trusts none.
+	TrustedProxies clientip.Trusted
+
 	guessOnce sync.Once
 	guesses   *accounts.GuessLimiter
+
+	// linkGuesses counts the invalid tokens sent to the link routes (set-password
+	// now, invites with #226), per client IP, apart from the sign-in counters.
+	linkOnce    sync.Once
+	linkGuesses *accounts.GuessLimiter
 }
 
 var _ generated.ServerInterface = (*Handler)(nil)

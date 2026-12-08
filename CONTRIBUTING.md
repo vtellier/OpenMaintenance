@@ -12,7 +12,7 @@ The backend embeds the compiled frontend and serves it as static files. The Type
 
 ## Prerequisites
 
-- Go 1.21+
+- Go 1.26.11 or later (the `go` line of `backend/go.mod`; a `go` of 1.21 or later downloads it on first use, unless `GOTOOLCHAIN=local` is set; an older one needs Go installed from go.dev/dl)
 - Node.js 22.12+ (required by Vitest) + pnpm
 - A C compiler (`gcc`): the SQLite driver needs cgo. Cross-building the Windows binary also needs `x86_64-w64-mingw32-gcc` (Debian/Ubuntu: `gcc-mingw-w64-x86-64`)
 - `oapi-codegen` (`go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest`)
@@ -22,6 +22,8 @@ The backend embeds the compiled frontend and serves it as static files. The Type
 ```bash
 make dev        # starts backend (port 3001) and frontend dev server (port 5173)
 ```
+
+`make dev` and `go run .` run the backend from a temporary directory with a fresh `config.yaml`, which listens on `127.0.0.1`, so they start with no account. A built binary (`backend/bin/openmaintenance`) keeps its own `config.yaml`: if an older version wrote it, it has no `server.host` and the server refuses to start with no account. Add `host: 127.0.0.1` under `server:`, or `allow_open_access: true` to reach it from a phone ([doc/server.md](./doc/server.md#refuse-to-start-228)).
 
 Or separately:
 
@@ -66,6 +68,8 @@ Put each test next to the module it covers, named `<module>.test.ts` (e.g. `src/
 | Run the sign-in specs on their own instance | `pnpm test:sign-in` | `frontend/` |
 | Run backend tests | `go test ./...` | `backend/` |
 | Seed demo data into a running, empty backend | `make seed` | repo root |
+| Check the backend dependencies for vulnerabilities | `make vulncheck` | repo root |
+| Check the frontend dependencies for vulnerabilities | `make audit-frontend` | repo root |
 
 `make seed` only runs on an empty database. If the database already holds an equipment or a group, it creates nothing and exits with an error. To start again, stop the backend, delete its database file (`database.path` in `config.yaml`, `./maintenance.db` by default), and start it again.
 
@@ -78,10 +82,12 @@ OpenMaintenance/
 │   ├── internal/
 │   │   ├── accounts/         # Account rules: username, password, hashing, guess limiter
 │   │   ├── cli/              # Server commands: `account add`, `account reset-password`
+│   │   ├── clientip/         # Client IP and HTTPS, through trusted proxies only
 │   │   ├── config/           # Deployment config loader
 │   │   ├── db/               # SQLite init and queries
 │   │   ├── generated/        # Auto-generated — do not edit
 │   │   ├── handlers/         # Echo route handlers
+│   │   ├── hostcheck/        # Host header check: 421 for names that are not listed
 │   │   ├── logic/            # Business logic (due status, etc.)
 │   │   └── models/           # Go data models
 │   ├── static/               # Auto-generated — do not edit
@@ -146,6 +152,19 @@ All existing tests must still pass before you commit.
 ### Schema migrations
 
 The SQLite database carries its own `schema_version` in a `meta` table. When you change the schema, append a numbered migration in `backend/internal/db/migrations.go` and bump `CurrentSchemaVersion`. See [`doc/db-migration.md`](./doc/db-migration.md) for the bootstrap rules and startup flow.
+
+### Dependency checks
+
+CI checks the dependencies against known vulnerabilities on every pull request (#232). A finding fails the build. Run the same checks locally from the repo root:
+
+- **Backend**: `make vulncheck` runs `govulncheck` (pinned) through `backend/cmd/vulncheck`. It reports only vulnerabilities in code the binary can reach, the Go standard library included. The usual fix is a dependency bump, or a newer Go version in the `go` line of `backend/go.mod` (now 1.26.11): CI's `actions/setup-go` installs exactly that version (it ignores a `toolchain` line), and the pinned `govulncheck` itself needs Go 1.26 or later.
+- **Frontend**: `make audit-frontend` runs `pnpm audit --prod` through `frontend/scripts/audit-check.mjs`. It checks the shipped dependencies only (React, the emoji picker), at high severity or above.
+
+A finding that has no fixed version yet can be waived: add one line to `.github/vulnerability-waivers.txt`, `<advisory ID> <YYYY-MM-DD> <reason>`, for example `GO-2026-1234 2026-12-08 no fixed version yet`. The ID is `GO-…` or `GHSA-…`, the date is the day of the waiver, and the reason runs to the end of the line. A malformed line fails the check. Remove the line once a fix ships: CI enforces it, because a waived advisory that has a fixed version fails the check until you update the dependency and delete the waiver.
+
+Report a vulnerability privately, as [SECURITY.md](./SECURITY.md) describes, not in a public issue.
+
+Dependabot proposes updates every week for `gomod` (`backend/`), `npm` (`frontend/`) and `github-actions` (`.github/dependabot.yml`), with minor and patch updates grouped into one pull request per ecosystem. A major update gets its own pull request.
 
 ### Releases and versioning
 

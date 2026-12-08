@@ -145,7 +145,7 @@ func TestMigrateV10_AddsAccountTables(t *testing.T) {
 	defer database.Close()
 
 	wantColumns := map[string][]string{
-		"accounts":       {"id", "username", "password_hash", "admin", "created_at"},
+		"accounts":       {"id", "username", "password_hash", "admin", "created_at", "last_seen_at"},
 		"sessions":       {"id", "account_id", "token_hash", "created_at", "last_used_at", "expires_at"},
 		"password_links": {"id", "account_id", "token_hash", "created_at", "expires_at"},
 	}
@@ -187,5 +187,48 @@ func TestAccountsTable_UsernameIsUniqueWhateverTheCase(t *testing.T) {
 	}
 	if _, err := database.Exec(`INSERT INTO accounts (username) VALUES ('Alice')`); err == nil {
 		t.Errorf("inserting 'Alice' next to 'alice' succeeded, want a unique violation")
+	}
+}
+
+// Issue #226: schema v12 adds the invites table and accounts.last_seen_at; a
+// v11 database migrates to it, its accounts keep an empty last seen.
+func TestMigrateV11_AddsInvitesAndLastSeen(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "maintenance.db")
+	old := openAtSchema(t, path, 11)
+	if _, err := old.Exec(`INSERT INTO accounts (username, admin) VALUES ('alice', 1)`); err != nil {
+		t.Fatalf("seed account: %v", err)
+	}
+	old.Close()
+
+	database, err := InitDB(path, "test", BackupConfig{})
+	if err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	defer database.Close()
+
+	rows, err := database.Query(`SELECT name FROM pragma_table_info('invites') ORDER BY cid`)
+	if err != nil {
+		t.Fatalf("table_info invites: %v", err)
+	}
+	var got []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			t.Fatalf("scan: %v", err)
+		}
+		got = append(got, name)
+	}
+	rows.Close()
+	want := []string{"id", "token_hash", "created_by", "created_at", "expires_at"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("invites columns = %v, want %v", got, want)
+	}
+
+	var lastSeen sql.NullTime
+	if err := database.QueryRow(`SELECT last_seen_at FROM accounts WHERE username = 'alice'`).Scan(&lastSeen); err != nil {
+		t.Fatalf("read last_seen_at: %v", err)
+	}
+	if lastSeen.Valid {
+		t.Errorf("last_seen_at of an existing account = %v, want NULL", lastSeen.Time)
 	}
 }

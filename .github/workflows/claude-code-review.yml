@@ -3,6 +3,9 @@ name: Claude Code Review
 on:
   pull_request:
     types: [opened, synchronize, ready_for_review, reopened]
+    # Only pull requests into main: the issue PRs of a release branch get CI
+    # and the agents' own review, and the release PR gets this one.
+    branches: [main]
 
 jobs:
   claude-review:

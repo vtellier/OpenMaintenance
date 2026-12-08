@@ -16,7 +16,7 @@ import (
 func (h *Handler) ListInterventions(ctx echo.Context) error {
 	interventions, err := dbpackage.ListInterventions(h.DB)
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	h.attachPhotoCounts(interventions)
 	return ctx.JSON(200, interventions)
@@ -25,7 +25,7 @@ func (h *Handler) ListInterventions(ctx echo.Context) error {
 func (h *Handler) ListInterventionsByTask(ctx echo.Context, taskId int) error {
 	interventions, err := dbpackage.ListInterventionsByTask(h.DB, taskId)
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	h.attachPhotoCounts(interventions)
 	return ctx.JSON(200, interventions)
@@ -66,7 +66,7 @@ func (h *Handler) CreateIntervention(ctx echo.Context) error {
 		return hourmeter.RecordIntervention(tx, intervention)
 	})
 	if err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	return ctx.JSON(201, intervention)
@@ -99,7 +99,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	}
 
 	if err := h.saveIntervention(intervention); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 
 	return ctx.JSON(200, intervention)
@@ -107,7 +107,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 
 func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
 	if err := dbpackage.DeleteIntervention(h.DB, h.attachments(), id); err != nil {
-		return ctx.JSON(500, map[string]string{"error": err.Error()})
+		return err
 	}
 	return ctx.NoContent(204)
 }
