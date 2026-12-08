@@ -1398,8 +1398,10 @@ paths:
       operationId: listInvites
       summary: List the pending invites
       description: >
-        Admins only. The invites that are not used, cancelled or expired.
-        Answers 401 on an open instance: there is no account to act as.
+        Admins only. The admin's invites, which create an account in no space,
+        that are not used, cancelled or expired: not the invites into a space,
+        which owners list under `/spaces/{slug}/invites`. Answers 401 on an
+        open instance: there is no account to act as.
       tags:
         - Invites
       responses:
@@ -1454,7 +1456,12 @@ paths:
     delete:
       operationId: deleteInvite
       summary: Cancel an invite
-      description: Admins only. Any admin can cancel any pending invite.
+      description: >
+        An admin cancels any pending invite of the admin's kind (into no
+        space). An invite into a space is cancelled by an owner of that space,
+        and by no one else: the admin has no access to it unless they are an
+        owner. A pending invite that the caller may not know answers 404, like
+        one that does not exist. Answers 401 on an open instance.
       tags:
         - Invites
       parameters:
@@ -1474,13 +1481,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: The account is not an admin
+          description: An invite into a space, and the caller is a member of it but not an owner (`owners only`)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: No such pending invite
+          description: No such pending invite, or not one the caller may cancel
           content:
             application/json:
               schema:
@@ -1504,11 +1511,11 @@ paths:
               $ref: '#/components/schemas/InviteLookupRequest'
       responses:
         '200':
-          description: The invite is valid
+          description: The invite is valid; `space_name` is there for an invite into a space
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/InviteLookupResponse'
         '404':
           description: The invite is expired, used or cancelled
           content:
@@ -1567,6 +1574,63 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '429':
           description: The client IP waits after too many invalid tokens, or too many password checks wait for a slot. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /invite/join:
+    post:
+      operationId: joinSpaceByInvite
+      summary: Join a space with an invite, signed in
+      description: >
+        Signed in. Makes the caller a member (never an owner) of the space an
+        invite into a space is into, and uses the invite up. The token goes in
+        the body. An invalid token counts as a failure on the link counter of
+        the client IP, as for the lookup. An admin's invite (into no space)
+        creates an account: it answers 404 and stays valid. Answers 401 on an
+        open instance.
+      tags:
+        - Invites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteLookupRequest'
+      responses:
+        '200':
+          description: The caller is a member of the space
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Space'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The invite is expired, used, cancelled, or the admin's
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: >-
+            The caller is already a member of the space: `code` is `already_member`,
+            and `slug` is the space's. The invite stays valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlreadyMemberResponse'
+        '429':
+          description: The client IP waits after too many invalid tokens; the invite is not looked up. `Retry-After` is the wait, in seconds
           headers:
             Retry-After:
               description: Seconds to wait before the next attempt
@@ -1842,6 +1906,81 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/invites:
+    get:
+      operationId: listSpaceInvites
+      summary: List the pending invites into a space
+      description: >
+        Owners only. The invites into the space that are not used, cancelled
+        or expired, and whose creator is still an owner of it. Answers 401 on
+        an open instance.
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      responses:
+        '200':
+          description: The pending invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invite'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller is not an owner (`owners only`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not one of the caller's spaces (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createSpaceInvite
+      summary: Invite someone into a space
+      description: >
+        Owners only. An invite is valid for 7 days, and once. Only a hash of
+        its token is stored. It works only while its creator is an owner of
+        the space. Answers 401 on an open instance.
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      responses:
+        '201':
+          description: The new invite's id, token and when it expires
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedInvite'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller is not an owner (`owners only`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not one of the caller's spaces (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   parameters:
     SpaceSlug:
@@ -1879,7 +2018,8 @@ components:
           type: string
           description: >
             A machine-readable reason, for the few errors a client acts on.
-            Absent otherwise. Known codes: `wrong_current_password`, `username_taken`.
+            Absent otherwise. Known codes: `wrong_current_password`, `username_taken`,
+            `already_member`.
     AccountInfo:
       type: object
       required:
@@ -1981,7 +2121,7 @@ components:
         created_by:
           type: string
           nullable: true
-          description: The username of the admin who created it; null once that account is removed
+          description: The username of the account who created it; null once that account is removed
         created_at:
           type: string
           format: date-time
@@ -2011,6 +2151,27 @@ components:
         token:
           type: string
           description: The token after `#` in the invite link
+    InviteLookupResponse:
+      type: object
+      properties:
+        space_name:
+          type: string
+          description: The name of the space an invite into a space is into; absent for the admin's invite
+    AlreadyMemberResponse:
+      type: object
+      required:
+        - error
+        - code
+        - slug
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          enum: [already_member]
+        slug:
+          type: string
+          description: The slug of the space the caller is already a member of
     UseInviteRequest:
       type: object
       required:
