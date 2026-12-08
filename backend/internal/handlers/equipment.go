@@ -47,10 +47,7 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 
 	equipment := equipmentMetadata(input)
 	if err := dbpackage.CreateEquipment(h.DB, space, equipment); err != nil {
-		if refused, err := answerStaleReference(ctx, err); refused {
-			return err
-		}
-		return err
+		return answerStaleReference(ctx, err)
 	}
 
 	if equipment.TracksHours {
@@ -105,10 +102,7 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 	equipment := equipmentMetadata(input)
 	equipment.ID = id
 	if err := dbpackage.UpdateEquipment(h.DB, existing.SpaceID, equipment); err != nil {
-		if refused, err := answerStaleReference(ctx, err); refused {
-			return err
-		}
-		return err
+		return answerStaleReference(ctx, err)
 	}
 
 	updated, err := dbpackage.GetEquipment(h.DB, id)

@@ -28,10 +28,7 @@ func (h *Handler) CreateSpaceInvite(ctx echo.Context, slug generated.SpaceSlug) 
 	}
 	id, token, expiresAt, err := db.CreateSpaceInvite(h.DB, use.Account.ID, space.ID, h.now())
 	if err != nil {
-		if refused, err := answerStaleReference(ctx, err); refused {
-			return err
-		}
-		return err
+		return answerStaleReference(ctx, err)
 	}
 	return ctx.JSON(http.StatusCreated, generated.CreatedInvite{Id: int(id), Token: token, ExpiresAt: expiresAt})
 }

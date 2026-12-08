@@ -83,10 +83,7 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 		return hourmeter.RecordIntervention(tx, intervention)
 	})
 	if err != nil {
-		if refused, err := answerStaleReference(ctx, err); refused {
-			return err
-		}
-		return err
+		return answerStaleReference(ctx, err)
 	}
 
 	return ctx.JSON(201, intervention)
@@ -128,9 +125,6 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	}
 
 	if err := h.saveIntervention(spaceID, before, intervention); err != nil {
-		if refused, err := answerStaleReference(ctx, err); refused {
-			return err
-		}
 		if errors.Is(err, hourmeter.ErrEquipmentNotFound) {
 			// Deleted since the check above.
 			return ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
@@ -139,7 +133,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 			// Deleted since the lookup above.
 			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
 		}
-		return err
+		return answerStaleReference(ctx, err)
 	}
 
 	return ctx.JSON(200, intervention)

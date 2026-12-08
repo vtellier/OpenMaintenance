@@ -98,10 +98,7 @@ func (h *Handler) CreateTask(ctx echo.Context, slug string) error {
 	}
 
 	if err := dbpackage.CreateTask(h.DB, space.ID, task); err != nil {
-		if refused, err := answerStaleReference(ctx, err); refused {
-			return err
-		}
-		return err
+		return answerStaleReference(ctx, err)
 	}
 
 	h.enrichTask(task)
@@ -155,10 +152,7 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	}
 
 	if err := dbpackage.UpdateTask(h.DB, spaceID, task); err != nil {
-		if refused, err := answerStaleReference(ctx, err); refused {
-			return err
-		}
-		return err
+		return answerStaleReference(ctx, err)
 	}
 
 	h.enrichTask(task)

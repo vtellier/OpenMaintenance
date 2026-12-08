@@ -127,26 +127,23 @@ func (h *Handler) loadIntervention(ctx echo.Context, id int) (*models.Interventi
 	return inv, spaceID, true, nil
 }
 
-// answerStaleReference answers the refusal of a write that found, in its own
-// transaction, a reference to a row of another space (or gone since the check
-// before it): the same 400 as the check before the write gives, or the 404 of
-// pathSpace for a space deleted since. It reports whether err was one.
-func answerStaleReference(ctx echo.Context, err error) (bool, error) {
-	message := ""
+// answerStaleReference is the answer to the error of a write: when it found,
+// in its own transaction, a reference to a row of another space (or gone since
+// the check before it), the same 400 as the check before the write gives, or
+// the 404 of pathSpace for a space deleted since; any other error is returned
+// as it is, a 500.
+func answerStaleReference(ctx echo.Context, err error) error {
 	switch {
 	case errors.Is(err, db.ErrSpaceNotFound):
-		// The space was deleted since the check of the path.
-		return true, notFound(ctx, spaceNotFound)
+		return notFound(ctx, spaceNotFound)
 	case errors.Is(err, db.ErrGroupNotInSpace):
-		message = errGroupNotFound
+		return ctx.JSON(http.StatusBadRequest, errorBody(errGroupNotFound))
 	case errors.Is(err, db.ErrEquipmentNotInSpace):
-		message = errEquipmentNotFound
+		return ctx.JSON(http.StatusBadRequest, errorBody(errEquipmentNotFound))
 	case errors.Is(err, db.ErrTaskNotInSpace):
-		message = errTaskNotFound
-	default:
-		return false, nil
+		return ctx.JSON(http.StatusBadRequest, errorBody(errTaskNotFound))
 	}
-	return true, ctx.JSON(http.StatusBadRequest, errorBody(message))
+	return err
 }
 
 // equipmentSpace is the id of the space of an equipment, sql.ErrNoRows when
