@@ -154,9 +154,9 @@ The upgrade asks nothing of the operator. One migration:
 
 - **Puts all the existing data in one space** named "My space", slug `my-space`: every equipment and every group. Its owners can rename it and change its slug.
 - **Makes every admin an owner of it, and every other account a member.** On an open instance it has no member until the first account is created ([Open instance](#open-instance)).
-- **Points the pending invites at it.** In v2.0.0 an invite gave access to all the data; now it gives access to this space. Their creators are admins, so owners, and the invites keep working.
-- **Gives each intervention with no `equipment_id`** (saved before schema 3) its task's equipment.
-- **Deletes the tasks and interventions that reach no equipment**, with their photo rows. They belong to no space, and no route could reach them. The API could create them until #239; the UI never did. The startup backup, taken before migrating, keeps them.
+- **Points the admins' pending invites at it.** In v2.0.0 an invite gave access to all the data; now it gives access to this space. Their creators are owners, so the invites keep working. **Deletes the other pending invites**, whose creator was removed or is no longer an admin: an invite into a space works only while its creator is an owner.
+- **Gives each intervention with no `equipment_id`** (saved before schema 3), or whose equipment was deleted, its task's equipment.
+- **Deletes the tasks and interventions that reach no equipment**, with their photo rows. They belong to no space, and no route could reach them. The API could create them until #239; the UI never did. The startup backup, taken before migrating, keeps them. Their photo files stay in `files/`.
 
 A new database starts with that one space, empty and with no member.
 
