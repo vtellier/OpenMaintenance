@@ -5,7 +5,7 @@ import type { Space } from '@generated/api/models/Space'
 import { apiConfig } from '@/api/config'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { SpaceGone } from '@/components/SpaceGone'
-import { InvitesPanel } from '@/components/InvitesPanel'
+import { SpaceInvites } from '@/components/SpaceInvites'
 import { SpaceMembers } from '@/components/SpaceMembers'
 import { responseOf } from '@/lib/format'
 import { accountViewOf } from '@/lib/passwordForm'
@@ -219,7 +219,7 @@ export function SpacePage({ slug }: { slug: string }) {
 
         {iAmOwner && (
           <section className="settings-section">
-            <InvitesPanel space={{ slug, name: space.name }} />
+            <SpaceInvites slug={slug} name={space.name} />
           </section>
         )}
 

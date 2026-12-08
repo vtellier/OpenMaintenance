@@ -1,6 +1,6 @@
 import { AccountsPanel } from '@/components/AccountsPanel'
 import { BackupPanel } from '@/components/BackupPanel'
-import { InvitesPanel } from '@/components/InvitesPanel'
+import { AdminInvites } from '@/components/AdminInvites'
 import type { InstanceAccess } from '@/lib/instance'
 
 /**
@@ -13,7 +13,7 @@ export function InstanceSection({ access, me }: { access: InstanceAccess, me: st
     <section className="settings-section">
       <h2 className="settings-section__title">Instance</h2>
       {access.accounts && me !== null && <AccountsPanel me={me} />}
-      {access.accounts && <InvitesPanel />}
+      {access.accounts && <AdminInvites />}
       <BackupPanel />
     </section>
   )
