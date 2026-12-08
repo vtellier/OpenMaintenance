@@ -122,11 +122,11 @@ test('the switcher opens the same section in the other space, or its Dashboard f
     await expect(page.locator('.navbar-desktop').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
   }
   await switcher.click()
-  const menu = page.getByRole('menu')
-  await expect(menu.getByRole('menuitem', { name: 'Switch Alpha' })).toHaveAttribute('aria-current', 'true')
-  await expect(menu.getByRole('menuitem', { name: 'Switch Beta' })).not.toHaveAttribute('aria-current', 'true')
-  await expect(menu.getByRole('menuitem', { name: 'Space settings' })).toHaveAttribute('href', `/s/${alpha}/space`)
-  await menu.getByRole('menuitem', { name: 'Switch Beta' }).click()
+  const menu = page.locator('.space-switcher__menu')
+  await expect(menu.getByRole('link', { name: 'Switch Alpha' })).toHaveAttribute('aria-current', 'true')
+  await expect(menu.getByRole('link', { name: 'Switch Beta' })).not.toHaveAttribute('aria-current', 'true')
+  await expect(menu.getByRole('link', { name: 'Space settings' })).toHaveAttribute('href', `/s/${alpha}/space`)
+  await menu.getByRole('link', { name: 'Switch Beta' }).click()
 
   await expect(page).toHaveURL(`/s/${beta}/equipments`)
   await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
@@ -136,18 +136,18 @@ test('the switcher opens the same section in the other space, or its Dashboard f
   // From an equipment's page, the other space's Dashboard.
   await page.goto(`/s/${alpha}/equipments/${winch.id}`)
   await page.getByRole('button', { name: 'Switch Alpha' }).click()
-  await page.getByRole('menuitem', { name: 'Switch Beta' }).click()
+  await page.locator('.space-switcher__menu').getByRole('link', { name: 'Switch Beta' }).click()
   await expect(page).toHaveURL(`/s/${beta}/`)
 
   // Escape and a click outside close the menu.
   await page.getByRole('button', { name: 'Switch Beta' }).click()
-  await expect(page.getByRole('menu')).toBeVisible()
+  await expect(page.locator('.space-switcher__menu')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.locator('.space-switcher__menu')).toHaveCount(0)
   await page.getByRole('button', { name: 'Switch Beta' }).click()
   const size = page.viewportSize()!
   await page.mouse.click(size.width - 5, size.height / 2)
-  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.locator('.space-switcher__menu')).toHaveCount(0)
 })
 
 test('the switcher creates a space from its menu, and tells two spaces of one name apart', async ({ page, expectErrors }) => {
@@ -160,12 +160,12 @@ test('the switcher creates a space from its menu, and tells two spaces of one na
 
   await page.goto(`/s/${first}/`)
   await page.getByRole('button', { name: /^Twin/ }).click()
-  const menu = page.getByRole('menu')
+  const menu = page.locator('.space-switcher__menu')
   // The address follows a name two spaces share.
-  await expect(menu.getByRole('menuitem', { name: `Twin · ${first}`, exact: true })).toBeVisible()
-  await expect(menu.getByRole('menuitem', { name: `Twin · ${second}`, exact: true })).toBeVisible()
+  await expect(menu.getByRole('link', { name: `Twin · ${first}`, exact: true })).toBeVisible()
+  await expect(menu.getByRole('link', { name: `Twin · ${second}`, exact: true })).toBeVisible()
 
-  await menu.getByRole('menuitem', { name: '+ New space' }).click()
+  await menu.getByRole('button', { name: '+ New space' }).click()
   const dialog = page.getByRole('dialog', { name: 'New space' })
   const create = dialog.getByRole('button', { name: 'Create' })
   await expect(create).toBeDisabled()
@@ -176,8 +176,8 @@ test('the switcher creates a space from its menu, and tells two spaces of one na
 
   // Cancel created nothing.
   await page.getByRole('button', { name: /^Twin/ }).click()
-  await expect(page.getByRole('menuitem', { name: 'Menu Made' })).toHaveCount(0)
-  await page.getByRole('menuitem', { name: '+ New space' }).click()
+  await expect(page.locator('.space-switcher__menu').getByRole('link', { name: 'Menu Made' })).toHaveCount(0)
+  await page.locator('.space-switcher__menu').getByRole('button', { name: '+ New space' }).click()
   await page.getByRole('dialog', { name: 'New space' }).getByLabel('Name').fill('Menu Made')
   await page.getByRole('dialog', { name: 'New space' }).getByRole('button', { name: 'Create' }).click()
   await expect(page).toHaveURL(/\/s\/menu-made(-\d+)?\/$/)
