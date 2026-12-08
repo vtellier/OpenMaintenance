@@ -42,7 +42,7 @@ func (s *Store) abs(relPath string) string {
 func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Reader) (Attachment, error) {
 	k := o.kind
 	if declaredSize > k.maxSize {
-		return Attachment{}, k.tooLarge()
+		return Attachment{}, k.TooLarge()
 	}
 
 	ext := filepath.Ext(originalName)
@@ -90,7 +90,7 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 	}
 	if written > k.maxSize {
 		os.Remove(absPath)
-		return Attachment{}, k.tooLarge()
+		return Attachment{}, k.TooLarge()
 	}
 
 	uploadedAt := time.Now()
