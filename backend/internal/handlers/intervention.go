@@ -90,6 +90,12 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	}
 	intervention.ID = id
 
+	if _, err := dbpackage.GetIntervention(h.DB, id); errors.Is(err, sql.ErrNoRows) {
+		return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+	} else if err != nil {
+		return err
+	}
+
 	if err := validateIntervention(intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
@@ -99,6 +105,10 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	}
 
 	if err := h.saveIntervention(intervention); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			// Deleted since the lookup above.
+			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+		}
 		return err
 	}
 
@@ -127,12 +137,13 @@ func (h *Handler) saveIntervention(inv *models.Intervention) error {
 	}
 
 	before, err := dbpackage.GetIntervention(h.DB, inv.ID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil {
 		// Without the current equipment we cannot tell whether photos must
-		// move; saving anyway could strand them.
+		// move; saving anyway could strand them. An intervention that is gone
+		// (sql.ErrNoRows) is not saved.
 		return err
 	}
-	if err != nil || before.EquipmentID == nil || inv.EquipmentID == nil ||
+	if before.EquipmentID == nil || inv.EquipmentID == nil ||
 		*before.EquipmentID == *inv.EquipmentID {
 		return dbpackage.InTx(h.DB, save)
 	}
