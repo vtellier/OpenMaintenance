@@ -67,7 +67,7 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 	}
 
 	if err := validateForTask(h.DB, space.ID, intervention); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return answerInvalidTask(ctx, err)
 	}
 
 	if err := h.checkInterventionEquipment(space.ID, intervention); err != nil {
@@ -120,7 +120,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	}
 
 	if err := validateForTask(h.DB, spaceID, intervention); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return answerInvalidTask(ctx, err)
 	}
 
 	if err := h.checkInterventionEquipment(spaceID, intervention); err != nil {
@@ -229,8 +229,15 @@ func validateForTask(db *sql.DB, spaceID int64, intervention *models.Interventio
 	isExpiryTask := false
 	if intervention.TaskID != nil {
 		task, err := dbpackage.GetTask(db, *intervention.TaskID)
-		if err != nil || equipmentSpaceID(db, task.EquipmentID) != spaceID {
-			return fmt.Errorf(errTaskNotFound)
+		var taskSpace int64
+		if err == nil {
+			taskSpace, err = equipmentSpace(db, task.EquipmentID)
+		}
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && taskSpace != spaceID) {
+			return refusal(errTaskNotFound)
+		}
+		if err != nil {
+			return err
 		}
 		intervention.EquipmentID = &task.EquipmentID
 		isExpiryTask = task.IsExpiry()
@@ -238,11 +245,11 @@ func validateForTask(db *sql.DB, spaceID int64, intervention *models.Interventio
 
 	switch {
 	case isExpiryTask && intervention.ExpiryDate == nil:
-		return fmt.Errorf("expiry_date is required for an intervention on an expiry task")
+		return refusal("expiry_date is required for an intervention on an expiry task")
 	case isExpiryTask && !isCalendarDate(*intervention.ExpiryDate):
-		return fmt.Errorf("expiry_date must be a YYYY-MM-DD date")
+		return refusal("expiry_date must be a YYYY-MM-DD date")
 	case !isExpiryTask && intervention.ExpiryDate != nil:
-		return fmt.Errorf("expiry_date is only for interventions on expiry tasks")
+		return refusal("expiry_date is only for interventions on expiry tasks")
 	}
 	return nil
 }

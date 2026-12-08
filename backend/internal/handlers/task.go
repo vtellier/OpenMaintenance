@@ -203,17 +203,6 @@ func validateTask(db *sql.DB, spaceID int64, task *models.Task) (*models.Equipme
 	return equipment, nil
 }
 
-// equipmentSpaceID is the id of the space of an equipment, 0 when there is no
-// such equipment or the lookup fails: no space has that id, so a check against
-// it refuses.
-func equipmentSpaceID(db *sql.DB, equipmentID int) int64 {
-	equipment, err := dbpackage.GetEquipment(db, equipmentID)
-	if err != nil {
-		return 0
-	}
-	return equipment.SpaceID
-}
-
 // validateTaskFields checks what a task's kind allows in its fields.
 func validateTaskFields(task *models.Task) error {
 	if task.CurrentExpiryDate != nil && *task.CurrentExpiryDate == "" {
