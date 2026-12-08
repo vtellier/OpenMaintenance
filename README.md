@@ -88,7 +88,7 @@ The program and its settings belong to `root`, so the service cannot change them
 
 ```bash
 sudo install -D -m 0755 backend/bin/openmaintenance /opt/openmaintenance/openmaintenance
-sudo useradd --system --no-create-home --home /var/lib/openmaintenance openmaintenance
+sudo useradd --system --no-create-home --home /var/lib/openmaintenance --shell /usr/sbin/nologin openmaintenance
 sudo install -d -m 0700 -o openmaintenance -g openmaintenance /var/lib/openmaintenance
 sudo install -m 0640 -g openmaintenance /dev/null /opt/openmaintenance/config.yaml
 sudo tee /opt/openmaintenance/config.yaml <<'EOF'
@@ -167,7 +167,7 @@ make fmt-check-backend
 make vet-backend
 ```
 
-Run the Playwright non-regression suite (it starts the backend and the dev server itself, or reuses them if they are already running). Warning: it uses `backend/maintenance.db`, the same database as `make dev`, and deletes every equipment in it:
+Run the Playwright non-regression suite (it starts the backend and the dev server itself, or reuses them if they are already running). Warning: it deletes every equipment of the backend it uses, so a running `make dev` loses its data:
 
 ```bash
 cd frontend && pnpm test

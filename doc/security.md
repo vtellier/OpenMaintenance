@@ -227,7 +227,7 @@ What each line does:
   sudo chmod -R go-rwx /var/lib/openmaintenance
   ```
 
-- **An install made before this layout** (everything in `/opt/openmaintenance`, owned by the service): stop the service, move `maintenance.db`, `files/` and `backups/` to `/var/lib/openmaintenance`, own them by `openmaintenance`, set `database.path` and `backup.path`, make the binary and `config.yaml` owned by `root` as in the table, and restart.
+- **An install made before this layout** (everything in `/opt/openmaintenance`, owned by the service): stop the service, move `maintenance.db`, `files/` and `backups/` to `/var/lib/openmaintenance`, own them by `openmaintenance`, set `database.path` and `backup.path`, give the user no shell (`sudo usermod -s /usr/sbin/nologin openmaintenance`), make the binary and `config.yaml` owned by `root` as in the table, and restart.
 - **Check it:**
 
   ```bash
@@ -264,33 +264,7 @@ The backups are on the same machine as the data. A failed disk, a deleted server
 
 - **Where they are.** One `.tar.gz` per start of the service, plus one when a server command has to migrate the database, in `backup.path` (`/var/lib/openmaintenance/backups` here), with the database and the attached files. `backup.enabled: false` turns them off ([configuration.md](./configuration.md#backups)).
 - **How fresh they are.** A backup is taken when the service starts, and holds the state left by the previous run. Work done since the last start is not in any backup yet. To capture today's data, restart the service (`sudo systemctl restart openmaintenance`), then copy.
-- **Copy the folder to another machine** you control, on a schedule, by pulling it over SSH with a key that can do nothing else but read that folder. Do not give the pulling account `sudo rsync`: `rsync` with free arguments reads or writes any file as root, so it amounts to root.
-
-  On the server, give the service's user a shell, since SSH runs the forced command through it (a system user has `nologin`), and make `sshd` accept only the key, read-only, for that user. Put this at the end of `/etc/ssh/sshd_config` (not in a file the service can write):
-
-  ```
-  Match User openmaintenance
-  	AuthorizedKeysFile /etc/ssh/openmaintenance_backup_keys
-  	ForceCommand /usr/bin/rrsync -ro /var/lib/openmaintenance/backups
-  	PasswordAuthentication no
-  	AllowTcpForwarding no
-  	X11Forwarding no
-  	PermitTTY no
-  ```
-
-  ```bash
-  sudo usermod -s /bin/sh openmaintenance
-  echo "restrict $(cat ~/.ssh/openmaintenance_backup.pub)" | sudo tee /etc/ssh/openmaintenance_backup_keys
-  sudo sshd -t && sudo systemctl reload ssh
-  ```
-
-  Then, from the other machine (the key pair was made there with `ssh-keygen -t ed25519 -f ~/.ssh/openmaintenance_backup`):
-
-  ```bash
-  rsync -a -e "ssh -i ~/.ssh/openmaintenance_backup" openmaintenance@maintenance.example.com:/ ~/openmaintenance-backups/
-  ```
-
-  `rrsync -ro` limits rsync to reading below the backup folder, whatever the client asks, and `restrict` turns off forwarding, a terminal and the rest. The key file is owned by `root`, so a flaw in the app cannot add a key. The key reads the archives only: not the database, the attached files or the config. Do not delete the archives on the copy: `backup.keep` only trims the server's.
+- **Copy the folder to another machine** you control, on a schedule, with a tool that only reads it (rsync over SSH, restic, borg). Reading it needs `root` or the service's user. Do not give a backup account `sudo rsync` with free arguments: that amounts to root. Do not delete the archives on the copy: `backup.keep` only trims the server's.
 - **Treat the copy like the server.** It holds every record and file, and the password hashes ([accounts.md](./accounts.md#data)). Keep it on an encrypted disk, or encrypt it before it leaves.
 - **Restoring a backup restores the accounts and sessions it holds.** After restoring an old one, run `account reset-password` for anyone whose password changed since ([Restoring a backup](./configuration.md#restoring-a-backup)).
 - **Try a restore once**, on another machine, before you need it.
