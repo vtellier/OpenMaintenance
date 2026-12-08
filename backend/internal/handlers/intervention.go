@@ -22,26 +22,28 @@ func (h *Handler) ListInterventions(ctx echo.Context, slug string) error {
 	if err != nil {
 		return err
 	}
-	h.attachPhotoCounts(interventions)
+	h.attachPhotoCounts(space.ID, interventions)
 	return ctx.JSON(200, interventions)
 }
 
 func (h *Handler) ListInterventionsByTask(ctx echo.Context, taskId int) error {
-	if _, _, ok, err := h.loadTask(ctx, taskId); !ok {
+	_, spaceID, ok, err := h.loadTask(ctx, taskId)
+	if !ok {
 		return err
 	}
 	interventions, err := dbpackage.ListInterventionsByTask(h.DB, taskId)
 	if err != nil {
 		return err
 	}
-	h.attachPhotoCounts(interventions)
+	h.attachPhotoCounts(spaceID, interventions)
 	return ctx.JSON(200, interventions)
 }
 
-// attachPhotoCounts fills the PhotoCount of each intervention from a single
-// grouped query, leaving counts at zero if the lookup fails.
-func (h *Handler) attachPhotoCounts(interventions []models.Intervention) {
-	counts, err := h.attachments().CountByOwner(attachments.Photo)
+// attachPhotoCounts fills the PhotoCount of each intervention, all in the
+// space spaceID, from a single grouped query over that space's photos,
+// leaving counts at zero if the lookup fails.
+func (h *Handler) attachPhotoCounts(spaceID int64, interventions []models.Intervention) {
+	counts, err := h.attachments().CountByOwner(attachments.Photo, spaceID)
 	if err != nil {
 		return
 	}

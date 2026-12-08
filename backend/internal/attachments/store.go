@@ -183,10 +183,12 @@ func (s *Store) Count(k *Kind, ownerID int) (int, error) {
 }
 
 // CountByOwner returns the number of attachments of kind k keyed by owner id,
-// in one query. Owners with none are absent.
-func (s *Store) CountByOwner(k *Kind) (map[int]int, error) {
+// in one query, for the owners in the space spaceID only: it never reads the
+// attachments of the other spaces. Owners with none are absent.
+func (s *Store) CountByOwner(k *Kind, spaceID int64) (map[int]int, error) {
 	rows, err := s.db.Query(
-		`SELECT ` + k.ownerColumn + `, COUNT(*) FROM ` + k.table + ` GROUP BY ` + k.ownerColumn,
+		`SELECT `+k.ownerColumn+`, COUNT(*) FROM `+k.table+
+			` WHERE `+k.ownerColumn+` IN (`+k.ownersInSpace+`) GROUP BY `+k.ownerColumn, spaceID,
 	)
 	if err != nil {
 		return nil, err

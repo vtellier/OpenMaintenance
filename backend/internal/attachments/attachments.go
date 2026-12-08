@@ -30,7 +30,10 @@ const (
 type Kind struct {
 	table       string // attachment table
 	ownerColumn string // the table's column holding the owner's id
-	maxSize     int64  // largest accepted size, in bytes
+	// ownersInSpace selects the ids of the owners that are in a space, given
+	// its id: owners reach it through their equipment (schema 13).
+	ownersInSpace string
+	maxSize       int64 // largest accepted size, in bytes
 	// types maps each allowed MIME type, sniffed from the leading bytes, to
 	// the stored extension. Nil allows any type and keeps the extension of the
 	// original name.
@@ -45,10 +48,11 @@ type Kind struct {
 // Document is a file attached to an equipment: any type, downloaded under its
 // original name.
 var Document = &Kind{
-	table:       "equipment_files",
-	ownerColumn: "equipment_id",
-	maxSize:     maxDocumentSize,
-	inline:      false,
+	table:         "equipment_files",
+	ownerColumn:   "equipment_id",
+	ownersInSpace: `SELECT id FROM equipments WHERE space_id = ?`,
+	maxSize:       maxDocumentSize,
+	inline:        false,
 	dir: func(equipmentID, _ int) string {
 		return equipmentDir(equipmentID) + "/files"
 	},
@@ -57,9 +61,10 @@ var Document = &Kind{
 // Photo is an image attached to an intervention, served inline so it can be
 // displayed.
 var Photo = &Kind{
-	table:       "intervention_files",
-	ownerColumn: "intervention_id",
-	maxSize:     maxPhotoSize,
+	table:         "intervention_files",
+	ownerColumn:   "intervention_id",
+	ownersInSpace: `SELECT id FROM interventions WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)`,
+	maxSize:       maxPhotoSize,
 	types: map[string]string{
 		"image/jpeg": ".jpg",
 		"image/png":  ".png",
