@@ -193,3 +193,45 @@ func TestRemoveSpaceMember_LeaveAndLastOwner(t *testing.T) {
 		t.Errorf("an owner leaving: got %d (%s), want 204", rec.Code, rec.Body.String())
 	}
 }
+
+// Issue #233: the admin's Remove is refused with 409 while the account is the
+// last owner of a space, and changes nothing. It goes through once the space
+// has another owner, or is deleted; the space stays with its other members.
+func TestDeleteAccount_LastOwnerOfASpaceIs409(t *testing.T) {
+	w := membersOfBoat(t) // bob owns Our boat alone; carol and alice are members
+
+	rec := as(w.e, w.alice, http.MethodDelete, "/api/accounts/bob", nil)
+	if rec.Code != http.StatusConflict || errorOf(t, rec) != "This account is the last owner of a space." {
+		t.Fatalf("got %d %s, want 409 This account is the last owner of a space.", rec.Code, rec.Body.String())
+	}
+	if n := countRows(t, w.h, `SELECT COUNT(*) FROM accounts WHERE username = 'bob'`); n != 1 {
+		t.Error("bob must still exist")
+	}
+	if got := roles(t, w, w.bob); got[0] != (memberRow{"bob", "owner"}) || len(got) != 3 {
+		t.Errorf("nothing should change, got %+v", got)
+	}
+
+	setRole(w, w.bob, "our-boat", "carol", "owner")
+	if rec := as(w.e, w.alice, http.MethodDelete, "/api/accounts/bob", nil); rec.Code != http.StatusNoContent {
+		t.Fatalf("with another owner: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+	if got := roles(t, w, w.carol); len(got) != 2 || got[0] != (memberRow{"carol", "owner"}) {
+		t.Errorf("the space stays with its other members, got %+v", got)
+	}
+}
+
+// Issue #233: an account that is the only member and owner of a space is
+// refused too, until the space is deleted.
+func TestDeleteAccount_OnlyMemberOfASpace(t *testing.T) {
+	w := newSpaceWorld(t) // bob is alone in Our boat
+
+	if rec := as(w.e, w.alice, http.MethodDelete, "/api/accounts/bob", nil); rec.Code != http.StatusConflict {
+		t.Fatalf("got %d (%s), want 409", rec.Code, rec.Body.String())
+	}
+	if rec := as(w.e, w.bob, http.MethodDelete, "/api/spaces/our-boat", nil); rec.Code != http.StatusNoContent {
+		t.Fatalf("delete the space: got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if rec := as(w.e, w.alice, http.MethodDelete, "/api/accounts/bob", nil); rec.Code != http.StatusNoContent {
+		t.Errorf("once the space is deleted: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+}

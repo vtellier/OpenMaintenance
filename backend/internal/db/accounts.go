@@ -222,11 +222,15 @@ func SetAccountAdmin(db *sql.DB, username string, admin bool) error {
 	})
 }
 
+// ErrLastOwnerOfSpace says removing an account would leave a space with no
+// owner (doc/spaces.md, "Removing an account").
+var ErrLastOwnerOfSpace = errors.New("This account is the last owner of a space.")
+
 // DeleteAccount removes an account, with its sessions, its set-password
 // link and its memberships (foreign keys are not enforced, so the code does it). The invites it
-// created stay valid. It returns ErrAccountNotFound for an unknown username
-// and ErrLastAdmin when the removal would leave no admin, in which case
-// nothing changes.
+// created stay valid. It returns ErrAccountNotFound for an unknown username,
+// ErrLastAdmin when the removal would leave no admin and ErrLastOwnerOfSpace
+// when it would leave a space with no owner, in which cases nothing changes.
 func DeleteAccount(db *sql.DB, username string) error {
 	name, err := accounts.NormalizeUsername(username)
 	if err != nil {
@@ -234,8 +238,16 @@ func DeleteAccount(db *sql.DB, username string) error {
 	}
 	return InTx(db, func(tx *sql.Tx) error {
 		// Writes first, so the transaction holds the write lock before it
-		// counts the admins that remain.
-		for _, table := range []string{"sessions", "password_links", "memberships"} {
+		// counts the admins and the owners that remain.
+		if _, err := tx.Exec(`DELETE FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE username = ?)`, name); err != nil {
+			return err
+		}
+		owned, err := queryIDs(tx, `SELECT space_id FROM memberships WHERE role = 'owner'
+			AND account_id = (SELECT id FROM accounts WHERE username = ?)`, name)
+		if err != nil {
+			return err
+		}
+		for _, table := range []string{"password_links", "memberships"} {
 			if _, err := tx.Exec(`DELETE FROM `+table+` WHERE account_id = (SELECT id FROM accounts WHERE username = ?)`, name); err != nil {
 				return err
 			}
@@ -249,6 +261,16 @@ func DeleteAccount(db *sql.DB, username string) error {
 		} else if n == 0 {
 			return ErrAccountNotFound
 		}
-		return requireAnAdminRemains(tx)
+		if err := requireAnAdminRemains(tx); err != nil {
+			return err
+		}
+		for _, spaceID := range owned {
+			if err := requireAnOwnerRemains(tx, int64(spaceID)); errors.Is(err, ErrLastOwner) {
+				return ErrLastOwnerOfSpace
+			} else if err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
