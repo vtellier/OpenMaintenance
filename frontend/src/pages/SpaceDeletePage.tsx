@@ -5,8 +5,8 @@ import type { Space } from '@generated/api/models/Space'
 import { apiConfig } from '@/api/config'
 import { SpaceGone } from '@/components/SpaceGone'
 import { spacePath } from '@/lib/spaceAddress'
-import { canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary } from '@/lib/spaceMembers'
-import type { DeleteCounts } from '@/lib/spaceMembers'
+import { canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary } from '@/lib/spaceDelete'
+import type { DeleteCounts } from '@/lib/spaceDelete'
 
 const spacesApi = new SpacesApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)

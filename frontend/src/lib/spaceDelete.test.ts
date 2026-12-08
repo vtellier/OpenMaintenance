@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { ResponseError } from '@generated/api/runtime'
+import { canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary } from '@/lib/spaceDelete'
+
+// The space's delete page (doc/gui/spaces.md, "Delete page").
+
+const answer = (status: number, body: unknown = { error: 'reason' }) =>
+  new ResponseError(new Response(JSON.stringify(body), { status }))
+
+describe('deleteCountsOf', () => {
+  it('counts the equipments, tasks and interventions, and sums the photos', () => {
+    expect(deleteCountsOf([{}, {}], [{}, {}, {}], [{ photoCount: 2 }, { photoCount: 0 }, {}, { photoCount: 5 }]))
+      .toEqual({ equipments: 2, tasks: 3, interventions: 4, photos: 7 })
+  })
+  it('is all zero for an empty space', () => {
+    expect(deleteCountsOf([], [], [])).toEqual({ equipments: 0, tasks: 0, interventions: 0, photos: 0 })
+  })
+})
+
+describe('deleteSummary', () => {
+  it('says what is deleted, with the documents and the members', () => {
+    expect(deleteSummary({ equipments: 12, tasks: 48, interventions: 230, photos: 85 }, 3))
+      .toBe("This deletes 12 equipments, 48 tasks, 230 interventions and 85 photos, with the equipments' documents. Its 3 members lose access; their accounts stay. This cannot be undone.")
+  })
+  it('leaves a count of zero out, and uses the singular', () => {
+    expect(deleteSummary({ equipments: 1, tasks: 1, interventions: 0, photos: 0 }, 2))
+      .toBe("This deletes 1 equipment and 1 task, with the equipments' documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
+    expect(deleteSummary({ equipments: 3, tasks: 0, interventions: 0, photos: 0 }, 2))
+      .toBe("This deletes 3 equipments, with the equipments' documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
+  })
+  it('says the space is empty when it has no equipment', () => {
+    expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 0, photos: 0 }, 1))
+      .toBe('The space is empty. Its 1 member loses access; their account stays. This cannot be undone.')
+  })
+})
+
+describe('canDeleteSpace', () => {
+  it('needs the space\'s name, ignoring spaces at either end', () => {
+    expect(canDeleteSpace('Our boat', 'Our boat')).toBe(true)
+    expect(canDeleteSpace('Our boat', '  Our boat ')).toBe(true)
+  })
+  it('refuses anything else, case included', () => {
+    expect(canDeleteSpace('Our boat', '')).toBe(false)
+    expect(canDeleteSpace('Our boat', 'our boat')).toBe(false)
+    expect(canDeleteSpace('Our boat', 'Our')).toBe(false)
+  })
+})
+
+describe('deleteSpace', () => {
+  it('deletes the space and resolves to null', async () => {
+    const calls: unknown[] = []
+    expect(await deleteSpace('our-boat', { async deleteSpace(req) { calls.push(req) } })).toBeNull()
+    expect(calls).toEqual([{ slug: 'our-boat' }])
+  })
+  it('resolves to the reason when it fails', async () => {
+    expect(await deleteSpace('b', { async deleteSpace(): Promise<never> { throw answer(403, { error: 'owners only' }) } })).toBe('owners only')
+  })
+})

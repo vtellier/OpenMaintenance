@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary, lastOwnerLeaveMessage, leaveSpace, memberActionInfo, memberActions,
+  lastOwnerLeaveMessage, leaveSpace, memberActionInfo, memberActions,
   memberRowsOf, runMemberAction,
 } from '@/lib/spaceMembers'
 import type { MemberAction } from '@/lib/spaceMembers'
 
-// The space page's members, leaving, and the delete page (doc/gui/spaces.md,
-// "Members", "Leave the space", "Delete page").
+// The space page's members and leaving (doc/gui/spaces.md, "Members", "Leave the space").
 
 const answer = (status: number, body: unknown = { error: 'reason' }) =>
   new ResponseError(new Response(JSON.stringify(body), { status }))
@@ -52,25 +51,22 @@ describe('memberActions', () => {
 describe('memberActionInfo', () => {
   const info = (action: MemberAction) => memberActionInfo[action]
   it('confirms Make owner with what an owner can do', () => {
-    expect(info('make-owner').needsConfirmation).toBe(true)
-    expect(info('make-owner').text('bob', 'Our boat'))
+    expect(info('make-owner').confirmation?.text('bob', 'Our boat'))
       .toBe('Make bob an owner of Our boat? An owner invites and removes people, changes roles, renames the space and deletes it.')
   })
   it('applies Make member on another owner at once', () => {
     expect(info('make-member').label).toBe('Make member')
-    expect(info('make-member').needsConfirmation).toBe(false)
+    expect(info('make-member').confirmation).toBeNull()
   })
   it('confirms Make member on one\'s own row', () => {
     expect(info('step-down').label).toBe('Make member')
-    expect(info('step-down').needsConfirmation).toBe(true)
-    expect(info('step-down').text('alice', 'Our boat'))
+    expect(info('step-down').confirmation?.text('alice', 'Our boat'))
       .toBe('Stop being an owner of Our boat? You will no longer invite people, change roles, rename or delete the space. Another owner can make you one again.')
   })
   it('confirms Remove in the danger style, and says the data stays', () => {
-    expect(info('remove').needsConfirmation).toBe(true)
     expect(info('remove').danger).toBe(true)
-    expect(info('remove').confirmLabel).toBe('Remove')
-    expect(info('remove').text('bob', 'Our boat'))
+    expect(info('remove').confirmation?.confirmLabel).toBe('Remove')
+    expect(info('remove').confirmation?.text('bob', 'Our boat'))
       .toBe('Remove bob from Our boat? bob loses access to its data at once, on every device. The data stays.')
   })
 })
@@ -129,55 +125,5 @@ describe('leaveSpace', () => {
   })
   it('resolves to the reason for any other failure', async () => {
     expect(await leaveSpace('b', 'alice', { async removeSpaceMember(): Promise<never> { throw answer(404, { error: 'Space not found' }) } })).toBe('Space not found')
-  })
-})
-
-describe('deleteCountsOf', () => {
-  it('counts the equipments, tasks and interventions, and sums the photos', () => {
-    expect(deleteCountsOf([{}, {}], [{}, {}, {}], [{ photoCount: 2 }, { photoCount: 0 }, {}, { photoCount: 5 }]))
-      .toEqual({ equipments: 2, tasks: 3, interventions: 4, photos: 7 })
-  })
-  it('is all zero for an empty space', () => {
-    expect(deleteCountsOf([], [], [])).toEqual({ equipments: 0, tasks: 0, interventions: 0, photos: 0 })
-  })
-})
-
-describe('deleteSummary', () => {
-  it('says what is deleted, with the documents and the members', () => {
-    expect(deleteSummary({ equipments: 12, tasks: 48, interventions: 230, photos: 85 }, 3))
-      .toBe("This deletes 12 equipments, 48 tasks, 230 interventions and 85 photos, with the equipments' documents. Its 3 members lose access; their accounts stay. This cannot be undone.")
-  })
-  it('leaves a count of zero out, and uses the singular', () => {
-    expect(deleteSummary({ equipments: 1, tasks: 1, interventions: 0, photos: 0 }, 2))
-      .toBe("This deletes 1 equipment and 1 task, with the equipments' documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
-    expect(deleteSummary({ equipments: 3, tasks: 0, interventions: 0, photos: 0 }, 2))
-      .toBe("This deletes 3 equipments, with the equipments' documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
-  })
-  it('says the space is empty when it has no equipment', () => {
-    expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 0, photos: 0 }, 1))
-      .toBe('The space is empty. Its 1 member loses access; their account stays. This cannot be undone.')
-  })
-})
-
-describe('canDeleteSpace', () => {
-  it('needs the space\'s name, ignoring spaces at either end', () => {
-    expect(canDeleteSpace('Our boat', 'Our boat')).toBe(true)
-    expect(canDeleteSpace('Our boat', '  Our boat ')).toBe(true)
-  })
-  it('refuses anything else, case included', () => {
-    expect(canDeleteSpace('Our boat', '')).toBe(false)
-    expect(canDeleteSpace('Our boat', 'our boat')).toBe(false)
-    expect(canDeleteSpace('Our boat', 'Our')).toBe(false)
-  })
-})
-
-describe('deleteSpace', () => {
-  it('deletes the space and resolves to null', async () => {
-    const calls: unknown[] = []
-    expect(await deleteSpace('our-boat', { async deleteSpace(req) { calls.push(req) } })).toBeNull()
-    expect(calls).toEqual([{ slug: 'our-boat' }])
-  })
-  it('resolves to the reason when it fails', async () => {
-    expect(await deleteSpace('b', { async deleteSpace(): Promise<never> { throw answer(403, { error: 'owners only' }) } })).toBe('owners only')
   })
 })
