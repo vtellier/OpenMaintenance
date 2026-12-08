@@ -51,11 +51,10 @@ async function ownerWithData(prefix: string): Promise<Owner> {
 }
 
 test('each account sees only its own space\'s rows, and the other\'s addresses show nothing', async ({ page, expectErrors }) => {
-  // The other's equipment and space answer 404, which the browser logs.
+  // The other's equipment answers 404, which the browser logs; its space's address never reaches the API.
   expectErrors(
     failedRequest('/api/session', 401),
     failedRequest(/^\/api\/equipments\/\d+(\/(files|tasks))?$/, 404),
-    failedRequest(/^\/api\/spaces\/[^/]+\/(tasks|interventions)$/, 404),
   )
   const a = await ownerWithData('Alpha')
   const b = await ownerWithData('Bravo')
