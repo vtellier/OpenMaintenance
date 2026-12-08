@@ -233,7 +233,7 @@ export function SpacePage({ slug }: { slug: string }) {
             title={'Leave ' + space.name}
             text={`Leave ${space.name}? You lose access to its data. An owner can invite you back.`}
             confirmLabel="Leave"
-            danger={false}
+            danger={true}
             busy={acting}
             onCancel={() => setConfirmLeave(false)}
             onConfirm={onLeave}

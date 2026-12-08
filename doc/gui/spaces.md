@@ -92,7 +92,7 @@ An owner only. As the admin's invites ([settings.md — Invites](./settings.md#i
 
 ### Leave the space
 
-Every member, owners included. **Leave Our boat** asks first: "Leave Our boat? You lose access to its data. An owner can invite you back." Then `DELETE /api/spaces/{slug}/members/<own username>`.
+Every member, owners included. **Leave Our boat** asks first: "Leave Our boat? You lose access to its data. An owner can invite you back.", with **Leave** in the danger style. Then `DELETE /api/spaces/{slug}/members/<own username>`.
 
 | Answer | What happens |
 |---|---|
