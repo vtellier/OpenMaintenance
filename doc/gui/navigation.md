@@ -49,6 +49,8 @@ Shown only to an account in two spaces or more. An account in one space has none
 
 An account in no space gets [Create your first space](./spaces.md#create-your-first-space) instead. An open instance has one space, which `/` opens the same way.
 
+When the list cannot be read, the last space used opens; with none remembered, the page says "Could not load your spaces. Try again."
+
 ## Global elements
 
 - **Theme**: follows system preference by default; manual toggle in Settings.

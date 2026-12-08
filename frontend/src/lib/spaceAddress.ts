@@ -83,3 +83,18 @@ export function landingSpace(spaces: ReadonlyArray<{ slug: string }>, lastUsed: 
   if (lastUsed !== null && spaces.some(s => s.slug === lastUsed)) return lastUsed
   return spaces.length > 0 ? spaces[0].slug : null
 }
+
+/** Where `/` leads: a space, none (the account is in no space), or nowhere known (the list could not be read and no space is remembered). */
+export type Landing = { kind: 'space', slug: string } | { kind: 'none' } | { kind: 'unreadable' }
+
+/**
+ * What `/` opens (doc/gui/navigation.md, "Default landing"). `spaces` is null
+ * when the list could not be read: the last space used is then trusted, and
+ * with none remembered the answer is `unreadable`, not `none`: a server error
+ * must not tell the account it has no space.
+ */
+export function landingOf(spaces: ReadonlyArray<{ slug: string }> | null, lastUsed: string | null): Landing {
+  const slug = spaces === null ? lastUsed : landingSpace(spaces, lastUsed)
+  if (slug !== null) return { kind: 'space', slug }
+  return spaces === null ? { kind: 'unreadable' } : { kind: 'none' }
+}
