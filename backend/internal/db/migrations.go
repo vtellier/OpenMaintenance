@@ -241,6 +241,8 @@ var migrations = []migration{
 				SELECT id FROM interventions WHERE equipment_id IS NULL OR equipment_id NOT IN (SELECT id FROM equipments)
 			)`,
 			`DELETE FROM interventions WHERE equipment_id IS NULL OR equipment_id NOT IN (SELECT id FROM equipments)`,
+			// The same for the documents of an equipment that no longer exists.
+			`DELETE FROM equipment_files WHERE equipment_id NOT IN (SELECT id FROM equipments)`,
 			`DELETE FROM tasks WHERE equipment_id NOT IN (SELECT id FROM equipments)`,
 		},
 	},
