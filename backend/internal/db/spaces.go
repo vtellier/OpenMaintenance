@@ -203,3 +203,13 @@ func RemoveMember(db *sql.DB, spaceID int64, username string) error {
 		`DELETE FROM memberships WHERE space_id = ? AND account_id = (SELECT id FROM accounts WHERE username = ?)`,
 		spaceID, username)
 }
+
+// IsMember reports whether the account is a member of the space.
+func IsMember(db *sql.DB, accountID, spaceID int64) (bool, error) {
+	var found int
+	err := db.QueryRow(`SELECT 1 FROM memberships WHERE space_id = ? AND account_id = ?`, spaceID, accountID).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}

@@ -60,9 +60,9 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 }
 
 func (h *Handler) GetEquipment(ctx echo.Context, id int) error {
-	equipment, err := dbpackage.GetEquipment(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	equipment, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
 	}
 	return ctx.JSON(200, equipment)
 }
@@ -77,9 +77,9 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	existing, err := dbpackage.GetEquipment(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	existing, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
 	}
 
 	if err := checkInputHours(input); err != nil {
@@ -124,9 +124,9 @@ func (h *Handler) UpdateEquipmentHours(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	existing, err := dbpackage.GetEquipment(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	existing, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
 	}
 	if err := hourmeter.Confirm(h.DB, existing, input.Hours); err != nil {
 		return hourMeterError(ctx, err)
@@ -150,9 +150,9 @@ func (h *Handler) CorrectEquipmentHours(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": "hours is required"})
 	}
 
-	existing, err := dbpackage.GetEquipment(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	existing, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
 	}
 	if err := hourmeter.Correct(h.DB, existing, *input.Hours); err != nil {
 		return hourMeterError(ctx, err)
@@ -162,6 +162,9 @@ func (h *Handler) CorrectEquipmentHours(ctx echo.Context, id int) error {
 }
 
 func (h *Handler) DeleteEquipment(ctx echo.Context, id int) error {
+	if _, ok, err := h.loadEquipment(ctx, id); !ok {
+		return err
+	}
 	if err := dbpackage.DeleteEquipment(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ctx.JSON(404, map[string]string{"error": "Equipment not found"})

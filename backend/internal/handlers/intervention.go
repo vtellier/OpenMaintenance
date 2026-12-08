@@ -27,6 +27,9 @@ func (h *Handler) ListInterventions(ctx echo.Context, slug string) error {
 }
 
 func (h *Handler) ListInterventionsByTask(ctx echo.Context, taskId int) error {
+	if _, _, ok, err := h.loadTask(ctx, taskId); !ok {
+		return err
+	}
 	interventions, err := dbpackage.ListInterventionsByTask(h.DB, taskId)
 	if err != nil {
 		return err
@@ -85,9 +88,9 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 }
 
 func (h *Handler) GetIntervention(ctx echo.Context, id int) error {
-	intervention, err := dbpackage.GetIntervention(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+	intervention, _, ok, err := h.loadIntervention(ctx, id)
+	if !ok {
+		return err
 	}
 	if n, err := h.attachments().Count(attachments.Photo, id); err == nil {
 		intervention.PhotoCount = n
@@ -102,10 +105,8 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	}
 	intervention.ID = id
 
-	before, err := dbpackage.GetIntervention(h.DB, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
-	} else if err != nil {
+	before, spaceID, ok, err := h.loadIntervention(ctx, id)
+	if !ok {
 		return err
 	}
 
@@ -113,10 +114,6 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	var spaceID int64
-	if before.EquipmentID != nil {
-		spaceID = equipmentSpaceID(h.DB, *before.EquipmentID)
-	}
 	if err := validateForTask(h.DB, spaceID, intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
@@ -141,6 +138,9 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 }
 
 func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
+	if _, _, ok, err := h.loadIntervention(ctx, id); !ok {
+		return err
+	}
 	if err := dbpackage.DeleteIntervention(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})

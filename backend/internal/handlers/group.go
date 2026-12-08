@@ -51,10 +51,8 @@ func (h *Handler) UpdateGroup(ctx echo.Context, id int) error {
 	if err := ctx.Bind(input); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
-	group, err := dbpackage.GetGroup(h.DB, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ctx.JSON(404, map[string]string{"error": errGroupNotFound})
-	} else if err != nil {
+	group, ok, err := h.loadGroup(ctx, id)
+	if !ok {
 		return err
 	}
 	group.Name = strings.TrimSpace(input.Name)
@@ -71,6 +69,9 @@ func (h *Handler) UpdateGroup(ctx echo.Context, id int) error {
 // DeleteGroup deletes a group and ungroups its equipments; it never deletes
 // an equipment.
 func (h *Handler) DeleteGroup(ctx echo.Context, id int) error {
+	if _, ok, err := h.loadGroup(ctx, id); !ok {
+		return err
+	}
 	if err := dbpackage.DeleteGroup(h.DB, id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ctx.JSON(404, map[string]string{"error": errGroupNotFound})

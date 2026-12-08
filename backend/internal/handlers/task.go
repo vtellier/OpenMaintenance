@@ -59,6 +59,9 @@ func (h *Handler) ListTasks(ctx echo.Context, slug string) error {
 }
 
 func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int) error {
+	if _, ok, err := h.loadEquipment(ctx, equipmentId); !ok {
+		return err
+	}
 	tasks, err := dbpackage.ListTasksByEquipment(h.DB, equipmentId)
 	if err != nil {
 		return err
@@ -102,9 +105,9 @@ func (h *Handler) CreateTask(ctx echo.Context, slug string) error {
 }
 
 func (h *Handler) GetTask(ctx echo.Context, id int) error {
-	task, err := dbpackage.GetTask(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Task not found"})
+	task, _, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
 	}
 
 	h.enrichTask(task)
@@ -119,9 +122,9 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	}
 	task.ID = id
 
-	existing, err := dbpackage.GetTask(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Task not found"})
+	existing, spaceID, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
 	}
 	// The kind is fixed at creation: none sent keeps it, another is refused.
 	if task.Kind == "" {
@@ -130,7 +133,7 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": "the task kind cannot be changed"})
 	}
 
-	equipment, err := validateTask(h.DB, equipmentSpaceID(h.DB, existing.EquipmentID), task)
+	equipment, err := validateTask(h.DB, spaceID, task)
 	if err != nil {
 		return answerInvalidTask(ctx, err)
 	}
@@ -249,6 +252,9 @@ func validateTaskIntervals(task *models.Task) error {
 }
 
 func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
+	if _, _, ok, err := h.loadTask(ctx, id); !ok {
+		return err
+	}
 	if err := dbpackage.DeleteTask(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ctx.JSON(404, map[string]string{"error": "Task not found"})
