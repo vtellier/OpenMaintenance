@@ -126,3 +126,80 @@ func UpdateSpace(db *sql.DB, id int64, name, slug string, now time.Time) error {
 	}
 	return err
 }
+
+// Member is an account in a space.
+type Member struct {
+	Username string
+	Role     string
+}
+
+// ListMembers returns the members of a space, owners first, then by username.
+func ListMembers(db *sql.DB, spaceID int64) ([]Member, error) {
+	rows, err := db.Query(`
+		SELECT a.username, m.role
+		FROM memberships m JOIN accounts a ON a.id = m.account_id
+		WHERE m.space_id = ?
+		ORDER BY m.role = 'owner' DESC, a.username`, spaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []Member{}
+	for rows.Next() {
+		var m Member
+		if err := rows.Scan(&m.Username, &m.Role); err != nil {
+			return nil, err
+		}
+		list = append(list, m)
+	}
+	return list, rows.Err()
+}
+
+// requireAnOwnerRemains is the last step of a change that can leave a space
+// with no owner: it fails if the change, as the transaction sees it, left
+// none. Every such change starts with a write, which takes SQLite's write
+// lock, so that the check sees the state the other writers left and two
+// owners changing each other at once cannot both pass.
+func requireAnOwnerRemains(tx *sql.Tx, spaceID int64) error {
+	var owners int
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM memberships WHERE space_id = ? AND role = 'owner'`, spaceID).Scan(&owners); err != nil {
+		return err
+	}
+	if owners == 0 {
+		return ErrLastOwner
+	}
+	return nil
+}
+
+// memberChange runs a write on one membership of a space (the account is
+// named by its normalized username), then checks the space still has an
+// owner, in one transaction. ErrNotMember when the write touched no row,
+// ErrLastOwner when the change would leave no owner: nothing changes.
+func memberChange(db *sql.DB, spaceID int64, query string, args ...any) error {
+	return InTx(db, func(tx *sql.Tx) error {
+		res, err := tx.Exec(query, args...)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return err
+		} else if n == 0 {
+			return ErrNotMember
+		}
+		return requireAnOwnerRemains(tx, spaceID)
+	})
+}
+
+// SetMemberRole makes the account an owner or a member of the space.
+func SetMemberRole(db *sql.DB, spaceID int64, username, role string) error {
+	return memberChange(db, spaceID,
+		`UPDATE memberships SET role = ? WHERE space_id = ? AND account_id = (SELECT id FROM accounts WHERE username = ?)`,
+		role, spaceID, username)
+}
+
+// RemoveMember removes the account from the space.
+func RemoveMember(db *sql.DB, spaceID int64, username string) error {
+	return memberChange(db, spaceID,
+		`DELETE FROM memberships WHERE space_id = ? AND account_id = (SELECT id FROM accounts WHERE username = ?)`,
+		spaceID, username)
+}
