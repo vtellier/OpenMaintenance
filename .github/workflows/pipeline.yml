@@ -92,13 +92,13 @@ jobs:
         run: make copy-frontend
 
       - name: Upload frontend static files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-static
           path: backend/static
 
       - name: Upload generated Go stubs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: openapi-gen
           path: backend/internal/generated/openapi.gen.go
@@ -223,7 +223,7 @@ jobs:
 
       - name: Upload Playwright results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: frontend/test-results/
@@ -313,7 +313,7 @@ jobs:
 
       - name: Upload Playwright results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results-prod
           path: frontend/test-results/
@@ -368,7 +368,7 @@ jobs:
         run: make check-cgo BIN=${{ matrix.binary_path }}
 
       - name: Upload binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.binary_path }}
