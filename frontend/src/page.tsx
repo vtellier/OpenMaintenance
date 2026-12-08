@@ -7,7 +7,7 @@ import { NotFound } from '@/components/NotFound'
 import { SpaceNotFound } from '@/components/SpaceNotFound'
 import { spaceScreen } from '@/lib/spaceSettings'
 import { landingSpace, legacySpacePage, parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
-import type { SpacePage } from '@/lib/spaceAddress'
+import type { SpacePageKind } from '@/lib/spaceAddress'
 import { readLastSpace, writeLastSpace } from '@/lib/lastSpace'
 import { toEquipmentRow } from '@/lib/rows'
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
@@ -25,7 +25,7 @@ import { SetPasswordPage } from '@/pages/SetPasswordPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { SignInPage } from '@/pages/SignInPage'
 import { SpaceDeletePage } from '@/pages/SpaceDeletePage'
-import { SpacePage as SpaceSettingsPage } from '@/pages/SpacePage'
+import { SpacePage } from '@/pages/SpacePage'
 
 export interface Page {
   description: string
@@ -78,7 +78,7 @@ async function lookUpEquipment(id: number): Promise<{ name: string | null, space
 }
 
 /** The page of a space, in the shell. `rest` is its path inside the space; `name` the equipment's, for its title. */
-function spaceView(slug: string, page: SpacePage, rest: string, name: string | null, spaces: Space[] | null): Page {
+function spaceView(slug: string, page: SpacePageKind, rest: string, name: string | null, spaces: Space[] | null): Page {
   const currentPath = spacePath(slug, rest)
   const shell = (content: ReactNode) => <App currentPath={currentPath} slug={slug} spaces={spaces}>{content}</App>
   switch (page.page) {
@@ -89,7 +89,7 @@ function spaceView(slug: string, page: SpacePage, rest: string, name: string | n
     case 'history':
       return { description: 'Global intervention history', title: 'History | OpenMaintenance', view: shell(<HistoryPage slug={slug} />) }
     case 'space':
-      return { description: 'Space settings', title: 'Space settings | OpenMaintenance', view: shell(<SpaceSettingsPage slug={slug} />) }
+      return { description: 'Space settings', title: 'Space settings | OpenMaintenance', view: shell(<SpacePage slug={slug} />) }
     case 'space-delete':
       return { description: 'Delete the space', title: 'Delete space | OpenMaintenance', view: shell(<SpaceDeletePage slug={slug} />) }
     case 'equipment':
@@ -138,7 +138,7 @@ function spaceNotFoundPage(pathname: string, spaces: Space[]): Page {
  * the slug is one of the account's spaces, otherwise Space not found. An
  * equipment's pages follow the equipment instead (`equipmentRoute`).
  */
-async function spaceRoute(slug: string, rest: string, page: SpacePage, pathname: string): Promise<Page> {
+async function spaceRoute(slug: string, rest: string, page: SpacePageKind, pathname: string): Promise<Page> {
   const spaces = await loadSpaces()
   if (isForeignSpace(spaces, slug)) return spaceNotFoundPage(pathname, spaces)
   if (spaces !== null) writeLastSpace(slug)
@@ -174,7 +174,7 @@ function spaceOwnPage(slug: string, page: 'space' | 'space-delete', rest: string
  * given and says so itself, unless the slug is not one of the account's
  * spaces: then Space not found, as for any other page of that address.
  */
-async function equipmentRoute(slug: string, rest: string, page: SpacePage & { page: 'equipment' }, pathname: string): Promise<Page> {
+async function equipmentRoute(slug: string, rest: string, page: SpacePageKind & { page: 'equipment' }, pathname: string): Promise<Page> {
   const [eq, spaces] = await Promise.all([lookUpEquipment(page.id), loadSpaces()])
   if (eq === null && isForeignSpace(spaces, slug)) return spaceNotFoundPage(pathname, spaces)
   const space = eq?.space ?? slug
@@ -197,7 +197,7 @@ async function landingRoute(pathname: string): Promise<Page> {
  * same page under `/s/<slug>/`, the old address replaced. An equipment's pages
  * use the equipment's space; the others use the space `/` would open.
  */
-async function legacyRoute(page: SpacePage, pathname: string): Promise<Page> {
+async function legacyRoute(page: SpacePageKind, pathname: string): Promise<Page> {
   const [eq, spaces] = await Promise.all([page.page === 'equipment' ? lookUpEquipment(page.id) : null, loadSpaces()])
   const slug = eq?.space ?? chooseSpace(spaces)
   if (slug === null) return noSpacePage(pathname, spaces)

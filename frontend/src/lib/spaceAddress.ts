@@ -8,7 +8,7 @@ import type { DetailTab } from '@/lib/equipmentDetail'
 export type EquipmentView = 'edit' | 'hours' | 'correct-hours' | 'delete'
 
 /** A page of a space, read from its address under `/s/<slug>`. */
-export type SpacePage =
+export type SpacePageKind =
   | { page: 'dashboard' }
   | { page: 'equipments' }
   | { page: 'history' }
@@ -44,7 +44,7 @@ const equipmentViews: ReadonlyArray<[RegExp, EquipmentView]> = [
 ]
 
 /** The page of a space that `rest` (its path inside the space) names, or null. */
-export function spacePage(rest: string): SpacePage | null {
+export function spacePage(rest: string): SpacePageKind | null {
   if (rest === '/') return { page: 'dashboard' }
   if (rest === '/equipments') return { page: 'equipments' }
   if (rest === '/history') return { page: 'history' }
@@ -69,7 +69,7 @@ export function isSpaceSettingsPage(rest: string): boolean {
  * The page an address from before v2.1.0 names (`/equipments`, `/history`,
  * `/equipments/12/edit`), or null. `/` is not one: it opens a space.
  */
-export function legacySpacePage(pathname: string): SpacePage | null {
+export function legacySpacePage(pathname: string): SpacePageKind | null {
   if (pathname === '/') return null
   return isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
 }
