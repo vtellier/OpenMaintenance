@@ -170,7 +170,14 @@ test('I already have an account signs in and joins, and the account keeps its ow
   await expect(page.getByLabel('Repeat')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0)
 
-  // Wrong credentials say so, as the sign-in page does, and the invite stays valid.
+  // Wrong credentials say so, as the sign-in page does, and the invite stays valid. The
+  // refusal is stubbed, once: failed sign-ins are counted per client address across the suite.
+  let refused = false
+  await page.route('**/api/session', route => {
+    if (route.request().method() !== 'POST' || refused) return route.fallback()
+    refused = true
+    return route.fulfill({ status: 401, json: { error: 'wrong username or password' } })
+  })
   await page.getByLabel('Username').fill(bob)
   await page.getByLabel('Password', { exact: true }).fill('not the right password')
   await page.getByRole('button', { name: 'Sign in and join' }).click()
