@@ -52,7 +52,13 @@ describe('deleteSpace', () => {
     expect(await deleteSpace('our-boat', { async deleteSpace(req) { calls.push(req) } })).toBeNull()
     expect(calls).toEqual([{ slug: 'our-boat' }])
   })
-  it('resolves to the reason when it fails', async () => {
-    expect(await deleteSpace('b', { async deleteSpace(): Promise<never> { throw answer(403, { error: 'owners only' }) } })).toBe('owners only')
+  it('says an owner is needed, on a 403, rather than the server\'s text', async () => {
+    expect(await deleteSpace('b', { async deleteSpace(): Promise<never> { throw answer(403, { error: 'owners only' }) } })).toBe('Only an owner can do this.')
+  })
+  it('counts a space that is already gone (404) as deleted', async () => {
+    expect(await deleteSpace('b', { async deleteSpace(): Promise<never> { throw answer(404, { error: 'Space not found' }) } })).toBeNull()
+  })
+  it('resolves to the reason for any other failure', async () => {
+    expect(await deleteSpace('b', { async deleteSpace(): Promise<never> { throw answer(500, { error: 'boom' }) } })).toBe('boom')
   })
 })
