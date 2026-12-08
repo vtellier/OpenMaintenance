@@ -120,13 +120,13 @@ export interface MemberRemover {
   removeSpaceMember(req: { slug: string, username: string }): Promise<unknown>
 }
 
-/** The account leaves the space at `slug`. Resolves to null on success, or to the reason it failed. */
+/** The account leaves the space at `slug`; a space that is already gone for it (404) counts as left. Resolves to null, or to the reason it failed. */
 export async function leaveSpace(slug: string, me: string, api: MemberRemover): Promise<string | null> {
   try {
     await api.removeSpaceMember({ slug, username: me })
     return null
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: 'Could not leave the space. Try again.', byStatus: { 409: lastOwnerLeaveMessage } })
-    return failure.message
+    return failure.status === 404 ? null : failure.message
   }
 }

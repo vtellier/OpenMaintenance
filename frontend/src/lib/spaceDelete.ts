@@ -56,13 +56,13 @@ export interface SpaceDeleter {
   deleteSpace(req: { slug: string }): Promise<unknown>
 }
 
-/** Deletes the space with all its data. Resolves to null on success, or to the reason it failed. */
+/** Deletes the space with all its data; one that is already gone for this account (404) counts as deleted. Resolves to null, or to the reason it failed. */
 export async function deleteSpace(slug: string, api: SpaceDeleter): Promise<string | null> {
   try {
     await api.deleteSpace({ slug })
     return null
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not delete the space. Try again.' })
-    return failure.message
+    const failure = await failureOf(err, { fallback: 'Could not delete the space. Try again.', byStatus: { 403: 'Only an owner can do this.' } })
+    return failure.status === 404 ? null : failure.message
   }
 }

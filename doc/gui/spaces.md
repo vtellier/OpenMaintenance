@@ -98,6 +98,7 @@ Every member, owners included. **Leave Our boat** asks first: "Leave Our boat? Y
 |---|---|
 | `204` | `/` opens: another space, or [Create your first space](#create-your-first-space). |
 | `409` | "You are the last owner. Make someone else an owner first, or delete the space." |
+| `404` | as `204`: the space is already gone for this account. |
 
 ### Delete the space
 
@@ -127,6 +128,7 @@ An owner only: a member who opens it gets the space page instead.
 - **Delete space** is in the danger style. It is enabled once the field holds the space's name exactly, ignoring spaces at either end.
 - **While it runs**, the button is disabled and reads "Deleting…": a space with many files can take a while.
 - **`204`**: `/` opens: another space, or [Create your first space](#create-your-first-space).
+- **`403`**: "Only an owner can do this."; **`404`**: as `204`, the space is already gone for this account.
 - **Cancel** returns to the space page.
 
 ## Space not found
