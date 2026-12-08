@@ -248,6 +248,8 @@ test('a member sees the name and the address as text, leaves after a question, a
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
   await page.getByRole('button', { name: `Leave ${name}` }).click()
+  // Leave sends the same DELETE as Remove, which is in the danger style.
+  await expect(dialog.getByRole('button', { name: 'Leave' })).toHaveClass(/btn--danger/)
   await dialog.getByRole('button', { name: 'Leave' }).click()
 
   await expect(page).toHaveURL('/')
