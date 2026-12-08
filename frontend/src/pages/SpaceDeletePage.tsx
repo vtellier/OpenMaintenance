@@ -4,6 +4,7 @@ import { EquipmentApi, InterventionApi, SpacesApi, TaskApi } from '@generated/ap
 import type { Space } from '@generated/api/models/Space'
 import { apiConfig } from '@/api/config'
 import { SpaceGone } from '@/components/SpaceGone'
+import { spaceGone } from '@/lib/spaces'
 import { spacePath } from '@/lib/spaceAddress'
 import { canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary } from '@/lib/spaceDelete'
 import type { DeleteCounts } from '@/lib/spaceDelete'
@@ -72,6 +73,11 @@ export function SpaceDeletePage({ slug }: { slug: string }) {
     if (failure === null) {
       // `/` opens another space, or Create your first space.
       window.location.href = '/'
+      return
+    }
+    if (failure === spaceGone) {
+      setGone(true)
+      setDeleting(false)
       return
     }
     setError(failure)

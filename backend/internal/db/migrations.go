@@ -215,6 +215,10 @@ var migrations = []migration{
 			`ALTER TABLE invites ADD COLUMN space_id INTEGER`,
 			`UPDATE equipments SET space_id = (SELECT id FROM spaces WHERE slug = 'my-space')`,
 			`UPDATE groups SET space_id = (SELECT id FROM spaces WHERE slug = 'my-space')`,
+			// An invite into a space works only while its creator is an owner.
+			// The invites whose creator was removed or is no longer an admin
+			// would not have an owner as creator, so they could not work.
+			`DELETE FROM invites WHERE created_by IS NULL OR created_by NOT IN (SELECT id FROM accounts WHERE admin = 1)`,
 			`UPDATE invites SET space_id = (SELECT id FROM spaces WHERE slug = 'my-space')`,
 			`CREATE INDEX idx_equipments_space_id ON equipments(space_id)`,
 			`CREATE INDEX idx_groups_space_id ON groups(space_id)`,
@@ -237,6 +241,8 @@ var migrations = []migration{
 				SELECT id FROM interventions WHERE equipment_id IS NULL OR equipment_id NOT IN (SELECT id FROM equipments)
 			)`,
 			`DELETE FROM interventions WHERE equipment_id IS NULL OR equipment_id NOT IN (SELECT id FROM equipments)`,
+			// The same for the documents of an equipment that no longer exists.
+			`DELETE FROM equipment_files WHERE equipment_id NOT IN (SELECT id FROM equipments)`,
 			`DELETE FROM tasks WHERE equipment_id NOT IN (SELECT id FROM equipments)`,
 		},
 	},

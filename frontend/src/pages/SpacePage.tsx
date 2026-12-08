@@ -16,7 +16,7 @@ import {
   addressHint, addressWarning, backHref, canSaveSpace, isOwner, isValidSlug, saveSpace, savedHash, spaceFormOf, wasJustSaved,
 } from '@/lib/spaceSettings'
 import type { SpaceForm } from '@/lib/spaceSettings'
-import { MAX_SPACE_NAME } from '@/lib/spaces'
+import { MAX_SPACE_NAME, spaceGone } from '@/lib/spaces'
 
 const spacesApi = new SpacesApi(apiConfig)
 const accountsApi = new AccountsApi(apiConfig)
@@ -153,6 +153,11 @@ export function SpacePage({ slug }: { slug: string }) {
       window.location.href = '/'
       return
     }
+    if (failure === spaceGone) {
+      setGone(true)
+      setActing(false)
+      return
+    }
     setActionError(failure)
     setActing(false)
   }
@@ -233,7 +238,7 @@ export function SpacePage({ slug }: { slug: string }) {
             title={'Leave ' + space.name}
             text={`Leave ${space.name}? You lose access to its data. An owner can invite you back.`}
             confirmLabel="Leave"
-            danger={false}
+            danger={true}
             busy={acting}
             onCancel={() => setConfirmLeave(false)}
             onConfirm={onLeave}

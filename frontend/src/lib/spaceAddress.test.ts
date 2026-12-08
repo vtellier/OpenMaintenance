@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSpaceSettingsPage, landingSpace, legacySpacePage, parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
+import { isSpaceSettingsPage, landingOf, landingSpace, legacySpacePage, parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
 
 // A space's pages live under /s/<slug>/ (doc/gui/navigation.md, "URL structure").
 
@@ -87,6 +87,23 @@ describe('landingSpace', () => {
   })
   it('is null for an account in no space', () => {
     expect(landingSpace([], 'boat')).toBeNull()
+  })
+})
+
+describe('landingOf', () => {
+  it('is unreadable when the list could not be read and no space is remembered', () => {
+    expect(landingOf(null, null)).toEqual({ kind: 'unreadable' })
+  })
+  it('is none for an account in no space', () => {
+    expect(landingOf([], null)).toEqual({ kind: 'none' })
+    expect(landingOf([], 'boat')).toEqual({ kind: 'none' })
+  })
+  it('trusts the remembered space when the list could not be read', () => {
+    expect(landingOf(null, 'boat')).toEqual({ kind: 'space', slug: 'boat' })
+  })
+  it('is the space landingSpace chooses when the list was read', () => {
+    expect(landingOf([{ slug: 'boat' }, { slug: 'house' }], 'house')).toEqual({ kind: 'space', slug: 'house' })
+    expect(landingOf([{ slug: 'boat' }, { slug: 'house' }], 'gone')).toEqual({ kind: 'space', slug: 'boat' })
   })
 })
 

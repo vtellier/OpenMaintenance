@@ -5,6 +5,14 @@ import { extractErrorMessage } from '@/lib/format'
 import type { AccountView } from '@/lib/passwordForm'
 import { parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
 
+/**
+ * What deleting or leaving a space resolves to when the server answers 404: the
+ * address no longer names a space of the account's. It may have been deleted,
+ * or an owner may have changed its address; the browser cannot tell, so it is
+ * never reported as done.
+ */
+export const spaceGone = Symbol('spaceGone')
+
 // The ways into the spaces: the switcher, the Spaces section of Settings and
 // the New space dialog (doc/gui/navigation.md, "The space switcher";
 // doc/gui/settings.md, "Spaces"; doc/gui/spaces.md, "New space"). Components

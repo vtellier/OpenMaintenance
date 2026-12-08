@@ -6,7 +6,7 @@ import { apiConfig } from '@/api/config'
 import { NotFound } from '@/components/NotFound'
 import { SpaceNotFound } from '@/components/SpaceNotFound'
 import { spaceScreen } from '@/lib/spaceSettings'
-import { landingSpace, legacySpacePage, parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
+import { landingOf, landingSpace, legacySpacePage, parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
 import type { SpacePageKind } from '@/lib/spaceAddress'
 import { readLastSpace, writeLastSpace } from '@/lib/lastSpace'
 import { toEquipmentRow } from '@/lib/rows'
@@ -119,6 +119,21 @@ function noSpacePage(pathname: string, spaces: Space[] | null): Page {
   }
 }
 
+/** What `/` shows when the spaces could not be read and no space is remembered: not that the account has none. */
+function spacesUnreadablePage(pathname: string): Page {
+  return {
+    description: 'Dashboard — upcoming and overdue maintenance tasks',
+    title: 'Dashboard | OpenMaintenance',
+    view: (
+      <App currentPath={pathname} slug={null} spaces={null}>
+        <section className="page">
+          <div className="flash flash--error" role="alert">Could not load your spaces. Try again.</div>
+        </section>
+      </App>
+    ),
+  }
+}
+
 /** Whether the list is readable and `slug` is none of the account's spaces. */
 function isForeignSpace(spaces: Space[] | null, slug: string): spaces is Space[] {
   return spaces !== null && !spaces.some(s => s.slug === slug)
@@ -186,8 +201,10 @@ async function equipmentRoute(slug: string, rest: string, page: SpacePageKind & 
 /** `/`: opens a space's Dashboard, the address becoming `/s/<slug>/`. */
 async function landingRoute(pathname: string): Promise<Page> {
   const spaces = await loadSpaces()
-  const slug = chooseSpace(spaces)
-  if (slug === null) return noSpacePage(pathname, spaces)
+  const landing = landingOf(spaces, readLastSpace())
+  if (landing.kind === 'unreadable') return spacesUnreadablePage(pathname)
+  if (landing.kind === 'none') return noSpacePage(pathname, spaces)
+  const slug = landing.slug
   writeLastSpace(slug)
   return { ...spaceView(slug, { page: 'dashboard' }, '/', null, spaces), replaceUrl: spacePath(slug) }
 }
@@ -199,8 +216,13 @@ async function landingRoute(pathname: string): Promise<Page> {
  */
 async function legacyRoute(page: SpacePageKind, pathname: string): Promise<Page> {
   const [eq, spaces] = await Promise.all([page.page === 'equipment' ? lookUpEquipment(page.id) : null, loadSpaces()])
-  const slug = eq?.space ?? chooseSpace(spaces)
-  if (slug === null) return noSpacePage(pathname, spaces)
+  let slug = eq?.space ?? null
+  if (slug === null) {
+    const landing = landingOf(spaces, readLastSpace())
+    if (landing.kind === 'unreadable') return spacesUnreadablePage(pathname)
+    if (landing.kind === 'none') return noSpacePage(pathname, spaces)
+    slug = landing.slug
+  }
   writeLastSpace(slug)
   return { ...spaceView(slug, page, pathname, eq?.name ?? null, spaces), replaceUrl: spacePath(slug, pathname) }
 }

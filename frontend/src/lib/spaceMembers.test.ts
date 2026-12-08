@@ -5,6 +5,7 @@ import {
   memberRowsOf, runMemberAction,
 } from '@/lib/spaceMembers'
 import type { MemberAction } from '@/lib/spaceMembers'
+import { spaceGone } from '@/lib/spaces'
 
 // The space page's members and leaving (doc/gui/spaces.md, "Members", "Leave the space").
 
@@ -123,7 +124,10 @@ describe('leaveSpace', () => {
     expect(await leaveSpace('our-boat', 'alice', api)).toBe(lastOwnerLeaveMessage)
     expect(lastOwnerLeaveMessage).toBe('You are the last owner. Make someone else an owner first, or delete the space.')
   })
+  it('says the space is gone on a 404, not that the account left: the address may have moved', async () => {
+    expect(await leaveSpace('b', 'alice', { async removeSpaceMember(): Promise<never> { throw answer(404, { error: 'Space not found' }) } })).toBe(spaceGone)
+  })
   it('resolves to the reason for any other failure', async () => {
-    expect(await leaveSpace('b', 'alice', { async removeSpaceMember(): Promise<never> { throw answer(404, { error: 'Space not found' }) } })).toBe('Space not found')
+    expect(await leaveSpace('b', 'alice', { async removeSpaceMember(): Promise<never> { throw answer(500, { error: 'boom' }) } })).toBe('boom')
   })
 })

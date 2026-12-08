@@ -173,6 +173,73 @@ func TestMigrateV12_PendingInvitesPointAtTheSpace(t *testing.T) {
 	}
 }
 
+// Issue #233: an invite into a space works only while its creator is an owner.
+// The invites whose creator was removed (a dangling id or NULL) or is no
+// longer an admin could never work, so the migration deletes them.
+func TestMigrateV12_DeletesInvitesWhoseCreatorIsNoLongerAnAdmin(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "maintenance.db")
+	old := openAtSchema(t, path, 12)
+	now := time.Now().UTC()
+	mustExec(t, old, `INSERT INTO accounts (id, username, admin) VALUES (1, 'alice', 1), (2, 'bob', 0)`)
+	mustExec(t, old, `INSERT INTO invites (id, token_hash, created_by, created_at, expires_at) VALUES
+		(1, 'h1', 1, ?, ?), (2, 'h2', 2, ?, ?), (3, 'h3', 3, ?, ?), (4, 'h4', NULL, ?, ?)`,
+		now, now.Add(time.Hour), now, now.Add(time.Hour), now, now.Add(time.Hour), now, now.Add(time.Hour))
+	old.Close()
+
+	database := migrateFromV12(t, path)
+
+	rows, err := database.Query(`SELECT id FROM invites ORDER BY id`)
+	if err != nil {
+		t.Fatalf("read invites: %v", err)
+	}
+	defer rows.Close()
+	var ids []int
+	for rows.Next() {
+		var id int
+		if err := rows.Scan(&id); err != nil {
+			t.Fatalf("scan: %v", err)
+		}
+		ids = append(ids, id)
+	}
+	if len(ids) != 1 || ids[0] != 1 {
+		t.Fatalf("invites left = %v, want [1]", ids)
+	}
+	spaceID := countRows(t, database, `SELECT id FROM spaces`)
+	if got := countRows(t, database, `SELECT space_id FROM invites WHERE id = 1`); got != spaceID {
+		t.Errorf("invite 1: space_id = %d, want %d", got, spaceID)
+	}
+}
+
+// Issue #233: the document rows of an equipment that no longer exists belong
+// to no space, so no route reaches them: the migration deletes them, and keeps
+// the rows of the equipments that exist.
+func TestMigrateV12_DeletesDocumentRowsOfMissingEquipments(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "maintenance.db")
+	old := openAtSchema(t, path, 12)
+	now := time.Now()
+	mustExec(t, old, `INSERT INTO equipments (id, name, description, created_at, updated_at) VALUES (1, 'Sailboat', '', ?, ?)`, now, now)
+	mustExec(t, old, `INSERT INTO equipment_files (equipment_id, file_path, original_name) VALUES
+		(1, 'files/kept.pdf', 'kept.pdf'), (99, 'files/orphan.pdf', 'orphan.pdf')`)
+	old.Close()
+	// The kept document's file is on disk: the startup check refuses a
+	// database none of whose files exist.
+	if err := os.MkdirAll(filepath.Join(filepath.Dir(path), "files"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(filepath.Dir(path), "files", "kept.pdf"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	database := migrateFromV12(t, path)
+
+	if n := countRows(t, database, `SELECT COUNT(*) FROM equipment_files WHERE equipment_id = 99`); n != 0 {
+		t.Errorf("document rows of the missing equipment = %d, want 0", n)
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM equipment_files WHERE equipment_id = 1`); n != 1 {
+		t.Errorf("document rows of the existing equipment = %d, want 1", n)
+	}
+}
+
 // Issue #233: an intervention saved before schema 3 has no equipment_id; it
 // gets its task's. Rows that reach no equipment are deleted, with their photo rows.
 func TestMigrateV12_BackfillsInterventionsAndDeletesDanglingRows(t *testing.T) {

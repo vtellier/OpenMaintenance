@@ -103,35 +103,35 @@ test('Make owner asks first, then a new owner can step down; stepping down asks 
   await expect(memberRow(page, bob)).toContainText(`${bob} member`)
   // An owner's own row has no Remove.
   await memberRow(page, owner).getByRole('button', { name: `Actions for ${owner}` }).click()
-  await expect(page.getByRole('menuitem', { name: 'Remove' })).toHaveCount(0)
+  await expect(memberRow(page, owner).locator('.menu').getByRole('button', { name: 'Remove' })).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.locator('.menu')).toHaveCount(0)
 
   await memberRow(page, bob).getByRole('button', { name: `Actions for ${bob}` }).click()
-  await page.getByRole('menuitem', { name: 'Make owner' }).click()
+  await memberRow(page, bob).locator('.menu').getByRole('button', { name: 'Make owner' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText(`Make ${bob} an owner of ${name}? An owner invites and removes people, changes roles, renames the space and deletes it.`)
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(memberRow(page, bob)).toContainText(`${bob} member`)
 
   await memberRow(page, bob).getByRole('button', { name: `Actions for ${bob}` }).click()
-  await page.getByRole('menuitem', { name: 'Make owner' }).click()
+  await memberRow(page, bob).locator('.menu').getByRole('button', { name: 'Make owner' }).click()
   await dialog.getByRole('button', { name: 'Make owner' }).click()
   await expect(memberRow(page, bob)).toContainText(`${bob} owner`)
 
   // Make member on another owner is applied at once.
   await memberRow(page, bob).getByRole('button', { name: `Actions for ${bob}` }).click()
-  await page.getByRole('menuitem', { name: 'Make member' }).click()
+  await memberRow(page, bob).locator('.menu').getByRole('button', { name: 'Make member' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(memberRow(page, bob)).toContainText(`${bob} member`)
   await memberRow(page, bob).getByRole('button', { name: `Actions for ${bob}` }).click()
-  await page.getByRole('menuitem', { name: 'Make owner' }).click()
+  await memberRow(page, bob).locator('.menu').getByRole('button', { name: 'Make owner' }).click()
   await dialog.getByRole('button', { name: 'Make owner' }).click()
   await expect(memberRow(page, bob)).toContainText(`${bob} owner`)
 
   // Stepping down asks, then the page is a member's.
   await memberRow(page, owner).getByRole('button', { name: `Actions for ${owner}` }).click()
-  await page.getByRole('menuitem', { name: 'Make member' }).click()
+  await memberRow(page, owner).locator('.menu').getByRole('button', { name: 'Make member' }).click()
   await expect(dialog).toContainText(`Stop being an owner of ${name}? You will no longer invite people, change roles, rename or delete the space. Another owner can make you one again.`)
   await dialog.getByRole('button', { name: 'Make member' }).click()
   await expect(memberRow(page, owner)).toContainText(`${owner} member (you)`)
@@ -157,14 +157,14 @@ test('Remove asks first, in the danger style, then the member is gone and loses 
 
     await page.goto(`/s/${slug}/space`)
     await memberRow(page, carol).getByRole('button', { name: `Actions for ${carol}` }).click()
-    await page.getByRole('menuitem', { name: 'Remove' }).click()
+    await memberRow(page, carol).locator('.menu').getByRole('button', { name: 'Remove' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText(`Remove ${carol} from ${name}? ${carol} loses access to its data at once, on every device. The data stays.`)
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(memberRow(page, carol)).toBeVisible()
 
     await memberRow(page, carol).getByRole('button', { name: `Actions for ${carol}` }).click()
-    await page.getByRole('menuitem', { name: 'Remove' }).click()
+    await memberRow(page, carol).locator('.menu').getByRole('button', { name: 'Remove' }).click()
     const remove = dialog.getByRole('button', { name: 'Remove', exact: true })
     await expect(remove).toHaveClass(/btn--danger/)
     await remove.click()
@@ -208,7 +208,7 @@ test("the last owner cannot step down or leave: the server's refusal is shown un
 
   await page.goto(`/s/${slug}/space`)
   await memberRow(page, owner).getByRole('button', { name: `Actions for ${owner}` }).click()
-  await page.getByRole('menuitem', { name: 'Make member' }).click()
+  await memberRow(page, owner).locator('.menu').getByRole('button', { name: 'Make member' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Make member' }).click()
   await expect(page.getByRole('alert')).toHaveText('A space needs at least one owner.')
   await expect(memberRow(page, owner)).toContainText(`${owner} owner (you)`)
@@ -248,6 +248,8 @@ test('a member sees the name and the address as text, leaves after a question, a
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
   await page.getByRole('button', { name: `Leave ${name}` }).click()
+  // Leave sends the same DELETE as Remove, which is in the danger style.
+  await expect(dialog.getByRole('button', { name: 'Leave' })).toHaveClass(/btn--danger/)
   await dialog.getByRole('button', { name: 'Leave' }).click()
 
   await expect(page).toHaveURL('/')

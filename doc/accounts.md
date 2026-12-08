@@ -243,7 +243,7 @@ Schema version 11 adds three tables:
 
 Schema version 12 adds the table `invites` (`id`, `token_hash` unique, `created_by` an account id, `created_at`, `expires_at`) and the column `accounts.last_seen_at`.
 
-- **Foreign keys are not enforced**, so the code removes an account's sessions and links together with the account. An invite whose creator is removed stays valid.
+- **Foreign keys are not enforced**, so the code removes an account's sessions and links together with the account. An admin's invite whose creator is removed stays valid; an invite into a space stops working ([spaces.md](./spaces.md#invites-into-a-space)).
 - **Schema version 13** adds spaces and memberships, which point at `accounts`, and `invites.space_id` ([spaces.md](./spaces.md#data)).
 - **Backups hold these tables**: hashes, never a password or a token in clear. Restoring a backup also restores the accounts, passwords and sessions it holds.
 

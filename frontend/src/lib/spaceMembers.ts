@@ -1,6 +1,7 @@
 import type { SpaceMember } from '@generated/api/models/SpaceMember'
 import type { SetSpaceMemberRoleRequest } from '@generated/api/models/SetSpaceMemberRoleRequest'
 import { failureOf } from '@/lib/accountFailure'
+import { spaceGone } from '@/lib/spaces'
 
 // The space page's members and leaving (doc/gui/spaces.md, "Members",
 // "Leave the space"). The page only renders.
@@ -120,13 +121,13 @@ export interface MemberRemover {
   removeSpaceMember(req: { slug: string, username: string }): Promise<unknown>
 }
 
-/** The account leaves the space at `slug`. Resolves to null on success, or to the reason it failed. */
-export async function leaveSpace(slug: string, me: string, api: MemberRemover): Promise<string | null> {
+/** The account leaves the space at `slug`; a 404 means this address names none of its spaces, so it is not a success. Resolves to null, to `spaceGone` (404), or to the reason it failed. */
+export async function leaveSpace(slug: string, me: string, api: MemberRemover): Promise<string | typeof spaceGone | null> {
   try {
     await api.removeSpaceMember({ slug, username: me })
     return null
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: 'Could not leave the space. Try again.', byStatus: { 409: lastOwnerLeaveMessage } })
-    return failure.message
+    return failure.status === 404 ? spaceGone : failure.message
   }
 }

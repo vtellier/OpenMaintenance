@@ -66,19 +66,17 @@ export function SpaceMembers({ spaceName, rows, iAmOwner, busy, onAction }: Spac
                     type="button"
                     className="btn btn--small"
                     aria-label={'Actions for ' + row.username}
-                    aria-haspopup="menu"
                     aria-expanded={menuFor === row.username}
                     onClick={() => setMenuFor(menuFor === row.username ? null : row.username)}
                   >{'⋯'}</button>
                   {menuFor === row.username && (
                     <>
                       <div className="menu__backdrop" onClick={() => setMenuFor(null)}></div>
-                      <div className="menu" role="menu">
+                      <div className="menu">
                         {actions.map(action => (
                           <button
                             key={action}
                             type="button"
-                            role="menuitem"
                             className={'menu__item' + (memberActionInfo[action].danger ? ' menu__item--danger' : '')}
                             disabled={busy}
                             onClick={() => chooseAction(row.username, action)}
