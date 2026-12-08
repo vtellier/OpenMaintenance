@@ -57,6 +57,10 @@ func (h *Handler) CreateIntervention(ctx echo.Context) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
+	if err := h.checkInterventionEquipment(intervention); err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+
 	// The intervention and the reading it raises are stored together, or not
 	// at all, so retrying a failed log cannot duplicate it.
 	err := dbpackage.InTx(h.DB, func(tx *sql.Tx) error {
@@ -90,6 +94,13 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	}
 	intervention.ID = id
 
+	before, err := dbpackage.GetIntervention(h.DB, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+	} else if err != nil {
+		return err
+	}
+
 	if err := validateIntervention(intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
@@ -98,7 +109,19 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	if err := h.saveIntervention(intervention); err != nil {
+	if err := h.checkInterventionEquipment(intervention); err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+
+	if err := h.saveIntervention(before, intervention); err != nil {
+		if errors.Is(err, hourmeter.ErrEquipmentNotFound) {
+			// Deleted since the check above.
+			return ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
+		}
+		if errors.Is(err, sql.ErrNoRows) {
+			// Deleted since the lookup above.
+			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+		}
 		return err
 	}
 
@@ -107,6 +130,9 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 
 func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
 	if err := dbpackage.DeleteIntervention(h.DB, h.attachments(), id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+		}
 		return err
 	}
 	return ctx.NoContent(204)
@@ -114,8 +140,9 @@ func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
 
 // saveIntervention saves an edited intervention with the hour-meter reading
 // it raises, in one transaction. When the edit moves it to another equipment,
-// its photos move with it, in that same transaction.
-func (h *Handler) saveIntervention(inv *models.Intervention) error {
+// its photos move with it, in that same transaction. before is the stored
+// intervention, as read by the caller.
+func (h *Handler) saveIntervention(before, inv *models.Intervention) error {
 	save := func(tx *sql.Tx) error {
 		if err := dbpackage.UpdateInterventionTx(tx, inv); err != nil {
 			return err
@@ -123,13 +150,7 @@ func (h *Handler) saveIntervention(inv *models.Intervention) error {
 		return hourmeter.RecordIntervention(tx, inv)
 	}
 
-	before, err := dbpackage.GetIntervention(h.DB, inv.ID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		// Without the current equipment we cannot tell whether photos must
-		// move; saving anyway could strand them.
-		return err
-	}
-	if err != nil || before.EquipmentID == nil || inv.EquipmentID == nil ||
+	if before.EquipmentID == nil || inv.EquipmentID == nil ||
 		*before.EquipmentID == *inv.EquipmentID {
 		return dbpackage.InTx(h.DB, save)
 	}
@@ -156,6 +177,22 @@ func validateIntervention(intervention *models.Intervention) error {
 		}
 	}
 	return nil
+}
+
+// checkInterventionEquipment refuses an exceptional intervention whose
+// equipment_id matches no equipment. A standard intervention takes its
+// equipment from its task, which validateForTask has checked. Like
+// validateTask, it returns a refusal for the client's mistake, any other error
+// being a failure of the server.
+func (h *Handler) checkInterventionEquipment(intervention *models.Intervention) error {
+	if intervention.TaskID != nil || intervention.EquipmentID == nil {
+		return nil
+	}
+	_, err := dbpackage.GetEquipment(h.DB, *intervention.EquipmentID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return refusal(errEquipmentNotFound)
+	}
+	return err
 }
 
 // validateForTask checks what depends on the intervention's task, and takes

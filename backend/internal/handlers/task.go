@@ -12,6 +12,11 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
+const (
+	// errEquipmentNotFound answers an equipment_id that matches no equipment.
+	errEquipmentNotFound = "equipment not found"
+)
+
 func (h *Handler) enrichTask(task *models.Task) {
 	equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
 	if err != nil {
@@ -75,7 +80,7 @@ func (h *Handler) CreateTask(ctx echo.Context) error {
 	if task.Kind == "" {
 		task.Kind = models.KindInterval
 	}
-	if err := validateTask(h.DB, task); err != nil {
+	if _, err := validateTask(h.DB, task); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -117,7 +122,8 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": "the task kind cannot be changed"})
 	}
 
-	if err := validateTask(h.DB, task); err != nil {
+	equipment, err := validateTask(h.DB, task)
+	if err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -127,13 +133,6 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	// checked after validation, so the kept interval never counts as the
 	// one interval the task needs.
 	if task.Kind == models.KindInterval && task.HoursInterval == nil && existing.HoursInterval != nil {
-		equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(400, map[string]string{"error": "equipment not found"})
-		}
-		if err != nil {
-			return err
-		}
 		if !equipment.TracksHours {
 			task.HoursInterval = existing.HoursInterval
 		}
@@ -165,8 +164,28 @@ func answerInvalidTask(ctx echo.Context, err error) error {
 }
 
 // validateTask checks a task's fields against its kind (see "Task kinds" in
-// doc/data-model.md). An empty current_expiry_date reads as none.
-func validateTask(db *sql.DB, task *models.Task) error {
+// doc/data-model.md), then that its equipment exists, whatever its kind and
+// intervals, and returns it. An empty current_expiry_date reads as none.
+func validateTask(db *sql.DB, task *models.Task) (*models.Equipment, error) {
+	if err := validateTaskFields(task); err != nil {
+		return nil, err
+	}
+
+	equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, refusal(errEquipmentNotFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if task.HoursInterval != nil && !equipment.TracksHours {
+		return nil, refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
+	}
+	return equipment, nil
+}
+
+// validateTaskFields checks what a task's kind allows in its fields.
+func validateTaskFields(task *models.Task) error {
 	if task.CurrentExpiryDate != nil && *task.CurrentExpiryDate == "" {
 		task.CurrentExpiryDate = nil
 	}
@@ -184,7 +203,7 @@ func validateTask(db *sql.DB, task *models.Task) error {
 		if task.CurrentExpiryDate != nil {
 			return refusal("current_expiry_date is only for expiry tasks")
 		}
-		return validateTaskIntervals(db, task)
+		return validateTaskIntervals(task)
 	}
 	return refusal("kind must be interval or expiry")
 }
@@ -195,7 +214,7 @@ func isCalendarDate(s string) bool {
 	return err == nil
 }
 
-func validateTaskIntervals(db *sql.DB, task *models.Task) error {
+func validateTaskIntervals(task *models.Task) error {
 	if task.HoursInterval == nil && task.MonthsInterval == nil {
 		return refusal("at least one of hours_interval or months_interval must be set")
 	}
@@ -207,24 +226,14 @@ func validateTaskIntervals(db *sql.DB, task *models.Task) error {
 		return refusal("hours_interval must be at least 1")
 	}
 
-	if task.HoursInterval != nil {
-		equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return refusal("equipment not found")
-		}
-		if err != nil {
-			return err
-		}
-		if !equipment.TracksHours {
-			return refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
-		}
-	}
-
 	return nil
 }
 
 func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
 	if err := dbpackage.DeleteTask(h.DB, h.attachments(), id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ctx.JSON(404, map[string]string{"error": "Task not found"})
+		}
 		return err
 	}
 	return ctx.NoContent(204)

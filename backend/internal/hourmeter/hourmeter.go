@@ -26,6 +26,10 @@ import (
 )
 
 var (
+	// ErrEquipmentNotFound is returned by RecordIntervention when the
+	// intervention's equipment does not exist (any more). It is not
+	// sql.ErrNoRows, which callers read as the intervention being gone.
+	ErrEquipmentNotFound = errors.New("equipment not found")
 	// ErrNotTracked is returned when confirming the reading of an equipment
 	// that does not track hours.
 	ErrNotTracked = errors.New("equipment does not track hours")
@@ -76,6 +80,10 @@ func RecordIntervention(tx *sql.Tx, intervention *models.Intervention) error {
 		return nil
 	}
 	eq, err := dbpackage.GetEquipmentTx(tx, *intervention.EquipmentID)
+	if errors.Is(err, sql.ErrNoRows) {
+		// Not sql.ErrNoRows: callers read that as the intervention being gone.
+		return ErrEquipmentNotFound
+	}
 	if err != nil {
 		return err
 	}

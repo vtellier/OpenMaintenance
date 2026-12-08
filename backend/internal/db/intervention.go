@@ -109,6 +109,8 @@ func GetIntervention(db *sql.DB, id int) (*models.Intervention, error) {
 // transaction, and clears the current expiry date of the expiry task it now
 // replaces a part on (see clearReplacedExpiryDate). It has no variant that
 // commits on its own: an edit is saved with the hour-meter reading it raises.
+// It returns sql.ErrNoRows, changing nothing, when the intervention does not
+// exist.
 func UpdateInterventionTx(tx *sql.Tx, intervention *models.Intervention) error {
 	return updateIntervention(tx, intervention)
 }
@@ -122,7 +124,7 @@ type execer interface {
 func updateIntervention(db execer, intervention *models.Intervention) error {
 	intervention.UpdatedAt = time.Now()
 
-	_, err := db.Exec(
+	res, err := db.Exec(
 		"UPDATE interventions SET task_id = ?, equipment_id = ?, exceptional_label = ?, date = ?, location = ?, performed_by = ?, comments = ?, hours_at = ?, expiry_date = ?, updated_at = ? WHERE id = ?",
 		intervention.TaskID,
 		intervention.EquipmentID,
@@ -138,6 +140,11 @@ func updateIntervention(db execer, intervention *models.Intervention) error {
 	)
 	if err != nil {
 		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return sql.ErrNoRows
 	}
 	return clearReplacedExpiryDate(db, intervention)
 }
