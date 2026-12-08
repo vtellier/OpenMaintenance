@@ -1267,8 +1267,9 @@ paths:
       summary: Remove an account
       description: >
         Admins only. Ends the account's sessions and deletes its set-password
-        link. Invites it created stay valid. The check that the instance keeps
-        an admin runs in the same transaction as the removal.
+        link and its memberships. Invites it created stay valid. The checks that
+        the instance keeps an admin, and that no space loses its last owner,
+        run in the same transaction as the removal.
       tags:
         - Accounts
       parameters:
@@ -1306,7 +1307,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: The removal would leave the instance with no admin (`The instance needs at least one admin.`)
+          description: The removal would leave the instance with no admin (`The instance needs at least one admin.`), or the account is the last owner of a space (`This account is the last owner of a space.`)
           content:
             application/json:
               schema:
@@ -1494,7 +1495,288 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /spaces:
+    get:
+      operationId: listSpaces
+      summary: List the caller's spaces
+      description: >
+        The spaces the signed-in account is a member of, by name. On an open
+        instance, the one space, with `role: null`. This is the only space route
+        that answers on an open instance.
+      tags:
+        - Spaces
+      responses:
+        '200':
+          description: The caller's spaces, by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Space'
+    post:
+      operationId: createSpace
+      summary: Create a space
+      description: >
+        Any account can. The caller becomes its owner. The slug is made from
+        the name: lower case, accents dropped, every run of other characters
+        turned into one `-`, cut to 40 characters, `space` when nothing is
+        left, and `-2`, `-3`... added while it is taken. Answers 401 on an
+        open instance: there is no account to act as.
+      tags:
+        - Spaces
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSpaceRequest'
+      responses:
+        '201':
+          description: The new space
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Space'
+        '400':
+          description: The name is empty (`Name is required`) or longer than 100 characters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}:
+    put:
+      operationId: updateSpace
+      summary: Rename a space or change its slug
+      description: >
+        Owners only. Renaming does not change the slug. The old slug then
+        answers 404. Answers 401 on an open instance.
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSpaceRequest'
+      responses:
+        '200':
+          description: The space as saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Space'
+        '400':
+          description: The name or the slug breaks a rule; the reason is in `error`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller is not an owner (`owners only`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not one of the caller's spaces (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The slug is taken (`This address is taken.`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: deleteSpace
+      summary: Delete a space with all its data
+      description: >
+        Owners only. In one transaction, deletes the space's equipments with
+        their tasks, interventions, documents and photos, its groups, its
+        memberships and its pending invites. The files are removed once the
+        transaction is committed. No account is deleted. Answers 401 on an
+        open instance.
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      responses:
+        '204':
+          description: The space is deleted
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller is not an owner (`owners only`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not one of the caller's spaces (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/members:
+    get:
+      operationId: listSpaceMembers
+      summary: List the members of a space
+      description: >
+        Any member. Owners first, then by username. Answers 401 on an open
+        instance.
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      responses:
+        '200':
+          description: The members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpaceMember'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not one of the caller's spaces (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/members/{username}:
+    put:
+      operationId: setSpaceMemberRole
+      summary: Make a member an owner, or not
+      description: >
+        Owners only; an owner can change their own role. The check that the
+        space keeps an owner runs in the same transaction as the change.
+        Answers 401 on an open instance.
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+        - $ref: '#/components/parameters/SpaceMemberUsername'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetSpaceMemberRoleRequest'
+      responses:
+        '204':
+          description: The role is set
+        '400':
+          description: The body is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller is not an owner (`owners only`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not one of the caller's spaces (`Space not found`), or the username is unknown or not in the space
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The change would leave the space with no owner (`A space needs at least one owner.`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: removeSpaceMember
+      summary: Remove a member, or leave the space
+      description: >
+        Owners, or a member for themselves (leaving). The check that the space
+        keeps an owner runs in the same transaction as the removal. Answers
+        401 on an open instance.
+      tags:
+        - Spaces
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+        - $ref: '#/components/parameters/SpaceMemberUsername'
+      responses:
+        '204':
+          description: The member is removed
+        '401':
+          description: Not signed in, or the instance is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: The caller is not an owner, and removes someone else (`owners only`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not one of the caller's spaces (`Space not found`), or the username is unknown or not in the space
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The removal would leave the space with no owner (`A space needs at least one owner.`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
+  parameters:
+    SpaceSlug:
+      in: path
+      name: slug
+      schema:
+        type: string
+      required: true
+      description: The space's slug
+    SpaceMemberUsername:
+      in: path
+      name: username
+      schema:
+        type: string
+      required: true
+      description: The member's username, in any case
   securitySchemes:
     sessionCookie:
       type: apiKey
@@ -2228,3 +2510,63 @@ components:
             The expiry date of the part fitted. Required for a standard
             intervention on an expiry task, rejected otherwise. Any date is
             accepted, past included.
+    SpaceRole:
+      type: string
+      enum:
+        - owner
+        - member
+    Space:
+      type: object
+      required:
+        - slug
+        - name
+        - role
+      properties:
+        slug:
+          type: string
+          example: our-boat
+        name:
+          type: string
+          example: Our boat
+        role:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/SpaceRole'
+          description: The caller's role in the space; null on an open instance
+    CreateSpaceRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: Trimmed, 1 to 100 characters
+    UpdateSpaceRequest:
+      type: object
+      required:
+        - name
+        - slug
+      properties:
+        name:
+          type: string
+          description: Trimmed, 1 to 100 characters
+        slug:
+          type: string
+          description: 2 to 40 characters, a-z, 0-9 and -, not at the start or the end
+    SpaceMember:
+      type: object
+      required:
+        - username
+        - role
+      properties:
+        username:
+          type: string
+        role:
+          $ref: '#/components/schemas/SpaceRole'
+    SetSpaceMemberRoleRequest:
+      type: object
+      required:
+        - role
+      properties:
+        role:
+          $ref: '#/components/schemas/SpaceRole'
