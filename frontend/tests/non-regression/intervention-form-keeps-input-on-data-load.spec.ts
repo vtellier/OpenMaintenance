@@ -10,12 +10,12 @@ test('what the user typed survives the page data arriving while the form is open
   // Hold the History page's task list back until the form is open and filled.
   let release!: () => void
   const held = new Promise<void>(resolve => { release = resolve })
-  await page.route('**/api/tasks', async route => {
+  await page.route('**/api/spaces/my-space/tasks', async route => {
     await held
     await route.continue()
   })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
   const comments = page.locator('.modal').getByPlaceholder('Optional notes')
   await comments.fill('Typed before the data arrived')

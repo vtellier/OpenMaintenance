@@ -9,7 +9,7 @@ import { apiPost, expect, test } from '../fixtures'
  */
 
 test('the add-equipment form fits the screen, and the new card is listed', async ({ page }) => {
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
   // On a phone the floating button is the only add control (#168).
   const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
@@ -32,7 +32,7 @@ test('the add-equipment form fits the screen, and the new card is listed', async
 
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/168
 test('the floating + button adds an equipment, above the tab bar', async ({ page }) => {
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
 
   // The floating button's name: its visible text is only a "+".
@@ -61,9 +61,9 @@ test('the floating + button adds an equipment, above the tab bar', async ({ page
 test('scrolled to the end, the floating + button leaves the last card uncovered', async ({ page }) => {
   // Enough cards that the list scrolls; "Zz" sorts them after the other specs' cards.
   for (let i = 1; i <= 10; i++) {
-    await apiPost(page, '/equipments', { name: `Zz Mobile Scroll ${String(i).padStart(2, '0')}` })
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Zz Mobile Scroll ${String(i).padStart(2, '0')}` })
   }
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   const lastCard = page.locator('.equipment-card').filter({ hasText: 'Zz Mobile Scroll 10' })
   await expect(lastCard).toBeVisible()
   const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
@@ -78,11 +78,11 @@ test('scrolled to the end, the floating + button leaves the last card uncovered'
 })
 
 test('History shows each intervention as a card, its date under its task, with no table header', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Mobile History Winch' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Mobile History Grease', months_interval: 12 })
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', location: 'Mobile History Pontoon' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Mobile History Winch' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Mobile History Grease', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', location: 'Mobile History Pontoon' })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   const card = page.locator('.history-item').filter({ hasText: 'Mobile History Grease' })
   await expect(card).toBeVisible()
   await expect(card).toContainText('2026-02-03')

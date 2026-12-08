@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
-import { acceptInvite, inviteExpiredMessage, lookupInvite, signedInUsername, usernameProblem } from '@/lib/inviteForm'
-import type { InviteLookup, InviteUser, SessionReader } from '@/lib/inviteForm'
+import {
+  acceptInvite, alreadyMemberMessage, inviteLead, inviteExpiredMessage, joinInvite, lookupInvite, signedInUsername, signInAndJoin, usernameProblem,
+} from '@/lib/inviteForm'
+import type { InviteJoiner, InviteLookup, InviteUser, SessionReader } from '@/lib/inviteForm'
 
 const answer = (status: number, body: unknown = { error: 'reason' }, headers: Record<string, string> = {}) =>
   new ResponseError(new Response(JSON.stringify(body), { status, headers }))
@@ -26,16 +28,20 @@ describe('inviteExpiredMessage', () => {
 })
 
 describe('lookupInvite', () => {
-  const api = (outcome?: unknown): InviteLookup => ({
+  const api = (outcome?: unknown, found: { spaceName?: string } = {}): InviteLookup => ({
     async lookupInvite(req) {
       expect(req.inviteLookupRequest).toEqual({ token: 'tok' })
       if (outcome) throw outcome
-      return {}
+      return found
     },
   })
 
-  it('is ready for a valid invite', async () => {
-    expect(await lookupInvite('tok', api())).toEqual({ kind: 'ready' })
+  it('is ready for a valid invite, into no space for the admin\'s', async () => {
+    expect(await lookupInvite('tok', api())).toEqual({ kind: 'ready', spaceName: null })
+  })
+
+  it('names the space of an invite into a space', async () => {
+    expect(await lookupInvite('tok', api(undefined, { spaceName: 'Our boat' }))).toEqual({ kind: 'ready', spaceName: 'Our boat' })
   })
 
   it('is expired on a 404', async () => {
@@ -166,5 +172,119 @@ describe('acceptInvite', () => {
     expect(await acceptInvite('tok', form, api)).toEqual({
       kind: 'failed', field: 'form', message: '⚠ Could not reach the OpenMaintenance server.',
     })
+  })
+})
+
+describe('inviteLead', () => {
+  it('names the instance for the admin\'s invite', () => {
+    expect(inviteLead(null)).toEqual({ before: 'You are invited to this OpenMaintenance.', name: null, after: '' })
+  })
+
+  it('names the space for an invite into a space', () => {
+    expect(inviteLead('Our boat')).toEqual({ before: 'You are invited to join ', name: 'Our boat', after: '.' })
+  })
+})
+
+describe('alreadyMemberMessage', () => {
+  it('is the text of the spec', () => {
+    expect(alreadyMemberMessage('Our boat')).toBe('You are already a member of Our boat.')
+  })
+})
+
+describe('joinInvite', () => {
+  const api = (outcome?: unknown): InviteJoiner & { calls: unknown[] } => {
+    const calls: unknown[] = []
+    return {
+      calls,
+      async joinSpaceByInvite(req) {
+        calls.push(req.inviteLookupRequest)
+        if (outcome instanceof Error) throw outcome
+        return outcome as never ?? { slug: 'our-boat', name: 'Our boat', role: 'member' }
+      },
+    }
+  }
+
+  it('sends the token and gives the space to open', async () => {
+    const fake = api()
+    expect(await joinInvite('tok', fake)).toEqual({ kind: 'joined', slug: 'our-boat' })
+    expect(fake.calls).toEqual([{ token: 'tok' }])
+  })
+
+  it('tells an account that is already in the space, with its address', async () => {
+    expect(await joinInvite('tok', api(answer(409, { error: 'already a member', code: 'already_member', slug: 'our-boat' }))))
+      .toEqual({ kind: 'already-member', slug: 'our-boat' })
+  })
+
+  it('shows the server\'s reason for a 409 that is not already_member', async () => {
+    expect(await joinInvite('tok', api(answer(409, { error: 'conflict' })))).toEqual({ kind: 'failed', message: 'conflict' })
+  })
+
+  it('is expired on a 404', async () => {
+    expect(await joinInvite('tok', api(answer(404)))).toEqual({ kind: 'expired' })
+  })
+
+  it('gives the wait on a 429', async () => {
+    expect(await joinInvite('tok', api(answer(429, {}, { 'Retry-After': '300' })))).toEqual({
+      kind: 'failed', message: 'Too many attempts. Try again in 5 minutes.',
+    })
+  })
+
+  it('says the server did not answer', async () => {
+    expect(await joinInvite('tok', api(new TypeError('Failed to fetch')))).toEqual({
+      kind: 'failed', message: '⚠ Could not reach the OpenMaintenance server.',
+    })
+  })
+})
+
+describe('signInAndJoin', () => {
+  const creds = { username: 'Bob', password: twelve }
+  const sessions = (outcome?: unknown) => {
+    const calls: unknown[] = []
+    return {
+      calls,
+      async createSession(req: { signInRequest: unknown }) {
+        calls.push(req.signInRequest)
+        if (outcome) throw outcome
+      },
+    }
+  }
+  const joiner = (outcome?: unknown): InviteJoiner & { calls: unknown[] } => {
+    const calls: unknown[] = []
+    return {
+      calls,
+      async joinSpaceByInvite(req) {
+        calls.push(req.inviteLookupRequest)
+        if (outcome) throw outcome
+        return { slug: 'our-boat', name: 'Our boat', role: 'member' }
+      },
+    }
+  }
+
+  it('signs in with the username as typed, then joins', async () => {
+    const session = sessions()
+    const join = joiner()
+    expect(await signInAndJoin('tok', creds, session, join)).toEqual({ kind: 'joined', slug: 'our-boat' })
+    expect(session.calls).toEqual([{ username: 'Bob', password: twelve }])
+    expect(join.calls).toEqual([{ token: 'tok' }])
+  })
+
+  it('does not join when signing in fails, and says so as the sign-in page does', async () => {
+    const join = joiner()
+    expect(await signInAndJoin('tok', creds, sessions(answer(401)), join)).toEqual({
+      kind: 'sign-in-failed', message: 'Wrong username or password.', clearPassword: true,
+    })
+    expect(await signInAndJoin('tok', creds, sessions(answer(429, {}, { 'Retry-After': '60' })), join)).toEqual({
+      kind: 'sign-in-failed', message: 'Too many attempts. Try again in 1 minute.', clearPassword: false,
+    })
+    expect(await signInAndJoin('tok', creds, sessions(answer(403)), join)).toEqual({
+      kind: 'sign-in-failed', message: 'Use HTTPS to sign in: your password would cross the network unencrypted.', clearPassword: false,
+    })
+    expect(join.calls).toEqual([])
+  })
+
+  it('gives the join\'s answer when the join fails after signing in', async () => {
+    expect(await signInAndJoin('tok', creds, sessions(), joiner(answer(404)))).toEqual({ kind: 'expired' })
+    expect(await signInAndJoin('tok', creds, sessions(), joiner(answer(409, { error: 'x', code: 'already_member', slug: 'our-boat' }))))
+      .toEqual({ kind: 'already-member', slug: 'our-boat' })
   })
 })

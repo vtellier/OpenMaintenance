@@ -10,9 +10,9 @@ import { apiPost, expect, test, type Page } from '../fixtures'
  */
 
 const sections = [
-  { name: 'Dashboard', path: '/' },
-  { name: 'Equipments', path: '/equipments' },
-  { name: 'History', path: '/history' },
+  { name: 'Dashboard', path: '/s/my-space/' },
+  { name: 'Equipments', path: '/s/my-space/equipments' },
+  { name: 'History', path: '/s/my-space/history' },
   { name: 'Settings', path: '/settings' },
 ]
 
@@ -50,9 +50,9 @@ test('each section is one click away in the navigation, and is highlighted once 
 
 test('an equipment page highlights Equipments', async ({ page }) => {
   // Both projects create it: the page is found by its id, not its name.
-  const eq = await apiPost(page, '/equipments', { name: 'Navigation Highlight Pump' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Navigation Highlight Pump' })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Navigation Highlight Pump', level: 1 })).toBeVisible()
   await expectHighlighted(page, 'Equipments')
 })
@@ -60,8 +60,8 @@ test('an equipment page highlights Equipments', async ({ page }) => {
 test('the app name in the top navbar goes to the Dashboard', async ({ page, isMobile }) => {
   test.skip(isMobile, 'The tab bar has no app name: its Dashboard tab does that.')
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await appNav(page).getByRole('link', { name: 'OpenMaintenance', exact: true }).click()
-  await page.waitForURL('/')
+  await page.waitForURL('/s/my-space/')
   await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 })

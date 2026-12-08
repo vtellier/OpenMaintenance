@@ -43,16 +43,16 @@ func TestCrossOrigin_RefusesUnsafeRequestsFromOtherSites(t *testing.T) {
 		headers      map[string]string
 		want         int
 	}{
-		"POST, cross-site":                {http.MethodPost, "/api/equipments", map[string]string{"Sec-Fetch-Site": "cross-site"}, http.StatusForbidden},
-		"POST, same-site other origin":    {http.MethodPost, "/api/equipments", map[string]string{"Sec-Fetch-Site": "same-site"}, http.StatusForbidden},
+		"POST, cross-site":                {http.MethodPost, "/api/spaces/my-space/equipments", map[string]string{"Sec-Fetch-Site": "cross-site"}, http.StatusForbidden},
+		"POST, same-site other origin":    {http.MethodPost, "/api/spaces/my-space/equipments", map[string]string{"Sec-Fetch-Site": "same-site"}, http.StatusForbidden},
 		"PUT, cross-site":                 {http.MethodPut, "/api/equipments/" + itoa(id), map[string]string{"Sec-Fetch-Site": "cross-site"}, http.StatusForbidden},
 		"DELETE, cross-site":              {http.MethodDelete, "/api/equipments/" + itoa(id), map[string]string{"Sec-Fetch-Site": "cross-site"}, http.StatusForbidden},
-		"POST, Origin is another host":    {http.MethodPost, "/api/equipments", map[string]string{"Origin": "https://evil.example"}, http.StatusForbidden},
-		"POST, same-origin":               {http.MethodPost, "/api/equipments", map[string]string{"Sec-Fetch-Site": "same-origin"}, http.StatusCreated},
-		"POST, Origin is this host":       {http.MethodPost, "/api/equipments", map[string]string{"Origin": "http://example.com"}, http.StatusCreated},
-		"POST, neither header (curl)":     {http.MethodPost, "/api/equipments", nil, http.StatusCreated},
-		"GET, cross-site is safe":         {http.MethodGet, "/api/equipments", map[string]string{"Sec-Fetch-Site": "cross-site"}, http.StatusOK},
-		"POST, user-initiated navigation": {http.MethodPost, "/api/equipments", map[string]string{"Sec-Fetch-Site": "none"}, http.StatusCreated},
+		"POST, Origin is another host":    {http.MethodPost, "/api/spaces/my-space/equipments", map[string]string{"Origin": "https://evil.example"}, http.StatusForbidden},
+		"POST, same-origin":               {http.MethodPost, "/api/spaces/my-space/equipments", map[string]string{"Sec-Fetch-Site": "same-origin"}, http.StatusCreated},
+		"POST, Origin is this host":       {http.MethodPost, "/api/spaces/my-space/equipments", map[string]string{"Origin": "http://example.com"}, http.StatusCreated},
+		"POST, neither header (curl)":     {http.MethodPost, "/api/spaces/my-space/equipments", nil, http.StatusCreated},
+		"GET, cross-site is safe":         {http.MethodGet, "/api/spaces/my-space/equipments", map[string]string{"Sec-Fetch-Site": "cross-site"}, http.StatusOK},
+		"POST, user-initiated navigation": {http.MethodPost, "/api/spaces/my-space/equipments", map[string]string{"Sec-Fetch-Site": "none"}, http.StatusCreated},
 	} {
 		rec := sendWith(e, tc.method, tc.path, "", tc.headers)
 		if rec.Code != tc.want {
@@ -204,8 +204,8 @@ func TestPlainHTTP_OtherRoutesAreNotConcerned(t *testing.T) {
 	seedAccount(t, h, "alice", goodPassword, true)
 	cookie := signIn(t, e, "alice", goodPassword)
 
-	if rec := post(e, http.MethodGet, "/api/equipments", "8.8.8.8:50000", "", cookie); rec.Code != http.StatusOK {
-		t.Errorf("GET /api/equipments from a public address: got %d (%s), want 200", rec.Code, rec.Body.String())
+	if rec := post(e, http.MethodGet, "/api/spaces/my-space/equipments", "8.8.8.8:50000", "", cookie); rec.Code != http.StatusOK {
+		t.Errorf("GET /api/spaces/my-space/equipments from a public address: got %d (%s), want 200", rec.Code, rec.Body.String())
 	}
 	if rec := post(e, http.MethodDelete, "/api/session", "8.8.8.8:50000", "", cookie); rec.Code != http.StatusNoContent {
 		t.Errorf("sign out from a public address: got %d (%s), want 204", rec.Code, rec.Body.String())

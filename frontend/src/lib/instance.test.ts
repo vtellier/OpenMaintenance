@@ -3,7 +3,7 @@ import { AccountFromJSON } from '@generated/api/models/Account'
 import { InviteFromJSON } from '@generated/api/models/Invite'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  accountActionInfo, accountActions, accountRowOf, cancelInvite, createInvite, expiresText, inviteLink, inviteRowOf, instanceAccess,
+  accountActionInfo, accountActions, adminInviteNote, accountRowOf, cancelInvite, createInvite, expiresText, inviteLink, inviteRowOf, instanceAccess,
   lastSeenText, lastAdminMessage, makeAdminText, removeAccount, removeText, resetPassword, resetPasswordText, setAdmin, setPasswordLink,
 } from '@/lib/instance'
 
@@ -191,7 +191,19 @@ describe('resetPassword', () => {
 describe('removeAccount', () => {
   it('resolves to null, or to the reason', async () => {
     expect(await removeAccount('alice', { async deleteAccount(req) { expect(req).toEqual({ username: 'alice' }) } })).toBeNull()
-    expect(await removeAccount('alice', { async deleteAccount() { throw answer(409) } })).toBe(lastAdminMessage)
+    expect(await removeAccount('alice', { async deleteAccount() { throw answer(404) } })).toBe('This account no longer exists.')
+  })
+
+  // Remove has two 409 reasons (doc/spaces.md, "Removing an account"): the server says which.
+  it('says why on a 409: the last admin, or the last owner of a space', async () => {
+    const refuse = (error: string) => ({ async deleteAccount(): Promise<never> { throw answer(409, { error }) } })
+    expect(await removeAccount('alice', refuse('The instance needs at least one admin.'))).toBe('The instance needs at least one admin.')
+    expect(await removeAccount('alice', refuse('This account is the last owner of a space.'))).toBe('This account is the last owner of a space.')
+  })
+
+  it('says the instance needs an admin on a 409 that gives no reason', async () => {
+    const refuse = { async deleteAccount(): Promise<never> { throw new ResponseError(new Response('', { status: 409 })) } }
+    expect(await removeAccount('alice', refuse)).toBe(lastAdminMessage)
   })
 })
 
@@ -212,5 +224,11 @@ describe('cancelInvite', () => {
     expect(await cancelInvite(4, { async deleteInvite(req) { expect(req).toEqual({ id: 4 }) } })).toBeNull()
     expect(await cancelInvite(4, { async deleteInvite() { throw answer(404) } })).toBeNull()
     expect(await cancelInvite(4, { async deleteInvite() { throw answer(500, { error: 'boom' }) } })).toBe('boom')
+  })
+})
+
+describe('adminInviteNote', () => {
+  it('says how long the link lasts, that it works once, and what it makes', () => {
+    expect(adminInviteNote).toBe('Valid for 7 days, once. Anyone with this link can create an account.')
   })
 })

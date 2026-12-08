@@ -1,6 +1,6 @@
 # Sign-in, Set-password and Invite Pages
 
-These pages appear only on an instance with accounts ([accounts.md](../accounts.md)). Neither page shows the navbar or the tab bar.
+These pages appear only on an instance with accounts ([accounts.md](../accounts.md)). None of them shows the navbar or the tab bar.
 
 ## Sign-in page (`/sign-in`)
 
@@ -67,12 +67,16 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
 
 ## Invite page (`/invite#<token>`)
 
+Two kinds of invite open this page ([spaces.md — Invites into a space](../spaces.md#invites-into-a-space)):
+
+- **the admin's**, which creates an account in no space;
+- **an owner's, into a space**, which creates an account in that space, or adds the space to an account the person already has.
+
 ```
 +--------------------------------------+
 |            OpenMaintenance           |
 |                                      |
-|  You are invited to this             |
-|  OpenMaintenance.                    |
+|  You are invited to join Our boat.   |
 |                                      |
 |  Username      [ bob            ]    |
 |  3 to 32 characters: a–z, 0–9, . _ - |
@@ -81,20 +85,28 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
 |  At least 12 characters.             |
 |                                      |
 |        [ Create account ]            |
+|                                      |
+|  I already have an account           |
 +--------------------------------------+
 ```
 
-- **On load**, the page reads the token after `#` and looks it up (`POST /api/invite/lookup`).
+- **On load**, the page reads the token after `#` and looks it up (`POST /api/invite/lookup`). A `space_name` in the answer makes it an invite into a space.
 - **An expired, used or cancelled invite** shows only "This invite has expired or was already used. Ask the person who sent it for a new one.", with no form.
-- **Already signed in** in this browser: the page shows "You are signed in as alice. Sign out to use this invite." with a **Sign out** button, which signs out and shows the form.
+- **The heading** reads "You are invited to this OpenMaintenance." for the admin's invite, and "You are invited to join **Our boat**." for an invite into a space.
+- The 401 guard of the sign-in page covers `/invite` too.
+
+### Create account
+
+The form above, for both kinds, when no one is signed in.
+
 - **Fields**:
   - **Username**: `autocomplete="username"`; no autocapitalise or autocorrect on phones. Capitals are accepted; the account is stored in lower case, as with `account add`.
   - **Password** and **Repeat**: `autocomplete="new-password"`.
-- **Create account**: the browser checks the username's characters and length (whatever the case), and that the passwords match and are at least 12 characters long. The server checks every rule.
+- **Create account** (`POST /api/invite`): the browser checks the username's characters and length (whatever the case), and that the passwords match and are at least 12 characters long. The server checks every rule.
 
   | Answer | What happens |
   |---|---|
-  | `204` | Loads the Dashboard (`/`), signed in. |
+  | `204` | Loads `/`, signed in. For an invite into a space, that is the space's Dashboard; for the admin's, [Create your first space](./spaces.md#create-your-first-space). |
   | `400`, `code: "username_taken"` | "This username is taken." under the username. |
   | `400` | Its reason, under the fields. |
   | `404` | The expired-invite text above. |
@@ -102,7 +114,32 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
   | `403` | "Use HTTPS: your password would cross the network unencrypted." |
   | No answer | "⚠ Could not reach the OpenMaintenance server." |
 
-- The 401 guard of the sign-in page covers `/invite` too.
+### I already have an account
+
+An invite into a space only. The link under the form switches it to the sign-in page's fields, **Username** and **Password**, and a **Sign in and join** button. **Create an account instead** switches back.
+
+- **Sign in and join** signs in (`POST /api/session`), then [joins](#joining). The token stays in this page.
+- **Signing in** answers as on the [sign-in page](#sign-in-page-sign-in): wrong username or password, `429`, `403`, no answer.
+- **When the join fails after signing in**, the account stays signed in, and the page shows the join's answer.
+
+### Signed in
+
+When this browser is already signed in:
+
+- **The admin's invite** creates an account, so the page shows "You are signed in as alice. Sign out to use this invite." with a **Sign out** button, which signs out and shows the form.
+- **An invite into a space** shows "You are signed in as alice.", then **Join Our boat**, which [joins](#joining). Under it, **Not you? Sign out** signs out and shows the form.
+
+### Joining
+
+`POST /api/invite/join` with the token:
+
+| Answer | What happens |
+|---|---|
+| `200` | Loads the space's Dashboard (`/s/<slug>/`). |
+| `409`, `code: "already_member"` | "You are already a member of Our boat.", with **Open Our boat** (`/s/<slug>/`). The invite stays valid for someone else. |
+| `404` | The expired-invite text above. |
+| `429` | "Too many attempts. Try again in N minutes." |
+| No answer | "⚠ Could not reach the OpenMaintenance server." |
 
 ## Signed out from elsewhere
 

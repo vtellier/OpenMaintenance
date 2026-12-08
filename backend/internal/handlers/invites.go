@@ -18,6 +18,10 @@ func (h *Handler) ListInvites(ctx echo.Context) error {
 	if err != nil {
 		return err
 	}
+	return ctx.JSON(http.StatusOK, inviteList(list))
+}
+
+func inviteList(list []db.InviteSummary) []generated.Invite {
 	out := make([]generated.Invite, 0, len(list))
 	for _, i := range list {
 		out = append(out, generated.Invite{
@@ -27,7 +31,7 @@ func (h *Handler) ListInvites(ctx echo.Context) error {
 			ExpiresAt: i.ExpiresAt,
 		})
 	}
-	return ctx.JSON(http.StatusOK, out)
+	return out
 }
 
 func (h *Handler) CreateInvite(ctx echo.Context) error {
@@ -42,12 +46,42 @@ func (h *Handler) CreateInvite(ctx echo.Context) error {
 	return ctx.JSON(http.StatusCreated, generated.CreatedInvite{Id: int(id), Token: token, ExpiresAt: expiresAt})
 }
 
+const noSuchInvite = "No such pending invite."
+
+// DeleteInvite cancels an invite: the admin's, by an admin, or one into a
+// space, by an owner of that space. A pending invite the caller may not know
+// answers 404, like one that does not exist (doc/spaces.md).
 func (h *Handler) DeleteInvite(ctx echo.Context, id int) error {
-	if _, ok, err := requireAdmin(ctx); !ok {
+	use, ok, err := requireAccount(ctx)
+	if !ok {
 		return err
 	}
-	if err := db.CancelInvite(h.DB, int64(id), h.now()); errors.Is(err, db.ErrInviteInvalid) {
-		return ctx.JSON(http.StatusNotFound, errorBody("No such pending invite."))
+	now := h.now()
+	invite, err := db.GetPendingInvite(h.DB, int64(id), now)
+	if errors.Is(err, db.ErrInviteInvalid) {
+		return notFound(ctx, noSuchInvite)
+	}
+	if err != nil {
+		return err
+	}
+	if invite.Space == nil {
+		if !use.Account.Admin {
+			return notFound(ctx, noSuchInvite)
+		}
+	} else {
+		member, err := db.FindMemberSpace(h.DB, use.Account.ID, invite.Space.Slug)
+		if errors.Is(err, db.ErrSpaceNotFound) {
+			return notFound(ctx, noSuchInvite)
+		}
+		if err != nil {
+			return err
+		}
+		if member.Role != db.RoleOwner {
+			return ctx.JSON(http.StatusForbidden, errorBody(ownersOnly))
+		}
+	}
+	if err := db.CancelInvite(h.DB, int64(id), now); errors.Is(err, db.ErrInviteInvalid) {
+		return notFound(ctx, noSuchInvite)
 	} else if err != nil {
 		return err
 	}
@@ -66,7 +100,7 @@ func (h *Handler) LookupInvite(ctx echo.Context) error {
 	if waiting {
 		return err
 	}
-	_, ok, err := db.FindInvite(h.DB, in.Token, h.now())
+	found, ok, err := db.FindInvite(h.DB, in.Token, h.now())
 	if err != nil {
 		h.linkValid(reservation) // nothing was checked: nothing counts
 		return err
@@ -75,7 +109,11 @@ func (h *Handler) LookupInvite(ctx echo.Context) error {
 		return ctx.JSON(http.StatusNotFound, errorBody(inviteInvalid))
 	}
 	h.linkValid(reservation)
-	return ctx.JSON(http.StatusOK, struct{}{})
+	out := generated.InviteLookupResponse{}
+	if found.Space != nil {
+		out.SpaceName = &found.Space.Name
+	}
+	return ctx.JSON(http.StatusOK, out)
 }
 
 // usernameTakenCode is the code of a taken username in Use invite
@@ -95,7 +133,7 @@ func (h *Handler) UseInvite(ctx echo.Context) error {
 		return err
 	}
 	now := h.now()
-	inviteID, ok, err := db.FindInvite(h.DB, in.Token, now)
+	found, ok, err := db.FindInvite(h.DB, in.Token, now)
 	if err != nil {
 		h.linkValid(reservation) // nothing was checked: nothing counts
 		return err
@@ -123,7 +161,7 @@ func (h *Handler) UseInvite(ctx echo.Context) error {
 	if use, signedIn := ctx.Get(signedInKey).(db.SessionUse); signedIn {
 		hadSession = use.ID
 	}
-	token, expiresAt, err := db.UseInvite(h.DB, inviteID, username, hash, hadSession, now)
+	token, expiresAt, err := db.UseInvite(h.DB, found.ID, username, hash, hadSession, now)
 	if errors.Is(err, db.ErrUsernameTaken) {
 		code := usernameTakenCode
 		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{Error: "This username is taken.", Code: &code})

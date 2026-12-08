@@ -127,7 +127,7 @@ export interface TaskFormContext {
 
 /** The part of the generated TaskApi that the task form saves through. */
 export interface TaskSaver {
-  createTask(req: { taskInput: TaskInput }): Promise<unknown>
+  createTask(req: { slug: string, taskInput: TaskInput }): Promise<unknown>
   updateTask(req: { id: number, taskInput: TaskInput }): Promise<unknown>
 }
 
@@ -136,10 +136,10 @@ export interface TaskSaver {
  * a fixed message on failure: the backend's reason is not shown. Call only
  * when canSaveTask.
  */
-export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, api: TaskSaver): Promise<string | null> {
+export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, slug: string, api: TaskSaver): Promise<string | null> {
   const { equipmentId, taskId, tracksHours } = ctx
   try {
-    if (taskId == null) await api.createTask({ taskInput: toTaskInput(form, equipmentId, tracksHours) })
+    if (taskId == null) await api.createTask({ slug, taskInput: toTaskInput(form, equipmentId, tracksHours) })
     else await api.updateTask({ id: taskId, taskInput: toTaskInput(form, equipmentId, tracksHours) })
     return null
   } catch {

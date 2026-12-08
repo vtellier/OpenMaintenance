@@ -6,12 +6,12 @@ import { API, expect, test } from '../fixtures'
  * Fixed in: open
  */
 test('equipment detail page title shows the equipment name', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'My Boat Engine', tracks_hours: true, hours: 200 },
   })
   const eq = await eqRes.json()
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
 
   await expect(page).toHaveTitle(/My Boat Engine/)
 })

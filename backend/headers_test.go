@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"mime/multipart"
@@ -111,7 +112,7 @@ func TestUseMiddleware_EveryResponseCarriesTheSecurityHeaders(t *testing.T) {
 func TestUseMiddleware_RefusalsAndFailuresCarryTheSecurityHeaders(t *testing.T) {
 	t.Run("413 from the body limit", func(t *testing.T) {
 		e, _ := newFullServer(t, false)
-		req := httptest.NewRequest(http.MethodPost, "/api/equipments", strings.NewReader(strings.Repeat("x", 2<<20)))
+		req := httptest.NewRequest(http.MethodPost, "/api/spaces/my-space/equipments", strings.NewReader(strings.Repeat("x", 2<<20)))
 		req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 		rec := httptest.NewRecorder()
 		e.ServeHTTP(rec, req)
@@ -126,7 +127,7 @@ func TestUseMiddleware_RefusalsAndFailuresCarryTheSecurityHeaders(t *testing.T) 
 		if _, _, err := db.AddAccount(h.DB, "owner", true, time.Now()); err != nil {
 			t.Fatalf("AddAccount: %v", err)
 		}
-		req := httptest.NewRequest(http.MethodGet, "/api/equipments", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/spaces/my-space/equipments", nil)
 		rec := httptest.NewRecorder()
 		e.ServeHTTP(rec, req)
 		if rec.Code != http.StatusUnauthorized {
@@ -153,7 +154,7 @@ func TestUseMiddleware_RefusalsAndFailuresCarryTheSecurityHeaders(t *testing.T) 
 func TestUseMiddleware_AnAttachmentCarriesTheSecurityHeaders(t *testing.T) {
 	e, h := newFullServer(t, false)
 	eq := &models.Equipment{Name: "Engine"}
-	if err := db.CreateEquipment(h.DB, eq); err != nil {
+	if err := db.CreateEquipment(h.DB, firstSpace(t, h.DB), eq); err != nil {
 		t.Fatal(err)
 	}
 
@@ -186,4 +187,14 @@ func TestUseMiddleware_AnAttachmentCarriesTheSecurityHeaders(t *testing.T) {
 		t.Fatalf("download: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 	assertSecurityHeaders(t, rec)
+}
+
+// firstSpace is the one space of a fresh database.
+func firstSpace(t *testing.T, conn *sql.DB) db.Space {
+	t.Helper()
+	s, err := db.OpenInstanceSpace(conn)
+	if err != nil {
+		t.Fatalf("OpenInstanceSpace: %v", err)
+	}
+	return s
 }

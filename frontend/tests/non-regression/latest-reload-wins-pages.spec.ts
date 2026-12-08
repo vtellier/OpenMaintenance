@@ -18,20 +18,20 @@ const PNG = Buffer.from(
 )
 
 test('History: an intervention deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Latest Reload History Pump' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Latest Reload History Service', months_interval: 12 })
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-01-10T12:00:00Z', location: 'Alpha place' })
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-01-05T12:00:00Z', location: 'Beta place' })
-  await markHandled(page, '/api/interventions')
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload History Pump' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Latest Reload History Service', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10T12:00:00Z', location: 'Alpha place' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-05T12:00:00Z', location: 'Beta place' })
+  await markHandled(page, '/api/spaces/my-space/interventions')
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   const alpha = page.locator('.history-item').filter({ hasText: 'Alpha place' })
   const beta = page.locator('.history-item').filter({ hasText: 'Beta place' })
   await expect(alpha).toBeVisible()
   await expect(beta).toBeVisible()
 
   // Edit Alpha: the reload after the save gets Alpha2 and Beta, held back.
-  const hold = await holdNextGet(page, '**/api/interventions')
+  const hold = await holdNextGet(page, '**/api/spaces/my-space/interventions')
   await alpha.getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Location').fill('Alpha2 place')
@@ -54,9 +54,9 @@ test('History: an intervention deleted while an older reload is still loading do
 })
 
 test('Photos: a photo deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Latest Reload Photo Winch' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Latest Reload Photo Service', months_interval: 12 })
-  const inv = await apiPost(page, '/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload Photo Winch' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Latest Reload Photo Service', months_interval: 12 })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
   for (const name of ['latest-reload-x.png', 'latest-reload-y.png']) {
     const upload = await page.request.post(`${API}/interventions/${inv.id}/files`, {
       multipart: { file: { name, mimeType: 'image/png', buffer: PNG } },
@@ -66,7 +66,7 @@ test('Photos: a photo deleted while an older reload is still loading does not co
   const filesPath = `/api/interventions/${inv.id}/files`
   await markHandled(page, filesPath)
 
-  await page.goto(`/equipments/${eq.id}/history`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
   await page.locator('.history-item').filter({ hasText: 'Latest Reload Photo Service' }).getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal').first()
   const photoX = modal.getByRole('img', { name: 'latest-reload-x.png' })
@@ -97,12 +97,12 @@ test('Photos: a photo deleted while an older reload is still loading does not co
 test('Dashboard: a task done while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
   const names: string[] = []
   for (const label of ['Alpha', 'Beta']) {
-    const eq = await apiPost(page, '/equipments', { name: `Latest Reload Dash ${label}` })
-    const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: `Latest Reload Dash ${label} Task`, months_interval: 12 })
-    await apiPost(page, '/interventions', { task_id: task.id, date: '2024-01-01T00:00:00Z' })
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: `Latest Reload Dash ${label}` })
+    const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Latest Reload Dash ${label} Task`, months_interval: 12 })
+    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2024-01-01T00:00:00Z' })
     names.push(`Latest Reload Dash ${label} Task`)
   }
-  await markHandled(page, '/api/tasks')
+  await markHandled(page, '/api/spaces/my-space/tasks')
 
   await page.goto('/')
   const alpha = page.locator('.task-row', { hasText: names[0] })
@@ -111,7 +111,7 @@ test('Dashboard: a task done while an older reload is still loading does not com
   await expect(beta).toBeVisible()
 
   // Done on Alpha: the reload after the save lacks Alpha but has Beta, held back.
-  const hold = await holdNextGet(page, '**/api/tasks')
+  const hold = await holdNextGet(page, '**/api/spaces/my-space/tasks')
   const modal = page.locator('.modal')
   await alpha.getByRole('button', { name: 'Done' }).click()
   await modal.getByRole('button', { name: 'Save' }).click()
@@ -133,15 +133,15 @@ test('Dashboard: a task done while an older reload is still loading does not com
 test('Equipments: an equipment added while an older reload is still loading is not missing when that reload lands', async ({ page }) => {
   // Adding an equipment waits for its own reload, so the older reload is a
   // group rename's.
-  const group = await apiPost(page, '/groups', { name: 'Latest Reload Group' })
-  await apiPost(page, '/equipments', { name: 'Latest Reload Equip Alpha', group_id: group.id })
-  await markHandled(page, '/api/equipments')
-  await page.goto('/equipments')
+  const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Latest Reload Group' })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload Equip Alpha', group_id: group.id })
+  await markHandled(page, '/api/spaces/my-space/equipments')
+  await page.goto('/s/my-space/equipments')
   const section = page.locator('.equipment-group').filter({ hasText: 'Latest Reload Group' })
   await expect(section).toContainText('Latest Reload Equip Alpha')
 
   // Rename the group: the reload after the save has Alpha only, held back.
-  const hold = await holdNextGet(page, '**/api/equipments')
+  const hold = await holdNextGet(page, '**/api/spaces/my-space/equipments')
   const modal = page.locator('.modal')
   await section.getByRole('button', { name: 'Group actions' }).click()
   await section.getByRole('button', { name: 'Rename', exact: true }).click()

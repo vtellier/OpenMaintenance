@@ -9,9 +9,9 @@ import { API, apiPost, expect, test } from '../fixtures'
  */
 
 test('an equipment with no task says so, and its first task needs an interval before it can be saved', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Task Empty Bilge Pump' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Task Empty Bilge Pump' })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByText('No maintenance tasks yet for this equipment.')).toBeVisible()
   await page.getByRole('link', { name: 'Add the first task' }).click()
 
@@ -34,12 +34,12 @@ test('an equipment with no task says so, and its first task needs an interval be
 })
 
 test('Edit opens the task form prefilled, without the kind choice, and saves the change', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Task Edit Outboard', tracks_hours: true, hours: 10 })
-  const task = await apiPost(page, '/tasks', {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Task Edit Outboard', tracks_hours: true, hours: 10 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', {
     equipment_id: eq.id, name: 'Task Edit Impeller', description: 'Task Edit spare in locker', hours_interval: 100, months_interval: 6,
   })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.locator('.task-row').filter({ hasText: 'Task Edit Impeller' }).getByRole('button', { name: 'Edit' }).click()
 
   const modal = page.locator('.modal')
@@ -64,12 +64,12 @@ test('Edit opens the task form prefilled, without the kind choice, and saves the
 })
 
 test('Delete warns that the task\'s interventions go too, then removes both', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Task Delete Windlass' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Task Delete Grease gypsy', months_interval: 12 })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Task Delete Kept task', months_interval: 12 })
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Task Delete Windlass' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Task Delete Grease gypsy', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Task Delete Kept task', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row').filter({ hasText: 'Task Delete Grease gypsy' })
   await row.getByRole('button', { name: 'Del' }).click()
 

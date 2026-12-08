@@ -103,8 +103,8 @@ func TestSession_OpenInstanceSaysSoAndServesEverything(t *testing.T) {
 	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"open":true}` {
 		t.Fatalf("GET /api/session: got %d %s, want 200 {\"open\":true}", rec.Code, rec.Body.String())
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil); rec.Code != http.StatusOK {
-		t.Fatalf("GET /api/equipments: expected 200, got %d (%s)", rec.Code, rec.Body.String())
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil); rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/spaces/my-space/equipments: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 }
 
@@ -112,15 +112,15 @@ func TestSession_OpenInstanceSaysSoAndServesEverything(t *testing.T) {
 // answers 401 without a valid session, at once, even while the server runs.
 func TestGate_AnswersSignInRequiredOnceAnAccountExists(t *testing.T) {
 	e, h, _ := newTestServer(t)
-	if rec := do(e, http.MethodGet, "/api/equipments", nil); rec.Code != http.StatusOK {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil); rec.Code != http.StatusOK {
 		t.Fatalf("before the account: expected 200, got %d", rec.Code)
 	}
 
 	seedAccount(t, h, "alice", goodPassword, true)
 
 	for _, tc := range []struct{ method, path string }{
-		{http.MethodGet, "/api/equipments"},
-		{http.MethodPost, "/api/equipments"},
+		{http.MethodGet, "/api/spaces/my-space/equipments"},
+		{http.MethodPost, "/api/spaces/my-space/equipments"},
 		{http.MethodGet, "/api/backups"},
 		{http.MethodGet, "/api/update-status"},
 		{http.MethodPut, "/api/account/password"},
@@ -183,8 +183,8 @@ func TestSignIn_SetsTheSessionCookieThatOpensTheApp(t *testing.T) {
 		t.Errorf("token %q is not 32 bytes in base64url", c.Value)
 	}
 
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, c); rec.Code != http.StatusOK {
-		t.Errorf("GET /api/equipments with the cookie: expected 200, got %d (%s)", rec.Code, rec.Body.String())
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, c); rec.Code != http.StatusOK {
+		t.Errorf("GET /api/spaces/my-space/equipments with the cookie: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 	rec = do(e, http.MethodGet, "/api/session", nil, c)
 	want := `{"account":{"admin":true,"username":"alice"},"open":false}`
@@ -284,10 +284,10 @@ func TestSignOut_EndsThisSessionOnly(t *testing.T) {
 		t.Errorf("cookie not cleared the way it was set: %+v", cleared)
 	}
 
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, phone); rec.Code != http.StatusUnauthorized {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, phone); rec.Code != http.StatusUnauthorized {
 		t.Errorf("the signed-out session still works: %d", rec.Code)
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, laptop); rec.Code != http.StatusOK {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, laptop); rec.Code != http.StatusOK {
 		t.Errorf("the other session was ended: %d", rec.Code)
 	}
 }
@@ -352,14 +352,14 @@ func TestSession_LastsNinetyDaysFromLastUseAndRenewsOncePerDay(t *testing.T) {
 
 	// Within a day: no write, no new cookie.
 	clock = clock.Add(23 * time.Hour)
-	rec := do(e, http.MethodGet, "/api/equipments", nil, c)
+	rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, c)
 	if rec.Code != http.StatusOK || len(rec.Result().Cookies()) != 0 || !endOf().Equal(start) {
 		t.Errorf("within a day: got %d, %d cookies, end %v (was %v)", rec.Code, len(rec.Result().Cookies()), endOf(), start)
 	}
 
 	// A day after the last use: the end moves, the cookie follows.
 	clock = clock.Add(2 * time.Hour)
-	rec = do(e, http.MethodGet, "/api/equipments", nil, c)
+	rec = do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, c)
 	if want := clock.Add(90 * 24 * time.Hour); rec.Code != http.StatusOK || !endOf().Equal(want) {
 		t.Errorf("after a day: got %d, end %v, want %v", rec.Code, endOf(), want)
 	}
@@ -370,7 +370,7 @@ func TestSession_LastsNinetyDaysFromLastUseAndRenewsOncePerDay(t *testing.T) {
 
 	// 90 days without use: over.
 	clock = clock.Add(90*24*time.Hour + time.Second)
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, c); rec.Code != http.StatusUnauthorized {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, c); rec.Code != http.StatusUnauthorized {
 		t.Errorf("expired session: expected 401, got %d", rec.Code)
 	}
 }
@@ -379,7 +379,7 @@ func TestSession_GarbageCookieIsNotASession(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	seedAccount(t, h, "alice", goodPassword, true)
 	for _, v := range []string{"", "x", strings.Repeat("A", 43), "%%%"} {
-		rec := do(e, http.MethodGet, "/api/equipments", nil, &http.Cookie{Name: "om_session", Value: v})
+		rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, &http.Cookie{Name: "om_session", Value: v})
 		if rec.Code != http.StatusUnauthorized {
 			t.Errorf("cookie %q: expected 401, got %d", v, rec.Code)
 		}
@@ -403,13 +403,13 @@ func TestChangePassword_EndsTheOtherSessionsAndKeepsThisOne(t *testing.T) {
 		t.Fatalf("change: expected 204, got %d (%s)", rec.Code, rec.Body.String())
 	}
 
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, phone); rec.Code != http.StatusOK {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, phone); rec.Code != http.StatusOK {
 		t.Errorf("the session in use was ended: %d", rec.Code)
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, laptop); rec.Code != http.StatusUnauthorized {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, laptop); rec.Code != http.StatusUnauthorized {
 		t.Errorf("the other session still works: %d", rec.Code)
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, bobs); rec.Code != http.StatusOK {
+	if rec := do(e, http.MethodGet, "/api/spaces", nil, bobs); rec.Code != http.StatusOK {
 		t.Errorf("another account's session was ended: %d", rec.Code)
 	}
 
@@ -569,10 +569,10 @@ func TestSetPassword_EndsEverySessionOfTheAccount(t *testing.T) {
 	if rec := do(e, http.MethodPost, "/api/set-password", map[string]string{"token": token, "password": "my first passphrase"}); rec.Code != http.StatusNoContent {
 		t.Fatalf("set password: %d %s", rec.Code, rec.Body.String())
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, &http.Cookie{Name: "om_session", Value: late}); rec.Code != http.StatusUnauthorized {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, &http.Cookie{Name: "om_session", Value: late}); rec.Code != http.StatusUnauthorized {
 		t.Errorf("a session of the account survived the link: %d", rec.Code)
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, bobs); rec.Code != http.StatusOK {
+	if rec := do(e, http.MethodGet, "/api/spaces", nil, bobs); rec.Code != http.StatusOK {
 		t.Errorf("another account's session was ended: %d", rec.Code)
 	}
 }

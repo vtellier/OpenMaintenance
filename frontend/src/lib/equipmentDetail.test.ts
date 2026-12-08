@@ -1,21 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { descriptionText, detailHoursClassName, detailTabs, hourMeterText } from '@/lib/equipmentDetail'
+import { descriptionText, detailHoursClassName, detailTabs, equipmentLoadError, hourMeterText } from '@/lib/equipmentDetail'
+import { ResponseError } from '@generated/api/runtime'
 
 // Equipment detail (doc/gui/equipments.md, "Equipment detail").
 
 describe('detailTabs', () => {
   it('lists Tasks, History, Documents and Info, each a URL of its own', () => {
-    expect(detailTabs(7, '').map(t => [t.label, t.href])).toEqual([
-      ['Tasks', '/equipments/7'],
-      ['History', '/equipments/7/history'],
-      ['Documents', '/equipments/7/documents'],
-      ['Info', '/equipments/7/info'],
+    expect(detailTabs('our-boat', 7, '').map(t => [t.label, t.href])).toEqual([
+      ['Tasks', '/s/our-boat/equipments/7'],
+      ['History', '/s/our-boat/equipments/7/history'],
+      ['Documents', '/s/our-boat/equipments/7/documents'],
+      ['Info', '/s/our-boat/equipments/7/info'],
     ])
   })
 
   it('marks the tab shown active, Tasks by default', () => {
-    expect(detailTabs(7, '').map(t => t.className)).toEqual(['sub-tab active', 'sub-tab', 'sub-tab', 'sub-tab'])
-    expect(detailTabs(7, 'documents').map(t => t.className)).toEqual(['sub-tab', 'sub-tab', 'sub-tab active', 'sub-tab'])
+    expect(detailTabs('our-boat', 7, '').map(t => t.className)).toEqual(['sub-tab active', 'sub-tab', 'sub-tab', 'sub-tab'])
+    expect(detailTabs('our-boat', 7, 'documents').map(t => t.className)).toEqual(['sub-tab', 'sub-tab', 'sub-tab active', 'sub-tab'])
   })
 })
 
@@ -61,5 +62,15 @@ describe('hourMeterText', () => {
   it('reads "Enabled" or "Disabled"', () => {
     expect(hourMeterText({ tracksHours: true })).toBe('Enabled')
     expect(hourMeterText({ tracksHours: false })).toBe('Disabled')
+  })
+})
+
+describe('equipmentLoadError', () => {
+  it('says not found when the server answers 404', () => {
+    expect(equipmentLoadError(new ResponseError(new Response('{}', { status: 404 })))).toBe('Equipment not found.')
+  })
+  it('says the load failed for any other failure', () => {
+    expect(equipmentLoadError(new ResponseError(new Response('{}', { status: 500 })))).toBe('Failed to load equipment')
+    expect(equipmentLoadError(new TypeError('Failed to fetch'))).toBe('Failed to load equipment')
   })
 })

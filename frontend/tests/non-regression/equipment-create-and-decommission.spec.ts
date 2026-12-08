@@ -18,7 +18,7 @@ function dayFromToday(page: Page, n: number): Promise<string> {
 }
 
 test('an equipment added with an hour-meter starts with its initial reading, fresh, and the default icon', async ({ page }) => {
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   // On a wide screen the add button is the header's; the floating one is for phones.
   await expect(page.getByRole('button', { name: 'Add equipment', exact: true })).toBeHidden()
   await expect(page.getByRole('button', { name: '+ Add equipment', exact: true })).toBeVisible()
@@ -45,7 +45,7 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
   await expect(card).toContainText('12 h')
   await expect(card).toContainText('just now')
 
-  const equipments: { id: number; name: string }[] = await (await page.request.get(`${API}/equipments`)).json()
+  const equipments: { id: number; name: string }[] = await (await page.request.get(`${API}/spaces/my-space/equipments`)).json()
   const created = equipments.find(e => e.name === 'Create Flow Tender Engine')!
   const saved = await (await page.request.get(`${API}/equipments/${created.id}`)).json()
   expect(saved).toMatchObject({ tracks_hours: true, hours: 12, icon: '🔧' })
@@ -54,11 +54,11 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
 })
 
 test('the decommissioning date can be neither after today nor before commissioning, and clearing it puts the equipment back in service', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Decom Rules Dinghy', commissioned_at: '2024-04-01' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Decom Rules Dinghy', commissioned_at: '2024-04-01' })
   // Never done since commissioning more than a year ago: overdue while in service.
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Decom Rules Hull check', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Decom Rules Hull check', months_interval: 12 })
 
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   const date = page.getByLabel('Decommissioned on')
   const save = page.getByRole('button', { name: 'Save', exact: true })
   await expect(date).toHaveAttribute('max', await dayFromToday(page, 0))
@@ -71,7 +71,7 @@ test('the decommissioning date can be neither after today nor before commissioni
   await date.fill('2025-06-01')
   await expect(save).toBeEnabled()
   await save.click()
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.detail-header')).toContainText('Decommissioned')
   // No due status at all: no urgency indicator on the row.
   const taskRow = page.locator('.task-row').filter({ hasText: 'Decom Rules Hull check' })
@@ -80,23 +80,23 @@ test('the decommissioning date can be neither after today nor before commissioni
   await expect(taskRow).not.toContainText(/Overdue|Due soon|\bOK\b/)
 
   // Back in service: no badge, the task is due again.
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await expect(date).toHaveValue('2025-06-01')
   await date.fill('')
   await save.click()
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Decom Rules Dinghy', level: 1 })).toBeVisible()
   await expect(page.locator('.detail-header')).not.toContainText('Decommissioned')
   await expect(page.locator('.task-row').filter({ hasText: 'Decom Rules Hull check' })).toContainText('Overdue')
 })
 
 test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, and Done logs work dated after the decommissioning', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Decom Rows Outboard', commissioned_at: '2023-01-10', decommissioned_at: '2025-06-01',
   })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Decom Rows Flush', months_interval: 12 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Decom Rows Flush', months_interval: 12 })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.detail-header')).toContainText('Decommissioned')
   const row = page.locator('.task-row').filter({ hasText: 'Decom Rows Flush' })
   await expect(row.locator('.due-indicator')).toHaveCount(0)

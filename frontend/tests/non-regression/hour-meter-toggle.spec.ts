@@ -16,13 +16,13 @@ function hoursTasksWarning(taskName: string) {
 }
 
 test('turned back on, the hour-meter is prefilled with its last reading and cannot go lower', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Toggle Hours Again Engine', tracks_hours: true, hours: 120 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Toggle Hours Again Engine', tracks_hours: true, hours: 120 })
   const off = await page.request.put(`${API}/equipments/${eq.id}`, {
     data: { name: 'Toggle Hours Again Engine', tracks_hours: false },
   })
   expect(off.ok(), await off.text()).toBeTruthy()
 
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await expect(page.getByPlaceholder('e.g. Main Engine')).toHaveValue('Toggle Hours Again Engine')
   await page.getByRole('checkbox', { name: HOUR_METER }).check()
   const hours = page.getByLabel('Current hours')
@@ -34,17 +34,17 @@ test('turned back on, the hour-meter is prefilled with its last reading and cann
   await hours.fill('130')
   await save.click()
 
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.detail-header__hours')).toContainText('130 h')
 })
 
 // The form saves at once, with no warning.
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/171
 test.fixme('turning the hour-meter off warns about the tasks with an hours interval, and saves once confirmed', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Toggle Hours Off Engine', tracks_hours: true, hours: 50 })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Toggle Hours Off Oil service', hours_interval: 100 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Toggle Hours Off Engine', tracks_hours: true, hours: 50 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Toggle Hours Off Oil service', hours_interval: 100 })
 
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await expect(page.getByPlaceholder('e.g. Main Engine')).toHaveValue('Toggle Hours Off Engine')
   await page.getByRole('checkbox', { name: HOUR_METER }).uncheck()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -56,7 +56,7 @@ test.fixme('turning the hour-meter off warns about the tasks with an hours inter
 
   // Confirming (the modal's one button besides Cancel) saves the change.
   await modal.getByRole('button').filter({ hasNotText: 'Cancel' }).click()
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Toggle Hours Off Engine', level: 1 })).toBeVisible()
   await expect(page.locator('.detail-header__hours')).toHaveCount(0)
   // The last reading is kept, hidden, for when the hour-meter is turned back on.
@@ -66,10 +66,10 @@ test.fixme('turning the hour-meter off warns about the tasks with an hours inter
 // The form saves at once, with no warning.
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/171
 test.fixme('Cancel on the hour-meter warning keeps the hour-meter on', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Toggle Hours Kept Engine', tracks_hours: true, hours: 50 })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Toggle Hours Kept Oil service', hours_interval: 100 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Toggle Hours Kept Engine', tracks_hours: true, hours: 50 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Toggle Hours Kept Oil service', hours_interval: 100 })
 
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await expect(page.getByPlaceholder('e.g. Main Engine')).toHaveValue('Toggle Hours Kept Engine')
   await page.getByRole('checkbox', { name: HOUR_METER }).uncheck()
   await page.getByRole('button', { name: 'Save', exact: true }).click()

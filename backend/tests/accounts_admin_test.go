@@ -288,11 +288,11 @@ func TestCreateAccountPasswordLink_ResetsThePassword(t *testing.T) {
 	if rec := do(e, http.MethodPost, "/api/session", map[string]string{"username": "bob", "password": goodPassword}); rec.Code != http.StatusUnauthorized {
 		t.Errorf("sign in with the old password: got %d (%s), want 401", rec.Code, rec.Body.String())
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, bob); rec.Code != http.StatusUnauthorized {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, bob); rec.Code != http.StatusUnauthorized {
 		t.Errorf("bob's old session: got %d (%s), want 401", rec.Code, rec.Body.String())
 	}
 	// Alice, the admin who acted, is untouched.
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, alice); rec.Code != http.StatusOK {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, alice); rec.Code != http.StatusOK {
 		t.Errorf("alice's session: got %d (%s), want 200", rec.Code, rec.Body.String())
 	}
 
@@ -332,7 +332,7 @@ func TestCreateAccountPasswordLink_Refusals(t *testing.T) {
 			}
 		})
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, alice); rec.Code != http.StatusOK {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, alice); rec.Code != http.StatusOK {
 		t.Errorf("alice's session after the refusals: got %d (%s), want 200", rec.Code, rec.Body.String())
 	}
 	signIn(t, e, "alice", goodPassword) // her password still works
@@ -385,10 +385,10 @@ func TestDeleteAccount_RemovesTheAccountAndWhatBelongsToIt(t *testing.T) {
 	if n := countOf(t, h, `SELECT COUNT(*) FROM sessions`); n != 2 {
 		t.Errorf("%d sessions remain, want those of alice and carol only", n)
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, bobCookie); rec.Code != http.StatusUnauthorized {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, bobCookie); rec.Code != http.StatusUnauthorized {
 		t.Errorf("bob's old session: got %d (%s), want 401", rec.Code, rec.Body.String())
 	}
-	if rec := do(e, http.MethodGet, "/api/equipments", nil, alice); rec.Code != http.StatusOK {
+	if rec := do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, alice); rec.Code != http.StatusOK {
 		t.Errorf("alice's session: got %d (%s), want 200", rec.Code, rec.Body.String())
 	}
 }

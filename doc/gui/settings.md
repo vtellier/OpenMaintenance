@@ -4,9 +4,19 @@ App-wide settings. Kept intentionally short — OpenMaintenance is minimalist.
 
 ## Sections
 
+### Spaces
+
+Shown first, to a signed-in account; not on an open instance ([spaces.md](../spaces.md)).
+
+- **The account's spaces**, by name, each with "owner" or "member". Each opens its [space page](./spaces.md#space-page-sslugspace).
+- **+ New space** opens the [New space dialog](./spaces.md#new-space).
+- **An account in no space** reads "You are not in any space yet.", above **+ New space**.
+
+This is how an account in one space reaches its space's page: the switcher shows only from two spaces on ([navigation.md](./navigation.md#the-space-switcher)).
+
 ### Account
 
-Shown first. Its content depends on whether the instance has accounts ([accounts.md](../accounts.md)).
+Shown after Spaces. Its content depends on whether the instance has accounts ([accounts.md](../accounts.md)).
 
 **Signed in:**
 
@@ -81,12 +91,13 @@ Signed in as an admin only.
   - **Reset password**: a confirmation says "This signs alice out everywhere, and the current password stops working. You will get a link to send to alice." Then a dialog shows the link (`<this address>/set-password#<token>`) with a **Copy** button and "Valid for 24 hours, once."
   - **Remove**: a confirmation, "Remove alice? The account is signed out everywhere and can no longer sign in. The data stays.", with **Remove** in the danger style.
 - **The last admin**: the `409` message "The instance needs at least one admin." is shown under the list.
+- **The last owner of a space**: Remove's `409` message, "This account is the last owner of a space.", is shown under the list ([spaces.md — Removing an account](../spaces.md#removing-an-account)).
 
 #### Invites
 
 Signed in as an admin only.
 
-- **Create invite** shows a dialog with the link (`<this address>/invite#<token>`), a **Copy** button and "Valid for 7 days, once. Anyone with this link can create an account."
+- **Create invite** shows a dialog with the link (`<this address>/invite#<token>`), a **Copy** button and "Valid for 7 days, once. Anyone with this link can create an account. It joins no space: to share a space, invite from the space's page."
 - **Pending invites**: created by (or "a removed account"), created at, expires (relative date), each with **Cancel**, no confirmation. "No pending invites." when the list is empty.
 - The token is shown only in the dialog, once: the server keeps only its hash.
 
@@ -134,6 +145,11 @@ Path `/settings/password`. Shown only when signed in. Without a session, the sig
 +------------------------------------------------------+
 |  Settings                                            |
 +------------------------------------------------------+
+|                                                      |
+|  Spaces                                              |
+|    Our boat                 owner                 >  |
+|    House                    member                >  |
+|    [ + New space ]                                   |
 |                                                      |
 |  Account                                             |
 |    Signed in as alice · admin                        |

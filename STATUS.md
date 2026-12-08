@@ -1124,3 +1124,63 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
   - Dependabot PRs: merge #252–#258 (green); close #259 (TypeScript 6, red) and #260 (`@types/node` 26);
   - upgrade the maintainer's own install and create the admin account.
 - **Next:** phase 2 (#225), in a fresh session. First triage #237–#239, then the #233 spec.
+
+## 2026-12-08 — The maintainer's own install upgraded to v2.0.0
+
+- **Done:** v1.1.0 → v2.0.0 (schema 10 → 12), with an admin account and `server.host: 127.0.0.1`. Row counts and attached files match the copy taken before the upgrade. No repo change besides this entry.
+- **Rehearsed first** on a throwaway copy of the data, with its own config, port and backup folder.
+- **Lesson for agent runs:** the service had been down since 11:06 because a test session's cleanup fell back to `pkill -x openmaintenance`. Stop a test instance by its PID, never by name.
+
+## 2026-12-08 — Phase 2: triage of #237–#239, spec of #233
+
+- **Triage**: #237, #238 and #239 reproduced on `main` and labelled `ready-for-agent`.
+  - #238 also raised the hour-meter and cleared an expiry date with no intervention stored.
+  - #239 now covers exceptional interventions too, answering `400 "equipment not found"`.
+- **#233 spec**, approved and committed (7c3937d): `doc/spaces.md` and ADR 0008, with `CONTEXT.md`, `doc/data-model.md`, `doc/accounts.md`, `doc/security.md` and `doc/file-storage.md`. The maintainer's choices:
+  - lists and creates name their space by slug in the path; rows by id keep their routes;
+  - the slug is made from the name, unique, and owners can edit it; web addresses use `/s/<slug>/`;
+  - invites into a space can create accounts;
+  - an open instance has one space.
+- **#233** got its `## Slices` and `ready-for-agent`. #234 has its spec inputs in a comment, but its GUI spec is still to write.
+- **Branch**: `release/v2.1.0` holds the spec. The bugs, #233 and #234 land there, as v2.0.0 did.
+- **Next:** spec #234 with the maintainer, then an AFK run of phase 2 on `release/v2.1.0`.
+
+## 2026-12-08 — #234 screen spec
+
+- **Approved and committed** (24d6c41): `doc/gui/navigation.md`, a new `doc/gui/spaces.md`, `doc/gui/settings.md`, `doc/gui/sign-in.md`. The maintainer's choices:
+  - the space page is its own page, `/s/<slug>/space`, reached from the switcher and from a Spaces section at the top of Settings;
+  - the switcher shows only from two spaces on;
+  - deleting a space counts what goes and asks for the space's name;
+  - the invite page lets someone with an account sign in and join on the page.
+- **#233 changed**: `POST /api/invite/join` answers the space (`200 {slug, name, role}`), and its `409` carries `slug`.
+- **#234** got its spec, 4 `## Slices` and `ready-for-agent`.
+- **Next:** the AFK run of phase 2 on `release/v2.1.0`, from `/tmp/openmaintenance-phase2-handoff.md`.
+
+## 2026-12-08 — AFK run of phase 2 on `release/v2.1.0`
+
+- **Landed**, each squash-merged into `release/v2.1.0` once green:
+  - #237, #238 and #239 in one PR (#263): missing rows answer `404`/`400`, and nothing is written.
+  - #233 (#264): schema 13 and its upgrade; the spaces, members and invites API; lists and creates under `/api/spaces/{slug}/`; by-id routes answer `404` outside the caller's spaces.
+  - #234 (#265): `/s/<slug>/` addresses, the switcher, the Spaces section, the space page, the delete page, and the invite page for a space.
+- **Safety net**: `backend/tests/two_space_test.go` reads every operation of `openapi.yaml` and fails on a data route, or a request-body `*_id` field, that has no two-space case. `sign-in/space-isolation.spec.ts` covers the same in the browser.
+- **Review**: each lane had one Standards and one Spec review on Opus. Neither found a leak between spaces. The fixes went in test-first.
+- **Lesson**: the sign-in suite sits near the instance's limits on wrong passwords and invalid invite tokens, so its specs stub those failures.
+- **Next:** the maintainer reviews the release PR "release: v2.1.0" and its decisions, tests the upgrade on a copy of their own database and on an open instance, then merges with a merge commit and tags v2.1.0.
+
+## 2026-12-08 — Phase 2 decisions settled
+
+- **How**: at the maintainer's request, two Opus reviewers (xhigh) settled every "Decision for the maintainer" of #263–#265. Most were kept.
+- **Changed** (#267):
+  - the upgrade deletes pending invites whose creator was removed or is no longer an admin (they could never work), and the document rows of equipments that no longer exist;
+  - Leave's confirm button is in the danger style;
+  - "Could not load your spaces. Try again." replaces a false "no space";
+  - the switcher and member menus drop their incomplete ARIA menu roles;
+  - Delete and Leave show "Only an owner can do this." on a `403`, and Space not found on a `404`.
+- **Upgrade rehearsal**: the v2.0.0 binary, then v2.1.0, on synthetic data shaped like the maintainer's (admin `vincent`, 32 interventions with no `equipment_id`, dangling rows), and on an open instance. Every check passed:
+  - the backup is taken before migrating;
+  - the 32 rows are backfilled, and the dangling rows deleted;
+  - every file's sha256 is unchanged;
+  - a restart migrates nothing.
+
+  The script lives in the session scratchpad, not in the repo.
+- **Left for the maintainer**: the upgrade test on a copy of their own database, merging #266 with a merge commit, and the v2.1.0 tag.

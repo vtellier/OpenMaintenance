@@ -3,8 +3,12 @@ package models
 import "time"
 
 type Equipment struct {
-	ID             int     `db:"id" json:"id"`
-	Name           string  `db:"name" json:"name"`
+	ID   int    `db:"id" json:"id"`
+	Name string `db:"name" json:"name"`
+	// Space is the slug of the equipment's space; SpaceID its id, which the
+	// API never shows.
+	Space          string  `db:"-" json:"space"`
+	SpaceID        int64   `db:"space_id" json:"-"`
 	Description    string  `db:"description" json:"description"`
 	CommissionedAt *string `db:"commissioned_at" json:"commissioned_at,omitempty"`
 	// DecommissionedAt is the YYYY-MM-DD date the equipment left service; nil

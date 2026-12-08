@@ -9,6 +9,7 @@ This folder contains the **features, specifications and the security guide** of 
 - [overview.md](./overview.md) — Vision, principles, scope
 - [data-model.md](./data-model.md) — Domain entities and their relationships
 - [accounts.md](./accounts.md) — Accounts, sign-in, sessions, invites, admins and the server commands
+- [spaces.md](./spaces.md) — Shared spaces: owners and members, who can reach which data, invites into a space, the upgrade
 - [server.md](./server.md) — Listening address, trusted proxies, host names, refuse-to-start, limits and security headers
 - [security.md](./security.md) — Running safely: what is protected, the setups (private network, public server behind Caddy), first admin, off-server backups
 - [file-storage.md](./file-storage.md) — File attachment storage design (pictures, documents, photos)
@@ -20,5 +21,6 @@ This folder contains the **features, specifications and the security guide** of 
   - [tasks.md](./gui/tasks.md) — Maintenance program (tasks per equipment)
   - [interventions.md](./gui/interventions.md) — Logging a maintenance action
   - [history.md](./gui/history.md) — Global intervention history
+  - [spaces.md](./gui/spaces.md) — New space, space page (members, invites, leave, delete), Create your first space
   - [settings.md](./gui/settings.md) — App-wide settings (theme, etc.)
   - [sign-in.md](./gui/sign-in.md) — Sign-in, set-password and invite pages

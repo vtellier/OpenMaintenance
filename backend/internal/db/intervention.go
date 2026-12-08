@@ -58,13 +58,16 @@ func scanIntervention(s interface {
 // CreateIntervention saves a new intervention and, in the same transaction,
 // clears the current expiry date of the expiry task it replaces a part on
 // (see clearReplacedExpiryDate).
-func CreateIntervention(db *sql.DB, intervention *models.Intervention) error {
-	return InTx(db, func(tx *sql.Tx) error { return CreateInterventionTx(tx, intervention) })
+func CreateIntervention(db *sql.DB, spaceID int64, intervention *models.Intervention) error {
+	return InTx(db, func(tx *sql.Tx) error { return CreateInterventionTx(tx, spaceID, intervention) })
 }
 
 // CreateInterventionTx is CreateIntervention within the caller's transaction.
 // It sets the intervention's id, which only holds once the caller commits.
-func CreateInterventionTx(tx *sql.Tx, intervention *models.Intervention) error {
+// Its task, or for an exceptional intervention its equipment, must be in the
+// space spaceID: otherwise it is refused with ErrTaskNotInSpace or
+// ErrEquipmentNotInSpace, and the caller's transaction must be rolled back.
+func CreateInterventionTx(tx *sql.Tx, spaceID int64, intervention *models.Intervention) error {
 	intervention.CreatedAt = time.Now()
 	intervention.UpdatedAt = time.Now()
 
@@ -91,6 +94,9 @@ func CreateInterventionTx(tx *sql.Tx, intervention *models.Intervention) error {
 		return err
 	}
 	intervention.ID = int(id)
+	if err := requireInterventionRefsInSpace(tx, spaceID, intervention); err != nil {
+		return err
+	}
 	return clearReplacedExpiryDate(tx, intervention)
 }
 
@@ -109,8 +115,14 @@ func GetIntervention(db *sql.DB, id int) (*models.Intervention, error) {
 // transaction, and clears the current expiry date of the expiry task it now
 // replaces a part on (see clearReplacedExpiryDate). It has no variant that
 // commits on its own: an edit is saved with the hour-meter reading it raises.
-func UpdateInterventionTx(tx *sql.Tx, intervention *models.Intervention) error {
-	return updateIntervention(tx, intervention)
+// It returns sql.ErrNoRows, changing nothing, when the intervention does not
+// exist.
+//
+// spaceID is the intervention's space: a task or an equipment of another one
+// is refused with ErrTaskNotInSpace or ErrEquipmentNotInSpace, and the
+// caller's transaction must be rolled back.
+func UpdateInterventionTx(tx *sql.Tx, spaceID int64, intervention *models.Intervention) error {
+	return updateIntervention(tx, spaceID, intervention)
 }
 
 // execer is satisfied by both *sql.DB and *sql.Tx, so a write can run on its
@@ -119,10 +131,10 @@ type execer interface {
 	Exec(query string, args ...any) (sql.Result, error)
 }
 
-func updateIntervention(db execer, intervention *models.Intervention) error {
+func updateIntervention(db execQuerier, spaceID int64, intervention *models.Intervention) error {
 	intervention.UpdatedAt = time.Now()
 
-	_, err := db.Exec(
+	res, err := db.Exec(
 		"UPDATE interventions SET task_id = ?, equipment_id = ?, exceptional_label = ?, date = ?, location = ?, performed_by = ?, comments = ?, hours_at = ?, expiry_date = ?, updated_at = ? WHERE id = ?",
 		intervention.TaskID,
 		intervention.EquipmentID,
@@ -139,6 +151,14 @@ func updateIntervention(db execer, intervention *models.Intervention) error {
 	if err != nil {
 		return err
 	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return sql.ErrNoRows
+	}
+	if err := requireInterventionRefsInSpace(db, spaceID, intervention); err != nil {
+		return err
+	}
 	return clearReplacedExpiryDate(db, intervention)
 }
 
@@ -147,6 +167,13 @@ func updateIntervention(db execer, intervention *models.Intervention) error {
 // expiry date, and that task's current expiry date belonged to the part just
 // replaced, so it must not come back once the interventions are deleted
 // (doc/data-model.md, Task rules).
+// execQuerier is what a write that also checks a reference needs; *sql.Tx
+// satisfies it.
+type execQuerier interface {
+	execer
+	rowQuerier
+}
+
 func clearReplacedExpiryDate(db execer, intervention *models.Intervention) error {
 	if intervention.TaskID == nil || intervention.ExpiryDate == nil {
 		return nil
@@ -158,8 +185,9 @@ func clearReplacedExpiryDate(db execer, intervention *models.Intervention) error
 	return err
 }
 
-func ListInterventions(db *sql.DB) ([]models.Intervention, error) {
-	rows, err := db.Query("SELECT " + interventionColumns + " FROM interventions")
+// ListInterventions returns the interventions of the equipments of a space.
+func ListInterventions(db *sql.DB, spaceID int64) ([]models.Intervention, error) {
+	rows, err := db.Query("SELECT "+interventionColumns+" FROM interventions WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)", spaceID)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +201,7 @@ func ListInterventions(db *sql.DB) ([]models.Intervention, error) {
 		}
 		interventions = append(interventions, intervention)
 	}
-	return interventions, nil
+	return interventions, rows.Err()
 }
 
 func ListInterventionsByTask(db *sql.DB, taskID int) ([]models.Intervention, error) {

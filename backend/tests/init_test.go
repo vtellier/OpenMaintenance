@@ -36,7 +36,7 @@ func TestInitDB_BackupCreatedOnSecondRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("first InitDB: %v", err)
 	}
-	if err := db.CreateEquipment(database, &models.Equipment{Name: "Sailboat"}); err != nil {
+	if err := db.CreateEquipment(database, openSpace(t, database), &models.Equipment{Name: "Sailboat"}); err != nil {
 		t.Fatalf("CreateEquipment: %v", err)
 	}
 	database.Close()

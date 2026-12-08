@@ -34,30 +34,38 @@ func scanTask(s interface {
 	return nil
 }
 
-func CreateTask(db *sql.DB, task *models.Task) error {
+// CreateTask inserts a task. Its equipment must be in the space spaceID, or it
+// is refused with ErrEquipmentNotInSpace, storing nothing.
+func CreateTask(db *sql.DB, spaceID int64, task *models.Task) error {
 	task.CreatedAt = time.Now()
 	task.UpdatedAt = time.Now()
 	if task.Kind == "" {
 		task.Kind = models.KindInterval
 	}
 
-	result, err := db.Exec(
-		"INSERT INTO tasks (equipment_id, name, description, kind, hours_interval, months_interval, current_expiry_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		task.EquipmentID,
-		task.Name,
-		task.Description,
-		task.Kind,
-		task.HoursInterval,
-		task.MonthsInterval,
-		task.CurrentExpiryDate,
-		task.CreatedAt,
-		task.UpdatedAt,
-	)
+	var id int64
+	err := InTx(db, func(tx *sql.Tx) error {
+		result, err := tx.Exec(
+			"INSERT INTO tasks (equipment_id, name, description, kind, hours_interval, months_interval, current_expiry_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			task.EquipmentID,
+			task.Name,
+			task.Description,
+			task.Kind,
+			task.HoursInterval,
+			task.MonthsInterval,
+			task.CurrentExpiryDate,
+			task.CreatedAt,
+			task.UpdatedAt,
+		)
+		if err != nil {
+			return err
+		}
+		id, _ = result.LastInsertId()
+		return requireEquipmentInSpace(tx, spaceID, task.EquipmentID)
+	})
 	if err != nil {
 		return err
 	}
-
-	id, _ := result.LastInsertId()
 	task.ID = int(id)
 	return nil
 }
@@ -73,26 +81,32 @@ func GetTask(db *sql.DB, id int) (*models.Task, error) {
 }
 
 // UpdateTask saves a task's editable fields. The kind is fixed at creation
-// and never written here.
-func UpdateTask(db *sql.DB, task *models.Task) error {
+// and never written here. spaceID is the task's space: an equipment of another
+// one is refused with ErrEquipmentNotInSpace, changing nothing.
+func UpdateTask(db *sql.DB, spaceID int64, task *models.Task) error {
 	task.UpdatedAt = time.Now()
 
-	_, err := db.Exec(
-		"UPDATE tasks SET equipment_id = ?, name = ?, description = ?, hours_interval = ?, months_interval = ?, current_expiry_date = ?, updated_at = ? WHERE id = ?",
-		task.EquipmentID,
-		task.Name,
-		task.Description,
-		task.HoursInterval,
-		task.MonthsInterval,
-		task.CurrentExpiryDate,
-		task.UpdatedAt,
-		task.ID,
-	)
-	return err
+	return InTx(db, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(
+			"UPDATE tasks SET equipment_id = ?, name = ?, description = ?, hours_interval = ?, months_interval = ?, current_expiry_date = ?, updated_at = ? WHERE id = ?",
+			task.EquipmentID,
+			task.Name,
+			task.Description,
+			task.HoursInterval,
+			task.MonthsInterval,
+			task.CurrentExpiryDate,
+			task.UpdatedAt,
+			task.ID,
+		); err != nil {
+			return err
+		}
+		return requireEquipmentInSpace(tx, spaceID, task.EquipmentID)
+	})
 }
 
-func ListTasks(db *sql.DB) ([]models.Task, error) {
-	return listTasks(db, "SELECT "+taskColumns+" FROM tasks")
+// ListTasks returns the tasks of the equipments of a space.
+func ListTasks(db *sql.DB, spaceID int64) ([]models.Task, error) {
+	return listTasks(db, "SELECT "+taskColumns+" FROM tasks WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)", spaceID)
 }
 
 func ListTasksByEquipment(db *sql.DB, equipmentID int) ([]models.Task, error) {

@@ -276,9 +276,9 @@ Planned 2026-12-06. Each issue gets its spec in `doc/` approved before code.
 
 Several owners on one instance, each space's data kept apart. After Milestone 28.
 
-- [ ] Fix first: deletes of unknown ids answer 204 (#237), updating an unknown intervention answers 200 (#238), tasks accept a missing equipment (#239)
-- [ ] Spaces in the data model and the API (#233)
-- [ ] Space switcher and membership screens (#234)
+- [x] Fix first: deletes of unknown ids answer 204 (#237), updating an unknown intervention answers 200 (#238), tasks accept a missing equipment (#239) (#263)
+- [x] Spaces in the data model and the API (#233) (#264)
+- [x] Space switcher and membership screens (#234) (#265)
 
 ## V1 — Released
 

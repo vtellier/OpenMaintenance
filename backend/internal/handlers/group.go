@@ -15,25 +15,33 @@ const (
 	errGroupNotFound  = "Group not found"
 )
 
-func (h *Handler) ListGroups(ctx echo.Context) error {
-	groups, err := dbpackage.ListGroups(h.DB)
+func (h *Handler) ListGroups(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
+	groups, err := dbpackage.ListGroups(h.DB, space.ID)
 	if err != nil {
 		return err
 	}
 	return ctx.JSON(200, groups)
 }
 
-func (h *Handler) CreateGroup(ctx echo.Context) error {
+func (h *Handler) CreateGroup(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
 	input := new(models.Group)
 	if err := ctx.Bind(input); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 	group := &models.Group{Name: strings.TrimSpace(input.Name), Icon: input.Icon}
-	if refused, err := h.checkGroupName(ctx, group.Name, 0); refused {
+	if refused, err := h.checkGroupName(ctx, space.ID, group.Name, 0); refused {
 		return err
 	}
-	if err := dbpackage.CreateGroup(h.DB, group); err != nil {
-		return err
+	if err := dbpackage.CreateGroup(h.DB, space, group); err != nil {
+		return answerStaleReference(ctx, err)
 	}
 	return ctx.JSON(201, group)
 }
@@ -43,15 +51,13 @@ func (h *Handler) UpdateGroup(ctx echo.Context, id int) error {
 	if err := ctx.Bind(input); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
-	group, err := dbpackage.GetGroup(h.DB, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ctx.JSON(404, map[string]string{"error": errGroupNotFound})
-	} else if err != nil {
+	group, ok, err := h.loadGroup(ctx, id)
+	if !ok {
 		return err
 	}
 	group.Name = strings.TrimSpace(input.Name)
 	group.Icon = input.Icon
-	if refused, err := h.checkGroupName(ctx, group.Name, id); refused {
+	if refused, err := h.checkGroupName(ctx, group.SpaceID, group.Name, id); refused {
 		return err
 	}
 	if err := dbpackage.UpdateGroup(h.DB, group); err != nil {
@@ -63,6 +69,9 @@ func (h *Handler) UpdateGroup(ctx echo.Context, id int) error {
 // DeleteGroup deletes a group and ungroups its equipments; it never deletes
 // an equipment.
 func (h *Handler) DeleteGroup(ctx echo.Context, id int) error {
+	if _, ok, err := h.loadGroup(ctx, id); !ok {
+		return err
+	}
 	if err := dbpackage.DeleteGroup(h.DB, id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ctx.JSON(404, map[string]string{"error": errGroupNotFound})
@@ -73,15 +82,15 @@ func (h *Handler) DeleteGroup(ctx echo.Context, id int) error {
 }
 
 // checkGroupName enforces the group name rules (doc/data-model.md, "Group"):
-// not empty, and unique ignoring case among the groups other than exceptID.
+// not empty, and unique ignoring case among the groups of the space other than exceptID.
 // A refusal is answered here: the handler returns the error with it when
 // refused is true (nil once the answer is written, or the failure that is no
 // refusal, a 500).
-func (h *Handler) checkGroupName(ctx echo.Context, name string, exceptID int) (refused bool, err error) {
+func (h *Handler) checkGroupName(ctx echo.Context, spaceID int64, name string, exceptID int) (refused bool, err error) {
 	if name == "" {
 		return true, ctx.JSON(400, map[string]string{"error": "Name is required"})
 	}
-	groups, err := dbpackage.ListGroups(h.DB)
+	groups, err := dbpackage.ListGroups(h.DB, spaceID)
 	if err != nil {
 		return true, err
 	}

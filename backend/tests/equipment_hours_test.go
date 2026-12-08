@@ -25,7 +25,7 @@ func seedHourEquipment(t *testing.T, h *handlers.Handler, hours float64, staleFo
 		Hours:          &hours,
 		HoursUpdatedAt: &updated,
 	}
-	if err := db.CreateEquipment(h.DB, eq); err != nil {
+	if err := db.CreateEquipment(h.DB, openSpace(t, h.DB), eq); err != nil {
 		t.Fatalf("CreateEquipment: %v", err)
 	}
 	return eq.ID

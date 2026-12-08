@@ -51,7 +51,7 @@ One running OpenMaintenance and its data.
 _Avoid_: server, site, deployment
 
 **Open instance**:
-An instance with no account: anyone who reaches it uses it without signing in.
+An instance with no account: anyone who reaches it uses it without signing in. Its data is in one space.
 _Avoid_: guest mode, anonymous mode, no-auth mode
 
 **Account**:
@@ -59,7 +59,7 @@ What a person signs in with: a username and a password. "User" stays the person.
 _Avoid_: user (for the account), login, profile
 
 **Admin**:
-An account that also manages the instance, not only its data.
+An account that also manages the instance: its accounts, invites, backups and updates. Like any account, it sees only the spaces it is a member of.
 _Avoid_: superuser, root, owner (owners belong to spaces)
 
 **Set-password link**:
@@ -67,5 +67,23 @@ A one-time link, valid for a day, where the person behind an account chooses its
 _Avoid_: reset link, activation link, magic link
 
 **Invite**:
-A one-time link, valid for a week, that an admin creates and sends: whoever opens it chooses a username and a password, and gets an account.
+A one-time link, valid for a week: whoever opens it chooses a username and a password, and gets an account. An admin's invite gives an account in no space. An owner's invite is into their space, and someone who already has an account joins with it.
 _Avoid_: invitation code, sign-up link, referral
+
+### Spaces
+
+**Space**:
+The data some people share on an instance: equipments, with their groups, tasks, interventions and attachments (e.g. "Our boat", "Brother's house"). Every equipment belongs to exactly one space. A space has a name, and a slug that names it in URLs (`our-boat`), unique on the instance.
+_Avoid_: workspace, household, team, organisation, tenant
+
+**Member**:
+An account in a space: it sees and changes all the space's data. Each member is an owner or not.
+_Avoid_: user, collaborator, participant
+
+**Owner**:
+A member who also manages the space: invites people into it, changes roles, removes members, renames or deletes it. A space always has at least one.
+_Avoid_: admin (an admin manages the instance), creator
+
+**Current space**:
+The space the app shows: the one in the page's address (`/s/our-boat/…`), chosen in the space switcher. `/` opens the last one used on the device.
+_Avoid_: active space, selected space

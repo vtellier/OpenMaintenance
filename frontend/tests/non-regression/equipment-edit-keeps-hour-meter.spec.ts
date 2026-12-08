@@ -8,13 +8,13 @@ import { API, expect, test } from '../fixtures'
  * Fixed in: issue #69
  */
 test('editing an equipment leaves its hour-meter reading and freshness alone', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Edit Keeps Hour-meter', tracks_hours: true, hours: 100 },
   })
   const eq = await eqRes.json()
   const before = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
 
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   const name = page.getByPlaceholder('e.g. Main Engine')
   await expect(name).toHaveValue('Edit Keeps Hour-meter')
 
@@ -23,7 +23,7 @@ test('editing an equipment leaves its hour-meter reading and freshness alone', a
 
   await name.fill('Edit Keeps Hour-meter (renamed)')
   await page.getByRole('button', { name: 'Save' }).click()
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
   const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(after.name).toBe('Edit Keeps Hour-meter (renamed)')
@@ -33,12 +33,12 @@ test('editing an equipment leaves its hour-meter reading and freshness alone', a
 })
 
 test('turning the hour-meter on asks for the initial reading', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Turn On Hour-meter' },
   })
   const eq = await eqRes.json()
 
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await expect(page.getByPlaceholder('e.g. Main Engine')).toHaveValue('Turn On Hour-meter')
   await expect(page.getByText('Current hours')).toHaveCount(0)
 
@@ -47,7 +47,7 @@ test('turning the hour-meter on asks for the initial reading', async ({ page }) 
   await expect(hours).toHaveValue('0')
   await hours.fill('42')
   await page.getByRole('button', { name: 'Save' }).click()
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
   const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(after.tracks_hours).toBe(true)

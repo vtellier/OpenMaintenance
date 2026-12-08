@@ -26,7 +26,7 @@ export function canCreateGroup(form: NewGroupValues): boolean {
 
 /** The part of the generated GroupApi that "+ New group" saves through. */
 export interface GroupCreator {
-  createGroup(req: { groupInput: GroupInput }): Promise<Group>
+  createGroup(req: { slug: string, groupInput: GroupInput }): Promise<Group>
 }
 
 /**
@@ -34,9 +34,9 @@ export interface GroupCreator {
  * the reason it failed, as the backend gives it (a name another group has,
  * for one). Call only when canCreateGroup.
  */
-export async function saveNewGroup(form: NewGroupValues, api: GroupCreator): Promise<{ group: GroupRow } | { error: string }> {
+export async function saveNewGroup(form: NewGroupValues, slug: string, api: GroupCreator): Promise<{ group: GroupRow } | { error: string }> {
   try {
-    const group = await api.createGroup({ groupInput: { name: form.name.trim(), icon: form.icon } })
+    const group = await api.createGroup({ slug, groupInput: { name: form.name.trim(), icon: form.icon } })
     return { group: toGroupRow(group) }
   } catch (err: unknown) {
     return { error: await extractErrorMessage(err, 'Failed to create group') }

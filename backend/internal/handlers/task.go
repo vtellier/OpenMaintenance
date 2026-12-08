@@ -12,6 +12,13 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
+const (
+	// errEquipmentNotFound answers an equipment_id that matches no equipment.
+	errEquipmentNotFound = "equipment not found"
+	// errTaskNotFound answers a task_id that matches no task of the space.
+	errTaskNotFound = "task not found"
+)
+
 func (h *Handler) enrichTask(task *models.Task) {
 	equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
 	if err != nil {
@@ -36,8 +43,12 @@ func (h *Handler) enrichTask(task *models.Task) {
 	task.Urgency = due.Urgency
 }
 
-func (h *Handler) ListTasks(ctx echo.Context) error {
-	tasks, err := dbpackage.ListTasks(h.DB)
+func (h *Handler) ListTasks(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
+	tasks, err := dbpackage.ListTasks(h.DB, space.ID)
 	if err != nil {
 		return err
 	}
@@ -50,6 +61,9 @@ func (h *Handler) ListTasks(ctx echo.Context) error {
 }
 
 func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int) error {
+	if _, ok, err := h.loadEquipment(ctx, equipmentId); !ok {
+		return err
+	}
 	tasks, err := dbpackage.ListTasksByEquipment(h.DB, equipmentId)
 	if err != nil {
 		return err
@@ -62,7 +76,11 @@ func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int) error 
 	return ctx.JSON(200, tasks)
 }
 
-func (h *Handler) CreateTask(ctx echo.Context) error {
+func (h *Handler) CreateTask(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
 	task := new(models.Task)
 	if err := ctx.Bind(task); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -75,12 +93,12 @@ func (h *Handler) CreateTask(ctx echo.Context) error {
 	if task.Kind == "" {
 		task.Kind = models.KindInterval
 	}
-	if err := validateTask(h.DB, task); err != nil {
+	if _, err := validateTask(h.DB, space.ID, task); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
-	if err := dbpackage.CreateTask(h.DB, task); err != nil {
-		return err
+	if err := dbpackage.CreateTask(h.DB, space.ID, task); err != nil {
+		return answerStaleReference(ctx, err)
 	}
 
 	h.enrichTask(task)
@@ -89,9 +107,9 @@ func (h *Handler) CreateTask(ctx echo.Context) error {
 }
 
 func (h *Handler) GetTask(ctx echo.Context, id int) error {
-	task, err := dbpackage.GetTask(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Task not found"})
+	task, _, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
 	}
 
 	h.enrichTask(task)
@@ -106,9 +124,9 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	}
 	task.ID = id
 
-	existing, err := dbpackage.GetTask(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Task not found"})
+	existing, spaceID, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
 	}
 	// The kind is fixed at creation: none sent keeps it, another is refused.
 	if task.Kind == "" {
@@ -117,7 +135,8 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": "the task kind cannot be changed"})
 	}
 
-	if err := validateTask(h.DB, task); err != nil {
+	equipment, err := validateTask(h.DB, spaceID, task)
+	if err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -127,20 +146,13 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	// checked after validation, so the kept interval never counts as the
 	// one interval the task needs.
 	if task.Kind == models.KindInterval && task.HoursInterval == nil && existing.HoursInterval != nil {
-		equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(400, map[string]string{"error": "equipment not found"})
-		}
-		if err != nil {
-			return err
-		}
 		if !equipment.TracksHours {
 			task.HoursInterval = existing.HoursInterval
 		}
 	}
 
-	if err := dbpackage.UpdateTask(h.DB, task); err != nil {
-		return err
+	if err := dbpackage.UpdateTask(h.DB, spaceID, task); err != nil {
+		return answerStaleReference(ctx, err)
 	}
 
 	h.enrichTask(task)
@@ -165,8 +177,28 @@ func answerInvalidTask(ctx echo.Context, err error) error {
 }
 
 // validateTask checks a task's fields against its kind (see "Task kinds" in
-// doc/data-model.md). An empty current_expiry_date reads as none.
-func validateTask(db *sql.DB, task *models.Task) error {
+// doc/data-model.md), then that its equipment exists, whatever its kind and
+// intervals, and returns it. An empty current_expiry_date reads as none.
+func validateTask(db *sql.DB, spaceID int64, task *models.Task) (*models.Equipment, error) {
+	if err := validateTaskFields(task); err != nil {
+		return nil, err
+	}
+
+	equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && equipment.SpaceID != spaceID) {
+		return nil, refusal(errEquipmentNotFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if task.HoursInterval != nil && !equipment.TracksHours {
+		return nil, refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
+	}
+	return equipment, nil
+}
+
+// validateTaskFields checks what a task's kind allows in its fields.
+func validateTaskFields(task *models.Task) error {
 	if task.CurrentExpiryDate != nil && *task.CurrentExpiryDate == "" {
 		task.CurrentExpiryDate = nil
 	}
@@ -184,7 +216,7 @@ func validateTask(db *sql.DB, task *models.Task) error {
 		if task.CurrentExpiryDate != nil {
 			return refusal("current_expiry_date is only for expiry tasks")
 		}
-		return validateTaskIntervals(db, task)
+		return validateTaskIntervals(task)
 	}
 	return refusal("kind must be interval or expiry")
 }
@@ -195,7 +227,7 @@ func isCalendarDate(s string) bool {
 	return err == nil
 }
 
-func validateTaskIntervals(db *sql.DB, task *models.Task) error {
+func validateTaskIntervals(task *models.Task) error {
 	if task.HoursInterval == nil && task.MonthsInterval == nil {
 		return refusal("at least one of hours_interval or months_interval must be set")
 	}
@@ -207,24 +239,17 @@ func validateTaskIntervals(db *sql.DB, task *models.Task) error {
 		return refusal("hours_interval must be at least 1")
 	}
 
-	if task.HoursInterval != nil {
-		equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return refusal("equipment not found")
-		}
-		if err != nil {
-			return err
-		}
-		if !equipment.TracksHours {
-			return refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
-		}
-	}
-
 	return nil
 }
 
 func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
+	if _, _, ok, err := h.loadTask(ctx, id); !ok {
+		return err
+	}
 	if err := dbpackage.DeleteTask(h.DB, h.attachments(), id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ctx.JSON(404, map[string]string{"error": "Task not found"})
+		}
 		return err
 	}
 	return ctx.NoContent(204)

@@ -180,7 +180,7 @@ func TestCreateEquipment_InitialReadingIsFresh(t *testing.T) {
 	f, _ := newMeterFixture(t)
 
 	body := map[string]any{"name": "Engine", "tracks_hours": true, "hours": 50}
-	id := f.createdID(f.do(http.MethodPost, "/equipments", body), "create")
+	id := f.createdID(f.do(http.MethodPost, "/spaces/my-space/equipments", body), "create")
 
 	eq := f.equipment(id)
 	assertReading(t, eq, 50)
@@ -198,7 +198,7 @@ func TestCreateEquipment_NoReadingRecorded(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			f, _ := newMeterFixture(t)
-			id := f.createdID(f.do(http.MethodPost, "/equipments", tc.body), "create")
+			id := f.createdID(f.do(http.MethodPost, "/spaces/my-space/equipments", tc.body), "create")
 			assertNoReading(t, f.equipment(id))
 		})
 	}
@@ -358,7 +358,7 @@ func TestLogIntervention_Reading(t *testing.T) {
 			taskID := seedTask(t, h, id)
 			before := f.equipment(id)
 
-			f.createdID(f.do(http.MethodPost, "/interventions", interventionBody(taskID, tc.hoursAt)), "log intervention")
+			f.createdID(f.do(http.MethodPost, "/spaces/my-space/interventions", interventionBody(taskID, tc.hoursAt)), "log intervention")
 
 			after := f.equipment(id)
 			assertReading(t, after, tc.wantHours)
@@ -381,7 +381,7 @@ func TestLogExceptionalIntervention_RaisesReading(t *testing.T) {
 		"date":              time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
 		"hours_at":          130,
 	}
-	f.createdID(f.do(http.MethodPost, "/interventions", body), "log exceptional intervention")
+	f.createdID(f.do(http.MethodPost, "/spaces/my-space/interventions", body), "log exceptional intervention")
 
 	eq := f.equipment(id)
 	assertReading(t, eq, 130)
@@ -393,7 +393,7 @@ func TestLogIntervention_NonTrackingEquipmentKeepsNoReading(t *testing.T) {
 	id := seedEquipment(t, h) // tracks_hours = false
 	taskID := seedTask(t, h, id)
 
-	f.createdID(f.do(http.MethodPost, "/interventions", interventionBody(taskID, 150)), "log intervention")
+	f.createdID(f.do(http.MethodPost, "/spaces/my-space/interventions", interventionBody(taskID, 150)), "log intervention")
 
 	assertNoReading(t, f.equipment(id))
 }
@@ -404,7 +404,7 @@ func TestEditIntervention_Reading(t *testing.T) {
 	f, h := newMeterFixture(t)
 	id := seedHourEquipment(t, h, 100, 72*time.Hour)
 	taskID := seedTask(t, h, id)
-	invID := f.createdID(f.do(http.MethodPost, "/interventions", interventionBody(taskID, 100)), "log intervention")
+	invID := f.createdID(f.do(http.MethodPost, "/spaces/my-space/interventions", interventionBody(taskID, 100)), "log intervention")
 	logged := f.equipment(id)
 
 	f.expect(f.do(http.MethodPut, "/interventions/"+itoa(invID), interventionBody(taskID, 150)), http.StatusOK, "edit to a higher reading")
@@ -429,8 +429,8 @@ func TestDeleteIntervention_KeepsReading(t *testing.T) {
 	f, h := newMeterFixture(t)
 	id := seedHourEquipment(t, h, 100, 72*time.Hour)
 	taskID := seedTask(t, h, id)
-	f.createdID(f.do(http.MethodPost, "/interventions", interventionBody(taskID, 300)), "log intervention at 300")
-	invID := f.createdID(f.do(http.MethodPost, "/interventions", interventionBody(taskID, 500)), "log intervention at 500")
+	f.createdID(f.do(http.MethodPost, "/spaces/my-space/interventions", interventionBody(taskID, 300)), "log intervention at 300")
+	invID := f.createdID(f.do(http.MethodPost, "/spaces/my-space/interventions", interventionBody(taskID, 500)), "log intervention at 500")
 	before := f.equipment(id)
 	assertReading(t, before, 500)
 

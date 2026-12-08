@@ -7,13 +7,13 @@ import { API, expect, failedRequest, test } from '../fixtures'
  * Fixed in: open
  */
 test('saving an intervention with a future date shows the specific backend error', async ({ page, expectErrors }) => {
-  expectErrors(failedRequest('/api/interventions', 400))
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  expectErrors(failedRequest('/api/spaces/my-space/interventions', 400))
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Error Message Test Equipment', tracks_hours: false },
   })
   const eq = await eqRes.json()
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
 
   // Fill the form: equipment + exceptional label + a future date.

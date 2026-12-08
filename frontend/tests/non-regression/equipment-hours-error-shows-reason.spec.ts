@@ -9,8 +9,8 @@ import { API, expect, failedRequest, test } from '../fixtures'
  * Fixed in: open
  */
 test('creating an equipment with negative hours shows the reason', async ({ page, expectErrors }) => {
-  expectErrors(failedRequest('/api/equipments', 400))
-  await page.goto('/equipments')
+  expectErrors(failedRequest('/api/spaces/my-space/equipments', 400))
+  await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: '+ Add equipment' }).click()
 
   const modal = page.locator('.modal')
@@ -23,13 +23,13 @@ test('creating an equipment with negative hours shows the reason', async ({ page
 })
 
 test("a refused Update hours shows the backend's reason", async ({ page, expectErrors }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Update Hours Reason Engine', tracks_hours: true, hours: 100 },
   })
   const eq = await eqRes.json()
   expectErrors(failedRequest(`/api/equipments/${eq.id}/hours`, 400))
 
-  await page.goto(`/equipments/${eq.id}/edit/hours`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours`)
   await expect(page.getByRole('heading', { name: 'Update hours' })).toBeVisible()
   await page.getByLabel('New hours').fill('150')
 

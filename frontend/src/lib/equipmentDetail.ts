@@ -1,4 +1,6 @@
 import { Equipment } from '@generated/api/models/Equipment'
+import { responseOf } from '@/lib/format'
+import { spacePath } from '@/lib/spaceAddress'
 import { isHoursVeryStale, Timestamp } from '@/lib/timestamp'
 
 // Equipment detail (doc/gui/equipments.md, "Equipment detail"): its tabs, and
@@ -6,7 +8,7 @@ import { isHoursVeryStale, Timestamp } from '@/lib/timestamp'
 
 /**
  * A tab of Equipment detail, as its URL names it: '' for Tasks, the default
- * (`/equipments/:id`), then `/history`, `/documents` and `/info`. Each tab is
+ * (`/s/<slug>/equipments/:id`), then `/history`, `/documents` and `/info`. Each tab is
  * a page load of its own: the tab is kept in the URL, nowhere else.
  */
 export type DetailTab = '' | 'history' | 'documents' | 'info'
@@ -19,11 +21,11 @@ const TABS: { tab: DetailTab; label: string }[] = [
 ]
 
 /** The tab links, in order: each one's label, its URL, and its class (`active` on the tab shown). */
-export function detailTabs(equipmentId: number, current: DetailTab): { tab: DetailTab; label: string; href: string; className: string }[] {
+export function detailTabs(slug: string, equipmentId: number, current: DetailTab): { tab: DetailTab; label: string; href: string; className: string }[] {
   return TABS.map(({ tab, label }) => ({
     tab,
     label,
-    href: '/equipments/' + equipmentId + (tab ? '/' + tab : ''),
+    href: spacePath(slug, '/equipments/' + equipmentId + (tab ? '/' + tab : '')),
     className: 'sub-tab' + (current === tab ? ' active' : ''),
   }))
 }
@@ -45,4 +47,13 @@ export function descriptionText(eq: Pick<Equipment, 'description'>): string {
 /** The Info tab's hour-meter line: "Enabled" or "Disabled". */
 export function hourMeterText(eq: Pick<Equipment, 'tracksHours'>): string {
   return eq.tracksHours ? 'Enabled' : 'Disabled'
+}
+
+/**
+ * What an equipment page says when the equipment could not be read: it does
+ * not exist or is not in one of the account's spaces (the server answers 404
+ * for both), or the load failed.
+ */
+export function equipmentLoadError(err: unknown): string {
+  return responseOf(err)?.status === 404 ? 'Equipment not found.' : 'Failed to load equipment'
 }

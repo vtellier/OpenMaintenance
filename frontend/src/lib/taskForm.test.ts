@@ -173,15 +173,15 @@ describe('saveTask', () => {
   it('creates the task without a taskId, and resolves to null', async () => {
     const { api, created, updated } = fakeApi()
 
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, api)).toBeNull()
-    expect(created).toEqual([{ taskInput: toTaskInput(oilChange, 7, true) }])
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', api)).toBeNull()
+    expect(created).toEqual([{ slug: 'our-boat', taskInput: toTaskInput(oilChange, 7, true) }])
     expect(updated).toEqual([])
   })
 
   it('updates the task with a taskId, and resolves to null', async () => {
     const { api, created, updated } = fakeApi()
 
-    expect(await saveTask(flare, { equipmentId: 7, taskId: 12, tracksHours: true }, api)).toBeNull()
+    expect(await saveTask(flare, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', api)).toBeNull()
     expect(updated).toEqual([{ id: 12, taskInput: toTaskInput(flare, 7, true) }])
     expect(created).toEqual([])
   })
@@ -190,16 +190,16 @@ describe('saveTask', () => {
     const { api, updated } = fakeApi()
     const kept = { ...oilChange, hoursInterval: '-3', monthsInterval: '6' }
 
-    expect(await saveTask(kept, { equipmentId: 7, taskId: 12, tracksHours: false }, api)).toBeNull()
+    expect(await saveTask(kept, { equipmentId: 7, taskId: 12, tracksHours: false }, 'our-boat', api)).toBeNull()
     expect(updated).toEqual([{ id: 12, taskInput: { equipmentId: 7, name: 'Oil change', description: undefined, kind: 'interval', hoursInterval: undefined, monthsInterval: 6 } }])
   })
 
   it('resolves to a fixed message on failure, never the backend reason', async () => {
     const reason = new ResponseError(new Response(JSON.stringify({ error: 'hours_interval requires the equipment to have hour-meter tracking enabled' }), { status: 400 }))
 
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, fakeApi(reason).api)).toBe('Failed to add task')
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, fakeApi(reason).api)).toBe('Failed to update task')
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, fakeApi(new Error('network')).api)).toBe('Failed to update task')
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', fakeApi(reason).api)).toBe('Failed to add task')
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', fakeApi(reason).api)).toBe('Failed to update task')
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', fakeApi(new Error('network')).api)).toBe('Failed to update task')
   })
 })
 

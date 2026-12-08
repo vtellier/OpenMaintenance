@@ -66,7 +66,7 @@ func answerAccountError(ctx echo.Context, err error) error {
 	switch {
 	case errors.Is(err, db.ErrAccountNotFound):
 		return ctx.JSON(http.StatusNotFound, errorBody(noSuchAccount))
-	case errors.Is(err, db.ErrLastAdmin):
+	case errors.Is(err, db.ErrLastAdmin), errors.Is(err, db.ErrLastOwnerOfSpace):
 		return ctx.JSON(http.StatusConflict, errorBody(err.Error()))
 	}
 	return err

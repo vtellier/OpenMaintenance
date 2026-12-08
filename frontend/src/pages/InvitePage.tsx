@@ -4,14 +4,23 @@ import { AccountsApi, InvitesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { AuthPage } from '@/components/AuthPage'
 import { PasswordField } from '@/components/PasswordField'
-import { acceptInvite, inviteExpiredMessage, lookupInvite, signedInUsername, usernameHint } from '@/lib/inviteForm'
-import type { InviteForm, InviteLookupResult } from '@/lib/inviteForm'
+import {
+  acceptInvite, alreadyMemberMessage, inviteExpiredMessage, inviteLead, joinInvite, lookupInvite, signedInUsername, signInAndJoin, usernameHint,
+} from '@/lib/inviteForm'
+import type { InviteForm, InviteLookupResult, JoinResult } from '@/lib/inviteForm'
 import { passwordHint, signOut, tokenOfHash } from '@/lib/passwordForm'
+import { spacePath } from '@/lib/spaceAddress'
 
 const invitesApi = new InvitesApi(apiConfig)
 const accountsApi = new AccountsApi(apiConfig)
 
-/** Invite: join the instance through a link from an admin (doc/gui/sign-in.md, "Invite page"). */
+/** The lead above the form: the instance for the admin's invite, the space (in bold) for an invite into a space. */
+function InviteLead({ spaceName }: { spaceName: string | null }) {
+  const { before, name, after } = inviteLead(spaceName)
+  return <p className="auth-card__lead">{before}{name !== null && <strong>{name}</strong>}{after}</p>
+}
+
+/** Invite: join the instance, or a space, through a link (doc/gui/sign-in.md, "Invite page"). */
 export function InvitePage() {
   // The token sits after `#`, so it never reaches a request line or a log.
   const [token] = useState(() => tokenOfHash(window.location.hash))
@@ -22,6 +31,10 @@ export function InvitePage() {
   const [saving, setSaving] = useState(false)
   const [usernameError, setUsernameError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // An invite into a space, for an account the person already has: the sign-in fields instead of the new account's.
+  const [haveAccount, setHaveAccount] = useState(false)
+  // The address of the space, once the join answered that the account is in it already.
+  const [alreadyIn, setAlreadyIn] = useState<string | null>(null)
 
   useEffect(() => {
     if (token === null) return
@@ -42,8 +55,22 @@ export function InvitePage() {
 
   async function onSignOut() {
     const failure = await signOut(accountsApi)
-    if (failure === null) setSignedInAs(null)
-    else setError(failure)
+    if (failure === null) {
+      setSignedInAs(null)
+      setError(null)
+    } else setError(failure)
+  }
+
+  /** Acts on the join's answer: the space's Dashboard, or what the page says. */
+  function onJoinResult(result: JoinResult) {
+    if (result.kind === 'joined') {
+      window.location.href = spacePath(result.slug)
+      return
+    }
+    if (result.kind === 'already-member') setAlreadyIn(result.slug)
+    else if (result.kind === 'expired') setInvite({ kind: 'expired' })
+    else setError(result.message)
+    setSaving(false)
   }
 
   async function onSubmit(e: FormEvent) {
@@ -52,8 +79,22 @@ export function InvitePage() {
     setSaving(true)
     setUsernameError(null)
     setError(null)
+    if (haveAccount) {
+      const result = await signInAndJoin(token, { username: form.username, password: form.password }, accountsApi, invitesApi)
+      if (result.kind === 'sign-in-failed') {
+        setError(result.message)
+        if (result.clearPassword) setForm(f => ({ ...f, password: '' }))
+        setSaving(false)
+        return
+      }
+      // Signed in, whatever the join says: the account stays signed in.
+      if (result.kind === 'failed' || result.kind === 'already-member') setSignedInAs(await signedInUsername(accountsApi))
+      onJoinResult(result)
+      return
+    }
     const result = await acceptInvite(token, form, invitesApi)
     if (result.kind === 'created') {
+      // For an invite into a space, `/` opens the new account's one space.
       window.location.href = '/'
       return
     }
@@ -63,16 +104,77 @@ export function InvitePage() {
     setSaving(false)
   }
 
+  async function onJoin() {
+    if (saving || token === null) return
+    setSaving(true)
+    setError(null)
+    onJoinResult(await joinInvite(token, invitesApi))
+  }
+
   if (invite === null) return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
   if (invite.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{inviteExpiredMessage}</div></AuthPage>
   if (invite.kind === 'failed') return <AuthPage><div className="flash flash--error" role="alert">{invite.message}</div></AuthPage>
 
-  if (signedInAs !== null) {
+  const { spaceName } = invite
+
+  if (spaceName !== null && alreadyIn !== null) {
     return (
       <AuthPage>
-        <p className="auth-card__lead">You are signed in as <strong>{signedInAs}</strong>. Sign out to use this invite.</p>
-        <button type="button" className="btn btn--accent auth-card__submit" onClick={onSignOut}>Sign out</button>
+        <p className="auth-card__lead">{alreadyMemberMessage(spaceName)}</p>
+        <a className="btn btn--accent auth-card__submit" href={spacePath(alreadyIn)}>Open {spaceName}</a>
+      </AuthPage>
+    )
+  }
+
+  if (signedInAs !== null) {
+    if (spaceName === null) {
+      return (
+        <AuthPage>
+          <p className="auth-card__lead">You are signed in as <strong>{signedInAs}</strong>. Sign out to use this invite.</p>
+          <button type="button" className="btn btn--accent auth-card__submit" onClick={onSignOut}>Sign out</button>
+          {error && <div className="flash flash--error" role="alert">{error}</div>}
+        </AuthPage>
+      )
+    }
+    return (
+      <AuthPage>
+        <InviteLead spaceName={spaceName} />
+        <p className="auth-card__lead">You are signed in as <strong>{signedInAs}</strong>.</p>
+        <button type="button" className="btn btn--accent auth-card__submit" onClick={onJoin} disabled={saving}>
+          {saving ? 'Joining...' : `Join ${spaceName}`}
+        </button>
+        <button type="button" className="btn auth-card__submit" onClick={onSignOut} disabled={saving}>Not you? Sign out</button>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
+      </AuthPage>
+    )
+  }
+
+  if (haveAccount && spaceName !== null) {
+    return (
+      <AuthPage>
+        <form onSubmit={onSubmit}>
+          <InviteLead spaceName={spaceName} />
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="invite-username">Username</label>
+            <input
+              id="invite-username"
+              type="text"
+              value={form.username}
+              onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
+              autoComplete="username"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
+            />
+          </div>
+          <PasswordField label="Password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="current-password" reveal />
+          {error && <div className="flash flash--error" role="alert">{error}</div>}
+          <button type="submit" className="btn btn--accent auth-card__submit" disabled={saving}>
+            {saving ? 'Signing in...' : 'Sign in and join'}
+          </button>
+        </form>
+        <button type="button" className="link-button" onClick={() => { setHaveAccount(false); setError(null) }}>Create an account instead</button>
       </AuthPage>
     )
   }
@@ -80,7 +182,7 @@ export function InvitePage() {
   return (
     <AuthPage>
       <form onSubmit={onSubmit}>
-        <p className="auth-card__lead">You are invited to this OpenMaintenance.</p>
+        <InviteLead spaceName={spaceName} />
         <div className="form-field">
           <label className="form-field__label" htmlFor="invite-username">Username</label>
           <input
@@ -105,6 +207,11 @@ export function InvitePage() {
           {saving ? 'Creating...' : 'Create account'}
         </button>
       </form>
+      {spaceName !== null && (
+        <button type="button" className="link-button" onClick={() => { setHaveAccount(true); setError(null); setUsernameError(null) }}>
+          I already have an account
+        </button>
+      )}
     </AuthPage>
   )
 }

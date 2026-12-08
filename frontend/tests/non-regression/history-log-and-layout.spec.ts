@@ -10,11 +10,11 @@ import { apiPost, expect, test } from '../fixtures'
  */
 
 test('a backdated intervention logged from History is listed under its date, newest first', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Backdated Log Furler' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Backdated Log Rinse drum', months_interval: 12 })
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-01-10T12:00:00Z' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Backdated Log Furler' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Backdated Log Rinse drum', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10T12:00:00Z' })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Backdated Log Furler' })
@@ -34,7 +34,7 @@ const EXCEPTIONAL_TOOLTIP = 'Exceptional interventions are one-off operations no
   + '(e.g. replacing a broken part). They appear in the history but do not affect task due dates.'
 
 test('the ⓘ next to Exceptional intervention explains it on hover', async ({ page }) => {
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
   const icon = page.locator('.modal').getByText('ⓘ', { exact: true })
   await expect(icon).toBeVisible()
@@ -50,11 +50,11 @@ test('the ⓘ next to Exceptional intervention explains it on hover', async ({ p
 })
 
 test('an exceptional intervention needs its label instead of a task, and leaves the task as due as before', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Exceptional Log Pump' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Exceptional Log Pump' })
   // Never done, no commissioning date: overdue.
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Exceptional Log Service', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Exceptional Log Service', months_interval: 12 })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Exceptional Log Pump' })
@@ -70,21 +70,21 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
   await expect(page.locator('.history-item').filter({ hasText: 'Exceptional Log Replaced cracked housing' }))
     .toContainText('Exceptional Log Pump')
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row').filter({ hasText: 'Exceptional Log Service' })
   await expect(row).toContainText('Overdue')
   await expect(row).toContainText('Last: never')
 })
 
 test('an exceptional intervention is listed like a standard one, not marked apart', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Look Alike Bilge' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Look Alike Clean strainer', months_interval: 12 })
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
-  await apiPost(page, '/interventions', {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Look Alike Bilge' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Look Alike Clean strainer', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
+  await apiPost(page, '/spaces/my-space/interventions', {
     equipment_id: eq.id, exceptional_label: 'Look Alike Replaced float switch', date: '2026-02-04T12:00:00Z',
   })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Look Alike Bilge' })
   const rows = page.locator('.history-item')
   const standard = rows.filter({ hasText: 'Look Alike Clean strainer' })
@@ -96,13 +96,13 @@ test('an exceptional intervention is listed like a standard one, not marked apar
 })
 
 test('the date range filter keeps the interventions from its first day to its last, both included', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Date Range Furnace' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Date Range Sweep', months_interval: 1 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Date Range Furnace' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Date Range Sweep', months_interval: 1 })
   for (const day of ['2025-09-30', '2025-10-01', '2025-10-31', '2025-11-01']) {
-    await apiPost(page, '/interventions', { task_id: task.id, date: `${day}T12:00:00Z` })
+    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: `${day}T12:00:00Z` })
   }
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Date Range Furnace' })
   const dates = page.locator('.history-item').locator('.history-item__date')
   await expect(dates).toHaveText(['2025-11-01', '2025-10-31', '2025-10-01', '2025-09-30'])
@@ -114,12 +114,12 @@ test('the date range filter keeps the interventions from its first day to its la
 })
 
 test('on a wide screen, History is a table with a header row, and a long detail is in full on hover', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'History Table Davit' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'History Table Check falls', months_interval: 12 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Table Davit' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'History Table Check falls', months_interval: 12 })
   const comment = 'History Table a long comment about the falls, the blocks, the shackles and the cleats, longer than its column'
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', comments: comment })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', comments: comment })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   const header = page.locator('.history-header')
   await expect(header).toBeVisible()
   await expect(header).toContainText('Date')

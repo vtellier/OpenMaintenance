@@ -2,6 +2,8 @@
 
 The domain has three core entities and one optional concept (hour-meter) tied to Equipment. A fourth entity, the [Group](#group), only organises the Equipments list.
 
+Every equipment and every group belongs to a [space](./spaces.md); tasks, interventions and attachments belong to their equipment's. A reference from one row to another (a task's equipment, an equipment's group…) never crosses spaces ([spaces.md](./spaces.md#references-between-rows)).
+
 ## Equipment
 
 A component of the maintained system (e.g. "Main Engine", "Family Car", "House HVAC").
@@ -18,6 +20,7 @@ A component of the maintained system (e.g. "Main Engine", "Family Car", "House H
 | `hours_updated_at`| timestamp | no       | Timestamp of the last hour-meter update. Only relevant if `tracks_hours` is true. |
 | `icon`            | string    | yes      | A single emoji used as the equipment's marker. Defaults to `🔧`; always has a value. |
 | `group_id`        | int       | no       | FK to [Group](#group). The group the equipment belongs to; absent (null) when it belongs to none. |
+| `space_id`        | int       | yes      | FK to the [space](./spaces.md) the equipment belongs to. Set at creation from the route's path; never changes. The API shows the space's slug instead, as `space`. |
 | `created_at`      | timestamp | yes      | Auto                                                    |
 | `updated_at`      | timestamp | yes      | Auto                                                    |
 
@@ -32,7 +35,7 @@ The `icon` is chosen from an emoji picker — a button (or, on the detail header
 An equipment belongs to **at most one** [group](#group), or to none.
 
 - `group_id` is set from the equipment's create and edit requests, like the other metadata. An edit replaces it: an edit that sends no `group_id` (or `null`) leaves the equipment in **no group**, just as an edit without `description` clears the description. A client that changes one field (e.g. the detail-header icon picker) sends the current `group_id` back.
-- A `group_id` that names no existing group is rejected with the reason "Group not found", and nothing is stored.
+- A `group_id` that names no existing group, or a group of another space, is rejected with the reason "Group not found", and nothing is stored.
 - Changing the group never touches the equipment's tasks, interventions, files or hour-meter.
 
 ### Decommissioning
@@ -132,8 +135,9 @@ A named set of equipments (e.g. "Winches"). Its only job is to organise the Equi
 | Field        | Type      | Required | Notes |
 |--------------|-----------|----------|-------|
 | `id`         | int       | yes      | Auto-generated |
-| `name`       | string    | yes      | e.g. "Winches". Unique, ignoring case. |
+| `name`       | string    | yes      | e.g. "Winches". Unique within its space, ignoring case. |
 | `icon`       | string    | yes      | A single emoji, chosen like an equipment's. Defaults to `🗂️`; always has a value. |
+| `space_id`   | int       | yes      | FK to the [space](./spaces.md) the group belongs to. Set at creation from the route's path; never changes. The API shows the space's slug instead, as `space`. |
 | `created_at` | timestamp | yes      | Auto |
 | `updated_at` | timestamp | yes      | Auto |
 
@@ -143,7 +147,7 @@ A named set of equipments (e.g. "Winches"). Its only job is to organise the Equi
 - An equipment belongs to at most one group, or to none (see [Group membership](#group-membership)).
 - Groups are **flat**: a group never contains another group.
 - A group can exist with **no equipment**: one just created, or one whose equipments have all left it.
-- **Names are unique, ignoring case.** The name is trimmed; an empty one is rejected with "Name is required". Creating a group, or renaming one, to a name another group already has, ignoring case, is rejected with "A group with this name already exists" and nothing is stored. Renaming a group to its own name with another case ("winches" → "Winches") is allowed.
+- **Names are unique within a space, ignoring case.** The name is trimmed; an empty one is rejected with "Name is required". Creating a group, or renaming one, to a name another group of the same space already has, ignoring case, is rejected with "A group with this name already exists" and nothing is stored. Groups of different spaces can share a name. Renaming a group to its own name with another case ("winches" → "Winches") is allowed.
 - **Deleting a group ungroups its equipments**: their `group_id` becomes null. Nothing else is deleted or changed: the equipments keep their tasks, interventions, files and hour-meter.
 - Deleting an equipment never deletes its group, even when the group is left empty.
 
@@ -154,7 +158,7 @@ A maintenance checkpoint tied to one Equipment. Defines the maintenance program.
 | Field           | Type    | Required | Notes                                                               |
 |-----------------|---------|----------|---------------------------------------------------------------------|
 | `id`            | int     | yes      |                                                                     |
-| `equipment_id`  | int     | yes      | FK to Equipment                                                     |
+| `equipment_id`  | int     | yes      | FK to Equipment, of the task's space. The task belongs to that equipment's space. |
 | `name`          | string  | yes      | e.g. "Oil change"                                                   |
 | `description`   | string  | no       | Optional details                                                    |
 | `kind`          | enum    | yes      | `interval` (default) or `expiry`. Chosen at creation, never changed. See [Task kinds](#task-kinds). |
@@ -173,6 +177,7 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 
 ### Rules
 
+- `equipment_id` must name an existing equipment of the task's space: a create or an update that sends another is rejected with "equipment not found", whatever the task's kind and intervals, and nothing is stored (#239, [spaces.md](./spaces.md#references-between-rows)).
 - An interval task **must** define at least one of: `hours_interval` or `months_interval`.
 - If both are defined, the task is due whenever **either** condition is met first.
 - `hours_interval` requires the parent equipment to have `tracks_hours = true`: a create or an update that sends one for an equipment that does not track hours is rejected.
@@ -195,8 +200,8 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 | Field               | Type      | Required | Notes                                                            |
 |---------------------|-----------|----------|------------------------------------------------------------------|
 | `id`                | int       | yes      |                                                                  |
-| `task_id`           | int       | no       | FK to Task. Present for standard interventions, absent for exceptional ones. |
-| `equipment_id`      | int       | yes      | FK to Equipment. Populated automatically from the task for standard interventions; set directly for exceptional ones. |
+| `task_id`           | int       | no       | FK to Task, of the intervention's space. Present for standard interventions, absent for exceptional ones. A missing task, or one of another space, is rejected with "task not found". |
+| `equipment_id`      | int       | yes      | FK to Equipment. Populated automatically from the task for standard interventions; set directly for exceptional ones, and then a missing equipment, or one of another space, is rejected with "equipment not found" (#239). The intervention belongs to that equipment's space. Interventions saved before schema 3 had none; the spaces upgrade (schema 13) took it from their task. |
 | `exceptional_label` | string    | no       | Short description of the exceptional operation. Required when `task_id` is absent. |
 | `date`              | date      | yes      | When the work was performed                                      |
 | `hours_at`          | number    | no       | Equipment hour-meter reading at the time, `0` or more (a negative value is rejected). Only if equipment tracks hours. Recorded on expiry tasks too, the same way. |

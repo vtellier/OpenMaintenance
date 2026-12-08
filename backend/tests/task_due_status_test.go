@@ -30,7 +30,7 @@ func commissionedToday() *string {
 func createTaskJSON(t *testing.T, e *echo.Echo, body map[string]any) map[string]any {
 	t.Helper()
 	raw, _ := json.Marshal(body)
-	req := httptest.NewRequest(http.MethodPost, "/api/tasks", bytes.NewReader(raw))
+	req := httptest.NewRequest(http.MethodPost, "/api/spaces/my-space/tasks", bytes.NewReader(raw))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)
@@ -46,7 +46,7 @@ func createTaskJSON(t *testing.T, e *echo.Echo, body map[string]any) map[string]
 
 func seedEquipmentWith(t *testing.T, h *handlers.Handler, eq *models.Equipment) int {
 	t.Helper()
-	if err := db.CreateEquipment(h.DB, eq); err != nil {
+	if err := db.CreateEquipment(h.DB, openSpace(t, h.DB), eq); err != nil {
 		t.Fatalf("CreateEquipment: %v", err)
 	}
 	return eq.ID
@@ -250,7 +250,7 @@ func TestTaskDueStatus_MonthsNoBaselineHasNoUrgency(t *testing.T) {
 func logInterventionJSON(t *testing.T, e *echo.Echo, body map[string]any) {
 	t.Helper()
 	raw, _ := json.Marshal(body)
-	req := httptest.NewRequest(http.MethodPost, "/api/interventions", bytes.NewReader(raw))
+	req := httptest.NewRequest(http.MethodPost, "/api/spaces/my-space/interventions", bytes.NewReader(raw))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)

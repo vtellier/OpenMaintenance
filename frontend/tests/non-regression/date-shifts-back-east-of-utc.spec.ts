@@ -16,16 +16,16 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
   test('an intervention date shows as picked on every page, before and after an edit', async ({ page }) => {
     const equipment = 'East of UTC Intervention Equipment'
     const task = 'East of UTC Intervention Task'
-    const eqRes = await page.request.post(`${API}/equipments`, {
+    const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
       data: { name: equipment, tracks_hours: false },
     })
     const eq = await eqRes.json()
-    await page.request.post(`${API}/tasks`, {
+    await page.request.post(`${API}/spaces/my-space/tasks`, {
       data: { equipment_id: eq.id, name: task, months_interval: 6 },
     })
 
     // Log the intervention from the global History page.
-    await page.goto('/history')
+    await page.goto('/s/my-space/history')
     await page.getByRole('button', { name: '+ Log intervention' }).click()
     const form = page.locator('.modal')
     await form.getByLabel('Equipment', { exact: true }).selectOption({ label: equipment })
@@ -38,7 +38,7 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
     await expect(historyRow.locator('.history-item__date')).toHaveText('2026-05-13')
 
     // Edit it from the equipment's History tab and save without changes.
-    await page.goto(`/equipments/${eq.id}/history`)
+    await page.goto(`/s/my-space/equipments/${eq.id}/history`)
     const detailRow = page.locator('.history-item').filter({ hasText: task })
     await expect(detailRow.locator('.history-item__date')).toHaveText('2026-05-13')
     await detailRow.getByRole('button', { name: 'Edit' }).click()
@@ -48,12 +48,12 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
     await expect(detailRow.locator('.history-item__date')).toHaveText('2026-05-13')
 
     // The other pages that show it agree.
-    await page.goto(`/equipments/${eq.id}`)
+    await page.goto(`/s/my-space/equipments/${eq.id}`)
     await expect(page.locator('.task-row').filter({ hasText: task })).toContainText('Last: 2026-05-13')
-    await page.goto('/equipments')
+    await page.goto('/s/my-space/equipments')
     await expect(page.locator('.equipment-card').filter({ hasText: equipment }))
       .toContainText(`Last: ${task}, 2026-05-13`)
-    await page.goto('/history')
+    await page.goto('/s/my-space/history')
     await expect(historyRow.locator('.history-item__date')).toHaveText('2026-05-13')
   })
 })
@@ -64,7 +64,7 @@ test.describe('in Pacific/Kiritimati (UTC+14)', () => {
   test('a commissioning date shows as picked, before and after an edit', async ({ page }) => {
     const equipment = 'East of UTC Commissioning Equipment'
 
-    await page.goto('/equipments')
+    await page.goto('/s/my-space/equipments')
     await page.getByRole('button', { name: '+ Add equipment' }).click()
     const form = page.locator('.modal')
     await form.getByPlaceholder('e.g. Main Engine').fill(equipment)

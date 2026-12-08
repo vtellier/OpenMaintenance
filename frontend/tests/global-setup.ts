@@ -17,7 +17,7 @@
 import { API, EXTERNAL_SERVER } from './target'
 
 async function list(what: 'equipments' | 'groups'): Promise<Array<{ id: number }>> {
-  const res = await fetch(`${API}/${what}`)
+  const res = await fetch(`${API}/spaces/my-space/${what}`)
   if (!res.ok) {
     throw new Error(`Failed to list ${what}: ${res.status} ${res.statusText}`)
   }

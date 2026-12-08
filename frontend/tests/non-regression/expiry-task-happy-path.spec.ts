@@ -10,12 +10,12 @@ function daysFromToday(n: number): string {
  * part fitted (issue #99).
  */
 test('an expiry task is created with its current expiry date, then marked done with a new one', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Expiry Task Life Jacket', tracks_hours: false },
   })
   const eq = await eqRes.json()
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.getByRole('button', { name: '+ Add task' }).click()
 
   const addModal = page.locator('.modal')

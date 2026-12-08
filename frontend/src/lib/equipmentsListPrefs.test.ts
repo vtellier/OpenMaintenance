@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  COLLAPSED_KEY, isCollapsed, PrefsStorage, readCollapsed, readShowDecommissioned, SHOW_DECOMMISSIONED_KEY,
+  COLLAPSED_KEY, isCollapsed, readCollapsed, readShowDecommissioned, SHOW_DECOMMISSIONED_KEY,
   toggleCollapsed, writeCollapsed, writeShowDecommissioned,
 } from '@/lib/equipmentsListPrefs'
+import type { PrefsStorage } from '@/lib/browserStorage'
 
 // The Equipments list remembers its collapsed sections and "Show
 // decommissioned" per browser (doc/gui/equipments.md).
@@ -12,6 +13,7 @@ function fakeStorage(items: Record<string, string> = {}): PrefsStorage & { items
     items,
     getItem: key => key in items ? items[key] : null,
     setItem: (key, value) => { items[key] = value },
+    removeItem: key => { delete items[key] },
   }
 }
 
@@ -19,6 +21,7 @@ function fakeStorage(items: Record<string, string> = {}): PrefsStorage & { items
 const refusingStorage: PrefsStorage = {
   getItem: () => { throw new Error('SecurityError') },
   setItem: () => { throw new Error('QuotaExceededError') },
+  removeItem: () => { throw new Error('SecurityError') },
 }
 
 describe('collapsed sections', () => {

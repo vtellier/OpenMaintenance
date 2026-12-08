@@ -79,20 +79,20 @@ describe('Add equipment', () => {
     it('sends the request, and resolves to null', async () => {
       const { api, calls } = fakeApi()
 
-      expect(await saveNewEquipment(engine, api)).toBeNull()
-      expect(calls).toEqual([{ equipmentInput: toNewEquipmentInput(engine) }])
+      expect(await saveNewEquipment(engine, 'our-boat', api)).toBeNull()
+      expect(calls).toEqual([{ slug: 'our-boat', equipmentInput: toNewEquipmentInput(engine) }])
     })
 
     it('resolves to the reason the backend gives', async () => {
       const { api } = fakeApi(new ResponseError(new Response(JSON.stringify({ error: 'Hours cannot be negative' }), { status: 400 })))
 
-      expect(await saveNewEquipment(engine, api)).toBe('Hours cannot be negative')
+      expect(await saveNewEquipment(engine, 'our-boat', api)).toBe('Hours cannot be negative')
     })
 
     it('resolves to a fallback without one', async () => {
       const { api } = fakeApi(new Error('network'))
 
-      expect(await saveNewEquipment(engine, api)).toBe('Failed to add equipment')
+      expect(await saveNewEquipment(engine, 'our-boat', api)).toBe('Failed to add equipment')
     })
   })
 })

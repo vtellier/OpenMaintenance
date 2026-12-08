@@ -5,7 +5,6 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
-	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
@@ -15,8 +14,8 @@ func documentsURL(equipmentID int) string {
 }
 
 func (h *Handler) ListEquipmentFiles(ctx echo.Context, equipmentId int) error {
-	if _, err := dbpackage.GetEquipment(h.DB, equipmentId); err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	if _, ok, err := h.loadEquipment(ctx, equipmentId); !ok {
+		return err
 	}
 
 	list, err := h.attachments().List(attachments.EquipmentDocuments(equipmentId))
@@ -33,8 +32,8 @@ func (h *Handler) ListEquipmentFiles(ctx echo.Context, equipmentId int) error {
 
 func (h *Handler) UploadEquipmentFile(ctx echo.Context, equipmentId int) error {
 	extendUploadDeadlines(ctx)
-	if _, err := dbpackage.GetEquipment(h.DB, equipmentId); err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	if _, ok, err := h.loadEquipment(ctx, equipmentId); !ok {
+		return err
 	}
 
 	fileHeader, err := ctx.FormFile("file")
@@ -57,10 +56,16 @@ func (h *Handler) UploadEquipmentFile(ctx echo.Context, equipmentId int) error {
 
 func (h *Handler) GetEquipmentFile(ctx echo.Context, equipmentId int, filename string) error {
 	extendWriteDeadline(ctx)
+	if _, ok, err := h.loadEquipment(ctx, equipmentId); !ok {
+		return err
+	}
 	return h.serveAttachment(ctx, attachments.EquipmentDocuments(equipmentId), filename)
 }
 
 func (h *Handler) DeleteEquipmentFile(ctx echo.Context, equipmentId int, filename string) error {
+	if _, ok, err := h.loadEquipment(ctx, equipmentId); !ok {
+		return err
+	}
 	if err := h.attachments().Delete(attachments.EquipmentDocuments(equipmentId), filename); err != nil {
 		return attachmentError(ctx, err)
 	}

@@ -14,12 +14,12 @@ async function reading(page: Page, id: number): Promise<{ hours: number; hours_u
 }
 
 test('Correct reading from the equipment header starts empty and can set a lower reading', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Correct Reading Header Engine', tracks_hours: true, hours: 500 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Correct Reading Header Engine', tracks_hours: true, hours: 500 })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.locator('.detail-header').getByRole('link', { name: 'Correct reading' }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}/edit/hours/correct`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours/correct`)
   await expect(page.getByRole('heading', { name: 'Correct reading' })).toBeVisible()
   await expect(page.locator('.form-field').filter({ hasText: 'Current reading' })).toContainText('500 h')
   await expect(page.getByText('The reading becomes this value, even if it is lower than the current one.')).toBeVisible()
@@ -35,7 +35,7 @@ test('Correct reading from the equipment header starts empty and can set a lower
   await expect(save).toBeEnabled()
   await save.click()
 
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.detail-header__hours')).toContainText('420 h')
   await expect(page.locator('.detail-header__hours')).toContainText('updated just now')
   const after = await reading(page, eq.id)
@@ -44,9 +44,9 @@ test('Correct reading from the equipment header starts empty and can set a lower
 })
 
 test('opened with ?hours=, the field is prefilled with that reading and can be adjusted', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Correct Reading Prefill Engine', tracks_hours: true, hours: 500 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Correct Reading Prefill Engine', tracks_hours: true, hours: 500 })
 
-  await page.goto(`/equipments/${eq.id}/edit/hours/correct?hours=300`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours/correct?hours=300`)
   const field = page.getByLabel('Corrected reading')
   await expect(field).toHaveValue('300')
   await expect(page.locator('.form-field').filter({ hasText: 'Current reading' })).toContainText('500 h')
@@ -54,20 +54,20 @@ test('opened with ?hours=, the field is prefilled with that reading and can be a
   await field.fill('310')
   await page.getByRole('button', { name: 'Correct reading' }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.detail-header__hours')).toContainText('310 h')
   expect((await reading(page, eq.id)).hours).toBe(310)
 })
 
 test('Cancel changes nothing, not even the freshness', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Correct Reading Cancel Engine', tracks_hours: true, hours: 500 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Correct Reading Cancel Engine', tracks_hours: true, hours: 500 })
   const before = await reading(page, eq.id)
 
-  await page.goto(`/equipments/${eq.id}/edit/hours/correct?hours=300`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours/correct?hours=300`)
   await expect(page.getByLabel('Corrected reading')).toHaveValue('300')
   await page.getByRole('link', { name: 'Cancel' }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.detail-header__hours')).toContainText('500 h')
   expect(await reading(page, eq.id)).toMatchObject({ hours: 500, hours_updated_at: before.hours_updated_at })
 })

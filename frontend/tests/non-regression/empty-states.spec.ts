@@ -20,7 +20,7 @@ const STUB_EQUIPMENT = {
 
 /** Answers GET on the four lists the screens load; `equipments` is the only one not empty. */
 async function stubLists(page: Page, equipments: unknown[] = []) {
-  await page.route(/\/api\/(equipments|tasks|interventions|groups)(\?.*)?$/, route => {
+  await page.route(/\/api\/spaces\/[^\/]+\/(equipments|tasks|interventions|groups)(\?.*)?$/, route => {
     if (route.request().method() !== 'GET') return route.fallback()
     const list = new URL(route.request().url()).pathname.endsWith('/equipments') ? equipments : []
     return route.fulfill({ json: list })
@@ -32,7 +32,7 @@ test('with no equipment, the Dashboard is all caught up and points to adding the
 
   await page.goto('/')
   await expect(page.getByText("You're all caught up. Nothing due right now.")).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Add your first equipment' })).toHaveAttribute('href', '/equipments')
+  await expect(page.getByRole('link', { name: 'Add your first equipment' })).toHaveAttribute('href', '/s/my-space/equipments')
   await expect(page.locator('.hours-banner')).toHaveCount(0)
 })
 
@@ -47,7 +47,7 @@ test('with equipments and nothing due, the Dashboard is all caught up, with no c
 test('with no equipment and no group, the Equipments list says so and its call opens the add form', async ({ page }) => {
   await stubLists(page)
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await expect(page.getByText('No equipments yet.')).toBeVisible()
   await page.getByText('Add your first equipment').click()
   await expect(page.locator('.modal').getByRole('heading', { name: 'Add equipment' })).toBeVisible()
@@ -56,7 +56,7 @@ test('with no equipment and no group, the Equipments list says so and its call o
 test('with every equipment decommissioned and no group, the Equipments list says none is in service, and Show decommissioned lists them', async ({ page }) => {
   await stubLists(page, [{ ...STUB_EQUIPMENT, commissioned_at: '2020-01-01', decommissioned_at: '2025-01-01' }])
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await expect(page.getByText('No equipments in service.')).toBeVisible()
   await expect(page.getByText('No equipments yet.')).toHaveCount(0)
   await page.getByLabel('Show decommissioned (1)').check()
@@ -67,7 +67,7 @@ test('with every equipment decommissioned and no group, the Equipments list says
 test('with no equipment, History says nothing is logged yet and offers to log one', async ({ page }) => {
   await stubLists(page)
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await expect(page.getByText("No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here.", { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '+ Log intervention' })).toBeVisible()
 })
@@ -76,7 +76,7 @@ test('with no equipment, History says nothing is logged yet and offers to log on
 test('with equipments but no intervention, History says nothing is logged yet', async ({ page }) => {
   await stubLists(page, [STUB_EQUIPMENT])
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await expect(page.getByText("No interventions logged yet. Once you mark tasks as done, they'll appear here.", { exact: true })).toBeVisible()
   await expect(page.getByText('No interventions match your filters.')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '+ Log intervention' })).toBeVisible()

@@ -5,26 +5,20 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
-	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // photosOf names the photos of an intervention. Photos are addressed by
 // intervention id alone; the equipment is needed only for where their bytes
-// are kept. It reports false when the intervention is missing or has no owning
-// equipment: the caller answers 404 (issue #92).
-func (h *Handler) photosOf(interventionID int) (attachments.Owner, bool) {
-	inv, err := dbpackage.GetIntervention(h.DB, interventionID)
-	if err != nil || inv.EquipmentID == nil {
-		return attachments.Owner{}, false
+// are kept. It reports false, having answered 404, when the intervention is
+// missing, has no owning equipment (issue #92) or is outside the caller's
+// spaces; the caller returns the error it gives.
+func (h *Handler) photosOf(ctx echo.Context, interventionID int) (attachments.Owner, bool, error) {
+	inv, _, ok, err := h.loadIntervention(ctx, interventionID)
+	if !ok {
+		return attachments.Owner{}, false, err
 	}
-	return attachments.InterventionPhotos(*inv.EquipmentID, interventionID), true
-}
-
-// interventionNotFound answers 404 for an intervention whose photos are asked
-// for but which is missing or has no owning equipment.
-func interventionNotFound(ctx echo.Context) error {
-	return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+	return attachments.InterventionPhotos(*inv.EquipmentID, interventionID), true, nil
 }
 
 // photosURL is the URL an intervention's photos are served under. It does not
@@ -34,9 +28,9 @@ func photosURL(interventionID int) string {
 }
 
 func (h *Handler) ListInterventionFiles(ctx echo.Context, id int) error {
-	photos, ok := h.photosOf(id)
+	photos, ok, err := h.photosOf(ctx, id)
 	if !ok {
-		return interventionNotFound(ctx)
+		return err
 	}
 
 	list, err := h.attachments().List(photos)
@@ -53,9 +47,9 @@ func (h *Handler) ListInterventionFiles(ctx echo.Context, id int) error {
 
 func (h *Handler) UploadInterventionFile(ctx echo.Context, id int) error {
 	extendUploadDeadlines(ctx)
-	photos, ok := h.photosOf(id)
+	photos, ok, err := h.photosOf(ctx, id)
 	if !ok {
-		return interventionNotFound(ctx)
+		return err
 	}
 
 	fileHeader, err := ctx.FormFile("file")
@@ -77,17 +71,17 @@ func (h *Handler) UploadInterventionFile(ctx echo.Context, id int) error {
 
 func (h *Handler) GetInterventionFile(ctx echo.Context, id int, filename string) error {
 	extendWriteDeadline(ctx)
-	photos, ok := h.photosOf(id)
+	photos, ok, err := h.photosOf(ctx, id)
 	if !ok {
-		return interventionNotFound(ctx)
+		return err
 	}
 	return h.serveAttachment(ctx, photos, filename)
 }
 
 func (h *Handler) DeleteInterventionFile(ctx echo.Context, id int, filename string) error {
-	photos, ok := h.photosOf(id)
+	photos, ok, err := h.photosOf(ctx, id)
 	if !ok {
-		return interventionNotFound(ctx)
+		return err
 	}
 	if err := h.attachments().Delete(photos, filename); err != nil {
 		return attachmentError(ctx, err)

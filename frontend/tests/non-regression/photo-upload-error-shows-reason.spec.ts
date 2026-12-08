@@ -11,16 +11,16 @@ import { API, expect, failedRequest, test, type Page } from '../fixtures'
 /** Creates an equipment with one intervention and opens it from History. */
 async function openInterventionPhotos(page: Page, name: string): Promise<number> {
   const label = `${name} service`
-  const eq = await (await page.request.post(`${API}/equipments`, {
+  const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name, tracks_hours: false },
   })).json()
-  await page.request.post(`${API}/interventions`, {
+  await page.request.post(`${API}/spaces/my-space/interventions`, {
     data: { equipment_id: eq.id, exceptional_label: label, date: new Date().toISOString() },
   })
-  const inv = (await (await page.request.get(`${API}/interventions`)).json())
+  const inv = (await (await page.request.get(`${API}/spaces/my-space/interventions`)).json())
     .find((i: { exceptional_label?: string }) => i.exceptional_label === label)
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.locator('.history-item').filter({ hasText: label }).getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByText('No photos yet.')).toBeVisible()
   return inv.id

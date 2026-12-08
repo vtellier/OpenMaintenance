@@ -7,14 +7,15 @@ How access to an instance works. The decision is [ADR 0006](./adr/0006-accounts-
 - **An instance with no account is open.** Anyone who reaches it uses it without signing in, as before v2.0.0. It refuses to start on a reachable address unless `config.yaml` opts in ([server.md](./server.md#refuse-to-start-228)).
 - **Creating the first account turns sign-in on**:
   - **at once**: it takes effect even while the server runs;
-  - **for good**: no setting turns it off, and the last admin can never be removed or lose the admin flag ([Admins](#admins-226)).
+  - **for good**: no setting turns it off, and the last admin can never be removed or lose the admin flag ([Admins](#admins-226));
+  - **with the data**: the first account becomes the owner of the open instance's space ([spaces.md](./spaces.md#open-instance)).
 - An account exists from the moment it is created, before its password is chosen. From then on, the instance asks everyone to sign in.
 
 Once sign-in is on:
 
 - Every `/api` route answers `401` (`{"error": "sign in required"}`) without a valid session, except the routes marked public under [API](#api).
 - The web UI's files (HTML, scripts, styles, icons) stay public: they hold no data. The UI sends anyone who is not signed in to the sign-in page.
-- Once signed in, the app works exactly as on an open instance. In v2.0.0 every account sees and changes all the data. Shared spaces (#225) will keep owners' data apart.
+- Once signed in, an account sees and changes the data of the spaces it is a member of ([spaces.md](./spaces.md)). In v2.0.0, every account saw all the data.
 
 ## Accounts
 
@@ -144,7 +145,7 @@ openmaintenance account add <username> [--admin]
 openmaintenance account reset-password <username>
 ```
 
-- **`account add`** creates the account, without a password, and prints its set-password link. `--admin` makes it an admin.
+- **`account add`** creates the account, without a password, and prints its set-password link. `--admin` makes it an admin. The account is in no space, except the first one created, which becomes the owner of the open instance's space ([spaces.md](./spaces.md#open-instance)).
 - **`account reset-password`** prints a new set-password link for the account. At once, it also:
   - clears the account's password;
   - ends all its sessions.
@@ -172,17 +173,17 @@ openmaintenance account reset-password <username>
 
 ## Admins (#226)
 
-An admin manages the accounts and the instance, in the Instance section of Settings ([gui/settings.md](./gui/settings.md#instance)). Every other account sees and changes the same data, and has no Instance section. On an open instance, everyone sees the backups and update notices, as before.
+An admin manages the accounts and the instance, in the Instance section of Settings ([gui/settings.md](./gui/settings.md#instance)). Being an admin gives no access to a space: an admin sees the spaces they are a member of, like any account ([spaces.md](./spaces.md)). Other accounts have no Instance section. On an open instance, everyone sees the backups and update notices, as before.
 
 ### Invite links
 
-The only way to join an instance in the app. There is no public sign-up (#235).
+With the owners' invites into a space ([spaces.md](./spaces.md#invites-into-a-space)), the only way to join an instance in the app. There is no public sign-up (#235). This section is about the admin's invites.
 
 - **An admin creates one** in Settings, copies it and sends it by any means.
 - **Shape**: `<address>/invite#<token>`, a token of 32 random bytes in base64url, after `#` as for set-password links.
 - **Valid for 7 days, and once.** Only a hash of the token is stored.
 - **Pending invites** are listed for every admin, with who created them and when they expire. Any admin can cancel one.
-- **Using it**: the page asks for a username and a password twice, under the same rules as `account add` and the set-password links. Submitting creates the account (not an admin), signs this browser in and opens the Dashboard. A session this browser already had ends.
+- **Using it**: the page asks for a username and a password twice, under the same rules as `account add` and the set-password links. Submitting creates the account (not an admin, in no space), signs this browser in and opens the Dashboard. A session this browser already had ends.
   - A username already taken is refused with "This username is taken.", and the link stays valid.
   - A refused password gets the reason of the rule, and the link stays valid.
 - **An expired, used or cancelled invite** shows "This invite has expired or was already used. Ask the person who sent it for a new one."
@@ -194,7 +195,7 @@ The admin sees every account, by username: admin or not, created at, last seen, 
 
 - **Make admin, or remove admin.** Takes effect on the account's next request.
 - **Reset the password.** It does what `account reset-password` does: it clears the password, ends every session of the account and creates a set-password link (24 hours, once). The admin copies the link and sends it on. For one's own password, Change password is the way.
-- **Remove the account**. It ends its sessions and deletes its set-password link. In v2.0.0 the data belongs to nobody, so nothing else is deleted. Invites the account created stay valid.
+- **Remove the account**. It ends its sessions and its memberships, and deletes its set-password link. The spaces and their data stay with their other members. It is refused with `409` while the account is the last owner of a space ([spaces.md](./spaces.md#removing-an-account)). The admin's invites the account created stay valid; its invites into a space stop working.
 
 An admin acts on their own account only through Change password and Sign out: never removing it or dropping the flag in the app.
 
@@ -219,14 +220,14 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 | `GET /api/accounts` | admin | `200` with every account, by username: `username`, `admin`, `created_at`, `last_seen_at` (or null), `password_set`. |
 | `PUT /api/accounts/{username}/admin` | admin | `{admin}`: `204`. `409` for the last admin; `400` for one's own account. |
 | `POST /api/accounts/{username}/password-link` | admin | Resets the password: `200 {"token", "expires_at"}`. `400` for one's own account. The UI builds the link from its own address. |
-| `DELETE /api/accounts/{username}` | admin | `204`. `409` for the last admin; `400` for one's own account. |
-| `GET /api/invites` | admin | `200` with the pending invites: `id`, `created_by` (a username, or null once that account is removed), `created_at`, `expires_at`. |
+| `DELETE /api/accounts/{username}` | admin | `204`. `409` for the last admin, or for the last owner of a space; `400` for one's own account. |
+| `GET /api/invites` | admin | `200` with the admin's pending invites, not those into a space: `id`, `created_by` (a username, or null once that account is removed), `created_at`, `expires_at`. |
 | `POST /api/invites` | admin | `201 {"id", "token", "expires_at"}`. |
-| `DELETE /api/invites/{id}` | admin | Cancels it: `204`, or `404`. |
-| `POST /api/invite/lookup` | yes | `{token}`: `200 {}`, or `404` when the invite is expired, used or cancelled. |
-| `POST /api/invite` | yes | `{token, username, password}`: creates the account and signs this browser in: `204`. Errors: `400` with the reason (username rules, taken username with `"code": "username_taken"`, password rules); `404` when the invite is not valid; `403` for plain HTTP from a public address. |
+| `DELETE /api/invites/{id}` | admin, or an owner | Cancels it: `204`, or `404`. An admin cancels the admin's invites; an account that is not an admin gets `404` for them, not `403`. Owners cancel invites into their space here too ([spaces.md](./spaces.md#invites-into-a-space)). |
+| `POST /api/invite/lookup` | yes | `{token}`: `200 {}`, or `200 {"space_name"}` for an invite into a space; `404` when the invite is expired, used or cancelled. |
+| `POST /api/invite` | yes | `{token, username, password}`: creates the account and signs this browser in: `204`. An invite into a space also makes the account a member of it. Errors: `400` with the reason (username rules, taken username with `"code": "username_taken"`, password rules); `404` when the invite is not valid; `403` for plain HTTP from a public address. |
 
-Unknown usernames on the admin routes answer `404`. "admin" routes answer `403` to an account that is not an admin. On an open instance they answer `401`, like Change password: there is no account to act as, and the UI never calls them there.
+Unknown usernames on the admin routes answer `404`. "admin" routes answer `403` to an account that is not an admin, except `DELETE /api/invites/{id}`, which owners use too. On an open instance they answer `401`, like Change password: there is no account to act as, and the UI never calls them there.
 
 `GET /api/version` stays public: Playwright, the seed command and `test-prod` use it to know the server is up.
 
@@ -242,8 +243,8 @@ Schema version 11 adds three tables:
 
 Schema version 12 adds the table `invites` (`id`, `token_hash` unique, `created_by` an account id, `created_at`, `expires_at`) and the column `accounts.last_seen_at`.
 
-- **Foreign keys are not enforced**, so the code removes an account's sessions and links together with the account. An invite whose creator is removed stays valid.
-- **Shared spaces (#225)** will add spaces and memberships that point at `accounts`; nothing here changes then.
+- **Foreign keys are not enforced**, so the code removes an account's sessions and links together with the account. An admin's invite whose creator is removed stays valid; an invite into a space stops working ([spaces.md](./spaces.md#invites-into-a-space)).
+- **Schema version 13** adds spaces and memberships, which point at `accounts`, and `invites.space_id` ([spaces.md](./spaces.md#data)).
 - **Backups hold these tables**: hashes, never a password or a token in clear. Restoring a backup also restores the accounts, passwords and sessions it holds.
 
 ## Not in v2.0.0

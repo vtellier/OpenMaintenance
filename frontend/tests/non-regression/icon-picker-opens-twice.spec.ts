@@ -12,8 +12,8 @@ import { apiPost, expect, test } from '../fixtures'
  * Fixed in: c833c62
  */
 test('the icon picker opens a second time without an error', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Icon Picker Twice Dinghy', icon: '⛵' })
-  await page.goto(`/equipments/${eq.id}`)
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Icon Picker Twice Dinghy', icon: '⛵' })
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
 
   const emojiData = /\/data[^/]*\.json$/
   const firstLoad = page.waitForResponse(r => r.request().method() === 'GET' && emojiData.test(new URL(r.url()).pathname))

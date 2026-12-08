@@ -191,16 +191,16 @@ export function toRequest(form: InterventionFormValues, ctx: InterventionFormCon
 
 /** The part of the generated InterventionApi the form saves through. */
 export interface InterventionSaver {
-  createIntervention(req: { interventionInput: InterventionInput }): Promise<unknown>
+  createIntervention(req: { slug: string, interventionInput: InterventionInput }): Promise<unknown>
   updateIntervention(req: { id: number, interventionInput: InterventionInput }): Promise<unknown>
 }
 
 /** Saves the form. Resolves to null on success, or to the reason it failed, as the backend gives it. */
-export async function save(form: InterventionFormValues, ctx: InterventionFormContext, api: InterventionSaver): Promise<string | null> {
+export async function save(form: InterventionFormValues, ctx: InterventionFormContext, slug: string, api: InterventionSaver): Promise<string | null> {
   const { id, interventionInput } = toRequest(form, ctx)
   try {
     if (id != null) await api.updateIntervention({ id, interventionInput })
-    else await api.createIntervention({ interventionInput })
+    else await api.createIntervention({ slug, interventionInput })
     return null
   } catch (err: unknown) {
     return extractErrorMessage(err, 'Failed to save intervention')

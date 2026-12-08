@@ -10,11 +10,11 @@ import { API, expect, Page, test } from '../fixtures'
  */
 
 async function equipmentWithDueTask(page: Page, name: string, equipment: Record<string, unknown>, lastDone: string, monthsInterval = 1) {
-  const eq = await (await page.request.post(`${API}/equipments`, { data: { name, ...equipment } })).json()
-  const task = await (await page.request.post(`${API}/tasks`, {
+  const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, { data: { name, ...equipment } })).json()
+  const task = await (await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: `${name} Task`, months_interval: monthsInterval },
   })).json()
-  await page.request.post(`${API}/interventions`, { data: { task_id: task.id, date: lastDone } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: lastDone } })
   return { eq, task, taskName: `${name} Task` }
 }
 
@@ -37,7 +37,7 @@ test('Done on the Dashboard removes the task while another equipment keeps its d
   await expect(page.locator('.task-row', { hasText: done.taskName })).toHaveCount(0)
   // The remaining block is the other equipment's, whole.
   const block = page.locator('.equipment-block', { hasText: other.eq.name })
-  await expect(block.locator('.equipment-block__name')).toHaveAttribute('href', `/equipments/${other.eq.id}`)
+  await expect(block.locator('.equipment-block__name')).toHaveAttribute('href', `/s/my-space/equipments/${other.eq.id}`)
   await expect(block.locator('.equipment-block__hours')).toHaveCount(0)
   const otherRow = block.locator('.task-row', { hasText: other.taskName })
   await expect(otherRow.locator('.due-indicator')).toHaveText(/^Due soon \u2014 in \d+d$/)

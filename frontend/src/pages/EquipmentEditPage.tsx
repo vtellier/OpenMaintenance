@@ -6,11 +6,13 @@ import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
 import { today } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { canSaveEdit, decommissioningInvalid, editFormOf, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
 import { hoursFromInput } from '@/lib/hoursForm'
 import { toEquipmentRow, toGroupRow } from '@/lib/rows'
 import type { GroupRow } from '@/lib/rows'
+import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -21,8 +23,8 @@ const groupApi = new GroupApi(apiConfig)
  * hour-meter, which asks for a reading only while turning it on
  * (doc/gui/equipments.md).
  */
-export function EquipmentEditPage({ equipmentId }: { equipmentId: number }) {
-  const backHref = '/equipments/' + equipmentId
+export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
+  const backHref = spacePath(slug, '/equipments/' + equipmentId)
   // Null until the equipment has loaded.
   const [form, setForm] = useState<EquipmentEditValues | null>(null)
   const [groups, setGroups] = useState<GroupRow[]>([])
@@ -38,20 +40,20 @@ export function EquipmentEditPage({ equipmentId }: { equipmentId: number }) {
       try {
         const [equipment, loadedGroups] = await Promise.all([
           equipmentApi.getEquipment({ id: equipmentId }, { signal }),
-          groupApi.listGroups({ signal }),
+          groupApi.listGroups({ slug }, { signal }),
         ])
         if (signal.aborted) return
         setGroups(loadedGroups.map(toGroupRow))
         setForm(editFormOf(toEquipmentRow(equipment)))
-      } catch {
+      } catch (err: unknown) {
         if (signal.aborted) return
-        setError('Failed to load equipment')
+        setError(equipmentLoadError(err))
       }
       setLoaded(true)
     }
     load()
     return () => controller.abort()
-  }, [equipmentId])
+  }, [slug, equipmentId])
 
   const todayDate = today()
 
@@ -81,6 +83,7 @@ export function EquipmentEditPage({ equipmentId }: { equipmentId: number }) {
         {error && <div className="flash flash--error">{error}</div>}
 
         <EditForm
+          slug={slug}
           form={form}
           groups={groups}
           today={todayDate}
@@ -110,6 +113,7 @@ export function EquipmentEditPage({ equipmentId }: { equipmentId: number }) {
 }
 
 interface EditFormProps {
+  slug: string
   form: EquipmentEditValues
   groups: GroupRow[]
   today: CalendarDate
@@ -121,7 +125,7 @@ interface EditFormProps {
 }
 
 /** The edit form's fields and its Cancel and Save buttons. */
-function EditForm({ form, groups, today, backHref, saving, onChange, onGroupCreated, onSubmit }: EditFormProps) {
+function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGroupCreated, onSubmit }: EditFormProps) {
   const set = (fields: Partial<EquipmentEditValues>) => onChange({ ...form, ...fields })
   const hint = lastReadingHint(form)
 
@@ -143,6 +147,7 @@ function EditForm({ form, groups, today, backHref, saving, onChange, onGroupCrea
       <div className="form-field">
         <label className="form-field__label">Group</label>
         <GroupPicker
+          slug={slug}
           groups={groups}
           current={form.groupId}
           onSelect={groupId => set({ groupId })}

@@ -11,15 +11,23 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-func (h *Handler) ListEquipments(ctx echo.Context) error {
-	equipments, err := dbpackage.ListEquipments(h.DB)
+func (h *Handler) ListEquipments(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
+	equipments, err := dbpackage.ListEquipments(h.DB, space.ID)
 	if err != nil {
 		return err
 	}
 	return ctx.JSON(200, equipments)
 }
 
-func (h *Handler) CreateEquipment(ctx echo.Context) error {
+func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
 	input := new(models.Equipment)
 	if err := ctx.Bind(input); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -30,7 +38,7 @@ func (h *Handler) CreateEquipment(ctx echo.Context) error {
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
 	}
-	if refused, err := h.checkEquipmentGroup(ctx, input.GroupID); refused {
+	if refused, err := h.checkEquipmentGroup(ctx, space.ID, input.GroupID); refused {
 		return err
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
@@ -38,8 +46,8 @@ func (h *Handler) CreateEquipment(ctx echo.Context) error {
 	}
 
 	equipment := equipmentMetadata(input)
-	if err := dbpackage.CreateEquipment(h.DB, equipment); err != nil {
-		return err
+	if err := dbpackage.CreateEquipment(h.DB, space, equipment); err != nil {
+		return answerStaleReference(ctx, err)
 	}
 
 	if equipment.TracksHours {
@@ -52,9 +60,9 @@ func (h *Handler) CreateEquipment(ctx echo.Context) error {
 }
 
 func (h *Handler) GetEquipment(ctx echo.Context, id int) error {
-	equipment, err := dbpackage.GetEquipment(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	equipment, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
 	}
 	return ctx.JSON(200, equipment)
 }
@@ -69,15 +77,15 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	existing, err := dbpackage.GetEquipment(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	existing, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
 	}
 
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
 	}
-	if refused, err := h.checkEquipmentGroup(ctx, input.GroupID); refused {
+	if refused, err := h.checkEquipmentGroup(ctx, existing.SpaceID, input.GroupID); refused {
 		return err
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
@@ -93,8 +101,8 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 
 	equipment := equipmentMetadata(input)
 	equipment.ID = id
-	if err := dbpackage.UpdateEquipment(h.DB, equipment); err != nil {
-		return err
+	if err := dbpackage.UpdateEquipment(h.DB, existing.SpaceID, equipment); err != nil {
+		return answerStaleReference(ctx, err)
 	}
 
 	updated, err := dbpackage.GetEquipment(h.DB, id)
@@ -116,9 +124,9 @@ func (h *Handler) UpdateEquipmentHours(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	existing, err := dbpackage.GetEquipment(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	existing, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
 	}
 	if err := hourmeter.Confirm(h.DB, existing, input.Hours); err != nil {
 		return hourMeterError(ctx, err)
@@ -142,9 +150,9 @@ func (h *Handler) CorrectEquipmentHours(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": "hours is required"})
 	}
 
-	existing, err := dbpackage.GetEquipment(h.DB, id)
-	if err != nil {
-		return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+	existing, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
 	}
 	if err := hourmeter.Correct(h.DB, existing, *input.Hours); err != nil {
 		return hourMeterError(ctx, err)
@@ -154,7 +162,13 @@ func (h *Handler) CorrectEquipmentHours(ctx echo.Context, id int) error {
 }
 
 func (h *Handler) DeleteEquipment(ctx echo.Context, id int) error {
+	if _, ok, err := h.loadEquipment(ctx, id); !ok {
+		return err
+	}
 	if err := dbpackage.DeleteEquipment(h.DB, h.attachments(), id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+		}
 		return err
 	}
 	return ctx.NoContent(204)
@@ -175,18 +189,20 @@ func equipmentMetadata(in *models.Equipment) *models.Equipment {
 	}
 }
 
-// checkEquipmentGroup refuses a group_id that names no existing group, and
+// checkEquipmentGroup refuses a group_id that names no existing group of the
+// space (a group of another space is no group there), and
 // answers the refusal itself: the handler returns the error with it when
 // refused is true (nil once the 400 is written, or the failure that is no
 // refusal, a 500). A group that exists, or none, is allowed.
-func (h *Handler) checkEquipmentGroup(ctx echo.Context, groupID *int) (refused bool, err error) {
+func (h *Handler) checkEquipmentGroup(ctx echo.Context, spaceID int64, groupID *int) (refused bool, err error) {
 	if groupID == nil {
 		return false, nil
 	}
-	if _, err := dbpackage.GetGroup(h.DB, *groupID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return true, ctx.JSON(400, map[string]string{"error": errGroupNotFound})
-		}
+	group, err := dbpackage.GetGroup(h.DB, *groupID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && group.SpaceID != spaceID) {
+		return true, ctx.JSON(400, map[string]string{"error": errGroupNotFound})
+	}
+	if err != nil {
 		return true, err
 	}
 	return false, nil

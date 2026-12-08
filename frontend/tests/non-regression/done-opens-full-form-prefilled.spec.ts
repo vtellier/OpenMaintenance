@@ -9,13 +9,13 @@ import { API, expect, Page, test } from '../fixtures'
  */
 
 async function equipmentWithOverdueTask(page: Page, name: string, equipment: Record<string, unknown>, monthsInterval = 1) {
-  const eq = await (await page.request.post(`${API}/equipments`, { data: { name, ...equipment } })).json()
+  const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, { data: { name, ...equipment } })).json()
   const taskName = `${name} Task`
-  const task = await (await page.request.post(`${API}/tasks`, {
+  const task = await (await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: taskName, months_interval: monthsInterval },
   })).json()
   // An old intervention makes the task overdue, so the Dashboard lists it.
-  await page.request.post(`${API}/interventions`, { data: { task_id: task.id, date: '2025-01-01T00:00:00Z' } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: '2025-01-01T00:00:00Z' } })
   return { eq, task, taskName }
 }
 
@@ -60,7 +60,7 @@ test('Done on Equipment detail opens the full form prefilled, with no reading in
   // Tracks hours but has no reading yet: the form leaves the hours empty.
   const { eq, task, taskName } = await equipmentWithOverdueTask(page, 'Done Full Form Generator', { tracks_hours: true })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row', { hasText: taskName })
   await expect(row).toContainText('Overdue')
   const lastBefore = await row.locator('.task-row__meta', { hasText: 'Last:' }).innerText()

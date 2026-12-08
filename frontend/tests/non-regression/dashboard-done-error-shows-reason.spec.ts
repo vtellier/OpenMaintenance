@@ -9,18 +9,18 @@ import { API, expect, failedRequest, test } from '../fixtures'
  * Fixed in: open
  */
 test("a refused save from Dashboard Done keeps the form open and shows the backend's reason", async ({ page, expectErrors }) => {
-  expectErrors(failedRequest('/api/interventions', 400))
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  expectErrors(failedRequest('/api/spaces/my-space/interventions', 400))
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Done Error Boat', tracks_hours: false },
   })
   const eq = await eqRes.json()
   const taskName = 'Done Error Task'
-  const taskRes = await page.request.post(`${API}/tasks`, {
+  const taskRes = await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: taskName, months_interval: 1 },
   })
   const task = await taskRes.json()
   // An old intervention makes the task overdue, so the Dashboard lists it.
-  await page.request.post(`${API}/interventions`, {
+  await page.request.post(`${API}/spaces/my-space/interventions`, {
     data: { task_id: task.id, date: '2025-01-01T00:00:00Z' },
   })
 

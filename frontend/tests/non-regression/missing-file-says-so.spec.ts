@@ -17,7 +17,7 @@ function fileInfo(name: string, originalName: string, url: string, missing: bool
 }
 
 test('a missing document says so, has no Download link, and can be deleted', async ({ page }) => {
-  const eq = await (await page.request.post(`${API}/equipments`, {
+  const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Missing Doc Watermaker', tracks_hours: false },
   })).json()
   const base = `/api/equipments/${eq.id}/files`
@@ -36,7 +36,7 @@ test('a missing document says so, has no Download link, and can be deleted', asy
     return route.fulfill({ status: 204 })
   })
 
-  await page.goto(`/equipments/${eq.id}/documents`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
   const missingRow = page.locator('.doc-row').filter({ hasText: 'invoice.pdf' })
   const presentRow = page.locator('.doc-row').filter({ hasText: 'manual.pdf' })
 
@@ -53,13 +53,13 @@ test('a missing document says so, has no Download link, and can be deleted', asy
 })
 
 test('a missing photo shows a placeholder, does not open the viewer, and can be deleted', async ({ page }) => {
-  const eq = await (await page.request.post(`${API}/equipments`, {
+  const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Missing Photo Winch', tracks_hours: false },
   })).json()
-  await page.request.post(`${API}/interventions`, {
+  await page.request.post(`${API}/spaces/my-space/interventions`, {
     data: { equipment_id: eq.id, exceptional_label: 'Missing Photo Winch service', date: new Date().toISOString() },
   })
-  const inv = (await (await page.request.get(`${API}/interventions`)).json())
+  const inv = (await (await page.request.get(`${API}/spaces/my-space/interventions`)).json())
     .find((i: { exceptional_label?: string }) => i.exceptional_label === 'Missing Photo Winch service')
   const base = `/api/interventions/${inv.id}/files`
   const missing = fileInfo('ccc.jpg', 'after.jpg', `${base}/ccc.jpg`, true, 0)
@@ -76,7 +76,7 @@ test('a missing photo shows a placeholder, does not open the viewer, and can be 
     return route.fulfill({ status: 204 })
   })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.locator('.history-item')
     .filter({ hasText: 'Missing Photo Winch service' })
     .getByRole('button', { name: 'Edit' })
@@ -144,7 +144,7 @@ async function stubFileList(page: Page, base: string, initial: ReturnType<typeof
 
 for (const deleteFirst of ['missing', 'present'] as const) {
   test(`deleting the ${deleteFirst} document above leaves the other row showing its own file`, async ({ page }) => {
-    const eq = await (await page.request.post(`${API}/equipments`, {
+    const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, {
       data: { name: `Row Reuse Doc ${deleteFirst}`, tracks_hours: false },
     })).json()
     const base = `/api/equipments/${eq.id}/files`
@@ -153,7 +153,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     const [first, kept] = deleteFirst === 'missing' ? [missing, present] : [present, missing]
     await stubFileList(page, base, [first, kept])
 
-    await page.goto(`/equipments/${eq.id}/documents`)
+    await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
     await page.locator('.doc-row').filter({ hasText: first.original_name }).getByRole('button', { name: 'Delete' }).click()
     await page.locator('.modal').getByRole('button', { name: 'Delete' }).click()
 
@@ -172,13 +172,13 @@ for (const deleteFirst of ['missing', 'present'] as const) {
 
   test(`deleting the ${deleteFirst} photo before it leaves the other tile showing its own file`, async ({ page }) => {
     const label = `Row Reuse Photo ${deleteFirst} service`
-    const eq = await (await page.request.post(`${API}/equipments`, {
+    const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, {
       data: { name: `Row Reuse Photo ${deleteFirst}`, tracks_hours: false },
     })).json()
-    await page.request.post(`${API}/interventions`, {
+    await page.request.post(`${API}/spaces/my-space/interventions`, {
       data: { equipment_id: eq.id, exceptional_label: label, date: new Date().toISOString() },
     })
-    const inv = (await (await page.request.get(`${API}/interventions`)).json())
+    const inv = (await (await page.request.get(`${API}/spaces/my-space/interventions`)).json())
       .find((i: { exceptional_label?: string }) => i.exceptional_label === label)
     const base = `/api/interventions/${inv.id}/files`
     const present = fileInfo('ddd.jpg', 'before.jpg', `${base}/ddd.jpg`, false, 2048)
@@ -186,7 +186,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     const [first, kept] = deleteFirst === 'missing' ? [missing, present] : [present, missing]
     await stubFileList(page, base, [first, kept])
 
-    await page.goto('/history')
+    await page.goto('/s/my-space/history')
     await page.locator('.history-item').filter({ hasText: label }).getByRole('button', { name: 'Edit' }).click()
 
     const thumbs = page.locator('.photo-thumb')

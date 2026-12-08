@@ -244,28 +244,28 @@ describe('save', () => {
   it('logs a new intervention', async () => {
     const { api, calls } = fakeApi()
 
-    expect(await save(standard, ctx, api)).toBeNull()
-    expect(calls).toEqual([{ interventionInput: toRequest(standard, ctx).interventionInput }])
+    expect(await save(standard, ctx, 'our-boat', api)).toBeNull()
+    expect(calls).toEqual([{ slug: 'our-boat', interventionInput: toRequest(standard, ctx).interventionInput }])
   })
 
   it('updates the intervention being edited', async () => {
     const { api, calls } = fakeApi()
     const edit = { ...standard, editId: 7 }
 
-    expect(await save(edit, ctx, api)).toBeNull()
+    expect(await save(edit, ctx, 'our-boat', api)).toBeNull()
     expect(calls).toEqual([{ id: 7, interventionInput: toRequest(edit, ctx).interventionInput }])
   })
 
   it("returns the backend's reason when the save is refused", async () => {
     const { api } = fakeApi(new Response(JSON.stringify({ error: 'intervention date cannot be in the future' }), { status: 400 }))
 
-    expect(await save(standard, ctx, api)).toBe('intervention date cannot be in the future')
+    expect(await save(standard, ctx, 'our-boat', api)).toBe('intervention date cannot be in the future')
   })
 
   it('returns a generic reason when the backend gives none', async () => {
     const { api } = fakeApi(new Response('oops', { status: 500 }))
 
-    expect(await save(standard, ctx, api)).toBe('Failed to save intervention')
+    expect(await save(standard, ctx, 'our-boat', api)).toBe('Failed to save intervention')
   })
 })
 
