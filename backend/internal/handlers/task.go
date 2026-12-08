@@ -12,6 +12,11 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
+const (
+	// errEquipmentNotFound answers an equipment_id that matches no equipment.
+	errEquipmentNotFound = "equipment not found"
+)
+
 func (h *Handler) enrichTask(task *models.Task) {
 	equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
 	if err != nil {
@@ -75,7 +80,7 @@ func (h *Handler) CreateTask(ctx echo.Context) error {
 	if task.Kind == "" {
 		task.Kind = models.KindInterval
 	}
-	if err := validateTask(h.DB, task); err != nil {
+	if _, err := validateTask(h.DB, task); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -117,7 +122,8 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": "the task kind cannot be changed"})
 	}
 
-	if err := validateTask(h.DB, task); err != nil {
+	equipment, err := validateTask(h.DB, task)
+	if err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -127,13 +133,6 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	// checked after validation, so the kept interval never counts as the
 	// one interval the task needs.
 	if task.Kind == models.KindInterval && task.HoursInterval == nil && existing.HoursInterval != nil {
-		equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
-		}
-		if err != nil {
-			return err
-		}
 		if !equipment.TracksHours {
 			task.HoursInterval = existing.HoursInterval
 		}
@@ -166,27 +165,24 @@ func answerInvalidTask(ctx echo.Context, err error) error {
 
 // validateTask checks a task's fields against its kind (see "Task kinds" in
 // doc/data-model.md), then that its equipment exists, whatever its kind and
-// intervals. An empty current_expiry_date reads as none.
-func validateTask(db *sql.DB, task *models.Task) error {
+// intervals, and returns it. An empty current_expiry_date reads as none.
+func validateTask(db *sql.DB, task *models.Task) (*models.Equipment, error) {
 	if err := validateTaskFields(task); err != nil {
-		return err
+		return nil, err
 	}
 
 	equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return refusal(errEquipmentNotFound)
+		return nil, refusal(errEquipmentNotFound)
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if task.HoursInterval != nil && !equipment.TracksHours {
-		return refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
+		return nil, refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
 	}
-	return nil
+	return equipment, nil
 }
-
-// errEquipmentNotFound answers an equipment_id that matches no equipment.
-const errEquipmentNotFound = "equipment not found"
 
 // validateTaskFields checks what a task's kind allows in its fields.
 func validateTaskFields(task *models.Task) error {
