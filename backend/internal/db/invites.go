@@ -116,27 +116,59 @@ func CancelInvite(db *sql.DB, id int64, now time.Time) error {
 	return nil
 }
 
+// FoundInvite is a pending invite that works: Space is the space it is into,
+// nil for the admin's.
+type FoundInvite struct {
+	ID    int64
+	Space *Space
+}
+
 // FindInvite looks an invite up by the token the client sent, without using
-// it, and returns its id. ok is false for a token that names no invite, or an
-// expired one.
-func FindInvite(db *sql.DB, token string, now time.Time) (id int64, ok bool, err error) {
+// it. ok is false for a token that names no invite, an expired one, or an
+// invite into a space whose creator is no longer an owner of it.
+func FindInvite(db *sql.DB, token string, now time.Time) (found FoundInvite, ok bool, err error) {
 	hash := accounts.HashToken(token)
 	if hash == "" {
-		return 0, false, nil
+		return FoundInvite{}, false, nil
 	}
-	err = db.QueryRow(`SELECT id FROM invites WHERE token_hash = ? AND expires_at > ?`, hash, now.UTC().Truncate(time.Second)).Scan(&id)
+	var spaceID sql.NullInt64
+	var slug, name sql.NullString
+	err = db.QueryRow(`
+		SELECT i.id, i.space_id, s.slug, s.name
+		FROM invites i LEFT JOIN spaces s ON s.id = i.space_id
+		WHERE i.token_hash = ? AND i.expires_at > ? AND `+inviteCreatorOwns("i"), hash, now.UTC().Truncate(time.Second)).Scan(&found.ID, &spaceID, &slug, &name)
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, false, nil
+		return FoundInvite{}, false, nil
 	}
-	return id, err == nil, err
+	if err != nil {
+		return FoundInvite{}, false, err
+	}
+	if spaceID.Valid {
+		found.Space = &Space{ID: spaceID.Int64, Slug: slug.String, Name: name.String}
+	}
+	return found, true, nil
+}
+
+// useUpInvite deletes the pending invite that works, in the transaction, and
+// returns the space it was into (0 for the admin's). It returns
+// ErrInviteInvalid if there is no such invite any more.
+func useUpInvite(tx *sql.Tx, inviteID int64, now time.Time) (spaceID int64, err error) {
+	var space sql.NullInt64
+	err = tx.QueryRow(`DELETE FROM invites WHERE id = ? AND expires_at > ? AND `+inviteCreatorOwns("invites")+` RETURNING space_id`,
+		inviteID, now).Scan(&space)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrInviteInvalid
+	}
+	return space.Int64, err
 }
 
 // UseInvite uses an invite up: it creates the account (not an admin) with its
-// password hash, ends the session the browser already had (endSessionID, 0
-// for none) and signs in a new one, whose token it returns, all or nothing.
-// It returns ErrInviteInvalid if the invite was used or cancelled since it was
-// found, and ErrUsernameTaken if the username is taken, in which case the
-// invite stays valid.
+// password hash, makes it a member of the space the invite is into, if any,
+// ends the session the browser already had (endSessionID, 0 for none) and
+// signs in a new one, whose token it returns, all or nothing. It returns
+// ErrInviteInvalid if the invite was used or cancelled since it was found, or
+// its creator stopped being an owner, and ErrUsernameTaken if the username is
+// taken, in which case the invite stays valid.
 func UseInvite(db *sql.DB, inviteID int64, username, passwordHash string, endSessionID int64, now time.Time) (token string, expiresAt time.Time, err error) {
 	name, err := accounts.NormalizeUsername(username)
 	if err != nil {
@@ -144,18 +176,19 @@ func UseInvite(db *sql.DB, inviteID int64, username, passwordHash string, endSes
 	}
 	now = now.UTC().Truncate(time.Second)
 	err = InTx(db, func(tx *sql.Tx) error {
-		res, err := tx.Exec(`DELETE FROM invites WHERE id = ? AND expires_at > ?`, inviteID, now)
+		spaceID, err := useUpInvite(tx, inviteID, now)
 		if err != nil {
 			return err
-		}
-		if n, err := res.RowsAffected(); err != nil {
-			return err
-		} else if n == 0 {
-			return ErrInviteInvalid
 		}
 		id, err := insertAccount(tx, name, passwordHash, false, now)
 		if err != nil {
 			return err
+		}
+		if spaceID != 0 {
+			if _, err := tx.Exec(`INSERT INTO memberships (space_id, account_id, role, created_at) VALUES (?, ?, 'member', ?)
+				ON CONFLICT (space_id, account_id) DO NOTHING`, spaceID, id, now); err != nil {
+				return err
+			}
 		}
 		if endSessionID != 0 {
 			if _, err := tx.Exec(`DELETE FROM sessions WHERE id = ?`, endSessionID); err != nil {

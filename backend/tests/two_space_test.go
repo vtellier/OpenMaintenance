@@ -186,7 +186,7 @@ var (
 	nonDataManagement = map[string]bool{
 		"/spaces": true, "/spaces/{slug}": true,
 		"/spaces/{slug}/members": true, "/spaces/{slug}/members/{username}": true,
-		"/spaces/{slug}/invites": true,
+		"/spaces/{slug}/invites": true, "/invite/join": true,
 	}
 )
 

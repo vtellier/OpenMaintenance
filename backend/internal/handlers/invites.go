@@ -70,7 +70,7 @@ func (h *Handler) LookupInvite(ctx echo.Context) error {
 	if waiting {
 		return err
 	}
-	_, ok, err := db.FindInvite(h.DB, in.Token, h.now())
+	found, ok, err := db.FindInvite(h.DB, in.Token, h.now())
 	if err != nil {
 		h.linkValid(reservation) // nothing was checked: nothing counts
 		return err
@@ -79,7 +79,11 @@ func (h *Handler) LookupInvite(ctx echo.Context) error {
 		return ctx.JSON(http.StatusNotFound, errorBody(inviteInvalid))
 	}
 	h.linkValid(reservation)
-	return ctx.JSON(http.StatusOK, struct{}{})
+	out := generated.InviteLookupResponse{}
+	if found.Space != nil {
+		out.SpaceName = &found.Space.Name
+	}
+	return ctx.JSON(http.StatusOK, out)
 }
 
 // usernameTakenCode is the code of a taken username in Use invite
@@ -99,7 +103,7 @@ func (h *Handler) UseInvite(ctx echo.Context) error {
 		return err
 	}
 	now := h.now()
-	inviteID, ok, err := db.FindInvite(h.DB, in.Token, now)
+	found, ok, err := db.FindInvite(h.DB, in.Token, now)
 	if err != nil {
 		h.linkValid(reservation) // nothing was checked: nothing counts
 		return err
@@ -127,7 +131,7 @@ func (h *Handler) UseInvite(ctx echo.Context) error {
 	if use, signedIn := ctx.Get(signedInKey).(db.SessionUse); signedIn {
 		hadSession = use.ID
 	}
-	token, expiresAt, err := db.UseInvite(h.DB, inviteID, username, hash, hadSession, now)
+	token, expiresAt, err := db.UseInvite(h.DB, found.ID, username, hash, hadSession, now)
 	if errors.Is(err, db.ErrUsernameTaken) {
 		code := usernameTakenCode
 		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{Error: "This username is taken.", Code: &code})

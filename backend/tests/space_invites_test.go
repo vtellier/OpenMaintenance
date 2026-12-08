@@ -94,3 +94,100 @@ func TestSpaceInviteRoutes_OpenInstanceIs401(t *testing.T) {
 		}
 	}
 }
+
+// Issue #233: the lookup of an invite into a space gives the space's name; the
+// admin's invite still gives {}. Neither is used up.
+func TestLookupInvite_NamesTheSpaceOfAnInviteIntoOne(t *testing.T) {
+	w := newSpaceWorld(t)
+	freezeClock(w.h)
+	into := spaceInvite(t, w, w.bob, "our-boat")
+	admins := newInvite(t, w.e, w.alice)
+
+	rec := do(w.e, http.MethodPost, inviteLookupRoute, map[string]string{"token": into.Token})
+	if rec.Code != http.StatusOK || rec.Body.String() != "{\"space_name\":\"Our boat\"}\n" {
+		t.Errorf("into a space: got %d %q, want 200 {\"space_name\":\"Our boat\"}", rec.Code, rec.Body.String())
+	}
+	rec = do(w.e, http.MethodPost, inviteLookupRoute, map[string]string{"token": admins.Token})
+	if rec.Code != http.StatusOK || rec.Body.String() != "{}\n" {
+		t.Errorf("the admin's: got %d %q, want 200 {}", rec.Code, rec.Body.String())
+	}
+	if rec := do(w.e, http.MethodPost, inviteLookupRoute, map[string]string{"token": into.Token}); rec.Code != http.StatusOK {
+		t.Errorf("second lookup: got %d, want 200 (a lookup uses nothing up)", rec.Code)
+	}
+}
+
+// Issue #233: using an invite into a space creates the account (not an admin)
+// and makes it a member, never an owner; the invite is used up.
+func TestUseInvite_IntoASpaceMakesTheNewAccountAMember(t *testing.T) {
+	w := newSpaceWorld(t)
+	freezeClock(w.h)
+	inv := spaceInvite(t, w, w.bob, "our-boat")
+
+	rec := useInvite(w.e, inv.Token, "dana", "a long enough password")
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+
+	got := mySpaces(t, w.e, sessionCookie(t, rec))
+	if len(got) != 1 || got[0].Slug != "our-boat" || got[0].roleOr("") != "member" {
+		t.Errorf("dana's spaces = %+v, want only our-boat as member", got)
+	}
+	if rec := useInvite(w.e, inv.Token, "erin", "a long enough password"); rec.Code != http.StatusNotFound {
+		t.Errorf("second use: got %d, want 404", rec.Code)
+	}
+	if n := countOf(t, w.h, `SELECT COUNT(*) FROM accounts WHERE admin = 1`); n != 1 {
+		t.Errorf("%d admins, want only alice", n)
+	}
+}
+
+// Issue #233: an invite works only while its creator is an owner of the space.
+// Once the creator is demoted, removed or leaves, it is invalid everywhere and
+// leaves the list.
+func TestSpaceInvite_StopsWorkingWhenItsCreatorIsNoLongerAnOwner(t *testing.T) {
+	changes := map[string]func(w spaceWorld){
+		"demoted": func(w spaceWorld) {
+			if rec := do(w.e, http.MethodPut, "/api/spaces/our-boat/members/carol", map[string]string{"role": "member"}, w.bob); rec.Code != http.StatusNoContent {
+				t.Fatalf("demote: %d %s", rec.Code, rec.Body.String())
+			}
+		},
+		"removed": func(w spaceWorld) {
+			if rec := do(w.e, http.MethodDelete, "/api/spaces/our-boat/members/carol", nil, w.bob); rec.Code != http.StatusNoContent {
+				t.Fatalf("remove: %d %s", rec.Code, rec.Body.String())
+			}
+		},
+		"leaves": func(w spaceWorld) {
+			if rec := do(w.e, http.MethodDelete, "/api/spaces/our-boat/members/carol", nil, w.carol); rec.Code != http.StatusNoContent {
+				t.Fatalf("leave: %d %s", rec.Code, rec.Body.String())
+			}
+		},
+		"account removed by the admin": func(w spaceWorld) {
+			if rec := do(w.e, http.MethodDelete, "/api/accounts/carol", nil, w.alice); rec.Code != http.StatusNoContent {
+				t.Fatalf("remove account: %d %s", rec.Code, rec.Body.String())
+			}
+		},
+	}
+	for name, change := range changes {
+		t.Run(name, func(t *testing.T) {
+			w := newSpaceWorld(t)
+			freezeClock(w.h)
+			w.addMember(t, "our-boat", "carol", "owner")
+			stays := spaceInvite(t, w, w.bob, "our-boat")
+			inv := spaceInvite(t, w, w.carol, "our-boat")
+
+			change(w)
+
+			if rec := do(w.e, http.MethodPost, inviteLookupRoute, map[string]string{"token": inv.Token}); rec.Code != http.StatusNotFound {
+				t.Errorf("lookup: got %d (%s), want 404", rec.Code, rec.Body.String())
+			}
+			if rec := useInvite(w.e, inv.Token, "dana", "a long enough password"); rec.Code != http.StatusNotFound {
+				t.Errorf("use: got %d (%s), want 404", rec.Code, rec.Body.String())
+			}
+			if got := spaceInvites(t, w, w.bob, "our-boat"); len(got) != 1 || got[0].ID != stays.ID {
+				t.Errorf("list = %+v, want only bob's invite %d", got, stays.ID)
+			}
+			if rec := useInvite(w.e, stays.Token, "dana", "a long enough password"); rec.Code != http.StatusNoContent {
+				t.Errorf("bob's invite: got %d (%s), want 204", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
