@@ -138,7 +138,7 @@ An owner invites someone with a link, as the admin does ([accounts.md](./account
 |---|---|---|
 | `POST /api/invite/lookup` | public | `{token}`: `200 {}` for an admin's invite; `200 {"space_name": "Our boat"}` for an invite into a space; `404` when the invite is not valid. |
 | `POST /api/invite` | public | As for the admin's invite. An invite into a space also makes the new account a member of it. |
-| `POST /api/invite/join` | signed in | `{token}`, an invite into a space: makes the account a member, `204`. `404` when the invite is not valid, or is the admin's (it creates an account: sign out to use it). `409` with `"code": "already_member"` when the account is already in the space; the invite stays valid. Invalid tokens count as for the lookup ([accounts.md](./accounts.md#set-password-links)). |
+| `POST /api/invite/join` | signed in | `{token}`, an invite into a space: makes the account a member, `200 {slug, name, role}`, so the app can open the space. `404` when the invite is not valid, or is the admin's (it creates an account: sign out to use it). `409` with `"code": "already_member"` and the space's `slug` when the account is already in the space; the invite stays valid. Invalid tokens count as for the lookup ([accounts.md](./accounts.md#set-password-links)). |
 | `DELETE /api/invites/{id}` | the admin, or an owner | Cancels an invite: `204`. The admin's invites, by an admin, as today. An invite into a space, by an owner of that space: `404` for anyone outside the space, `403 {"error": "owners only"}` for a member who is not an owner. |
 
 ## Removing an account
@@ -184,7 +184,8 @@ The browser's addresses name the current space under the prefix `/s/`. The scree
 
 - **A space's pages** live under `/s/<slug>/`: `/s/our-boat/` is its Dashboard, `/s/our-boat/equipments/12` one of its equipments. The prefix keeps slugs from ever clashing with the app's other pages.
 - **Pages that belong to no space** keep their addresses: sign-in, invite and set-password pages, and the parts of Settings that are about the device, the account or the instance.
-- **`/`** opens the last space used on this device, or the first the account is in.
+- **`/`** opens the last space used on this device, or the first the account is in. An account in no space gets "Create your first space".
+- **Addresses from before v2.1.0** (`/equipments/12`, `/history`) open the same page under `/s/<slug>/` ([gui/navigation.md](./gui/navigation.md#addresses-from-before-v210)).
 - **A link to a row by id survives a slug change.** When `/s/<old-slug>/equipments/12` names a slug that is not one of the caller's, the app loads equipment 12 by id: if the caller can reach it, the app moves to its space's current address. A space's own pages (Dashboard, lists) have no row to follow: their old links stop working.
 
 ## The web UI until #234

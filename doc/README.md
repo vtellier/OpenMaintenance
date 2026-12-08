@@ -21,5 +21,6 @@ This folder contains the **features, specifications and the security guide** of 
   - [tasks.md](./gui/tasks.md) — Maintenance program (tasks per equipment)
   - [interventions.md](./gui/interventions.md) — Logging a maintenance action
   - [history.md](./gui/history.md) — Global intervention history
+  - [spaces.md](./gui/spaces.md) — New space, space page (members, invites, leave, delete), Create your first space
   - [settings.md](./gui/settings.md) — App-wide settings (theme, etc.)
   - [sign-in.md](./gui/sign-in.md) — Sign-in, set-password and invite pages
