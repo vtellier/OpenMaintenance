@@ -13,7 +13,7 @@ func TestDelete_MissingRowIs404AndDeletesNothing(t *testing.T) {
 		t.Run(collection, func(t *testing.T) {
 			f := setupOwnedFixture(t)
 
-			rec := request(f.e, http.MethodDelete, "/api/"+collection+"/9999")
+			rec := request(f.e, http.MethodDelete, "/api/"+collection+"/"+itoa(missingID))
 			if rec.Code != http.StatusNotFound {
 				t.Fatalf("expected 404, got %d (%s)", rec.Code, rec.Body.String())
 			}

@@ -4,6 +4,9 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
 // Issue #238: updating an intervention that does not exist answered 200, and
@@ -17,7 +20,7 @@ func TestUpdateIntervention_MissingIntervention_Is404AndChangesNothing(t *testin
 		task := seedTask(t, h, eq)
 		before := f.equipment(eq)
 
-		rec := f.do(http.MethodPut, "/interventions/9999", interventionBody(task, 500))
+		rec := f.do(http.MethodPut, "/interventions/"+itoa(missingID), interventionBody(task, 500))
 		f.expect(rec, http.StatusNotFound, "update missing intervention")
 
 		after := f.equipment(eq)
@@ -31,18 +34,20 @@ func TestUpdateIntervention_MissingIntervention_Is404AndChangesNothing(t *testin
 	t.Run("clears no expiry date", func(t *testing.T) {
 		e, h, _ := newTestServer(t)
 		eq := seedEquipment(t, h)
-		task := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
-			"equipment_id": eq, "name": "Replace CO2 cartridge", "kind": "expiry", "current_expiry_date": day(30),
-		}), http.StatusCreated, "create task")
+		expiry := day(30)
+		task := &models.Task{EquipmentID: eq, Name: "Replace CO2 cartridge", Kind: models.KindExpiry, CurrentExpiryDate: &expiry}
+		if err := db.CreateTask(h.DB, task); err != nil {
+			t.Fatalf("CreateTask: %v", err)
+		}
 
-		rec := send(t, e, http.MethodPut, "/api/interventions/9999", map[string]any{
-			"task_id": task["id"], "date": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339), "expiry_date": day(365),
+		rec := send(t, e, http.MethodPut, "/api/interventions/"+itoa(missingID), map[string]any{
+			"task_id": task.ID, "date": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339), "expiry_date": day(365),
 		})
 		if rec.Code != http.StatusNotFound {
 			t.Fatalf("expected 404, got %d (%s)", rec.Code, rec.Body.String())
 		}
 
-		got := expectJSON(t, send(t, e, http.MethodGet, taskPath(task["id"]), nil), http.StatusOK, "get task")
+		got := expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(task.ID), nil), http.StatusOK, "get task")
 		if got["current_expiry_date"] != day(30) {
 			t.Errorf("current_expiry_date = %v, want %v kept", got["current_expiry_date"], day(30))
 		}
