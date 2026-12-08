@@ -202,6 +202,8 @@ Deleting an equipment, a task or an intervention deletes its attachments too. Th
 
 If any statement of step 1 fails, the transaction is rolled back and nothing is deleted: the owner, what it owns, the attachment rows and their files all stay as they were, and the API answers `500`.
 
+Deleting a space deletes each of its equipments this way, all in one transaction, and removes their directories once it is committed ([spaces.md](./spaces.md#deleting-a-space)).
+
 ### Startup check for missing files
 
 On every startup, once the database file exists and **before the startup backup** (so before anything is written), the backend checks every file path referenced by `equipment_files` and `intervention_files` against the `files/` directory next to the database. A database that predates attachments, or references no file at all, passes as before.

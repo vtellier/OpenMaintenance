@@ -17,7 +17,7 @@ A guide for the person who runs the server: what the app protects, what it does 
 - **No second factor.** A password is the only proof of identity (#236).
 - **No audit log.** Failed sign-ins are logged, one line each. Nothing records who changed what.
 - **Data is not encrypted on disk.** The database, the attached files and the backups are plain files. Anyone who can read the server's disk can read them: the passwords are hashes, the rest is not hidden. Use an encrypted disk if that matters to you.
-- **Every account sees all the data.** Until shared spaces exist (#225), an account is a way in, not a way to keep owners apart. Give an account only to someone you would show everything.
+- **The admin cannot see into spaces, but the operator can.** An account sees only the spaces it is a member of, admins included ([spaces.md](./spaces.md)). The database and the backups hold every space, so whoever runs the server can read them all.
 - **HTTPS is not built in.** The binary speaks plain HTTP. HTTPS comes from a reverse proxy in front of it, as below.
 - **No protection from the machine itself.** Someone with a shell on the server, or with the service's files, can read everything. Keep the server up to date and its accounts few.
 
