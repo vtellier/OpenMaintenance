@@ -81,12 +81,13 @@ func DeleteSpace(db *sql.DB, files *attachments.Store, id int64) error {
 			}
 			removals = append(removals, removeFiles)
 		}
-		for _, table := range []string{"groups", "memberships", "invites", "spaces"} {
-			column := "space_id"
-			if table == "spaces" {
-				column = "id"
-			}
-			if _, err := tx.Exec("DELETE FROM "+table+" WHERE "+column+" = ?", id); err != nil {
+		for _, statement := range []string{
+			"DELETE FROM groups WHERE space_id = ?",
+			"DELETE FROM memberships WHERE space_id = ?",
+			"DELETE FROM invites WHERE space_id = ?",
+			"DELETE FROM spaces WHERE id = ?",
+		} {
+			if _, err := tx.Exec(statement, id); err != nil {
 				return nil, err
 			}
 		}

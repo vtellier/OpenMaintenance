@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
@@ -133,7 +132,7 @@ func replacePasswordLink(tx *sql.Tx, accountID int64, now time.Time) (string, ti
 func insertAccount(tx *sql.Tx, name, passwordHash string, admin bool, now time.Time) (int64, error) {
 	res, err := tx.Exec(`INSERT INTO accounts (username, password_hash, admin, created_at) VALUES (?, ?, ?, ?)`, name, passwordHash, admin, now)
 	if err != nil {
-		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
+		if isUniqueViolation(err) {
 			return 0, ErrUsernameTaken
 		}
 		return 0, err

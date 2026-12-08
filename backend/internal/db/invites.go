@@ -137,18 +137,9 @@ type FoundInvite struct {
 // GetPendingInvite returns the invite with this id if it is pending and works
 // (see FindInvite), ErrInviteInvalid otherwise.
 func GetPendingInvite(db *sql.DB, id int64, now time.Time) (FoundInvite, error) {
-	var found FoundInvite
-	var spaceID sql.NullInt64
-	var slug, name sql.NullString
-	err := db.QueryRow(`
-		SELECT i.id, i.space_id, s.slug, s.name
-		FROM invites i LEFT JOIN spaces s ON s.id = i.space_id
-		WHERE i.id = ? AND i.expires_at > ? AND `+inviteCreatorOwns("i"), id, now.UTC().Truncate(time.Second)).Scan(&found.ID, &spaceID, &slug, &name)
-	if errors.Is(err, sql.ErrNoRows) {
+	found, ok, err := findInvite(db, `i.id = ?`, id, now)
+	if err == nil && !ok {
 		return FoundInvite{}, ErrInviteInvalid
-	}
-	if spaceID.Valid {
-		found.Space = &Space{ID: spaceID.Int64, Slug: slug.String, Name: name.String}
 	}
 	return found, err
 }
@@ -161,12 +152,18 @@ func FindInvite(db *sql.DB, token string, now time.Time) (found FoundInvite, ok 
 	if hash == "" {
 		return FoundInvite{}, false, nil
 	}
+	return findInvite(db, `i.token_hash = ?`, hash, now)
+}
+
+// findInvite selects the one pending invite that works and matches the
+// condition, which takes one argument. ok is false when there is none.
+func findInvite(db *sql.DB, condition string, arg any, now time.Time) (found FoundInvite, ok bool, err error) {
 	var spaceID sql.NullInt64
 	var slug, name sql.NullString
 	err = db.QueryRow(`
 		SELECT i.id, i.space_id, s.slug, s.name
 		FROM invites i LEFT JOIN spaces s ON s.id = i.space_id
-		WHERE i.token_hash = ? AND i.expires_at > ? AND `+inviteCreatorOwns("i"), hash, now.UTC().Truncate(time.Second)).Scan(&found.ID, &spaceID, &slug, &name)
+		WHERE `+condition+` AND i.expires_at > ? AND `+inviteCreatorOwns("i"), arg, now.UTC().Truncate(time.Second)).Scan(&found.ID, &spaceID, &slug, &name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FoundInvite{}, false, nil
 	}
