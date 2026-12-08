@@ -201,6 +201,41 @@ func UseInvite(db *sql.DB, inviteID int64, username, passwordHash string, endSes
 	return token, expiresAt, err
 }
 
+// ErrAlreadyMember says the account joining a space is already in it.
+var ErrAlreadyMember = errors.New("already a member of the space")
+
+// JoinInvite uses an invite into a space up for an account that exists: it
+// makes the account a member (never an owner) and returns the space, all or
+// nothing. It returns ErrInviteInvalid if the invite was used or cancelled
+// since it was found, its creator stopped being an owner, or it is the admin's
+// (which creates an account), and ErrAlreadyMember if the account is already
+// in the space; in both cases the invite stays valid.
+func JoinInvite(db *sql.DB, inviteID, accountID int64, now time.Time) (MemberSpace, error) {
+	now = now.UTC().Truncate(time.Second)
+	out := MemberSpace{Role: RoleMember}
+	err := InTx(db, func(tx *sql.Tx) error {
+		spaceID, err := useUpInvite(tx, inviteID, now)
+		if err != nil {
+			return err
+		}
+		if spaceID == 0 {
+			return ErrInviteInvalid
+		}
+		res, err := tx.Exec(`INSERT INTO memberships (space_id, account_id, role, created_at) VALUES (?, ?, 'member', ?)
+			ON CONFLICT (space_id, account_id) DO NOTHING`, spaceID, accountID, now)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return err
+		} else if n == 0 {
+			return ErrAlreadyMember
+		}
+		return tx.QueryRow(`SELECT id, slug, name FROM spaces WHERE id = ?`, spaceID).Scan(&out.ID, &out.Slug, &out.Name)
+	})
+	return out, err
+}
+
 // DeleteExpiredInvites removes the invites that have ended; the server does
 // so at startup, with the sessions and the set-password links.
 func DeleteExpiredInvites(db *sql.DB, now time.Time) error {

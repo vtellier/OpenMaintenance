@@ -1,10 +1,19 @@
 package tests
 
 import (
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
+
+const inviteJoinRoute = "/api/invite/join"
+
+func joinWith(w spaceWorld, who *http.Cookie, token string) *httptest.ResponseRecorder {
+	return as(w.e, who, http.MethodPost, inviteJoinRoute, map[string]string{"token": token})
+}
 
 // spaceInvite creates an invite into the space as the account of the cookie.
 func spaceInvite(t *testing.T, w spaceWorld, who *http.Cookie, slug string) createdInvite {
@@ -190,4 +199,123 @@ func TestSpaceInvite_StopsWorkingWhenItsCreatorIsNoLongerAnOwner(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Issue #233: someone signed in joins with the account they have: 200 with the
+// space's slug, name and their role (member, never owner); the invite is used
+// up; they stay signed in.
+func TestJoinSpaceByInvite_SignedInAccountBecomesAMember(t *testing.T) {
+	w := newSpaceWorld(t)
+	freezeClock(w.h)
+	inv := spaceInvite(t, w, w.bob, "our-boat")
+
+	got := decode[spaceRow](t, joinWith(w, w.carol, inv.Token), http.StatusOK)
+
+	if got.Slug != "our-boat" || got.Name != "Our boat" || got.roleOr("") != "member" {
+		t.Errorf("got %+v, want our-boat, Our boat, member", got)
+	}
+	if mine := mySpaces(t, w.e, w.carol); len(mine) != 1 || mine[0].Slug != "our-boat" || mine[0].roleOr("") != "member" {
+		t.Errorf("carol's spaces = %+v, want our-boat as member", mine)
+	}
+	if rec := joinWith(w, w.alice, inv.Token); rec.Code != http.StatusNotFound {
+		t.Errorf("second use: got %d (%s), want 404", rec.Code, rec.Body.String())
+	}
+	if got := spaceInvites(t, w, w.bob, "our-boat"); len(got) != 0 {
+		t.Errorf("pending = %+v, want none once used", got)
+	}
+}
+
+// Issue #233: an account already in the space gets 409 with the code
+// already_member and the space's slug; the invite stays valid.
+func TestJoinSpaceByInvite_AlreadyAMemberIs409AndKeepsTheInvite(t *testing.T) {
+	w := newSpaceWorld(t)
+	freezeClock(w.h)
+	w.addMember(t, "our-boat", "carol", "owner")
+	inv := spaceInvite(t, w, w.bob, "our-boat")
+
+	rec := joinWith(w, w.carol, inv.Token)
+
+	var body struct {
+		Code, Slug string
+	}
+	if rec.Code != http.StatusConflict || errorOf(t, rec) == "" || codeOf(t, rec) != "already_member" {
+		t.Fatalf("got %d (%s), want 409 with code already_member", rec.Code, rec.Body.String())
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Slug != "our-boat" {
+		t.Errorf("body %s, want slug our-boat", rec.Body.String())
+	}
+	if n := countOf(t, w.h, `SELECT COUNT(*) FROM memberships m JOIN accounts a ON a.id = m.account_id WHERE a.username = 'carol' AND m.role = 'owner'`); n != 1 {
+		t.Errorf("carol owns %d spaces, want her role in our-boat unchanged (owner)", n)
+	}
+	if rec := joinWith(w, w.alice, inv.Token); rec.Code != http.StatusOK {
+		t.Errorf("the invite after the 409: got %d (%s), want 200 for another account", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #233: the admin's invite creates an account: joining with it answers
+// 404 "sign out", and it stays valid. Unknown, expired and cancelled tokens are
+// 404 too.
+func TestJoinSpaceByInvite_InvalidInvitesAre404(t *testing.T) {
+	w := newSpaceWorld(t)
+	freezeClock(w.h)
+	admins := newInvite(t, w.e, w.alice)
+	cancelled := spaceInvite(t, w, w.bob, "our-boat")
+	expired := spaceInvite(t, w, w.bob, "our-boat")
+	if _, err := w.h.DB.Exec(`DELETE FROM invites WHERE id = ?`, cancelled.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.h.DB.Exec(`UPDATE invites SET expires_at = ? WHERE id = ?`, w.h.Now().Add(-time.Second).UTC(), expired.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, token := range map[string]string{
+		"the admin's": admins.Token, "unknown": strings.Repeat("A", 43), "cancelled": cancelled.Token, "expired": expired.Token, "empty": "",
+	} {
+		if rec := joinWith(w, w.carol, token); rec.Code != http.StatusNotFound {
+			t.Errorf("%s: got %d (%s), want 404", name, rec.Code, rec.Body.String())
+		}
+	}
+	if rec := useInvite(w.e, admins.Token, "dana", "a long enough password"); rec.Code != http.StatusNoContent {
+		t.Errorf("the admin's invite after the join: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #233: the route is for signed-in accounts: 401 without a session and
+// on an open instance.
+func TestJoinSpaceByInvite_NeedsAnAccount(t *testing.T) {
+	e, _, _ := newTestServer(t)
+	if rec := do(e, http.MethodPost, inviteJoinRoute, map[string]string{"token": "x"}); rec.Code != http.StatusUnauthorized {
+		t.Errorf("open instance: got %d (%s), want 401", rec.Code, rec.Body.String())
+	}
+	w := newSpaceWorld(t)
+	if rec := joinWith(w, nil, "x"); rec.Code != http.StatusUnauthorized {
+		t.Errorf("no session: got %d (%s), want 401", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #233 and #226: invalid tokens sent to the join route count on the link
+// counter of the client IP, as for the lookup; while it waits, even a valid
+// invite is refused with 429. A valid token, joined or not, counts for nothing.
+func TestJoinSpaceByInvite_InvalidTokensMakeTheIPWait(t *testing.T) {
+	const ip = "203.0.113.7:4000"
+	w := newSpaceWorld(t)
+	freezeClock(w.h)
+	w.h.AllowInsecureSignIn = true
+	w.addMember(t, "our-boat", "carol", "member")
+	inv := spaceInvite(t, w, w.bob, "our-boat")
+	admins := newInvite(t, w.e, w.alice)
+	body := func(token string) string { return `{"token":"` + token + `"}` }
+
+	for _, token := range []string{inv.Token, admins.Token, inv.Token} { // valid tokens: already a member, the admin's
+		if rec := post(w.e, http.MethodPost, inviteJoinRoute, ip, body(token), w.carol); rec.Code == http.StatusTooManyRequests {
+			t.Fatalf("a valid token counted: %d (%s)", rec.Code, rec.Body.String())
+		}
+	}
+	for i := 1; i <= 5; i++ {
+		if rec := post(w.e, http.MethodPost, inviteJoinRoute, ip, body(strings.Repeat("A", 43)), w.carol); rec.Code != http.StatusNotFound {
+			t.Fatalf("invalid token %d: got %d (%s), want 404", i, rec.Code, rec.Body.String())
+		}
+	}
+	expectWaiting(t, post(w.e, http.MethodPost, inviteJoinRoute, ip, body(inv.Token), w.alice), "60")
+	expectWaiting(t, post(w.e, http.MethodPost, inviteLookupRoute, ip, body(inv.Token)), "60")
 }
