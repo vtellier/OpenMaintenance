@@ -55,7 +55,7 @@ jobs:
       # saved right after a download: a job that fails later still keeps it.
       - name: Restore the openapi-generator jar
         id: generator-jar
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/openapi-generator-cli
           key: openapi-generator-${{ hashFiles('frontend/openapitools.json') }}
@@ -66,7 +66,7 @@ jobs:
 
       - name: Save the openapi-generator jar
         if: steps.generator-jar.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.cache/openapi-generator-cli
           key: ${{ steps.generator-jar.outputs.cache-primary-key }}
@@ -183,7 +183,7 @@ jobs:
       # The generator jar, as in build-frontend (#164).
       - name: Restore the openapi-generator jar
         id: generator-jar
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/openapi-generator-cli
           key: openapi-generator-${{ hashFiles('frontend/openapitools.json') }}
@@ -194,13 +194,13 @@ jobs:
 
       - name: Save the openapi-generator jar
         if: steps.generator-jar.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.cache/openapi-generator-cli
           key: ${{ steps.generator-jar.outputs.cache-primary-key }}
 
       - name: Cache Playwright browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
@@ -268,7 +268,7 @@ jobs:
       # The generator jar, as in build-frontend (#164).
       - name: Restore the openapi-generator jar
         id: generator-jar
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/openapi-generator-cli
           key: openapi-generator-${{ hashFiles('frontend/openapitools.json') }}
@@ -279,13 +279,13 @@ jobs:
 
       - name: Save the openapi-generator jar
         if: steps.generator-jar.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.cache/openapi-generator-cli
           key: ${{ steps.generator-jar.outputs.cache-primary-key }}
 
       - name: Cache Playwright browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
