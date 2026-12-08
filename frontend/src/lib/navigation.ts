@@ -1,4 +1,4 @@
-import { parseSpaceAddress, spacePath } from '@/lib/spaceAddress'
+import { isSpaceSettingsPage, parseSpaceAddress, spacePath } from '@/lib/spaceAddress'
 
 // The app's four sections, in the desktop navbar and the mobile tab bar
 // (doc/gui/navigation.md). Components only render them.
@@ -41,7 +41,7 @@ const sections = [
 export function navSections(slug: string | null, currentPath: string): NavSection[] {
   const inside = parseSpaceAddress(currentPath)
   // The space page and its delete page are reached from Settings.
-  const inSpaceSettings = inside !== null && (inside.rest === '/space' || inside.rest.startsWith('/space/'))
+  const inSpaceSettings = inside !== null && isSpaceSettingsPage(inside.rest)
   return sections.map(s => {
     if (!s.inSpace) return { label: s.label, icon: s.icon, href: s.path, active: isActiveSection(s.path, currentPath) || inSpaceSettings }
     return {

@@ -59,14 +59,19 @@ export function spacePage(rest: string): SpacePage | null {
   return null
 }
 
+/** Whether `rest` is the space's own page or its delete page, which are reached from Settings. */
+export function isSpaceSettingsPage(rest: string): boolean {
+  const page = spacePage(rest)?.page
+  return page === 'space' || page === 'space-delete'
+}
+
 /**
  * The page an address from before v2.1.0 names (`/equipments`, `/history`,
  * `/equipments/12/edit`), or null. `/` is not one: it opens a space.
  */
 export function legacySpacePage(pathname: string): SpacePage | null {
   if (pathname === '/') return null
-  const page = spacePage(pathname)
-  return page?.page === 'space' || page?.page === 'space-delete' ? null : page
+  return isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
 }
 
 /**

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { useEscapeToClose } from '@/hooks/useEscapeToClose'
 import { memberActionInfo, memberActions } from '@/lib/spaceMembers'
 import type { MemberAction, MemberRow } from '@/lib/spaceMembers'
 
@@ -29,14 +30,8 @@ export function SpaceMembers({ spaceName, rows, iAmOwner, busy, onAction }: Spac
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
 
-  useEffect(() => {
-    if (menuFor === null) return
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setMenuFor(null)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [menuFor])
+  const closeMenu = useCallback(() => setMenuFor(null), [])
+  useEscapeToClose(menuFor !== null, closeMenu)
 
   function chooseAction(username: string, action: MemberAction) {
     setMenuFor(null)

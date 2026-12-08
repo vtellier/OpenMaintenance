@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { Space } from '@generated/api/models/Space'
 import { NewSpaceModal } from '@/components/NewSpaceModal'
+import { useEscapeToClose } from '@/hooks/useEscapeToClose'
 import { spaceSettingsPath, switcherEntries, switchTarget } from '@/lib/spaces'
 
 interface SpaceSwitcherProps {
@@ -23,14 +24,8 @@ export function SpaceSwitcher({ spaces, currentSlug, currentPath }: SpaceSwitche
   const entries = switcherEntries(spaces, currentSlug)
   const current = entries.find(e => e.current)
 
-  useEffect(() => {
-    if (!open) return
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [open])
+  const closeMenu = useCallback(() => setOpen(false), [])
+  useEscapeToClose(open, closeMenu)
 
   function onNewSpace() {
     setOpen(false)

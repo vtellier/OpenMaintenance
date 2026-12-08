@@ -3,7 +3,7 @@ import type { Space } from '@generated/api/models/Space'
 import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import { extractErrorMessage } from '@/lib/format'
 import type { AccountView } from '@/lib/passwordForm'
-import { parseSpaceAddress, spacePath } from '@/lib/spaceAddress'
+import { parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
 
 // The ways into the spaces: the switcher, the Spaces section of Settings and
 // the New space dialog (doc/gui/navigation.md, "The space switcher";
@@ -56,8 +56,8 @@ export const spaceNotFoundText = {
  */
 export function switchTarget(slug: string, currentPath: string): string {
   const inside = parseSpaceAddress(currentPath)
-  const section = inside && (inside.rest === '/equipments' || inside.rest === '/history') ? inside.rest : ''
-  return spacePath(slug, section)
+  const page = inside ? spacePage(inside.rest)?.page : undefined
+  return spacePath(slug, page === 'equipments' || page === 'history' ? inside!.rest : '')
 }
 
 /** The page of a space's own settings: name, address, members (doc/gui/spaces.md, "Space page"). */

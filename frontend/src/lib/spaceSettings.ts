@@ -2,7 +2,7 @@ import type { Space } from '@generated/api/models/Space'
 import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import type { UpdateSpaceRequest } from '@generated/api/models/UpdateSpaceRequest'
 import { failureOf } from '@/lib/accountFailure'
-import { parseSpaceAddress } from '@/lib/spaceAddress'
+import { isSpaceSettingsPage, parseSpaceAddress } from '@/lib/spaceAddress'
 
 // The space page's name and address, and which screen a space's own address
 // shows (doc/gui/spaces.md, "Space page", "Delete page"). The page only renders.
@@ -100,7 +100,7 @@ export function backHref(referrer: string, origin: string): string {
   }
   if (url.origin !== origin) return fallback
   const inside = parseSpaceAddress(url.pathname)
-  if (inside && (inside.rest === '/space' || inside.rest.startsWith('/space/'))) return fallback
+  if (inside && isSpaceSettingsPage(inside.rest)) return fallback
   if (url.pathname === '/sign-in') return fallback
   // `//host/path` as a link target leaves for another site.
   if (url.pathname.startsWith('//')) return fallback

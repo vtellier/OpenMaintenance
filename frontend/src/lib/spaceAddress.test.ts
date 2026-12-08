@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { landingSpace, legacySpacePage, parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
+import { isSpaceSettingsPage, landingSpace, legacySpacePage, parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
 
 // A space's pages live under /s/<slug>/ (doc/gui/navigation.md, "URL structure").
 
@@ -87,5 +87,18 @@ describe('landingSpace', () => {
   })
   it('is null for an account in no space', () => {
     expect(landingSpace([], 'boat')).toBeNull()
+  })
+})
+
+describe('isSpaceSettingsPage', () => {
+  it('is true for the space page and its delete page', () => {
+    expect(isSpaceSettingsPage('/space')).toBe(true)
+    expect(isSpaceSettingsPage('/space/delete')).toBe(true)
+  })
+  it('is false for any other page, and for a path that only starts like one', () => {
+    expect(isSpaceSettingsPage('/')).toBe(false)
+    expect(isSpaceSettingsPage('/equipments')).toBe(false)
+    expect(isSpaceSettingsPage('/space/other')).toBe(false)
+    expect(isSpaceSettingsPage('/spaces')).toBe(false)
   })
 })
