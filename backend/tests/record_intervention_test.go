@@ -30,4 +30,7 @@ func TestRecordIntervention_MissingEquipment_IsNotNoRows(t *testing.T) {
 	if errors.Is(err, sql.ErrNoRows) {
 		t.Errorf("error = %v, must not be sql.ErrNoRows (read as a missing intervention)", err)
 	}
+	if !errors.Is(err, hourmeter.ErrEquipmentNotFound) {
+		t.Errorf("error = %v, want hourmeter.ErrEquipmentNotFound", err)
+	}
 }

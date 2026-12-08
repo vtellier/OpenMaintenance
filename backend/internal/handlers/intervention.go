@@ -113,6 +113,10 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	}
 
 	if err := h.saveIntervention(intervention); err != nil {
+		if errors.Is(err, hourmeter.ErrEquipmentNotFound) {
+			// Deleted since the check above.
+			return ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
+		}
 		if errors.Is(err, sql.ErrNoRows) {
 			// Deleted since the lookup above.
 			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
