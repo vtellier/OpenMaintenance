@@ -1,8 +1,14 @@
 import type { InviteLookupRequest } from '@generated/api/models/InviteLookupRequest'
+import type { InviteLookupResponse } from '@generated/api/models/InviteLookupResponse'
+import type { SignInRequest } from '@generated/api/models/SignInRequest'
+import type { Space } from '@generated/api/models/Space'
 import type { SessionInfo } from '@generated/api/models/SessionInfo'
 import type { UseInviteRequest } from '@generated/api/models/UseInviteRequest'
 import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
+import { responseOf } from '@/lib/format'
 import { accountViewOf, passwordFormProblem } from '@/lib/passwordForm'
+import { signIn } from '@/lib/signIn'
+import type { SessionCreator } from '@/lib/signIn'
 
 // The invite page (doc/gui/sign-in.md, "Invite page"; the rules are in
 // doc/accounts.md, "Invite links").
@@ -32,24 +38,34 @@ export function usernameProblem(username: string): string | null {
 
 /** The part of the generated InvitesApi that the invite page looks an invite up through. */
 export interface InviteLookup {
-  lookupInvite(req: { inviteLookupRequest: InviteLookupRequest }, init?: { signal?: AbortSignal }): Promise<unknown>
+  lookupInvite(req: { inviteLookupRequest: InviteLookupRequest }, init?: { signal?: AbortSignal }): Promise<InviteLookupResponse>
 }
 
 export type InviteLookupResult =
-  | { kind: 'ready' }
+  /** `spaceName` is the space an invite into a space is into; null for the admin's invite. */
+  | { kind: 'ready', spaceName: string | null }
   | { kind: 'expired' }
   | { kind: 'failed', message: string }
 
 /** Looks the invite up: valid, or expired, used or cancelled (a 404). */
 export async function lookupInvite(token: string, api: InviteLookup, signal?: AbortSignal): Promise<InviteLookupResult> {
   try {
-    await api.lookupInvite({ inviteLookupRequest: { token } }, { signal })
-    return { kind: 'ready' }
+    const found = await api.lookupInvite({ inviteLookupRequest: { token } }, { signal })
+    return { kind: 'ready', spaceName: found?.spaceName ?? null }
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: 'Could not check this invite. Try again.', https: httpsMessage })
     if (failure.status === 404) return { kind: 'expired' }
     return { kind: 'failed', message: failure.message }
   }
+}
+
+/** The invite page's heading: the instance for the admin's invite, the space for an invite into a space. */
+export function inviteLead(spaceName: string | null): string {
+  return spaceName === null ? 'You are invited to this OpenMaintenance.' : `You are invited to join ${spaceName}.`
+}
+
+export function alreadyMemberMessage(spaceName: string): string {
+  return `You are already a member of ${spaceName}.`
 }
 
 /** The part of the generated AccountsApi that the invite page reads the session through. */
@@ -102,4 +118,61 @@ export async function acceptInvite(token: string, form: InviteForm, api: InviteU
     if (failure.code === usernameTakenCode) return { kind: 'failed', field: 'username', message: usernameTakenMessage }
     return { kind: 'failed', field: 'form', message: failure.message }
   }
+}
+
+// ── Joining a space, signed in ──
+
+/** The part of the generated InvitesApi that joins a space with an invite. */
+export interface InviteJoiner {
+  joinSpaceByInvite(req: { inviteLookupRequest: InviteLookupRequest }): Promise<Space>
+}
+
+export type JoinResult =
+  /** The account is a member now; `slug` is the space to open. */
+  | { kind: 'joined', slug: string }
+  /** The account was in the space already; the invite stays valid. */
+  | { kind: 'already-member', slug: string }
+  | { kind: 'expired' }
+  | { kind: 'failed', message: string }
+
+const alreadyMemberCode = 'already_member'
+
+/** The `slug` the server gives with an `already_member` answer (read from a copy of the body). */
+async function alreadyMemberSlug(response: Response): Promise<string | null> {
+  try {
+    const body = await response.clone().json()
+    return body.code === alreadyMemberCode && typeof body.slug === 'string' ? body.slug : null
+  } catch {
+    return null
+  }
+}
+
+/** Joins the space the invite is into, as the signed-in account. */
+export async function joinInvite(token: string, api: InviteJoiner): Promise<JoinResult> {
+  try {
+    const space = await api.joinSpaceByInvite({ inviteLookupRequest: { token } })
+    return { kind: 'joined', slug: space.slug }
+  } catch (err: unknown) {
+    const response = responseOf(err)
+    if (response?.status === 409) {
+      const slug = await alreadyMemberSlug(response)
+      if (slug !== null) return { kind: 'already-member', slug }
+    }
+    const failure = await failureOf(err, { fallback: 'Could not join the space. Try again.' })
+    if (failure.status === 404) return { kind: 'expired' }
+    return { kind: 'failed', message: failure.message }
+  }
+}
+
+export type SignInAndJoinResult =
+  /** The account could not sign in: nothing was joined. */
+  | { kind: 'sign-in-failed', message: string, clearPassword: boolean }
+  /** Signed in: the join's answer. */
+  | JoinResult
+
+/** "I already have an account": signs in as the sign-in page does, then joins. The token stays in the page. */
+export async function signInAndJoin(token: string, credentials: SignInRequest, sessions: SessionCreator, api: InviteJoiner): Promise<SignInAndJoinResult> {
+  const signedIn = await signIn(credentials, sessions)
+  if (signedIn.kind === 'failed') return { kind: 'sign-in-failed', message: signedIn.message, clearPassword: signedIn.clearPassword }
+  return joinInvite(token, api)
 }
