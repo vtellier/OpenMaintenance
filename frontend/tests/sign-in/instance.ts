@@ -61,20 +61,24 @@ export async function createAccount(username: string, options: { admin?: boolean
   await choosePassword(addAccount(username, options), options.password)
 }
 
-/**
- * An account that can sign in and owns a space, made as a signed-in person does:
- * `account add` puts an account in no space. The account signs in through the
- * API with plain `fetch`, so no browser is signed in. Resolves to the space's slug.
- */
-export async function createAccountWithSpace(username: string, spaceName = 'Home'): Promise<string> {
-  await createAccount(username)
+/** Signs an account in through the API with plain `fetch`, so no browser is signed in. Resolves to the session's `Cookie` header. */
+export async function sessionCookie(username: string, password = PASSWORD): Promise<string> {
   const signIn = await fetch(`${API}/session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password: PASSWORD }),
+    body: JSON.stringify({ username, password }),
   })
   if (!signIn.ok) throw new Error(`POST /session: ${signIn.status} ${await signIn.text()}`)
-  const cookie = signIn.headers.getSetCookie().map(c => c.split(';')[0]).join('; ')
+  return signIn.headers.getSetCookie().map(c => c.split(';')[0]).join('; ')
+}
+
+/**
+ * An account that can sign in and owns a space, made as a signed-in person does:
+ * `account add` puts an account in no space. Resolves to the space's slug.
+ */
+export async function createAccountWithSpace(username: string, spaceName = 'Home'): Promise<string> {
+  await createAccount(username)
+  const cookie = await sessionCookie(username)
   const res = await fetch(`${API}/spaces`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: cookie },
@@ -82,4 +86,22 @@ export async function createAccountWithSpace(username: string, spaceName = 'Home
   })
   if (res.status !== 201) throw new Error(`POST /spaces: ${res.status} ${await res.text()}`)
   return (await res.json()).slug
+}
+
+/**
+ * A new account that joins the space at `slug` as a member, through an invite
+ * its owner makes, as people do. Resolves when it is in.
+ */
+export async function createMember(slug: string, ownerUsername: string, username: string): Promise<void> {
+  await createAccount(username)
+  const owner = await sessionCookie(ownerUsername)
+  const invite = await fetch(`${API}/spaces/${slug}/invites`, { method: 'POST', headers: { Cookie: owner } })
+  if (invite.status !== 201) throw new Error(`POST /spaces/${slug}/invites: ${invite.status} ${await invite.text()}`)
+  const { token } = await invite.json()
+  const join = await fetch(`${API}/invite/join`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: await sessionCookie(username) },
+    body: JSON.stringify({ token }),
+  })
+  if (join.status !== 200) throw new Error(`POST /invite/join: ${join.status} ${await join.text()}`)
 }
