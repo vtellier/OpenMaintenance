@@ -17,6 +17,17 @@ var ErrInviteInvalid = errors.New("this invite has expired or was already used")
 // CreateInvite stores a new invite made by the account and returns its id and
 // its token, which is stored only as a hash.
 func CreateInvite(db *sql.DB, createdBy int64, now time.Time) (id int64, token string, expiresAt time.Time, err error) {
+	return createInvite(db, createdBy, nil, now)
+}
+
+// CreateSpaceInvite stores a new invite into the space, made by one of its
+// owners (the caller has checked): it works only while the creator is an
+// owner of the space.
+func CreateSpaceInvite(db *sql.DB, createdBy, spaceID int64, now time.Time) (id int64, token string, expiresAt time.Time, err error) {
+	return createInvite(db, createdBy, &spaceID, now)
+}
+
+func createInvite(db *sql.DB, createdBy int64, spaceID *int64, now time.Time) (id int64, token string, expiresAt time.Time, err error) {
 	token, hash, err := accounts.NewToken()
 	if err != nil {
 		return 0, "", time.Time{}, err
@@ -24,8 +35,8 @@ func CreateInvite(db *sql.DB, createdBy int64, now time.Time) (id int64, token s
 	now = now.UTC().Truncate(time.Second)
 	expiresAt = now.Add(InviteValidity)
 	res, err := db.Exec(
-		`INSERT INTO invites (token_hash, created_by, created_at, expires_at) VALUES (?, ?, ?, ?)`,
-		hash, createdBy, now, expiresAt,
+		`INSERT INTO invites (token_hash, created_by, space_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
+		hash, createdBy, spaceID, now, expiresAt,
 	)
 	if err != nil {
 		return 0, "", time.Time{}, err
@@ -43,14 +54,34 @@ type InviteSummary struct {
 	ExpiresAt time.Time
 }
 
-// ListInvites returns the pending invites (not used, not cancelled, not
-// expired), oldest first.
+// ListInvites returns the admin's pending invites, the ones into no space (not
+// used, not cancelled, not expired), oldest first.
 func ListInvites(db *sql.DB, now time.Time) ([]InviteSummary, error) {
+	return listInvites(db, `i.space_id IS NULL`, now)
+}
+
+// ListSpaceInvites returns the pending invites into the space that work:
+// those whose creator is still one of its owners (doc/spaces.md), oldest
+// first.
+func ListSpaceInvites(db *sql.DB, spaceID int64, now time.Time) ([]InviteSummary, error) {
+	return listInvites(db, `i.space_id = ? AND `+inviteCreatorOwns("i"), now, spaceID)
+}
+
+// inviteCreatorOwns is the condition that an invite into a space works: its
+// creator is an owner of that space. It holds for the admin's invites too
+// (into no space). alias names the invites table in the query.
+func inviteCreatorOwns(alias string) string {
+	return `(` + alias + `.space_id IS NULL OR EXISTS (
+		SELECT 1 FROM memberships m
+		WHERE m.space_id = ` + alias + `.space_id AND m.account_id = ` + alias + `.created_by AND m.role = 'owner'))`
+}
+
+func listInvites(db *sql.DB, where string, now time.Time, args ...any) ([]InviteSummary, error) {
 	rows, err := db.Query(`
 		SELECT i.id, a.username, i.created_at, i.expires_at
 		FROM invites i LEFT JOIN accounts a ON a.id = i.created_by
-		WHERE i.expires_at > ?
-		ORDER BY i.id`, now.UTC().Truncate(time.Second))
+		WHERE i.expires_at > ? AND `+where+`
+		ORDER BY i.id`, append([]any{now.UTC().Truncate(time.Second)}, args...)...)
 	if err != nil {
 		return nil, err
 	}

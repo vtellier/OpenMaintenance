@@ -18,6 +18,10 @@ func (h *Handler) ListInvites(ctx echo.Context) error {
 	if err != nil {
 		return err
 	}
+	return ctx.JSON(http.StatusOK, inviteList(list))
+}
+
+func inviteList(list []db.InviteSummary) []generated.Invite {
 	out := make([]generated.Invite, 0, len(list))
 	for _, i := range list {
 		out = append(out, generated.Invite{
@@ -27,7 +31,7 @@ func (h *Handler) ListInvites(ctx echo.Context) error {
 			ExpiresAt: i.ExpiresAt,
 		})
 	}
-	return ctx.JSON(http.StatusOK, out)
+	return out
 }
 
 func (h *Handler) CreateInvite(ctx echo.Context) error {
