@@ -37,7 +37,6 @@ export function SpaceSwitcher({ spaces, currentSlug, currentPath }: SpaceSwitche
       <button
         type="button"
         className="space-switcher__button"
-        aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -47,11 +46,10 @@ export function SpaceSwitcher({ spaces, currentSlug, currentPath }: SpaceSwitche
       {open && (
         <>
           <div className="menu__backdrop" onClick={() => setOpen(false)}></div>
-          <div className="menu space-switcher__menu" role="menu">
+          <div className="menu space-switcher__menu">
             {entries.map(e => (
               <a
                 key={e.slug}
-                role="menuitem"
                 className="menu__item"
                 href={switchTarget(e.slug, currentPath)}
                 aria-current={e.current ? 'true' : undefined}
@@ -62,9 +60,9 @@ export function SpaceSwitcher({ spaces, currentSlug, currentPath }: SpaceSwitche
             ))}
             <div className="menu__separator" role="separator"></div>
             {currentSlug !== null && (
-              <a role="menuitem" className="menu__item" href={spaceSettingsPath(currentSlug)}>Space settings</a>
+              <a className="menu__item" href={spaceSettingsPath(currentSlug)}>Space settings</a>
             )}
-            <button type="button" role="menuitem" className="menu__item" onClick={onNewSpace}>+ New space</button>
+            <button type="button" className="menu__item" onClick={onNewSpace}>+ New space</button>
           </div>
         </>
       )}
