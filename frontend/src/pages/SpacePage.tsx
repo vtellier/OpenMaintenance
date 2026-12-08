@@ -16,7 +16,7 @@ import {
   addressHint, addressWarning, backHref, canSaveSpace, isOwner, isValidSlug, saveSpace, savedHash, spaceFormOf, wasJustSaved,
 } from '@/lib/spaceSettings'
 import type { SpaceForm } from '@/lib/spaceSettings'
-import { MAX_SPACE_NAME } from '@/lib/spaces'
+import { MAX_SPACE_NAME, spaceGone } from '@/lib/spaces'
 
 const spacesApi = new SpacesApi(apiConfig)
 const accountsApi = new AccountsApi(apiConfig)
@@ -151,6 +151,11 @@ export function SpacePage({ slug }: { slug: string }) {
     if (failure === null) {
       // `/` opens another space, or Create your first space.
       window.location.href = '/'
+      return
+    }
+    if (failure === spaceGone) {
+      setGone(true)
+      setActing(false)
       return
     }
     setActionError(failure)

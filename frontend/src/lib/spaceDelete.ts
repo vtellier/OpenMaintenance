@@ -1,4 +1,5 @@
 import { failureOf } from '@/lib/accountFailure'
+import { spaceGone } from '@/lib/spaces'
 
 // The space's delete page (doc/gui/spaces.md, "Delete page"). The page only renders.
 
@@ -56,13 +57,13 @@ export interface SpaceDeleter {
   deleteSpace(req: { slug: string }): Promise<unknown>
 }
 
-/** Deletes the space with all its data; one that is already gone for this account (404) counts as deleted. Resolves to null, or to the reason it failed. */
-export async function deleteSpace(slug: string, api: SpaceDeleter): Promise<string | null> {
+/** Deletes the space with all its data; a 404 means this address names none of the account's spaces, so it is not a success. Resolves to null, to `spaceGone` (404), or to the reason it failed. */
+export async function deleteSpace(slug: string, api: SpaceDeleter): Promise<string | typeof spaceGone | null> {
   try {
     await api.deleteSpace({ slug })
     return null
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: 'Could not delete the space. Try again.', byStatus: { 403: 'Only an owner can do this.' } })
-    return failure.status === 404 ? null : failure.message
+    return failure.status === 404 ? spaceGone : failure.message
   }
 }
