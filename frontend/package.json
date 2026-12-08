@@ -18,23 +18,23 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
-    "emoji-picker-element": "^1.29.1",
-    "emoji-picker-element-data": "^1.8.0",
+    "emoji-picker-element": "^1.30.0",
+    "emoji-picker-element-data": "^1.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@openapitools/openapi-generator-cli": "^2.32.0",
-    "@playwright/test": "^1.60.0",
-    "@types/node": "^22.16.5",
+    "@openapitools/openapi-generator-cli": "^2.44.0",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "eslint": "^10.15.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
-    "vite": "^8.0.0",
-    "vitest": "^5.0.3"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }
