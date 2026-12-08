@@ -4,6 +4,7 @@ import {
   canCreateSpace,
   roleText,
   saveNewSpace,
+  showSpacesSection,
   showSwitcher,
   spaceRowOf,
   switchTarget,
@@ -110,5 +111,13 @@ describe('saveNewSpace', () => {
   it('says so when the server did not answer', async () => {
     const api = { createSpace: async () => { throw new Error('offline') } }
     expect(await saveNewSpace('x', api)).toEqual({ error: 'Could not create the space. Try again.' })
+  })
+})
+
+describe('showSpacesSection', () => {
+  it('is for a signed-in account only', () => {
+    expect(showSpacesSection({ kind: 'signed-in', username: 'alice', admin: false })).toBe(true)
+    expect(showSpacesSection({ kind: 'open' })).toBe(false)
+    expect(showSpacesSection(null)).toBe(false)
   })
 })

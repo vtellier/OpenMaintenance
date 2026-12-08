@@ -2,6 +2,7 @@ import type { CreateSpaceRequest } from '@generated/api/models/CreateSpaceReques
 import type { Space } from '@generated/api/models/Space'
 import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import { extractErrorMessage } from '@/lib/format'
+import type { AccountView } from '@/lib/passwordForm'
 import { parseSpaceAddress, spacePath } from '@/lib/spaceAddress'
 
 // The ways into the spaces: the switcher, the Spaces section of Settings and
@@ -16,6 +17,11 @@ import { parseSpaceAddress, spacePath } from '@/lib/spaceAddress'
  */
 export function showSwitcher(spaces: ReadonlyArray<Space> | null): boolean {
   return spaces !== null && spaces.length >= 2
+}
+
+/** Whether Settings shows its Spaces section: for a signed-in account, not on an open instance (doc/gui/settings.md, "Spaces"). */
+export function showSpacesSection(view: AccountView | null): boolean {
+  return view?.kind === 'signed-in'
 }
 
 /** A line of the switcher's menu. */

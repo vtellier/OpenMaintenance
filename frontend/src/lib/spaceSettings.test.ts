@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Space } from '@generated/api/models/Space'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  addressHint, addressWarning, backHref, canSaveSpace, isValidSlug, saveSpace, savedHash, spaceFormOf, spaceScreen, wasJustSaved,
+  addressHint, addressWarning, backHref, canSaveSpace, isOwner, isValidSlug, saveSpace, savedHash, spaceFormOf, spaceScreen, wasJustSaved,
 } from '@/lib/spaceSettings'
 
 // The space page's name and address, and which screen a space address shows
@@ -132,5 +132,13 @@ describe('wasJustSaved', () => {
   it('is false for any other address', () => {
     expect(wasJustSaved('')).toBe(false)
     expect(wasJustSaved('#other')).toBe(false)
+  })
+})
+
+describe('isOwner', () => {
+  it('is true for an owner, false for a member and for an open instance, which has no role', () => {
+    expect(isOwner({ role: 'owner' })).toBe(true)
+    expect(isOwner({ role: 'member' })).toBe(false)
+    expect(isOwner({ role: null })).toBe(false)
   })
 })

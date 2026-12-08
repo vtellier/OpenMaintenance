@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { InvitesApi, SpacesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { LinkModal } from '@/components/LinkModal'
-import { cancelInvite, createInvite, inviteRowOf } from '@/lib/instance'
+import { adminInviteNote, cancelInvite, createInvite, inviteRowOf } from '@/lib/instance'
 import type { InviteRow } from '@/lib/instance'
 import { cancelSpaceInvite, createSpaceInvite, spaceInviteNote } from '@/lib/spaceInvites'
 
@@ -111,7 +111,7 @@ export function InvitesPanel({ space }: { space?: InvitesSpace }) {
         <LinkModal
           title="Invite link"
           link={link}
-          note={space ? spaceInviteNote(space.name) : 'Valid for 7 days, once. Anyone with this link can create an account.'}
+          note={space ? spaceInviteNote(space.name) : adminInviteNote}
           onClose={() => setLink(null)}
         />
       )}

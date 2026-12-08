@@ -20,6 +20,11 @@ export function spaceScreen(page: 'space' | 'space-delete', role: SpaceRole | nu
   return page === 'space-delete' && role !== 'owner' ? 'space' : page
 }
 
+/** Whether the account is an owner of the space: only an owner renames it, invites, changes roles and deletes it. */
+export function isOwner(space: Pick<Space, 'role'>): boolean {
+  return space.role === 'owner'
+}
+
 /** The rules of an address, which the browser checks before sending and the server checks again. */
 export const addressHint = '2 to 40 characters: a–z, 0–9 and -, not at the start or the end.'
 

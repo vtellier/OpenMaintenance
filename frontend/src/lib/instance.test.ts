@@ -3,7 +3,7 @@ import { AccountFromJSON } from '@generated/api/models/Account'
 import { InviteFromJSON } from '@generated/api/models/Invite'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  accountActionInfo, accountActions, accountRowOf, cancelInvite, createInvite, expiresText, inviteLink, inviteRowOf, instanceAccess,
+  accountActionInfo, accountActions, adminInviteNote, accountRowOf, cancelInvite, createInvite, expiresText, inviteLink, inviteRowOf, instanceAccess,
   lastSeenText, lastAdminMessage, makeAdminText, removeAccount, removeText, resetPassword, resetPasswordText, setAdmin, setPasswordLink,
 } from '@/lib/instance'
 
@@ -224,5 +224,11 @@ describe('cancelInvite', () => {
     expect(await cancelInvite(4, { async deleteInvite(req) { expect(req).toEqual({ id: 4 }) } })).toBeNull()
     expect(await cancelInvite(4, { async deleteInvite() { throw answer(404) } })).toBeNull()
     expect(await cancelInvite(4, { async deleteInvite() { throw answer(500, { error: 'boom' }) } })).toBe('boom')
+  })
+})
+
+describe('adminInviteNote', () => {
+  it('says how long the link lasts, that it works once, and what it makes', () => {
+    expect(adminInviteNote).toBe('Valid for 7 days, once. Anyone with this link can create an account.')
   })
 })

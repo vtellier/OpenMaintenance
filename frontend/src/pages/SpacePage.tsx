@@ -13,7 +13,7 @@ import { spacePath } from '@/lib/spaceAddress'
 import { leaveSpace, memberRowsOf, runMemberAction } from '@/lib/spaceMembers'
 import type { MemberAction, MemberRow } from '@/lib/spaceMembers'
 import {
-  addressHint, addressWarning, backHref, canSaveSpace, isValidSlug, saveSpace, savedHash, spaceFormOf, wasJustSaved,
+  addressHint, addressWarning, backHref, canSaveSpace, isOwner, isValidSlug, saveSpace, savedHash, spaceFormOf, wasJustSaved,
 } from '@/lib/spaceSettings'
 import type { SpaceForm } from '@/lib/spaceSettings'
 import { MAX_SPACE_NAME } from '@/lib/spaces'
@@ -163,7 +163,7 @@ export function SpacePage({ slug }: { slug: string }) {
   else if (!loaded || !form) content = <p className="page__empty">Loading...</p>
   else {
     const { space, members, me } = loaded
-    const iAmOwner = space.role === 'owner'
+    const iAmOwner = isOwner(space)
     const warning = addressWarning(space, form)
     content = (
       <>

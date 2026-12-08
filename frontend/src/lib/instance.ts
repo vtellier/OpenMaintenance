@@ -231,6 +231,9 @@ export async function removeAccount(username: string, api: AccountRemover): Prom
   }
 }
 
+/** What the dialog says about the link of an admin's invite: how long, once, and what it makes. */
+export const adminInviteNote = 'Valid for 7 days, once. Anyone with this link can create an account.'
+
 /** The part of the generated InvitesApi that creates an invite. */
 export interface InviteCreator {
   createInvite(): Promise<CreatedInvite>

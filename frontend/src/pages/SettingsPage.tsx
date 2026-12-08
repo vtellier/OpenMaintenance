@@ -8,6 +8,7 @@ import { UpdateCheck } from '@/components/UpdateCheck'
 import { instanceAccess } from '@/lib/instance'
 import { accountViewOf } from '@/lib/passwordForm'
 import type { AccountView } from '@/lib/passwordForm'
+import { showSpacesSection } from '@/lib/spaces'
 import { applyTheme, getStoredTheme, setStoredTheme } from '@/theme'
 import type { Theme } from '@/theme'
 
@@ -54,7 +55,7 @@ export function SettingsPage() {
     <section className="page">
       <h1>Settings</h1>
 
-      {view?.kind === 'signed-in' && <SpacesSection />}
+      {showSpacesSection(view) && <SpacesSection />}
 
       <AccountSection view={view} />
 
