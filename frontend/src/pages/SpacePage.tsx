@@ -4,6 +4,7 @@ import { AccountsApi, SpacesApi } from '@generated/api'
 import type { Space } from '@generated/api/models/Space'
 import { apiConfig } from '@/api/config'
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { SpaceGone } from '@/components/SpaceGone'
 import { InvitesPanel } from '@/components/InvitesPanel'
 import { SpaceMembers } from '@/components/SpaceMembers'
 import { responseOf } from '@/lib/format'
@@ -35,6 +36,8 @@ interface Loaded {
 export function SpacePage({ slug }: { slug: string }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // The space is gone since the page opened: deleted, or the account removed.
+  const [gone, setGone] = useState(false)
   // Null until the space has loaded.
   const [form, setForm] = useState<SpaceForm | null>(null)
   const [saving, setSaving] = useState(false)
@@ -66,8 +69,7 @@ export function SpacePage({ slug }: { slug: string }) {
       if (signal?.aborted || call !== reloads.current) return
       const space = spaces.find(s => s.slug === slug)
       if (!space) {
-        // Deleted, or the account removed, since the page opened: the route says so.
-        window.location.reload()
+        setGone(true)
         return
       }
       const view = accountViewOf(session)
@@ -78,7 +80,7 @@ export function SpacePage({ slug }: { slug: string }) {
     } catch (err: unknown) {
       if (signal?.aborted || call !== reloads.current) return
       if (responseOf(err)?.status === 404) {
-        window.location.reload()
+        setGone(true)
         return
       }
       setLoadError('Could not load the space.')
@@ -115,7 +117,11 @@ export function SpacePage({ slug }: { slug: string }) {
       return
     }
     if ('lost' in result) {
-      // No longer an owner (the page reloads as a member sees it), or the space is gone.
+      // No longer an owner: the page reloads as a member sees it.
+      if (result.lost === 'not-found') {
+        setGone(true)
+        return
+      }
       window.location.reload()
       return
     }
@@ -152,7 +158,8 @@ export function SpacePage({ slug }: { slug: string }) {
   }
 
   let content: ReactNode
-  if (loadError) content = <div className="flash flash--error" role="alert">{loadError}</div>
+  if (gone) content = <SpaceGone />
+  else if (loadError) content = <div className="flash flash--error" role="alert">{loadError}</div>
   else if (!loaded || !form) content = <p className="page__empty">Loading...</p>
   else {
     const { space, members, me } = loaded

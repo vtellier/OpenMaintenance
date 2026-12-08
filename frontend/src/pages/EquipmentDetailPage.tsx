@@ -10,7 +10,7 @@ import { IconPicker } from '@/components/IconPicker'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
-import { descriptionText, detailHoursClassName, detailTabs, hourMeterText } from '@/lib/equipmentDetail'
+import { descriptionText, detailHoursClassName, detailTabs, equipmentLoadError, hourMeterText } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
 import { deleteDocument, documentMetaClassName, documentMetaText, uploadDocument } from '@/lib/equipmentDocuments'
 import { iconChanged, saveIcon, shownIcon } from '@/lib/equipmentForm'
@@ -109,9 +109,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       setAllTasks(allTs.map(toTaskRow))
       setInterventions(equipmentInterventions(invs.map(toInterventionRow), equipmentId, equipmentTasks))
       setEquipment(fresh)
-    } catch {
+    } catch (err: unknown) {
       if (signal?.aborted || call !== reloads.current) return null
-      setLoadError('Failed to load equipment')
+      setLoadError(equipmentLoadError(err))
     }
     setLoaded(true)
     return fresh

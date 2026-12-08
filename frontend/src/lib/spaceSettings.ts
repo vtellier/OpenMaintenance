@@ -97,6 +97,8 @@ export function backHref(referrer: string, origin: string): string {
   const inside = parseSpaceAddress(url.pathname)
   if (inside && (inside.rest === '/space' || inside.rest.startsWith('/space/'))) return fallback
   if (url.pathname === '/sign-in') return fallback
+  // `//host/path` as a link target leaves for another site.
+  if (url.pathname.startsWith('//')) return fallback
   return url.pathname + url.search
 }
 

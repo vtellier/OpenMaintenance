@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { EquipmentApi, InterventionApi, SpacesApi, TaskApi } from '@generated/api'
 import type { Space } from '@generated/api/models/Space'
 import { apiConfig } from '@/api/config'
+import { SpaceGone } from '@/components/SpaceGone'
 import { spacePath } from '@/lib/spaceAddress'
 import { canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary } from '@/lib/spaceMembers'
 import type { DeleteCounts } from '@/lib/spaceMembers'
@@ -27,6 +28,8 @@ export function SpaceDeletePage({ slug }: { slug: string }) {
   const backHref = spacePath(slug, '/space')
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState(false)
+  // The space is gone since the page opened.
+  const [gone, setGone] = useState(false)
   const [typed, setTyped] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -47,8 +50,7 @@ export function SpaceDeletePage({ slug }: { slug: string }) {
         if (signal.aborted) return
         const space = spaces.find(s => s.slug === slug)
         if (!space) {
-          // Gone since the page opened: the route says so.
-          window.location.reload()
+          setGone(true)
           return
         }
         setLoaded({ space, counts: deleteCountsOf(equipments, tasks, interventions), members: members.length })
@@ -77,7 +79,8 @@ export function SpaceDeletePage({ slug }: { slug: string }) {
   }
 
   let content: ReactNode
-  if (loadError) content = <p className="page__empty">Failed to load the space.</p>
+  if (gone) content = <SpaceGone />
+  else if (loadError) content = <p className="page__empty">Failed to load the space.</p>
   else if (!loaded) content = <p className="page__empty">Loading...</p>
   else {
     const { space, counts, members } = loaded

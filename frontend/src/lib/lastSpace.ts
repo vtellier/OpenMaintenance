@@ -2,8 +2,8 @@
 // opens (doc/gui/spaces.md, "Remembered on this device"). When the storage is
 // unavailable nothing is remembered, and `/` opens the account's first space.
 
-import { browserStorage } from '@/lib/equipmentsListPrefs'
-import type { PrefsStorage } from '@/lib/equipmentsListPrefs'
+import { browserStorage } from '@/lib/browserStorage'
+import type { PrefsStorage } from '@/lib/browserStorage'
 
 export const LAST_SPACE_KEY = 'openmaintenance.lastSpace'
 
@@ -20,4 +20,11 @@ export function writeLastSpace(slug: string, storage: PrefsStorage = browserStor
   try {
     storage.setItem(LAST_SPACE_KEY, slug)
   } catch { /* storage unavailable: nothing is remembered */ }
+}
+
+/** Forgets the slug: on signing out, the next account on this device does not inherit it. */
+export function clearLastSpace(storage: PrefsStorage = browserStorage): void {
+  try {
+    storage.removeItem(LAST_SPACE_KEY)
+  } catch { /* storage unavailable: nothing was remembered */ }
 }

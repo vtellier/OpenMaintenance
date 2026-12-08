@@ -37,6 +37,12 @@ export function switcherEntries(spaces: ReadonlyArray<Space>, currentSlug: strin
   }))
 }
 
+/** What Space not found says (doc/gui/spaces.md, "Space not found"): the route's page, and a space page that finds its space gone. */
+export const spaceNotFoundText = {
+  heading: 'Space not found.',
+  body: 'This space does not exist, or you are not a member of it.',
+}
+
 /**
  * Where picking another space leads: the same section in it (Dashboard,
  * Equipments, History). From any other page (an equipment's, the space's own,

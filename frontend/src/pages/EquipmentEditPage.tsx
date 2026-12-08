@@ -6,6 +6,7 @@ import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
 import { today } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { canSaveEdit, decommissioningInvalid, editFormOf, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
 import { hoursFromInput } from '@/lib/hoursForm'
@@ -44,9 +45,9 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
         if (signal.aborted) return
         setGroups(loadedGroups.map(toGroupRow))
         setForm(editFormOf(toEquipmentRow(equipment)))
-      } catch {
+      } catch (err: unknown) {
         if (signal.aborted) return
-        setError('Failed to load equipment')
+        setError(equipmentLoadError(err))
       }
       setLoaded(true)
     }

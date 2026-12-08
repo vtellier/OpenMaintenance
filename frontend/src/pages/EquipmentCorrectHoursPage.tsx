@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { canCorrect, currentReadingText, prefilledReading, readingFromInput, saveCorrection } from '@/lib/hoursForm'
 import { toEquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -35,9 +36,9 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
         setName(eq.name ?? '')
         setCurrentHours(eq.hours ?? null)
         setLastUpdated(eq.hoursUpdatedAt ?? null)
-      } catch {
+      } catch (err: unknown) {
         if (signal.aborted) return
-        setError('Failed to load equipment')
+        setError(equipmentLoadError(err))
       }
       setLoaded(true)
     }

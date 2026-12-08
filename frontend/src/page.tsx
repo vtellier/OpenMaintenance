@@ -119,6 +119,20 @@ function noSpacePage(pathname: string, spaces: Space[] | null): Page {
   }
 }
 
+/** Whether the list is readable and `slug` is none of the account's spaces. */
+function isForeignSpace(spaces: Space[] | null, slug: string): spaces is Space[] {
+  return spaces !== null && !spaces.some(s => s.slug === slug)
+}
+
+/** Space not found, in the shell; the navigation links to a space of the account's, never to the address asked for. */
+function spaceNotFoundPage(pathname: string, spaces: Space[]): Page {
+  return {
+    description: 'Space not found',
+    title: 'Space not found | OpenMaintenance',
+    view: <AppShell currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SpaceNotFound /></AppShell>,
+  }
+}
+
 /**
  * A page of the space at `/s/<slug>/` that is not an equipment's: it opens when
  * the slug is one of the account's spaces, otherwise Space not found. An
@@ -126,13 +140,7 @@ function noSpacePage(pathname: string, spaces: Space[] | null): Page {
  */
 async function spaceRoute(slug: string, rest: string, page: SpacePage, pathname: string): Promise<Page> {
   const spaces = await loadSpaces()
-  if (spaces !== null && !spaces.some(s => s.slug === slug)) {
-    return {
-      description: 'Space not found',
-      title: 'Space not found | OpenMaintenance',
-      view: <AppShell currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SpaceNotFound /></AppShell>,
-    }
-  }
+  if (isForeignSpace(spaces, slug)) return spaceNotFoundPage(pathname, spaces)
   if (spaces !== null) writeLastSpace(slug)
   if (page.page === 'space' || page.page === 'space-delete') return spaceOwnPage(slug, page.page, rest, pathname, spaces)
   return spaceView(slug, page, rest, null, spaces)
@@ -163,10 +171,12 @@ function spaceOwnPage(slug: string, page: 'space' | 'space-delete', rest: string
  * space than the address names (another of the account's, or the address is an
  * old one), the page opens under the equipment's space and the address is
  * replaced. When the equipment cannot be read, the page opens under the slug
- * given, and says so itself.
+ * given and says so itself, unless the slug is not one of the account's
+ * spaces: then Space not found, as for any other page of that address.
  */
-async function equipmentRoute(slug: string, rest: string, page: SpacePage & { page: 'equipment' }): Promise<Page> {
+async function equipmentRoute(slug: string, rest: string, page: SpacePage & { page: 'equipment' }, pathname: string): Promise<Page> {
   const [eq, spaces] = await Promise.all([lookUpEquipment(page.id), loadSpaces()])
+  if (eq === null && isForeignSpace(spaces, slug)) return spaceNotFoundPage(pathname, spaces)
   const space = eq?.space ?? slug
   if (eq?.space) writeLastSpace(eq.space)
   const view = spaceView(space, page, rest, eq?.name ?? null, spaces)
@@ -215,7 +225,7 @@ export async function routeToPage(url: string): Promise<Page> {
   const inSpace = parseSpaceAddress(pathname)
   if (inSpace) {
     const page = spacePage(inSpace.rest)
-    if (page?.page === 'equipment') return equipmentRoute(inSpace.slug, inSpace.rest, page)
+    if (page?.page === 'equipment') return equipmentRoute(inSpace.slug, inSpace.rest, page, pathname)
     if (page) return spaceRoute(inSpace.slug, inSpace.rest, page, pathname)
   }
 

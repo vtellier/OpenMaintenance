@@ -1,4 +1,5 @@
 import { Equipment } from '@generated/api/models/Equipment'
+import { responseOf } from '@/lib/format'
 import { spacePath } from '@/lib/spaceAddress'
 import { isHoursVeryStale, Timestamp } from '@/lib/timestamp'
 
@@ -46,4 +47,13 @@ export function descriptionText(eq: Pick<Equipment, 'description'>): string {
 /** The Info tab's hour-meter line: "Enabled" or "Disabled". */
 export function hourMeterText(eq: Pick<Equipment, 'tracksHours'>): string {
   return eq.tracksHours ? 'Enabled' : 'Disabled'
+}
+
+/**
+ * What an equipment page says when the equipment could not be read: it does
+ * not exist or is not in one of the account's spaces (the server answers 404
+ * for both), or the load failed.
+ */
+export function equipmentLoadError(err: unknown): string {
+  return responseOf(err)?.status === 404 ? 'Equipment not found.' : 'Failed to load equipment'
 }

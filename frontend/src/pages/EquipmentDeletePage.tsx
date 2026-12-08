@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { deleteEquipment } from '@/lib/equipmentForm'
 import { toEquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -17,7 +18,7 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
   const backHref = spacePath(slug, '/equipments/' + equipmentId)
   const [name, setName] = useState('')
   const [loaded, setLoaded] = useState(false)
-  const [loadError, setLoadError] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -29,9 +30,9 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
         const eq = toEquipmentRow(await equipmentApi.getEquipment({ id: equipmentId }, { signal }))
         if (signal.aborted) return
         setName(eq.name ?? '')
-      } catch {
+      } catch (err: unknown) {
         if (signal.aborted) return
-        setLoadError(true)
+        setLoadError(equipmentLoadError(err))
       }
       setLoaded(true)
     }
@@ -54,7 +55,7 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
 
   let content: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
-  else if (loadError) content = <p className="page__empty">Failed to load equipment.</p>
+  else if (loadError) content = <p className="page__empty">{loadError}</p>
   else {
     content = (
       <>

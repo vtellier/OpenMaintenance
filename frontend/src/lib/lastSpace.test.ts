@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clearLastSpace, LAST_SPACE_KEY, readLastSpace, writeLastSpace } from '@/lib/lastSpace'
-import type { PrefsStorage } from '@/lib/equipmentsListPrefs'
+import type { PrefsStorage } from '@/lib/browserStorage'
 
 // The last space used on this device (doc/gui/spaces.md, "Remembered on this device").
 

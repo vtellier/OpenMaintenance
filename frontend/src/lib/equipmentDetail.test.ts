@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { descriptionText, detailHoursClassName, detailTabs, hourMeterText } from '@/lib/equipmentDetail'
+import { descriptionText, detailHoursClassName, detailTabs, equipmentLoadError, hourMeterText } from '@/lib/equipmentDetail'
+import { ResponseError } from '@generated/api/runtime'
 
 // Equipment detail (doc/gui/equipments.md, "Equipment detail").
 
@@ -61,5 +62,15 @@ describe('hourMeterText', () => {
   it('reads "Enabled" or "Disabled"', () => {
     expect(hourMeterText({ tracksHours: true })).toBe('Enabled')
     expect(hourMeterText({ tracksHours: false })).toBe('Disabled')
+  })
+})
+
+describe('equipmentLoadError', () => {
+  it('says not found when the server answers 404', () => {
+    expect(equipmentLoadError(new ResponseError(new Response('{}', { status: 404 })))).toBe('Equipment not found.')
+  })
+  it('says the load failed for any other failure', () => {
+    expect(equipmentLoadError(new ResponseError(new Response('{}', { status: 500 })))).toBe('Failed to load equipment')
+    expect(equipmentLoadError(new TypeError('Failed to fetch'))).toBe('Failed to load equipment')
   })
 })

@@ -53,10 +53,10 @@ export function NoSpacePage() {
             placeholder="Our boat"
             onChange={e => setName(e.target.value)}
           />
+          {error && <p className="form-field__error" role="alert">{error}</p>}
         </div>
         <button type="submit" className="btn btn--accent" disabled={creating || !canCreate}>Create space</button>
       </form>
-      {error && <div className="flash flash--error" role="alert">{error}</div>}
       <p className="page__empty">To join someone else's space, ask one of its owners for an invite link.</p>
     </section>
   )

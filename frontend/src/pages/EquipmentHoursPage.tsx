@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { formatHours } from '@/lib/format'
 import { canUpdateHours, hoursFromInput, hoursUpdateFormOf, saveHoursUpdate } from '@/lib/hoursForm'
 import type { HoursUpdateValues } from '@/lib/hoursForm'
@@ -35,9 +36,9 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
         setName(eq.name ?? '')
         setForm(hoursUpdateFormOf(eq))
         setLastUpdated(eq.hoursUpdatedAt ?? null)
-      } catch {
+      } catch (err: unknown) {
         if (signal.aborted) return
-        setError('Failed to load equipment')
+        setError(equipmentLoadError(err))
       }
       setLoaded(true)
     }
