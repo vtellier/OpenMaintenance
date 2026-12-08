@@ -1105,3 +1105,22 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
   - Waivers fail once a fix ships; Go moves to 1.26.11 and echo to v4.16.6, which cleared 20 reachable advisories (#232).
   - The hardened install keeps the binary and `config.yaml` root-owned and only `/var/lib/openmaintenance` writable; the backup pull is a read-only `rrsync`, not `sudo rsync` (#231).
 - **Waiting for the maintainer:** the release PR into `main`, the decisions listed in it, turning on private vulnerability reporting, `caddy validate` on the guide's `Caddyfile`, an upgrade test on a copy of a real database, and the tag.
+
+## 2026-12-07 to 2026-12-08 — v2.0.0 specs, night setup, release follow-up
+
+- **#240 (#45) merged.** The review bot's four points that nobody had handled went into #229 as a checklist.
+- **Specs for #226–#232**, approved by the maintainer and committed on `release/v2.0.0` (d8b698c):
+  - `doc/server.md`: listening address, trusted proxies, host names (`421` for an unknown name, even when none is listed), refuse to start, timeouts per route, body limits, generic `500`s, security headers;
+  - ADR 0007: the server fails safe on the network;
+  - `doc/accounts.md`: admins, invites, managing accounts, `accounts.last_seen_at` (schema 12);
+  - Settings → Instance, the invite page, and the dependency checks in `CONTRIBUTING.md`.
+- **Night setup** (a574163):
+  - `doc/agents/afk-night.md` runs `afk-workflow.md` once per issue, on a base branch;
+  - green issue PRs are squash-merged into `release/v2.0.0` only; this is the one merge exception;
+  - the review bot reviews only PRs into `main`.
+- **Release:** v2.0.0 was tagged on 2026-12-08 from the release PR #248, after #249 (#251) and the maintainer's decisions (#250). Its release page now opens with a summary and the upgrade notes from #248, linked to the docs at the tag.
+- **Dependabot** opened 9 PRs on its first run. `ef9cd4b` groups every GitHub Actions update, majors included, into one PR, and ignores `@types/node` majors (CI runs Node 22).
+- **Waiting for the maintainer:**
+  - Dependabot PRs: merge #252–#258 (green); close #259 (TypeScript 6, red) and #260 (`@types/node` 26);
+  - upgrade the maintainer's own install and create the admin account.
+- **Next:** phase 2 (#225), in a fresh session. First triage #237–#239, then the #233 spec.
