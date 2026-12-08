@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"database/sql"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -115,4 +116,70 @@ func TestHasAccount_ReadsWithoutWriting(t *testing.T) {
 			}
 		})
 	}
+}
+
+// crashMidSaveEnv names the database a helper process crashes in.
+const crashMidSaveEnv = "OM_TEST_CRASH_MID_SAVE_DB"
+
+// Issue #249: a crash in the middle of a save leaves a hot journal. HasAccount
+// opens the database read-only, so it must still read the account, rolling the
+// interrupted save back, instead of failing with "attempt to write a readonly
+// database" and keeping the server from starting.
+func TestHasAccount_HotJournalAfterACrash(t *testing.T) {
+	if path := os.Getenv(crashMidSaveEnv); path != "" {
+		crashMidSave(path) // does not return
+	}
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "maintenance.db")
+
+	cmd := exec.Command(os.Args[0], "-test.run=^TestHasAccount_HotJournalAfterACrash$")
+	cmd.Env = append(os.Environ(), crashMidSaveEnv+"="+path)
+	out, err := cmd.CombinedOutput()
+	if exitErr, ok := err.(*exec.ExitError); !ok || exitErr.ExitCode() != 1 {
+		t.Fatalf("helper process: %v, want exit status 1\n%s", err, out)
+	}
+	if _, err := os.Stat(path + "-journal"); err != nil {
+		t.Fatalf("no hot journal left by the crash: %v", err)
+	}
+
+	got, err := HasAccount(path)
+	if err != nil {
+		t.Fatalf("HasAccount: %v", err)
+	}
+	if !got {
+		t.Errorf("HasAccount = false, want true")
+	}
+}
+
+// crashMidSave creates a database with one account, then exits in the middle
+// of a transaction that is big enough to have spilled pages to the file.
+func crashMidSave(path string) {
+	fail := func(err error) {
+		println("helper:", err.Error())
+		os.Exit(2)
+	}
+	database, err := InitDB(path, "test", BackupConfig{})
+	if err != nil {
+		fail(err)
+	}
+	database.SetMaxOpenConns(1) // the pragma and the transaction share a connection
+	if _, _, err := AddAccount(database, "alice", true, time.Now()); err != nil {
+		fail(err)
+	}
+	for _, stmt := range []string{
+		`PRAGMA cache_size = 2`,
+		`BEGIN`,
+		`CREATE TABLE scratch (data BLOB)`,
+	} {
+		if _, err := database.Exec(stmt); err != nil {
+			fail(err)
+		}
+	}
+	for i := 0; i < 2000; i++ {
+		if _, err := database.Exec(`INSERT INTO scratch VALUES (zeroblob(500))`); err != nil {
+			fail(err)
+		}
+	}
+	os.Exit(1) // the crash: no commit, no rollback
 }
