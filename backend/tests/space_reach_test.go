@@ -51,10 +51,16 @@ func TestTwoSpacesOfTheCaller_ByIdWorksAndReferencesStayInTheSpace(t *testing.T)
 		}
 	}
 
+	exceptional := decode[map[string]any](t, as(w.e, w.alice, http.MethodPost, "/api/spaces/my-space/interventions",
+		map[string]any{"equipment_id": w.a.eq, "exceptional_label": "Repair", "date": pastDate()}), http.StatusCreated)
+	exceptionalPath := "/api/interventions/" + itoa(int(exceptional["id"].(float64)))
+
 	for _, tc := range []struct {
 		name, method, path, wantError string
 		body                          map[string]any
 	}{
+		{"a new equipment in a group of the other space", "POST", "/api/spaces/my-space/equipments", "Group not found",
+			map[string]any{"name": "x", "group_id": second.group}},
 		{"an equipment in a group of the other space", "PUT", "/api/equipments/" + itoa(w.a.eq), "Group not found",
 			map[string]any{"name": "x", "group_id": second.group}},
 		{"a task on an equipment of the other space", "POST", "/api/spaces/my-space/tasks", "equipment not found",
@@ -63,6 +69,12 @@ func TestTwoSpacesOfTheCaller_ByIdWorksAndReferencesStayInTheSpace(t *testing.T)
 			map[string]any{"equipment_id": second.eq, "name": "x", "months_interval": 1}},
 		{"an intervention on a task of the other space", "POST", "/api/spaces/my-space/interventions", "task not found",
 			map[string]any{"task_id": second.task, "date": pastDate()}},
+		{"an intervention moved to a task of the other space", "PUT", "/api/interventions/" + itoa(w.a.inv), "task not found",
+			map[string]any{"task_id": second.task, "date": pastDate()}},
+		{"an exceptional intervention on an equipment of the other space", "POST", "/api/spaces/my-space/interventions", "equipment not found",
+			map[string]any{"equipment_id": second.eq, "exceptional_label": "x", "date": pastDate()}},
+		{"an exceptional intervention moved to an equipment of the other space", "PUT", exceptionalPath, "equipment not found",
+			map[string]any{"equipment_id": second.eq, "exceptional_label": "x", "date": pastDate()}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			before := w.snapshot(t)
