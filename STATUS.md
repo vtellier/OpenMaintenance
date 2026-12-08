@@ -1155,3 +1155,14 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
 - **#233 changed**: `POST /api/invite/join` answers the space (`200 {slug, name, role}`), and its `409` carries `slug`.
 - **#234** got its spec, 4 `## Slices` and `ready-for-agent`.
 - **Next:** the AFK run of phase 2 on `release/v2.1.0`, from `/tmp/openmaintenance-phase2-handoff.md`.
+
+## 2026-12-08 — AFK run of phase 2 on `release/v2.1.0`
+
+- **Landed**, each squash-merged into `release/v2.1.0` once green:
+  - #237, #238 and #239 in one PR (#263): missing rows answer `404`/`400`, and nothing is written.
+  - #233 (#264): schema 13 and its upgrade; the spaces, members and invites API; lists and creates under `/api/spaces/{slug}/`; by-id routes answer `404` outside the caller's spaces.
+  - #234 (#265): `/s/<slug>/` addresses, the switcher, the Spaces section, the space page, the delete page, and the invite page for a space.
+- **Safety net**: `backend/tests/two_space_test.go` reads every operation of `openapi.yaml` and fails on a data route, or a request-body `*_id` field, that has no two-space case. `sign-in/space-isolation.spec.ts` covers the same in the browser.
+- **Review**: each lane had one Standards and one Spec review on Opus. Neither found a leak between spaces. The fixes went in test-first.
+- **Lesson**: the sign-in suite sits near the instance's limits on wrong passwords and invalid invite tokens, so its specs stub those failures.
+- **Next:** the maintainer reviews the release PR "release: v2.1.0" and its decisions, tests the upgrade on a copy of their own database and on an open instance, then merges with a merge commit and tags v2.1.0.
