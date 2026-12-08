@@ -26,7 +26,7 @@ The navigation adapts to the device:
   - Fixed to the bottom of the viewport, always reachable with the thumb.
   - The space switcher, when there is one, is a slim bar at the top of every page.
 
-Dashboard, Equipments and History link to the current space's pages. On a page of no space (Settings, Change password), the current space is the last one used on this device ([Default landing](#default-landing)).
+Dashboard, Equipments and History link to the current space's pages. On a page of no space (Settings, Change password), the current space is the last one used on this device while it is still the account's, otherwise the first listed ([Default landing](#default-landing)).
 
 ## The space switcher
 
@@ -37,7 +37,7 @@ Shown only to an account in two spaces or more. An account in one space has none
   - the account's spaces, by name, the current one with ✓. Two spaces with the same name show their address after it, in grey: "Boat · boat-2";
   - **Space settings**: the current space's [page](./spaces.md#space-page-sslugspace);
   - **+ New space**: the [New space dialog](./spaces.md#new-space).
-- **Picking another space** opens the same section in it: from Equipments of "Our boat" to Equipments of "House". From an equipment's page, or from a page of no space, it opens that space's Dashboard.
+- **Picking another space** opens the same section in it: from Equipments of "Our boat" to Equipments of "House". From an equipment's page, a space's own page, or a page of no space, it opens that space's Dashboard.
 - Escape, or a click outside the menu, closes it.
 
 ## Default landing

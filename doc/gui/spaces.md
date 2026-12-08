@@ -46,7 +46,7 @@ What `/` shows an account in no space: one created by the admin's invite or by `
 
 Opened from the switcher's **Space settings**, and from a space in the Spaces section of Settings. Every member sees it; what they can change depends on their role. The navigation highlights Settings.
 
-- **← Back** returns to the page it was opened from, or to Settings when it was opened from a link.
+- **← Back** returns to the page it was opened from, or to Settings when it was opened from a link, another site, the sign-in page, or the space's own pages.
 - **The page loads** the space (`GET /api/spaces`), its members, and, for an owner, its pending invites.
 
 ### Name and address
@@ -80,12 +80,14 @@ An owner has a menu (⋯) on every row, their own included:
 - **Remove**, on another row: a confirmation, "Remove bob from Our boat? bob loses access to its data at once, on every device. The data stays.", with **Remove** in the danger style. Then `DELETE /api/spaces/{slug}/members/bob`.
 - **Their own row has no Remove**: [Leave the space](#leave-the-space) does that.
 - **The last owner**: the `409` message "A space needs at least one owner." is shown under the list.
+- **Other refusals**: a `403` says "Only an owner can do this."; a `404` "This account is no longer in the space." Both show under the list, which reloads.
 
 ### Invites
 
 An owner only. As the admin's invites ([settings.md — Invites](./settings.md#invites)), into this space:
 
 - **Create invite** sends `POST /api/spaces/{slug}/invites`. A dialog shows the link (`<this address>/invite#<token>`), a **Copy** button, and "Valid for 7 days, once. Anyone with this link can join Our boat, with their account or a new one."
+- **Create invite** answers `403` "Only an owner can do this." and `404` "This space does not exist, or you are not a member of it."
 - **Pending invites** (`GET /api/spaces/{slug}/invites`) show who created each, when, and when it expires (relative date), each with **Cancel** (`DELETE /api/invites/{id}`), no confirmation. "No pending invites." when the list is empty.
 - **An invite whose creator is no longer an owner** does not work, and the list leaves it out ([spaces.md — Invites into a space](../spaces.md#invites-into-a-space)).
 - The token is shown only in the dialog, once: the server keeps only its hash.
@@ -97,7 +99,7 @@ Every member, owners included. **Leave Our boat** asks first: "Leave Our boat? Y
 | Answer | What happens |
 |---|---|
 | `204` | `/` opens: another space, or [Create your first space](#create-your-first-space). |
-| `409` | "You are the last owner. Make someone else an owner first, or delete the space." |
+| `409` | Under the members list: "You are the last owner. Make someone else an owner first, or delete the space." |
 | `404` | as `204`: the space is already gone for this account. |
 
 ### Delete the space
@@ -141,7 +143,7 @@ Any page under `/s/<slug>/` whose slug is not one of the account's spaces, excep
 
 ## Remembered on this device
 
-- **The last space used** (`openmaintenance.lastSpace`): the slug of the last space whose page opened. `/` opens it ([navigation.md](./navigation.md#default-landing)). The app ignores a slug that is no longer one of the account's spaces, and replaces it at the next space page.
+- **The last space used** (`openmaintenance.lastSpace`): the slug of the last space whose page opened. Signing out forgets it. `/` opens it ([navigation.md](./navigation.md#default-landing)). The app ignores a slug that is no longer one of the account's spaces, and replaces it at the next space page.
 - **The Equipments list's collapsed groups and "Show decommissioned"** stay one setting each, for all spaces. Group ids are unique across the instance, so two spaces' collapsed groups never clash. A setting per space would be lost each time its address changed.
 
 ## Layout sketch: the space page, for an owner
