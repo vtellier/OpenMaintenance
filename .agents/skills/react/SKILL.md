@@ -31,7 +31,7 @@ Where to look for working code:
 | `src/App.tsx` | The shell: `App` (the navigation, then the page in `main.app-content`) and `AppShell` (the navigation only, for Not Found) |
 | `src/pages/<Name>Page.tsx` | One component per screen |
 | `src/components/<Name>.tsx` | One component per file: components several pages share (modals included), and self-contained parts of a page or the shell (`NavBar`, `UpdateCheck`) |
-| `src/hooks/use<Name>.ts` | A hook that two or more components share (`useNewSpace`: the New space dialog and Create your first space). A hook one component uses stays in that component's file |
+| `src/hooks/use<Name>.ts` | A hook that two or more components share (`useNewSpace`: the New space dialog and Create your first space; `useEscapeToClose`: the switcher's menu and a member's menu). A hook one component uses stays in that component's file |
 | `src/lib/*.ts` | The rules, plain TypeScript with no React import, each with a `*.test.ts` |
 | `src/theme.ts`, `src/api/config.ts` | Browser helpers that hold no rule: the theme in `localStorage` and on `<html>`, the API client's base path |
 | `src/download.ts` | Browser helper that holds no rule: hands a Markdown text to the user as a file (the export's fallback) |
@@ -42,10 +42,10 @@ A small piece that only one component renders stays in that component's file, as
 
 ## Routes and the shell
 
-- Each route in `page.tsx` matches the pathname with an exact path (`/`, `/equipments`) or a regex (the routes are tried in order), parses what it needs and passes it as plain typed props: `<EquipmentHoursPage equipmentId={Number(match[1])} />`. A page reads the query string itself, once, through the lib: `useState(() => prefilledReading(window.location.search))`.
+- Each route in `page.tsx` matches the pathname, parses what it needs and passes it as plain typed props: `<EquipmentHoursPage slug={slug} equipmentId={page.id} />`. A space's pages live under `/s/<slug>/`: `parseSpaceAddress` splits the slug from the path inside the space, and `spacePage` (both in `lib/spaceAddress.ts`) reads that path into a typed page (`SpacePageKind`). The page gets the slug as a prop and builds its links and calls with it (`spacePath(slug, '/equipments')`). `/` and the addresses from before v2.1.0 open the same page under a space's address: the route's `replaceUrl` makes `entry-client.tsx` replace the address before rendering. Settings and the sign-in pages belong to no space and keep their own paths. A page reads the query string itself, once, through the lib: `useState(() => prefilledReading(window.location.search))`.
 - The view is the page inside the shell, `<App currentPath={pathname}><SettingsPage /></App>`; `NavBar` highlights the section from `currentPath` (`isActiveSection` in `lib/navigation.ts`).
 - Each route gives the page's title and description. `entry-client.tsx` sets `document.title` from the route before rendering; a page leaves the title alone (a `<title>` rendered by a component would sit next to `index.html`'s).
-- A route whose title needs data awaits its GET in `routeToPage`, outside React: Equipment detail awaits `getEquipment` there for `"<name> | OpenMaintenance"` and its description, falling back to `Equipment #<id>` when it fails. The page still loads its own data in its effect.
+- Every route that shows the navigation awaits `listSpaces` in `routeToPage`, outside React, for the switcher and the current space (`null` when the list cannot be read: the page then says what is wrong). A slug that is none of the account's spaces shows Space not found, in `AppShell`. An equipment route also awaits `getEquipment` there: its name gives the title and description (`Equipment #<id>` when it fails), and its space decides the page's space. The page still loads its own data in its effect.
 - Not Found is the one page that brings its own `<main>`: `<AppShell currentPath={pathname}><NotFound path={pathname} /></AppShell>`. `main.not-found` sets its own width and padding, so inside the padded `main.app-content` it would sit 16px off-centre on a phone.
 
 ## Components and props
@@ -124,7 +124,7 @@ return (
 )
 ```
 
-- A boolean flag is named for the state it marks: `loaded` once the data is in, an `-ing` word while a request runs (`loading`, `saving`, `deleting`, `uploading`, `checking`). An error is `string | null`, `null` when there is none (`error`, `loadError`): `{error && <div className="flash flash--error">{error}</div>}`. Delete equipment's `loadError` is the one boolean, since its message is fixed.
+- A boolean flag is named for the state it marks: `loaded` once the data is in, an `-ing` word while a request runs (`loading`, `saving`, `deleting`, `uploading`, `checking`). An error is `string | null`, `null` when there is none (`error`, `loadError`): `{error && <div className="flash flash--error">{error}</div>}`. The one boolean is a space's delete page's `loadError` (its message is fixed); Equipment delete's `loadError` holds the lib's text (`equipmentLoadError`: not found, or failed).
 - A section that shows nothing until its data arrives holds the data as `T | null`, with no `loaded` flag: Settings → Backup (`BackupSummary | null`).
 - Some loads fail quietly: Settings → Backup shows the lib's fallback (`unknownBackupSummary`), the update status line stays hidden.
 
