@@ -43,16 +43,24 @@ describe('spacePage', () => {
     ['/equipments/12/edit/hours', { page: 'equipment', id: 12, view: 'hours' }],
     ['/equipments/12/edit/hours/correct', { page: 'equipment', id: 12, view: 'correct-hours' }],
     ['/equipments/12/delete', { page: 'equipment', id: 12, view: 'delete' }],
+    ['/space', { page: 'space' }],
+    ['/space/delete', { page: 'space-delete' }],
   ])('%s', (rest, want) => {
     expect(spacePage(rest)).toEqual(want)
   })
 
-  it.each(['/settings', '/equipments/', '/equipments/abc', '/equipments/12/nope', '/space', '/nope', ''])('%s is no page of a space', rest => {
+  it.each(['/settings', '/equipments/', '/equipments/abc', '/equipments/12/nope', '/space/', '/space/nope', '/nope', ''])('%s is no page of a space', rest => {
     expect(spacePage(rest)).toBeNull()
   })
 })
 
 describe('legacySpacePage', () => {
+  // The space page is new in v2.1.0: no old address names it.
+  it('is null for the space page and its delete page', () => {
+    expect(legacySpacePage('/space')).toBeNull()
+    expect(legacySpacePage('/space/delete')).toBeNull()
+  })
+
   // Addresses from before v2.1.0 (doc/gui/navigation.md).
   it('is the page an old address names', () => {
     expect(legacySpacePage('/equipments')).toEqual({ page: 'equipments' })

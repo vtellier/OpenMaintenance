@@ -5,6 +5,7 @@ import { App, AppShell } from '@/App'
 import { apiConfig } from '@/api/config'
 import { NotFound } from '@/components/NotFound'
 import { SpaceNotFound } from '@/components/SpaceNotFound'
+import { spaceScreen } from '@/lib/spaceSettings'
 import { landingSpace, legacySpacePage, parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
 import type { SpacePage } from '@/lib/spaceAddress'
 import { readLastSpace, writeLastSpace } from '@/lib/lastSpace'
@@ -23,6 +24,8 @@ import { NoSpacePage } from '@/pages/NoSpacePage'
 import { SetPasswordPage } from '@/pages/SetPasswordPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { SignInPage } from '@/pages/SignInPage'
+import { SpaceDeletePage } from '@/pages/SpaceDeletePage'
+import { SpacePage as SpaceSettingsPage } from '@/pages/SpacePage'
 
 export interface Page {
   description: string
@@ -85,6 +88,10 @@ function spaceView(slug: string, page: SpacePage, rest: string, name: string | n
       return { description: 'All equipments', title: 'Equipments | OpenMaintenance', view: shell(<EquipmentsPage slug={slug} />) }
     case 'history':
       return { description: 'Global intervention history', title: 'History | OpenMaintenance', view: shell(<HistoryPage slug={slug} />) }
+    case 'space':
+      return { description: 'Space settings', title: 'Space settings | OpenMaintenance', view: shell(<SpaceSettingsPage slug={slug} />) }
+    case 'space-delete':
+      return { description: 'Delete the space', title: 'Delete space | OpenMaintenance', view: shell(<SpaceDeletePage slug={slug} />) }
     case 'equipment':
       switch (page.view) {
         case 'detail': {
@@ -127,7 +134,28 @@ async function spaceRoute(slug: string, rest: string, page: SpacePage, pathname:
     }
   }
   if (spaces !== null) writeLastSpace(slug)
+  if (page.page === 'space' || page.page === 'space-delete') return spaceOwnPage(slug, page.page, rest, pathname, spaces)
   return spaceView(slug, page, rest, null, spaces)
+}
+
+/**
+ * The space page or its delete page (doc/gui/spaces.md): an open instance's
+ * one space has neither, so Not Found; a member who asks for the delete page
+ * gets the space page, the address replaced.
+ */
+function spaceOwnPage(slug: string, page: 'space' | 'space-delete', rest: string, pathname: string, spaces: Space[] | null): Page {
+  // With the list unreadable, the page says so itself.
+  const space = spaces?.find(s => s.slug === slug)
+  const screen = space ? spaceScreen(page, space.role) : page
+  if (screen === 'not-found') {
+    return {
+      description: `There is no route for ${pathname}.`,
+      title: 'Not Found | OpenMaintenance',
+      view: <AppShell currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><NotFound path={pathname} /></AppShell>,
+    }
+  }
+  if (screen === page) return spaceView(slug, { page }, rest, null, spaces)
+  return { ...spaceView(slug, { page: screen }, '/space', null, spaces), replaceUrl: spacePath(slug, '/space') }
 }
 
 /**

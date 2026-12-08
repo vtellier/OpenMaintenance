@@ -104,7 +104,7 @@ test('Make owner asks first, then a new owner can step down; stepping down asks 
   // An owner's own row has no Remove.
   await memberRow(page, owner).getByRole('button', { name: `Actions for ${owner}` }).click()
   await expect(page.getByRole('menuitem', { name: 'Remove' })).toHaveCount(0)
-  await memberRow(page, owner).getByRole('button', { name: `Actions for ${owner}` }).click()
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toHaveCount(0)
 
   await memberRow(page, bob).getByRole('button', { name: `Actions for ${bob}` }).click()
@@ -137,7 +137,7 @@ test('Make owner asks first, then a new owner can step down; stepping down asks 
   await expect(memberRow(page, owner)).toContainText(`${owner} member (you)`)
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Actions for / })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: `Delete ${name}` })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: `Delete ${name}` })).toHaveCount(0)
   await expect(page.getByRole('button', { name: `Leave ${name}` })).toBeVisible()
 })
 
@@ -198,7 +198,7 @@ test('a member sees the name and the address as text, leaves after a question, a
   await expect(memberRow(page, owner)).toContainText(`${owner} owner`)
   await expect(memberRow(page, dana)).toContainText(`${dana} member (you)`)
   await expect(page.getByRole('button', { name: /^Actions for / })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: `Delete ${name}` })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: `Delete ${name}` })).toHaveCount(0)
 
   // The delete page is for owners: a member gets the space page.
   await page.goto(`/s/${slug}/space/delete`)
@@ -226,7 +226,7 @@ test('Delete counts what goes, asks for the name, then deletes the space and ope
   await apiPost(page, `/spaces/${slug}/interventions`, { task_id: task.id, date: '2026-01-15T00:00:00Z' })
 
   await page.goto(`/s/${slug}/space`)
-  await page.getByRole('button', { name: `Delete ${name}` }).click()
+  await page.getByRole('link', { name: `Delete ${name}` }).click()
   await expect(page).toHaveURL(`/s/${slug}/space/delete`)
   await expect(page.getByRole('heading', { name: `Delete ${name}?` })).toBeVisible()
   await expect(page.getByText("This deletes 1 equipment, 1 task and 1 intervention, with the equipments' documents. Its 1 member loses access; their account stays. This cannot be undone.")).toBeVisible()

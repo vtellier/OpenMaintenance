@@ -12,6 +12,8 @@ export type SpacePage =
   | { page: 'dashboard' }
   | { page: 'equipments' }
   | { page: 'history' }
+  | { page: 'space' }
+  | { page: 'space-delete' }
   | { page: 'equipment', id: number, view: 'detail', tab: DetailTab }
   | { page: 'equipment', id: number, view: EquipmentView }
 
@@ -46,6 +48,8 @@ export function spacePage(rest: string): SpacePage | null {
   if (rest === '/') return { page: 'dashboard' }
   if (rest === '/equipments') return { page: 'equipments' }
   if (rest === '/history') return { page: 'history' }
+  if (rest === '/space') return { page: 'space' }
+  if (rest === '/space/delete') return { page: 'space-delete' }
   for (const [re, view] of equipmentViews) {
     const match = rest.match(re)
     if (match) return { page: 'equipment', id: Number(match[1]), view }
@@ -60,7 +64,9 @@ export function spacePage(rest: string): SpacePage | null {
  * `/equipments/12/edit`), or null. `/` is not one: it opens a space.
  */
 export function legacySpacePage(pathname: string): SpacePage | null {
-  return pathname === '/' ? null : spacePage(pathname)
+  if (pathname === '/') return null
+  const page = spacePage(pathname)
+  return page?.page === 'space' || page?.page === 'space-delete' ? null : page
 }
 
 /**

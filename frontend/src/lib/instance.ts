@@ -6,6 +6,7 @@ import type { SetAccountAdminRequest } from '@generated/api/models/SetAccountAdm
 import { failureOf } from '@/lib/accountFailure'
 import type { AccountView } from '@/lib/passwordForm'
 import { formatTimestampDate } from '@/lib/timestamp'
+import { responseOf } from '@/lib/format'
 
 // Settings → Instance: the accounts, the invites, the backups and the update
 // status that only an admin sees (doc/gui/settings.md, "Instance";
@@ -223,7 +224,10 @@ export async function removeAccount(username: string, api: AccountRemover): Prom
     await api.deleteAccount({ username })
     return null
   } catch (err: unknown) {
-    return reasonOf(err, 'Could not remove the account. Try again.', accountReasons)
+    // A 409 has two reasons: the last admin, or the last owner of a space
+    // (doc/spaces.md, "Removing an account"). The server says which.
+    const fallback = responseOf(err)?.status === 409 ? lastAdminMessage : 'Could not remove the account. Try again.'
+    return reasonOf(err, fallback, { 404: accountGoneMessage })
   }
 }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { ConfirmModal } from '@/components/ConfirmModal'
 import { LinkModal } from '@/components/LinkModal'
 import { accountActionInfo, accountActions, accountRowOf, removeAccount, resetPassword, setAdmin } from '@/lib/instance'
 import type { AccountAction, AccountRow } from '@/lib/instance'
@@ -162,36 +163,6 @@ export function AccountsPanel({ me }: { me: string }) {
           onClose={() => setResetLink(null)}
         />
       )}
-    </div>
-  )
-}
-
-interface ConfirmModalProps {
-  title: string
-  text: string
-  /** The button that goes ahead. */
-  confirmLabel: string
-  /** Shows the confirm button in the danger style. */
-  danger: boolean
-  busy: boolean
-  onCancel: () => void
-  onConfirm: () => void
-}
-
-/** A question with Cancel and a confirm button, for an action on an account. */
-function ConfirmModal({ title, text, confirmLabel, danger, busy, onCancel, onConfirm }: ConfirmModalProps) {
-  return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onCancel() }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
-        <h2 className="modal__title">{title}</h2>
-        <p className="confirm-text">{text}</p>
-        <div className="modal__actions">
-          <button type="button" className="btn" onClick={onCancel} disabled={busy} autoFocus>Cancel</button>
-          <button type="button" className={'btn ' + (danger ? 'btn--danger' : 'btn--accent')} onClick={onConfirm} disabled={busy}>
-            {confirmLabel}
-          </button>
-        </div>
-      </div>
     </div>
   )
 }

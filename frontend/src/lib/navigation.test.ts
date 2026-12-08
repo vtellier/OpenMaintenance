@@ -45,6 +45,10 @@ describe('navSections', () => {
     expect(active('our-boat', '/settings')).toEqual(['Settings'])
     expect(active('our-boat', '/settings/password')).toEqual(['Settings'])
   })
+  it('highlights Settings on the space page and its delete page', () => {
+    expect(active('our-boat', '/s/our-boat/space')).toEqual(['Settings'])
+    expect(active('our-boat', '/s/our-boat/space/delete')).toEqual(['Settings'])
+  })
   it('highlights nothing on a page under the space that is not a section', () => {
     expect(active('our-boat', '/s/our-boat/settings')).toEqual([])
     expect(active('our-boat', '/s/our-boat/no-such-page')).toEqual([])

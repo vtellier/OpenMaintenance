@@ -2170,3 +2170,42 @@ a.space-row:hover {
     z-index: 40;
   }
 }
+
+/* ── Space page ── */
+
+.flash--warning {
+  margin: 8px 0 0;
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.address-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.address-field__prefix {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.address-field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.form-field__saved {
+  align-self: center;
+  margin-right: auto;
+  font-size: 13px;
+  color: #22c55e;
+}
+
+.space-danger {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 32px;
+}

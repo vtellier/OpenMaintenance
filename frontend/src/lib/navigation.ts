@@ -36,12 +36,14 @@ const sections = [
  * Dashboard, Equipments and History link to the current space's pages;
  * Settings belongs to no space. With no current space (an account in none),
  * the space sections link to `/`, which says what to do. A page under
- * `/s/<slug>/` highlights the section its path inside the space starts like.
+ * `/s/<slug>/` highlights the section its path inside the space starts like; the space page and its delete page highlight Settings.
  */
 export function navSections(slug: string | null, currentPath: string): NavSection[] {
   const inside = parseSpaceAddress(currentPath)
+  // The space page and its delete page are reached from Settings.
+  const inSpaceSettings = inside !== null && (inside.rest === '/space' || inside.rest.startsWith('/space/'))
   return sections.map(s => {
-    if (!s.inSpace) return { label: s.label, icon: s.icon, href: s.path, active: isActiveSection(s.path, currentPath) }
+    if (!s.inSpace) return { label: s.label, icon: s.icon, href: s.path, active: isActiveSection(s.path, currentPath) || inSpaceSettings }
     return {
       label: s.label,
       icon: s.icon,
