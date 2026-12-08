@@ -75,12 +75,15 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 	// The intervention and the reading it raises are stored together, or not
 	// at all, so retrying a failed log cannot duplicate it.
 	err = dbpackage.InTx(h.DB, func(tx *sql.Tx) error {
-		if err := dbpackage.CreateInterventionTx(tx, intervention); err != nil {
+		if err := dbpackage.CreateInterventionTx(tx, space.ID, intervention); err != nil {
 			return err
 		}
 		return hourmeter.RecordIntervention(tx, intervention)
 	})
 	if err != nil {
+		if refused, err := answerStaleReference(ctx, err); refused {
+			return err
+		}
 		return err
 	}
 
@@ -122,7 +125,10 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return answerInvalidTask(ctx, err)
 	}
 
-	if err := h.saveIntervention(before, intervention); err != nil {
+	if err := h.saveIntervention(spaceID, before, intervention); err != nil {
+		if refused, err := answerStaleReference(ctx, err); refused {
+			return err
+		}
 		if errors.Is(err, hourmeter.ErrEquipmentNotFound) {
 			// Deleted since the check above.
 			return ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
@@ -154,9 +160,9 @@ func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
 // it raises, in one transaction. When the edit moves it to another equipment,
 // its photos move with it, in that same transaction. before is the stored
 // intervention, as read by the caller.
-func (h *Handler) saveIntervention(before, inv *models.Intervention) error {
+func (h *Handler) saveIntervention(spaceID int64, before, inv *models.Intervention) error {
 	save := func(tx *sql.Tx) error {
-		if err := dbpackage.UpdateInterventionTx(tx, inv); err != nil {
+		if err := dbpackage.UpdateInterventionTx(tx, spaceID, inv); err != nil {
 			return err
 		}
 		return hourmeter.RecordIntervention(tx, inv)
@@ -222,7 +228,7 @@ func validateForTask(db *sql.DB, spaceID int64, intervention *models.Interventio
 	if intervention.TaskID != nil {
 		task, err := dbpackage.GetTask(db, *intervention.TaskID)
 		if err != nil || equipmentSpaceID(db, task.EquipmentID) != spaceID {
-			return fmt.Errorf("task not found")
+			return fmt.Errorf(errTaskNotFound)
 		}
 		intervention.EquipmentID = &task.EquipmentID
 		isExpiryTask = task.IsExpiry()

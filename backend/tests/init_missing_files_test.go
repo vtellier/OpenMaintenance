@@ -36,7 +36,7 @@ func seedAttachedFiles(t *testing.T, dbPath string, docs, photos []attachedFile)
 	}
 	label := "Rigging check"
 	inv := &models.Intervention{EquipmentID: &eq.ID, ExceptionalLabel: &label, Date: time.Now()}
-	if err := db.CreateIntervention(conn, inv); err != nil {
+	if err := db.CreateIntervention(conn, openSpace(t, conn).ID, inv); err != nil {
 		t.Fatalf("CreateIntervention: %v", err)
 	}
 

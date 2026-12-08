@@ -37,7 +37,7 @@ func setupOwnedFixture(t *testing.T) ownedFixture {
 	inv := seedIntervention(t, h, eq, task)
 	label := "Replaced broken part"
 	exc := &models.Intervention{EquipmentID: &eq, ExceptionalLabel: &label, Date: time.Now()}
-	if err := db.CreateIntervention(h.DB, exc); err != nil {
+	if err := db.CreateIntervention(h.DB, openSpace(t, h.DB).ID, exc); err != nil {
 		t.Fatalf("CreateIntervention: %v", err)
 	}
 

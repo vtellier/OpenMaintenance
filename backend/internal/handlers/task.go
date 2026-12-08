@@ -15,6 +15,8 @@ import (
 const (
 	// errEquipmentNotFound answers an equipment_id that matches no equipment.
 	errEquipmentNotFound = "equipment not found"
+	// errTaskNotFound answers a task_id that matches no task of the space.
+	errTaskNotFound = "task not found"
 )
 
 func (h *Handler) enrichTask(task *models.Task) {
@@ -95,7 +97,10 @@ func (h *Handler) CreateTask(ctx echo.Context, slug string) error {
 		return answerInvalidTask(ctx, err)
 	}
 
-	if err := dbpackage.CreateTask(h.DB, task); err != nil {
+	if err := dbpackage.CreateTask(h.DB, space.ID, task); err != nil {
+		if refused, err := answerStaleReference(ctx, err); refused {
+			return err
+		}
 		return err
 	}
 
@@ -149,7 +154,10 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		}
 	}
 
-	if err := dbpackage.UpdateTask(h.DB, task); err != nil {
+	if err := dbpackage.UpdateTask(h.DB, spaceID, task); err != nil {
+		if refused, err := answerStaleReference(ctx, err); refused {
+			return err
+		}
 		return err
 	}
 

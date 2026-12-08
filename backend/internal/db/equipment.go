@@ -12,6 +12,8 @@ const DefaultEquipmentIcon = "🔧"
 
 // CreateEquipment inserts an equipment as given into the space. Handlers pass
 // metadata only: the hourmeter package records the first hour-meter reading.
+// A group of another space is refused with ErrGroupNotInSpace, storing
+// nothing.
 func CreateEquipment(db *sql.DB, space Space, equipment *models.Equipment) error {
 	equipment.CreatedAt = time.Now()
 	equipment.UpdatedAt = time.Now()
@@ -19,27 +21,33 @@ func CreateEquipment(db *sql.DB, space Space, equipment *models.Equipment) error
 		equipment.Icon = DefaultEquipmentIcon
 	}
 
-	result, err := db.Exec(
-		`INSERT INTO equipments (name, description, commissioned_at, decommissioned_at, icon, group_id, tracks_hours, hours, hours_updated_at, created_at, updated_at, space_id)
+	var id int64
+	err := InTx(db, func(tx *sql.Tx) error {
+		result, err := tx.Exec(
+			`INSERT INTO equipments (name, description, commissioned_at, decommissioned_at, icon, group_id, tracks_hours, hours, hours_updated_at, created_at, updated_at, space_id)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		equipment.Name,
-		equipment.Description,
-		equipment.CommissionedAt,
-		equipment.DecommissionedAt,
-		equipment.Icon,
-		equipment.GroupID,
-		equipment.TracksHours,
-		equipment.Hours,
-		equipment.HoursUpdatedAt,
-		equipment.CreatedAt,
-		equipment.UpdatedAt,
-		space.ID,
-	)
+			equipment.Name,
+			equipment.Description,
+			equipment.CommissionedAt,
+			equipment.DecommissionedAt,
+			equipment.Icon,
+			equipment.GroupID,
+			equipment.TracksHours,
+			equipment.Hours,
+			equipment.HoursUpdatedAt,
+			equipment.CreatedAt,
+			equipment.UpdatedAt,
+			space.ID,
+		)
+		if err != nil {
+			return err
+		}
+		id, _ = result.LastInsertId()
+		return requireGroupInSpace(tx, space.ID, equipment.GroupID)
+	})
 	if err != nil {
 		return err
 	}
-
-	id, _ := result.LastInsertId()
 	equipment.ID = int(id)
 	equipment.SpaceID = space.ID
 	equipment.Space = space.Slug
@@ -132,27 +140,33 @@ func groupIDOrNone(id sql.NullInt64) *int {
 }
 
 // UpdateEquipment updates editable equipment metadata. It never writes the
-// hour-meter reading or its freshness: see SetEquipmentHours.
-func UpdateEquipment(db *sql.DB, equipment *models.Equipment) error {
+// hour-meter reading or its freshness: see SetEquipmentHours. spaceID is the
+// equipment's space; a group of another space is refused with
+// ErrGroupNotInSpace, changing nothing.
+func UpdateEquipment(db *sql.DB, spaceID int64, equipment *models.Equipment) error {
 	equipment.UpdatedAt = time.Now()
 	if equipment.Icon == "" {
 		equipment.Icon = DefaultEquipmentIcon
 	}
 
-	_, err := db.Exec(
-		`UPDATE equipments SET name = ?, description = ?, commissioned_at = ?, decommissioned_at = ?, icon = ?, group_id = ?, tracks_hours = ?, updated_at = ?
+	return InTx(db, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(
+			`UPDATE equipments SET name = ?, description = ?, commissioned_at = ?, decommissioned_at = ?, icon = ?, group_id = ?, tracks_hours = ?, updated_at = ?
 		 WHERE id = ?`,
-		equipment.Name,
-		equipment.Description,
-		equipment.CommissionedAt,
-		equipment.DecommissionedAt,
-		equipment.Icon,
-		equipment.GroupID,
-		equipment.TracksHours,
-		equipment.UpdatedAt,
-		equipment.ID,
-	)
-	return err
+			equipment.Name,
+			equipment.Description,
+			equipment.CommissionedAt,
+			equipment.DecommissionedAt,
+			equipment.Icon,
+			equipment.GroupID,
+			equipment.TracksHours,
+			equipment.UpdatedAt,
+			equipment.ID,
+		); err != nil {
+			return err
+		}
+		return requireGroupInSpace(tx, spaceID, equipment.GroupID)
+	})
 }
 
 // SetEquipmentHours writes the hour-meter reading and its freshness, unless
