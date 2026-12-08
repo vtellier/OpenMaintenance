@@ -129,11 +129,14 @@ func (h *Handler) loadIntervention(ctx echo.Context, id int) (*models.Interventi
 
 // answerStaleReference answers the refusal of a write that found, in its own
 // transaction, a reference to a row of another space (or gone since the check
-// before it): the same 400 as the check before the write gives. It reports
-// whether err was one.
+// before it): the same 400 as the check before the write gives, or the 404 of
+// pathSpace for a space deleted since. It reports whether err was one.
 func answerStaleReference(ctx echo.Context, err error) (bool, error) {
 	message := ""
 	switch {
+	case errors.Is(err, db.ErrSpaceNotFound):
+		// The space was deleted since the check of the path.
+		return true, notFound(ctx, spaceNotFound)
 	case errors.Is(err, db.ErrGroupNotInSpace):
 		message = errGroupNotFound
 	case errors.Is(err, db.ErrEquipmentNotInSpace):

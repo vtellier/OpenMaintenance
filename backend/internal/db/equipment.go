@@ -43,6 +43,9 @@ func CreateEquipment(db *sql.DB, space Space, equipment *models.Equipment) error
 			return err
 		}
 		id, _ = result.LastInsertId()
+		if err := requireSpaceExists(tx, space.ID); err != nil {
+			return err
+		}
 		return requireGroupInSpace(tx, space.ID, equipment.GroupID)
 	})
 	if err != nil {

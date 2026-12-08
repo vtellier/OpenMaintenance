@@ -41,14 +41,21 @@ func CreateGroup(db *sql.DB, space Space, g *models.Group) error {
 	if g.Icon == "" {
 		g.Icon = DefaultGroupIcon
 	}
-	res, err := db.Exec(
-		`INSERT INTO groups (name, icon, created_at, updated_at, space_id) VALUES (?, ?, ?, ?, ?)`,
-		g.Name, g.Icon, g.CreatedAt, g.UpdatedAt, space.ID,
-	)
+	var id int64
+	err := InTx(db, func(tx *sql.Tx) error {
+		res, err := tx.Exec(
+			`INSERT INTO groups (name, icon, created_at, updated_at, space_id) VALUES (?, ?, ?, ?, ?)`,
+			g.Name, g.Icon, g.CreatedAt, g.UpdatedAt, space.ID,
+		)
+		if err != nil {
+			return err
+		}
+		id, _ = res.LastInsertId()
+		return requireSpaceExists(tx, space.ID)
+	})
 	if err != nil {
 		return err
 	}
-	id, _ := res.LastInsertId()
 	g.ID = int(id)
 	g.SpaceID = space.ID
 	g.Space = space.Slug

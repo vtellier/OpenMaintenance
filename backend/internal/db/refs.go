@@ -28,6 +28,17 @@ func exists(q rowQuerier, query string, args ...any) (bool, error) {
 	return err == nil, err
 }
 
+// requireSpaceExists fails with ErrSpaceNotFound when the space is gone: a
+// create that raced DeleteSpace rolls back instead of leaving a row in a space
+// that no longer exists.
+func requireSpaceExists(q rowQuerier, spaceID int64) error {
+	ok, err := exists(q, `SELECT 1 FROM spaces WHERE id = ?`, spaceID)
+	if err == nil && !ok {
+		return ErrSpaceNotFound
+	}
+	return err
+}
+
 // requireGroupInSpace fails with ErrGroupNotInSpace unless the equipment's
 // group is one of the space's; an equipment with no group passes.
 func requireGroupInSpace(q rowQuerier, spaceID int64, groupID *int) error {

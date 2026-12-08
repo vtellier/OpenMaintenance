@@ -34,15 +34,26 @@ func createInvite(db *sql.DB, createdBy int64, spaceID *int64, now time.Time) (i
 	}
 	now = now.UTC().Truncate(time.Second)
 	expiresAt = now.Add(InviteValidity)
-	res, err := db.Exec(
-		`INSERT INTO invites (token_hash, created_by, space_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
-		hash, createdBy, spaceID, now, expiresAt,
-	)
+	err = InTx(db, func(tx *sql.Tx) error {
+		res, err := tx.Exec(
+			`INSERT INTO invites (token_hash, created_by, space_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
+			hash, createdBy, spaceID, now, expiresAt,
+		)
+		if err != nil {
+			return err
+		}
+		if id, err = res.LastInsertId(); err != nil {
+			return err
+		}
+		if spaceID == nil {
+			return nil
+		}
+		return requireSpaceExists(tx, *spaceID)
+	})
 	if err != nil {
 		return 0, "", time.Time{}, err
 	}
-	id, err = res.LastInsertId()
-	return id, token, expiresAt, err
+	return id, token, expiresAt, nil
 }
 
 // InviteSummary is a pending invite as an admin sees it in the list.

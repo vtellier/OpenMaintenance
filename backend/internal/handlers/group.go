@@ -41,6 +41,9 @@ func (h *Handler) CreateGroup(ctx echo.Context, slug string) error {
 		return err
 	}
 	if err := dbpackage.CreateGroup(h.DB, space, group); err != nil {
+		if refused, err := answerStaleReference(ctx, err); refused {
+			return err
+		}
 		return err
 	}
 	return ctx.JSON(201, group)
