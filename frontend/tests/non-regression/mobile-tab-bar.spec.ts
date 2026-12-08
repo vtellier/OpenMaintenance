@@ -47,7 +47,7 @@ test('tapping a tab opens its section and highlights that tab', async ({ page })
 test('the tab bar stays at the bottom of the screen while the page scrolls', async ({ page }) => {
   // Enough cards for the Equipments list to be taller than the screen.
   for (let i = 1; i <= 8; i++) {
-    await apiPost(page, '/equipments', { name: `Mobile Tab Bar Scroll ${i}`, description: 'Long enough to need scrolling' })
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Mobile Tab Bar Scroll ${i}`, description: 'Long enough to need scrolling' })
   }
 
   await page.goto('/equipments')

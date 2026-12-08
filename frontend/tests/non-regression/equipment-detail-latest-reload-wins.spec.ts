@@ -11,9 +11,9 @@ import { holdNextGet, markHandled, releaseAndWait } from '../held-reload'
  */
 
 test('a task deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Latest Reload Gearbox' })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Latest Reload Alpha', months_interval: 12 })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Latest Reload Beta', months_interval: 12 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload Gearbox' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Latest Reload Alpha', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Latest Reload Beta', months_interval: 12 })
   const tasksPath = `/api/equipments/${eq.id}/tasks`
   await markHandled(page, tasksPath)
 
@@ -46,7 +46,7 @@ test('a task deleted while an older reload is still loading does not come back w
 })
 
 test('a document deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Latest Reload Liferaft' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload Liferaft' })
   for (const name of ['latest-reload-a.pdf', 'latest-reload-b.pdf']) {
     const upload = await page.request.post(`${API}/equipments/${eq.id}/files`, {
       multipart: { file: { name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 ' + name) } },

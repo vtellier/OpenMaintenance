@@ -27,7 +27,7 @@ func seedTask(t *testing.T, h *handlers.Handler, equipmentID int) int {
 	t.Helper()
 	hours := 100
 	task := &models.Task{EquipmentID: equipmentID, Name: "Oil change", HoursInterval: &hours}
-	if err := db.CreateTask(h.DB, task); err != nil {
+	if err := db.CreateTask(h.DB, openSpace(t, h.DB).ID, task); err != nil {
 		t.Fatalf("CreateTask: %v", err)
 	}
 	return task.ID
@@ -36,7 +36,7 @@ func seedTask(t *testing.T, h *handlers.Handler, equipmentID int) int {
 func seedIntervention(t *testing.T, h *handlers.Handler, equipmentID, taskID int) int {
 	t.Helper()
 	inv := &models.Intervention{TaskID: &taskID, EquipmentID: &equipmentID, Date: time.Now()}
-	if err := db.CreateIntervention(h.DB, inv); err != nil {
+	if err := db.CreateIntervention(h.DB, openSpace(t, h.DB).ID, inv); err != nil {
 		t.Fatalf("CreateIntervention: %v", err)
 	}
 	return inv.ID

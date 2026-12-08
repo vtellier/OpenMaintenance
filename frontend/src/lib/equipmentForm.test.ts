@@ -80,7 +80,7 @@ describe('Add equipment', () => {
       const { api, calls } = fakeApi()
 
       expect(await saveNewEquipment(engine, api)).toBeNull()
-      expect(calls).toEqual([{ equipmentInput: toNewEquipmentInput(engine) }])
+      expect(calls).toEqual([{ slug: '-', equipmentInput: toNewEquipmentInput(engine) }])
     })
 
     it('resolves to the reason the backend gives', async () => {

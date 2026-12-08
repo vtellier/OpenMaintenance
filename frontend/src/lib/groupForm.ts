@@ -3,6 +3,7 @@ import { GroupInput } from '@generated/api/models/GroupInput'
 import { DEFAULT_GROUP_ICON } from '@/lib/equipmentGroups'
 import { extractErrorMessage } from '@/lib/format'
 import { GroupRow, toGroupRow } from '@/lib/rows'
+import { currentSpace } from '@/lib/currentSpace'
 
 // The Group picker's "+ New group" form, in the equipment forms: it creates
 // the group at once (doc/gui/equipments.md, "The Group picker"). And the
@@ -26,7 +27,7 @@ export function canCreateGroup(form: NewGroupValues): boolean {
 
 /** The part of the generated GroupApi that "+ New group" saves through. */
 export interface GroupCreator {
-  createGroup(req: { groupInput: GroupInput }): Promise<Group>
+  createGroup(req: { slug: string, groupInput: GroupInput }): Promise<Group>
 }
 
 /**
@@ -36,7 +37,7 @@ export interface GroupCreator {
  */
 export async function saveNewGroup(form: NewGroupValues, api: GroupCreator): Promise<{ group: GroupRow } | { error: string }> {
   try {
-    const group = await api.createGroup({ groupInput: { name: form.name.trim(), icon: form.icon } })
+    const group = await api.createGroup({ slug: currentSpace, groupInput: { name: form.name.trim(), icon: form.icon } })
     return { group: toGroupRow(group) }
   } catch (err: unknown) {
     return { error: await extractErrorMessage(err, 'Failed to create group') }

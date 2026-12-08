@@ -39,14 +39,14 @@ func TestLastSeen_FollowsSignInAndSessionRenewal(t *testing.T) {
 
 	// Within a day, using the session writes nothing.
 	clock = clock.Add(23 * time.Hour)
-	do(e, http.MethodGet, "/api/equipments", nil, c)
+	do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, c)
 	if got, _ := lastSeenOf(t, h.DB, "alice"); !got.Equal(start) {
 		t.Errorf("within a day: last_seen_at = %v, want %v unchanged", got, start)
 	}
 
 	// A day after the last use, the renewal records it.
 	clock = clock.Add(2 * time.Hour)
-	do(e, http.MethodGet, "/api/equipments", nil, c)
+	do(e, http.MethodGet, "/api/spaces/my-space/equipments", nil, c)
 	if got, _ := lastSeenOf(t, h.DB, "alice"); !got.Equal(clock) {
 		t.Errorf("after a renewal: last_seen_at = %v, want %v", got, clock)
 	}

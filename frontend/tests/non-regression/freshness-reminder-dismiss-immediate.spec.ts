@@ -10,13 +10,13 @@ test('same hours dismissal removes stale row immediately without page reload', a
   // (issue #130), and entering it marks it fresh, so the browser is shown
   // that first reading as 10 days old. The reading Same hours stores passes
   // through unchanged.
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Freshness Dismiss Equipment', tracks_hours: true, hours: 120 },
   })
   const eq = await eqRes.json()
   const staleAt = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
 
-  await page.route(/\/api\/equipments(\?.*)?$/, async route => {
+  await page.route(/\/api\/spaces\/[^\/]+\/equipments(\?.*)?$/, async route => {
     if (route.request().method() !== 'GET') return route.continue()
     const response = await route.fetch()
     const equipments = await response.json()

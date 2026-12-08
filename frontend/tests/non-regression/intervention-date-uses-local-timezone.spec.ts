@@ -9,11 +9,11 @@ import { API, expect, test } from '../fixtures'
 test.use({ timezoneId: 'America/Halifax' })
 
 test('intervention form defaults to local date in a negative-UTC-offset timezone', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Timezone Date Test Equipment', tracks_hours: false },
   })
   const eq = await eqRes.json()
-  await page.request.post(`${API}/tasks`, {
+  await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: 'Timezone Date Test Task', months_interval: 1 },
   })
 

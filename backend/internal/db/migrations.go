@@ -7,7 +7,7 @@ import (
 
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = 12
+const CurrentSchemaVersion = 13
 
 // accountsSchemaVersion is the schema version that added the accounts table.
 const accountsSchemaVersion = 11
@@ -15,6 +15,9 @@ const accountsSchemaVersion = 11
 // invitesSchemaVersion is the schema version that added invites and
 // accounts.last_seen_at.
 const invitesSchemaVersion = 12
+
+// spacesSchemaVersion is the schema version that added spaces and memberships.
+const spacesSchemaVersion = 13
 
 type migration struct {
 	Version int
@@ -175,6 +178,66 @@ var migrations = []migration{
 				expires_at TIMESTAMP NOT NULL,
 				FOREIGN KEY (created_by) REFERENCES accounts(id)
 			)`,
+		},
+	},
+	{
+		Version: spacesSchemaVersion,
+		// Shared spaces (#233, doc/spaces.md "Upgrade (schema 13)"). All the
+		// existing data goes in one space, "My space". Only equipments and
+		// groups carry a space_id; a task's and an intervention's space is
+		// its equipment's, so the interventions saved before schema 3 get
+		// their equipment_id, and the rows that reach no equipment go. Foreign
+		// keys are not enforced: the code deletes a space's rows with it.
+		// space_id is NOT NULL with a default of 0, which is no space: SQLite
+		// cannot add a NOT NULL column without one.
+		SQL: []string{
+			`CREATE TABLE spaces (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				slug TEXT NOT NULL UNIQUE,
+				name TEXT NOT NULL,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+			)`,
+			`CREATE TABLE memberships (
+				space_id INTEGER NOT NULL,
+				account_id INTEGER NOT NULL,
+				role TEXT NOT NULL CHECK (role IN ('owner', 'member')),
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (space_id, account_id),
+				FOREIGN KEY (space_id) REFERENCES spaces(id),
+				FOREIGN KEY (account_id) REFERENCES accounts(id)
+			)`,
+			`CREATE INDEX idx_memberships_account_id ON memberships(account_id)`,
+			`INSERT INTO spaces (slug, name) VALUES ('my-space', 'My space')`,
+
+			`ALTER TABLE equipments ADD COLUMN space_id INTEGER NOT NULL DEFAULT 0`,
+			`ALTER TABLE groups ADD COLUMN space_id INTEGER NOT NULL DEFAULT 0`,
+			`ALTER TABLE invites ADD COLUMN space_id INTEGER`,
+			`UPDATE equipments SET space_id = (SELECT id FROM spaces WHERE slug = 'my-space')`,
+			`UPDATE groups SET space_id = (SELECT id FROM spaces WHERE slug = 'my-space')`,
+			`UPDATE invites SET space_id = (SELECT id FROM spaces WHERE slug = 'my-space')`,
+			`CREATE INDEX idx_equipments_space_id ON equipments(space_id)`,
+			`CREATE INDEX idx_groups_space_id ON groups(space_id)`,
+
+			// Admins own the space, every other account is a member.
+			`INSERT INTO memberships (space_id, account_id, role)
+				SELECT (SELECT id FROM spaces WHERE slug = 'my-space'), id, CASE WHEN admin = 1 THEN 'owner' ELSE 'member' END
+				FROM accounts`,
+
+			// An intervention with no equipment, or one that no longer
+			// exists, takes its task's equipment when that exists.
+			`UPDATE interventions SET equipment_id = (
+					SELECT t.equipment_id FROM tasks t
+					WHERE t.id = interventions.task_id AND t.equipment_id IN (SELECT id FROM equipments)
+				)
+				WHERE (equipment_id IS NULL OR equipment_id NOT IN (SELECT id FROM equipments))
+				AND task_id IN (SELECT t.id FROM tasks t WHERE t.equipment_id IN (SELECT id FROM equipments))`,
+			// What still reaches no equipment is deleted, with its photo rows.
+			`DELETE FROM intervention_files WHERE intervention_id IN (
+				SELECT id FROM interventions WHERE equipment_id IS NULL OR equipment_id NOT IN (SELECT id FROM equipments)
+			)`,
+			`DELETE FROM interventions WHERE equipment_id IS NULL OR equipment_id NOT IN (SELECT id FROM equipments)`,
+			`DELETE FROM tasks WHERE equipment_id NOT IN (SELECT id FROM equipments)`,
 		},
 	},
 }

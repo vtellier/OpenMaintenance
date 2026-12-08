@@ -16,11 +16,11 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
   test('an intervention date shows as picked on every page, before and after an edit', async ({ page }) => {
     const equipment = 'East of UTC Intervention Equipment'
     const task = 'East of UTC Intervention Task'
-    const eqRes = await page.request.post(`${API}/equipments`, {
+    const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
       data: { name: equipment, tracks_hours: false },
     })
     const eq = await eqRes.json()
-    await page.request.post(`${API}/tasks`, {
+    await page.request.post(`${API}/spaces/my-space/tasks`, {
       data: { equipment_id: eq.id, name: task, months_interval: 6 },
     })
 

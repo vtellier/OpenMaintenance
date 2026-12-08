@@ -63,11 +63,11 @@ var inviteAdminRoutes = []struct {
 }{
 	{http.MethodGet, "/api/invites", nil},
 	{http.MethodPost, "/api/invites", nil},
-	{http.MethodDelete, "/api/invites/1", nil},
 }
 
 // Issue #226: the invite routes for admins answer 401 on an open instance and
 // without a session, and 403 "admin only" to an account that is not an admin.
+// (Cancelling is for owners too since #233: see TestDeleteInvite_*.)
 func TestInviteRoutes_AdminOnly(t *testing.T) {
 	e, h, _ := newTestServer(t)
 

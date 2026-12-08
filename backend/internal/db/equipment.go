@@ -10,36 +10,50 @@ import (
 // DefaultEquipmentIcon is the emoji used when an equipment has no custom icon.
 const DefaultEquipmentIcon = "🔧"
 
-// CreateEquipment inserts an equipment as given. Handlers pass metadata only:
-// the hourmeter package records the first hour-meter reading.
-func CreateEquipment(db *sql.DB, equipment *models.Equipment) error {
+// CreateEquipment inserts an equipment as given into the space. Handlers pass
+// metadata only: the hourmeter package records the first hour-meter reading.
+// A group of another space is refused with ErrGroupNotInSpace, storing
+// nothing.
+func CreateEquipment(db *sql.DB, space Space, equipment *models.Equipment) error {
 	equipment.CreatedAt = time.Now()
 	equipment.UpdatedAt = time.Now()
 	if equipment.Icon == "" {
 		equipment.Icon = DefaultEquipmentIcon
 	}
 
-	result, err := db.Exec(
-		`INSERT INTO equipments (name, description, commissioned_at, decommissioned_at, icon, group_id, tracks_hours, hours, hours_updated_at, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		equipment.Name,
-		equipment.Description,
-		equipment.CommissionedAt,
-		equipment.DecommissionedAt,
-		equipment.Icon,
-		equipment.GroupID,
-		equipment.TracksHours,
-		equipment.Hours,
-		equipment.HoursUpdatedAt,
-		equipment.CreatedAt,
-		equipment.UpdatedAt,
-	)
+	var id int64
+	err := InTx(db, func(tx *sql.Tx) error {
+		result, err := tx.Exec(
+			`INSERT INTO equipments (name, description, commissioned_at, decommissioned_at, icon, group_id, tracks_hours, hours, hours_updated_at, created_at, updated_at, space_id)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			equipment.Name,
+			equipment.Description,
+			equipment.CommissionedAt,
+			equipment.DecommissionedAt,
+			equipment.Icon,
+			equipment.GroupID,
+			equipment.TracksHours,
+			equipment.Hours,
+			equipment.HoursUpdatedAt,
+			equipment.CreatedAt,
+			equipment.UpdatedAt,
+			space.ID,
+		)
+		if err != nil {
+			return err
+		}
+		id, _ = result.LastInsertId()
+		if err := requireSpaceExists(tx, space.ID); err != nil {
+			return err
+		}
+		return requireGroupInSpace(tx, space.ID, equipment.GroupID)
+	})
 	if err != nil {
 		return err
 	}
-
-	id, _ := result.LastInsertId()
 	equipment.ID = int(id)
+	equipment.SpaceID = space.ID
+	equipment.Space = space.Slug
 	return nil
 }
 
@@ -58,11 +72,11 @@ type rowQuerier interface {
 	QueryRow(query string, args ...any) *sql.Row
 }
 
-func getEquipment(db rowQuerier, id int) (*models.Equipment, error) {
-	row := db.QueryRow(
-		`SELECT id, name, description, commissioned_at, decommissioned_at, icon, group_id, tracks_hours, hours, hours_updated_at, created_at, updated_at
-		 FROM equipments WHERE id = ?`, id,
-	)
+// equipmentSelect reads an equipment with its space's slug.
+const equipmentSelect = `SELECT e.id, e.name, e.description, e.commissioned_at, e.decommissioned_at, e.icon, e.group_id, e.tracks_hours, e.hours, e.hours_updated_at, e.created_at, e.updated_at, e.space_id, COALESCE(s.slug, '')
+	FROM equipments e LEFT JOIN spaces s ON s.id = e.space_id`
+
+func scanEquipment(row interface{ Scan(...any) error }) (*models.Equipment, error) {
 	equipment := &models.Equipment{}
 	var commissionedAt sql.NullString
 	var decommissionedAt sql.NullString
@@ -83,6 +97,8 @@ func getEquipment(db rowQuerier, id int) (*models.Equipment, error) {
 		&hoursUpdatedAt,
 		&equipment.CreatedAt,
 		&equipment.UpdatedAt,
+		&equipment.SpaceID,
+		&equipment.Space,
 	)
 	if err != nil {
 		return nil, err
@@ -104,6 +120,10 @@ func getEquipment(db rowQuerier, id int) (*models.Equipment, error) {
 	return equipment, nil
 }
 
+func getEquipment(db rowQuerier, id int) (*models.Equipment, error) {
+	return scanEquipment(db.QueryRow(equipmentSelect+` WHERE e.id = ?`, id))
+}
+
 // iconOrDefault returns the stored icon, falling back to the default emoji when
 // it is NULL or empty (e.g. rows created before the icon column existed).
 func iconOrDefault(icon sql.NullString) string {
@@ -123,27 +143,33 @@ func groupIDOrNone(id sql.NullInt64) *int {
 }
 
 // UpdateEquipment updates editable equipment metadata. It never writes the
-// hour-meter reading or its freshness: see SetEquipmentHours.
-func UpdateEquipment(db *sql.DB, equipment *models.Equipment) error {
+// hour-meter reading or its freshness: see SetEquipmentHours. spaceID is the
+// equipment's space; a group of another space is refused with
+// ErrGroupNotInSpace, changing nothing.
+func UpdateEquipment(db *sql.DB, spaceID int64, equipment *models.Equipment) error {
 	equipment.UpdatedAt = time.Now()
 	if equipment.Icon == "" {
 		equipment.Icon = DefaultEquipmentIcon
 	}
 
-	_, err := db.Exec(
-		`UPDATE equipments SET name = ?, description = ?, commissioned_at = ?, decommissioned_at = ?, icon = ?, group_id = ?, tracks_hours = ?, updated_at = ?
+	return InTx(db, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(
+			`UPDATE equipments SET name = ?, description = ?, commissioned_at = ?, decommissioned_at = ?, icon = ?, group_id = ?, tracks_hours = ?, updated_at = ?
 		 WHERE id = ?`,
-		equipment.Name,
-		equipment.Description,
-		equipment.CommissionedAt,
-		equipment.DecommissionedAt,
-		equipment.Icon,
-		equipment.GroupID,
-		equipment.TracksHours,
-		equipment.UpdatedAt,
-		equipment.ID,
-	)
-	return err
+			equipment.Name,
+			equipment.Description,
+			equipment.CommissionedAt,
+			equipment.DecommissionedAt,
+			equipment.Icon,
+			equipment.GroupID,
+			equipment.TracksHours,
+			equipment.UpdatedAt,
+			equipment.ID,
+		); err != nil {
+			return err
+		}
+		return requireGroupInSpace(tx, spaceID, equipment.GroupID)
+	})
 }
 
 // SetEquipmentHours writes the hour-meter reading and its freshness, unless
@@ -187,11 +213,9 @@ func CorrectEquipmentHours(db *sql.DB, id int, hours float64, at time.Time) erro
 	return err
 }
 
-func ListEquipments(db *sql.DB) ([]models.Equipment, error) {
-	rows, err := db.Query(
-		`SELECT id, name, description, commissioned_at, decommissioned_at, icon, group_id, tracks_hours, hours, hours_updated_at, created_at, updated_at
-		 FROM equipments`,
-	)
+// ListEquipments returns the equipments of a space.
+func ListEquipments(db *sql.DB, spaceID int64) ([]models.Equipment, error) {
+	rows, err := db.Query(equipmentSelect+` WHERE e.space_id = ?`, spaceID)
 	if err != nil {
 		return nil, err
 	}
@@ -199,46 +223,11 @@ func ListEquipments(db *sql.DB) ([]models.Equipment, error) {
 
 	equipments := make([]models.Equipment, 0)
 	for rows.Next() {
-		equipment := models.Equipment{}
-		var commissionedAt sql.NullString
-		var decommissionedAt sql.NullString
-		var icon sql.NullString
-		var groupID sql.NullInt64
-		var hours sql.NullFloat64
-		var hoursUpdatedAt sql.NullTime
-		err := rows.Scan(
-			&equipment.ID,
-			&equipment.Name,
-			&equipment.Description,
-			&commissionedAt,
-			&decommissionedAt,
-			&icon,
-			&groupID,
-			&equipment.TracksHours,
-			&hours,
-			&hoursUpdatedAt,
-			&equipment.CreatedAt,
-			&equipment.UpdatedAt,
-		)
+		equipment, err := scanEquipment(rows)
 		if err != nil {
 			return nil, err
 		}
-		if commissionedAt.Valid {
-			equipment.CommissionedAt = &commissionedAt.String
-		}
-		if decommissionedAt.Valid {
-			equipment.DecommissionedAt = &decommissionedAt.String
-		}
-		equipment.Icon = iconOrDefault(icon)
-		equipment.GroupID = groupIDOrNone(groupID)
-		if hours.Valid {
-			equipment.Hours = &hours.Float64
-		}
-		if hoursUpdatedAt.Valid {
-			equipment.HoursUpdatedAt = &hoursUpdatedAt.Time
-		}
-		equipments = append(equipments, equipment)
+		equipments = append(equipments, *equipment)
 	}
-
-	return equipments, nil
+	return equipments, rows.Err()
 }

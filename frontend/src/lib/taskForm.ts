@@ -1,6 +1,7 @@
 import { TaskInput } from '@generated/api/models/TaskInput'
 import { CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { TaskRow } from '@/lib/rows'
+import { currentSpace } from '@/lib/currentSpace'
 
 // The task form on Equipment detail (Add task and Edit task): its values, how
 // it is prefilled, when it can be saved and the request it becomes
@@ -127,7 +128,7 @@ export interface TaskFormContext {
 
 /** The part of the generated TaskApi that the task form saves through. */
 export interface TaskSaver {
-  createTask(req: { taskInput: TaskInput }): Promise<unknown>
+  createTask(req: { slug: string, taskInput: TaskInput }): Promise<unknown>
   updateTask(req: { id: number, taskInput: TaskInput }): Promise<unknown>
 }
 
@@ -139,7 +140,7 @@ export interface TaskSaver {
 export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, api: TaskSaver): Promise<string | null> {
   const { equipmentId, taskId, tracksHours } = ctx
   try {
-    if (taskId == null) await api.createTask({ taskInput: toTaskInput(form, equipmentId, tracksHours) })
+    if (taskId == null) await api.createTask({ slug: currentSpace, taskInput: toTaskInput(form, equipmentId, tracksHours) })
     else await api.updateTask({ id: taskId, taskInput: toTaskInput(form, equipmentId, tracksHours) })
     return null
   } catch {

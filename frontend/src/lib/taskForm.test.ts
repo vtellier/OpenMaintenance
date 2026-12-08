@@ -174,7 +174,7 @@ describe('saveTask', () => {
     const { api, created, updated } = fakeApi()
 
     expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, api)).toBeNull()
-    expect(created).toEqual([{ taskInput: toTaskInput(oilChange, 7, true) }])
+    expect(created).toEqual([{ slug: '-', taskInput: toTaskInput(oilChange, 7, true) }])
     expect(updated).toEqual([])
   })
 

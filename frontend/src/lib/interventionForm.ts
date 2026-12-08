@@ -6,6 +6,7 @@ import { CalendarDate, today, toApiDate, toApiDateTime } from '@/lib/calendar-da
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
 import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt } from '@/lib/readingDoubt'
 import { InterventionRow } from '@/lib/rows'
+import { currentSpace } from '@/lib/currentSpace'
 
 // The intervention form (to log, to mark a task done, and to edit): its
 // values, how it is prefilled, when it can be saved and the request it
@@ -191,7 +192,7 @@ export function toRequest(form: InterventionFormValues, ctx: InterventionFormCon
 
 /** The part of the generated InterventionApi the form saves through. */
 export interface InterventionSaver {
-  createIntervention(req: { interventionInput: InterventionInput }): Promise<unknown>
+  createIntervention(req: { slug: string, interventionInput: InterventionInput }): Promise<unknown>
   updateIntervention(req: { id: number, interventionInput: InterventionInput }): Promise<unknown>
 }
 
@@ -200,7 +201,7 @@ export async function save(form: InterventionFormValues, ctx: InterventionFormCo
   const { id, interventionInput } = toRequest(form, ctx)
   try {
     if (id != null) await api.updateIntervention({ id, interventionInput })
-    else await api.createIntervention({ interventionInput })
+    else await api.createIntervention({ slug: currentSpace, interventionInput })
     return null
   } catch (err: unknown) {
     return extractErrorMessage(err, 'Failed to save intervention')

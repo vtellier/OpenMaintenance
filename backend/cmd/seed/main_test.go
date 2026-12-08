@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -69,10 +70,10 @@ func TestRun_EmptyDatabase_SeedsDemoData(t *testing.T) {
 	if err := run(b.url, http.DefaultClient, io.Discard); err != nil {
 		t.Fatalf("run on an empty database: %v", err)
 	}
-	if got := b.count(t, "/api/equipments"); got != 6 {
+	if got := b.count(t, "/api/spaces/my-space/equipments"); got != 6 {
 		t.Errorf("equipments = %d, want 6", got)
 	}
-	if got := b.count(t, "/api/groups"); got != 1 {
+	if got := b.count(t, "/api/spaces/my-space/groups"); got != 1 {
 		t.Errorf("groups = %d, want 1", got)
 	}
 }
@@ -97,7 +98,7 @@ func TestRun_DatabaseHoldsData_RefusesBeforeCreating(t *testing.T) {
 		{
 			name: "only a group",
 			setup: func(t *testing.T, b *backend) {
-				if err := db.CreateGroup(b.h.DB, &models.Group{Name: "Bikes"}); err != nil {
+				if err := db.CreateGroup(b.h.DB, firstSpace(t, b.h.DB), &models.Group{Name: "Bikes"}); err != nil {
 					t.Fatalf("CreateGroup: %v", err)
 				}
 			},
@@ -106,7 +107,7 @@ func TestRun_DatabaseHoldsData_RefusesBeforeCreating(t *testing.T) {
 		{
 			name: "only an equipment",
 			setup: func(t *testing.T, b *backend) {
-				if err := db.CreateEquipment(b.h.DB, &models.Equipment{Name: "Lawn mower"}); err != nil {
+				if err := db.CreateEquipment(b.h.DB, firstSpace(t, b.h.DB), &models.Equipment{Name: "Lawn mower"}); err != nil {
 					t.Fatalf("CreateEquipment: %v", err)
 				}
 			},
@@ -118,7 +119,7 @@ func TestRun_DatabaseHoldsData_RefusesBeforeCreating(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			b := newBackend(t)
 			tt.setup(t, b)
-			equipments, groups := b.count(t, "/api/equipments"), b.count(t, "/api/groups")
+			equipments, groups := b.count(t, "/api/spaces/my-space/equipments"), b.count(t, "/api/spaces/my-space/groups")
 			postsBefore := b.posts.Load()
 
 			err := run(b.url, http.DefaultClient, io.Discard)
@@ -134,12 +135,22 @@ func TestRun_DatabaseHoldsData_RefusesBeforeCreating(t *testing.T) {
 			if sent := b.posts.Load() - postsBefore; sent != 0 {
 				t.Errorf("run sent %d POST requests, want 0", sent)
 			}
-			if got := b.count(t, "/api/equipments"); got != equipments {
+			if got := b.count(t, "/api/spaces/my-space/equipments"); got != equipments {
 				t.Errorf("equipments = %d after the refusal, want %d", got, equipments)
 			}
-			if got := b.count(t, "/api/groups"); got != groups {
+			if got := b.count(t, "/api/spaces/my-space/groups"); got != groups {
 				t.Errorf("groups = %d after the refusal, want %d", got, groups)
 			}
 		})
 	}
+}
+
+// firstSpace is the one space of a fresh database.
+func firstSpace(t *testing.T, conn *sql.DB) db.Space {
+	t.Helper()
+	s, err := db.OpenInstanceSpace(conn)
+	if err != nil {
+		t.Fatalf("OpenInstanceSpace: %v", err)
+	}
+	return s
 }

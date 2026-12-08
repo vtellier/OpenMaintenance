@@ -4,6 +4,7 @@ import { CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { decommissioningDateAllowed } from '@/lib/decommissioning'
 import { extractErrorMessage } from '@/lib/format'
 import { EquipmentRow, toTaskRow } from '@/lib/rows'
+import { currentSpace } from '@/lib/currentSpace'
 
 // The equipment forms: Add equipment (Equipments list), the edit form, and the
 // icon picked from the detail header. What each requires and the request it
@@ -59,7 +60,7 @@ export function toNewEquipmentInput(form: NewEquipmentValues): EquipmentInput {
 
 /** The part of the generated EquipmentApi that Add equipment saves through. */
 export interface EquipmentCreator {
-  createEquipment(req: { equipmentInput: EquipmentInput }): Promise<unknown>
+  createEquipment(req: { slug: string, equipmentInput: EquipmentInput }): Promise<unknown>
 }
 
 /**
@@ -68,7 +69,7 @@ export interface EquipmentCreator {
  */
 export async function saveNewEquipment(form: NewEquipmentValues, api: EquipmentCreator): Promise<string | null> {
   try {
-    await api.createEquipment({ equipmentInput: toNewEquipmentInput(form) })
+    await api.createEquipment({ slug: currentSpace, equipmentInput: toNewEquipmentInput(form) })
     return null
   } catch (err: unknown) {
     return extractErrorMessage(err, 'Failed to add equipment')

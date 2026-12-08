@@ -11,19 +11,19 @@ async function createEquipmentWithOverdueTask(
   page: import('../fixtures').Page,
   label: string,
 ) {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: `Test Boat ${label}`, tracks_hours: false },
   })
   const eq = await eqRes.json()
 
   const taskName = `Oil change ${label}`
-  const taskRes = await page.request.post(`${API}/tasks`, {
+  const taskRes = await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: taskName, months_interval: 1 },
   })
   const task = await taskRes.json()
 
   // Log an old intervention so next_due_date is in the past (overdue)
-  await page.request.post(`${API}/interventions`, {
+  await page.request.post(`${API}/spaces/my-space/interventions`, {
     data: { task_id: task.id, date: '2025-01-01T00:00:00Z' },
   })
 

@@ -62,7 +62,7 @@ func TestExpiryTask_CreateWithCurrentExpiryDate(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
 
-	task := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry", "current_expiry_date": day(12),
 	}), http.StatusCreated, "create")
 
@@ -95,7 +95,7 @@ func TestExpiryTask_WithoutCurrentExpiryDateIsOverdueWithNoDate(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
 
-	task := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry",
 	}), http.StatusCreated, "create")
 
@@ -113,7 +113,7 @@ func TestTask_KindDefaultsToInterval(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
 
-	task := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Hull inspection", "months_interval": 12,
 	}), http.StatusCreated, "create")
 
@@ -140,7 +140,7 @@ func TestExpiryTask_RejectedTaskInputs(t *testing.T) {
 			for k, v := range tc.body {
 				body[k] = v
 			}
-			expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", body), http.StatusBadRequest, "create")
+			expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", body), http.StatusBadRequest, "create")
 		})
 	}
 }
@@ -148,10 +148,10 @@ func TestExpiryTask_RejectedTaskInputs(t *testing.T) {
 func TestTask_KindCannotChangeOnUpdate(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
-	expiry := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	expiry := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry",
 	}), http.StatusCreated, "create expiry task")
-	interval := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	interval := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Hull inspection", "months_interval": 12,
 	}), http.StatusCreated, "create interval task")
 
@@ -178,20 +178,20 @@ func TestTask_KindCannotChangeOnUpdate(t *testing.T) {
 func TestExpiryTask_InterventionRequiresAnExpiryDate(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
-	task := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry", "current_expiry_date": day(5),
 	}), http.StatusCreated, "create")
 	taskID := task["id"]
 
-	expectJSON(t, send(t, e, http.MethodPost, "/api/interventions", map[string]any{
+	expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
 		"task_id": taskID, "date": time.Now().Add(-time.Hour),
 	}), http.StatusBadRequest, "without an expiry date")
-	expectJSON(t, send(t, e, http.MethodPost, "/api/interventions", map[string]any{
+	expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
 		"task_id": taskID, "date": time.Now().Add(-time.Hour), "expiry_date": "soon",
 	}), http.StatusBadRequest, "with a malformed expiry date")
 
 	// An expired part is accepted: it sometimes has to be fitted.
-	inv := expectJSON(t, send(t, e, http.MethodPost, "/api/interventions", map[string]any{
+	inv := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
 		"task_id": taskID, "date": time.Now().Add(-time.Hour), "expiry_date": day(-3),
 	}), http.StatusCreated, "with an expiry date already past")
 	if inv["expiry_date"] != day(-3) {
@@ -211,13 +211,13 @@ func TestExpiryTask_InterventionRequiresAnExpiryDate(t *testing.T) {
 func TestExpiryTask_EditingOrDeletingTheLatestInterventionUpdatesTheDate(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
-	task := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry", "current_expiry_date": day(5),
 	}), http.StatusCreated, "create")
 	taskID := task["id"]
 	date := time.Now().Add(-time.Hour)
 
-	inv := expectJSON(t, send(t, e, http.MethodPost, "/api/interventions", map[string]any{
+	inv := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
 		"task_id": taskID, "date": date, "expiry_date": day(400),
 	}), http.StatusCreated, "log")
 	invPath := "/api/interventions/" + itoa(int(inv["id"].(float64)))
@@ -240,13 +240,13 @@ func TestExpiryTask_EditingOrDeletingTheLatestInterventionUpdatesTheDate(t *test
 func TestExpiryTask_MovingAnInterventionOntoItClearsTheCurrentExpiryDate(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
-	task := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry", "current_expiry_date": day(5),
 	}), http.StatusCreated, "create")
 	taskID := task["id"]
 	date := time.Now().Add(-time.Hour)
 
-	inv := expectJSON(t, send(t, e, http.MethodPost, "/api/interventions", map[string]any{
+	inv := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
 		"equipment_id": eqID, "exceptional_label": "Replaced cartridge", "date": date,
 	}), http.StatusCreated, "log exceptional")
 	invPath := "/api/interventions/" + itoa(int(inv["id"].(float64)))
@@ -274,14 +274,14 @@ func expectNoExpiryDate(t *testing.T, task map[string]any) {
 func TestExpiryDate_RejectedOutsideExpiryTasks(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
-	interval := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	interval := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Hull inspection", "months_interval": 12,
 	}), http.StatusCreated, "create")
 
-	expectJSON(t, send(t, e, http.MethodPost, "/api/interventions", map[string]any{
+	expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
 		"task_id": interval["id"], "date": time.Now().Add(-time.Hour), "expiry_date": day(30),
 	}), http.StatusBadRequest, "on an interval task")
-	expectJSON(t, send(t, e, http.MethodPost, "/api/interventions", map[string]any{
+	expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
 		"equipment_id": eqID, "exceptional_label": "Replaced flare", "date": time.Now().Add(-time.Hour), "expiry_date": day(30),
 	}), http.StatusBadRequest, "on an exceptional intervention")
 }
@@ -289,22 +289,22 @@ func TestExpiryDate_RejectedOutsideExpiryTasks(t *testing.T) {
 func TestIntervention_MovingBetweenTaskKindsChecksTheExpiryDate(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
-	expiry := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	expiry := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry", "current_expiry_date": day(5),
 	}), http.StatusCreated, "create expiry task")
-	interval := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	interval := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eqID, "name": "Hull inspection", "months_interval": 12,
 	}), http.StatusCreated, "create interval task")
 	date := time.Now().Add(-time.Hour)
 
-	onInterval := expectJSON(t, send(t, e, http.MethodPost, "/api/interventions", map[string]any{
+	onInterval := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
 		"task_id": interval["id"], "date": date,
 	}), http.StatusCreated, "log on the interval task")
 	expectJSON(t, send(t, e, http.MethodPut, "/api/interventions/"+itoa(int(onInterval["id"].(float64))), map[string]any{
 		"task_id": expiry["id"], "date": date,
 	}), http.StatusBadRequest, "interval-task intervention onto the expiry task without an expiry date")
 
-	onExpiry := expectJSON(t, send(t, e, http.MethodPost, "/api/interventions", map[string]any{
+	onExpiry := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
 		"task_id": expiry["id"], "date": date, "expiry_date": day(300),
 	}), http.StatusCreated, "log on the expiry task")
 	expectJSON(t, send(t, e, http.MethodPut, "/api/interventions/"+itoa(int(onExpiry["id"].(float64))), map[string]any{

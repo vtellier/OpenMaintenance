@@ -74,7 +74,7 @@ func TestSPA_APIRoutesStillAnswer(t *testing.T) {
 		t.Errorf("GET /api/version: Content-Type = %q, want %q (%s)", ct, echo.MIMEApplicationJSON, rec.Body.String())
 	}
 
-	for _, path := range []string{"/api", "/api/version", "/api/equipments", "/api/nope"} {
+	for _, path := range []string{"/api", "/api/version", "/api/spaces/my-space/equipments", "/api/nope"} {
 		rec := serve(e, http.MethodHead, path)
 		if rec.Code != http.StatusMethodNotAllowed {
 			t.Errorf("HEAD %s: expected 405, got %d (Content-Type %q)", path, rec.Code, rec.Header().Get(echo.HeaderContentType))

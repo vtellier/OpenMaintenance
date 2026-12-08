@@ -28,7 +28,7 @@ describe('canCreateGroup', () => {
 
 describe('saveNewGroup', () => {
   function fakeApi(result: Group | Error) {
-    const calls: { groupInput: GroupInput }[] = []
+    const calls: { slug: string, groupInput: GroupInput }[] = []
     const api: GroupCreator = {
       async createGroup(req) {
         calls.push(req)
@@ -46,7 +46,7 @@ describe('saveNewGroup', () => {
     expect(await saveNewGroup({ name: '  Winches ', icon: '⚙️' }, api)).toEqual({
       group: { id: 9, name: 'Winches', icon: '⚙️', createdAt: createdAt.toISOString(), updatedAt: createdAt.toISOString() },
     })
-    expect(calls).toEqual([{ groupInput: { name: 'Winches', icon: '⚙️' } }])
+    expect(calls).toEqual([{ slug: '-', groupInput: { name: 'Winches', icon: '⚙️' } }])
   })
 
   it('resolves to the reason the backend gives', async () => {

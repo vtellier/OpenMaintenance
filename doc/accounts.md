@@ -223,11 +223,11 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 | `DELETE /api/accounts/{username}` | admin | `204`. `409` for the last admin, or for the last owner of a space; `400` for one's own account. |
 | `GET /api/invites` | admin | `200` with the admin's pending invites, not those into a space: `id`, `created_by` (a username, or null once that account is removed), `created_at`, `expires_at`. |
 | `POST /api/invites` | admin | `201 {"id", "token", "expires_at"}`. |
-| `DELETE /api/invites/{id}` | admin | Cancels it: `204`, or `404`. Owners cancel invites into their space here too ([spaces.md](./spaces.md#invites-into-a-space)). |
+| `DELETE /api/invites/{id}` | admin, or an owner | Cancels it: `204`, or `404`. An admin cancels the admin's invites; an account that is not an admin gets `404` for them, not `403`. Owners cancel invites into their space here too ([spaces.md](./spaces.md#invites-into-a-space)). |
 | `POST /api/invite/lookup` | yes | `{token}`: `200 {}`, or `200 {"space_name"}` for an invite into a space; `404` when the invite is expired, used or cancelled. |
 | `POST /api/invite` | yes | `{token, username, password}`: creates the account and signs this browser in: `204`. An invite into a space also makes the account a member of it. Errors: `400` with the reason (username rules, taken username with `"code": "username_taken"`, password rules); `404` when the invite is not valid; `403` for plain HTTP from a public address. |
 
-Unknown usernames on the admin routes answer `404`. "admin" routes answer `403` to an account that is not an admin. On an open instance they answer `401`, like Change password: there is no account to act as, and the UI never calls them there.
+Unknown usernames on the admin routes answer `404`. "admin" routes answer `403` to an account that is not an admin, except `DELETE /api/invites/{id}`, which owners use too. On an open instance they answer `401`, like Change password: there is no account to act as, and the UI never calls them there.
 
 `GET /api/version` stays public: Playwright, the seed command and `test-prod` use it to know the server is up.
 

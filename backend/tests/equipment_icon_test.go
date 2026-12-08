@@ -21,7 +21,7 @@ func TestEquipment_IconDefaultsAndUpdates(t *testing.T) {
 
 	// Custom icon survives an update.
 	eq.Icon = "⛵"
-	if err := db.UpdateEquipment(h.DB, eq); err != nil {
+	if err := db.UpdateEquipment(h.DB, eq.SpaceID, eq); err != nil {
 		t.Fatalf("UpdateEquipment: %v", err)
 	}
 	reloaded, _ := db.GetEquipment(h.DB, id)
@@ -31,7 +31,7 @@ func TestEquipment_IconDefaultsAndUpdates(t *testing.T) {
 
 	// Clearing the icon falls back to the default.
 	reloaded.Icon = ""
-	if err := db.UpdateEquipment(h.DB, reloaded); err != nil {
+	if err := db.UpdateEquipment(h.DB, eq.SpaceID, reloaded); err != nil {
 		t.Fatalf("UpdateEquipment (clear): %v", err)
 	}
 	cleared, _ := db.GetEquipment(h.DB, id)

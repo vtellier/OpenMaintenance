@@ -36,7 +36,7 @@ func TestUpdateIntervention_MissingIntervention_Is404AndChangesNothing(t *testin
 		eq := seedEquipment(t, h)
 		expiry := day(30)
 		task := &models.Task{EquipmentID: eq, Name: "Replace CO2 cartridge", Kind: models.KindExpiry, CurrentExpiryDate: &expiry}
-		if err := db.CreateTask(h.DB, task); err != nil {
+		if err := db.CreateTask(h.DB, openSpace(t, h.DB).ID, task); err != nil {
 			t.Fatalf("CreateTask: %v", err)
 		}
 

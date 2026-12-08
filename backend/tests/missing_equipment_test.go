@@ -52,10 +52,10 @@ func TestCreateTask_MissingEquipment_Is400AndStoresNothing(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			e, _, _ := newTestServer(t)
-			rec := send(t, e, http.MethodPost, "/api/tasks", taskBody(missingEquipment, "Task", tc.body))
+			rec := send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", taskBody(missingEquipment, "Task", tc.body))
 			assertEquipmentNotFound(t, rec.Code, rec.Body.String())
 
-			list := send(t, e, http.MethodGet, "/api/tasks", nil)
+			list := send(t, e, http.MethodGet, "/api/spaces/my-space/tasks", nil)
 			if got := list.Body.String(); got != "[]\n" {
 				t.Errorf("tasks after the refused create = %s, want none", got)
 			}
@@ -83,7 +83,7 @@ func TestUpdateTask_MissingEquipment_Is400AndChangesNothing(t *testing.T) {
 				expiry := day(60)
 				task = &models.Task{EquipmentID: eq, Name: "Task", Kind: models.KindExpiry, CurrentExpiryDate: &expiry}
 			}
-			if err := db.CreateTask(h.DB, task); err != nil {
+			if err := db.CreateTask(h.DB, openSpace(t, h.DB).ID, task); err != nil {
 				t.Fatalf("CreateTask: %v", err)
 			}
 			rec := send(t, e, http.MethodPut, "/api/tasks/"+itoa(task.ID), taskBody(missingEquipment, "Moved", tc.body))
@@ -123,10 +123,10 @@ func TestCreateExceptionalIntervention_MissingEquipment_Is400AndStoresNothing(t 
 		t.Run(tc.name, func(t *testing.T) {
 			e, _, _ := newTestServer(t)
 
-			rec := send(t, e, http.MethodPost, "/api/interventions", exceptionalBody(missingEquipment, tc.extra))
+			rec := send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", exceptionalBody(missingEquipment, tc.extra))
 			assertEquipmentNotFound(t, rec.Code, rec.Body.String())
 
-			list := send(t, e, http.MethodGet, "/api/interventions", nil)
+			list := send(t, e, http.MethodGet, "/api/spaces/my-space/interventions", nil)
 			if got := list.Body.String(); got != "[]\n" {
 				t.Errorf("interventions after the refused create = %s, want none", got)
 			}
@@ -149,7 +149,7 @@ func TestUpdateExceptionalIntervention_MissingEquipment_Is400AndChangesNothing(t
 			eq := seedHourEquipment(t, h, 100, time.Hour)
 			label := "Replaced broken part"
 			created := &models.Intervention{EquipmentID: &eq, ExceptionalLabel: &label, Date: time.Now().Add(-time.Hour)}
-			if err := db.CreateIntervention(h.DB, created); err != nil {
+			if err := db.CreateIntervention(h.DB, openSpace(t, h.DB).ID, created); err != nil {
 				t.Fatalf("CreateIntervention: %v", err)
 			}
 			path := "/api/interventions/" + itoa(created.ID)

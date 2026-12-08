@@ -43,7 +43,7 @@ func TestRequestSize_OverTheLimitGets413(t *testing.T) {
 		body        []byte
 		wantError   string
 	}{
-		{"JSON body over 1 MB", "/api/equipments", echo.MIMEApplicationJSON,
+		{"JSON body over 1 MB", "/api/spaces/my-space/equipments", echo.MIMEApplicationJSON,
 			[]byte(jsonBody), "the request is too large: at most 1 MB"},
 		{"document over 50 MB + 1 MB", "/api/equipments/" + itoa(eqID) + "/files", docType,
 			docBody, "file exceeds the 50 MB limit"},
@@ -96,7 +96,7 @@ func TestRequestSize_AtTheLimitIsAccepted(t *testing.T) {
 
 	prefix, suffix := `{"name":"`, `"}`
 	body := prefix + strings.Repeat("x", 1<<20-len(prefix)-len(suffix)) + suffix
-	req := httptest.NewRequest(http.MethodPost, "/api/equipments", strings.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/spaces/my-space/equipments", strings.NewReader(body))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, req)

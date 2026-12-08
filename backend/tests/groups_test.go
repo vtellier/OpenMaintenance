@@ -16,7 +16,7 @@ import (
 func TestCreateGroup_TrimsNameAndDefaultsIcon(t *testing.T) {
 	e, _, _ := newTestServer(t)
 
-	created := expectJSON(t, send(t, e, http.MethodPost, "/api/groups", map[string]any{"name": "  Winches  "}),
+	created := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/groups", map[string]any{"name": "  Winches  "}),
 		http.StatusCreated, "create group")
 	if created["name"] != "Winches" {
 		t.Errorf("name = %v, want Winches", created["name"])
@@ -25,7 +25,7 @@ func TestCreateGroup_TrimsNameAndDefaultsIcon(t *testing.T) {
 		t.Errorf("icon = %v, want 🗂️", created["icon"])
 	}
 
-	rec := send(t, e, http.MethodGet, "/api/groups", nil)
+	rec := send(t, e, http.MethodGet, "/api/spaces/my-space/groups", nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("list groups: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
@@ -75,15 +75,15 @@ func TestGroupName_RequiredAndUniqueIgnoringCase(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			e, _, _ := newTestServer(t)
-			winches := expectJSON(t, send(t, e, http.MethodPost, "/api/groups", map[string]any{"name": "Winches"}), http.StatusCreated, "seed Winches")
-			expectJSON(t, send(t, e, http.MethodPost, "/api/groups", map[string]any{"name": "Safety gear"}), http.StatusCreated, "seed Safety gear")
+			winches := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/groups", map[string]any{"name": "Winches"}), http.StatusCreated, "seed Winches")
+			expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/groups", map[string]any{"name": "Safety gear"}), http.StatusCreated, "seed Safety gear")
 
-			path := "/api/groups"
+			path := "/api/spaces/my-space/groups"
 			switch tt.target {
 			case "winches":
-				path += "/" + itoa(int(winches["id"].(float64)))
+				path = "/api/groups/" + itoa(int(winches["id"].(float64)))
 			case "unknown":
-				path += "/999"
+				path = "/api/groups/999"
 			}
 			got := expectJSON(t, send(t, e, tt.method, path, tt.body), tt.wantStatus, tt.name)
 			if tt.wantError != "" && got["error"] != tt.wantError {
@@ -91,7 +91,7 @@ func TestGroupName_RequiredAndUniqueIgnoringCase(t *testing.T) {
 			}
 
 			var names []string
-			for _, g := range decodeList(t, send(t, e, http.MethodGet, "/api/groups", nil)) {
+			for _, g := range decodeList(t, send(t, e, http.MethodGet, "/api/spaces/my-space/groups", nil)) {
 				names = append(names, g["name"].(string))
 			}
 			if !sameNames(names, tt.wantNames) {
@@ -124,10 +124,10 @@ func sameNames(got, want []string) bool {
 // no group_id leaves the equipment in no group, like the other metadata.
 func TestEquipmentGroup_SetOnCreateAndEdit(t *testing.T) {
 	e, _, _ := newTestServer(t)
-	winches := expectJSON(t, send(t, e, http.MethodPost, "/api/groups", map[string]any{"name": "Winches"}), http.StatusCreated, "create Winches")
-	sails := expectJSON(t, send(t, e, http.MethodPost, "/api/groups", map[string]any{"name": "Sails"}), http.StatusCreated, "create Sails")
+	winches := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/groups", map[string]any{"name": "Winches"}), http.StatusCreated, "create Winches")
+	sails := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/groups", map[string]any{"name": "Sails"}), http.StatusCreated, "create Sails")
 
-	created := expectJSON(t, send(t, e, http.MethodPost, "/api/equipments",
+	created := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/equipments",
 		map[string]any{"name": "Port winch", "group_id": winches["id"]}), http.StatusCreated, "create in Winches")
 	if created["group_id"] != winches["id"] {
 		t.Errorf("created group_id = %v, want %v", created["group_id"], winches["id"])
@@ -146,11 +146,11 @@ func TestEquipmentGroup_SetOnCreateAndEdit(t *testing.T) {
 	}
 
 	// An unknown group is refused, on create and on edit, and stores nothing.
-	rec := send(t, e, http.MethodPost, "/api/equipments", map[string]any{"name": "Ghost", "group_id": 999})
+	rec := send(t, e, http.MethodPost, "/api/spaces/my-space/equipments", map[string]any{"name": "Ghost", "group_id": 999})
 	if refused := expectJSON(t, rec, http.StatusBadRequest, "create in unknown group"); refused["error"] != "Group not found" {
 		t.Errorf("error = %v, want Group not found", refused["error"])
 	}
-	if n := len(decodeList(t, send(t, e, http.MethodGet, "/api/equipments", nil))); n != 1 {
+	if n := len(decodeList(t, send(t, e, http.MethodGet, "/api/spaces/my-space/equipments", nil))); n != 1 {
 		t.Errorf("equipments after refused create = %d, want 1", n)
 	}
 	rec = send(t, e, http.MethodPut, eqPath, map[string]any{"name": "Renamed", "group_id": 999})
@@ -173,11 +173,11 @@ func TestEquipmentGroup_SetOnCreateAndEdit(t *testing.T) {
 // nor their tasks or interventions. Deleting an equipment keeps its group.
 func TestDeleteGroup_UngroupsItsEquipments(t *testing.T) {
 	e, h, _ := newTestServer(t)
-	winches := expectJSON(t, send(t, e, http.MethodPost, "/api/groups", map[string]any{"name": "Winches"}), http.StatusCreated, "create Winches")
-	sails := expectJSON(t, send(t, e, http.MethodPost, "/api/groups", map[string]any{"name": "Sails"}), http.StatusCreated, "create Sails")
-	port := expectJSON(t, send(t, e, http.MethodPost, "/api/equipments",
+	winches := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/groups", map[string]any{"name": "Winches"}), http.StatusCreated, "create Winches")
+	sails := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/groups", map[string]any{"name": "Sails"}), http.StatusCreated, "create Sails")
+	port := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/equipments",
 		map[string]any{"name": "Port winch", "group_id": winches["id"]}), http.StatusCreated, "create Port winch")
-	genoa := expectJSON(t, send(t, e, http.MethodPost, "/api/equipments",
+	genoa := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/equipments",
 		map[string]any{"name": "Genoa", "group_id": sails["id"]}), http.StatusCreated, "create Genoa")
 	portID := int(port["id"].(float64))
 	taskID := seedTask(t, h, portID)
@@ -189,7 +189,7 @@ func TestDeleteGroup_UngroupsItsEquipments(t *testing.T) {
 	}
 
 	var names []string
-	for _, g := range decodeList(t, send(t, e, http.MethodGet, "/api/groups", nil)) {
+	for _, g := range decodeList(t, send(t, e, http.MethodGet, "/api/spaces/my-space/groups", nil)) {
 		names = append(names, g["name"].(string))
 	}
 	if !sameNames(names, []string{"Sails"}) {
@@ -202,7 +202,7 @@ func TestDeleteGroup_UngroupsItsEquipments(t *testing.T) {
 	if tasks := decodeList(t, send(t, e, http.MethodGet, "/api/equipments/"+itoa(portID)+"/tasks", nil)); len(tasks) != 1 {
 		t.Errorf("Port winch tasks = %d, want 1", len(tasks))
 	}
-	if invs := decodeList(t, send(t, e, http.MethodGet, "/api/interventions", nil)); len(invs) != 1 {
+	if invs := decodeList(t, send(t, e, http.MethodGet, "/api/spaces/my-space/interventions", nil)); len(invs) != 1 {
 		t.Errorf("interventions = %d, want 1", len(invs))
 	}
 	got = expectJSON(t, send(t, e, http.MethodGet, "/api/equipments/"+itoa(int(genoa["id"].(float64))), nil), http.StatusOK, "get Genoa")
@@ -215,7 +215,7 @@ func TestDeleteGroup_UngroupsItsEquipments(t *testing.T) {
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("delete Genoa: expected 204, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	if groups := decodeList(t, send(t, e, http.MethodGet, "/api/groups", nil)); len(groups) != 1 {
+	if groups := decodeList(t, send(t, e, http.MethodGet, "/api/spaces/my-space/groups", nil)); len(groups) != 1 {
 		t.Errorf("groups after deleting Genoa = %v, want Sails kept", groups)
 	}
 

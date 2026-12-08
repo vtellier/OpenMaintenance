@@ -19,7 +19,7 @@ function thirteenMonthsAgo(): string {
 
 async function createEquipment(page: Page, name: string) {
   // Hour-meter at 300 h, in service for 13 months, nothing ever performed.
-  const res = await page.request.post(`${API}/equipments`, {
+  const res = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name, tracks_hours: true, hours: 300, commissioned_at: thirteenMonthsAgo() },
   })
   expect(res.ok()).toBeTruthy()
@@ -27,7 +27,7 @@ async function createEquipment(page: Page, name: string) {
 }
 
 async function createTask(page: Page, data: Record<string, unknown>) {
-  const res = await page.request.post(`${API}/tasks`, { data })
+  const res = await page.request.post(`${API}/spaces/my-space/tasks`, { data })
   expect(res.ok()).toBeTruthy()
 }
 

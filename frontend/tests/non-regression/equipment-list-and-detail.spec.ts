@@ -21,15 +21,15 @@ async function yesterday(page: Page): Promise<{ iso: string; day: string }> {
 }
 
 test('a card shows its description, hour-meter, last intervention and most urgent task, and opens the Tasks tab', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Card Detail Mower', description: 'Card Detail ride-on mower', tracks_hours: true, hours: 250,
   })
-  const done = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Card Detail Blade check', months_interval: 12 })
+  const done = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Blade check', months_interval: 12 })
   // Never done, no commissioning date: overdue.
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Card Detail Belt', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Belt', months_interval: 12 })
   const { iso, day } = await yesterday(page)
-  await apiPost(page, '/interventions', { task_id: done.id, date: iso })
-  await apiPost(page, '/equipments', { name: 'Card Detail Bare Trailer' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: iso })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Card Detail Bare Trailer' })
 
   await page.goto('/equipments')
   const card = page.locator('.equipment-card').filter({ hasText: 'Card Detail Mower' })
@@ -54,12 +54,12 @@ test('a card shows its description, hour-meter, last intervention and most urgen
 })
 
 test('the History, Documents and Info tabs show the equipment\'s history, files and metadata', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Tabs Detail Generator', description: 'Tabs Detail backup power', icon: '⚡',
     tracks_hours: true, hours: 75, commissioned_at: '2024-03-10',
   })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Tabs Detail Oil service', hours_interval: 100 })
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', hours_at: 70 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Tabs Detail Oil service', hours_interval: 100 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', hours_at: 70 })
 
   await page.goto(`/equipments/${eq.id}`)
   const tabs = page.locator('.sub-tabs')
@@ -89,8 +89,8 @@ test('the History, Documents and Info tabs show the equipment\'s history, files 
 })
 
 test('the equipment name on a Dashboard block opens its Tasks tab', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Jump Dashboard Compressor' })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Jump Dashboard Drain tank', months_interval: 6 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Jump Dashboard Compressor' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Jump Dashboard Drain tank', months_interval: 6 })
 
   await page.goto('/')
   const block = page.locator('.equipment-block').filter({ hasText: 'Jump Dashboard Compressor' })
@@ -103,8 +103,8 @@ test('the equipment name on a Dashboard block opens its Tasks tab', async ({ pag
 
 test('the equipment name on a Dashboard hour-meter banner row opens its Tasks tab', async ({ page }) => {
   // No reading yet: its row is never folded away with the fresh ones.
-  const eq = await apiPost(page, '/equipments', { name: 'Jump Banner Genset', tracks_hours: true })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Jump Banner Oil service', hours_interval: 200 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Jump Banner Genset', tracks_hours: true })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Jump Banner Oil service', hours_interval: 200 })
 
   await page.goto('/')
   const bannerRow = page.locator('.hours-banner__row--stale').filter({ hasText: 'Jump Banner Genset' })

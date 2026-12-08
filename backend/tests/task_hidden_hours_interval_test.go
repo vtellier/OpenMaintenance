@@ -13,7 +13,7 @@ import (
 func TestTask_UpdateKeepsHoursIntervalHiddenWhileHourMeterIsOff(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eq := seedHourEquipment(t, h, 100, time.Hour)
-	task := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{
+	task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 		"equipment_id": eq, "name": "Oil change", "hours_interval": 100, "months_interval": 12,
 	}), http.StatusCreated, "create task")
 

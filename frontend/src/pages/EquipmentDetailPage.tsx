@@ -30,6 +30,7 @@ import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSe
 import type { ExportShortcut } from '@/lib/taskExport'
 import { formatTimestampDate, relativeTime } from '@/lib/timestamp'
 import { byUrgency } from '@/lib/urgency'
+import { currentSpace } from '@/lib/currentSpace'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -95,8 +96,8 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
       const [eq, ts, invs, allTs] = await Promise.all([
         equipmentApi.getEquipment({ id: equipmentId }, { signal }),
         taskApi.listTasksByEquipment({ equipmentId }, { signal }),
-        interventionApi.listInterventions({ signal }),
-        taskApi.listTasks({ signal }),
+        interventionApi.listInterventions({ slug: currentSpace }, { signal }),
+        taskApi.listTasks({ slug: currentSpace }, { signal }),
       ])
       if (signal?.aborted) return null
       fresh = toEquipmentRow(eq)

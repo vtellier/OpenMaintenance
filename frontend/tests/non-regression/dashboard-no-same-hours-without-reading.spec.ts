@@ -9,7 +9,7 @@ import { API, expect, test } from '../fixtures'
 test('an equipment with no reading yet is offered only Update, not Same hours', async ({ page }) => {
   // Arrange: tracks hours, no initial reading entered.
   const name = 'No Reading Banner Equipment'
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name, tracks_hours: true },
   })
   expect(eqRes.ok()).toBeTruthy()

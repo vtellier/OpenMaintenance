@@ -45,7 +45,7 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
   await expect(card).toContainText('12 h')
   await expect(card).toContainText('just now')
 
-  const equipments: { id: number; name: string }[] = await (await page.request.get(`${API}/equipments`)).json()
+  const equipments: { id: number; name: string }[] = await (await page.request.get(`${API}/spaces/my-space/equipments`)).json()
   const created = equipments.find(e => e.name === 'Create Flow Tender Engine')!
   const saved = await (await page.request.get(`${API}/equipments/${created.id}`)).json()
   expect(saved).toMatchObject({ tracks_hours: true, hours: 12, icon: '🔧' })
@@ -54,9 +54,9 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
 })
 
 test('the decommissioning date can be neither after today nor before commissioning, and clearing it puts the equipment back in service', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Decom Rules Dinghy', commissioned_at: '2024-04-01' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Decom Rules Dinghy', commissioned_at: '2024-04-01' })
   // Never done since commissioning more than a year ago: overdue while in service.
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Decom Rules Hull check', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Decom Rules Hull check', months_interval: 12 })
 
   await page.goto(`/equipments/${eq.id}/edit`)
   const date = page.getByLabel('Decommissioned on')
@@ -91,10 +91,10 @@ test('the decommissioning date can be neither after today nor before commissioni
 })
 
 test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, and Done logs work dated after the decommissioning', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Decom Rows Outboard', commissioned_at: '2023-01-10', decommissioned_at: '2025-06-01',
   })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Decom Rows Flush', months_interval: 12 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Decom Rows Flush', months_interval: 12 })
 
   await page.goto(`/equipments/${eq.id}`)
   await expect(page.locator('.detail-header')).toContainText('Decommissioned')

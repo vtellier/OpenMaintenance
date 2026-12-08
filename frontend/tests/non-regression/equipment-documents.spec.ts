@@ -10,7 +10,7 @@ import { API, apiPost, expect, test } from '../fixtures'
  */
 
 test('a document uploads into the list, downloads, and is deleted after a confirmation', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Docs Flow Watermaker' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Docs Flow Watermaker' })
   const content = '%PDF-1.4 Docs Flow manual'
 
   await page.goto(`/equipments/${eq.id}/documents`)

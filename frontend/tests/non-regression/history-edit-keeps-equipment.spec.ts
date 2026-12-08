@@ -7,19 +7,19 @@ import { API, expect, test } from '../fixtures'
  * Fixed in: open
  */
 async function seed(page: import('../fixtures').Page, tag: string) {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: `History Edit Engine ${tag}`, icon: '🔧', tracks_hours: true, hours: 120 },
   })
   const eq = await eqRes.json()
-  const taskRes = await page.request.post(`${API}/tasks`, {
+  const taskRes = await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: `History Edit Belt check ${tag}`, hours_interval: 100 },
   })
   const task = await taskRes.json()
   const date = new Date().toISOString()
-  await page.request.post(`${API}/interventions`, {
+  await page.request.post(`${API}/spaces/my-space/interventions`, {
     data: { task_id: task.id, date, hours_at: 110 },
   })
-  await page.request.post(`${API}/interventions`, {
+  await page.request.post(`${API}/spaces/my-space/interventions`, {
     data: { equipment_id: eq.id, exceptional_label: `History Edit Broken impeller ${tag}`, date, hours_at: 115 },
   })
   return { eq, task }

@@ -9,13 +9,13 @@ import { API, expect, Page, test } from '../fixtures'
  */
 
 async function equipmentWithOverdueTask(page: Page, name: string, equipment: Record<string, unknown>, monthsInterval = 1) {
-  const eq = await (await page.request.post(`${API}/equipments`, { data: { name, ...equipment } })).json()
+  const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, { data: { name, ...equipment } })).json()
   const taskName = `${name} Task`
-  const task = await (await page.request.post(`${API}/tasks`, {
+  const task = await (await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: taskName, months_interval: monthsInterval },
   })).json()
   // An old intervention makes the task overdue, so the Dashboard lists it.
-  await page.request.post(`${API}/interventions`, { data: { task_id: task.id, date: '2025-01-01T00:00:00Z' } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: '2025-01-01T00:00:00Z' } })
   return { eq, task, taskName }
 }
 

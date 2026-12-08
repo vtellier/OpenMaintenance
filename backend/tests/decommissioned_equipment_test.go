@@ -14,7 +14,7 @@ import (
 // none of.
 var dueFields = []string{"due_status", "next_due_date", "next_due_hours", "due_trigger", "due_in_days", "due_in_hours", "urgency"}
 
-// equipmentByID finds an equipment in GET /api/equipments.
+// equipmentByID finds an equipment in GET /api/spaces/my-space/equipments.
 func equipmentByID(t *testing.T, list []map[string]any, id any) map[string]any {
 	t.Helper()
 	for _, eq := range list {
@@ -31,7 +31,7 @@ func equipmentByID(t *testing.T, list []map[string]any, id any) map[string]any {
 // set, the equipment's tasks have no due fields; clearing it brings them back.
 func TestDecommissionedEquipment_EditSetsAndClearsTheDate(t *testing.T) {
 	e, _, _ := newTestServer(t)
-	created := expectJSON(t, send(t, e, http.MethodPost, "/api/equipments", map[string]any{"name": "Old dinghy"}),
+	created := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/equipments", map[string]any{"name": "Old dinghy"}),
 		http.StatusCreated, "create equipment")
 	if created["decommissioned_at"] != nil {
 		t.Fatalf("new equipment decommissioned_at = %v, want null (in service)", created["decommissioned_at"])
@@ -39,7 +39,7 @@ func TestDecommissionedEquipment_EditSetsAndClearsTheDate(t *testing.T) {
 	id := int(created["id"].(float64))
 	path := "/api/equipments/" + itoa(id)
 	// Never done, no commissioning date: overdue while in service.
-	task := expectJSON(t, send(t, e, http.MethodPost, "/api/tasks", map[string]any{"equipment_id": id, "name": "Hull check", "months_interval": 12}),
+	task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{"equipment_id": id, "name": "Hull check", "months_interval": 12}),
 		http.StatusCreated, "create task")
 	taskPath := "/api/tasks/" + itoa(int(task["id"].(float64)))
 
@@ -52,12 +52,12 @@ func TestDecommissionedEquipment_EditSetsAndClearsTheDate(t *testing.T) {
 	if got["decommissioned_at"] != "2025-06-01" {
 		t.Errorf("get decommissioned_at = %v, want 2025-06-01", got["decommissioned_at"])
 	}
-	listed := equipmentByID(t, decodeList(t, send(t, e, http.MethodGet, "/api/equipments", nil)), created["id"])
+	listed := equipmentByID(t, decodeList(t, send(t, e, http.MethodGet, "/api/spaces/my-space/equipments", nil)), created["id"])
 	if listed["decommissioned_at"] != "2025-06-01" {
 		t.Errorf("list decommissioned_at = %v, want 2025-06-01", listed["decommissioned_at"])
 	}
 
-	tasks := decodeList(t, send(t, e, http.MethodGet, "/api/tasks", nil))
+	tasks := decodeList(t, send(t, e, http.MethodGet, "/api/spaces/my-space/tasks", nil))
 	if len(tasks) != 1 {
 		t.Fatalf("tasks = %v, want the one task", tasks)
 	}
@@ -83,7 +83,7 @@ func TestDecommissionedEquipment_EditSetsAndClearsTheDate(t *testing.T) {
 // gone that is entered for its history.
 func TestDecommissionedEquipment_CreateWithTheDate(t *testing.T) {
 	e, _, _ := newTestServer(t)
-	created := expectJSON(t, send(t, e, http.MethodPost, "/api/equipments",
+	created := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/equipments",
 		map[string]any{"name": "Old outboard", "commissioned_at": "2015-04-01", "decommissioned_at": "2024-09-30"}),
 		http.StatusCreated, "create decommissioned equipment")
 	if created["decommissioned_at"] != "2024-09-30" {
@@ -129,7 +129,7 @@ func TestDecommissionedEquipment_DateRules(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			e, _, _ := newTestServer(t)
-			created := expectJSON(t, send(t, e, http.MethodPost, "/api/equipments", map[string]any{"name": "Life raft"}),
+			created := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/equipments", map[string]any{"name": "Life raft"}),
 				http.StatusCreated, "create equipment")
 			path := "/api/equipments/" + itoa(int(created["id"].(float64)))
 
@@ -154,13 +154,13 @@ func TestDecommissionedEquipment_DateRules(t *testing.T) {
 // creates nothing.
 func TestDecommissionedEquipment_CreateRefusesAFutureDate(t *testing.T) {
 	e, _, _ := newTestServer(t)
-	got := expectJSON(t, send(t, e, http.MethodPost, "/api/equipments",
+	got := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/equipments",
 		map[string]any{"name": "Life raft", "decommissioned_at": earliestToday(1)}),
 		http.StatusBadRequest, "create with a future date")
 	if got["error"] != "Decommissioning date cannot be in the future" {
 		t.Errorf("error = %v, want the future-date reason", got["error"])
 	}
-	if list := decodeList(t, send(t, e, http.MethodGet, "/api/equipments", nil)); len(list) != 0 {
+	if list := decodeList(t, send(t, e, http.MethodGet, "/api/spaces/my-space/equipments", nil)); len(list) != 0 {
 		t.Errorf("equipments = %v, want none", list)
 	}
 }
