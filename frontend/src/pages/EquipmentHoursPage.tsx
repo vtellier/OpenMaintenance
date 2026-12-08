@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { formatHours } from '@/lib/format'
 import { canUpdateHours, hoursFromInput, hoursUpdateFormOf, saveHoursUpdate } from '@/lib/hoursForm'
 import type { HoursUpdateValues } from '@/lib/hoursForm'
 import { toEquipmentRow } from '@/lib/rows'
+import { spacePath } from '@/lib/spaceAddress'
 import { formatTimestampDate } from '@/lib/timestamp'
 import type { IsoTimestamp } from '@/lib/timestamp'
 
@@ -15,8 +17,8 @@ const equipmentApi = new EquipmentApi(apiConfig)
  * Update hours: a new hour-meter reading, not below the current one; the same
  * one confirms it (doc/gui/equipments.md, "Flow: Update hour-meter").
  */
-export function EquipmentHoursPage({ equipmentId }: { equipmentId: number }) {
-  const backHref = '/equipments/' + equipmentId
+export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
+  const backHref = spacePath(slug, '/equipments/' + equipmentId)
   const [name, setName] = useState('')
   const [form, setForm] = useState<HoursUpdateValues>({ currentHours: 0, newHours: 0 })
   const [lastUpdated, setLastUpdated] = useState<IsoTimestamp | null>(null)
@@ -34,9 +36,9 @@ export function EquipmentHoursPage({ equipmentId }: { equipmentId: number }) {
         setName(eq.name ?? '')
         setForm(hoursUpdateFormOf(eq))
         setLastUpdated(eq.hoursUpdatedAt ?? null)
-      } catch {
+      } catch (err: unknown) {
         if (signal.aborted) return
-        setError('Failed to load equipment')
+        setError(equipmentLoadError(err))
       }
       setLoaded(true)
     }

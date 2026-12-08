@@ -43,23 +43,23 @@ describe('saveNewGroup', () => {
     const createdAt = new Date('2026-11-27T10:00:00Z')
     const { api, calls } = fakeApi({ id: 9, name: 'Winches', icon: '⚙️', createdAt, updatedAt: createdAt })
 
-    expect(await saveNewGroup({ name: '  Winches ', icon: '⚙️' }, api)).toEqual({
+    expect(await saveNewGroup({ name: '  Winches ', icon: '⚙️' }, 'our-boat', api)).toEqual({
       group: { id: 9, name: 'Winches', icon: '⚙️', createdAt: createdAt.toISOString(), updatedAt: createdAt.toISOString() },
     })
-    expect(calls).toEqual([{ slug: '-', groupInput: { name: 'Winches', icon: '⚙️' } }])
+    expect(calls).toEqual([{ slug: 'our-boat', groupInput: { name: 'Winches', icon: '⚙️' } }])
   })
 
   it('resolves to the reason the backend gives', async () => {
     const response = new Response(JSON.stringify({ error: 'A group with this name already exists' }), { status: 409 })
     const { api } = fakeApi(new ResponseError(response))
 
-    expect(await saveNewGroup({ name: 'Winches', icon: '🗂️' }, api)).toEqual({ error: 'A group with this name already exists' })
+    expect(await saveNewGroup({ name: 'Winches', icon: '🗂️' }, 'our-boat', api)).toEqual({ error: 'A group with this name already exists' })
   })
 
   it('resolves to a fallback without one', async () => {
     const { api } = fakeApi(new Error('network'))
 
-    expect(await saveNewGroup({ name: 'Winches', icon: '🗂️' }, api)).toEqual({ error: 'Failed to create group' })
+    expect(await saveNewGroup({ name: 'Winches', icon: '🗂️' }, 'our-boat', api)).toEqual({ error: 'Failed to create group' })
   })
 })
 

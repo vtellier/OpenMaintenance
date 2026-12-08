@@ -27,7 +27,7 @@ async function seed(page: Page, name: string) {
 }
 
 async function deleteThe500hIntervention(page: Page, id: number) {
-  await page.goto(`/equipments/${id}/history`)
+  await page.goto(`/s/my-space/equipments/${id}/history`)
   const row = page.locator('.history-item').filter({ hasText: '500 h' })
   await row.getByRole('button', { name: 'Del' }).click()
   await expect(page.getByText('The equipment\'s hour-meter reading is not lowered.')).toBeVisible()
@@ -59,11 +59,11 @@ test('deleting the intervention that set the reading asks, and Correct sets the 
   await deleteThe500hIntervention(page, id)
   await page.getByRole('button', { name: 'Correct the reading' }).click()
 
-  await page.waitForURL(`/equipments/${id}/edit/hours/correct?hours=300`)
+  await page.waitForURL(`/s/my-space/equipments/${id}/edit/hours/correct?hours=300`)
   await expect(page.getByLabel('Corrected reading')).toHaveValue('300')
   await page.getByRole('button', { name: 'Correct reading' }).click()
 
-  await page.waitForURL(`/equipments/${id}`)
+  await page.waitForURL(`/s/my-space/equipments/${id}`)
   await expect(page.locator('.detail-header__hours')).toContainText('300 h')
   const after = await (await page.request.get(`${API}/equipments/${id}`)).json()
   expect(after.hours).toBe(300)
@@ -73,7 +73,7 @@ test('deleting the intervention that set the reading asks, and Correct sets the 
 test('deleting an intervention below the current reading does not ask', async ({ page }) => {
   const id = await seed(page, 'Reading Doubt None')
 
-  await page.goto(`/equipments/${id}/history`)
+  await page.goto(`/s/my-space/equipments/${id}/history`)
   const row = page.locator('.history-item').filter({ hasText: '300 h' })
   await row.getByRole('button', { name: 'Del' }).click()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()

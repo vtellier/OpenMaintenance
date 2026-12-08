@@ -142,12 +142,12 @@ describe('stillInDoubt against the reloaded equipments', () => {
 
 describe('correctReadingHref', () => {
   it('opens Correct reading prefilled with the suggested reading', () => {
-    expect(correctReadingHref({ equipmentId: 1, equipmentName: 'Main Engine', reading: 500, suggested: 420 }))
-      .toBe('/equipments/1/edit/hours/correct?hours=420')
+    expect(correctReadingHref('our-boat', { equipmentId: 1, equipmentName: 'Main Engine', reading: 500, suggested: 420 }))
+      .toBe('/s/our-boat/equipments/1/edit/hours/correct?hours=420')
   })
 
   it('opens it empty when there is nothing to suggest', () => {
-    expect(correctReadingHref({ equipmentId: 1, equipmentName: 'Main Engine', reading: 500, suggested: null }))
-      .toBe('/equipments/1/edit/hours/correct')
+    expect(correctReadingHref('our-boat', { equipmentId: 1, equipmentName: 'Main Engine', reading: 500, suggested: null }))
+      .toBe('/s/our-boat/equipments/1/edit/hours/correct')
   })
 })

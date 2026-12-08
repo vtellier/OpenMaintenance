@@ -22,7 +22,7 @@ test("a refused document upload shows the backend's reason", async ({ page, expe
       : route.fallback(),
   )
 
-  await page.goto(`/equipments/${eq.id}/documents`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
   await expect(page.getByText('No documents attached.')).toBeVisible()
   await page.getByLabel('+ Upload document', { exact: true }).setInputFiles({
     name: 'manual.pdf',

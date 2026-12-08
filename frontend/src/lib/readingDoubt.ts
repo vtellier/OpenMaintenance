@@ -1,6 +1,7 @@
 import { Equipment } from '@generated/api/models/Equipment'
 import { Intervention } from '@generated/api/models/Intervention'
 import { Task } from '@generated/api/models/Task'
+import { spacePath } from '@/lib/spaceAddress'
 
 // Whether to ask the user to keep or correct an equipment's hour-meter reading
 // after an intervention is deleted or edited, and what to prefill the
@@ -83,7 +84,7 @@ export function stillInDoubt(
 }
 
 /** The "Correct reading" page for the doubt, prefilled with its suggestion. */
-export function correctReadingHref(doubt: ReadingDoubt): string {
-  const href = '/equipments/' + doubt.equipmentId + '/edit/hours/correct'
+export function correctReadingHref(slug: string, doubt: ReadingDoubt): string {
+  const href = spacePath(slug, '/equipments/' + doubt.equipmentId + '/edit/hours/correct')
   return doubt.suggested == null ? href : href + '?hours=' + doubt.suggested
 }

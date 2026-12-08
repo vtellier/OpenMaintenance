@@ -12,6 +12,8 @@ const groupApi = new GroupApi(apiConfig)
 const NEW_GROUP = 'new'
 
 export interface GroupPickerProps {
+  /** The space a new group is created in. */
+  slug: string
   groups: GroupRow[]
   /** The group picked, or null for "No group". */
   current: number | null
@@ -26,7 +28,7 @@ export interface GroupPickerProps {
  * alphabetically, then "+ New group", which opens an inline form that creates
  * the group at once and selects it.
  */
-export function GroupPicker({ groups, current, onSelect, onCreated }: GroupPickerProps) {
+export function GroupPicker({ slug, groups, current, onSelect, onCreated }: GroupPickerProps) {
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState<NewGroupValues>(newGroupForm)
   const [saving, setSaving] = useState(false)
@@ -54,7 +56,7 @@ export function GroupPicker({ groups, current, onSelect, onCreated }: GroupPicke
     if (saving || !canCreateGroup(form)) return
     setSaving(true)
     setError(null)
-    const result = await saveNewGroup(form, groupApi)
+    const result = await saveNewGroup(form, slug, groupApi)
     if ('group' in result) {
       onCreated(result.group)
       onSelect(result.group.id ?? null)

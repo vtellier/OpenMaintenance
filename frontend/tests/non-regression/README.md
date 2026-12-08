@@ -235,6 +235,13 @@ Requests to the app itself are not touched.
 | `tests/sign-in/instance-section.spec.ts` | Flow, not a bug, own instance: Settings → Instance is for admins only (a member sees no Instance section, no Backup and no update status); Accounts (the own row marked, last seen, password not chosen yet; Make admin and Reset password and Remove ask first, with the password link and Copy; Remove admin at once; the last-admin line); Invites (Create invite with its link and Copy, pending list, Cancel with no confirmation, none pending, a removed creator); the section fits the screen (issue #226) | — |
 | `theme-set-before-render.spec.ts` | Flow, not a bug: a stored light or dark theme is on `<html>` before the body is parsed and before React renders, set by the external `/theme.js` (served as JavaScript), not an inline script (the app's bundle is stubbed empty) (issue #230) | — |
 | `csp-holds-in-the-app.spec.ts` | Flow, not a bug, binary only (skipped on the Vite dev server, which sends no policy): the Content-Security-Policy holds in the app. The headers are on the page, no `securitypolicyviolation` fires, and the emoji picker opens and an emoji is chosen (issue #230) | — |
+| `space-addresses.spec.ts` | Flow, not a bug: a space's pages live under `/s/<slug>/`; an old `/equipments/{id}` bookmark (and `/equipments`, `/history`, `/`) opens its page there with the old address replaced and its query string kept; Space not found with Go to my spaces; the navigation links stay in the space and Settings keeps the last one (issue #234) | — |
+| `tests/sign-in/space-addresses.spec.ts` | Flow, not a bug, own instance: two spaces show their own data by address; `/` opens the last space used on the device, or the first listed, and ignores one that is no longer the account's; an equipment's page moves to the equipment's space (also from an old slug) replacing the address; an old bookmark opens the equipment in its own space; an outsider gets Space not found (issue #234) | — |
+| `tests/sign-in/spaces-ways-in.spec.ts` | Flow, not a bug, own instance, both projects: an account in no space sees Create your first space at `/` (Create space disabled while the name is empty) and lands on its new Dashboard; Settings → Spaces lists the spaces with their role (first, before Account), links each to its space page and creates a second one from + New space; the switcher shows from two spaces on, opens the same section in the other space (the Dashboard from an equipment), closes on Escape and on a click outside, tells two spaces of one name apart by address, and creates a space from its menu (Cancel creates nothing); a refused name shows the server's reason (issue #234) | — |
+| `spaces-open-instance.spec.ts` | Flow, not a bug: an open instance shows no space switcher and no Spaces section in Settings, and `/s/<slug>/space` and `/space/delete` show Not Found (issue #234) | — |
+| `tests/sign-in/space-page.spec.ts` | Flow, not a bug, own instance, both projects: the space page. An owner renames the space (Saved., no warning) and moves its address (warning, the page moves, the old address says Space not found), a taken address says so under the field, a bad one cannot be saved; Make owner and stepping down ask first, Make member on another owner does not, an owner's own row has no Remove; Remove asks in the danger style; the last owner's `409` is shown for Make member and Leave; a member sees text, no menus, gets the space page from the delete page, and leaves after a question; Delete counts the equipments, tasks and interventions, needs the name typed (spaces at either end ignored), Cancel goes back, and deleting opens `/`; Settings → Accounts shows the last-owner `409` (issue #234) | — |
+| `tests/sign-in/space-invites.spec.ts` | Flow, not a bug, own instance, both projects: Create invite on the space page (link in a dialog with Copy and the note, once; pending list with creator, date and expiry; Cancel with no confirmation; "No pending invites."), a member sees no Invites; the invite page for an invite into a space (the space's name; a new account lands on the space's Dashboard as a member and the link is used up; I already have an account signs in and joins, wrong credentials say so, Create an account instead switches back; signed in: Join and Not you? Sign out; already a member: Open the space and the invite stays valid; cancelled while the page is open: the expired message); the admin's invite has no sign-in-and-join (issue #234) | — |
+| `tests/sign-in/space-isolation.spec.ts` | Flow, not a bug, own instance, both projects: two accounts that each own a space with an equipment, a task and an intervention see only their own rows on the Dashboard, Equipments and History, and the other's addresses (space pages, delete page, an equipment's pages) show Space not found or Equipment not found, never a row (issue #234) | — |
 
 ## Flow map
 
@@ -247,10 +254,16 @@ is the bug.
 | Flow | Spec |
 |---|---|
 | `/` lands on the Dashboard | `navigation.spec.ts` |
+| `/` opens a space's Dashboard, the address becoming `/s/<slug>/`: the last space used on the device or the first listed | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
+| A space's pages live under `/s/<slug>/`; the navigation links stay in the space; Settings keeps the last one | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
+| An equipment's pages move to the equipment's space, replacing the address | `tests/sign-in/space-addresses.spec.ts` |
+| Addresses from before v2.1.0 open their page under `/s/<slug>/` | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
+| Space not found | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Desktop top navbar: the four sections, the active one highlighted, the app name goes to the Dashboard | `navigation.spec.ts` |
 | Mobile bottom tab bar: four tabs with icon and label, active one highlighted, fixed to the bottom | `navigation.spec.ts` (`mobile` project), `mobile-tab-bar.spec.ts` |
 | Tablet portrait: the bottom tab bar | `mobile-tab-bar.spec.ts`: `test.fixme`, issue #174 (the app switches at 640 px; the doc may be what changes) |
 | Theme follows the system by default | `settings.spec.ts` |
+| The space switcher: from two spaces on, the same section in the other space, Space settings, + New space; none on an open instance | `tests/sign-in/spaces-ways-in.spec.ts`, `spaces-open-instance.spec.ts` |
 | Page title of each screen | `navigation.spec.ts` (Dashboard), `equipment-page-title.spec.ts` (equipment) |
 
 ### Dashboard (`doc/gui/dashboard.md`)
@@ -368,16 +381,29 @@ is the bug.
 
 | Flow | Spec |
 |---|---|
+| Spaces: the account's spaces with their role, + New space, none in a space; not on an open instance | `tests/sign-in/spaces-ways-in.spec.ts`, `spaces-open-instance.spec.ts` |
 | Appearance: theme | `settings.spec.ts`; the stored theme before the first paint: `theme-set-before-render.spec.ts` |
 | Localisation: language, date, time and number formats, first day of the week | Uncovered: not built yet (the Settings screen has no Localisation section) |
 | About: version, repository link, license | `settings.spec.ts` |
 | About: update status and Check for updates | `manual-update-check.spec.ts`, `update-status-not-shown-when-check-pending.spec.ts`; hidden from a member: `tests/sign-in/instance-section.spec.ts` |
 | Instance: shown to admins and on an open instance, Backup only on an open one | `tests/sign-in/instance-section.spec.ts`, `account-open-instance.spec.ts` |
-| Instance → Accounts: list, ⋯ menu, confirmations, password link, last admin | `tests/sign-in/instance-section.spec.ts` |
+| Instance → Accounts: list, ⋯ menu, confirmations, password link, last admin | `tests/sign-in/instance-section.spec.ts`; the last owner of a space: `tests/sign-in/space-page.spec.ts` |
 | Instance → Invites: Create invite, pending list, Cancel | `tests/sign-in/instance-section.spec.ts` |
 | Backup: status, directory, retention, files | `settings.spec.ts`; a long directory on a phone: `mobile-settings-long-backup-path.spec.ts` |
 | Account: signed in (name, admin, Sign out), open instance note | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
 | Change password page | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
+
+### Spaces (`doc/gui/spaces.md`)
+
+| Flow | Spec |
+|---|---|
+| New space: Name, Create, `201` opens the Dashboard, `400` shows its reason, Cancel creates nothing | `tests/sign-in/spaces-ways-in.spec.ts` |
+| Create your first space (an account in no space) | `tests/sign-in/spaces-ways-in.spec.ts` |
+| Space page: name, address (warning, `409`, the move), members and roles with their confirmations, leaving, the last-owner `409` | `tests/sign-in/space-page.spec.ts`; none on an open instance: `spaces-open-instance.spec.ts` |
+| Delete page: counts, typed name, Cancel, the empty space | `tests/sign-in/space-page.spec.ts` |
+| Space page: Invites (Create invite with its link and Copy, pending list, Cancel with no confirmation; a member sees none) | `tests/sign-in/space-invites.spec.ts` |
+| Invite into a space: the space's name, Create account, I already have an account (Sign in and join), signed in (Join, Not you? Sign out), the join's answers (already a member, expired) | `tests/sign-in/space-invites.spec.ts`; the admin's invite: `tests/sign-in/invite.spec.ts` |
+| Two accounts in different spaces never see each other's data | `tests/sign-in/space-isolation.spec.ts` |
 
 ### Sign-in and accounts (`doc/gui/sign-in.md`, `doc/accounts.md`)
 

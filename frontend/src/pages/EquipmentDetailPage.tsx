@@ -10,7 +10,7 @@ import { IconPicker } from '@/components/IconPicker'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
-import { descriptionText, detailHoursClassName, detailTabs, hourMeterText } from '@/lib/equipmentDetail'
+import { descriptionText, detailHoursClassName, detailTabs, equipmentLoadError, hourMeterText } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
 import { deleteDocument, documentMetaClassName, documentMetaText, uploadDocument } from '@/lib/equipmentDocuments'
 import { iconChanged, saveIcon, shownIcon } from '@/lib/equipmentForm'
@@ -30,7 +30,7 @@ import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSe
 import type { ExportShortcut } from '@/lib/taskExport'
 import { formatTimestampDate, relativeTime } from '@/lib/timestamp'
 import { byUrgency } from '@/lib/urgency'
-import { currentSpace } from '@/lib/currentSpace'
+import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -44,7 +44,7 @@ const interventionApi = new InterventionApi(apiConfig)
  * edits and deletes its interventions; Documents uploads and deletes its files.
  * `tab` is the tab the URL names: '' for Tasks, the default.
  */
-export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number; tab: DetailTab }) {
+export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; equipmentId: number; tab: DetailTab }) {
   const [equipment, setEquipment] = useState<EquipmentRow | null>(null)
   // The equipment's tasks, and every task: the intervention form and the
   // History tab name an intervention's task from them.
@@ -96,8 +96,8 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
       const [eq, ts, invs, allTs] = await Promise.all([
         equipmentApi.getEquipment({ id: equipmentId }, { signal }),
         taskApi.listTasksByEquipment({ equipmentId }, { signal }),
-        interventionApi.listInterventions({ slug: currentSpace }, { signal }),
-        taskApi.listTasks({ slug: currentSpace }, { signal }),
+        interventionApi.listInterventions({ slug }, { signal }),
+        taskApi.listTasks({ slug }, { signal }),
       ])
       if (signal?.aborted) return null
       fresh = toEquipmentRow(eq)
@@ -109,13 +109,13 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
       setAllTasks(allTs.map(toTaskRow))
       setInterventions(equipmentInterventions(invs.map(toInterventionRow), equipmentId, equipmentTasks))
       setEquipment(fresh)
-    } catch {
+    } catch (err: unknown) {
       if (signal?.aborted || call !== reloads.current) return null
-      setLoadError('Failed to load equipment')
+      setLoadError(equipmentLoadError(err))
     }
     setLoaded(true)
     return fresh
-  }, [equipmentId])
+  }, [slug, equipmentId])
 
   // The documents load on every tab.
   const reloadDocuments = useCallback(async (signal?: AbortSignal) => {
@@ -259,10 +259,10 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
               {isDecommissioned(eq) && <span className="due-indicator due-indicator--decommissioned">Decommissioned</span>}
             </div>
             <div className="detail-header__actions">
-              {eq.tracksHours && <a href={'/equipments/' + equipmentId + '/edit/hours'} className="btn">Update hours</a>}
-              {eq.tracksHours && <a href={'/equipments/' + equipmentId + '/edit/hours/correct'} className="btn">Correct reading</a>}
-              <a href={'/equipments/' + equipmentId + '/edit'} className="btn">Edit</a>
-              <a href={'/equipments/' + equipmentId + '/delete'} className="btn">Delete</a>
+              {eq.tracksHours && <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit/hours')} className="btn">Update hours</a>}
+              {eq.tracksHours && <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit/hours/correct')} className="btn">Correct reading</a>}
+              <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit')} className="btn">Edit</a>
+              <a href={spacePath(slug, '/equipments/' + equipmentId + '/delete')} className="btn">Delete</a>
             </div>
           </div>
           {eq.tracksHours && (
@@ -276,7 +276,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
         </div>
 
         <nav className="sub-tabs">
-          {detailTabs(equipmentId, tab).map(t => <a key={t.tab} href={t.href} className={t.className}>{t.label}</a>)}
+          {detailTabs(slug, equipmentId, tab).map(t => <a key={t.tab} href={t.href} className={t.className}>{t.label}</a>)}
         </nav>
 
         <div className="tab-content">
@@ -317,6 +317,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
 
         {addingTask && (
           <TaskFormModal
+            slug={slug}
             equipmentId={equipmentId}
             hasIntervention={false}
             tracksHours={eq.tracksHours ?? false}
@@ -326,6 +327,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
         )}
         {editTarget && (
           <TaskFormModal
+            slug={slug}
             equipmentId={equipmentId}
             task={editTarget.task}
             hasIntervention={editTarget.hasIntervention}
@@ -356,6 +358,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
         )}
         {formSource && (
           <FullInterventionModal
+            slug={slug}
             source={formSource}
             equipments={[eq]}
             tasks={allTasks}
@@ -365,7 +368,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
             onSaved={onFormSaved}
           />
         )}
-        {doubt && <ReadingDoubtModal doubt={doubt} onKeep={() => setDoubt(null)} />}
+        {doubt && <ReadingDoubtModal slug={slug} doubt={doubt} onKeep={() => setDoubt(null)} />}
         {deleteInterventionTarget && (
           <DeleteInterventionModal
             intervention={deleteInterventionTarget}
@@ -380,7 +383,7 @@ export function EquipmentDetailPage({ equipmentId, tab }: { equipmentId: number;
 
   return (
     <section className="page">
-      <a href="/equipments" className="back-link">&larr; Back to equipments</a>
+      <a href={spacePath(slug, '/equipments')} className="back-link">&larr; Back to equipments</a>
       {content}
     </section>
   )
@@ -583,6 +586,7 @@ function InfoTab({ equipment: eq }: { equipment: EquipmentRow }) {
 // ── Modals ──
 
 interface TaskFormModalProps {
+  slug: string
   equipmentId: number
   /** The task to edit; none for Add task. */
   task?: TaskRow
@@ -602,7 +606,7 @@ interface TaskFormModalProps {
  * its own, dropped when it closes. It saves through saveTask, and stays open
  * with the reason when the save fails.
  */
-function TaskFormModal({ equipmentId, task, hasIntervention, tracksHours, onClose, onSaved }: TaskFormModalProps) {
+function TaskFormModal({ slug, equipmentId, task, hasIntervention, tracksHours, onClose, onSaved }: TaskFormModalProps) {
   const isNew = task == null
   const [form, setForm] = useState<TaskFormValues>(() => (task ? taskFormOf(task) : newTaskForm()))
   const [saving, setSaving] = useState(false)
@@ -616,7 +620,7 @@ function TaskFormModal({ equipmentId, task, hasIntervention, tracksHours, onClos
     if (saving || !canSaveTask(form, tracksHours)) return
     setSaving(true)
     setError(null)
-    const failure = await saveTask(form, { equipmentId, taskId: task?.id ?? null, tracksHours }, taskApi)
+    const failure = await saveTask(form, { equipmentId, taskId: task?.id ?? null, tracksHours }, slug, taskApi)
     if (failure !== null) {
       setError(failure)
       setSaving(false)

@@ -11,8 +11,8 @@ test('newly added task appears in list without page reload', async ({ page }) =>
   })
   const eq = await eqRes.json()
 
-  await page.goto(`/equipments/${eq.id}`)
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
   await page.getByRole('button', { name: '+ Add task' }).click()
   await page.getByPlaceholder('e.g. Oil change').fill('Post-Add Refresh Task')

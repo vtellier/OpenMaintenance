@@ -48,7 +48,7 @@ test('Dashboard and Equipment detail list tasks in urgency order', async ({ page
   // 200 h past 100 h: 3 times its interval, though its date is 11 months ahead.
   await createTask(page, { equipment_id: id, name: 'Order Hours Overdue', hours_interval: 100, months_interval: 24 })
 
-  await page.goto('/equipments/' + id)
+  await page.goto('/s/my-space/equipments/' + id)
   await expect(page.locator('.task-row__name')).toHaveText([
     'Order Hours Overdue',
     'Order Months Overdue',

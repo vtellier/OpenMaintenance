@@ -19,14 +19,14 @@ test('decommissioning an equipment takes it off the Dashboard and the list, and 
   await expect(page.locator('.hours-banner')).toContainText('Decom Old Dinghy')
 
   // Decommission it from the edit form.
-  await page.goto(`/equipments/${old.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${old.id}/edit`)
   await page.getByLabel('Decommissioned on').fill('2025-06-01')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page).toHaveURL(new RegExp(`/equipments/${old.id}$`))
+  await expect(page).toHaveURL(new RegExp(`/s/my-space/equipments/${old.id}$`))
   await expect(page.locator('.detail-header')).toContainText('Decommissioned')
 
   // The Equipments list hides it, until "Show decommissioned" shows it dimmed, in its group.
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   const section = page.locator('.equipment-group').filter({ hasText: 'Decom Tenders' })
   await expect(section.locator('.equipment-card').filter({ hasText: 'Decom New Dinghy' })).toBeVisible()
   await expect(page.locator('.equipment-card').filter({ hasText: 'Decom Old Dinghy' })).toHaveCount(0)
@@ -43,7 +43,7 @@ test('decommissioning an equipment takes it off the Dashboard and the list, and 
   await expect(page.getByText('Decom Old Dinghy')).toHaveCount(0)
 
   // The intervention form still offers it, marked and after the equipments in service.
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
   const picker = page.locator('.modal').getByLabel('Equipment', { exact: true })
   await expect(picker.getByRole('option').last()).toHaveText('Decom Old Dinghy (decommissioned)')

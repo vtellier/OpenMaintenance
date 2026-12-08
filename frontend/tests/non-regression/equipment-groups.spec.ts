@@ -11,7 +11,7 @@ function section(page: Page, groupName: string) {
 }
 
 test('a group created from the equipment form shows its equipments, its worst status, and stays collapsed after a reload', async ({ page }) => {
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: '+ Add equipment' }).click()
   await page.getByPlaceholder('e.g. Main Engine').fill('Groups Port Winch')
   await page.getByLabel('Group', { exact: true }).selectOption({ label: '+ New group' })
@@ -46,7 +46,7 @@ test('deleting a group keeps its equipments, now ungrouped', async ({ page }) =>
   const sails = await apiPost(page, '/spaces/my-space/groups', { name: 'Groups Sails' })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Groups Genoa', group_id: sails.id })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await section(page, 'Groups Sails').getByRole('button', { name: 'Group actions' }).click()
   await section(page, 'Groups Sails').getByRole('button', { name: 'Delete' }).click()
   const confirm = page.locator('.modal')
@@ -63,7 +63,7 @@ test('changing the icon from the equipment header keeps its group', async ({ pag
   const safety = await apiPost(page, '/spaces/my-space/groups', { name: 'Groups Safety' })
   const jacket = await apiPost(page, '/spaces/my-space/equipments', { name: 'Groups Life Jacket', icon: '⛵', group_id: safety.id })
 
-  await page.goto(`/equipments/${jacket.id}`)
+  await page.goto(`/s/my-space/equipments/${jacket.id}`)
   await page.getByTitle('Change icon').click()
   await page.getByRole('button', { name: 'Reset to 🔧' }).click()
 
@@ -83,7 +83,7 @@ test('the History filter shows the interventions of every equipment of a group',
     await apiPost(page, '/spaces/my-space/interventions', { task_id: t.id, date: '2026-01-15T00:00:00Z' })
   }
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: '🗂️ Groups Deck' })
 
   const rows = page.locator('.history-item')
@@ -96,7 +96,7 @@ test('a group created from the form, then the form cancelled, shows as an empty 
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Groups Anchor' })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Groups Zinc anode' })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await expect(page.locator('.equipment-card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
   await page.getByRole('button', { name: '+ Add equipment' }).click()
   await page.getByLabel('Group', { exact: true }).selectOption({ label: '+ New group' })

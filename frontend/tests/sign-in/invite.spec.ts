@@ -24,7 +24,7 @@ async function adminCreatesInvite(browser: Browser): Promise<string> {
     await adminPage.getByLabel('Username').fill(admin)
     await adminPage.getByLabel('Password', { exact: true }).fill(PASSWORD)
     await adminPage.getByRole('button', { name: 'Sign in' }).click()
-    await expect(adminPage.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    await expect(adminPage.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
     await adminPage.goto('/settings')
     await adminPage.getByRole('button', { name: 'Create invite' }).click()
     return await adminPage.getByRole('dialog').getByLabel('Link').inputValue()
@@ -65,7 +65,7 @@ test('an invite lets the person pick a username and password, signs the browser 
   await page.getByRole('button', { name: 'Create account' }).click()
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
   // The browser is signed in, as a member.
   await page.goto('/settings')
   await expect(page.getByText(`Signed in as ${username.toLowerCase()}`, { exact: true })).toBeVisible()
@@ -99,7 +99,7 @@ test('a username that is taken stays on the page, under the username, and the li
   await page.getByLabel('Username').fill(username)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
 })
 
 test('a password the server refuses shows its reason under the fields, and the link stays valid', async ({ page, browser, expectErrors }) => {
@@ -117,7 +117,7 @@ test('a password the server refuses shows its reason under the fields, and the l
   await fillForm(page, username)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
 })
 
 test('the browser checks the username and the two passwords before sending anything', async ({ page, browser, expectErrors }) => {
@@ -167,7 +167,7 @@ test('a browser that is signed in offers to sign out before the invite is used',
   await page.getByLabel('Username').fill(member)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
 
   await page.goto(link)
   await expect(page.getByText(`You are signed in as ${member}. Sign out to use this invite.`)).toBeVisible()

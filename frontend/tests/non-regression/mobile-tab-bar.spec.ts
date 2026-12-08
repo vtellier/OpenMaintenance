@@ -9,9 +9,9 @@ import { apiPost, expect, test } from '../fixtures'
  */
 
 const tabs = [
-  { name: 'Dashboard', icon: '📊', path: '/' },
-  { name: 'Equipments', icon: '📦', path: '/equipments' },
-  { name: 'History', icon: '🕘', path: '/history' },
+  { name: 'Dashboard', icon: '📊', path: '/s/my-space/' },
+  { name: 'Equipments', icon: '📦', path: '/s/my-space/equipments' },
+  { name: 'History', icon: '🕘', path: '/s/my-space/history' },
   { name: 'Settings', icon: '⚙️', path: '/settings' },
 ]
 
@@ -50,7 +50,7 @@ test('the tab bar stays at the bottom of the screen while the page scrolls', asy
     await apiPost(page, '/spaces/my-space/equipments', { name: `Mobile Tab Bar Scroll ${i}`, description: 'Long enough to need scrolling' })
   }
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await expect(page.locator('.equipment-card').filter({ hasText: 'Mobile Tab Bar Scroll 8' })).toBeVisible()
   const tabBar = page.locator('.navbar-mobile')
   const screenHeight = page.viewportSize()!.height

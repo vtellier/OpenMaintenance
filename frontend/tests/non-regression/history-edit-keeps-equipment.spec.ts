@@ -28,7 +28,7 @@ async function seed(page: import('../fixtures').Page, tag: string) {
 test('editing a standard intervention from History shows its task and hours', async ({ page }) => {
   const { task } = await seed(page, 'A')
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.locator('.history-item')
     .filter({ hasText: 'History Edit Belt check A' })
     .getByRole('button', { name: 'Edit' })
@@ -45,7 +45,7 @@ test('editing a standard intervention from History shows its task and hours', as
 test('an exceptional intervention edited from History can be saved', async ({ page }) => {
   await seed(page, 'B')
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.locator('.history-item')
     .filter({ hasText: 'History Edit Broken impeller B' })
     .getByRole('button', { name: 'Edit' })

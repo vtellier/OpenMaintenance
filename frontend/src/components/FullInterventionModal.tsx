@@ -17,6 +17,8 @@ import type { InterventionReading, ReadingDoubt } from '@/lib/readingDoubt'
 const interventionApi = new InterventionApi(apiConfig)
 
 export interface FullInterventionModalProps {
+  /** The space the intervention is logged in. */
+  slug: string
   /** What the form opens for: a new log, Done on a task row, or an intervention to edit. */
   source: InterventionFormSource
   equipments: (Pick<Equipment, 'id' | 'name' | 'tracksHours' | 'hours'> & DecommissionableEquipment)[]
@@ -39,7 +41,7 @@ export interface FullInterventionModalProps {
  * lib/interventionForm.ts. The page renders it while open, closes it, and
  * reloads its data once it has saved.
  */
-export function FullInterventionModal({ source, equipments, tasks, interventions, equipmentIdFixed, onClose, onSaved }: FullInterventionModalProps) {
+export function FullInterventionModal({ slug, source, equipments, tasks, interventions, equipmentIdFixed, onClose, onSaved }: FullInterventionModalProps) {
   const ctx = { equipments, tasks, interventions }
   const [form, setForm] = useState<InterventionFormValues>(() => prefill(source, ctx))
   const [saving, setSaving] = useState(false)
@@ -59,7 +61,7 @@ export function FullInterventionModal({ source, equipments, tasks, interventions
     setError(null)
     // From the reading and the interventions as they are before the save.
     const doubt = doubtLeftByEdit(source, form, ctx)
-    const failure = await save(form, ctx, interventionApi)
+    const failure = await save(form, ctx, slug, interventionApi)
     setSaving(false)
     if (failure) setError(failure)
     else await onSaved(doubt)

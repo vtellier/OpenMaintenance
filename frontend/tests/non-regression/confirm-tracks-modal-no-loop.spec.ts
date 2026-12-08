@@ -20,7 +20,7 @@ test('confirm-tracks modal does not reopen after clicking Enable', async ({ page
     data: { equipment_id: eq.id, name: 'Oil change', hours_interval: 100 },
   })
 
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await page.getByLabel('Date of commissioning').waitFor()
 
   // Edit commissioning date without touching the hour-meter toggle
@@ -28,6 +28,6 @@ test('confirm-tracks modal does not reopen after clicking Enable', async ({ page
   await page.getByRole('button', { name: 'Save' }).click()
 
   // Should navigate away — no modal, no loop
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.modal')).not.toBeVisible()
 })

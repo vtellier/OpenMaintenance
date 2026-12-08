@@ -11,7 +11,7 @@ test('equipment detail page title shows the equipment name', async ({ page }) =>
   })
   const eq = await eqRes.json()
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
 
   await expect(page).toHaveTitle(/My Boat Engine/)
 })

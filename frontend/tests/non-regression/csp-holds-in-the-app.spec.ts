@@ -25,7 +25,7 @@ test('the app and its emoji picker run under the policy with no violation', asyn
   })
 
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Policy Holds Dinghy', icon: '⛵' })
-  const response = await page.goto(`/equipments/${eq.id}`)
+  const response = await page.goto(`/s/my-space/equipments/${eq.id}`)
   const headers = response!.headers()
   expect(headers['content-security-policy']).toBe(
     "default-src 'self'; style-src-elem 'self' 'sha256-rg2BpwZ4T9EADaas/dlxn0KsISPDXXIabE9pnJ++3UQ='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",

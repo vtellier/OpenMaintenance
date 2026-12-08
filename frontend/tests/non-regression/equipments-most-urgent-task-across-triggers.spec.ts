@@ -47,7 +47,7 @@ test('a task overdue by hours with a future calendar date can be the most urgent
   // Every 12 months, due a month ago: overdue by about a twelfth of its interval.
   await createTask(page, { equipment_id: eq.id, name: 'Future Date Months Task', months_interval: 12 })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
 
   const due = dueSummary(page, 'Urgency Future Date Eq')
   await expect(due).toContainText('Overdue')
@@ -65,7 +65,7 @@ test('hours past due are not compared as clock hours', async ({ page }) => {
   // 12-month interval.
   await createTask(page, { equipment_id: eq.id, name: 'Clock Hours Months Task', months_interval: 12 })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
 
   const due = dueSummary(page, 'Urgency Clock Hours Eq')
   await expect(due).toContainText('Overdue')

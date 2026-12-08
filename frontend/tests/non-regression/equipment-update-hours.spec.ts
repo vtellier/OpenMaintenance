@@ -16,10 +16,10 @@ async function reading(page: Page, id: number): Promise<{ hours: number; hours_u
 test('Update hours from the equipment header saves a higher reading and returns to the equipment', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Update Hours Header Engine', tracks_hours: true, hours: 100 })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.locator('.detail-header').getByRole('link', { name: 'Update hours' }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}/edit/hours`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)
   await expect(page.getByRole('heading', { name: 'Update hours' })).toBeVisible()
   await expect(page.getByText('Updating hours for Update Hours Header Engine')).toBeVisible()
   await expect(page.locator('.form-field').filter({ hasText: 'Current hours' })).toContainText('100 h')
@@ -29,7 +29,7 @@ test('Update hours from the equipment header saves a higher reading and returns 
   await newHours.fill('140')
   await page.getByRole('button', { name: 'Update hours' }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.detail-header__hours')).toContainText('140 h')
   await expect(page.locator('.detail-header__hours')).toContainText('updated just now')
   expect((await reading(page, eq.id)).hours).toBe(140)
@@ -39,7 +39,7 @@ test('a reading lower than the current one cannot be saved, and Cancel changes n
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Update Hours Lower Engine', tracks_hours: true, hours: 100 })
   const before = await reading(page, eq.id)
 
-  await page.goto(`/equipments/${eq.id}/edit/hours`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours`)
   const newHours = page.getByLabel('New hours')
   const save = page.getByRole('button', { name: 'Update hours' })
   await newHours.fill('90')
@@ -48,7 +48,7 @@ test('a reading lower than the current one cannot be saved, and Cancel changes n
   await expect(save).toBeEnabled()
 
   await page.getByRole('link', { name: 'Cancel' }).click()
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.detail-header__hours')).toContainText('100 h')
   expect(await reading(page, eq.id)).toMatchObject({ hours: 100, hours_updated_at: before.hours_updated_at })
 })
@@ -57,10 +57,10 @@ test('saving the same reading confirms it: the reading stays and is fresh again'
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Update Hours Same Engine', tracks_hours: true, hours: 100 })
   const before = await reading(page, eq.id)
 
-  await page.goto(`/equipments/${eq.id}/edit/hours`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours`)
   await expect(page.getByLabel('New hours')).toHaveValue('100')
   await page.getByRole('button', { name: 'Update hours' }).click()
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
   const after = await reading(page, eq.id)
   expect(after.hours).toBe(100)
@@ -90,10 +90,10 @@ test('Update on a stale Dashboard banner row opens the hours form, and the saved
   await expect(staleRow).toContainText('updated 10d ago')
   await staleRow.getByRole('link', { name: 'Update', exact: true }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}/edit/hours`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)
   await page.getByLabel('New hours').fill('230')
   await page.getByRole('button', { name: 'Update hours' }).click()
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
   await page.goto('/')
   await expect(page.locator('.hours-banner__fresh')).toContainText(name)

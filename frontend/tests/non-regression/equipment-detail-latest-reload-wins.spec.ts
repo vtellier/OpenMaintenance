@@ -17,7 +17,7 @@ test('a task deleted while an older reload is still loading does not come back w
   const tasksPath = `/api/equipments/${eq.id}/tasks`
   await markHandled(page, tasksPath)
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   const alpha = page.locator('.task-row').filter({ hasText: 'Latest Reload Alpha' })
   const beta = page.locator('.task-row').filter({ hasText: 'Latest Reload Beta' })
   await expect(alpha).toBeVisible()
@@ -56,7 +56,7 @@ test('a document deleted while an older reload is still loading does not come ba
   const filesPath = `/api/equipments/${eq.id}/files`
   await markHandled(page, filesPath)
 
-  await page.goto(`/equipments/${eq.id}/documents`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
   const docA = page.locator('.doc-row').filter({ hasText: 'latest-reload-a.pdf' })
   const docB = page.locator('.doc-row').filter({ hasText: 'latest-reload-b.pdf' })
   await expect(docA).toBeVisible()

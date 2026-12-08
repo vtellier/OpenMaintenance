@@ -36,8 +36,8 @@ test('History filters trigger a refresh of the view', async ({ page }) => {
   })
 
   // Navigate to the history page
-  await page.goto('/history')
-  await page.waitForURL('/history')
+  await page.goto('/s/my-space/history')
+  await page.waitForURL('/s/my-space/history')
 
   // Both interventions should be visible initially
   await expect(page.getByText('Oil change')).toBeVisible()

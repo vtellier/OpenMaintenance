@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { deleteEquipment } from '@/lib/equipmentForm'
 import { toEquipmentRow } from '@/lib/rows'
+import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 
@@ -12,11 +14,11 @@ const equipmentApi = new EquipmentApi(apiConfig)
  * interventions and files, and opens the Equipments list
  * (doc/gui/equipments.md, "Flow: Delete an equipment").
  */
-export function EquipmentDeletePage({ equipmentId }: { equipmentId: number }) {
-  const backHref = '/equipments/' + equipmentId
+export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
+  const backHref = spacePath(slug, '/equipments/' + equipmentId)
   const [name, setName] = useState('')
   const [loaded, setLoaded] = useState(false)
-  const [loadError, setLoadError] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -28,9 +30,9 @@ export function EquipmentDeletePage({ equipmentId }: { equipmentId: number }) {
         const eq = toEquipmentRow(await equipmentApi.getEquipment({ id: equipmentId }, { signal }))
         if (signal.aborted) return
         setName(eq.name ?? '')
-      } catch {
+      } catch (err: unknown) {
         if (signal.aborted) return
-        setLoadError(true)
+        setLoadError(equipmentLoadError(err))
       }
       setLoaded(true)
     }
@@ -44,7 +46,7 @@ export function EquipmentDeletePage({ equipmentId }: { equipmentId: number }) {
     setError(null)
     const failure = await deleteEquipment(equipmentId, equipmentApi)
     if (failure === null) {
-      window.location.href = '/equipments'
+      window.location.href = spacePath(slug, '/equipments')
       return
     }
     setError(failure)
@@ -53,7 +55,7 @@ export function EquipmentDeletePage({ equipmentId }: { equipmentId: number }) {
 
   let content: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
-  else if (loadError) content = <p className="page__empty">Failed to load equipment.</p>
+  else if (loadError) content = <p className="page__empty">{loadError}</p>
   else {
     content = (
       <>

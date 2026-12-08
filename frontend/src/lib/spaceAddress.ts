@@ -1,0 +1,85 @@
+// A space's pages live under /s/<slug>/ (doc/gui/navigation.md, "URL
+// structure"; doc/spaces.md, "Web addresses"). These are the rules that build
+// and read those addresses, and choose the space `/` opens.
+
+import type { DetailTab } from '@/lib/equipmentDetail'
+
+/** An equipment's page, other than its detail: Edit, Update hours, Correct reading, Delete. */
+export type EquipmentView = 'edit' | 'hours' | 'correct-hours' | 'delete'
+
+/** A page of a space, read from its address under `/s/<slug>`. */
+export type SpacePageKind =
+  | { page: 'dashboard' }
+  | { page: 'equipments' }
+  | { page: 'history' }
+  | { page: 'space' }
+  | { page: 'space-delete' }
+  | { page: 'equipment', id: number, view: 'detail', tab: DetailTab }
+  | { page: 'equipment', id: number, view: EquipmentView }
+
+/**
+ * The address of a page of the space: `rest` is the page's path inside the
+ * space (`/equipments`), none for the Dashboard.
+ */
+export function spacePath(slug: string, rest = ''): string {
+  return '/s/' + slug + (rest === '' ? '/' : rest)
+}
+
+/**
+ * The slug and the rest of the path (`/` for the Dashboard) of an address
+ * under `/s/`, or null for any other address.
+ */
+export function parseSpaceAddress(pathname: string): { slug: string, rest: string } | null {
+  const match = pathname.match(/^\/s\/([^/]+)(\/.*)?$/)
+  if (!match) return null
+  return { slug: match[1], rest: match[2] ?? '/' }
+}
+
+const equipmentDetailRe = /^\/equipments\/(\d+)(?:\/(history|documents|info))?$/
+const equipmentViews: ReadonlyArray<[RegExp, EquipmentView]> = [
+  [/^\/equipments\/(\d+)\/edit$/, 'edit'],
+  [/^\/equipments\/(\d+)\/edit\/hours$/, 'hours'],
+  [/^\/equipments\/(\d+)\/edit\/hours\/correct$/, 'correct-hours'],
+  [/^\/equipments\/(\d+)\/delete$/, 'delete'],
+]
+
+/** The page of a space that `rest` (its path inside the space) names, or null. */
+export function spacePage(rest: string): SpacePageKind | null {
+  if (rest === '/') return { page: 'dashboard' }
+  if (rest === '/equipments') return { page: 'equipments' }
+  if (rest === '/history') return { page: 'history' }
+  if (rest === '/space') return { page: 'space' }
+  if (rest === '/space/delete') return { page: 'space-delete' }
+  for (const [re, view] of equipmentViews) {
+    const match = rest.match(re)
+    if (match) return { page: 'equipment', id: Number(match[1]), view }
+  }
+  const detail = rest.match(equipmentDetailRe)
+  if (detail) return { page: 'equipment', id: Number(detail[1]), view: 'detail', tab: (detail[2] ?? '') as DetailTab }
+  return null
+}
+
+/** Whether `rest` is the space's own page or its delete page, which are reached from Settings. */
+export function isSpaceSettingsPage(rest: string): boolean {
+  const page = spacePage(rest)?.page
+  return page === 'space' || page === 'space-delete'
+}
+
+/**
+ * The page an address from before v2.1.0 names (`/equipments`, `/history`,
+ * `/equipments/12/edit`), or null. `/` is not one: it opens a space.
+ */
+export function legacySpacePage(pathname: string): SpacePageKind | null {
+  if (pathname === '/') return null
+  return isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
+}
+
+/**
+ * The space `/` opens (doc/gui/navigation.md, "Default landing"): the last one
+ * used on this device while it is still one of the account's, otherwise the
+ * first listed; null for an account in no space.
+ */
+export function landingSpace(spaces: ReadonlyArray<{ slug: string }>, lastUsed: string | null): string | null {
+  if (lastUsed !== null && spaces.some(s => s.slug === lastUsed)) return lastUsed
+  return spaces.length > 0 ? spaces[0].slug : null
+}

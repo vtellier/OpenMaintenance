@@ -24,7 +24,7 @@ test('a link lets the person choose a password, and signs the browser in', async
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
 
   // The browser is signed in: the API answers, with no redirect.
   await page.goto('/settings')

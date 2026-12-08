@@ -1,6 +1,6 @@
 # Shared spaces
 
-How several people or households share one instance, each seeing only their own data. The plan is #225. This page covers the data and the API (#233); the screens come with #234. Why lists and creates name their space in the path, and rows by id do not, is [ADR 0008](./adr/0008-space-in-the-path-of-lists-and-creates.md).
+How several people or households share one instance, each seeing only their own data. The plan is #225. This page covers the data and the API (#233); the screens, built in #234, are in [gui/spaces.md](./gui/spaces.md) and [gui/navigation.md](./gui/navigation.md). Why lists and creates name their space in the path, and rows by id do not, is [ADR 0008](./adr/0008-space-in-the-path-of-lists-and-creates.md).
 
 ## Spaces
 
@@ -180,7 +180,7 @@ Rows point at a space by its id, never by its slug, so changing a slug touches o
 
 ## Web addresses
 
-The browser's addresses name the current space under the prefix `/s/`. The screens are #234's ([gui/navigation.md](./gui/navigation.md)).
+The browser's addresses name the current space under the prefix `/s/`. The screens that use them are in [gui/navigation.md](./gui/navigation.md).
 
 - **A space's pages** live under `/s/<slug>/`: `/s/our-boat/` is its Dashboard, `/s/our-boat/equipments/12` one of its equipments. The prefix keeps slugs from ever clashing with the app's other pages.
 - **Pages that belong to no space** keep their addresses: sign-in, invite and set-password pages, and the parts of Settings that are about the device, the account or the instance.
@@ -188,9 +188,9 @@ The browser's addresses name the current space under the prefix `/s/`. The scree
 - **Addresses from before v2.1.0** (`/equipments/12`, `/history`) open the same page under `/s/<slug>/` ([gui/navigation.md](./gui/navigation.md#addresses-from-before-v210)).
 - **A link to a row by id survives a slug change.** When `/s/<old-slug>/equipments/12` names a slug that is not one of the caller's, the app loads equipment 12 by id: if the caller can reach it, the app moves to its space's current address. A space's own pages (Dashboard, lists) have no row to follow: their old links stop working.
 
-## The web UI until #234
+## The web UI
 
-#233 moves the web UI to the new routes. It works on the first space that `GET /api/spaces` lists, at the addresses it has today. An account in no space sees empty pages. The `/s/<slug>/` addresses, the switcher, the space settings and "Create your first space" come with #234.
+The web UI follows these rules (#234): every space page lives under `/s/<slug>/`, the switcher and Settings → Spaces lead between spaces, the space page holds a space's name, address, members and invites, and an account in no space gets "Create your first space". See [gui/spaces.md](./gui/spaces.md) and [gui/navigation.md](./gui/navigation.md).
 
 ## Not in phase 2
 

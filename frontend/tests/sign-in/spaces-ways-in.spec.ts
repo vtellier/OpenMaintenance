@@ -1,0 +1,199 @@
+import { apiPost, expect, failedRequest, test } from '../fixtures'
+import type { Page } from '../fixtures'
+import { createAccount, createAccountWithSpace, PASSWORD, uniqueUsername } from './instance'
+
+/**
+ * Flow, not a bug: the ways into the spaces (doc/gui/spaces.md, "New space",
+ * "Create your first space"; doc/gui/navigation.md, "The space switcher";
+ * doc/gui/settings.md, "Spaces"). Runs against its own instance
+ * (pnpm test:sign-in), where accounts exist. The main suite's
+ * spaces-open-instance.spec.ts covers the open instance, which has none of them.
+ * Issue: #234
+ */
+
+// The first account an instance gets owns the open instance's space, and would
+// not be in no space: make one that does not matter before any spec runs, so
+// the specs below also pass when this file runs alone.
+test.beforeAll(async () => {
+  await createAccount(uniqueUsername('seed'))
+})
+
+async function signIn(page: Page, username: string) {
+  await page.goto('/sign-in')
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+}
+
+/** An account with no space, signed in. */
+async function signedInWithNoSpace(page: Page, prefix: string): Promise<string> {
+  const username = uniqueUsername(prefix)
+  await createAccount(username)
+  await signIn(page, username)
+  return username
+}
+
+test('an account in no space creates its first space from /, and lands on its empty Dashboard', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const username = await signedInWithNoSpace(page, 'first')
+
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('heading', { name: `Welcome, ${username}.` })).toBeVisible()
+  await expect(page.getByText('You are not in any space yet.')).toBeVisible()
+  await expect(page.getByText("To join someone else's space, ask one of its owners for an invite link.")).toBeVisible()
+
+  // The navigation is there; its space sections lead back to `/`.
+  const nav = page.locator('.navbar-desktop').or(page.locator('.navbar-mobile')).filter({ visible: true })
+  await expect(nav.getByRole('link', { name: 'Equipments' })).toHaveAttribute('href', '/')
+
+  const create = page.getByRole('button', { name: 'Create space' })
+  await expect(create).toBeDisabled()
+  await page.getByLabel('Name').fill('Our first boat')
+  await expect(create).toBeEnabled()
+  await create.click()
+
+  // Both projects run this on one database: the address may carry a number.
+  await expect(page).toHaveURL(/\/s\/our-first-boat(-\d+)?\/$/)
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  // One space: no switcher.
+  await expect(page.getByRole('button', { name: 'Our first boat' })).toHaveCount(0)
+})
+
+test('Settings lists the spaces with their role and creates a second one, which brings the switcher', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const username = uniqueUsername('settings')
+  const slug = await createAccountWithSpace(username, 'Settings Boat')
+  await signIn(page, username)
+
+  await page.goto('/settings')
+  const section = page.locator('.settings-section').filter({ has: page.getByRole('heading', { name: 'Spaces' }) })
+  await expect(section.getByRole('link', { name: /Settings Boat/ })).toHaveAttribute('href', `/s/${slug}/space`)
+  await expect(section.getByText('owner')).toBeVisible()
+  // Spaces comes first, before Account.
+  const titles = await page.locator('.settings-section__title').allTextContents()
+  expect(titles.slice(0, 2)).toEqual(['Spaces', 'Account'])
+
+  await page.goto(`/s/${slug}/`)
+  await expect(page.getByRole('button', { name: 'Settings Boat' })).toHaveCount(0)
+
+  await page.goto('/settings')
+  await section.getByRole('button', { name: '+ New space' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New space' })
+  await dialog.getByLabel('Name').fill('Settings House')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+
+  await expect(page).toHaveURL(/\/s\/settings-house(-\d+)?\/$/)
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  // Two spaces: the switcher reads the current one's name.
+  await expect(page.getByRole('button', { name: 'Settings House' })).toBeVisible()
+})
+
+test('an account in no space reads so in Settings, above + New space', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  await signedInWithNoSpace(page, 'nospace')
+
+  await page.goto('/settings')
+  const section = page.locator('.settings-section').filter({ has: page.getByRole('heading', { name: 'Spaces' }) })
+  await expect(section.getByText('You are not in any space yet.')).toBeVisible()
+  await expect(section.getByRole('button', { name: '+ New space' })).toBeVisible()
+})
+
+test('the switcher opens the same section in the other space, or its Dashboard from an equipment', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const username = uniqueUsername('switch')
+  await createAccount(username)
+  await signIn(page, username)
+  const alpha = (await apiPost(page, '/spaces', { name: 'Switch Alpha' })).slug
+  const beta = (await apiPost(page, '/spaces', { name: 'Switch Beta' })).slug
+  const winch = await apiPost(page, `/spaces/${alpha}/equipments`, { name: 'Switch Alpha Winch' })
+
+  await page.goto(`/s/${alpha}/equipments`)
+  // On a phone the switcher is in a bar at the top, not in the bottom tab bar; elsewhere it is in the navbar.
+  const switcher = page.getByRole('button', { name: 'Switch Alpha' })
+  if (test.info().project.name === 'sign-in-mobile') {
+    await expect(page.locator('.spacebar-mobile').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
+    await expect(page.locator('.navbar-mobile .space-switcher')).toHaveCount(0)
+    const bar = (await page.locator('.spacebar-mobile').boundingBox())!
+    const tabs = (await page.locator('.navbar-mobile').boundingBox())!
+    expect(bar.y).toBeLessThan(tabs.y)
+    expect(bar.y).toBeLessThan(100)
+  } else {
+    await expect(page.locator('.navbar-desktop').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
+  }
+  await switcher.click()
+  const menu = page.getByRole('menu')
+  await expect(menu.getByRole('menuitem', { name: 'Switch Alpha' })).toHaveAttribute('aria-current', 'true')
+  await expect(menu.getByRole('menuitem', { name: 'Switch Beta' })).not.toHaveAttribute('aria-current', 'true')
+  await expect(menu.getByRole('menuitem', { name: 'Space settings' })).toHaveAttribute('href', `/s/${alpha}/space`)
+  await menu.getByRole('menuitem', { name: 'Switch Beta' }).click()
+
+  await expect(page).toHaveURL(`/s/${beta}/equipments`)
+  await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
+  await expect(page.getByText('Switch Alpha Winch')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Switch Beta' })).toBeVisible()
+
+  // From an equipment's page, the other space's Dashboard.
+  await page.goto(`/s/${alpha}/equipments/${winch.id}`)
+  await page.getByRole('button', { name: 'Switch Alpha' }).click()
+  await page.getByRole('menuitem', { name: 'Switch Beta' }).click()
+  await expect(page).toHaveURL(`/s/${beta}/`)
+
+  // Escape and a click outside close the menu.
+  await page.getByRole('button', { name: 'Switch Beta' }).click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Switch Beta' }).click()
+  const size = page.viewportSize()!
+  await page.mouse.click(size.width - 5, size.height / 2)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+})
+
+test('the switcher creates a space from its menu, and tells two spaces of one name apart', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const username = uniqueUsername('menu')
+  await createAccount(username)
+  await signIn(page, username)
+  const first = (await apiPost(page, '/spaces', { name: 'Twin' })).slug
+  const second = (await apiPost(page, '/spaces', { name: 'Twin' })).slug
+
+  await page.goto(`/s/${first}/`)
+  await page.getByRole('button', { name: /^Twin/ }).click()
+  const menu = page.getByRole('menu')
+  // The address follows a name two spaces share.
+  await expect(menu.getByRole('menuitem', { name: `Twin · ${first}`, exact: true })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: `Twin · ${second}`, exact: true })).toBeVisible()
+
+  await menu.getByRole('menuitem', { name: '+ New space' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New space' })
+  const create = dialog.getByRole('button', { name: 'Create' })
+  await expect(create).toBeDisabled()
+  await dialog.getByLabel('Name').fill('Menu Made')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page).toHaveURL(`/s/${first}/`)
+
+  // Cancel created nothing.
+  await page.getByRole('button', { name: /^Twin/ }).click()
+  await expect(page.getByRole('menuitem', { name: 'Menu Made' })).toHaveCount(0)
+  await page.getByRole('menuitem', { name: '+ New space' }).click()
+  await page.getByRole('dialog', { name: 'New space' }).getByLabel('Name').fill('Menu Made')
+  await page.getByRole('dialog', { name: 'New space' }).getByRole('button', { name: 'Create' }).click()
+  await expect(page).toHaveURL(/\/s\/menu-made(-\d+)?\/$/)
+})
+
+test("a refused New space shows the server's reason under the field and creates nothing", async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401), failedRequest('/api/spaces', 400))
+  await signedInWithNoSpace(page, 'refused')
+  await page.route('**/api/spaces', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Name is too long' }) })
+    : route.fallback())
+
+  await page.getByLabel('Name').fill('Refused Boat')
+  await page.getByRole('button', { name: 'Create space' }).click()
+  // Under the field, as in the New space dialog.
+  await expect(page.locator('.form-field').filter({ has: page.getByLabel('Name') }).getByText('Name is too long')).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('button', { name: 'Create space' })).toBeEnabled()
+})

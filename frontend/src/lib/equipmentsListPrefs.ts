@@ -5,21 +5,8 @@
 // the first time: every section expanded, "Show decommissioned" unchecked,
 // and a change lasts for this page only.
 
-/** Where the preferences are kept: the browser's localStorage, or a fake in tests. */
-export interface PrefsStorage {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-}
-
-/**
- * The browser's localStorage. Reached on each call, not when this module
- * loads, so a browser that refuses access only fails the call, which the
- * functions below catch.
- */
-export const browserStorage: PrefsStorage = {
-  getItem: key => localStorage.getItem(key),
-  setItem: (key, value) => localStorage.setItem(key, value),
-}
+import { browserStorage } from '@/lib/browserStorage'
+import type { PrefsStorage } from '@/lib/browserStorage'
 
 export const COLLAPSED_KEY = 'openmaintenance.equipments.collapsedGroups'
 export const SHOW_DECOMMISSIONED_KEY = 'openmaintenance.equipments.showDecommissioned'

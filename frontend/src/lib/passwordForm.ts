@@ -4,6 +4,8 @@ import type { SetPasswordLookupRequest } from '@generated/api/models/SetPassword
 import type { SetPasswordLookupResponse } from '@generated/api/models/SetPasswordLookupResponse'
 import type { SetPasswordRequest } from '@generated/api/models/SetPasswordRequest'
 import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
+import type { PrefsStorage } from '@/lib/browserStorage'
+import { clearLastSpace } from '@/lib/lastSpace'
 
 // The set-password page, Change password and Settings → Account
 // (doc/gui/sign-in.md, doc/gui/settings.md; the rules are in doc/accounts.md).
@@ -148,10 +150,14 @@ export interface SessionEnder {
   deleteSession(): Promise<unknown>
 }
 
-/** Ends this session. Resolves to null on success, or to what to show. */
-export async function signOut(api: SessionEnder): Promise<string | null> {
+/**
+ * Ends this session, and forgets the last space used on this device. Resolves
+ * to null on success, or to what to show.
+ */
+export async function signOut(api: SessionEnder, storage?: PrefsStorage): Promise<string | null> {
   try {
     await api.deleteSession()
+    clearLastSpace(storage)
     return null
   } catch {
     return 'Could not sign out. Try again.'

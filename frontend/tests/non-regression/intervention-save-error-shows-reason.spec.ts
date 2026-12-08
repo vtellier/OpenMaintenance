@@ -13,7 +13,7 @@ test('saving an intervention with a future date shows the specific backend error
   })
   const eq = await eqRes.json()
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
 
   // Fill the form: equipment + exceptional label + a future date.

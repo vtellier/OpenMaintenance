@@ -3,6 +3,8 @@ import { correctReadingHref } from '@/lib/readingDoubt'
 import type { ReadingDoubt } from '@/lib/readingDoubt'
 
 export interface ReadingDoubtModalProps {
+  /** The space of the equipment, whose Correct reading page opens. */
+  slug: string
   /** The doubt still standing once the change is saved (stillInDoubt). */
   doubt: ReadingDoubt
   /** Keep the reading: closes the modal, nothing changes. */
@@ -16,9 +18,9 @@ export interface ReadingDoubtModalProps {
  * a click on the overlay keeps it too. The page that asks holds the doubt,
  * and renders this only while there is one.
  */
-export function ReadingDoubtModal({ doubt, onKeep }: ReadingDoubtModalProps) {
+export function ReadingDoubtModal({ slug, doubt, onKeep }: ReadingDoubtModalProps) {
   function onCorrect() {
-    window.location.href = correctReadingHref(doubt)
+    window.location.href = correctReadingHref(slug, doubt)
   }
 
   return (

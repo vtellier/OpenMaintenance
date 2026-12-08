@@ -15,8 +15,8 @@ test('task last-date updates after mark done without page reload', async ({ page
     data: { equipment_id: eq.id, name: 'Mark-Done Last Date Task', months_interval: 6 },
   })
 
-  await page.goto(`/equipments/${eq.id}`)
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
   await expect(page.getByText('Last: never')).toBeVisible()
 

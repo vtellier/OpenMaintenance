@@ -12,7 +12,7 @@ test('the picker lists No group, the groups by name, then + New group', async ({
   await apiPost(page, '/spaces/my-space/groups', { name: 'Picker Order Zulu' })
   await apiPost(page, '/spaces/my-space/groups', { name: 'picker order alpha' })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: '+ Add equipment' }).click()
   const picker = page.locator('.modal').getByLabel('Group', { exact: true })
   await expect(picker).toHaveValue('')
@@ -31,7 +31,7 @@ test('the picker lists No group, the groups by name, then + New group', async ({
 test('"+ New group" refuses a name another group has, ignoring case, and creates nothing', async ({ page, expectErrors }) => {
   await apiPost(page, '/spaces/my-space/groups', { name: 'Picker Taken Masts' })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: '+ Add equipment' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Group', { exact: true }).selectOption({ label: '+ New group' })
@@ -53,7 +53,7 @@ test('"+ New group" refuses a name another group has, ignoring case, and creates
 test('Cancel on "+ New group" puts the picker back to the group picked before', async ({ page }) => {
   const kept = await apiPost(page, '/spaces/my-space/groups', { name: 'Picker Kept Booms' })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: '+ Add equipment' }).click()
   const modal = page.locator('.modal')
   const picker = modal.getByLabel('Group', { exact: true })
@@ -81,7 +81,7 @@ test('Cancel on "+ New group" puts the picker back to the group picked before', 
 
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/175
 test('Cancel on "+ New group" with No group puts the picker back to No group', async ({ page }) => {
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: '+ Add equipment' }).click()
   const modal = page.locator('.modal')
   const picker = modal.getByLabel('Group', { exact: true })
@@ -108,7 +108,7 @@ test('Cancel on "+ New group" on the Edit page puts the picker back to the equip
   const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Picker Edit Winches' })
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Picker Edit Winch', group_id: group.id })
 
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   const picker = page.getByLabel('Group', { exact: true })
   await expect(picker).toHaveValue(String(group.id))
   await picker.selectOption({ label: '+ New group' })
