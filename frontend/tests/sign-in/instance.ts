@@ -60,3 +60,26 @@ export async function choosePassword(token: string, password = PASSWORD): Promis
 export async function createAccount(username: string, options: { admin?: boolean, password?: string } = {}): Promise<void> {
   await choosePassword(addAccount(username, options), options.password)
 }
+
+/**
+ * An account that can sign in and owns a space, made as a signed-in person does:
+ * `account add` puts an account in no space. The account signs in through the
+ * API with plain `fetch`, so no browser is signed in. Resolves to the space's slug.
+ */
+export async function createAccountWithSpace(username: string, spaceName = 'Home'): Promise<string> {
+  await createAccount(username)
+  const signIn = await fetch(`${API}/session`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password: PASSWORD }),
+  })
+  if (!signIn.ok) throw new Error(`POST /session: ${signIn.status} ${await signIn.text()}`)
+  const cookie = signIn.headers.getSetCookie().map(c => c.split(';')[0]).join('; ')
+  const res = await fetch(`${API}/spaces`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ name: spaceName }),
+  })
+  if (res.status !== 201) throw new Error(`POST /spaces: ${res.status} ${await res.text()}`)
+  return (await res.json()).slug
+}
