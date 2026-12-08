@@ -118,6 +118,9 @@ describe('backHref', () => {
   it('is Settings for the sign-in page', () => {
     expect(backHref('https://maint.example/sign-in', origin)).toBe('/settings')
   })
+  it('is Settings for a path that starts with two slashes, which a browser reads as another site', () => {
+    expect(backHref('https://maint.example//evil.example/x', origin)).toBe('/settings')
+  })
 })
 
 describe('wasJustSaved', () => {

@@ -68,21 +68,29 @@ test('each account sees only its own space\'s rows, and the other\'s addresses s
     await expect(page.getByText(a.task)).toHaveCount(0)
   }
 
-  // A's addresses: no row of A's, only that the space or the equipment is not found.
+  // A's addresses: no row of A's, only that the space or the equipment is not found. Nothing
+  // of A's stays in the page, not even its address in the navigation.
+  const nothingOf = async (other: Owner) => {
+    await expect(page.getByText(other.equipment)).toHaveCount(0)
+    await expect(page.getByText(other.task)).toHaveCount(0)
+    await expect(page.locator(`a[href*="${other.slug}"]`)).toHaveCount(0)
+  }
   for (const section of ['', 'equipments', 'history', 'space', 'space/delete']) {
     await page.goto(`/s/${a.slug}/${section}`)
     await expect(page.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
-    await expect(page.getByText(a.equipment)).toHaveCount(0)
+    await nothingOf(a)
   }
+  // An equipment of A's under A's address: the address is not one of B's spaces.
   await page.goto(`/s/${a.slug}/equipments/${a.equipmentId}`)
-  await expect(page.getByText(/^(Equipment not found\.|Failed to load equipment)$/)).toBeVisible()
-  await expect(page.getByText(a.equipment)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
+  await nothingOf(a)
+  // Under B's own address, and under an old address: B's space, no such equipment.
   await page.goto(`/s/${b.slug}/equipments/${a.equipmentId}`)
-  await expect(page.getByText(/^(Equipment not found\.|Failed to load equipment)$/)).toBeVisible()
-  await expect(page.getByText(a.equipment)).toHaveCount(0)
+  await expect(page.getByText('Equipment not found.', { exact: true })).toBeVisible()
+  await nothingOf(a)
   await page.goto(`/equipments/${a.equipmentId}`)
-  await expect(page.getByText(/^(Equipment not found\.|Failed to load equipment)$/)).toBeVisible()
-  await expect(page.getByText(a.equipment)).toHaveCount(0)
+  await expect(page.getByText('Equipment not found.', { exact: true })).toBeVisible()
+  await nothingOf(a)
 
   // And the other way round, in a browser signed in as A.
   await page.goto('/settings')
@@ -93,10 +101,12 @@ test('each account sees only its own space\'s rows, and the other\'s addresses s
     await page.goto(`/s/${a.slug}/${section}`)
     await expect(page.getByText(a.equipment).filter({ visible: true }).first()).toBeVisible()
     await expect(page.getByText(b.equipment)).toHaveCount(0)
+    await expect(page.getByText(b.task)).toHaveCount(0)
   }
   await page.goto(`/s/${b.slug}/`)
   await expect(page.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
+  await nothingOf(b)
   await page.goto(`/s/${b.slug}/equipments/${b.equipmentId}`)
-  await expect(page.getByText(/^(Equipment not found\.|Failed to load equipment)$/)).toBeVisible()
-  await expect(page.getByText(b.equipment)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
+  await nothingOf(b)
 })

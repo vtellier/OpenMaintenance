@@ -109,7 +109,19 @@ test('the switcher opens the same section in the other space, or its Dashboard f
   const winch = await apiPost(page, `/spaces/${alpha}/equipments`, { name: 'Switch Alpha Winch' })
 
   await page.goto(`/s/${alpha}/equipments`)
-  await page.getByRole('button', { name: 'Switch Alpha' }).click()
+  // On a phone the switcher is in a bar at the top, not in the bottom tab bar; elsewhere it is in the navbar.
+  const switcher = page.getByRole('button', { name: 'Switch Alpha' })
+  if (test.info().project.name === 'sign-in-mobile') {
+    await expect(page.locator('.spacebar-mobile').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
+    await expect(page.locator('.navbar-mobile .space-switcher')).toHaveCount(0)
+    const bar = (await page.locator('.spacebar-mobile').boundingBox())!
+    const tabs = (await page.locator('.navbar-mobile').boundingBox())!
+    expect(bar.y).toBeLessThan(tabs.y)
+    expect(bar.y).toBeLessThan(100)
+  } else {
+    await expect(page.locator('.navbar-desktop').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
+  }
+  await switcher.click()
   const menu = page.getByRole('menu')
   await expect(menu.getByRole('menuitem', { name: 'Switch Alpha' })).toHaveAttribute('aria-current', 'true')
   await expect(menu.getByRole('menuitem', { name: 'Switch Beta' })).not.toHaveAttribute('aria-current', 'true')
@@ -180,7 +192,8 @@ test("a refused New space shows the server's reason under the field and creates 
 
   await page.getByLabel('Name').fill('Refused Boat')
   await page.getByRole('button', { name: 'Create space' }).click()
-  await expect(page.getByText('Name is too long')).toBeVisible()
+  // Under the field, as in the New space dialog.
+  await expect(page.locator('.form-field').filter({ has: page.getByLabel('Name') }).getByText('Name is too long')).toBeVisible()
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('button', { name: 'Create space' })).toBeEnabled()
 })

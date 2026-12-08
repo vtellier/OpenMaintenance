@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SessionInfo } from '@generated/api/models/SessionInfo'
 import { ResponseError } from '@generated/api/runtime'
+import { LAST_SPACE_KEY } from '@/lib/lastSpace'
 import {
   accountLine, accountViewOf, changePassword, loadPasswordChangeAccount, signOut, linkExpiredMessage, lookupLink, passwordChangedNotice, passwordFormProblem, saveNewPassword,
   tokenOfHash,
@@ -216,6 +217,13 @@ describe('signOut', () => {
 
   it('resolves to null once the session is ended', async () => {
     expect(await signOut(endingApi())).toBeNull()
+  })
+
+  it('forgets the last space used on this device, so the next account does not inherit it', async () => {
+    const data: Record<string, string> = { [LAST_SPACE_KEY]: 'our-boat' }
+    const storage = { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => { data[k] = v }, removeItem: (k: string) => { delete data[k] } }
+    expect(await signOut(endingApi(), storage)).toBeNull()
+    expect(data[LAST_SPACE_KEY]).toBeUndefined()
   })
 
   it('says it could not, whatever the failure', async () => {

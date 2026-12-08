@@ -141,27 +141,65 @@ test('Make owner asks first, then a new owner can step down; stepping down asks 
   await expect(page.getByRole('button', { name: `Leave ${name}` })).toBeVisible()
 })
 
-test('Remove asks first, in the danger style, then the member is gone', async ({ page, expectErrors }) => {
+test('Remove asks first, in the danger style, then the member is gone and loses access', async ({ page, browser, expectErrors }) => {
   expectErrors(failedRequest('/api/session', 401))
   const { owner, name, slug } = await ownedSpace(page, 'remove')
   const carol = uniqueUsername('carol')
   await createMember(slug, owner, carol)
 
-  await page.goto(`/s/${slug}/space`)
-  await memberRow(page, carol).getByRole('button', { name: `Actions for ${carol}` }).click()
-  await page.getByRole('menuitem', { name: 'Remove' }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText(`Remove ${carol} from ${name}? ${carol} loses access to its data at once, on every device. The data stays.`)
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(memberRow(page, carol)).toBeVisible()
+  // The member, in a browser of its own, sees the space until it is removed.
+  const carolContext = await browser.newContext()
+  try {
+    const carolPage = await carolContext.newPage()
+    await signIn(carolPage, carol)
+    await carolPage.goto(`/s/${slug}/`)
+    await expect(carolPage.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 
-  await memberRow(page, carol).getByRole('button', { name: `Actions for ${carol}` }).click()
-  await page.getByRole('menuitem', { name: 'Remove' }).click()
-  const remove = dialog.getByRole('button', { name: 'Remove', exact: true })
-  await expect(remove).toHaveClass(/btn--danger/)
-  await remove.click()
-  await expect(dialog).toHaveCount(0)
-  await expect(memberRow(page, carol)).toHaveCount(0)
+    await page.goto(`/s/${slug}/space`)
+    await memberRow(page, carol).getByRole('button', { name: `Actions for ${carol}` }).click()
+    await page.getByRole('menuitem', { name: 'Remove' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText(`Remove ${carol} from ${name}? ${carol} loses access to its data at once, on every device. The data stays.`)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(memberRow(page, carol)).toBeVisible()
+
+    await memberRow(page, carol).getByRole('button', { name: `Actions for ${carol}` }).click()
+    await page.getByRole('menuitem', { name: 'Remove' }).click()
+    const remove = dialog.getByRole('button', { name: 'Remove', exact: true })
+    await expect(remove).toHaveClass(/btn--danger/)
+    await remove.click()
+    await expect(dialog).toHaveCount(0)
+    await expect(memberRow(page, carol)).toHaveCount(0)
+
+    // The removed account loses the space at once.
+    await carolPage.goto(`/s/${slug}/`)
+    await expect(carolPage.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
+  } finally {
+    await carolContext.close()
+  }
+})
+
+test('a space that is gone under the page says Space not found, and the page does not reload again and again', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401), failedRequest(/^\/api\/spaces\/[^/]+\/members$/, 404))
+  const { slug } = await ownedSpace(page, 'gone')
+  // An inconsistent server: the list the route reads has the space, the page's own list does not.
+  let lists = 0
+  await page.route('**/api/spaces', route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    lists += 1
+    return lists % 2 === 1 ? route.fallback() : route.fulfill({ json: [] })
+  })
+  await page.goto(`/s/${slug}/space`)
+  await expect(page.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
+  await page.waitForTimeout(1000)
+  expect(lists).toBe(2)
+
+  // The same when the members answer 404.
+  await page.unroute('**/api/spaces')
+  await page.route(`**/api/spaces/${slug}/members`, route => route.fulfill({ status: 404, json: { error: 'not found' } }))
+  await page.goto(`/s/${slug}/space`)
+  await expect(page.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
+  await expect(page).toHaveURL(`/s/${slug}/space`)
 })
 
 test("the last owner cannot step down or leave: the server's refusal is shown under the list", async ({ page, expectErrors }) => {
