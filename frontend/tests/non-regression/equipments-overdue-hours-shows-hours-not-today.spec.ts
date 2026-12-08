@@ -12,13 +12,13 @@ test('equipments card shows the hours overdue, not "today", for a task overdue b
   // Hour-meter at 1000 h. The task was never performed, so its hours baseline
   // is 0 and it was due at 500 h: overdue by 500 h. Its 24-month interval puts
   // the calendar due date about two years ahead.
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Equipments Hours Overdue Eq', tracks_hours: true, hours: 1000 },
   })
   expect(eqRes.ok()).toBeTruthy()
   const eq = await eqRes.json()
 
-  const taskRes = await page.request.post(`${API}/tasks`, {
+  const taskRes = await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: {
       equipment_id: eq.id,
       name: 'Hours Overdue Task',

@@ -8,11 +8,11 @@ import { apiPost, expect, test } from '../fixtures'
  */
 
 test('decommissioning an equipment takes it off the Dashboard and the list, and keeps it for logging past work', async ({ page }) => {
-  const tenders = await apiPost(page, '/groups', { name: 'Decom Tenders' })
-  const old = await apiPost(page, '/equipments', { name: 'Decom Old Dinghy', group_id: tenders.id, tracks_hours: true, hours: 120 })
-  await apiPost(page, '/equipments', { name: 'Decom New Dinghy', group_id: tenders.id })
+  const tenders = await apiPost(page, '/spaces/my-space/groups', { name: 'Decom Tenders' })
+  const old = await apiPost(page, '/spaces/my-space/equipments', { name: 'Decom Old Dinghy', group_id: tenders.id, tracks_hours: true, hours: 120 })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Decom New Dinghy', group_id: tenders.id })
   // Never done, no commissioning date: overdue while in service.
-  await apiPost(page, '/tasks', { equipment_id: old.id, name: 'Decom Hull check', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: old.id, name: 'Decom Hull check', months_interval: 12 })
 
   await page.goto('/')
   await expect(page.locator('.equipment-block').filter({ hasText: 'Decom Old Dinghy' })).toBeVisible()

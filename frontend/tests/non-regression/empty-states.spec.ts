@@ -20,7 +20,7 @@ const STUB_EQUIPMENT = {
 
 /** Answers GET on the four lists the screens load; `equipments` is the only one not empty. */
 async function stubLists(page: Page, equipments: unknown[] = []) {
-  await page.route(/\/api\/(equipments|tasks|interventions|groups)(\?.*)?$/, route => {
+  await page.route(/\/api\/spaces\/[^\/]+\/(equipments|tasks|interventions|groups)(\?.*)?$/, route => {
     if (route.request().method() !== 'GET') return route.fallback()
     const list = new URL(route.request().url()).pathname.endsWith('/equipments') ? equipments : []
     return route.fulfill({ json: list })

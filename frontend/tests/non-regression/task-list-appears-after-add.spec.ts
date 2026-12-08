@@ -6,7 +6,7 @@ import { API, expect, test } from '../fixtures'
  * Fixed in: open
  */
 test('newly added task appears in list without page reload', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Add-Task Refresh Equipment', tracks_hours: false },
   })
   const eq = await eqRes.json()

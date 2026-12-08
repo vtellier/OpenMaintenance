@@ -11,6 +11,7 @@ import type { EquipmentEditValues } from '@/lib/equipmentForm'
 import { hoursFromInput } from '@/lib/hoursForm'
 import { toEquipmentRow, toGroupRow } from '@/lib/rows'
 import type { GroupRow } from '@/lib/rows'
+import { currentSpace } from '@/lib/currentSpace'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -38,7 +39,7 @@ export function EquipmentEditPage({ equipmentId }: { equipmentId: number }) {
       try {
         const [equipment, loadedGroups] = await Promise.all([
           equipmentApi.getEquipment({ id: equipmentId }, { signal }),
-          groupApi.listGroups({ signal }),
+          groupApi.listGroups({ slug: currentSpace }, { signal }),
         ])
         if (signal.aborted) return
         setGroups(loadedGroups.map(toGroupRow))

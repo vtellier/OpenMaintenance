@@ -14,7 +14,7 @@ async function reading(page: Page, id: number): Promise<{ hours: number; hours_u
 }
 
 test('Correct reading from the equipment header starts empty and can set a lower reading', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Correct Reading Header Engine', tracks_hours: true, hours: 500 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Correct Reading Header Engine', tracks_hours: true, hours: 500 })
 
   await page.goto(`/equipments/${eq.id}`)
   await page.locator('.detail-header').getByRole('link', { name: 'Correct reading' }).click()
@@ -44,7 +44,7 @@ test('Correct reading from the equipment header starts empty and can set a lower
 })
 
 test('opened with ?hours=, the field is prefilled with that reading and can be adjusted', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Correct Reading Prefill Engine', tracks_hours: true, hours: 500 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Correct Reading Prefill Engine', tracks_hours: true, hours: 500 })
 
   await page.goto(`/equipments/${eq.id}/edit/hours/correct?hours=300`)
   const field = page.getByLabel('Corrected reading')
@@ -60,7 +60,7 @@ test('opened with ?hours=, the field is prefilled with that reading and can be a
 })
 
 test('Cancel changes nothing, not even the freshness', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Correct Reading Cancel Engine', tracks_hours: true, hours: 500 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Correct Reading Cancel Engine', tracks_hours: true, hours: 500 })
   const before = await reading(page, eq.id)
 
   await page.goto(`/equipments/${eq.id}/edit/hours/correct?hours=300`)

@@ -12,9 +12,9 @@ function section(page: Page, groupName: string) {
 }
 
 test('Rename saves the new name, and refuses a name another group has', async ({ page, expectErrors }) => {
-  const group = await apiPost(page, '/groups', { name: 'Rename Group Ropes' })
-  await apiPost(page, '/groups', { name: 'Rename Group Taken' })
-  await apiPost(page, '/equipments', { name: 'Rename Group Halyard', group_id: group.id })
+  const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Rename Group Ropes' })
+  await apiPost(page, '/spaces/my-space/groups', { name: 'Rename Group Taken' })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Rename Group Halyard', group_id: group.id })
 
   await page.goto('/equipments')
   await section(page, 'Rename Group Ropes').getByRole('button', { name: 'Group actions' }).click()
@@ -41,7 +41,7 @@ test('Rename saves the new name, and refuses a name another group has', async ({
 })
 
 test('Cancel on Rename changes nothing', async ({ page }) => {
-  await apiPost(page, '/groups', { name: 'Rename Group Unchanged' })
+  await apiPost(page, '/spaces/my-space/groups', { name: 'Rename Group Unchanged' })
 
   await page.goto('/equipments')
   await section(page, 'Rename Group Unchanged').getByRole('button', { name: 'Group actions' }).click()
@@ -56,7 +56,7 @@ test('Cancel on Rename changes nothing', async ({ page }) => {
 })
 
 test('Change icon saves the icon picked at once', async ({ page }) => {
-  const group = await apiPost(page, '/groups', { name: 'Rename Group Icon', icon: '⛵' })
+  const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Rename Group Icon', icon: '⛵' })
 
   await page.goto('/equipments')
   await section(page, 'Rename Group Icon').getByRole('button', { name: 'Group actions' }).click()
@@ -65,7 +65,7 @@ test('Change icon saves the icon picked at once', async ({ page }) => {
 
   await expect(section(page, 'Rename Group Icon')).toContainText('🗂️')
   await expect.poll(async () => {
-    const groups: { id: number; icon?: string }[] = await (await page.request.get(`${API}/groups`)).json()
+    const groups: { id: number; icon?: string }[] = await (await page.request.get(`${API}/spaces/my-space/groups`)).json()
     return groups.find(g => g.id === group.id)?.icon
   }).toBe('🗂️')
 })

@@ -8,7 +8,7 @@ import { API, expect, test } from '../fixtures'
  * Fixed in: issue #69
  */
 test('editing an equipment leaves its hour-meter reading and freshness alone', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Edit Keeps Hour-meter', tracks_hours: true, hours: 100 },
   })
   const eq = await eqRes.json()
@@ -33,7 +33,7 @@ test('editing an equipment leaves its hour-meter reading and freshness alone', a
 })
 
 test('turning the hour-meter on asks for the initial reading', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Turn On Hour-meter' },
   })
   const eq = await eqRes.json()

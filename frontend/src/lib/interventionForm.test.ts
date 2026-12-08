@@ -245,7 +245,7 @@ describe('save', () => {
     const { api, calls } = fakeApi()
 
     expect(await save(standard, ctx, api)).toBeNull()
-    expect(calls).toEqual([{ interventionInput: toRequest(standard, ctx).interventionInput }])
+    expect(calls).toEqual([{ slug: '-', interventionInput: toRequest(standard, ctx).interventionInput }])
   })
 
   it('updates the intervention being edited', async () => {

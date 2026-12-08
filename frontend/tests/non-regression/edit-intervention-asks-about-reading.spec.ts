@@ -14,14 +14,14 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString
 
 /** An equipment at 500 h, set by its latest intervention; an older one recorded 300 h. */
 async function seed(page: Page, name: string, taskName: string) {
-  const eq = await (await page.request.post(`${API}/equipments`, {
+  const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name, tracks_hours: true, hours: 100 },
   })).json()
-  const task = await (await page.request.post(`${API}/tasks`, {
+  const task = await (await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: taskName, hours_interval: 100 },
   })).json()
-  await page.request.post(`${API}/interventions`, { data: { task_id: task.id, date: daysAgo(10), hours_at: 300 } })
-  await page.request.post(`${API}/interventions`, { data: { task_id: task.id, date: daysAgo(1), hours_at: 500 } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: daysAgo(10), hours_at: 300 } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: daysAgo(1), hours_at: 500 } })
   return eq.id as number
 }
 

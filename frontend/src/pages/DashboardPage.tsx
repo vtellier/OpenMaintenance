@@ -11,6 +11,7 @@ import { bannerRowClasses, freshnessBanner, sameHoursReading, saveSameHours } fr
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { relativeTime } from '@/lib/timestamp'
+import { currentSpace } from '@/lib/currentSpace'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -43,9 +44,9 @@ export function DashboardPage() {
     const call = ++reloads.current
     try {
       const [eqs, ts, invs] = await Promise.all([
-        equipmentApi.listEquipments({ signal }),
-        taskApi.listTasks({ signal }),
-        interventionApi.listInterventions({ signal }),
+        equipmentApi.listEquipments({ slug: currentSpace }, { signal }),
+        taskApi.listTasks({ slug: currentSpace }, { signal }),
+        interventionApi.listInterventions({ slug: currentSpace }, { signal }),
       ])
       if (signal?.aborted || call !== reloads.current) return
       setEquipments(eqs.map(toEquipmentRow))

@@ -17,17 +17,17 @@ function thirteenMonthsAgo(): string {
 
 // An equipment at 300 h with an overdue, a due-soon and an OK task.
 async function createEquipmentWithTasks(page: Page, name: string): Promise<number> {
-  const eq = await apiPost(page, '/equipments', {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name, icon: '🔧', tracks_hours: true, hours: 300, commissioned_at: thirteenMonthsAgo(),
   })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: `${name} Late`, description: 'a | b', months_interval: 12 })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: `${name} Soon`, hours_interval: 305 })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: `${name} Fine`, months_interval: 60 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `${name} Late`, description: 'a | b', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `${name} Soon`, hours_interval: 305 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `${name} Fine`, months_interval: 60 })
   return eq.id
 }
 
 test('Export is hidden on an equipment with no tasks', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Export Empty Eq' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Export Empty Eq' })
 
   await page.goto('/equipments/' + eq.id)
 
@@ -142,10 +142,10 @@ test('the Markdown is downloaded when the clipboard write fails', async ({ page 
 })
 
 test('on a decommissioned equipment, Overdue and Due soon are disabled', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Export Decom Eq', commissioned_at: '2023-01-10', decommissioned_at: '2025-06-01',
   })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Export Decom Flush', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Export Decom Flush', months_interval: 12 })
   await page.goto('/equipments/' + eq.id)
 
   await page.getByRole('button', { name: 'Export' }).click()

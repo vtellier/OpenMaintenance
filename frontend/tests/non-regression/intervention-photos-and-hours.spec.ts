@@ -17,9 +17,9 @@ const PNG = Buffer.from(
 )
 
 test('a photo added to a past intervention shows in its grid and in the history, opens full screen, and is deleted after a confirmation', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Photo Flow Winch' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Photo Flow Service winch', months_interval: 12 })
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Flow Winch' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Flow Service winch', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
 
   await page.goto('/history')
   const row = page.locator('.history-item').filter({ hasText: 'Photo Flow Service winch' })
@@ -55,8 +55,8 @@ test('a photo added to a past intervention shows in its grid and in the history,
 })
 
 test('a reading lower than the equipment\'s is saved with the intervention, and the equipment keeps its reading', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Lower Hours Engine', tracks_hours: true, hours: 200 })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Lower Hours Oil service', hours_interval: 100 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Lower Hours Engine', tracks_hours: true, hours: 200 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Lower Hours Oil service', hours_interval: 100 })
   const before = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
 
   await page.goto(`/equipments/${eq.id}/history`)
@@ -82,8 +82,8 @@ test('a reading lower than the equipment\'s is saved with the intervention, and 
 // The form shows nothing for a lower reading.
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/172
 test.fixme('a reading lower than the equipment\'s shows an inline warning in the intervention form', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Lower Hours Warning Engine', tracks_hours: true, hours: 200 })
-  await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Lower Hours Warning Filter', hours_interval: 100 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Lower Hours Warning Engine', tracks_hours: true, hours: 200 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Lower Hours Warning Filter', hours_interval: 100 })
 
   await page.goto(`/equipments/${eq.id}/history`)
   await page.getByRole('button', { name: '+ Log intervention' }).click()

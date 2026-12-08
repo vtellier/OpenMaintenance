@@ -10,11 +10,11 @@ import { API, expect, Page, test } from '../fixtures'
  */
 
 async function equipmentWithDueTask(page: Page, name: string, equipment: Record<string, unknown>, lastDone: string, monthsInterval = 1) {
-  const eq = await (await page.request.post(`${API}/equipments`, { data: { name, ...equipment } })).json()
-  const task = await (await page.request.post(`${API}/tasks`, {
+  const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, { data: { name, ...equipment } })).json()
+  const task = await (await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: `${name} Task`, months_interval: monthsInterval },
   })).json()
-  await page.request.post(`${API}/interventions`, { data: { task_id: task.id, date: lastDone } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: lastDone } })
   return { eq, task, taskName: `${name} Task` }
 }
 

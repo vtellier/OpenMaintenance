@@ -9,8 +9,8 @@ import { API, apiPost, expect, failedRequest, test } from '../fixtures'
  */
 
 test('the picker lists No group, the groups by name, then + New group', async ({ page }) => {
-  await apiPost(page, '/groups', { name: 'Picker Order Zulu' })
-  await apiPost(page, '/groups', { name: 'picker order alpha' })
+  await apiPost(page, '/spaces/my-space/groups', { name: 'Picker Order Zulu' })
+  await apiPost(page, '/spaces/my-space/groups', { name: 'picker order alpha' })
 
   await page.goto('/equipments')
   await page.getByRole('button', { name: '+ Add equipment' }).click()
@@ -29,7 +29,7 @@ test('the picker lists No group, the groups by name, then + New group', async ({
 })
 
 test('"+ New group" refuses a name another group has, ignoring case, and creates nothing', async ({ page, expectErrors }) => {
-  await apiPost(page, '/groups', { name: 'Picker Taken Masts' })
+  await apiPost(page, '/spaces/my-space/groups', { name: 'Picker Taken Masts' })
 
   await page.goto('/equipments')
   await page.getByRole('button', { name: '+ Add equipment' }).click()
@@ -38,12 +38,12 @@ test('"+ New group" refuses a name another group has, ignoring case, and creates
   const newGroup = modal.locator('.group-picker__new')
   await newGroup.getByLabel('New group name').fill('picker taken MASTS')
 
-  expectErrors(failedRequest('/api/groups', 409))
+  expectErrors(failedRequest('/api/spaces/my-space/groups', 409))
   await newGroup.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(newGroup.locator('.flash--error')).toHaveText('A group with this name already exists')
   await expect(newGroup.getByLabel('New group name')).toHaveValue('picker taken MASTS')
 
-  const groups: { name: string }[] = await (await page.request.get(`${API}/groups`)).json()
+  const groups: { name: string }[] = await (await page.request.get(`${API}/spaces/my-space/groups`)).json()
   expect(groups.filter(g => g.name.toLowerCase() === 'picker taken masts')).toHaveLength(1)
 })
 
@@ -51,7 +51,7 @@ test('"+ New group" refuses a name another group has, ignoring case, and creates
 // the group picked before.
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/175
 test('Cancel on "+ New group" puts the picker back to the group picked before', async ({ page }) => {
-  const kept = await apiPost(page, '/groups', { name: 'Picker Kept Booms' })
+  const kept = await apiPost(page, '/spaces/my-space/groups', { name: 'Picker Kept Booms' })
 
   await page.goto('/equipments')
   await page.getByRole('button', { name: '+ Add equipment' }).click()
@@ -68,14 +68,14 @@ test('Cancel on "+ New group" puts the picker back to the group picked before', 
 
   await expect(newGroup).toHaveCount(0)
   await expect(picker).toHaveValue(String(kept.id))
-  const groups: { name: string }[] = await (await page.request.get(`${API}/groups`)).json()
+  const groups: { name: string }[] = await (await page.request.get(`${API}/spaces/my-space/groups`)).json()
   expect(groups.map(g => g.name)).not.toContain('Picker Never created')
 
   // What the picker shows is what Save sends.
   await modal.getByPlaceholder('e.g. Main Engine').fill('Picker Kept Boom Vang')
   await modal.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(modal).toHaveCount(0)
-  const equipments: { name: string, group_id?: number }[] = await (await page.request.get(`${API}/equipments`)).json()
+  const equipments: { name: string, group_id?: number }[] = await (await page.request.get(`${API}/spaces/my-space/equipments`)).json()
   expect(equipments.find(eq => eq.name === 'Picker Kept Boom Vang')?.group_id).toBe(kept.id)
 })
 
@@ -97,7 +97,7 @@ test('Cancel on "+ New group" with No group puts the picker back to No group', a
   await modal.getByPlaceholder('e.g. Main Engine').fill('Picker Ungrouped Fender')
   await modal.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(modal).toHaveCount(0)
-  const equipments: { name: string, group_id?: number | null }[] = await (await page.request.get(`${API}/equipments`)).json()
+  const equipments: { name: string, group_id?: number | null }[] = await (await page.request.get(`${API}/spaces/my-space/equipments`)).json()
   const fender = equipments.find(eq => eq.name === 'Picker Ungrouped Fender')
   expect(fender).toBeDefined()
   expect(fender?.group_id ?? null).toBeNull()
@@ -105,8 +105,8 @@ test('Cancel on "+ New group" with No group puts the picker back to No group', a
 
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/175
 test('Cancel on "+ New group" on the Edit page puts the picker back to the equipment\'s group', async ({ page }) => {
-  const group = await apiPost(page, '/groups', { name: 'Picker Edit Winches' })
-  const eq = await apiPost(page, '/equipments', { name: 'Picker Edit Winch', group_id: group.id })
+  const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Picker Edit Winches' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Picker Edit Winch', group_id: group.id })
 
   await page.goto(`/equipments/${eq.id}/edit`)
   const picker = page.getByLabel('Group', { exact: true })

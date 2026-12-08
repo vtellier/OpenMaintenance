@@ -7,7 +7,7 @@ import { API, expect, test } from '../fixtures'
  * Fixed by: using getUTCDate/getUTCMonth/getUTCFullYear in formatDate()
  */
 test('commissioning date displays without off-by-one in equipment header', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Commissioning Date Test', tracks_hours: false, commissioned_at: '2003-05-01' },
   })
   const eq = await eqRes.json()

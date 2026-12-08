@@ -12,16 +12,16 @@ test.use({ timezoneId: 'Asia/Tokyo' })
 test('Dashboard Done defaults to the local date, not the UTC date', async ({ page }) => {
   const equipment = 'Dashboard Local Date Equipment'
   const task = 'Dashboard Local Date Task'
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: equipment, tracks_hours: false },
   })
   const eq = await eqRes.json()
-  const taskRes = await page.request.post(`${API}/tasks`, {
+  const taskRes = await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: task, months_interval: 1 },
   })
   const t = await taskRes.json()
   // An old intervention makes the task overdue, so it shows on the Dashboard.
-  await page.request.post(`${API}/interventions`, {
+  await page.request.post(`${API}/spaces/my-space/interventions`, {
     data: { task_id: t.id, date: '2025-01-01T00:00:00Z' },
   })
 

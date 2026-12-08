@@ -61,7 +61,7 @@ test('the floating + button adds an equipment, above the tab bar', async ({ page
 test('scrolled to the end, the floating + button leaves the last card uncovered', async ({ page }) => {
   // Enough cards that the list scrolls; "Zz" sorts them after the other specs' cards.
   for (let i = 1; i <= 10; i++) {
-    await apiPost(page, '/equipments', { name: `Zz Mobile Scroll ${String(i).padStart(2, '0')}` })
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Zz Mobile Scroll ${String(i).padStart(2, '0')}` })
   }
   await page.goto('/equipments')
   const lastCard = page.locator('.equipment-card').filter({ hasText: 'Zz Mobile Scroll 10' })
@@ -78,9 +78,9 @@ test('scrolled to the end, the floating + button leaves the last card uncovered'
 })
 
 test('History shows each intervention as a card, its date under its task, with no table header', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Mobile History Winch' })
-  const task = await apiPost(page, '/tasks', { equipment_id: eq.id, name: 'Mobile History Grease', months_interval: 12 })
-  await apiPost(page, '/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', location: 'Mobile History Pontoon' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Mobile History Winch' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Mobile History Grease', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', location: 'Mobile History Pontoon' })
 
   await page.goto('/history')
   const card = page.locator('.history-item').filter({ hasText: 'Mobile History Grease' })

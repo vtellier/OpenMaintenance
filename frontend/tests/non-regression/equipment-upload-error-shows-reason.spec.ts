@@ -8,7 +8,7 @@ import { API, expect, failedRequest, test } from '../fixtures'
  * Fixed in: open
  */
 test("a refused document upload shows the backend's reason", async ({ page, expectErrors }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Upload Reason Inverter', tracks_hours: false },
   })
   const eq = await eqRes.json()

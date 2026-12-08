@@ -12,11 +12,11 @@ import { API, expect, test } from '../fixtures'
  * so the toggling scenario can never produce tasks to trigger the modal.)
  */
 test('confirm-tracks modal does not reopen after clicking Enable', async ({ page }) => {
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'No-Loop Tracks Test', tracks_hours: true, hours: 50 },
   })
   const eq = await eqRes.json()
-  await page.request.post(`${API}/tasks`, {
+  await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: 'Oil change', hours_interval: 100 },
   })
 

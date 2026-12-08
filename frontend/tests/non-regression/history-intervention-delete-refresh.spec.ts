@@ -7,17 +7,17 @@ import { API, expect, test } from '../fixtures'
  */
 test('History intervention list refreshes dynamically after deleting an intervention', async ({ page }) => {
   // Arrange — create an equipment, a task, and an intervention via API
-  const eqRes = await page.request.post(`${API}/equipments`, {
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Delete Test Equipment', tracks_hours: false },
   })
   const eq = await eqRes.json()
 
-  const taskRes = await page.request.post(`${API}/tasks`, {
+  const taskRes = await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: 'Delete Test Task', months_interval: 6 },
   })
   const task = await taskRes.json()
 
-  await page.request.post(`${API}/interventions`, {
+  await page.request.post(`${API}/spaces/my-space/interventions`, {
     data: { task_id: task.id, date: '2026-01-15T00:00:00Z' },
   })
 

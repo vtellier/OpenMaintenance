@@ -14,7 +14,7 @@ async function reading(page: Page, id: number): Promise<{ hours: number; hours_u
 }
 
 test('Update hours from the equipment header saves a higher reading and returns to the equipment', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Update Hours Header Engine', tracks_hours: true, hours: 100 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Update Hours Header Engine', tracks_hours: true, hours: 100 })
 
   await page.goto(`/equipments/${eq.id}`)
   await page.locator('.detail-header').getByRole('link', { name: 'Update hours' }).click()
@@ -36,7 +36,7 @@ test('Update hours from the equipment header saves a higher reading and returns 
 })
 
 test('a reading lower than the current one cannot be saved, and Cancel changes nothing', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Update Hours Lower Engine', tracks_hours: true, hours: 100 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Update Hours Lower Engine', tracks_hours: true, hours: 100 })
   const before = await reading(page, eq.id)
 
   await page.goto(`/equipments/${eq.id}/edit/hours`)
@@ -54,7 +54,7 @@ test('a reading lower than the current one cannot be saved, and Cancel changes n
 })
 
 test('saving the same reading confirms it: the reading stays and is fresh again', async ({ page }) => {
-  const eq = await apiPost(page, '/equipments', { name: 'Update Hours Same Engine', tracks_hours: true, hours: 100 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Update Hours Same Engine', tracks_hours: true, hours: 100 })
   const before = await reading(page, eq.id)
 
   await page.goto(`/equipments/${eq.id}/edit/hours`)
@@ -69,12 +69,12 @@ test('saving the same reading confirms it: the reading stays and is fresh again'
 
 test('Update on a stale Dashboard banner row opens the hours form, and the saved reading leaves the stale list', async ({ page }) => {
   const name = 'Update Hours Banner Engine'
-  const eq = await apiPost(page, '/equipments', { name, tracks_hours: true, hours: 200 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name, tracks_hours: true, hours: 200 })
 
   // Show the browser that first reading as 10 days old, as long as it is the
   // stored one: the reading saved below passes through unchanged.
   const staleAt = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
-  await page.route(/\/api\/equipments(\?.*)?$/, async route => {
+  await page.route(/\/api\/spaces\/[^\/]+\/equipments(\?.*)?$/, async route => {
     if (route.request().method() !== 'GET') return route.continue()
     const response = await route.fetch()
     const equipments = await response.json()

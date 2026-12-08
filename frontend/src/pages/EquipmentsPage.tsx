@@ -22,6 +22,7 @@ import { latestEquipmentIntervention } from '@/lib/interventions'
 import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { relativeTime } from '@/lib/timestamp'
+import { currentSpace } from '@/lib/currentSpace'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -78,10 +79,10 @@ export function EquipmentsPage() {
     setError(null)
     try {
       const [eqs, ts, invs, gs] = await Promise.all([
-        equipmentApi.listEquipments({ signal }),
-        taskApi.listTasks({ signal }),
-        interventionApi.listInterventions({ signal }),
-        groupApi.listGroups({ signal }),
+        equipmentApi.listEquipments({ slug: currentSpace }, { signal }),
+        taskApi.listTasks({ slug: currentSpace }, { signal }),
+        interventionApi.listInterventions({ slug: currentSpace }, { signal }),
+        groupApi.listGroups({ slug: currentSpace }, { signal }),
       ])
       if (signal?.aborted || call !== reloads.current) return
       setGroups(gs.map(toGroupRow))
