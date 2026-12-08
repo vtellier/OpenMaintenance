@@ -1166,3 +1166,21 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
 - **Review**: each lane had one Standards and one Spec review on Opus. Neither found a leak between spaces. The fixes went in test-first.
 - **Lesson**: the sign-in suite sits near the instance's limits on wrong passwords and invalid invite tokens, so its specs stub those failures.
 - **Next:** the maintainer reviews the release PR "release: v2.1.0" and its decisions, tests the upgrade on a copy of their own database and on an open instance, then merges with a merge commit and tags v2.1.0.
+
+## 2026-12-08 — Phase 2 decisions settled
+
+- **How**: at the maintainer's request, two Opus reviewers (xhigh) settled every "Decision for the maintainer" of #263–#265. Most were kept.
+- **Changed** (#267):
+  - the upgrade deletes pending invites whose creator was removed or is no longer an admin (they could never work), and the document rows of equipments that no longer exist;
+  - Leave's confirm button is in the danger style;
+  - "Could not load your spaces. Try again." replaces a false "no space";
+  - the switcher and member menus drop their incomplete ARIA menu roles;
+  - Delete and Leave show "Only an owner can do this." on a `403`, and Space not found on a `404`.
+- **Upgrade rehearsal**: the v2.0.0 binary, then v2.1.0, on synthetic data shaped like the maintainer's (admin `vincent`, 32 interventions with no `equipment_id`, dangling rows), and on an open instance. Every check passed:
+  - the backup is taken before migrating;
+  - the 32 rows are backfilled, and the dangling rows deleted;
+  - every file's sha256 is unchanged;
+  - a restart migrates nothing.
+
+  The script lives in the session scratchpad, not in the repo.
+- **Left for the maintainer**: the upgrade test on a copy of their own database, merging #266 with a merge commit, and the v2.1.0 tag.
