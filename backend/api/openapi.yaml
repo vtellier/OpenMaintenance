@@ -547,7 +547,10 @@ paths:
     post:
       operationId: createTask
       summary: Create a new task
-      description: Add a new task to the system
+      description: >-
+        Add a new task to the system. An `equipment_id` that matches no
+        equipment is refused with `400` and `{"error": "equipment not found"}`,
+        whatever the task's kind and intervals.
       tags:
         - Task
       requestBody:
@@ -592,7 +595,8 @@ paths:
       operationId: updateTask
       summary: Update a task
       description: >-
-        Update an existing task. While the task's equipment does not track
+        Update an existing task. An `equipment_id` that matches no equipment
+        is refused with `400` and `{"error": "equipment not found"}`. While the task's equipment does not track
         hours, a request that sends no `hours_interval` keeps the stored one
         (it does not count toward the one interval an interval task needs);
         sending one is rejected.
@@ -682,7 +686,10 @@ paths:
     post:
       operationId: createIntervention
       summary: Create a new intervention
-      description: Add a new intervention to the system
+      description: >-
+        Add a new intervention to the system. An exceptional intervention
+        whose `equipment_id` matches no equipment is refused with `400` and
+        `{"error": "equipment not found"}`, with or without `hours_at`.
       tags:
         - Intervention
       requestBody:
@@ -729,7 +736,9 @@ paths:
       description: >
         Update an existing intervention. A higher hours_at raises the
         equipment's reading; a lower one, or none, never lowers it (see
-        PUT /equipments/{id}/hours/correction).
+        PUT /equipments/{id}/hours/correction). An exceptional intervention
+        whose `equipment_id` matches no equipment is refused with `400` and
+        `{"error": "equipment not found"}`.
       tags:
         - Intervention
       parameters:

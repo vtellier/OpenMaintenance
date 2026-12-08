@@ -57,6 +57,10 @@ func (h *Handler) CreateIntervention(ctx echo.Context) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
+	if refused, err := h.checkInterventionEquipment(ctx, intervention); refused {
+		return err
+	}
+
 	// The intervention and the reading it raises are stored together, or not
 	// at all, so retrying a failed log cannot duplicate it.
 	err := dbpackage.InTx(h.DB, func(tx *sql.Tx) error {
@@ -102,6 +106,10 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 
 	if err := validateForTask(h.DB, intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+
+	if refused, err := h.checkInterventionEquipment(ctx, intervention); refused {
+		return err
 	}
 
 	if err := h.saveIntervention(intervention); err != nil {
@@ -170,6 +178,24 @@ func validateIntervention(intervention *models.Intervention) error {
 		}
 	}
 	return nil
+}
+
+// checkInterventionEquipment refuses an exceptional intervention whose
+// equipment_id matches no equipment, and answers the refusal itself: the
+// handler returns the error with it when refused is true (nil once the 400 is
+// written, or the failure that is no refusal, a 500). A standard intervention
+// takes its equipment from its task, which validateForTask has checked.
+func (h *Handler) checkInterventionEquipment(ctx echo.Context, intervention *models.Intervention) (refused bool, err error) {
+	if intervention.TaskID != nil || intervention.EquipmentID == nil {
+		return false, nil
+	}
+	if _, err := dbpackage.GetEquipment(h.DB, *intervention.EquipmentID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return true, ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
+		}
+		return true, err
+	}
+	return false, nil
 }
 
 // validateForTask checks what depends on the intervention's task, and takes

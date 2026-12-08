@@ -129,7 +129,7 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	if task.Kind == models.KindInterval && task.HoursInterval == nil && existing.HoursInterval != nil {
 		equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(400, map[string]string{"error": "equipment not found"})
+			return ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
 		}
 		if err != nil {
 			return err
@@ -165,8 +165,31 @@ func answerInvalidTask(ctx echo.Context, err error) error {
 }
 
 // validateTask checks a task's fields against its kind (see "Task kinds" in
-// doc/data-model.md). An empty current_expiry_date reads as none.
+// doc/data-model.md), then that its equipment exists, whatever its kind and
+// intervals. An empty current_expiry_date reads as none.
 func validateTask(db *sql.DB, task *models.Task) error {
+	if err := validateTaskFields(task); err != nil {
+		return err
+	}
+
+	equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return refusal(errEquipmentNotFound)
+	}
+	if err != nil {
+		return err
+	}
+	if task.HoursInterval != nil && !equipment.TracksHours {
+		return refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
+	}
+	return nil
+}
+
+// errEquipmentNotFound answers an equipment_id that matches no equipment.
+const errEquipmentNotFound = "equipment not found"
+
+// validateTaskFields checks what a task's kind allows in its fields.
+func validateTaskFields(task *models.Task) error {
 	if task.CurrentExpiryDate != nil && *task.CurrentExpiryDate == "" {
 		task.CurrentExpiryDate = nil
 	}
@@ -184,7 +207,7 @@ func validateTask(db *sql.DB, task *models.Task) error {
 		if task.CurrentExpiryDate != nil {
 			return refusal("current_expiry_date is only for expiry tasks")
 		}
-		return validateTaskIntervals(db, task)
+		return validateTaskIntervals(task)
 	}
 	return refusal("kind must be interval or expiry")
 }
@@ -195,7 +218,7 @@ func isCalendarDate(s string) bool {
 	return err == nil
 }
 
-func validateTaskIntervals(db *sql.DB, task *models.Task) error {
+func validateTaskIntervals(task *models.Task) error {
 	if task.HoursInterval == nil && task.MonthsInterval == nil {
 		return refusal("at least one of hours_interval or months_interval must be set")
 	}
@@ -205,19 +228,6 @@ func validateTaskIntervals(db *sql.DB, task *models.Task) error {
 	}
 	if task.HoursInterval != nil && *task.HoursInterval < 1 {
 		return refusal("hours_interval must be at least 1")
-	}
-
-	if task.HoursInterval != nil {
-		equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return refusal("equipment not found")
-		}
-		if err != nil {
-			return err
-		}
-		if !equipment.TracksHours {
-			return refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
-		}
 	}
 
 	return nil
