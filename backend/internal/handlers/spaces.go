@@ -212,8 +212,12 @@ func (h *Handler) RemoveSpaceMember(ctx echo.Context, slug string, username stri
 }
 
 func (h *Handler) DeleteSpace(ctx echo.Context, slug string) error {
-	if _, ok, err := requireAccount(ctx); !ok {
+	_, space, ok, err := h.ownedSpace(ctx, slug)
+	if !ok {
 		return err
 	}
-	return ctx.NoContent(http.StatusNotImplemented)
+	if err := db.DeleteSpace(h.DB, h.attachments(), space.ID); err != nil {
+		return err
+	}
+	return ctx.NoContent(http.StatusNoContent)
 }
