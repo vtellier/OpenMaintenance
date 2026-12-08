@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/handlers"
 )
 
 // spaceRow is a space as the API shows it.
@@ -183,5 +184,126 @@ func TestSpaceRoutes_Unauthorized(t *testing.T) {
 				t.Errorf("got %d (%s), want 401", rec.Code, rec.Body.String())
 			}
 		})
+	}
+}
+
+// spaceWorld is an instance with alice (admin, owner of "My space"), bob and
+// carol, each signed in. Bob owns "Our boat"; carol is no member of it.
+type spaceWorld struct {
+	e                 *echo.Echo
+	h                 *handlers.Handler
+	alice, bob, carol *http.Cookie
+}
+
+// addMember puts the account in the space, as the invites will (slice 5).
+func (w spaceWorld) addMember(t *testing.T, slug, username, role string) {
+	t.Helper()
+	if _, err := w.h.DB.Exec(`INSERT INTO memberships (space_id, account_id, role)
+		SELECT (SELECT id FROM spaces WHERE slug = ?), (SELECT id FROM accounts WHERE username = ?), ?`, slug, username, role); err != nil {
+		t.Fatalf("add %s to %s: %v", username, slug, err)
+	}
+}
+
+func newSpaceWorld(t *testing.T) spaceWorld {
+	t.Helper()
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, false)
+	seedAccount(t, h, "carol", goodPassword, false)
+	w := spaceWorld{e: e, h: h, alice: signIn(t, e, "alice", goodPassword), bob: signIn(t, e, "bob", goodPassword), carol: signIn(t, e, "carol", goodPassword)}
+	createSpace(t, e, w.bob, "Our boat")
+	return w
+}
+
+func putSpace(w spaceWorld, who *http.Cookie, slug, name, newSlug string) *httptest.ResponseRecorder {
+	return as(w.e, who, http.MethodPut, "/api/spaces/"+slug, map[string]string{"name": name, "slug": newSlug})
+}
+
+// Issue #233: an owner renames a space, changes its slug, or both. Renaming
+// alone keeps the slug.
+func TestUpdateSpace_OwnerRenamesAndChangesTheSlug(t *testing.T) {
+	w := newSpaceWorld(t)
+
+	renamed := decode[spaceRow](t, putSpace(w, w.bob, "our-boat", "The boat", "our-boat"), http.StatusOK)
+	if renamed.Slug != "our-boat" || renamed.Name != "The boat" || renamed.roleOr("") != "owner" {
+		t.Errorf("renamed = %+v, want The boat at our-boat, owner", renamed)
+	}
+	moved := decode[spaceRow](t, putSpace(w, w.bob, "our-boat", "  Boat  ", "boat"), http.StatusOK)
+	if moved.Slug != "boat" || moved.Name != "Boat" {
+		t.Errorf("moved = %+v, want Boat at boat", moved)
+	}
+
+	got := mySpaces(t, w.e, w.bob)
+	if len(got) != 1 || got[0].Slug != "boat" || got[0].Name != "Boat" {
+		t.Errorf("bob's spaces = %+v, want Boat at boat", got)
+	}
+	// Old links stop working: the old slug is not one of bob's spaces.
+	if rec := putSpace(w, w.bob, "our-boat", "Boat", "boat"); rec.Code != http.StatusNotFound || errorOf(t, rec) != "Space not found" {
+		t.Errorf("old slug: got %d %s, want 404 Space not found", rec.Code, rec.Body.String())
+	}
+	// A slug that is free again can be taken by another space.
+	carols := createSpace(t, w.e, w.carol, "Carol")
+	if rec := putSpace(w, w.carol, carols.Slug, "Carol", "our-boat"); rec.Code != http.StatusOK {
+		t.Errorf("a freed slug: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #233: a taken slug is 409 "This address is taken."; keeping one's own
+// is fine.
+func TestUpdateSpace_TakenSlugIs409(t *testing.T) {
+	w := newSpaceWorld(t)
+
+	rec := putSpace(w, w.bob, "our-boat", "Our boat", "my-space")
+	if rec.Code != http.StatusConflict || errorOf(t, rec) != "This address is taken." {
+		t.Errorf("got %d %s, want 409 This address is taken.", rec.Code, rec.Body.String())
+	}
+	if got := mySpaces(t, w.e, w.bob); got[0].Slug != "our-boat" || got[0].Name != "Our boat" {
+		t.Errorf("nothing should change, got %+v", got)
+	}
+	if rec := putSpace(w, w.bob, "our-boat", "Our boat", "our-boat"); rec.Code != http.StatusOK {
+		t.Errorf("own slug: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #233: a slug or a name that breaks the rules is 400 with the reason.
+func TestUpdateSpace_BadSlugOrNameIs400(t *testing.T) {
+	w := newSpaceWorld(t)
+
+	for _, tc := range []struct{ name, slug string }{
+		{"Boat", ""}, {"Boat", "a"}, {"Boat", "-boat"}, {"Boat", "boat-"},
+		{"Boat", "Boat"}, {"Boat", "my boat"}, {"Boat", "bâteau"},
+		{"Boat", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		{"", "boat"}, {"   ", "boat"},
+	} {
+		rec := putSpace(w, w.bob, "our-boat", tc.name, tc.slug)
+		if rec.Code != http.StatusBadRequest || errorOf(t, rec) == "" {
+			t.Errorf("name %q slug %q: got %d %s, want 400 with a reason", tc.name, tc.slug, rec.Code, rec.Body.String())
+		}
+	}
+	if got := mySpaces(t, w.e, w.bob); got[0].Slug != "our-boat" || got[0].Name != "Our boat" {
+		t.Errorf("nothing should change, got %+v", got)
+	}
+}
+
+// Issue #233: a space that is not the caller's is 404 "Space not found",
+// whether it exists or not; a member who is not an owner gets 403 "owners
+// only". The slug is looked up before the body is read.
+func TestUpdateSpace_NotTheCallersOrNotAnOwner(t *testing.T) {
+	w := newSpaceWorld(t)
+	// bob adds carol to his space, as a member.
+	w.addMember(t, "our-boat", "carol", "member")
+
+	for _, slug := range []string{"our-boat", "nowhere"} {
+		rec := putSpace(w, w.alice, slug, "", "x")
+		if rec.Code != http.StatusNotFound || errorOf(t, rec) != "Space not found" {
+			t.Errorf("alice, %s: got %d %s, want 404 Space not found", slug, rec.Code, rec.Body.String())
+		}
+	}
+	rec := putSpace(w, w.carol, "our-boat", "Mine", "mine")
+	if rec.Code != http.StatusForbidden || errorOf(t, rec) != "owners only" {
+		t.Errorf("a member: got %d %s, want 403 owners only", rec.Code, rec.Body.String())
+	}
+	if got := mySpaces(t, w.e, w.bob); got[0].Name != "Our boat" {
+		t.Errorf("nothing should change, got %+v", got)
 	}
 }

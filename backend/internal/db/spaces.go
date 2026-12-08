@@ -116,3 +116,13 @@ func CreateSpace(db *sql.DB, accountID int64, name string, now time.Time) (Membe
 func isUniqueViolation(err error) bool {
 	return strings.Contains(err.Error(), "UNIQUE constraint failed")
 }
+
+// UpdateSpace sets the name and the slug of a space (both already validated).
+// It returns ErrSlugTaken when another space has the slug, changing nothing.
+func UpdateSpace(db *sql.DB, id int64, name, slug string, now time.Time) error {
+	_, err := db.Exec(`UPDATE spaces SET name = ?, slug = ?, updated_at = ? WHERE id = ?`, name, slug, now.UTC(), id)
+	if err != nil && isUniqueViolation(err) {
+		return ErrSlugTaken
+	}
+	return err
+}
