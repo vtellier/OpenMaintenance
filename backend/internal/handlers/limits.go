@@ -3,7 +3,6 @@ package handlers
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 
@@ -75,7 +74,7 @@ func bodyLimit(baseURL string) echo.MiddlewareFunc {
 const requestTooLarge = "the request is too large: at most 1 MB"
 
 func fileTooLarge(kind *attachments.Kind) string {
-	return fmt.Sprintf("the file is too large: at most %d MB", kind.MaxSize()>>20)
+	return kind.TooLarge().Error()
 }
 
 // uploadReadError answers an upload whose form could not be read: 413 when

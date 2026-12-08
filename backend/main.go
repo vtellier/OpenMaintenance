@@ -86,7 +86,7 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 	// body limit, the sign-in gate, the API, the web UI's files), so every
 	// response carries them, error answers included (#230).
 	e.Use(securityHeadersMiddleware)
-	// Right after the log, so a panic below (the host check, CORS, the API)
+	// After the log and the security headers, so a panic below (the host check, CORS, the API)
 	// is logged as a 500 and answers the generic body (#229).
 	e.HTTPErrorHandler = handlers.HTTPErrorHandler
 	e.Use(middleware.Recover())

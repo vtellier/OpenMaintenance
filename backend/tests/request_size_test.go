@@ -46,9 +46,9 @@ func TestRequestSize_OverTheLimitGets413(t *testing.T) {
 		{"JSON body over 1 MB", "/api/equipments", echo.MIMEApplicationJSON,
 			[]byte(jsonBody), "the request is too large: at most 1 MB"},
 		{"document over 50 MB + 1 MB", "/api/equipments/" + itoa(eqID) + "/files", docType,
-			docBody, "the file is too large: at most 50 MB"},
+			docBody, "file exceeds the 50 MB limit"},
 		{"photo over 10 MB + 1 MB", "/api/interventions/" + itoa(invID) + "/files", photoType,
-			photoBody, "the file is too large: at most 10 MB"},
+			photoBody, "file exceeds the 10 MB limit"},
 	}
 	for _, tt := range tests {
 		for _, declared := range []bool{true, false} {
