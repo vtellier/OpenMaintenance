@@ -210,6 +210,36 @@ func TestMigrateV12_DeletesInvitesWhoseCreatorIsNoLongerAnAdmin(t *testing.T) {
 	}
 }
 
+// Issue #233: the document rows of an equipment that no longer exists belong
+// to no space, so no route reaches them: the migration deletes them, and keeps
+// the rows of the equipments that exist.
+func TestMigrateV12_DeletesDocumentRowsOfMissingEquipments(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "maintenance.db")
+	old := openAtSchema(t, path, 12)
+	now := time.Now()
+	mustExec(t, old, `INSERT INTO equipments (id, name, description, created_at, updated_at) VALUES (1, 'Sailboat', '', ?, ?)`, now, now)
+	mustExec(t, old, `INSERT INTO equipment_files (equipment_id, file_path, original_name) VALUES
+		(1, 'files/kept.pdf', 'kept.pdf'), (99, 'files/orphan.pdf', 'orphan.pdf')`)
+	old.Close()
+	// The kept document's file is on disk: the startup check refuses a
+	// database none of whose files exist.
+	if err := os.MkdirAll(filepath.Join(filepath.Dir(path), "files"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(filepath.Dir(path), "files", "kept.pdf"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	database := migrateFromV12(t, path)
+
+	if n := countRows(t, database, `SELECT COUNT(*) FROM equipment_files WHERE equipment_id = 99`); n != 0 {
+		t.Errorf("document rows of the missing equipment = %d, want 0", n)
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM equipment_files WHERE equipment_id = 1`); n != 1 {
+		t.Errorf("document rows of the existing equipment = %d, want 1", n)
+	}
+}
+
 // Issue #233: an intervention saved before schema 3 has no equipment_id; it
 // gets its task's. Rows that reach no equipment are deleted, with their photo rows.
 func TestMigrateV12_BackfillsInterventionsAndDeletesDanglingRows(t *testing.T) {
