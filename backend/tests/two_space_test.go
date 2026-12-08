@@ -244,6 +244,88 @@ func TestTwoSpaceCases_EveryDataRouteHasOne(t *testing.T) {
 	t.Logf("routes of openapi.yaml: %v", counts)
 }
 
+// Issue #233: referenceRoutes is written by hand, so this reads the request
+// bodies of openapi.yaml: a data route whose body has a property ending in
+// _id, which names a row, must be in referenceRoutes.
+func TestTwoSpaceCases_EveryReferenceFieldIsCovered(t *testing.T) {
+	raw, err := os.ReadFile("../api/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec map[string]any
+	if err := yaml.Unmarshal(raw, &spec); err != nil {
+		t.Fatal(err)
+	}
+	covered := map[string]bool{}
+	for _, route := range referenceRoutes {
+		covered[route] = true
+	}
+
+	// resolve follows $ref until it reaches the object itself.
+	resolve := func(node any) map[string]any {
+		for {
+			m, _ := node.(map[string]any)
+			ref, _ := m["$ref"].(string)
+			if ref == "" {
+				return m
+			}
+			node = spec
+			for _, part := range strings.Split(strings.TrimPrefix(ref, "#/"), "/") {
+				next, _ := node.(map[string]any)
+				node = next[part]
+			}
+		}
+	}
+	// idProperties lists the properties ending in _id of a schema, allOf included.
+	var idProperties func(schema map[string]any) []string
+	idProperties = func(schema map[string]any) []string {
+		var ids []string
+		props, _ := schema["properties"].(map[string]any)
+		for name := range props {
+			if strings.HasSuffix(name, "_id") {
+				ids = append(ids, name)
+			}
+		}
+		parts, _ := schema["allOf"].([]any)
+		for _, part := range parts {
+			ids = append(ids, idProperties(resolve(part))...)
+		}
+		return ids
+	}
+
+	checked := 0
+	paths, _ := spec["paths"].(map[string]any)
+	for path, item := range paths {
+		if nonDataManagement[path] || nonDataInstance[path] {
+			continue
+		}
+		ops, _ := item.(map[string]any)
+		for method, op := range ops {
+			opMap, _ := op.(map[string]any)
+			if opMap["requestBody"] == nil {
+				continue
+			}
+			if sec, ok := opMap["security"].([]any); ok && len(sec) == 0 {
+				continue
+			}
+			body := resolve(opMap["requestBody"])
+			content, _ := body["content"].(map[string]any)
+			media, _ := content["application/json"].(map[string]any)
+			if media == nil {
+				continue
+			}
+			route := strings.ToUpper(method) + " " + path
+			checked++
+			if ids := idProperties(resolve(media["schema"])); len(ids) > 0 && !covered[route] {
+				t.Errorf("%s has %v in its body, which names a row: add it to referenceRoutes, with a case that names a row of another space", route, ids)
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no request body was read: the check is blind")
+	}
+}
+
 // crossWorld is two spaces on one instance: alice owns "my-space", bob owns
 // "bobs-boat", each with one row of every kind.
 type crossWorld struct {
