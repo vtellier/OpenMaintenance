@@ -570,7 +570,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/Task'
         '404':
-          description: The space is not one of the caller's (`Space not found`)
+          description: No such equipment, or one outside the caller's spaces (`Equipment not found`, the same for both)
           content:
             application/json:
               schema:
@@ -728,7 +728,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/Intervention'
         '404':
-          description: The space is not one of the caller's (`Space not found`)
+          description: No such task, or one outside the caller's spaces (`Task not found`, the same for both)
           content:
             application/json:
               schema:
