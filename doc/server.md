@@ -60,7 +60,7 @@ An instance with no account is open to whoever reaches it. So the server refuses
 - **no account exists**: the database is missing, older than schema 11, or has no account;
 - **`server.host` is not loopback**: every interface, a LAN address or a public one.
 
-It checks before it writes anything, so no backup and no migration happen. It exits with status 1 and this message:
+It checks before it writes anything (except rolling back a save that a crash interrupted, as any open does), so no backup and no migration happen. It exits with status 1 and this message:
 
 ```
 OpenMaintenance has no account, and it listens on every interface: anyone who reaches it could read and change all the data.
