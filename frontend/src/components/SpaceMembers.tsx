@@ -35,7 +35,7 @@ export function SpaceMembers({ spaceName, rows, iAmOwner, busy, onAction }: Spac
 
   function chooseAction(username: string, action: MemberAction) {
     setMenuFor(null)
-    if (memberActionInfo[action].needsConfirmation) setPending({ action, username })
+    if (memberActionInfo[action].confirmation) setPending({ action, username })
     else onAction(action, username)
   }
 
@@ -45,6 +45,8 @@ export function SpaceMembers({ spaceName, rows, iAmOwner, busy, onAction }: Spac
     setPending(null)
     await onAction(action, username)
   }
+
+  const confirmation = pending ? memberActionInfo[pending.action].confirmation : null
 
   return (
     <>
@@ -91,11 +93,11 @@ export function SpaceMembers({ spaceName, rows, iAmOwner, busy, onAction }: Spac
           )
         })}
       </div>
-      {pending && (
+      {pending && confirmation && (
         <ConfirmModal
-          title={memberActionInfo[pending.action].title}
-          text={memberActionInfo[pending.action].text(pending.username, spaceName)}
-          confirmLabel={memberActionInfo[pending.action].confirmLabel}
+          title={confirmation.title}
+          text={confirmation.text(pending.username, spaceName)}
+          confirmLabel={confirmation.confirmLabel}
           danger={memberActionInfo[pending.action].danger}
           busy={busy}
           onCancel={() => setPending(null)}
