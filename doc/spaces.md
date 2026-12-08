@@ -139,7 +139,7 @@ An owner invites someone with a link, as the admin does ([accounts.md](./account
 | `POST /api/invite/lookup` | public | `{token}`: `200 {}` for an admin's invite; `200 {"space_name": "Our boat"}` for an invite into a space; `404` when the invite is not valid. |
 | `POST /api/invite` | public | As for the admin's invite. An invite into a space also makes the new account a member of it. |
 | `POST /api/invite/join` | signed in | `{token}`, an invite into a space: makes the account a member, `200 {slug, name, role}`, so the app can open the space. `404` when the invite is not valid, or is the admin's (it creates an account: sign out to use it). `409` with `"code": "already_member"` and the space's `slug` when the account is already in the space; the invite stays valid. Invalid tokens count as for the lookup ([accounts.md](./accounts.md#set-password-links)). |
-| `DELETE /api/invites/{id}` | the admin, or an owner | Cancels an invite: `204`. The admin's invites, by an admin, as today. An invite into a space, by an owner of that space: `404` for anyone outside the space, `403 {"error": "owners only"}` for a member who is not an owner. |
+| `DELETE /api/invites/{id}` | the admin, or an owner | Cancels an invite: `204`. The admin's invites, by an admin, as today. An invite into a space, by an owner of that space: `404` for anyone outside the space, the admin included, `403 {"error": "owners only"}` for a member who is not an owner. The admin's invites, for an account that is not an admin: `404`, as for an invite that does not exist, so nothing tells the two apart. `401` on an open instance. |
 
 ## Removing an account
 
