@@ -1,6 +1,7 @@
 # Dependabot version updates (#232): every week, minor and patch updates
-# grouped into one pull request per ecosystem. A major update gets its own pull
-# request. The npm ecosystem reads frontend/pnpm-lock.yaml, so it covers pnpm.
+# grouped into one pull request per ecosystem. GitHub Actions updates, majors
+# included, all come in one pull request; any other major gets its own. The npm
+# ecosystem reads frontend/pnpm-lock.yaml, so it covers pnpm.
 version: 2
 updates:
   - package-ecosystem: gomod
@@ -22,13 +23,15 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # CI runs Node 22: keep the Node types on 22.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     groups:
-      github-actions-minor-and-patch:
-        update-types:
-          - minor
-          - patch
+      github-actions:
+        patterns: ["*"]
