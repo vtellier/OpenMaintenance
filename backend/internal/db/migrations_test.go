@@ -219,7 +219,8 @@ func TestMigrateV11_AddsInvitesAndLastSeen(t *testing.T) {
 		got = append(got, name)
 	}
 	rows.Close()
-	want := []string{"id", "token_hash", "created_by", "created_at", "expires_at"}
+	// space_id came with schema v13 (#233).
+	want := []string{"id", "token_hash", "created_by", "created_at", "expires_at", "space_id"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Errorf("invites columns = %v, want %v", got, want)
 	}

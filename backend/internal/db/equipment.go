@@ -10,6 +10,10 @@ import (
 // DefaultEquipmentIcon is the emoji used when an equipment has no custom icon.
 const DefaultEquipmentIcon = "🔧"
 
+// firstSpaceID is an expression for the instance's first space. Until the
+// routes name their space (#233), rows created through them go there.
+const firstSpaceID = `(SELECT id FROM spaces ORDER BY id LIMIT 1)`
+
 // CreateEquipment inserts an equipment as given. Handlers pass metadata only:
 // the hourmeter package records the first hour-meter reading.
 func CreateEquipment(db *sql.DB, equipment *models.Equipment) error {
@@ -20,8 +24,8 @@ func CreateEquipment(db *sql.DB, equipment *models.Equipment) error {
 	}
 
 	result, err := db.Exec(
-		`INSERT INTO equipments (name, description, commissioned_at, decommissioned_at, icon, group_id, tracks_hours, hours, hours_updated_at, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO equipments (name, description, commissioned_at, decommissioned_at, icon, group_id, tracks_hours, hours, hours_updated_at, created_at, updated_at, space_id)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, `+firstSpaceID+`)`,
 		equipment.Name,
 		equipment.Description,
 		equipment.CommissionedAt,

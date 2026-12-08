@@ -37,7 +37,7 @@ func CreateGroup(db *sql.DB, g *models.Group) error {
 		g.Icon = DefaultGroupIcon
 	}
 	res, err := db.Exec(
-		`INSERT INTO groups (name, icon, created_at, updated_at) VALUES (?, ?, ?, ?)`,
+		`INSERT INTO groups (name, icon, created_at, updated_at, space_id) VALUES (?, ?, ?, ?, `+firstSpaceID+`)`,
 		g.Name, g.Icon, g.CreatedAt, g.UpdatedAt,
 	)
 	if err != nil {

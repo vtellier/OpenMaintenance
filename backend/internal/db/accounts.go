@@ -138,7 +138,17 @@ func insertAccount(tx *sql.Tx, name, passwordHash string, admin bool, now time.T
 		}
 		return 0, err
 	}
-	return res.LastInsertId()
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	// The account owns every space with no owner (doc/spaces.md, "Open
+	// instance"): only the open instance's space has none, since a space
+	// keeps an owner once it has one.
+	_, err = tx.Exec(`INSERT INTO memberships (space_id, account_id, role, created_at)
+		SELECT s.id, ?, 'owner', ? FROM spaces s
+		WHERE NOT EXISTS (SELECT 1 FROM memberships m WHERE m.space_id = s.id AND m.role = 'owner')`, id, now)
+	return id, err
 }
 
 // AccountSummary is an account as an admin sees it in the list.
@@ -212,8 +222,8 @@ func SetAccountAdmin(db *sql.DB, username string, admin bool) error {
 	})
 }
 
-// DeleteAccount removes an account, with its sessions and its set-password
-// link (foreign keys are not enforced, so the code does it). The invites it
+// DeleteAccount removes an account, with its sessions, its set-password
+// link and its memberships (foreign keys are not enforced, so the code does it). The invites it
 // created stay valid. It returns ErrAccountNotFound for an unknown username
 // and ErrLastAdmin when the removal would leave no admin, in which case
 // nothing changes.
@@ -225,7 +235,7 @@ func DeleteAccount(db *sql.DB, username string) error {
 	return InTx(db, func(tx *sql.Tx) error {
 		// Writes first, so the transaction holds the write lock before it
 		// counts the admins that remain.
-		for _, table := range []string{"sessions", "password_links"} {
+		for _, table := range []string{"sessions", "password_links", "memberships"} {
 			if _, err := tx.Exec(`DELETE FROM `+table+` WHERE account_id = (SELECT id FROM accounts WHERE username = ?)`, name); err != nil {
 				return err
 			}
