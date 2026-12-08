@@ -38,12 +38,12 @@ func (f *meterFixture) expectNegativeRejected(rec *httptest.ResponseRecorder, wh
 func seedHourEquipmentWithoutReading(t *testing.T, f *meterFixture) int {
 	t.Helper()
 	body := map[string]any{"name": "Engine", "tracks_hours": true}
-	return f.createdID(f.do(http.MethodPost, "/equipments", body), "create equipment")
+	return f.createdID(f.do(http.MethodPost, "/spaces/my-space/equipments", body), "create equipment")
 }
 
 func listInterventions(t *testing.T, f *meterFixture) []models.Intervention {
 	t.Helper()
-	rec := f.do(http.MethodGet, "/interventions", nil)
+	rec := f.do(http.MethodGet, "/spaces/my-space/interventions", nil)
 	f.expect(rec, http.StatusOK, "list interventions")
 	var list []models.Intervention
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
@@ -75,7 +75,7 @@ func TestLogIntervention_NegativeReadingRejected(t *testing.T) {
 			id := seedHourEquipmentWithoutReading(t, f)
 			taskID := seedTask(t, h, id)
 
-			f.expectNegativeRejected(f.do(http.MethodPost, "/interventions", tc.body(id, taskID)), "log intervention")
+			f.expectNegativeRejected(f.do(http.MethodPost, "/spaces/my-space/interventions", tc.body(id, taskID)), "log intervention")
 
 			if list := listInterventions(t, f); len(list) != 0 {
 				t.Errorf("%d interventions stored, want none", len(list))
@@ -89,7 +89,7 @@ func TestEditIntervention_NegativeReadingRejected(t *testing.T) {
 	f, h := newMeterFixture(t)
 	id := seedHourEquipmentWithoutReading(t, f)
 	taskID := seedTask(t, h, id)
-	invID := f.createdID(f.do(http.MethodPost, "/interventions", interventionBody(taskID, 100)), "log intervention")
+	invID := f.createdID(f.do(http.MethodPost, "/spaces/my-space/interventions", interventionBody(taskID, 100)), "log intervention")
 	before := f.equipment(id)
 
 	f.expectNegativeRejected(f.do(http.MethodPut, "/interventions/"+itoa(invID), interventionBody(taskID, -5)), "edit intervention")
@@ -112,9 +112,9 @@ func TestCreateEquipment_NegativeReadingRejected(t *testing.T) {
 	f, _ := newMeterFixture(t)
 
 	body := map[string]any{"name": "Engine", "tracks_hours": true, "hours": -5}
-	f.expectNegativeRejected(f.do(http.MethodPost, "/equipments", body), "create equipment")
+	f.expectNegativeRejected(f.do(http.MethodPost, "/spaces/my-space/equipments", body), "create equipment")
 
-	rec := f.do(http.MethodGet, "/equipments", nil)
+	rec := f.do(http.MethodGet, "/spaces/my-space/equipments", nil)
 	f.expect(rec, http.StatusOK, "list equipments")
 	var list []models.Equipment
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
@@ -150,7 +150,7 @@ func TestConfirmReading_NegativeReadingRejected(t *testing.T) {
 
 func listEquipments(t *testing.T, f *meterFixture) []models.Equipment {
 	t.Helper()
-	rec := f.do(http.MethodGet, "/equipments", nil)
+	rec := f.do(http.MethodGet, "/spaces/my-space/equipments", nil)
 	f.expect(rec, http.StatusOK, "list equipments")
 	var list []models.Equipment
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
@@ -164,7 +164,7 @@ func TestCreateEquipment_IgnoredNegativeReadingRejected(t *testing.T) {
 	f, _ := newMeterFixture(t)
 
 	body := map[string]any{"name": "Dinghy", "tracks_hours": false, "hours": -5}
-	f.expectNegativeRejected(f.do(http.MethodPost, "/equipments", body), "create equipment without hour-meter")
+	f.expectNegativeRejected(f.do(http.MethodPost, "/spaces/my-space/equipments", body), "create equipment without hour-meter")
 
 	if list := listEquipments(t, f); len(list) != 0 {
 		t.Errorf("%d equipments stored, want none", len(list))

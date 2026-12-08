@@ -41,8 +41,12 @@ func (h *Handler) enrichTask(task *models.Task) {
 	task.Urgency = due.Urgency
 }
 
-func (h *Handler) ListTasks(ctx echo.Context) error {
-	tasks, err := dbpackage.ListTasks(h.DB)
+func (h *Handler) ListTasks(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
+	tasks, err := dbpackage.ListTasks(h.DB, space.ID)
 	if err != nil {
 		return err
 	}
@@ -67,7 +71,11 @@ func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int) error 
 	return ctx.JSON(200, tasks)
 }
 
-func (h *Handler) CreateTask(ctx echo.Context) error {
+func (h *Handler) CreateTask(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
 	task := new(models.Task)
 	if err := ctx.Bind(task); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -80,7 +88,7 @@ func (h *Handler) CreateTask(ctx echo.Context) error {
 	if task.Kind == "" {
 		task.Kind = models.KindInterval
 	}
-	if _, err := validateTask(h.DB, task); err != nil {
+	if _, err := validateTask(h.DB, space.ID, task); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -122,7 +130,7 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": "the task kind cannot be changed"})
 	}
 
-	equipment, err := validateTask(h.DB, task)
+	equipment, err := validateTask(h.DB, equipmentSpaceID(h.DB, existing.EquipmentID), task)
 	if err != nil {
 		return answerInvalidTask(ctx, err)
 	}
@@ -166,13 +174,13 @@ func answerInvalidTask(ctx echo.Context, err error) error {
 // validateTask checks a task's fields against its kind (see "Task kinds" in
 // doc/data-model.md), then that its equipment exists, whatever its kind and
 // intervals, and returns it. An empty current_expiry_date reads as none.
-func validateTask(db *sql.DB, task *models.Task) (*models.Equipment, error) {
+func validateTask(db *sql.DB, spaceID int64, task *models.Task) (*models.Equipment, error) {
 	if err := validateTaskFields(task); err != nil {
 		return nil, err
 	}
 
 	equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && equipment.SpaceID != spaceID) {
 		return nil, refusal(errEquipmentNotFound)
 	}
 	if err != nil {
@@ -182,6 +190,17 @@ func validateTask(db *sql.DB, task *models.Task) (*models.Equipment, error) {
 		return nil, refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
 	}
 	return equipment, nil
+}
+
+// equipmentSpaceID is the id of the space of an equipment, 0 when there is no
+// such equipment or the lookup fails: no space has that id, so a check against
+// it refuses.
+func equipmentSpaceID(db *sql.DB, equipmentID int) int64 {
+	equipment, err := dbpackage.GetEquipment(db, equipmentID)
+	if err != nil {
+		return 0
+	}
+	return equipment.SpaceID
 }
 
 // validateTaskFields checks what a task's kind allows in its fields.

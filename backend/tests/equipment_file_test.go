@@ -44,7 +44,7 @@ func newTestServer(t *testing.T) (*echo.Echo, *handlers.Handler, string) {
 func seedEquipment(t *testing.T, h *handlers.Handler) int {
 	t.Helper()
 	eq := &models.Equipment{Name: "Engine"}
-	if err := db.CreateEquipment(h.DB, eq); err != nil {
+	if err := db.CreateEquipment(h.DB, openSpace(t, h.DB), eq); err != nil {
 		t.Fatalf("CreateEquipment: %v", err)
 	}
 	return eq.ID

@@ -266,25 +266,31 @@ func TestNewDatabase_StartsWithOneEmptySpace(t *testing.T) {
 	}
 }
 
-// Issue #233: rows created through the current API still get a valid space until
-// the routes name their space.
-func TestCreateEquipmentAndGroup_GetTheInstanceSpace(t *testing.T) {
+// Issue #233: an equipment and a group are created in the space they are given.
+func TestCreateEquipmentAndGroup_GoInTheGivenSpace(t *testing.T) {
 	database := openTestDB(t)
-	spaceID := countRows(t, database, `SELECT id FROM spaces`)
+	other, err := CreateSpace(database, 0, "Other", time.Now())
+	if err != nil {
+		t.Fatalf("CreateSpace: %v", err)
+	}
 
 	eq := &models.Equipment{Name: "Sailboat"}
-	if err := CreateEquipment(database, eq); err != nil {
+	if err := CreateEquipment(database, other.Space, eq); err != nil {
 		t.Fatalf("CreateEquipment: %v", err)
 	}
 	g := &models.Group{Name: "Winches"}
-	if err := CreateGroup(database, g); err != nil {
+	if err := CreateGroup(database, other.Space, g); err != nil {
 		t.Fatalf("CreateGroup: %v", err)
 	}
-	if got := spaceIDOf(t, database, "equipments", eq.ID); got != spaceID {
-		t.Errorf("equipment space_id = %d, want %d", got, spaceID)
+
+	if got := spaceIDOf(t, database, "equipments", eq.ID); int64(got) != other.ID {
+		t.Errorf("equipment space_id = %d, want %d", got, other.ID)
 	}
-	if got := spaceIDOf(t, database, "groups", g.ID); got != spaceID {
-		t.Errorf("group space_id = %d, want %d", got, spaceID)
+	if got := spaceIDOf(t, database, "groups", g.ID); int64(got) != other.ID {
+		t.Errorf("group space_id = %d, want %d", got, other.ID)
+	}
+	if got, err := GetEquipment(database, eq.ID); err != nil || got.Space != "other" {
+		t.Errorf("GetEquipment = %+v (%v), want space other", got, err)
 	}
 }
 

@@ -91,8 +91,9 @@ func UpdateTask(db *sql.DB, task *models.Task) error {
 	return err
 }
 
-func ListTasks(db *sql.DB) ([]models.Task, error) {
-	return listTasks(db, "SELECT "+taskColumns+" FROM tasks")
+// ListTasks returns the tasks of the equipments of a space.
+func ListTasks(db *sql.DB, spaceID int64) ([]models.Task, error) {
+	return listTasks(db, "SELECT "+taskColumns+" FROM tasks WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)", spaceID)
 }
 
 func ListTasksByEquipment(db *sql.DB, equipmentID int) ([]models.Task, error) {

@@ -46,6 +46,9 @@ type seeder struct {
 	client  *http.Client
 	out     io.Writer
 	err     error
+	// prefix is the first space's address, /api/spaces/<slug>, which every
+	// route that lists or creates rows takes (doc/spaces.md).
+	prefix string
 }
 
 // run seeds the instance at baseURL with the demo dataset, printing progress
@@ -193,11 +196,14 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 // cover all user data. A second run would otherwise duplicate the equipments,
 // then stop on the existing group's name (issue #140).
 func (s *seeder) requireEmpty() error {
-	equipments, err := s.count("/api/equipments")
+	if err := s.findSpace(); err != nil {
+		return err
+	}
+	equipments, err := s.count(s.prefix + "/equipments")
 	if err != nil {
 		return err
 	}
-	groups, err := s.count("/api/groups")
+	groups, err := s.count(s.prefix + "/groups")
 	if err != nil {
 		return err
 	}
@@ -208,6 +214,34 @@ func (s *seeder) requireEmpty() error {
 		"  Wipe it first: stop the backend, delete its database file (database.path in config.yaml,\n"+
 		"  ./maintenance.db by default), start it again, then seed. Or delete every equipment and group.",
 		plural(equipments, "equipment"), plural(groups, "group"))
+}
+
+// findSpace sets prefix to the first space GET /api/spaces lists: the one of an
+// open instance, which is where the seeder works.
+func (s *seeder) findSpace() error {
+	resp, err := s.client.Get(s.baseURL + "/api/spaces")
+	if err != nil {
+		return fmt.Errorf("GET /api/spaces: %w", err)
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return fmt.Errorf("read /api/spaces response: %w", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("GET /api/spaces → %d: %s", resp.StatusCode, data)
+	}
+	var list []struct {
+		Slug string `json:"slug"`
+	}
+	if err := json.Unmarshal(data, &list); err != nil {
+		return fmt.Errorf("decode /api/spaces response: %w\n  body: %s", err, data)
+	}
+	if len(list) == 0 {
+		return fmt.Errorf("the instance has no space to seed")
+	}
+	s.prefix = "/api/spaces/" + list[0].Slug
+	return nil
 }
 
 // count returns the length of the JSON array served at path.
@@ -239,25 +273,25 @@ func plural(n int, noun string) string {
 }
 
 func (s *seeder) createGroup(body map[string]any) int {
-	id := s.post("/api/groups", body)
+	id := s.post(s.prefix+"/groups", body)
 	s.logf("  group #%d  %v\n", id, body["name"])
 	return id
 }
 
 func (s *seeder) createEquipment(body map[string]any) int {
-	id := s.post("/api/equipments", body)
+	id := s.post(s.prefix+"/equipments", body)
 	s.logf("  equipment #%d  %v\n", id, body["name"])
 	return id
 }
 
 func (s *seeder) createTask(body map[string]any) int {
-	id := s.post("/api/tasks", body)
+	id := s.post(s.prefix+"/tasks", body)
 	s.logf("    task #%d  %v\n", id, body["name"])
 	return id
 }
 
 func (s *seeder) createIntervention(body map[string]any) int {
-	id := s.post("/api/interventions", body)
+	id := s.post(s.prefix+"/interventions", body)
 	label := body["exceptional_label"]
 	if label == nil {
 		label = body["date"]

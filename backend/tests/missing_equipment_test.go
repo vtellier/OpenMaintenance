@@ -52,10 +52,10 @@ func TestCreateTask_MissingEquipment_Is400AndStoresNothing(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			e, _, _ := newTestServer(t)
-			rec := send(t, e, http.MethodPost, "/api/tasks", taskBody(missingEquipment, "Task", tc.body))
+			rec := send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", taskBody(missingEquipment, "Task", tc.body))
 			assertEquipmentNotFound(t, rec.Code, rec.Body.String())
 
-			list := send(t, e, http.MethodGet, "/api/tasks", nil)
+			list := send(t, e, http.MethodGet, "/api/spaces/my-space/tasks", nil)
 			if got := list.Body.String(); got != "[]\n" {
 				t.Errorf("tasks after the refused create = %s, want none", got)
 			}
@@ -123,10 +123,10 @@ func TestCreateExceptionalIntervention_MissingEquipment_Is400AndStoresNothing(t 
 		t.Run(tc.name, func(t *testing.T) {
 			e, _, _ := newTestServer(t)
 
-			rec := send(t, e, http.MethodPost, "/api/interventions", exceptionalBody(missingEquipment, tc.extra))
+			rec := send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", exceptionalBody(missingEquipment, tc.extra))
 			assertEquipmentNotFound(t, rec.Code, rec.Body.String())
 
-			list := send(t, e, http.MethodGet, "/api/interventions", nil)
+			list := send(t, e, http.MethodGet, "/api/spaces/my-space/interventions", nil)
 			if got := list.Body.String(); got != "[]\n" {
 				t.Errorf("interventions after the refused create = %s, want none", got)
 			}

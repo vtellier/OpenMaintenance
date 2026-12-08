@@ -103,11 +103,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /equipments:
+  /spaces/{slug}/equipments:
     get:
       operationId: listEquipments
-      summary: List all equipments
-      description: Retrieve a list of all equipments
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      summary: List the equipments of a space
+      description: >
+        The equipments of the space with this slug, one of the caller's
+        spaces (on an open instance, its one space). Any other slug answers
+        `404 {"error": "Space not found"}`. Replaces `GET /api/equipments`.
       tags:
         - Equipment
       responses:
@@ -119,11 +124,21 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Equipment'
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       operationId: createEquipment
-      summary: Create a new equipment
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      summary: Create a new equipment in a space
       description: >
-        Add a new equipment to the system. When tracks_hours is true and hours
+        Add a new equipment to the space with this slug; a `space` in the
+        body is ignored. A `group_id` that is not a group of that space is
+        refused with `400` and `Group not found`. When tracks_hours is true and hours
         is given, hours is the first hour-meter reading and hours_updated_at is
         set to now.
       tags:
@@ -143,6 +158,12 @@ paths:
                 $ref: '#/components/schemas/Equipment'
         '400':
           description: Invalid input (e.g. negative hours, even with tracks_hours false, or a decommissioned_at that is malformed, in the future or before commissioned_at)
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /equipments/{id}:
     get:
       operationId: getEquipment
@@ -408,11 +429,16 @@ paths:
           description: Document deleted
         '404':
           description: Document not found
-  /groups:
+  /spaces/{slug}/groups:
     get:
       operationId: listGroups
-      summary: List all groups
-      description: Every group, in no particular order (clients sort them by name).
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      summary: List the groups of a space
+      description: >
+        Every group of the space with this slug, in no particular order
+        (clients sort them by name). A slug that is not one of the caller's
+        spaces answers `404`.
       tags:
         - Group
       responses:
@@ -424,12 +450,21 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Group'
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       operationId: createGroup
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
       summary: Create a group
       description: >
-        Create a group of equipments. The name is trimmed and must be unique,
-        ignoring case. The icon defaults to 🗂️.
+        Create a group of equipments in the space with this slug. The name is
+        trimmed and must be unique within the space, ignoring case. The icon
+        defaults to 🗂️.
       tags:
         - Group
       requestBody:
@@ -449,6 +484,12 @@ paths:
           description: Invalid input (empty name)
         '409':
           description: Another group already has this name, ignoring case
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /groups/{id}:
     put:
       operationId: updateGroup
@@ -528,11 +569,21 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Task'
-  /tasks:
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/tasks:
     get:
       operationId: listTasks
-      summary: List all tasks
-      description: Retrieve a list of all tasks
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      summary: List the tasks of a space
+      description: >
+        The tasks of the equipments of the space with this slug. A slug that
+        is not one of the caller's spaces answers `404`.
       tags:
         - Task
       responses:
@@ -546,11 +597,14 @@ paths:
                   $ref: '#/components/schemas/Task'
     post:
       operationId: createTask
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
       summary: Create a new task
       description: >-
-        Add a new task to the system. An `equipment_id` that matches no
-        equipment is refused with `400` and `{"error": "equipment not found"}`,
-        whatever the task's kind and intervals.
+        Add a new task to the space with this slug. An `equipment_id` that
+        matches no equipment of that space is refused with `400` and
+        `{"error": "equipment not found"}`, whatever the task's kind and
+        intervals.
       tags:
         - Task
       requestBody:
@@ -568,6 +622,12 @@ paths:
                 $ref: '#/components/schemas/Task'
         '400':
           description: Invalid input
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /tasks/{id}:
     get:
       operationId: getTask
@@ -667,11 +727,22 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Intervention'
-  /interventions:
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/interventions:
     get:
       operationId: listInterventions
-      summary: List all interventions
-      description: Retrieve a list of all interventions
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      summary: List the interventions of a space
+      description: >
+        The interventions of the equipments of the space with this slug, with
+        the photo counts of those interventions. A slug that is not one of the
+        caller's spaces answers `404`.
       tags:
         - Intervention
       responses:
@@ -685,11 +756,15 @@ paths:
                   $ref: '#/components/schemas/Intervention'
     post:
       operationId: createIntervention
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
       summary: Create a new intervention
       description: >-
-        Add a new intervention to the system. An exceptional intervention
-        whose `equipment_id` matches no equipment is refused with `400` and
-        `{"error": "equipment not found"}`, with or without `hours_at`.
+        Add a new intervention to the space with this slug. An exceptional
+        intervention whose `equipment_id` matches no equipment of that space
+        is refused with `400` and `{"error": "equipment not found"}`, with or
+        without `hours_at`. A `task_id` that is not a task of that space is
+        refused with `400` and `task not found`.
       tags:
         - Intervention
       requestBody:
@@ -707,6 +782,12 @@ paths:
                 $ref: '#/components/schemas/Intervention'
         '400':
           description: Invalid input
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /interventions/{id}:
     get:
       operationId: getIntervention
@@ -1979,6 +2060,9 @@ components:
         name:
           type: string
           description: Name of the equipment
+        space:
+          type: string
+          description: Slug of the space the equipment belongs to
         description:
           type: string
           description: Detailed description of the equipment
@@ -2081,7 +2165,10 @@ components:
           description: Unique identifier for the group
         name:
           type: string
-          description: Name of the group, unique ignoring case
+          description: Name of the group, unique within its space, ignoring case
+        space:
+          type: string
+          description: Slug of the space the group belongs to
         icon:
           type: string
           description: Emoji marker for the group. Defaults to 🗂️.

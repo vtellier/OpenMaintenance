@@ -13,8 +13,12 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-func (h *Handler) ListInterventions(ctx echo.Context) error {
-	interventions, err := dbpackage.ListInterventions(h.DB)
+func (h *Handler) ListInterventions(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
+	interventions, err := dbpackage.ListInterventions(h.DB, space.ID)
 	if err != nil {
 		return err
 	}
@@ -43,7 +47,11 @@ func (h *Handler) attachPhotoCounts(interventions []models.Intervention) {
 	}
 }
 
-func (h *Handler) CreateIntervention(ctx echo.Context) error {
+func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
 	intervention := new(models.Intervention)
 	if err := ctx.Bind(intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -53,17 +61,17 @@ func (h *Handler) CreateIntervention(ctx echo.Context) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	if err := validateForTask(h.DB, intervention); err != nil {
+	if err := validateForTask(h.DB, space.ID, intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	if err := h.checkInterventionEquipment(intervention); err != nil {
+	if err := h.checkInterventionEquipment(space.ID, intervention); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
 	// The intervention and the reading it raises are stored together, or not
 	// at all, so retrying a failed log cannot duplicate it.
-	err := dbpackage.InTx(h.DB, func(tx *sql.Tx) error {
+	err = dbpackage.InTx(h.DB, func(tx *sql.Tx) error {
 		if err := dbpackage.CreateInterventionTx(tx, intervention); err != nil {
 			return err
 		}
@@ -105,11 +113,15 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	if err := validateForTask(h.DB, intervention); err != nil {
+	var spaceID int64
+	if before.EquipmentID != nil {
+		spaceID = equipmentSpaceID(h.DB, *before.EquipmentID)
+	}
+	if err := validateForTask(h.DB, spaceID, intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	if err := h.checkInterventionEquipment(intervention); err != nil {
+	if err := h.checkInterventionEquipment(spaceID, intervention); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -184,23 +196,24 @@ func validateIntervention(intervention *models.Intervention) error {
 // equipment from its task, which validateForTask has checked. Like
 // validateTask, it returns a refusal for the client's mistake, any other error
 // being a failure of the server.
-func (h *Handler) checkInterventionEquipment(intervention *models.Intervention) error {
+func (h *Handler) checkInterventionEquipment(spaceID int64, intervention *models.Intervention) error {
 	if intervention.TaskID != nil || intervention.EquipmentID == nil {
 		return nil
 	}
-	_, err := dbpackage.GetEquipment(h.DB, *intervention.EquipmentID)
-	if errors.Is(err, sql.ErrNoRows) {
+	equipment, err := dbpackage.GetEquipment(h.DB, *intervention.EquipmentID)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && equipment.SpaceID != spaceID) {
 		return refusal(errEquipmentNotFound)
 	}
 	return err
 }
 
-// validateForTask checks what depends on the intervention's task, and takes
+// validateForTask checks what depends on the intervention's task, which must
+// be in the space, and takes
 // the equipment from it for a standard intervention. A standard intervention
 // on an expiry task requires the expiry date of the part fitted, any date,
 // past included; no other intervention has one. An empty expiry_date reads as
 // none.
-func validateForTask(db *sql.DB, intervention *models.Intervention) error {
+func validateForTask(db *sql.DB, spaceID int64, intervention *models.Intervention) error {
 	if intervention.ExpiryDate != nil && *intervention.ExpiryDate == "" {
 		intervention.ExpiryDate = nil
 	}
@@ -208,7 +221,7 @@ func validateForTask(db *sql.DB, intervention *models.Intervention) error {
 	isExpiryTask := false
 	if intervention.TaskID != nil {
 		task, err := dbpackage.GetTask(db, *intervention.TaskID)
-		if err != nil {
+		if err != nil || equipmentSpaceID(db, task.EquipmentID) != spaceID {
 			return fmt.Errorf("task not found")
 		}
 		intervention.EquipmentID = &task.EquipmentID

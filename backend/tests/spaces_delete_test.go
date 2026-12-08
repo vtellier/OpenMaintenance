@@ -43,7 +43,7 @@ func TestDeleteSpace_WithItsDataAndFiles(t *testing.T) {
 			t.Fatalf("upload photo: %d (%s)", rec.Code, rec.Body.String())
 		}
 	}
-	if err := db.CreateGroup(h.DB, &models.Group{Name: "Winches"}); err != nil {
+	if err := db.CreateGroup(h.DB, openSpace(t, h.DB), &models.Group{Name: "Winches"}); err != nil {
 		t.Fatal(err)
 	}
 

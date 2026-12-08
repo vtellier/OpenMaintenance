@@ -31,7 +31,7 @@ func seedAttachedFiles(t *testing.T, dbPath string, docs, photos []attachedFile)
 	defer conn.Close()
 
 	eq := &models.Equipment{Name: "Sailboat"}
-	if err := db.CreateEquipment(conn, eq); err != nil {
+	if err := db.CreateEquipment(conn, openSpace(t, conn), eq); err != nil {
 		t.Fatalf("CreateEquipment: %v", err)
 	}
 	label := "Rigging check"

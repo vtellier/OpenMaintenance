@@ -118,7 +118,7 @@ func TestMigrateV8_ExistingEquipmentHasNoGroup(t *testing.T) {
 	if eq.GroupID != nil {
 		t.Errorf("group_id = %d, want none", *eq.GroupID)
 	}
-	groups, err := ListGroups(database)
+	groups, err := ListGroups(database, eq.SpaceID)
 	if err != nil {
 		t.Fatalf("ListGroups: %v", err)
 	}

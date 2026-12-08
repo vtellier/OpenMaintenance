@@ -31,7 +31,7 @@ func TestCreateTask_EquipmentLookupFailure(t *testing.T) {
 					t.Fatalf("break the lookup: %v", err)
 				}
 			}
-			rec := send(t, e, http.MethodPost, "/api/tasks", map[string]any{"equipment_id": tt.equipmentID, "name": "Oil", "hours_interval": 100})
+			rec := send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{"equipment_id": tt.equipmentID, "name": "Oil", "hours_interval": 100})
 			if rec.Code != tt.wantCode {
 				t.Fatalf("expected %d, got %d (%s)", tt.wantCode, rec.Code, rec.Body.String())
 			}

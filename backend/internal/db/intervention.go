@@ -165,8 +165,9 @@ func clearReplacedExpiryDate(db execer, intervention *models.Intervention) error
 	return err
 }
 
-func ListInterventions(db *sql.DB) ([]models.Intervention, error) {
-	rows, err := db.Query("SELECT " + interventionColumns + " FROM interventions")
+// ListInterventions returns the interventions of the equipments of a space.
+func ListInterventions(db *sql.DB, spaceID int64) ([]models.Intervention, error) {
+	rows, err := db.Query("SELECT "+interventionColumns+" FROM interventions WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)", spaceID)
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +181,7 @@ func ListInterventions(db *sql.DB) ([]models.Intervention, error) {
 		}
 		interventions = append(interventions, intervention)
 	}
-	return interventions, nil
+	return interventions, rows.Err()
 }
 
 func ListInterventionsByTask(db *sql.DB, taskID int) ([]models.Intervention, error) {

@@ -32,7 +32,7 @@ func TestLogIntervention_ReadingWriteFails_NothingSaved(t *testing.T) {
 	before := f.equipment(eq)
 	failReadingWrites(t, h)
 
-	rec := f.do(http.MethodPost, "/interventions", interventionBody(task, 150))
+	rec := f.do(http.MethodPost, "/spaces/my-space/interventions", interventionBody(task, 150))
 	f.expect(rec, http.StatusInternalServerError, "log intervention")
 
 	if list := listInterventions(t, f); len(list) != 0 {

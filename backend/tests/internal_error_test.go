@@ -20,10 +20,10 @@ func TestInternalError_AnswersGenericBodyAndLogsTheCause(t *testing.T) {
 		path   string
 		body   string
 	}{
-		{"list equipments", http.MethodGet, "/api/equipments", ""},
+		{"list equipments", http.MethodGet, "/api/spaces/my-space/equipments", ""},
 		{"get an equipment", http.MethodGet, "/api/equipments/1", ""},
-		{"create an equipment", http.MethodPost, "/api/equipments", `{"name":"Engine"}`},
-		{"list groups", http.MethodGet, "/api/groups", ""},
+		{"create an equipment", http.MethodPost, "/api/spaces/my-space/equipments", `{"name":"Engine"}`},
+		{"list groups", http.MethodGet, "/api/spaces/my-space/groups", ""},
 		{"list tasks", http.MethodGet, "/api/equipments/1/tasks", ""},
 		{"list interventions", http.MethodGet, "/api/equipments/1/interventions", ""},
 	}

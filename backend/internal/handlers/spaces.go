@@ -94,6 +94,25 @@ func (h *Handler) callerSpace(ctx echo.Context, slug string) (db.SessionUse, db.
 	return use, space, true, nil
 }
 
+// pathSpace returns the space a list or create route names in its path (doc/
+// spaces.md, "Lists and creates name the space"): one of the caller's. On an
+// open instance, the one space, if the slug is its. Any other slug has been
+// answered 404, whether such a space exists or not.
+func (h *Handler) pathSpace(ctx echo.Context, slug string) (db.Space, bool, error) {
+	if _, signedIn := ctx.Get(signedInKey).(db.SessionUse); !signedIn {
+		space, err := db.OpenInstanceSpace(h.DB)
+		if err != nil && !errors.Is(err, db.ErrSpaceNotFound) {
+			return space, false, err
+		}
+		if err != nil || space.Slug != slug {
+			return space, false, ctx.JSON(http.StatusNotFound, errorBody(spaceNotFound))
+		}
+		return space, true, nil
+	}
+	_, member, ok, err := h.callerSpace(ctx, slug)
+	return member.Space, ok, err
+}
+
 // ownedSpace is callerSpace for the routes of owners: a member who is not one
 // gets 403.
 func (h *Handler) ownedSpace(ctx echo.Context, slug string) (db.SessionUse, db.MemberSpace, bool, error) {
