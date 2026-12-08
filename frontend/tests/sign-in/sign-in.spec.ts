@@ -65,7 +65,7 @@ test('Enter submits, and the password can be shown and hidden', async ({ page, e
   await page.getByLabel('Username').fill(username)
   await password.press('Enter')
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
 })
 
 test('a next on another site is ignored: the browser lands on the Dashboard', async ({ page, expectErrors }) => {
@@ -79,7 +79,7 @@ test('a next on another site is ignored: the browser lands on the Dashboard', as
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
 })
 
 test('the sign-in page of a signed-in browser goes straight to next', async ({ page, expectErrors }) => {
@@ -91,7 +91,7 @@ test('the sign-in page of a signed-in browser goes straight to next', async ({ p
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
 
   await page.goto('/sign-in?next=%2Fhistory')
   await expect(page).toHaveURL(/\/history$/)

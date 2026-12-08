@@ -3,6 +3,7 @@ import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { AccountSection } from '@/components/AccountSection'
 import { InstanceSection } from '@/components/InstanceSection'
+import { SpacesSection } from '@/components/SpacesSection'
 import { UpdateCheck } from '@/components/UpdateCheck'
 import { instanceAccess } from '@/lib/instance'
 import { accountViewOf } from '@/lib/passwordForm'
@@ -18,7 +19,7 @@ const themeOptions: { value: Theme, label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
-/** Settings: Account, the theme, the Instance section and About (doc/gui/settings.md). */
+/** Settings: Spaces, Account, the theme, the Instance section and About (doc/gui/settings.md). */
 export function SettingsPage() {
   const [theme, setTheme] = useState<Theme>(getStoredTheme)
   // Null until the session has loaded: the sections it decides stay hidden.
@@ -52,6 +53,8 @@ export function SettingsPage() {
   return (
     <section className="page">
       <h1>Settings</h1>
+
+      {view?.kind === 'signed-in' && <SpacesSection />}
 
       <AccountSection view={view} />
 

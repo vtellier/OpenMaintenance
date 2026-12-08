@@ -75,9 +75,9 @@ async function lookUpEquipment(id: number): Promise<{ name: string | null, space
 }
 
 /** The page of a space, in the shell. `rest` is its path inside the space; `name` the equipment's, for its title. */
-function spaceView(slug: string, page: SpacePage, rest: string, name: string | null): Page {
+function spaceView(slug: string, page: SpacePage, rest: string, name: string | null, spaces: Space[] | null): Page {
   const currentPath = spacePath(slug, rest)
-  const shell = (content: ReactNode) => <App currentPath={currentPath} slug={slug}>{content}</App>
+  const shell = (content: ReactNode) => <App currentPath={currentPath} slug={slug} spaces={spaces}>{content}</App>
   switch (page.page) {
     case 'dashboard':
       return { description: 'Dashboard — upcoming and overdue maintenance tasks', title: 'Dashboard | OpenMaintenance', view: shell(<DashboardPage slug={slug} />) }
@@ -104,11 +104,11 @@ function spaceView(slug: string, page: SpacePage, rest: string, name: string | n
 }
 
 /** What an account in no space sees at `/`. */
-function noSpacePage(pathname: string): Page {
+function noSpacePage(pathname: string, spaces: Space[] | null): Page {
   return {
     description: 'Dashboard — upcoming and overdue maintenance tasks',
     title: 'Dashboard | OpenMaintenance',
-    view: <App currentPath={pathname} slug={null}><NoSpacePage /></App>,
+    view: <App currentPath={pathname} slug={null} spaces={spaces}><NoSpacePage /></App>,
   }
 }
 
@@ -123,11 +123,11 @@ async function spaceRoute(slug: string, rest: string, page: SpacePage, pathname:
     return {
       description: 'Space not found',
       title: 'Space not found | OpenMaintenance',
-      view: <AppShell currentPath={pathname} slug={chooseSpace(spaces)}><SpaceNotFound /></AppShell>,
+      view: <AppShell currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SpaceNotFound /></AppShell>,
     }
   }
   if (spaces !== null) writeLastSpace(slug)
-  return spaceView(slug, page, rest, null)
+  return spaceView(slug, page, rest, null, spaces)
 }
 
 /**
@@ -138,19 +138,20 @@ async function spaceRoute(slug: string, rest: string, page: SpacePage, pathname:
  * given, and says so itself.
  */
 async function equipmentRoute(slug: string, rest: string, page: SpacePage & { page: 'equipment' }): Promise<Page> {
-  const eq = await lookUpEquipment(page.id)
+  const [eq, spaces] = await Promise.all([lookUpEquipment(page.id), loadSpaces()])
   const space = eq?.space ?? slug
   if (eq?.space) writeLastSpace(eq.space)
-  const view = spaceView(space, page, rest, eq?.name ?? null)
+  const view = spaceView(space, page, rest, eq?.name ?? null, spaces)
   return space === slug ? view : { ...view, replaceUrl: spacePath(space, rest) }
 }
 
 /** `/`: opens a space's Dashboard, the address becoming `/s/<slug>/`. */
 async function landingRoute(pathname: string): Promise<Page> {
-  const slug = chooseSpace(await loadSpaces())
-  if (slug === null) return noSpacePage(pathname)
+  const spaces = await loadSpaces()
+  const slug = chooseSpace(spaces)
+  if (slug === null) return noSpacePage(pathname, spaces)
   writeLastSpace(slug)
-  return { ...spaceView(slug, { page: 'dashboard' }, '/', null), replaceUrl: spacePath(slug) }
+  return { ...spaceView(slug, { page: 'dashboard' }, '/', null, spaces), replaceUrl: spacePath(slug) }
 }
 
 /**
@@ -159,11 +160,11 @@ async function landingRoute(pathname: string): Promise<Page> {
  * use the equipment's space; the others use the space `/` would open.
  */
 async function legacyRoute(page: SpacePage, pathname: string): Promise<Page> {
-  const eq = page.page === 'equipment' ? await lookUpEquipment(page.id) : null
-  const slug = eq?.space ?? chooseSpace(await loadSpaces())
-  if (slug === null) return noSpacePage(pathname)
+  const [eq, spaces] = await Promise.all([page.page === 'equipment' ? lookUpEquipment(page.id) : null, loadSpaces()])
+  const slug = eq?.space ?? chooseSpace(spaces)
+  if (slug === null) return noSpacePage(pathname, spaces)
   writeLastSpace(slug)
-  return { ...spaceView(slug, page, pathname, eq?.name ?? null), replaceUrl: spacePath(slug, pathname) }
+  return { ...spaceView(slug, page, pathname, eq?.name ?? null, spaces), replaceUrl: spacePath(slug, pathname) }
 }
 
 /**
@@ -194,18 +195,20 @@ export async function routeToPage(url: string): Promise<Page> {
   if (legacy) return legacyRoute(legacy, pathname)
 
   if (pathname === '/settings') {
+    const spaces = await loadSpaces()
     return {
       description: 'App settings',
       title: 'Settings | OpenMaintenance',
-      view: <App currentPath={pathname} slug={chooseSpace(await loadSpaces())}><SettingsPage /></App>,
+      view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SettingsPage /></App>,
     }
   }
 
   if (pathname === '/settings/password') {
+    const spaces = await loadSpaces()
     return {
       description: 'Change your password',
       title: 'Change password | OpenMaintenance',
-      view: <App currentPath={pathname} slug={chooseSpace(await loadSpaces())}><ChangePasswordPage /></App>,
+      view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><ChangePasswordPage /></App>,
     }
   }
 
@@ -237,9 +240,10 @@ export async function routeToPage(url: string): Promise<Page> {
 
   // Not Found renders inside the shell, as its own <main> (#184: before React
   // this was a blank page with a page error).
+  const spaces = await loadSpaces()
   return {
     description: `There is no route for ${pathname}.`,
     title: 'Not Found | OpenMaintenance',
-    view: <AppShell currentPath={pathname} slug={readLastSpace()}><NotFound path={pathname} /></AppShell>,
+    view: <AppShell currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><NotFound path={pathname} /></AppShell>,
   }
 }

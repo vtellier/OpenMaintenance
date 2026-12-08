@@ -237,6 +237,8 @@ Requests to the app itself are not touched.
 | `csp-holds-in-the-app.spec.ts` | Flow, not a bug, binary only (skipped on the Vite dev server, which sends no policy): the Content-Security-Policy holds in the app. The headers are on the page, no `securitypolicyviolation` fires, and the emoji picker opens and an emoji is chosen (issue #230) | — |
 | `space-addresses.spec.ts` | Flow, not a bug: a space's pages live under `/s/<slug>/`; an old `/equipments/{id}` bookmark (and `/equipments`, `/history`, `/`) opens its page there with the old address replaced and its query string kept; Space not found with Go to my spaces; the navigation links stay in the space and Settings keeps the last one (issue #234) | — |
 | `tests/sign-in/space-addresses.spec.ts` | Flow, not a bug, own instance: two spaces show their own data by address; `/` opens the last space used on the device, or the first listed, and ignores one that is no longer the account's; an equipment's page moves to the equipment's space (also from an old slug) replacing the address; an old bookmark opens the equipment in its own space; an outsider gets Space not found (issue #234) | — |
+| `tests/sign-in/spaces-ways-in.spec.ts` | Flow, not a bug, own instance, both projects: an account in no space sees Create your first space at `/` (Create space disabled while the name is empty) and lands on its new Dashboard; Settings → Spaces lists the spaces with their role (first, before Account), links each to its space page and creates a second one from + New space; the switcher shows from two spaces on, opens the same section in the other space (the Dashboard from an equipment), closes on Escape and on a click outside, tells two spaces of one name apart by address, and creates a space from its menu (Cancel creates nothing); a refused name shows the server's reason (issue #234) | — |
+| `spaces-open-instance.spec.ts` | Flow, not a bug: an open instance shows no space switcher and no Spaces section in Settings (issue #234) | — |
 
 ## Flow map
 
@@ -258,6 +260,7 @@ is the bug.
 | Mobile bottom tab bar: four tabs with icon and label, active one highlighted, fixed to the bottom | `navigation.spec.ts` (`mobile` project), `mobile-tab-bar.spec.ts` |
 | Tablet portrait: the bottom tab bar | `mobile-tab-bar.spec.ts`: `test.fixme`, issue #174 (the app switches at 640 px; the doc may be what changes) |
 | Theme follows the system by default | `settings.spec.ts` |
+| The space switcher: from two spaces on, the same section in the other space, Space settings, + New space; none on an open instance | `tests/sign-in/spaces-ways-in.spec.ts`, `spaces-open-instance.spec.ts` |
 | Page title of each screen | `navigation.spec.ts` (Dashboard), `equipment-page-title.spec.ts` (equipment) |
 
 ### Dashboard (`doc/gui/dashboard.md`)
@@ -375,6 +378,7 @@ is the bug.
 
 | Flow | Spec |
 |---|---|
+| Spaces: the account's spaces with their role, + New space, none in a space; not on an open instance | `tests/sign-in/spaces-ways-in.spec.ts`, `spaces-open-instance.spec.ts` |
 | Appearance: theme | `settings.spec.ts`; the stored theme before the first paint: `theme-set-before-render.spec.ts` |
 | Localisation: language, date, time and number formats, first day of the week | Uncovered: not built yet (the Settings screen has no Localisation section) |
 | About: version, repository link, license | `settings.spec.ts` |
@@ -385,6 +389,14 @@ is the bug.
 | Backup: status, directory, retention, files | `settings.spec.ts`; a long directory on a phone: `mobile-settings-long-backup-path.spec.ts` |
 | Account: signed in (name, admin, Sign out), open instance note | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
 | Change password page | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
+
+### Spaces (`doc/gui/spaces.md`)
+
+| Flow | Spec |
+|---|---|
+| New space: Name, Create, `201` opens the Dashboard, `400` shows its reason, Cancel creates nothing | `tests/sign-in/spaces-ways-in.spec.ts` |
+| Create your first space (an account in no space) | `tests/sign-in/spaces-ways-in.spec.ts` |
+| Space page, Delete page | Uncovered: not built yet (slices 3 and 4 of issue #234) |
 
 ### Sign-in and accounts (`doc/gui/sign-in.md`, `doc/accounts.md`)
 

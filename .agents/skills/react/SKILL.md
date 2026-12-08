@@ -31,7 +31,7 @@ Where to look for working code:
 | `src/App.tsx` | The shell: `App` (the navigation, then the page in `main.app-content`) and `AppShell` (the navigation only, for Not Found) |
 | `src/pages/<Name>Page.tsx` | One component per screen |
 | `src/components/<Name>.tsx` | One component per file: components several pages share (modals included), and self-contained parts of a page or the shell (`NavBar`, `UpdateCheck`) |
-| `src/hooks/use<Name>.ts` | A hook that two or more components share (none yet). A hook one component uses stays in that component's file |
+| `src/hooks/use<Name>.ts` | A hook that two or more components share (`useNewSpace`: the New space dialog and Create your first space). A hook one component uses stays in that component's file |
 | `src/lib/*.ts` | The rules, plain TypeScript with no React import, each with a `*.test.ts` |
 | `src/theme.ts`, `src/api/config.ts` | Browser helpers that hold no rule: the theme in `localStorage` and on `<html>`, the API client's base path |
 | `src/download.ts` | Browser helper that holds no rule: hands a Markdown text to the user as a file (the export's fallback) |
