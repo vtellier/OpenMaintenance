@@ -152,7 +152,7 @@ Path `/settings/password`. Shown only when signed in. Without a session, the sig
 |  Instance                       (admins only)        |
 |    Accounts                                          |
 |      alice · admin (you)        Last seen today      |
-|      bob                        Last seen 3d ago  ⋯  |
+|      bob                    Last seen 3 days ago  ⋯  |
 |      carol  Password not chosen yet   Never       ⋯  |
 |                                                      |
 |    Invites                      [ Create invite ]    |
