@@ -1124,3 +1124,23 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
   - Dependabot PRs: merge #252–#258 (green); close #259 (TypeScript 6, red) and #260 (`@types/node` 26);
   - upgrade the maintainer's own install and create the admin account.
 - **Next:** phase 2 (#225), in a fresh session. First triage #237–#239, then the #233 spec.
+
+## 2026-12-08 — The maintainer's own install upgraded to v2.0.0
+
+- **Done:** v1.1.0 → v2.0.0 (schema 10 → 12), with an admin account and `server.host: 127.0.0.1`. Row counts and attached files match the copy taken before the upgrade. No repo change besides this entry.
+- **Rehearsed first** on a throwaway copy of the data, with its own config, port and backup folder.
+- **Lesson for agent runs:** the service had been down since 11:06 because a test session's cleanup fell back to `pkill -x openmaintenance`. Stop a test instance by its PID, never by name.
+
+## 2026-12-08 — Phase 2: triage of #237–#239, spec of #233
+
+- **Triage**: #237, #238 and #239 reproduced on `main` and labelled `ready-for-agent`.
+  - #238 also raised the hour-meter and cleared an expiry date with no intervention stored.
+  - #239 now covers exceptional interventions too, answering `400 "equipment not found"`.
+- **#233 spec**, approved and committed (7c3937d): `doc/spaces.md` and ADR 0008, with `CONTEXT.md`, `doc/data-model.md`, `doc/accounts.md`, `doc/security.md` and `doc/file-storage.md`. The maintainer's choices:
+  - lists and creates name their space by slug in the path; rows by id keep their routes;
+  - the slug is made from the name, unique, and owners can edit it; web addresses use `/s/<slug>/`;
+  - invites into a space can create accounts;
+  - an open instance has one space.
+- **#233** got its `## Slices` and `ready-for-agent`. #234 has its spec inputs in a comment, but its GUI spec is still to write.
+- **Branch**: `release/v2.1.0` holds the spec. The bugs, #233 and #234 land there, as v2.0.0 did.
+- **Next:** spec #234 with the maintainer, then an AFK run of phase 2 on `release/v2.1.0`.
