@@ -155,6 +155,9 @@ func (h *Handler) CorrectEquipmentHours(ctx echo.Context, id int) error {
 
 func (h *Handler) DeleteEquipment(ctx echo.Context, id int) error {
 	if err := dbpackage.DeleteEquipment(h.DB, h.attachments(), id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+		}
 		return err
 	}
 	return ctx.NoContent(204)

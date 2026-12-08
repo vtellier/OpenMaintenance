@@ -12,9 +12,13 @@ import (
 // transaction is committed (doc/file-storage.md, "Entity deletion cascade").
 
 // DeleteEquipment deletes an equipment, its tasks, all its interventions
-// (exceptional ones included), its documents and their photos.
+// (exceptional ones included), its documents and their photos. It returns
+// sql.ErrNoRows, deleting nothing, when the equipment does not exist.
 func DeleteEquipment(db *sql.DB, files *attachments.Store, id int) error {
 	return deleteInTx(db, func(tx *sql.Tx) (func(), error) {
+		if err := requireRow(tx, "equipments", id); err != nil {
+			return nil, err
+		}
 		ids, err := queryIDs(tx, "SELECT id FROM interventions WHERE equipment_id = ?", id)
 		if err != nil {
 			return nil, err
@@ -53,18 +57,33 @@ func DeleteEquipment(db *sql.DB, files *attachments.Store, id int) error {
 	})
 }
 
-// DeleteTask deletes a task, its interventions and their photos.
+// DeleteTask deletes a task, its interventions and their photos. It returns
+// sql.ErrNoRows, deleting nothing, when the task does not exist.
 func DeleteTask(db *sql.DB, files *attachments.Store, id int) error {
 	return deleteInTx(db, func(tx *sql.Tx) (func(), error) {
+		if err := requireRow(tx, "tasks", id); err != nil {
+			return nil, err
+		}
 		return deleteTask(tx, files, id)
 	})
 }
 
-// DeleteIntervention deletes an intervention and its photos.
+// DeleteIntervention deletes an intervention and its photos. It returns
+// sql.ErrNoRows, deleting nothing, when the intervention does not exist.
 func DeleteIntervention(db *sql.DB, files *attachments.Store, id int) error {
 	return deleteInTx(db, func(tx *sql.Tx) (func(), error) {
+		if err := requireRow(tx, "interventions", id); err != nil {
+			return nil, err
+		}
 		return deleteInterventions(tx, files, "id = ?", id)
 	})
+}
+
+// requireRow returns sql.ErrNoRows when table, one of the owner tables above,
+// has no row with this id.
+func requireRow(tx *sql.Tx, table string, id int) error {
+	var found int
+	return tx.QueryRow("SELECT 1 FROM "+table+" WHERE id = ?", id).Scan(&found)
 }
 
 // deleteInTx runs del in a transaction, and once it is committed, the removal

@@ -107,6 +107,9 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 
 func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
 	if err := dbpackage.DeleteIntervention(h.DB, h.attachments(), id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+		}
 		return err
 	}
 	return ctx.NoContent(204)

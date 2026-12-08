@@ -225,6 +225,9 @@ func validateTaskIntervals(db *sql.DB, task *models.Task) error {
 
 func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
 	if err := dbpackage.DeleteTask(h.DB, h.attachments(), id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ctx.JSON(404, map[string]string{"error": "Task not found"})
+		}
 		return err
 	}
 	return ctx.NoContent(204)
