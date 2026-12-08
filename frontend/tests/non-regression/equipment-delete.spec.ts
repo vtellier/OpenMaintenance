@@ -18,10 +18,10 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
   const file = await upload.json()
   expect((await page.request.get(`${BACKEND_URL}${file.url}`)).ok()).toBeTruthy()
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.locator('.detail-header').getByRole('link', { name: 'Delete', exact: true }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}/delete`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}/delete`)
   await expect(page.getByRole('heading', { name: 'Delete equipment' })).toBeVisible()
   const warning = page.locator('.confirm-text')
   await expect(warning).toContainText('Delete Eq Dinghy')
@@ -30,7 +30,7 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
 
   // Back on the list: the card is gone, its group stays, now empty.
-  await page.waitForURL('/equipments')
+  await page.waitForURL('/s/my-space/equipments')
   await expect(page.locator('.equipment-group').filter({ hasText: 'Delete Eq Tenders' }))
     .toContainText('No equipments in this group.')
   await expect(page.locator('.equipment-card').filter({ hasText: 'Delete Eq Dinghy' })).toHaveCount(0)
@@ -46,11 +46,11 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
 test('Cancel on the delete page keeps the equipment', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Delete Eq Kept Canoe' })
 
-  await page.goto(`/equipments/${eq.id}/delete`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/delete`)
   await expect(page.getByRole('heading', { name: 'Delete equipment' })).toBeVisible()
   await page.getByRole('link', { name: 'Cancel' }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Delete Eq Kept Canoe', level: 1 })).toBeVisible()
   expect((await page.request.get(`${API}/equipments/${eq.id}`)).ok()).toBeTruthy()
 })
@@ -61,7 +61,7 @@ test('Cancel on the delete page keeps the equipment', async ({ page }) => {
 test('the delete confirmation warns that the attached files are deleted too', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Delete Eq Attachments Warning' })
 
-  await page.goto(`/equipments/${eq.id}/delete`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/delete`)
   const warning = page.locator('.confirm-text')
   await expect(warning).toContainText('Delete Eq Attachments Warning')
   await expect(warning).toContainText(/\bfiles\b/i)

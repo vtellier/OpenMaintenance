@@ -18,7 +18,7 @@ test('intervention dates display as proper YYYY-MM-DD, not NaN', async ({ page }
     data: { task_id: task.id, date: '2025-06-15T10:00:00Z', hours_at: 150 },
   })
 
-  await page.goto(`/equipments/${eq.id}/history`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
   await page.getByText('2025-06-15').waitFor()
 
   const nanNodes = await page.evaluate(() => {

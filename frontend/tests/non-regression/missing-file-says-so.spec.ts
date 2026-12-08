@@ -36,7 +36,7 @@ test('a missing document says so, has no Download link, and can be deleted', asy
     return route.fulfill({ status: 204 })
   })
 
-  await page.goto(`/equipments/${eq.id}/documents`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
   const missingRow = page.locator('.doc-row').filter({ hasText: 'invoice.pdf' })
   const presentRow = page.locator('.doc-row').filter({ hasText: 'manual.pdf' })
 
@@ -76,7 +76,7 @@ test('a missing photo shows a placeholder, does not open the viewer, and can be 
     return route.fulfill({ status: 204 })
   })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.locator('.history-item')
     .filter({ hasText: 'Missing Photo Winch service' })
     .getByRole('button', { name: 'Edit' })
@@ -153,7 +153,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     const [first, kept] = deleteFirst === 'missing' ? [missing, present] : [present, missing]
     await stubFileList(page, base, [first, kept])
 
-    await page.goto(`/equipments/${eq.id}/documents`)
+    await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
     await page.locator('.doc-row').filter({ hasText: first.original_name }).getByRole('button', { name: 'Delete' }).click()
     await page.locator('.modal').getByRole('button', { name: 'Delete' }).click()
 
@@ -186,7 +186,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     const [first, kept] = deleteFirst === 'missing' ? [missing, present] : [present, missing]
     await stubFileList(page, base, [first, kept])
 
-    await page.goto('/history')
+    await page.goto('/s/my-space/history')
     await page.locator('.history-item').filter({ hasText: label }).getByRole('button', { name: 'Edit' }).click()
 
     const thumbs = page.locator('.photo-thumb')

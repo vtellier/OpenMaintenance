@@ -15,7 +15,7 @@ test('an expiry task is created with its current expiry date, then marked done w
   })
   const eq = await eqRes.json()
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.getByRole('button', { name: '+ Add task' }).click()
 
   const addModal = page.locator('.modal')

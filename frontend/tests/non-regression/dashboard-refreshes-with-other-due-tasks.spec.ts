@@ -37,7 +37,7 @@ test('Done on the Dashboard removes the task while another equipment keeps its d
   await expect(page.locator('.task-row', { hasText: done.taskName })).toHaveCount(0)
   // The remaining block is the other equipment's, whole.
   const block = page.locator('.equipment-block', { hasText: other.eq.name })
-  await expect(block.locator('.equipment-block__name')).toHaveAttribute('href', `/equipments/${other.eq.id}`)
+  await expect(block.locator('.equipment-block__name')).toHaveAttribute('href', `/s/my-space/equipments/${other.eq.id}`)
   await expect(block.locator('.equipment-block__hours')).toHaveCount(0)
   const otherRow = block.locator('.task-row', { hasText: other.taskName })
   await expect(otherRow.locator('.due-indicator')).toHaveText(/^Due soon \u2014 in \d+d$/)

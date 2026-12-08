@@ -4,6 +4,7 @@ import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { deleteEquipment } from '@/lib/equipmentForm'
 import { toEquipmentRow } from '@/lib/rows'
+import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 
@@ -12,8 +13,8 @@ const equipmentApi = new EquipmentApi(apiConfig)
  * interventions and files, and opens the Equipments list
  * (doc/gui/equipments.md, "Flow: Delete an equipment").
  */
-export function EquipmentDeletePage({ equipmentId }: { equipmentId: number }) {
-  const backHref = '/equipments/' + equipmentId
+export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
+  const backHref = spacePath(slug, '/equipments/' + equipmentId)
   const [name, setName] = useState('')
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState(false)
@@ -44,7 +45,7 @@ export function EquipmentDeletePage({ equipmentId }: { equipmentId: number }) {
     setError(null)
     const failure = await deleteEquipment(equipmentId, equipmentApi)
     if (failure === null) {
-      window.location.href = '/equipments'
+      window.location.href = spacePath(slug, '/equipments')
       return
     }
     setError(failure)

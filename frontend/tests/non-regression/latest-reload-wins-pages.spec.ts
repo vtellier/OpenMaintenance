@@ -24,7 +24,7 @@ test('History: an intervention deleted while an older reload is still loading do
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-05T12:00:00Z', location: 'Beta place' })
   await markHandled(page, '/api/spaces/my-space/interventions')
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   const alpha = page.locator('.history-item').filter({ hasText: 'Alpha place' })
   const beta = page.locator('.history-item').filter({ hasText: 'Beta place' })
   await expect(alpha).toBeVisible()
@@ -66,7 +66,7 @@ test('Photos: a photo deleted while an older reload is still loading does not co
   const filesPath = `/api/interventions/${inv.id}/files`
   await markHandled(page, filesPath)
 
-  await page.goto(`/equipments/${eq.id}/history`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
   await page.locator('.history-item').filter({ hasText: 'Latest Reload Photo Service' }).getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal').first()
   const photoX = modal.getByRole('img', { name: 'latest-reload-x.png' })
@@ -136,7 +136,7 @@ test('Equipments: an equipment added while an older reload is still loading is n
   const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Latest Reload Group' })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload Equip Alpha', group_id: group.id })
   await markHandled(page, '/api/spaces/my-space/equipments')
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   const section = page.locator('.equipment-group').filter({ hasText: 'Latest Reload Group' })
   await expect(section).toContainText('Latest Reload Equip Alpha')
 

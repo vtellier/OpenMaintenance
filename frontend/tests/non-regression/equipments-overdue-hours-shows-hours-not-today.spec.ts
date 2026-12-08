@@ -28,7 +28,7 @@ test('equipments card shows the hours overdue, not "today", for a task overdue b
   })
   expect(taskRes.ok()).toBeTruthy()
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
 
   const due = page
     .locator('.equipment-card')

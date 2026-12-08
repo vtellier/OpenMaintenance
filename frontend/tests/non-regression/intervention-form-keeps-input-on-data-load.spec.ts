@@ -15,7 +15,7 @@ test('what the user typed survives the page data arriving while the form is open
     await route.continue()
   })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
   const comments = page.locator('.modal').getByPlaceholder('Optional notes')
   await comments.fill('Typed before the data arrived')

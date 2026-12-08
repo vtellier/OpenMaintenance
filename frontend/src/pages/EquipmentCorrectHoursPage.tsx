@@ -4,6 +4,7 @@ import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { canCorrect, currentReadingText, prefilledReading, readingFromInput, saveCorrection } from '@/lib/hoursForm'
 import { toEquipmentRow } from '@/lib/rows'
+import { spacePath } from '@/lib/spaceAddress'
 import { formatTimestampDate } from '@/lib/timestamp'
 import type { IsoTimestamp } from '@/lib/timestamp'
 
@@ -14,8 +15,8 @@ const equipmentApi = new EquipmentApi(apiConfig)
  * that can lower it (doc/gui/equipments.md, "Flow: Correct the reading").
  * `?hours=` prefills the Corrected reading.
  */
-export function EquipmentCorrectHoursPage({ equipmentId }: { equipmentId: number }) {
-  const backHref = '/equipments/' + equipmentId
+export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
+  const backHref = spacePath(slug, '/equipments/' + equipmentId)
   const [name, setName] = useState('')
   const [currentHours, setCurrentHours] = useState<number | null>(null)
   const [newHours, setNewHours] = useState(() => prefilledReading(window.location.search))

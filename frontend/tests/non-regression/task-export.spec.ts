@@ -29,7 +29,7 @@ async function createEquipmentWithTasks(page: Page, name: string): Promise<numbe
 test('Export is hidden on an equipment with no tasks', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Export Empty Eq' })
 
-  await page.goto('/equipments/' + eq.id)
+  await page.goto('/s/my-space/equipments/' + eq.id)
 
   await expect(page.getByRole('button', { name: '+ Add task' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0)
@@ -38,7 +38,7 @@ test('Export is hidden on an equipment with no tasks', async ({ page }) => {
 test('the Export dialog selects tasks by shortcut and copies them as a Markdown table', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const id = await createEquipmentWithTasks(page, 'Export Copy Eq')
-  await page.goto('/equipments/' + id)
+  await page.goto('/s/my-space/equipments/' + id)
 
   await page.getByRole('button', { name: 'Export' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export tasks' })
@@ -93,7 +93,7 @@ test('the Export dialog selects tasks by shortcut and copies them as a Markdown 
 test('the "Copied" notice goes when the task list reloads', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const id = await createEquipmentWithTasks(page, 'Export Notice Eq')
-  await page.goto('/equipments/' + id)
+  await page.goto('/s/my-space/equipments/' + id)
   await page.getByRole('button', { name: 'Export' }).click()
   await page.getByRole('dialog', { name: 'Export tasks' }).getByRole('button', { name: 'Copy (3)' }).click()
   await expect(page.getByText('Copied 3 tasks to the clipboard')).toBeVisible()
@@ -109,7 +109,7 @@ test('the "Copied" notice goes when the task list reloads', async ({ page, conte
 
 test('Cancel closes the Export dialog without copying', async ({ page }) => {
   const id = await createEquipmentWithTasks(page, 'Export Cancel Eq')
-  await page.goto('/equipments/' + id)
+  await page.goto('/s/my-space/equipments/' + id)
 
   await page.getByRole('button', { name: 'Export' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export tasks' })
@@ -128,7 +128,7 @@ test('the Markdown is downloaded when the clipboard write fails', async ({ page 
     })
   })
   const id = await createEquipmentWithTasks(page, 'Export Download Eq')
-  await page.goto('/equipments/' + id)
+  await page.goto('/s/my-space/equipments/' + id)
 
   await page.getByRole('button', { name: 'Export' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export tasks' })
@@ -146,7 +146,7 @@ test('on a decommissioned equipment, Overdue and Due soon are disabled', async (
     name: 'Export Decom Eq', commissioned_at: '2023-01-10', decommissioned_at: '2025-06-01',
   })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Export Decom Flush', months_interval: 12 })
-  await page.goto('/equipments/' + eq.id)
+  await page.goto('/s/my-space/equipments/' + eq.id)
 
   await page.getByRole('button', { name: 'Export' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export tasks' })

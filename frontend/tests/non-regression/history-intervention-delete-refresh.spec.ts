@@ -22,8 +22,8 @@ test('History intervention list refreshes dynamically after deleting an interven
   })
 
   // Navigate to the history page
-  await page.goto('/history')
-  await page.waitForURL('/history')
+  await page.goto('/s/my-space/history')
+  await page.waitForURL('/s/my-space/history')
 
   // The intervention should be visible
   const itemRow = page.locator('.history-item').filter({ hasText: 'Delete Test Task' })

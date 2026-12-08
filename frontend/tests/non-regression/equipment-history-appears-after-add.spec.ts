@@ -15,8 +15,8 @@ test('new intervention appears in equipment history tab without page reload', as
     data: { equipment_id: eq.id, name: 'History Refresh Task', months_interval: 6 },
   })
 
-  await page.goto(`/equipments/${eq.id}/history`)
-  await page.waitForURL(`/equipments/${eq.id}/history`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}/history`)
 
   await expect(page.getByText('No history yet for this equipment.')).toBeVisible()
 

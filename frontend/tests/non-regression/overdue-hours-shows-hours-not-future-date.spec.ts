@@ -25,7 +25,7 @@ test('overdue-by-hours task shows hours info, not future date', async ({ page })
     },
   })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
 
   // The task must be flagged overdue.
   const overdueIndicator = page.locator('.due-indicator--overdue')

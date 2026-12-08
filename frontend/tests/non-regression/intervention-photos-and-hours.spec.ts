@@ -21,7 +21,7 @@ test('a photo added to a past intervention shows in its grid and in the history,
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Flow Service winch', months_interval: 12 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   const row = page.locator('.history-item').filter({ hasText: 'Photo Flow Service winch' })
   await row.getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')
@@ -59,7 +59,7 @@ test('a reading lower than the equipment\'s is saved with the intervention, and 
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Lower Hours Oil service', hours_interval: 100 })
   const before = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
 
-  await page.goto(`/equipments/${eq.id}/history`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
   await page.getByRole('button', { name: '+ Log intervention' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Lower Hours Oil service' })
@@ -85,7 +85,7 @@ test.fixme('a reading lower than the equipment\'s shows an inline warning in the
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Lower Hours Warning Engine', tracks_hours: true, hours: 200 })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Lower Hours Warning Filter', hours_interval: 100 })
 
-  await page.goto(`/equipments/${eq.id}/history`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
   await page.getByRole('button', { name: '+ Log intervention' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Lower Hours Warning Filter' })

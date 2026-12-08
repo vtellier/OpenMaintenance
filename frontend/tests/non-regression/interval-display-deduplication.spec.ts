@@ -14,7 +14,7 @@ test('interval display does not duplicate "Every" prefix', async ({ page }) => {
     data: { equipment_id: eq.id, name: 'Oil change', hours_interval: 100, months_interval: 6 },
   })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   const interval = page.locator('.task-row__interval')
   await expect(interval).toBeVisible()
   const text = await interval.textContent()

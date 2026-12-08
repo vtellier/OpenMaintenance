@@ -33,7 +33,7 @@ async function createEquipmentWithOverdueTask(
 test('mark-done modal stays open when clicking an input (equipment page)', async ({ page }) => {
   const { eq, taskName } = await createEquipmentWithOverdueTask(page, 'Equipment Page')
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('.modal').getByRole('heading', { name: 'Log intervention' })).toBeVisible()
 

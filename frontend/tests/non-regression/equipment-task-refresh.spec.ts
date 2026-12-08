@@ -25,8 +25,8 @@ test('Equipment task view refreshes dynamically after marking a task as done', a
   })
 
   // Navigate to the equipment detail page
-  await page.goto(`/equipments/${eq.id}`)
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
   // The task should initially appear as overdue
   await expect(page.getByText('Overdue')).toBeVisible()

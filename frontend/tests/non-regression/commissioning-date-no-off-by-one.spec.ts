@@ -12,7 +12,7 @@ test('commissioning date displays without off-by-one in equipment header', async
   })
   const eq = await eqRes.json()
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.getByText('Commissioned 2003-05-01').waitFor()
 
   await expect(page.getByText('Commissioned 2003-05-01')).toBeVisible()

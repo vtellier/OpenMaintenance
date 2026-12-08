@@ -16,7 +16,7 @@ test('Rename saves the new name, and refuses a name another group has', async ({
   await apiPost(page, '/spaces/my-space/groups', { name: 'Rename Group Taken' })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Rename Group Halyard', group_id: group.id })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await section(page, 'Rename Group Ropes').getByRole('button', { name: 'Group actions' }).click()
   await section(page, 'Rename Group Ropes').getByRole('button', { name: 'Rename', exact: true }).click()
 
@@ -43,7 +43,7 @@ test('Rename saves the new name, and refuses a name another group has', async ({
 test('Cancel on Rename changes nothing', async ({ page }) => {
   await apiPost(page, '/spaces/my-space/groups', { name: 'Rename Group Unchanged' })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await section(page, 'Rename Group Unchanged').getByRole('button', { name: 'Group actions' }).click()
   await section(page, 'Rename Group Unchanged').getByRole('button', { name: 'Rename', exact: true }).click()
   const modal = page.locator('.modal')
@@ -58,7 +58,7 @@ test('Cancel on Rename changes nothing', async ({ page }) => {
 test('Change icon saves the icon picked at once', async ({ page }) => {
   const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Rename Group Icon', icon: '⛵' })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   await section(page, 'Rename Group Icon').getByRole('button', { name: 'Group actions' }).click()
   await section(page, 'Rename Group Icon').getByRole('button', { name: 'Change icon' }).click()
   await page.getByRole('button', { name: 'Reset to 🗂️' }).click()

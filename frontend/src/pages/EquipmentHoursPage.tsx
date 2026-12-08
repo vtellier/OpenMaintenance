@@ -6,6 +6,7 @@ import { formatHours } from '@/lib/format'
 import { canUpdateHours, hoursFromInput, hoursUpdateFormOf, saveHoursUpdate } from '@/lib/hoursForm'
 import type { HoursUpdateValues } from '@/lib/hoursForm'
 import { toEquipmentRow } from '@/lib/rows'
+import { spacePath } from '@/lib/spaceAddress'
 import { formatTimestampDate } from '@/lib/timestamp'
 import type { IsoTimestamp } from '@/lib/timestamp'
 
@@ -15,8 +16,8 @@ const equipmentApi = new EquipmentApi(apiConfig)
  * Update hours: a new hour-meter reading, not below the current one; the same
  * one confirms it (doc/gui/equipments.md, "Flow: Update hour-meter").
  */
-export function EquipmentHoursPage({ equipmentId }: { equipmentId: number }) {
-  const backHref = '/equipments/' + equipmentId
+export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
+  const backHref = spacePath(slug, '/equipments/' + equipmentId)
   const [name, setName] = useState('')
   const [form, setForm] = useState<HoursUpdateValues>({ currentHours: 0, newHours: 0 })
   const [lastUpdated, setLastUpdated] = useState<IsoTimestamp | null>(null)

@@ -235,6 +235,8 @@ Requests to the app itself are not touched.
 | `tests/sign-in/instance-section.spec.ts` | Flow, not a bug, own instance: Settings → Instance is for admins only (a member sees no Instance section, no Backup and no update status); Accounts (the own row marked, last seen, password not chosen yet; Make admin and Reset password and Remove ask first, with the password link and Copy; Remove admin at once; the last-admin line); Invites (Create invite with its link and Copy, pending list, Cancel with no confirmation, none pending, a removed creator); the section fits the screen (issue #226) | — |
 | `theme-set-before-render.spec.ts` | Flow, not a bug: a stored light or dark theme is on `<html>` before the body is parsed and before React renders, set by the external `/theme.js` (served as JavaScript), not an inline script (the app's bundle is stubbed empty) (issue #230) | — |
 | `csp-holds-in-the-app.spec.ts` | Flow, not a bug, binary only (skipped on the Vite dev server, which sends no policy): the Content-Security-Policy holds in the app. The headers are on the page, no `securitypolicyviolation` fires, and the emoji picker opens and an emoji is chosen (issue #230) | — |
+| `space-addresses.spec.ts` | Flow, not a bug: a space's pages live under `/s/<slug>/`; an old `/equipments/{id}` bookmark (and `/equipments`, `/history`, `/`) opens its page there with the old address replaced and its query string kept; Space not found with Go to my spaces; the navigation links stay in the space and Settings keeps the last one (issue #234) | — |
+| `tests/sign-in/space-addresses.spec.ts` | Flow, not a bug, own instance: two spaces show their own data by address; `/` opens the last space used on the device, or the first listed, and ignores one that is no longer the account's; an equipment's page moves to the equipment's space (also from an old slug) replacing the address; an old bookmark opens the equipment in its own space; an outsider gets Space not found (issue #234) | — |
 
 ## Flow map
 
@@ -247,6 +249,11 @@ is the bug.
 | Flow | Spec |
 |---|---|
 | `/` lands on the Dashboard | `navigation.spec.ts` |
+| `/` opens a space's Dashboard, the address becoming `/s/<slug>/`: the last space used on the device or the first listed | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
+| A space's pages live under `/s/<slug>/`; the navigation links stay in the space; Settings keeps the last one | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
+| An equipment's pages move to the equipment's space, replacing the address | `tests/sign-in/space-addresses.spec.ts` |
+| Addresses from before v2.1.0 open their page under `/s/<slug>/` | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
+| Space not found | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Desktop top navbar: the four sections, the active one highlighted, the app name goes to the Dashboard | `navigation.spec.ts` |
 | Mobile bottom tab bar: four tabs with icon and label, active one highlighted, fixed to the bottom | `navigation.spec.ts` (`mobile` project), `mobile-tab-bar.spec.ts` |
 | Tablet portrait: the bottom tab bar | `mobile-tab-bar.spec.ts`: `test.fixme`, issue #174 (the app switches at 640 px; the doc may be what changes) |

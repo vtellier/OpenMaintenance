@@ -1,4 +1,5 @@
 import { Equipment } from '@generated/api/models/Equipment'
+import { spacePath } from '@/lib/spaceAddress'
 import { isHoursVeryStale, Timestamp } from '@/lib/timestamp'
 
 // Equipment detail (doc/gui/equipments.md, "Equipment detail"): its tabs, and
@@ -6,7 +7,7 @@ import { isHoursVeryStale, Timestamp } from '@/lib/timestamp'
 
 /**
  * A tab of Equipment detail, as its URL names it: '' for Tasks, the default
- * (`/equipments/:id`), then `/history`, `/documents` and `/info`. Each tab is
+ * (`/s/<slug>/equipments/:id`), then `/history`, `/documents` and `/info`. Each tab is
  * a page load of its own: the tab is kept in the URL, nowhere else.
  */
 export type DetailTab = '' | 'history' | 'documents' | 'info'
@@ -19,11 +20,11 @@ const TABS: { tab: DetailTab; label: string }[] = [
 ]
 
 /** The tab links, in order: each one's label, its URL, and its class (`active` on the tab shown). */
-export function detailTabs(equipmentId: number, current: DetailTab): { tab: DetailTab; label: string; href: string; className: string }[] {
+export function detailTabs(slug: string, equipmentId: number, current: DetailTab): { tab: DetailTab; label: string; href: string; className: string }[] {
   return TABS.map(({ tab, label }) => ({
     tab,
     label,
-    href: '/equipments/' + equipmentId + (tab ? '/' + tab : ''),
+    href: spacePath(slug, '/equipments/' + equipmentId + (tab ? '/' + tab : '')),
     className: 'sub-tab' + (current === tab ? ' active' : ''),
   }))
 }

@@ -20,7 +20,7 @@ async function openInterventionPhotos(page: Page, name: string): Promise<number>
   const inv = (await (await page.request.get(`${API}/spaces/my-space/interventions`)).json())
     .find((i: { exceptional_label?: string }) => i.exceptional_label === label)
 
-  await page.goto('/history')
+  await page.goto('/s/my-space/history')
   await page.locator('.history-item').filter({ hasText: label }).getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByText('No photos yet.')).toBeVisible()
   return inv.id

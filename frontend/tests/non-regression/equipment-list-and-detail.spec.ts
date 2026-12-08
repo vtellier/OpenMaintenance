@@ -31,7 +31,7 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: iso })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Card Detail Bare Trailer' })
 
-  await page.goto('/equipments')
+  await page.goto('/s/my-space/equipments')
   const card = page.locator('.equipment-card').filter({ hasText: 'Card Detail Mower' })
   await expect(card).toContainText('Card Detail ride-on mower')
   await expect(card).toContainText('250 h')
@@ -46,7 +46,7 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   await expect(bare).not.toContainText(/\d\s?h\b/)
 
   await card.click()
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Card Detail Mower', level: 1 })).toBeVisible()
   await expect(page.locator('.sub-tabs').getByRole('link', { name: 'Tasks' })).toHaveClass(/(^|\s)active(\s|$)/)
   await expect(page.getByRole('heading', { name: 'Tasks', level: 2 })).toBeVisible()
@@ -61,23 +61,23 @@ test('the History, Documents and Info tabs show the equipment\'s history, files 
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Tabs Detail Oil service', hours_interval: 100 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', hours_at: 70 })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   const tabs = page.locator('.sub-tabs')
 
   await tabs.getByRole('link', { name: 'History' }).click()
-  await page.waitForURL(`/equipments/${eq.id}/history`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}/history`)
   await expect(tabs.getByRole('link', { name: 'History' })).toHaveClass(/(^|\s)active(\s|$)/)
   const row = page.locator('.history-item').filter({ hasText: 'Tabs Detail Oil service' })
   await expect(row).toContainText('2026-02-03')
   await expect(row).toContainText('70 h')
 
   await tabs.getByRole('link', { name: 'Documents' }).click()
-  await page.waitForURL(`/equipments/${eq.id}/documents`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}/documents`)
   await expect(page.getByText('No documents attached.')).toBeVisible()
   await expect(page.getByText('+ Upload your first document')).toBeVisible()
 
   await tabs.getByRole('link', { name: 'Info' }).click()
-  await page.waitForURL(`/equipments/${eq.id}/info`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}/info`)
   const field = (label: string) => page.locator('.form-field').filter({ hasText: label })
   await expect(field('Name')).toContainText('Tabs Detail Generator')
   await expect(field('Description')).toContainText('Tabs Detail backup power')
@@ -96,7 +96,7 @@ test('the equipment name on a Dashboard block opens its Tasks tab', async ({ pag
   const block = page.locator('.equipment-block').filter({ hasText: 'Jump Dashboard Compressor' })
   await block.getByRole('link', { name: 'Jump Dashboard Compressor' }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Jump Dashboard Compressor', level: 1 })).toBeVisible()
   await expect(page.locator('.task-row').filter({ hasText: 'Jump Dashboard Drain tank' })).toBeVisible()
 })
@@ -110,7 +110,7 @@ test('the equipment name on a Dashboard hour-meter banner row opens its Tasks ta
   const bannerRow = page.locator('.hours-banner__row--stale').filter({ hasText: 'Jump Banner Genset' })
   await bannerRow.getByRole('link', { name: 'Jump Banner Genset' }).click()
 
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Jump Banner Genset', level: 1 })).toBeVisible()
   await expect(page.locator('.task-row').filter({ hasText: 'Jump Banner Oil service' })).toBeVisible()
 })

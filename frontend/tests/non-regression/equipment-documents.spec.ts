@@ -13,7 +13,7 @@ test('a document uploads into the list, downloads, and is deleted after a confir
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Docs Flow Watermaker' })
   const content = '%PDF-1.4 Docs Flow manual'
 
-  await page.goto(`/equipments/${eq.id}/documents`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
   await expect(page.getByText('No documents attached.')).toBeVisible()
   await page.getByLabel('+ Upload document', { exact: true }).setInputFiles({
     name: 'docs-flow-manual.pdf',

@@ -16,7 +16,6 @@ import { stillInDoubt } from '@/lib/readingDoubt'
 import type { ReadingDoubt } from '@/lib/readingDoubt'
 import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
-import { currentSpace } from '@/lib/currentSpace'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -28,7 +27,7 @@ const groupApi = new GroupApi(apiConfig)
  * and date filters, "+ Log intervention", and Edit and Delete on each row
  * (doc/gui/history.md).
  */
-export function HistoryPage() {
+export function HistoryPage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
   const [groups, setGroups] = useState<GroupRow[]>([])
   const [tasks, setTasks] = useState<TaskRow[]>([])
@@ -62,10 +61,10 @@ export function HistoryPage() {
     let fresh: EquipmentRow[] | null = null
     try {
       const [eqs, ts, invs, gs] = await Promise.all([
-        equipmentApi.listEquipments({ slug: currentSpace }, { signal }),
-        taskApi.listTasks({ slug: currentSpace }, { signal }),
-        interventionApi.listInterventions({ slug: currentSpace }, { signal }),
-        groupApi.listGroups({ slug: currentSpace }, { signal }),
+        equipmentApi.listEquipments({ slug }, { signal }),
+        taskApi.listTasks({ slug }, { signal }),
+        interventionApi.listInterventions({ slug }, { signal }),
+        groupApi.listGroups({ slug }, { signal }),
       ])
       if (signal?.aborted) return null
       fresh = eqs.map(toEquipmentRow)
@@ -80,7 +79,7 @@ export function HistoryPage() {
     }
     setLoaded(true)
     return fresh
-  }, [])
+  }, [slug])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -167,6 +166,7 @@ export function HistoryPage() {
 
       {formSource && (
         <FullInterventionModal
+          slug={slug}
           source={formSource}
           equipments={equipments}
           tasks={tasks}
@@ -175,7 +175,7 @@ export function HistoryPage() {
           onSaved={onFormSaved}
         />
       )}
-      {doubt && <ReadingDoubtModal doubt={doubt} onKeep={() => setDoubt(null)} />}
+      {doubt && <ReadingDoubtModal slug={slug} doubt={doubt} onKeep={() => setDoubt(null)} />}
       {deleteTarget && (
         <DeleteInterventionModal
           intervention={deleteTarget}

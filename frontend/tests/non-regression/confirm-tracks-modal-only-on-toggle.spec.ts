@@ -16,7 +16,7 @@ test('confirm-tracks modal does not appear when hour-meter was already enabled',
     data: { equipment_id: eq.id, name: 'Filter change', hours_interval: 100 },
   })
 
-  await page.goto(`/equipments/${eq.id}/edit`)
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await page.getByLabel('Date of commissioning').waitFor()
 
   // Change commissioning date only — hour-meter toggle untouched
@@ -24,6 +24,6 @@ test('confirm-tracks modal does not appear when hour-meter was already enabled',
   await page.getByRole('button', { name: 'Save' }).click()
 
   // Should navigate away without showing the confirmation modal
-  await page.waitForURL(`/equipments/${eq.id}`)
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.modal')).not.toBeVisible()
 })

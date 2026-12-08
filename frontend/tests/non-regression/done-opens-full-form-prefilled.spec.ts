@@ -60,7 +60,7 @@ test('Done on Equipment detail opens the full form prefilled, with no reading in
   // Tracks hours but has no reading yet: the form leaves the hours empty.
   const { eq, task, taskName } = await equipmentWithOverdueTask(page, 'Done Full Form Generator', { tracks_hours: true })
 
-  await page.goto(`/equipments/${eq.id}`)
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row', { hasText: taskName })
   await expect(row).toContainText('Overdue')
   const lastBefore = await row.locator('.task-row__meta', { hasText: 'Last:' }).innerText()

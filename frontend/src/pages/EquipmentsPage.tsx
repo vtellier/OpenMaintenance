@@ -22,7 +22,7 @@ import { latestEquipmentIntervention } from '@/lib/interventions'
 import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { relativeTime } from '@/lib/timestamp'
-import { currentSpace } from '@/lib/currentSpace'
+import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -34,7 +34,7 @@ const groupApi = new GroupApi(apiConfig)
  * decommissioned", "+ Add equipment", and each group's menu (Rename, Change
  * icon, Delete) (doc/gui/equipments.md, "Equipments list").
  */
-export function EquipmentsPage() {
+export function EquipmentsPage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
   const [groups, setGroups] = useState<GroupRow[]>([])
   const [tasksOf, setTasksOf] = useState<Record<number, TaskRow[]>>({})
@@ -79,10 +79,10 @@ export function EquipmentsPage() {
     setError(null)
     try {
       const [eqs, ts, invs, gs] = await Promise.all([
-        equipmentApi.listEquipments({ slug: currentSpace }, { signal }),
-        taskApi.listTasks({ slug: currentSpace }, { signal }),
-        interventionApi.listInterventions({ slug: currentSpace }, { signal }),
-        groupApi.listGroups({ slug: currentSpace }, { signal }),
+        equipmentApi.listEquipments({ slug }, { signal }),
+        taskApi.listTasks({ slug }, { signal }),
+        interventionApi.listInterventions({ slug }, { signal }),
+        groupApi.listGroups({ slug }, { signal }),
       ])
       if (signal?.aborted || call !== reloads.current) return
       setGroups(gs.map(toGroupRow))
@@ -94,7 +94,7 @@ export function EquipmentsPage() {
       setError('Failed to load equipments')
     }
     setLoading(false)
-  }, [])
+  }, [slug])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -109,7 +109,7 @@ export function EquipmentsPage() {
     if (adding || !canAddEquipment(addForm)) return
     setAdding(true)
     setAddError(null)
-    const failure = await saveNewEquipment(addForm, equipmentApi)
+    const failure = await saveNewEquipment(addForm, slug, equipmentApi)
     if (failure !== null) {
       setAddError(failure)
       setAdding(false)
@@ -215,6 +215,7 @@ export function EquipmentsPage() {
 
       {!loading && (equipments.length > 0 || groups.length > 0) && (
         <EquipmentList
+          slug={slug}
           groups={groups}
           equipments={equipments}
           tasksOf={tasksOf}
@@ -233,6 +234,7 @@ export function EquipmentsPage() {
 
       {showAddModal && (
         <AddEquipmentModal
+          slug={slug}
           form={addForm}
           groups={groups}
           error={addError}
@@ -279,6 +281,7 @@ interface GroupActions {
 }
 
 interface EquipmentListProps extends GroupActions {
+  slug: string
   groups: GroupRow[]
   equipments: EquipmentRow[]
   tasksOf: Record<number, TaskRow[]>
@@ -292,11 +295,11 @@ interface EquipmentListProps extends GroupActions {
  * The list: group sections and runs of ungrouped cards, sorted together
  * (equipmentList), each run in one grid between the sections (listBlocks).
  */
-function EquipmentList({ groups, equipments, tasksOf, interventions, showDecommissioned, collapsed, menuGroupId, ...actions }: EquipmentListProps) {
+function EquipmentList({ slug, groups, equipments, tasksOf, interventions, showDecommissioned, collapsed, menuGroupId, ...actions }: EquipmentListProps) {
   const entries = equipmentList(groups, equipments, { showDecommissioned })
   if (entries.length === 0) return <p className="page__empty">No equipments in service.</p>
   const cards = (list: EquipmentRow[]) => list.map(eq => (
-    <EquipmentCard key={eq.id} eq={eq} tasks={tasksOf[eq.id!] || []} interventions={interventions} />
+    <EquipmentCard key={eq.id} slug={slug} eq={eq} tasks={tasksOf[eq.id!] || []} interventions={interventions} />
   ))
 
   return (
@@ -375,6 +378,7 @@ function GroupSection({
 }
 
 interface EquipmentCardProps {
+  slug: string
   eq: EquipmentRow
   /** The equipment's tasks. */
   tasks: TaskRow[]
@@ -383,13 +387,13 @@ interface EquipmentCardProps {
 }
 
 /** An equipment's card (doc/gui/equipments.md, "Card content"); it opens the detail. */
-function EquipmentCard({ eq, tasks, interventions }: EquipmentCardProps) {
+function EquipmentCard({ slug, eq, tasks, interventions }: EquipmentCardProps) {
   // The badge follows the shared rule, which the section headers use too.
   const statusLine = cardStatusLine(tasks)
   const badge = statusLine ? statusBadge(statusLine.status) : null
 
   return (
-    <a href={'/equipments/' + eq.id} className={cardClassName(eq)}>
+    <a href={spacePath(slug, '/equipments/' + eq.id)} className={cardClassName(eq)}>
       <div className="equipment-card__head">
         <EquipmentAvatar icon={eq.icon} />
         <p className="equipment-card__title">{eq.name}</p>
@@ -417,6 +421,7 @@ function EquipmentCard({ eq, tasks, interventions }: EquipmentCardProps) {
 }
 
 interface AddEquipmentModalProps {
+  slug: string
   form: NewEquipmentValues
   groups: GroupRow[]
   error: string | null
@@ -428,7 +433,7 @@ interface AddEquipmentModalProps {
 }
 
 /** "+ Add equipment" (doc/gui/equipments.md, "Flow: Add an equipment"). */
-function AddEquipmentModal({ form, groups, error, adding, onChange, onGroupCreated, onCancel, onSave }: AddEquipmentModalProps) {
+function AddEquipmentModal({ slug, form, groups, error, adding, onChange, onGroupCreated, onCancel, onSave }: AddEquipmentModalProps) {
   const set = (fields: Partial<NewEquipmentValues>) => onChange({ ...form, ...fields })
 
   return (
@@ -451,7 +456,7 @@ function AddEquipmentModal({ form, groups, error, adding, onChange, onGroupCreat
         </div>
         <div className="form-field">
           <label className="form-field__label">Group</label>
-          <GroupPicker groups={groups} current={form.groupId} onSelect={groupId => set({ groupId })} onCreated={onGroupCreated} />
+          <GroupPicker slug={slug} groups={groups} current={form.groupId} onSelect={groupId => set({ groupId })} onCreated={onGroupCreated} />
         </div>
         <div className="form-field">
           <label className="form-field__label">Date of commissioning</label>
