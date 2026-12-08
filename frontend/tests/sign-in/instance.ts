@@ -105,3 +105,27 @@ export async function createMember(slug: string, ownerUsername: string, username
   })
   if (join.status !== 200) throw new Error(`POST /invite/join: ${join.status} ${await join.text()}`)
 }
+
+/** The token of an invite into the space at `slug`, made through the API by one of its owners. */
+export async function createSpaceInviteToken(slug: string, ownerUsername: string): Promise<string> {
+  const res = await fetch(`${API}/spaces/${slug}/invites`, { method: 'POST', headers: { Cookie: await sessionCookie(ownerUsername) } })
+  if (res.status !== 201) throw new Error(`POST /spaces/${slug}/invites: ${res.status} ${await res.text()}`)
+  return (await res.json()).token
+}
+
+/** The token of the admin's invite (into no space), made through the API by an admin. */
+export async function createAdminInviteToken(adminUsername: string): Promise<string> {
+  const res = await fetch(`${API}/invites`, { method: 'POST', headers: { Cookie: await sessionCookie(adminUsername) } })
+  if (res.status !== 201) throw new Error(`POST /invites: ${res.status} ${await res.text()}`)
+  return (await res.json()).token
+}
+
+/** Cancels every pending invite into the space, as one of its owners. */
+export async function cancelSpaceInvites(slug: string, ownerUsername: string): Promise<void> {
+  const cookie = await sessionCookie(ownerUsername)
+  const pending: { id: number }[] = await (await fetch(`${API}/spaces/${slug}/invites`, { headers: { Cookie: cookie } })).json()
+  for (const invite of pending) {
+    const res = await fetch(`${API}/invites/${invite.id}`, { method: 'DELETE', headers: { Cookie: cookie } })
+    if (res.status !== 204) throw new Error(`DELETE /invites/${invite.id}: ${res.status} ${await res.text()}`)
+  }
+}
