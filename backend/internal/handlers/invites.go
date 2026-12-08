@@ -46,12 +46,42 @@ func (h *Handler) CreateInvite(ctx echo.Context) error {
 	return ctx.JSON(http.StatusCreated, generated.CreatedInvite{Id: int(id), Token: token, ExpiresAt: expiresAt})
 }
 
+const noSuchInvite = "No such pending invite."
+
+// DeleteInvite cancels an invite: the admin's, by an admin, or one into a
+// space, by an owner of that space. A pending invite the caller may not know
+// answers 404, like one that does not exist (doc/spaces.md).
 func (h *Handler) DeleteInvite(ctx echo.Context, id int) error {
-	if _, ok, err := requireAdmin(ctx); !ok {
+	use, ok, err := requireAccount(ctx)
+	if !ok {
 		return err
 	}
-	if err := db.CancelInvite(h.DB, int64(id), h.now()); errors.Is(err, db.ErrInviteInvalid) {
-		return ctx.JSON(http.StatusNotFound, errorBody("No such pending invite."))
+	now := h.now()
+	invite, err := db.GetPendingInvite(h.DB, int64(id), now)
+	if errors.Is(err, db.ErrInviteInvalid) {
+		return notFound(ctx, noSuchInvite)
+	}
+	if err != nil {
+		return err
+	}
+	if invite.Space == nil {
+		if !use.Account.Admin {
+			return notFound(ctx, noSuchInvite)
+		}
+	} else {
+		member, err := db.FindMemberSpace(h.DB, use.Account.ID, invite.Space.Slug)
+		if errors.Is(err, db.ErrSpaceNotFound) {
+			return notFound(ctx, noSuchInvite)
+		}
+		if err != nil {
+			return err
+		}
+		if member.Role != db.RoleOwner {
+			return ctx.JSON(http.StatusForbidden, errorBody(ownersOnly))
+		}
+	}
+	if err := db.CancelInvite(h.DB, int64(id), now); errors.Is(err, db.ErrInviteInvalid) {
+		return notFound(ctx, noSuchInvite)
 	} else if err != nil {
 		return err
 	}

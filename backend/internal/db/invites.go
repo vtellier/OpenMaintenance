@@ -123,6 +123,25 @@ type FoundInvite struct {
 	Space *Space
 }
 
+// GetPendingInvite returns the invite with this id if it is pending and works
+// (see FindInvite), ErrInviteInvalid otherwise.
+func GetPendingInvite(db *sql.DB, id int64, now time.Time) (FoundInvite, error) {
+	var found FoundInvite
+	var spaceID sql.NullInt64
+	var slug, name sql.NullString
+	err := db.QueryRow(`
+		SELECT i.id, i.space_id, s.slug, s.name
+		FROM invites i LEFT JOIN spaces s ON s.id = i.space_id
+		WHERE i.id = ? AND i.expires_at > ? AND `+inviteCreatorOwns("i"), id, now.UTC().Truncate(time.Second)).Scan(&found.ID, &spaceID, &slug, &name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return FoundInvite{}, ErrInviteInvalid
+	}
+	if spaceID.Valid {
+		found.Space = &Space{ID: spaceID.Int64, Slug: slug.String, Name: name.String}
+	}
+	return found, err
+}
+
 // FindInvite looks an invite up by the token the client sent, without using
 // it. ok is false for a token that names no invite, an expired one, or an
 // invite into a space whose creator is no longer an owner of it.

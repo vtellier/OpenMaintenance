@@ -319,3 +319,97 @@ func TestJoinSpaceByInvite_InvalidTokensMakeTheIPWait(t *testing.T) {
 	expectWaiting(t, post(w.e, http.MethodPost, inviteJoinRoute, ip, body(inv.Token), w.alice), "60")
 	expectWaiting(t, post(w.e, http.MethodPost, inviteLookupRoute, ip, body(inv.Token)), "60")
 }
+
+func cancelInvite(w spaceWorld, who *http.Cookie, id int) *httptest.ResponseRecorder {
+	return as(w.e, who, http.MethodDelete, "/api/invites/"+itoa(id), nil)
+}
+
+// Issue #233: any owner of the space cancels an invite into it: 204, the invite
+// stops working and leaves the list.
+func TestDeleteInvite_AnyOwnerCancelsAnInviteIntoTheirSpace(t *testing.T) {
+	w := newSpaceWorld(t)
+	freezeClock(w.h)
+	w.addMember(t, "our-boat", "carol", "owner")
+	inv := spaceInvite(t, w, w.bob, "our-boat")
+
+	if rec := cancelInvite(w, w.carol, inv.ID); rec.Code != http.StatusNoContent {
+		t.Fatalf("another owner: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+
+	if got := spaceInvites(t, w, w.bob, "our-boat"); len(got) != 0 {
+		t.Errorf("pending = %+v, want none", got)
+	}
+	if rec := do(w.e, http.MethodPost, inviteLookupRoute, map[string]string{"token": inv.Token}); rec.Code != http.StatusNotFound {
+		t.Errorf("lookup of the cancelled invite: got %d, want 404", rec.Code)
+	}
+	if rec := cancelInvite(w, w.bob, inv.ID); rec.Code != http.StatusNotFound {
+		t.Errorf("cancelled twice: got %d, want 404", rec.Code)
+	}
+}
+
+// Issue #233: who may cancel what. An invite into a space is the owners' of
+// that space alone: 404 for anyone outside it, the admin included, 403 "owners
+// only" for a member. The admin's invites are the admin's: a plain account is
+// told 404, as for an invite that does not exist.
+func TestDeleteInvite_OnlyWhoMayKnowTheInvite(t *testing.T) {
+	w := newSpaceWorld(t)
+	freezeClock(w.h)
+	w.addMember(t, "our-boat", "carol", "member")
+	into := spaceInvite(t, w, w.bob, "our-boat")
+	admins := newInvite(t, w.e, w.alice)
+	seedAccount(t, w.h, "dave", goodPassword, false)
+	dave := signIn(t, w.e, "dave", goodPassword)
+
+	tests := []struct {
+		name string
+		who  *http.Cookie
+		id   int
+		code int
+	}{
+		{"a member who is not an owner", w.carol, into.ID, http.StatusForbidden},
+		{"the admin, outside the space", w.alice, into.ID, http.StatusNotFound},
+		{"an account outside the space", dave, into.ID, http.StatusNotFound},
+		{"an owner, for the admin's invite", w.bob, admins.ID, http.StatusNotFound},
+		{"an owner, for an unknown id", w.bob, 9999, http.StatusNotFound},
+		{"no session", nil, into.ID, http.StatusUnauthorized},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := cancelInvite(w, tt.who, tt.id)
+			if rec.Code != tt.code {
+				t.Errorf("got %d (%s), want %d", rec.Code, rec.Body.String(), tt.code)
+			}
+			if tt.code == http.StatusForbidden && errorOf(t, rec) != "owners only" {
+				t.Errorf("body %s, want owners only", rec.Body.String())
+			}
+		})
+	}
+	if n := countOf(t, w.h, `SELECT COUNT(*) FROM invites`); n != 2 {
+		t.Errorf("%d invites remain, want both of them: none of those requests may cancel", n)
+	}
+	if rec := cancelInvite(w, w.alice, admins.ID); rec.Code != http.StatusNoContent {
+		t.Errorf("the admin cancels the admin's: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+	if rec := cancelInvite(w, w.bob, into.ID); rec.Code != http.StatusNoContent {
+		t.Errorf("an owner cancels one into the space: got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #233: an admin who owns a space cancels its invites as any owner does.
+func TestDeleteInvite_AnAdminWhoOwnsTheSpace(t *testing.T) {
+	w := newSpaceWorld(t)
+	freezeClock(w.h)
+	inv := spaceInvite(t, w, w.alice, "my-space")
+
+	if rec := cancelInvite(w, w.alice, inv.ID); rec.Code != http.StatusNoContent {
+		t.Errorf("got %d (%s), want 204", rec.Code, rec.Body.String())
+	}
+}
+
+// Issue #233: cancelling is 401 on an open instance.
+func TestDeleteInvite_OpenInstanceIs401(t *testing.T) {
+	e, _, _ := newTestServer(t)
+	if rec := do(e, http.MethodDelete, "/api/invites/1", nil); rec.Code != http.StatusUnauthorized {
+		t.Errorf("got %d (%s), want 401", rec.Code, rec.Body.String())
+	}
+}
