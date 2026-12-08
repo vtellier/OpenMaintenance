@@ -1144,3 +1144,14 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
 - **#233** got its `## Slices` and `ready-for-agent`. #234 has its spec inputs in a comment, but its GUI spec is still to write.
 - **Branch**: `release/v2.1.0` holds the spec. The bugs, #233 and #234 land there, as v2.0.0 did.
 - **Next:** spec #234 with the maintainer, then an AFK run of phase 2 on `release/v2.1.0`.
+
+## 2026-12-08 — #234 screen spec
+
+- **Approved and committed** (24d6c41): `doc/gui/navigation.md`, a new `doc/gui/spaces.md`, `doc/gui/settings.md`, `doc/gui/sign-in.md`. The maintainer's choices:
+  - the space page is its own page, `/s/<slug>/space`, reached from the switcher and from a Spaces section at the top of Settings;
+  - the switcher shows only from two spaces on;
+  - deleting a space counts what goes and asks for the space's name;
+  - the invite page lets someone with an account sign in and join on the page.
+- **#233 changed**: `POST /api/invite/join` answers the space (`200 {slug, name, role}`), and its `409` carries `slug`.
+- **#234** got its spec, 4 `## Slices` and `ready-for-agent`.
+- **Next:** the AFK run of phase 2 on `release/v2.1.0`, from `/tmp/openmaintenance-phase2-handoff.md`.
