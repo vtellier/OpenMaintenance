@@ -1,14 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { InvitesApi } from '@generated/api'
+import { InvitesApi, SpacesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { LinkModal } from '@/components/LinkModal'
 import { cancelInvite, createInvite, inviteRowOf } from '@/lib/instance'
 import type { InviteRow } from '@/lib/instance'
+import { cancelSpaceInvite, createSpaceInvite, spaceInviteNote } from '@/lib/spaceInvites'
 
 const invitesApi = new InvitesApi(apiConfig)
+const spacesApi = new SpacesApi(apiConfig)
 
-/** Settings → Instance → Invites (doc/gui/settings.md): create an invite, and the pending ones. */
-export function InvitesPanel() {
+/** The space whose invites the panel manages. */
+interface InvitesSpace {
+  slug: string
+  name: string
+}
+
+/**
+ * Create an invite, and the pending ones: the admin's, in Settings → Instance
+ * (doc/gui/settings.md), or, given a `space`, the invites into that space, on
+ * its page (doc/gui/spaces.md, "Invites").
+ */
+export function InvitesPanel({ space }: { space?: InvitesSpace }) {
   // Null until the list has loaded.
   const [rows, setRows] = useState<InviteRow[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -19,11 +31,15 @@ export function InvitesPanel() {
   const [busy, setBusy] = useState(false)
   // Counts the reloads, so that an older answer never overwrites a newer one.
   const reloads = useRef(0)
+  // The effect depends on the address, not on the `space` object, which is new at each render.
+  const slug = space?.slug
 
   const reload = useCallback(async (signal?: AbortSignal) => {
     const call = ++reloads.current
     try {
-      const invites = await invitesApi.listInvites({ signal })
+      const invites = slug !== undefined
+        ? await spacesApi.listSpaceInvites({ slug }, { signal })
+        : await invitesApi.listInvites({ signal })
       if (signal?.aborted || call !== reloads.current) return
       const now = new Date()
       setRows(invites.map(i => inviteRowOf(i, now)))
@@ -32,7 +48,7 @@ export function InvitesPanel() {
       if (signal?.aborted || call !== reloads.current) return
       setLoadError('Could not load the invites.')
     }
-  }, [])
+  }, [slug])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -47,7 +63,9 @@ export function InvitesPanel() {
     if (busy) return
     setBusy(true)
     setActionError(null)
-    const result = await createInvite(window.location.origin, invitesApi)
+    const result = space
+      ? await createSpaceInvite(space.slug, window.location.origin, spacesApi)
+      : await createInvite(window.location.origin, invitesApi)
     if ('link' in result) setLink(result.link)
     else setActionError(result.message)
     await reload()
@@ -58,16 +76,18 @@ export function InvitesPanel() {
     if (busy) return
     setBusy(true)
     setActionError(null)
-    const failure = await cancelInvite(id, invitesApi)
+    const failure = space ? await cancelSpaceInvite(id, invitesApi) : await cancelInvite(id, invitesApi)
     if (failure !== null) setActionError(failure)
     await reload()
     setBusy(false)
   }
 
   return (
-    <div className="settings-subsection">
+    <div className={space ? undefined : 'settings-subsection'}>
       <div className="settings-subsection__header">
-        <h3 className="settings-subsection__title">Invites</h3>
+        {space
+          ? <h2 className="settings-section__title settings-section__title--inline">Invites</h2>
+          : <h3 className="settings-subsection__title">Invites</h3>}
         <button type="button" className="btn btn--small" onClick={onCreate} disabled={busy}>Create invite</button>
       </div>
       {loadError && <div className="flash flash--error" role="alert">{loadError}</div>}
@@ -91,7 +111,7 @@ export function InvitesPanel() {
         <LinkModal
           title="Invite link"
           link={link}
-          note="Valid for 7 days, once. Anyone with this link can create an account."
+          note={space ? spaceInviteNote(space.name) : 'Valid for 7 days, once. Anyone with this link can create an account.'}
           onClose={() => setLink(null)}
         />
       )}

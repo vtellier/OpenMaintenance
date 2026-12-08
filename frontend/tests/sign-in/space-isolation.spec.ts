@@ -87,6 +87,7 @@ test('each account sees only its own space\'s rows, and the other\'s addresses s
   // And the other way round, in a browser signed in as A.
   await page.goto('/settings')
   await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/sign-in/)
   await signIn(page, a.username)
   for (const section of ['', 'equipments', 'history']) {
     await page.goto(`/s/${a.slug}/${section}`)

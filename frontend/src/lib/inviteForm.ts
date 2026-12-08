@@ -59,9 +59,17 @@ export async function lookupInvite(token: string, api: InviteLookup, signal?: Ab
   }
 }
 
-/** The invite page's heading: the instance for the admin's invite, the space for an invite into a space. */
-export function inviteLead(spaceName: string | null): string {
-  return spaceName === null ? 'You are invited to this OpenMaintenance.' : `You are invited to join ${spaceName}.`
+/** The invite page's lead: the instance for the admin's invite, the space (shown bold) for an invite into a space. */
+export interface InviteLead {
+  before: string
+  /** The space's name, shown bold; null for the admin's invite. */
+  name: string | null
+  after: string
+}
+
+export function inviteLead(spaceName: string | null): InviteLead {
+  if (spaceName === null) return { before: 'You are invited to this OpenMaintenance.', name: null, after: '' }
+  return { before: 'You are invited to join ', name: spaceName, after: '.' }
 }
 
 export function alreadyMemberMessage(spaceName: string): string {

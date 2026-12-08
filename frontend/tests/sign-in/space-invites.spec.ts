@@ -1,8 +1,7 @@
 import { API, expect, failedRequest, test } from '../fixtures'
 import type { Browser, Page } from '../fixtures'
 import {
-  cancelSpaceInvites, createAccount, createAccountWithSpace, createAdminInviteToken, createMember, createSpaceInviteToken, PASSWORD,
-  uniqueUsername,
+  cancelSpaceInvites, createAccount, createAccountWithSpace, createAdminInviteToken, createMember, PASSWORD, sessionCookie, uniqueUsername,
 } from './instance'
 
 /**
@@ -11,7 +10,8 @@ import {
  * the space page, and a second browser accepts it with a new account, an
  * existing one, or the account it is signed in as. Runs against its own
  * instance (pnpm test:sign-in), in both projects on one database, so every space
- * has a name of its own. The admin's invite page is in invite.spec.ts.
+ * has a name of its own. The admin's invite page is in invite.spec.ts, and so are
+ * the expired-link messages, which this file keeps to one request.
  * Issue: #234
  */
 
@@ -54,14 +54,17 @@ async function ownerCreatesInvite(browser: Browser, owner: string, slug: string)
   }
 }
 
-/** Whether the server still takes the invite behind this link. */
-async function inviteIsValid(link: string): Promise<boolean> {
-  const res = await fetch(`${API}/invite/lookup`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: link.split('#')[1] }),
-  })
-  return res.status === 200
+/**
+ * How many invites into the space are pending, as one of its owners reads them.
+ * The specs count them instead of looking a link up: a link that is no longer valid
+ * counts as a failure on the client IP's link counter (doc/accounts.md, "Invite
+ * links"), and after a few the whole instance answers 429 for a while, to every
+ * spec that runs next.
+ */
+async function pendingInvites(slug: string, ownerUsername: string): Promise<number> {
+  const res = await fetch(`${API}/spaces/${slug}/invites`, { headers: { Cookie: await sessionCookie(ownerUsername) } })
+  if (res.status !== 200) throw new Error(`GET /spaces/${slug}/invites: ${res.status} ${await res.text()}`)
+  return (await res.json()).length
 }
 
 const expiredText = 'This invite has expired or was already used. Ask the person who sent it for a new one.'
@@ -87,7 +90,7 @@ test('Create invite shows its link once, and the pending list can cancel it with
   await dialog.getByRole('button', { name: 'Copy' }).click()
   await expect(dialog.getByRole('status')).toHaveText('Copied.')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value)
-  expect(await inviteIsValid(value)).toBe(true)
+  expect(await pendingInvites(slug, owner)).toBe(1)
 
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(dialog).toHaveCount(0)
@@ -103,7 +106,7 @@ test('Create invite shows its link once, and the pending list can cancel it with
   await expect(invites).toHaveCount(0)
   await expect(page.getByText('No pending invites.')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  expect(await inviteIsValid(value)).toBe(false)
+  expect(await pendingInvites(slug, owner)).toBe(0)
 })
 
 test('a member sees no Invites on the space page', async ({ page, expectErrors }) => {
@@ -114,7 +117,7 @@ test('a member sees no Invites on the space page', async ({ page, expectErrors }
   await signIn(page, member)
   await page.goto(`/s/${slug}/space`)
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Members', level: 2 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Invites' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Create invite' })).toHaveCount(0)
 })
@@ -150,11 +153,8 @@ test('an invite makes a new account, opens the space\'s Dashboard as a member, a
   await expect(page.locator('.member-row').filter({ hasText: username.toLowerCase() })).toContainText('member')
   await expect(page.getByRole('heading', { name: 'Invites' })).toHaveCount(0)
 
-  // The invite was used once: it is gone, whoever opens it.
-  expectErrors(failedRequest('/api/invite/lookup', 404))
-  await page.goto(link)
-  await expect(page.getByText(expiredText)).toBeVisible()
-  await expect(page.getByLabel('Username')).toHaveCount(0)
+  // The invite was used once: it is no longer pending.
+  expect(await pendingInvites(slug, owner)).toBe(0)
 })
 
 test('I already have an account signs in and joins, and the account keeps its own space', async ({ page, browser, expectErrors }) => {
@@ -176,7 +176,7 @@ test('I already have an account signs in and joins, and the account keeps its ow
   await page.getByRole('button', { name: 'Sign in and join' }).click()
   await expect(page.getByText('Wrong username or password.')).toBeVisible()
   await expect(page.getByLabel('Password', { exact: true })).toHaveValue('')
-  expect(await inviteIsValid(link)).toBe(true)
+  expect(await pendingInvites(slug, owner)).toBe(1)
 
   // Create an account instead switches back.
   await page.getByRole('button', { name: 'Create an account instead' }).click()
@@ -188,7 +188,7 @@ test('I already have an account signs in and joins, and the account keeps its ow
   await page.getByRole('button', { name: 'Sign in and join' }).click()
   await expect(page).toHaveURL(`/s/${slug}/`)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
-  expect(await inviteIsValid(link)).toBe(false)
+  expect(await pendingInvites(slug, owner)).toBe(0)
 
   // Both spaces are the account's now.
   await page.goto('/settings')
@@ -235,7 +235,7 @@ test('Join joins the signed-in account and opens the space', async ({ page, brow
   await page.getByRole('button', { name: `Join ${name}` }).click()
   await expect(page).toHaveURL(`/s/${slug}/`)
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
-  expect(await inviteIsValid(link)).toBe(false)
+  expect(await pendingInvites(slug, owner)).toBe(0)
 })
 
 test('an account already in the space is told so, with Open, and the invite stays valid', async ({ page, browser, expectErrors }) => {
@@ -248,11 +248,12 @@ test('an account already in the space is told so, with Open, and the invite stay
   await page.getByRole('button', { name: `Join ${name}` }).click()
   await expect(page.getByText(`You are already a member of ${name}.`)).toBeVisible()
   await expect(page.getByRole('link', { name: `Open ${name}` })).toHaveAttribute('href', `/s/${slug}/`)
-  expect(await inviteIsValid(link)).toBe(true)
+  expect(await pendingInvites(slug, owner)).toBe(1)
   await page.getByRole('link', { name: `Open ${name}` }).click()
   await expect(page).toHaveURL(`/s/${slug}/`)
 })
 
+// The only invalid token of this file: each one counts as a failure on the client IP, and a few make the instance answer 429.
 test('an invite cancelled while the page is open says it expired when Join is pressed', async ({ page, browser, expectErrors }) => {
   const { owner, name, slug } = await ownedSpace('late')
   const frank = uniqueUsername('frank')
@@ -267,17 +268,6 @@ test('an invite cancelled while the page is open says it expired when Join is pr
   await page.getByRole('button', { name: `Join ${name}` }).click()
   await expect(page.getByText(expiredText)).toBeVisible()
   await expect(page.getByRole('button', { name: `Join ${name}` })).toHaveCount(0)
-})
-
-test('a cancelled invite shows only the expired message', async ({ page, expectErrors }) => {
-  const { owner, slug } = await ownedSpace('cancelled')
-  const token = await createSpaceInviteToken(slug, owner)
-  await cancelSpaceInvites(slug, owner)
-  expectErrors(failedRequest('/api/invite/lookup', 404))
-  await page.goto(`/invite#${token}`)
-  await expect(page.getByText(expiredText)).toBeVisible()
-  await expect(page.getByLabel('Username')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'I already have an account' })).toHaveCount(0)
 })
 
 test('the admin\'s invite keeps its own heading and offers no sign-in-and-join', async ({ page, expectErrors }) => {

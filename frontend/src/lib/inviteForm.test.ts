@@ -177,11 +177,11 @@ describe('acceptInvite', () => {
 
 describe('inviteLead', () => {
   it('names the instance for the admin\'s invite', () => {
-    expect(inviteLead(null)).toBe('You are invited to this OpenMaintenance.')
+    expect(inviteLead(null)).toEqual({ before: 'You are invited to this OpenMaintenance.', name: null, after: '' })
   })
 
   it('names the space for an invite into a space', () => {
-    expect(inviteLead('Our boat')).toBe('You are invited to join Our boat.')
+    expect(inviteLead('Our boat')).toEqual({ before: 'You are invited to join ', name: 'Our boat', after: '.' })
   })
 })
 

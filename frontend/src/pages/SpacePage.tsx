@@ -4,6 +4,7 @@ import { AccountsApi, SpacesApi } from '@generated/api'
 import type { Space } from '@generated/api/models/Space'
 import { apiConfig } from '@/api/config'
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { InvitesPanel } from '@/components/InvitesPanel'
 import { SpaceMembers } from '@/components/SpaceMembers'
 import { responseOf } from '@/lib/format'
 import { accountViewOf } from '@/lib/passwordForm'
@@ -28,9 +29,8 @@ interface Loaded {
 
 /**
  * The space page (doc/gui/spaces.md, "Space page"): name and address for an
- * owner, the members with their roles, leaving, and Delete for an owner. Every
- * member sees it; the role decides what can change. Pending invites are not
- * here yet.
+ * owner, the members with their roles, the invites for an owner, leaving, and
+ * Delete for an owner. Every member sees it; the role decides what can change.
  */
 export function SpacePage({ slug }: { slug: string }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -210,7 +210,11 @@ export function SpacePage({ slug }: { slug: string }) {
           {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
         </section>
 
-        {/* Invites, for an owner: the next slice. */}
+        {iAmOwner && (
+          <section className="settings-section">
+            <InvitesPanel space={{ slug, name: space.name }} />
+          </section>
+        )}
 
         <div className="form__actions space-danger">
           <button type="button" className="btn" onClick={() => setConfirmLeave(true)} disabled={acting}>Leave {space.name}</button>
