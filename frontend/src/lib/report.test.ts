@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   clearReportPrefs,
   defaultReportPrefs,
+  formatReportDate,
+  formatReportHours,
+  formatReportNumber,
   moveTask,
   moveTaskBefore,
   readReportPrefs,
   reconcileReportPrefs,
+  reportHours,
   reportLangOf,
   sortedOrder,
   writeReportPrefs,
@@ -295,5 +299,44 @@ describe('sortedOrder', () => {
     sortedOrder('name', tasks, interventions)
 
     expect(tasks).toEqual(copy)
+  })
+})
+
+describe('formats', () => {
+  it('writes a date in the report language', () => {
+    expect(formatReportDate('2025-05-26', 'fr')).toBe('26 mai 2025')
+    expect(formatReportDate('2025-05-26', 'en')).toBe('May 26, 2025')
+    expect(formatReportDate('2025-05-26', 'de')).toBe('26. Mai 2025')
+  })
+
+  it('does not shift a date to the day before or after, in any timezone', () => {
+    // The Vitest projects run this file under UTC, Paris, Kiritimati (UTC+14) and Pago Pago (UTC-11).
+    for (const [date, fr, en] of [
+      ['2025-01-01', '1 janv. 2025', 'Jan 1, 2025'],
+      ['2025-12-31', '31 déc. 2025', 'Dec 31, 2025'],
+      ['2024-02-29', '29 févr. 2024', 'Feb 29, 2024'],
+    ]) {
+      expect(formatReportDate(date, 'fr')).toBe(fr)
+      expect(formatReportDate(date, 'en')).toBe(en)
+    }
+  })
+
+  it('writes hours in the report language, with a no-break space before the unit', () => {
+    expect(formatReportHours(2773, 'fr')).toBe('2\u202F773\u00A0h')
+    expect(formatReportHours(2773, 'en')).toBe('2,773\u00A0h')
+    expect(formatReportHours(2773.6, 'en')).toBe('2,774\u00A0h')
+    expect(formatReportHours(0, 'en')).toBe('0\u00A0h')
+  })
+
+  it('writes a whole number in the report language', () => {
+    expect(formatReportNumber(8247, 'fr')).toBe('8\u202F247')
+    expect(formatReportNumber(8247, 'en')).toBe('8,247')
+    expect(formatReportNumber(187, 'de')).toBe('187')
+  })
+
+  it('reads the hours as they are stored, until total hours (#118)', () => {
+    expect(reportHours(1492, equipment)).toBe(1492)
+    expect(reportHours(undefined, equipment)).toBeUndefined()
+    expect(reportHours(null, equipment)).toBeUndefined()
   })
 })

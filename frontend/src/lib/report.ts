@@ -205,3 +205,35 @@ export function sortedOrder(sort: ReportSort, tasks: TaskRow[], interventions: I
   }
   return ids(sorted)
 }
+
+// ── Formats ──
+
+/**
+ * Every hour value of the document goes through here, so that total hours
+ * across an hour-meter replacement (#118) change in one place. For now, the
+ * reading as stored.
+ */
+export function reportHours(hoursAt: number | null | undefined, _equipment: Pick<EquipmentRow, 'tracksHours'>): number | undefined {
+  return hoursAt ?? undefined
+}
+
+/**
+ * A calendar date in the report language: "26 mai 2025", "May 26, 2025". The
+ * UTC time zone keeps the day from shifting; it is not the app's date format,
+ * since the reader may live in another country.
+ */
+export function formatReportDate(date: CalendarDate, lang: ReportLang): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+/** A whole number in the report language: "8 247", "8,247". */
+export function formatReportNumber(n: number, lang: ReportLang): string {
+  return new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(n)
+}
+
+/** An hour value: the number, a no-break space and "h", which never break across lines. */
+export function formatReportHours(hours: number, lang: ReportLang): string {
+  return formatReportNumber(hours, lang) + ' h'
+}
