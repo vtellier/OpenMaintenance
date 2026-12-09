@@ -541,22 +541,53 @@ describe('the Work to do table', () => {
   })
 
   describe('the note', () => {
-    it('has the four sentences, joined by a space, with the hour-meter one only when its column prints', () => {
-      const withHours = documentOf([overdueTask]).note
-      expect(withHours).toBe([
-        'Overdue: days (or hours) past the task\'s due date.',
-        'Hour-meter: reading at the task\'s last intervention.',
-        'Date unknown: no intervention logged for the task.',
-        'Location: where the last intervention was done.',
-      ].join(' '))
+    const noteOverdue = 'Overdue: days (or hours) past the task\'s due date.'
+    const noteHours = 'Hour-meter: reading at the task\'s last intervention.'
+    const noteUnknown = 'Date unknown: no intervention logged for the task.'
+    const noteLocation = 'Location: where the last intervention was done.'
 
-      const without = documentOf([overdueTask], { equipment: { ...equipment, tracksHours: false, hours: undefined } }).note
-      expect(without).not.toContain('Hour-meter')
-      expect(without).toBe([
-        'Overdue: days (or hours) past the task\'s due date.',
-        'Date unknown: no intervention logged for the task.',
-        'Location: where the last intervention was done.',
-      ].join(' '))
+    it('explains only what the document shows: a task never logged has no timing to explain', () => {
+      const doc = documentOf([overdueTask])
+
+      expect(doc.note).toBe([noteHours, noteUnknown, noteLocation].join(' '))
+    })
+
+    it('prints every note when one row shows a timing and another an unknown', () => {
+      const late = task(1, 'Oil change', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -187 })
+      const filled = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' })]
+
+      const doc = documentOf([late, okTask], { interventions: filled })
+
+      expect(doc.note).toBe([noteOverdue, noteHours, noteUnknown, noteLocation].join(' '))
+    })
+
+    it('counts an italic unknown of the last intervention, with no Date unknown in sight', () => {
+      const late = task(1, 'Oil change', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -187 })
+      const noWho = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, location: 'Marina X' })]
+
+      const doc = documentOf([late], { interventions: noWho })
+
+      expect(doc.rows[0].doneBy.unknown).toBe(true)
+      expect(doc.note).toBe([noteOverdue, noteHours, noteUnknown, noteLocation].join(' '))
+    })
+
+    it('prints neither the Overdue nor the unknown note when the document shows neither', () => {
+      const filled = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' })]
+
+      const doc = documentOf([overdueTask], { equipment: decommissioned, interventions: filled })
+
+      expect(doc.note).toBe([noteHours, noteLocation].join(' '))
+    })
+
+    it('keeps the hour-meter note to the printed column, and does not count the unknown it hides', () => {
+      const soon = task(1, 'Oil', { dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 12 })
+      const filled = [interventionOn(1, 1, '2025-05-26', { performedBy: 'Yard', location: 'Marina X' })]
+      const noMeter = { ...equipment, tracksHours: false, hours: undefined }
+
+      const doc = documentOf([soon], { equipment: noMeter, interventions: filled })
+
+      expect(doc.columns.map(c => c.key)).not.toContain('hours')
+      expect(doc.note).toBe([noteOverdue, noteLocation].join(' '))
     })
   })
 })
