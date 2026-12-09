@@ -44,6 +44,10 @@ _Avoid_: Log entry, job
 A printable document about one equipment, made of the tasks chosen as work to do and, optionally, chosen past intervention days, to hand to a professional.
 _Avoid_: Export (the Markdown copy of the Tasks tab), work order
 
+**Calendar date**:
+A day on the calendar (`YYYY-MM-DD`) with no time of day and no timezone: an intervention date, a commissioning or decommissioning date, an expiry date, a next due date. Opposed to a timestamp, a moment in time (when something was created or uploaded).
+_Avoid_: Timestamp (for these), datetime
+
 **Attachment**:
 A file the user adds to an equipment (a document, e.g. a manual or an invoice) or to an intervention (a photo).
 _Avoid_: Upload, blob, file
