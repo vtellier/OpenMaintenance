@@ -2247,16 +2247,20 @@ a.space-row:hover {
   gap: 8px;
 }
 
-.report-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
+/* Screen only: on paper the document is all there is. Stacked below 1024 px,
+   controls first; side by side from 1024 px (block at the end). */
+@media screen {
+  .report-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
 
-.report-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  .report-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
 }
 
 .report-group {
@@ -2360,9 +2364,11 @@ a.space-row:hover {
 }
 
 /* The preview keeps its printed width and scrolls inside its own container. */
-.report-preview {
-  min-width: 0;
-  overflow-x: auto;
+@media screen {
+  .report-preview {
+    min-width: 0;
+    overflow-x: auto;
+  }
 }
 
 /* A white sheet as wide as the printed text, in any theme. */
@@ -2443,6 +2449,11 @@ a.space-row:hover {
 }
 
 @media screen and (min-width: 1024px) {
+  /* The shell's 960 px column is narrower than the controls and the sheet. */
+  .app-content:has(.report-page) {
+    width: min(1120px, calc(100vw - 32px));
+  }
+
   .report-layout {
     flex-direction: row;
     align-items: flex-start;
@@ -2497,14 +2508,6 @@ a.space-row:hover {
     width: auto;
     margin: 0;
     padding: 0;
-  }
-
-  .report-layout {
-    display: block;
-  }
-
-  .report-preview {
-    overflow: visible;
   }
 
   .report-doc {

@@ -350,3 +350,23 @@ for (const format of ['A4', 'Letter'] as const) {
     expect(pageCount(await page.pdf({ format, margin: { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' } }))).toBe(2)
   })
 }
+
+test('from 1024 px the controls and the preview sit side by side, with no sideways scroll', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Wide Eq')
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  await expect(page.getByRole('article', { name: 'Report document' })).toBeVisible()
+
+  const layout = await page.evaluate(() => {
+    const controls = document.querySelector('.report-controls')!.getBoundingClientRect()
+    const preview = document.querySelector('.report-preview')!
+    const box = preview.getBoundingClientRect()
+    return {
+      sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      previewScrolls: preview.scrollWidth > preview.clientWidth,
+      sideBySide: box.left >= controls.right && Math.abs(box.top - controls.top) < 2,
+    }
+  })
+
+  expect(layout).toEqual({ sideways: 0, previewScrolls: false, sideBySide: true })
+})
