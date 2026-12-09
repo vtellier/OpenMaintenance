@@ -1,10 +1,11 @@
 import type { PrefsStorage } from '@/lib/browserStorage'
 import { compareCalendarDates } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
-import { lastInterventionOfTask } from '@/lib/interventions'
+import { shownIcon } from '@/lib/equipmentForm'
+import { interventionTaskLabel, lastInterventionOfTask } from '@/lib/interventions'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
-import { REPORT_LANGS } from '@/lib/reportStrings'
-import type { ReportLang } from '@/lib/reportStrings'
+import { REPORT_LANGS, reportText } from '@/lib/reportStrings'
+import type { ReportKey, ReportLang } from '@/lib/reportStrings'
 import { byUrgency } from '@/lib/urgency'
 
 // The equipment report's rules (doc/gui/report.md): what is printed, in which
@@ -236,4 +237,246 @@ export function formatReportNumber(n: number, lang: ReportLang): string {
 /** An hour value: the number, a no-break space and "h", which never break across lines. */
 export function formatReportHours(hours: number, lang: ReportLang): string {
   return formatReportNumber(hours, lang) + ' h'
+}
+
+// ── Intervention days ──
+
+/** A day on which the equipment has interventions, as the picker lists it. */
+export interface InterventionDay {
+  date: CalendarDate
+  count: number
+  /** The labels of the day's interventions, once each, shortened with "…". */
+  labels: string
+}
+
+const MAX_DAY_LABELS = 60
+
+/** The days with an intervention, newest first. An intervention with no date is left out. `tasks` are the equipment's. */
+export function interventionDays(interventions: InterventionRow[], tasks: TaskRow[]): InterventionDay[] {
+  const dates = unique(interventions.flatMap(inv => (inv.date ? [inv.date] : [])))
+  dates.sort((a, b) => compareCalendarDates(b, a))
+  return dates.map(date => {
+    const ofDay = interventions.filter(inv => inv.date === date)
+    const labels = dayLabels(ofDay, tasks).join(', ')
+    return {
+      date,
+      count: ofDay.length,
+      labels: labels.length > MAX_DAY_LABELS ? labels.slice(0, MAX_DAY_LABELS - 1).trimEnd() + '…' : labels,
+    }
+  })
+}
+
+/** The distinct labels of interventions, in the order they were logged (by id). */
+function dayLabels(interventions: InterventionRow[], tasks: TaskRow[]): string[] {
+  return unique(byId(interventions).map(inv => interventionTaskLabel(inv, tasks).trim()).filter(label => label !== ''))
+}
+
+function byId<T extends { id?: number }>(items: T[]): T[] {
+  return [...items].sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
+}
+
+// ── The document ──
+
+export interface ReportColumn {
+  key: 'number' | 'task' | 'overdue' | 'hours' | 'doneBy' | 'location'
+  label: string
+  /** The small line under the label. */
+  sub?: string
+}
+
+/** A cell of the last intervention: its value, or "unknown" in italics. */
+export interface ReportCell {
+  text: string
+  unknown: boolean
+}
+
+export interface ReportRow {
+  id: number
+  number: number
+  task: string
+  /** Line 1 of the Overdue cell, in bold when `bold`. */
+  overdue: { text: string; bold: boolean }
+  /** Line 2: the last intervention's date, or "never logged". */
+  lastDate: string
+  hours: ReportCell
+  doneBy: ReportCell
+  location: ReportCell
+}
+
+/** One day of Last interventions. */
+export interface ReportHistoryLine {
+  date: string
+  /** The day's highest reading; '' when none has one. */
+  hours: string
+  /** In bold. */
+  labels: string
+  /** What follows the labels, with its leading " — "; '' when there is nothing. */
+  details: string
+  /** One line per comment, as "label: comment", line breaks kept. */
+  comments: string[]
+}
+
+/** Everything the document prints, as strings and flags. */
+export interface ReportDocument {
+  lang: ReportLang
+  title: string
+  /** Null when empty. */
+  subtitle: string | null
+  /** The parts of the meta line, joined by " · ". */
+  meta: string
+  /** Last interventions; null when no day with an intervention is ticked. */
+  history: { heading: string; lines: ReportHistoryLine[] } | null
+  /** The heading of Work to do. */
+  heading: string
+  columns: ReportColumn[]
+  rows: ReportRow[]
+  /** Replaces the table when no task is selected. */
+  empty: string | null
+  /** Under the table; null when there is no table. */
+  note: string | null
+  /** Whether Work to do starts on a new page: when the history prints. */
+  workStartsNewPage: boolean
+}
+
+export interface ReportInput {
+  equipment: EquipmentRow
+  /** All of the equipment's tasks. */
+  tasks: TaskRow[]
+  /** The equipment's interventions. */
+  interventions: InterventionRow[]
+  prefs: ReportPrefs
+  /** The day of the report. */
+  today: CalendarDate
+}
+
+/** The document of the report: what prints, in the report's language (doc/gui/report.md, "The document"). */
+export function buildReport({ equipment, tasks, interventions, prefs, today }: ReportInput): ReportDocument {
+  const { lang } = prefs
+  const text = (key: ReportKey, params?: Record<string, string>) => reportText(lang, key, params)
+  const printed = printedTasks(tasks, prefs)
+  const rows = printed.map((t, i) => rowOf(t, i + 1, equipment, interventions, lang))
+  const hoursPrinted = equipment.tracksHours === true || rows.some(r => !r.hours.unknown)
+  const history = historyOf(equipment, tasks, interventions, prefs)
+  return {
+    lang,
+    title: prefs.title?.trim() || `${shownIcon(equipment.icon)} ${equipment.name ?? ''}`,
+    subtitle: prefs.subtitle.trim() || null,
+    meta: metaOf(equipment, today, lang),
+    history,
+    heading: text('workToDo'),
+    columns: columnsOf(lang, hoursPrinted),
+    rows,
+    empty: rows.length === 0 ? text('noTaskSelected') : null,
+    note: rows.length === 0 ? null : noteOf(lang, hoursPrinted),
+    workStartsNewPage: history !== null,
+  }
+}
+
+/** The selected tasks, in the order of the list. */
+function printedTasks(tasks: TaskRow[], prefs: ReportPrefs): TaskRow[] {
+  return prefs.order.flatMap(id => (prefs.selected.includes(id) ? tasks.filter(t => t.id === id) : []))
+}
+
+function metaOf(equipment: EquipmentRow, today: CalendarDate, lang: ReportLang): string {
+  const text = (key: ReportKey, params: Record<string, string>) => reportText(lang, key, params)
+  const parts: string[] = []
+  const hours = reportHours(equipment.hours, equipment)
+  if (equipment.tracksHours && hours !== undefined) parts.push(text('hourMeter', { hours: formatReportHours(hours, lang) }))
+  if (equipment.decommissionedAt) parts.push(text('decommissionedOn', { date: formatReportDate(equipment.decommissionedAt, lang) }))
+  parts.push(text('asOf', { date: formatReportDate(today, lang) }))
+  return parts.join(' · ')
+}
+
+function columnsOf(lang: ReportLang, hoursPrinted: boolean): ReportColumn[] {
+  const text = (key: ReportKey) => reportText(lang, key)
+  const columns: ReportColumn[] = [
+    { key: 'number', label: text('colNumber') },
+    { key: 'task', label: text('colTask') },
+    { key: 'overdue', label: text('colOverdue'), sub: text('colOverdueSub') },
+    { key: 'hours', label: text('colHours'), sub: text('colHoursSub') },
+    { key: 'doneBy', label: text('colDoneBy') },
+    { key: 'location', label: text('colLocation'), sub: text('colLocationSub') },
+  ]
+  return hoursPrinted ? columns : columns.filter(c => c.key !== 'hours')
+}
+
+function noteOf(lang: ReportLang, hoursPrinted: boolean): string {
+  const keys: ReportKey[] = ['noteOverdue', ...(hoursPrinted ? ['noteHours' as const] : []), 'noteUnknown', 'noteLocation']
+  return keys.map(key => reportText(lang, key)).join(' ')
+}
+
+function rowOf(task: TaskRow, number: number, equipment: EquipmentRow, interventions: InterventionRow[], lang: ReportLang): ReportRow {
+  const last = lastInterventionOfTask(interventions, task.id)
+  const known = (value: string | undefined): ReportCell => {
+    const trimmed = value?.trim() ?? ''
+    return trimmed === '' ? { text: reportText(lang, 'unknown'), unknown: true } : { text: trimmed, unknown: false }
+  }
+  const hours = reportHours(last?.hoursAt, equipment)
+  return {
+    id: task.id ?? 0,
+    number,
+    task: task.name ?? '',
+    overdue: overdueCell(task, last !== null, equipment, lang),
+    lastDate: last?.date ? formatReportDate(last.date, lang) : reportText(lang, 'neverLogged'),
+    hours: hours === undefined ? known(undefined) : { text: formatReportHours(hours, lang), unknown: false },
+    doneBy: known(last?.performedBy),
+    location: known(last?.location),
+  }
+}
+
+/**
+ * Line 1 of the Overdue cell (doc/gui/report.md, "Overdue cell"). The trigger
+ * and the amounts are the API's: nothing is derived from dates.
+ */
+function overdueCell(task: TaskRow, hasIntervention: boolean, equipment: EquipmentRow, lang: ReportLang): { text: string; bold: boolean } {
+  const say = (key: ReportKey, bold: boolean, n?: number) =>
+    ({ text: reportText(lang, key, n === undefined ? {} : { n: formatReportNumber(n, lang) }), bold })
+  const none = { text: '—', bold: false }
+  if (equipment.decommissionedAt) return none
+  if (task.kind !== 'expiry' && !hasIntervention) return say('dateUnknown', true)
+  if (task.kind === 'expiry' && task.dueInDays == null) return say('noExpiryDate', true)
+  if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
+    const days = task.dueInDays
+    if (days == null) return none
+    if (days < 0) return say('daysLate', true, -days)
+    return days === 0 ? say('dueToday', false) : say('dueInDays', false, days)
+  }
+  if (task.dueTrigger === 'hours' && task.dueInHours != null) {
+    const hours = Math.round(task.dueInHours)
+    if (hours < 0) return say('hoursLate', true, -hours)
+    return hours === 0 ? say('dueNow', false) : say('dueInHours', false, hours)
+  }
+  return none
+}
+
+function historyOf(equipment: EquipmentRow, tasks: TaskRow[], interventions: InterventionRow[], prefs: ReportPrefs): ReportDocument['history'] {
+  const { lang } = prefs
+  const dates = unique(prefs.days.filter(day => interventions.some(inv => inv.date === day)))
+  dates.sort(compareCalendarDates)
+  if (dates.length === 0) return null
+  const lines = dates.map(date => {
+    const ofDay = byId(interventions.filter(inv => inv.date === date))
+    const readings = ofDay.flatMap(inv => {
+      const hours = reportHours(inv.hoursAt, equipment)
+      return hours === undefined ? [] : [hours]
+    })
+    const distinct = (values: (string | undefined)[]) => unique(values.map(v => v?.trim() ?? '').filter(v => v !== ''))
+    const around = [...distinct(ofDay.map(inv => inv.location)), ...distinct(ofDay.map(inv => inv.performedBy))]
+    return {
+      date: formatReportDate(date, lang),
+      hours: readings.length === 0 ? '' : formatReportHours(Math.max(...readings), lang),
+      labels: dayLabels(ofDay, tasks).join(', '),
+      details: around.length === 0 ? '' : ' — ' + around.join(' · '),
+      comments: prefs.comments ? commentLines(ofDay, tasks, lang) : [],
+    }
+  })
+  return { heading: reportText(lang, 'lastInterventions'), lines }
+}
+
+function commentLines(interventions: InterventionRow[], tasks: TaskRow[], lang: ReportLang): string[] {
+  const colon = (lang === 'fr' ? '\u00A0' : '') + ': '
+  return interventions.flatMap(inv => {
+    const comment = inv.comments?.trim() ?? ''
+    return comment === '' ? [] : [interventionTaskLabel(inv, tasks).trim() + colon + comment]
+  })
 }

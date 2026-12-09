@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildReport,
   clearReportPrefs,
   defaultReportPrefs,
   formatReportDate,
   formatReportHours,
+  interventionDays,
   formatReportNumber,
   moveTask,
   moveTaskBefore,
@@ -338,5 +340,381 @@ describe('formats', () => {
     expect(reportHours(1492, equipment)).toBe(1492)
     expect(reportHours(undefined, equipment)).toBeUndefined()
     expect(reportHours(null, equipment)).toBeUndefined()
+  })
+})
+
+// ── The document ──
+
+const today = '2026-12-09'
+
+type Build = Omit<Partial<Parameters<typeof buildReport>[0]>, 'prefs'> & { prefs?: Partial<ReportPrefs> }
+
+/** The document of `tasks`, all selected in the given order, unless `build` says otherwise. */
+function documentOf(tasks: TaskRow[], build: Build = {}) {
+  const prefs: ReportPrefs = {
+    lang: 'en',
+    title: null,
+    subtitle: '',
+    order: tasks.map(t => t.id!),
+    selected: tasks.map(t => t.id!),
+    days: [],
+    comments: false,
+    ...build.prefs,
+  }
+  return buildReport({ equipment, tasks, interventions: [], today, ...build, prefs })
+}
+
+/** The Overdue cell, line 1, of a single task. */
+function overdueOf(t: TaskRow, build: Build = {}) {
+  const row = documentOf([t], build).rows[0]
+  return { text: row.overdue.text, bold: row.overdue.bold }
+}
+
+describe('the header', () => {
+  it('has the icon and name as the title, no subtitle, and the hour-meter and the day in the meta line', () => {
+    const doc = documentOf([overdueTask])
+
+    expect(doc.title).toBe('🔧 Main Engine')
+    expect(doc.subtitle).toBeNull()
+    expect(doc.meta).toBe('Hour-meter 1,492\u00A0h · As of Dec 9, 2026')
+    expect(doc.lang).toBe('en')
+  })
+
+  it('uses the default title when the title is empty, and the title and subtitle when set, trimmed', () => {
+    expect(documentOf([], { prefs: { title: '   ' } }).title).toBe('🔧 Main Engine')
+    const doc = documentOf([], { prefs: { title: ' Yard quote ', subtitle: ' Sea Star, no. 42 ' } })
+
+    expect(doc.title).toBe('Yard quote')
+    expect(doc.subtitle).toBe('Sea Star, no. 42')
+  })
+
+  it('uses the default icon when the equipment has none', () => {
+    const doc = documentOf([], { equipment: { ...equipment, icon: undefined } })
+
+    expect(doc.title).toMatch(/^\S+ Main Engine$/u)
+  })
+
+  it('leaves out the hour-meter when the equipment does not track hours or has no reading', () => {
+    expect(documentOf([], { equipment: { ...equipment, tracksHours: false } }).meta).toBe('As of Dec 9, 2026')
+    expect(documentOf([], { equipment: { ...equipment, hours: undefined } }).meta).toBe('As of Dec 9, 2026')
+    expect(documentOf([], { equipment: { ...equipment, hours: 0 } }).meta).toBe('Hour-meter 0\u00A0h · As of Dec 9, 2026')
+  })
+
+  it('says when the equipment is decommissioned', () => {
+    const doc = documentOf([], { equipment: decommissioned })
+
+    expect(doc.meta).toBe('Hour-meter 1,492\u00A0h · Decommissioned on Jan 10, 2026 · As of Dec 9, 2026')
+  })
+
+  it('follows the report language', () => {
+    const doc = documentOf([], { prefs: { lang: 'fr' } })
+
+    expect(doc.meta).toBe('Compteur 1\u202F492\u00A0h · État au 9 déc. 2025'.replace('2025', '2026'))
+    expect(doc.lang).toBe('fr')
+  })
+})
+
+describe('the Work to do table', () => {
+  it('has the selected tasks, in the chosen order, numbered from 1', () => {
+    const doc = documentOf([overdueTask, dueSoonTask, okTask], {
+      prefs: { order: [3, 1, 2], selected: [1, 3] },
+    })
+
+    expect(doc.rows.map(r => [r.number, r.task])).toEqual([[1, 'Anodes'], [2, 'Oil change']])
+    expect(doc.empty).toBeNull()
+  })
+
+  it('says so when no task is selected, with no table and no note', () => {
+    const doc = documentOf([overdueTask], { prefs: { selected: [] } })
+
+    expect(doc.rows).toEqual([])
+    expect(doc.empty).toBe('No task selected.')
+    expect(doc.note).toBeNull()
+  })
+
+  it('has the headings and the columns of the spec', () => {
+    const doc = documentOf([overdueTask], { prefs: { lang: 'fr' } })
+
+    expect(doc.heading).toBe('Travaux à effectuer')
+    expect(doc.columns).toEqual([
+      { key: 'number', label: 'N°' },
+      { key: 'task', label: 'Tâche' },
+      { key: 'overdue', label: 'Retard', sub: 'et dernière date connue' },
+      { key: 'hours', label: 'Compteur', sub: 'à la dernière intervention' },
+      { key: 'doneBy', label: 'Travaux faits par' },
+      { key: 'location', label: 'Lieu', sub: 'de la dernière intervention' },
+    ])
+  })
+
+  describe('the last intervention', () => {
+    const logged = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: ' Yard ', location: ' Marina X ' })]
+
+    it('gives the hour-meter, who and where, and its date under the delay', () => {
+      const row = documentOf([overdueTask], { interventions: logged }).rows[0]
+
+      expect(row.hours).toEqual({ text: '2,773\u00A0h', unknown: false })
+      expect(row.doneBy).toEqual({ text: 'Yard', unknown: false })
+      expect(row.location).toEqual({ text: 'Marina X', unknown: false })
+      expect(row.lastDate).toBe('May 26, 2025')
+    })
+
+    it('reads unknown for what is missing, empty or blank, and "never logged" without intervention', () => {
+      const blank = [interventionOn(1, 1, '2025-05-26', { performedBy: '   ', location: '' })]
+
+      const row = documentOf([overdueTask], { interventions: blank }).rows[0]
+      expect(row.hours).toEqual({ text: 'unknown', unknown: true })
+      expect(row.doneBy).toEqual({ text: 'unknown', unknown: true })
+      expect(row.location).toEqual({ text: 'unknown', unknown: true })
+      expect(row.lastDate).toBe('May 26, 2025')
+
+      const never = documentOf([overdueTask]).rows[0]
+      expect(never.lastDate).toBe('never logged')
+      expect(never.doneBy.unknown).toBe(true)
+    })
+
+    it('is the latest intervention of the task, not of another task', () => {
+      const interventions = [
+        interventionOn(1, 1, '2025-05-26', { performedBy: 'Old' }),
+        interventionOn(2, 1, '2025-08-01', { performedBy: 'New' }),
+        interventionOn(3, 2, '2025-09-01', { performedBy: 'Other task' }),
+      ]
+
+      expect(documentOf([overdueTask], { interventions }).rows[0].doneBy.text).toBe('New')
+    })
+  })
+
+  describe('the Hour-meter column', () => {
+    const noMeter = { ...equipment, tracksHours: false, hours: undefined }
+
+    it('is dropped for an equipment without an hour-meter when no printed row has a reading', () => {
+      const doc = documentOf([overdueTask], { equipment: noMeter })
+
+      expect(doc.columns.map(c => c.key)).toEqual(['number', 'task', 'overdue', 'doneBy', 'location'])
+    })
+
+    it('stays when a printed row has a reading, or the equipment tracks hours', () => {
+      const withReading = documentOf([overdueTask], { equipment: noMeter, interventions: [interventionOn(1, 1, '2025-05-26', { hoursAt: 10 })] })
+      expect(withReading.columns.map(c => c.key)).toContain('hours')
+
+      expect(documentOf([overdueTask]).columns.map(c => c.key)).toContain('hours')
+    })
+
+    it('ignores a reading on a task that is not printed', () => {
+      const doc = documentOf([overdueTask, dueSoonTask], {
+        equipment: noMeter,
+        prefs: { selected: [1] },
+        interventions: [interventionOn(1, 2, '2025-05-26', { hoursAt: 10 })],
+      })
+
+      expect(doc.columns.map(c => c.key)).not.toContain('hours')
+    })
+  })
+
+  describe('the note', () => {
+    it('has the four sentences, joined by a space, with the hour-meter one only when its column prints', () => {
+      const withHours = documentOf([overdueTask]).note
+      expect(withHours).toBe([
+        'Overdue: days (or hours) past the task\'s due date.',
+        'Hour-meter: reading at the task\'s last intervention.',
+        'Date unknown: no intervention logged for the task.',
+        'Location: where the last intervention was done.',
+      ].join(' '))
+
+      const without = documentOf([overdueTask], { equipment: { ...equipment, tracksHours: false, hours: undefined } }).note
+      expect(without).not.toContain('Hour-meter')
+      expect(without).toBe([
+        'Overdue: days (or hours) past the task\'s due date.',
+        'Date unknown: no intervention logged for the task.',
+        'Location: where the last intervention was done.',
+      ].join(' '))
+    })
+  })
+})
+
+describe('the Overdue cell', () => {
+  const neverLogged = task(1, 'Oil change', { kind: 'interval', monthsInterval: 12, dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -8247 })
+  const logged = [interventionOn(1, 1, '2025-05-26')]
+
+  it('reads Date unknown, not a number of days, for an interval task never logged', () => {
+    expect(overdueOf(neverLogged, { equipment: { ...equipment, commissionedAt: '2004-01-01' } })).toEqual({ text: 'Date unknown', bold: true })
+    expect(overdueOf(task(1, 'Oil', { hoursInterval: 100, dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -400 }))).toEqual({ text: 'Date unknown', bold: true })
+  })
+
+  it('reads Date unknown for an interval task never logged even when it is not due', () => {
+    expect(overdueOf(task(1, 'Oil', { dueStatus: 'ok', dueTrigger: 'months', dueInDays: 120 }))).toEqual({ text: 'Date unknown', bold: true })
+  })
+
+  it('counts the days late of a task driven by months, in English and French', () => {
+    const late = task(1, 'Oil change', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -187 })
+
+    expect(overdueOf(late, { interventions: logged })).toEqual({ text: '187\u00A0d', bold: true })
+    expect(overdueOf(late, { interventions: logged, prefs: { lang: 'fr' } })).toEqual({ text: '187\u00A0j', bold: true })
+  })
+
+  it('reads today for a task due today, in days from now for one that is ahead, neither in bold', () => {
+    const base = { dueStatus: 'due_soon', dueTrigger: 'months' } as const
+
+    expect(overdueOf(task(1, 'Oil', { ...base, dueInDays: 0 }), { interventions: logged })).toEqual({ text: 'today', bold: false })
+    expect(overdueOf(task(1, 'Oil', { ...base, dueInDays: 12 }), { interventions: logged })).toEqual({ text: 'in 12\u00A0d', bold: false })
+  })
+
+  it('counts the hours late of a task driven by hours, rounded', () => {
+    const base = { hoursInterval: 100, dueStatus: 'overdue', dueTrigger: 'hours' } as const
+
+    expect(overdueOf(task(1, 'Oil', { ...base, dueInHours: -31.6 }), { interventions: logged })).toEqual({ text: '32\u00A0h', bold: true })
+  })
+
+  it('reads now when the hours round to 0, and in hours from now when they are ahead', () => {
+    const base = { hoursInterval: 100, dueStatus: 'due_soon', dueTrigger: 'hours' } as const
+
+    expect(overdueOf(task(1, 'Oil', { ...base, dueInHours: -0.4 }), { interventions: logged })).toEqual({ text: 'now', bold: false })
+    expect(overdueOf(task(1, 'Oil', { ...base, dueInHours: 0.4 }), { interventions: logged })).toEqual({ text: 'now', bold: false })
+    expect(overdueOf(task(1, 'Oil', { ...base, dueInHours: 8 }), { interventions: logged })).toEqual({ text: 'in 8\u00A0h', bold: false })
+  })
+
+  it('counts the days of an expiry task, and says when it has no expiry date', () => {
+    const expiry = (extra: Partial<TaskRow>) => task(1, 'CO2 cartridge', { kind: 'expiry', monthsInterval: undefined, dueTrigger: 'expiry', ...extra })
+
+    expect(overdueOf(expiry({ dueStatus: 'overdue', dueInDays: -3 }))).toEqual({ text: '3\u00A0d', bold: true })
+    expect(overdueOf(expiry({ dueStatus: 'due_soon', dueInDays: 20 }))).toEqual({ text: 'in 20\u00A0d', bold: false })
+    expect(overdueOf(expiry({ dueStatus: 'overdue' }))).toEqual({ text: 'no expiry date', bold: true })
+    expect(overdueOf(expiry({ dueStatus: 'overdue' }), { prefs: { lang: 'fr' } })).toEqual({ text: 'pas de date d\'expiration', bold: true })
+  })
+
+  it('reads a dash when no rule applies', () => {
+    expect(overdueOf(task(1, 'Oil', { dueStatus: 'ok' }), { interventions: logged })).toEqual({ text: '—', bold: false })
+  })
+
+  it('reads a dash for every task of a decommissioned equipment, even one never logged', () => {
+    expect(overdueOf(neverLogged, { equipment: decommissioned })).toEqual({ text: '—', bold: false })
+    expect(overdueOf(task(1, 'Oil', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -3 }), { equipment: decommissioned, interventions: logged })).toEqual({ text: '—', bold: false })
+  })
+})
+
+describe('interventionDays', () => {
+  const tasks = [overdueTask, dueSoonTask]
+
+  it('lists the days of the interventions, newest first, with their count and labels', () => {
+    const interventions = [
+      interventionOn(1, 1, '2025-03-01'),
+      interventionOn(2, 2, '2025-08-01'),
+      interventionOn(3, 1, '2025-08-01'),
+      { id: 4, taskId: null, equipmentId: 7, date: '2025-05-01', exceptionalLabel: 'Refit' } as InterventionRow,
+    ]
+
+    expect(interventionDays(interventions, tasks)).toEqual([
+      { date: '2025-08-01', count: 2, labels: 'Impeller, Oil change' },
+      { date: '2025-05-01', count: 1, labels: 'Refit' },
+      { date: '2025-03-01', count: 1, labels: 'Oil change' },
+    ])
+  })
+
+  it('shortens long labels with …, and skips an intervention with no date', () => {
+    const long = task(5, 'A'.repeat(100))
+    const days = interventionDays([interventionOn(1, 5, '2025-03-01'), { id: 2, taskId: 1 } as InterventionRow], [long, overdueTask])
+
+    expect(days).toHaveLength(1)
+    expect(days[0].labels.endsWith('…')).toBe(true)
+    expect(days[0].labels.length).toBeLessThanOrEqual(80)
+  })
+})
+
+describe('Last interventions', () => {
+  const tasks = [overdueTask, dueSoonTask]
+  const history = (extra: Partial<ReportPrefs>, interventions: InterventionRow[]) =>
+    documentOf(tasks, { interventions, prefs: { days: ['2025-08-01', '2025-03-01'], ...extra } })
+
+  it('is absent when no day is ticked, and Work to do stays on the first page', () => {
+    const doc = documentOf(tasks, { interventions: [interventionOn(1, 1, '2025-08-01')] })
+
+    expect(doc.history).toBeNull()
+    expect(doc.workStartsNewPage).toBe(false)
+  })
+
+  it('starts Work to do on a new page when a day is ticked', () => {
+    const doc = history({ days: ['2025-08-01'] }, [interventionOn(1, 1, '2025-08-01')])
+
+    expect(doc.history?.heading).toBe('Last interventions')
+    expect(doc.workStartsNewPage).toBe(true)
+  })
+
+  it('ignores a ticked day that has no intervention', () => {
+    const doc = history({ days: ['2020-01-01'] }, [interventionOn(1, 1, '2025-08-01')])
+
+    expect(doc.history).toBeNull()
+    expect(doc.workStartsNewPage).toBe(false)
+  })
+
+  it('makes one line of two interventions on a day, with the highest hours and both labels', () => {
+    const doc = history({ days: ['2025-08-01'] }, [
+      interventionOn(1, 1, '2025-08-01', { hoursAt: 1400 }),
+      interventionOn(2, 2, '2025-08-01', { hoursAt: 1450 }),
+      interventionOn(3, 1, '2025-08-01'),
+    ])
+
+    expect(doc.history?.lines).toEqual([{
+      date: 'Aug 1, 2025',
+      hours: '1,450\u00A0h',
+      labels: 'Oil change, Impeller',
+      details: '',
+      comments: [],
+    }])
+  })
+
+  it('lists the labels in the order they were logged, once each, exceptional ones included', () => {
+    const doc = history({ days: ['2025-08-01'] }, [
+      interventionOn(5, 2, '2025-08-01'),
+      { id: 2, taskId: null, equipmentId: 7, date: '2025-08-01', exceptionalLabel: 'Refit' } as InterventionRow,
+      interventionOn(9, 2, '2025-08-01'),
+      interventionOn(3, 1, '2025-08-01'),
+    ])
+
+    expect(doc.history?.lines[0].labels).toBe('Refit, Oil change, Impeller')
+  })
+
+  it('has no hours when no intervention of the day has a reading', () => {
+    const doc = history({ days: ['2025-08-01'] }, [interventionOn(1, 1, '2025-08-01')])
+
+    expect(doc.history?.lines[0].hours).toBe('')
+  })
+
+  it('adds the distinct locations, then the distinct people, after a dash, empty values left out', () => {
+    const doc = history({ days: ['2025-08-01'] }, [
+      interventionOn(1, 1, '2025-08-01', { location: ' Marina X ', performedBy: 'Yard' }),
+      interventionOn(2, 2, '2025-08-01', { location: 'Marina X', performedBy: 'Self' }),
+      interventionOn(3, 2, '2025-08-01', { location: '  ', performedBy: 'Yard' }),
+    ])
+
+    expect(doc.history?.lines[0].details).toBe(' — Marina X · Yard · Self')
+  })
+
+  it('lists the days oldest first', () => {
+    const doc = history({}, [interventionOn(1, 1, '2025-08-01'), interventionOn(2, 1, '2025-03-01')])
+
+    expect(doc.history?.lines.map(l => l.date)).toEqual(['Mar 1, 2025', 'Aug 1, 2025'])
+  })
+
+  describe('the comments', () => {
+    const interventions = [
+      interventionOn(1, 1, '2025-08-01', { comments: 'Invoice 450 EUR\nsecond line' }),
+      interventionOn(2, 2, '2025-08-01', { comments: '   ' }),
+      interventionOn(3, 2, '2025-08-01'),
+    ]
+
+    it('are left out unless switched on', () => {
+      expect(history({ days: ['2025-08-01'] }, interventions).history?.lines[0].comments).toEqual([])
+    })
+
+    it('are one line per intervention that has one, as label: comment, line breaks kept', () => {
+      const doc = history({ days: ['2025-08-01'], comments: true }, interventions)
+
+      expect(doc.history?.lines[0].comments).toEqual(['Oil change: Invoice 450 EUR\nsecond line'])
+    })
+
+    it('put a no-break space before the colon in French', () => {
+      const doc = history({ days: ['2025-08-01'], comments: true, lang: 'fr' }, interventions)
+
+      expect(doc.history?.lines[0].comments).toEqual(['Oil change\u00A0: Invoice 450 EUR\nsecond line'])
+    })
   })
 })
