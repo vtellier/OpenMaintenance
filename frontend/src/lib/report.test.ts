@@ -3,6 +3,7 @@ import {
   buildReport,
   clearReportPrefs,
   defaultReportPrefs,
+  defaultReportTitle,
   formatReportDate,
   formatReportHours,
   interventionCountText,
@@ -16,6 +17,7 @@ import {
   reportLangOf,
   reportSelectionText,
   sortedOrder,
+  storedTitle,
   writeReportPrefs,
 } from '@/lib/report'
 import type { ReportPrefs } from '@/lib/report'
@@ -94,6 +96,32 @@ describe('defaultReportPrefs', () => {
 
     expect(prefs.order).toEqual([2, 1, 3])
     expect(prefs.selected).toEqual([2, 1, 3])
+  })
+})
+
+describe('the decommissioned check', () => {
+  it('agrees with the app: an empty decommissioning date is no decommissioning', () => {
+    const emptyDate = { ...equipment, decommissionedAt: '' as EquipmentRow['decommissionedAt'] }
+    const tasks = [okTask, overdueTask]
+
+    expect(defaultReportPrefs(emptyDate, tasks, 'en').selected).toEqual([1])
+    expect(documentOf([overdueTask], { equipment: emptyDate }).meta).not.toContain('ecommissioned')
+  })
+})
+
+describe('the report title', () => {
+  it('is the icon and the name', () => {
+    expect(defaultReportTitle(equipment)).toBe('🔧 Main Engine')
+  })
+
+  it('is stored as null when emptied or when it equals the default, so a rename updates the report', () => {
+    expect(storedTitle('', equipment)).toBeNull()
+    expect(storedTitle('   ', equipment)).toBeNull()
+    expect(storedTitle('🔧 Main Engine', equipment)).toBeNull()
+  })
+
+  it('is stored as typed otherwise', () => {
+    expect(storedTitle('Yard quote', equipment)).toBe('Yard quote')
   })
 })
 
@@ -710,13 +738,13 @@ describe('Last interventions', () => {
     it('are one line per intervention that has one, as label: comment, line breaks kept', () => {
       const doc = history({ days: ['2025-08-01'], comments: true }, interventions)
 
-      expect(doc.history?.lines[0].comments).toEqual(['Oil change: Invoice 450 EUR\nsecond line'])
+      expect(doc.history?.lines[0].comments).toEqual([{ id: 1, text: 'Oil change: Invoice 450 EUR\nsecond line' }])
     })
 
     it('put a no-break space before the colon in French', () => {
       const doc = history({ days: ['2025-08-01'], comments: true, lang: 'fr' }, interventions)
 
-      expect(doc.history?.lines[0].comments).toEqual(['Oil change\u00A0: Invoice 450 EUR\nsecond line'])
+      expect(doc.history?.lines[0].comments).toEqual([{ id: 1, text: 'Oil change\u00A0: Invoice 450 EUR\nsecond line' }])
     })
   })
 })
