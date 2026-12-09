@@ -2285,6 +2285,59 @@ a.space-row:hover {
   color: var(--muted);
 }
 
+.report-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.report-task {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-top: 2px solid transparent;
+}
+
+.report-task--dragged {
+  opacity: 0.5;
+}
+
+.report-task--drop-before {
+  border-top-color: var(--accent);
+}
+
+.report-task__drop-end {
+  border-top: 2px solid var(--accent);
+}
+
+.report-task__label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.report-task__handle,
+.report-task__move {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+
+.report-task__handle {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+
 /* The preview keeps its printed width and scrolls inside its own container. */
 .report-preview {
   min-width: 0;

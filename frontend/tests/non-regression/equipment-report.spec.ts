@@ -161,7 +161,51 @@ test('Print calls window.print', async ({ page }) => {
   const id = await createEquipmentWithTasks(page, 'Report Print Eq')
   await page.goto(`/s/my-space/equipments/${id}/report`)
 
-  await page.getByRole('button', { name: 'Print' }).click()
+  await page.getByRole('button', { name: 'Print', exact: true }).click()
 
   expect(await page.evaluate(() => (window as unknown as { printCalls: number }).printCalls)).toBe(1)
+})
+
+test('Move down and the handle\'s ArrowUp reorder the printed tasks and renumber them', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Order Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  const doc = page.getByRole('article', { name: 'Report document' })
+  const late = 'Report Order Eq Late'
+  const soon = 'Report Order Eq Soon'
+
+  await expect(page.getByRole('button', { name: `Move ${late} up` })).toBeDisabled()
+  await page.getByRole('button', { name: `Move ${late} down` }).click()
+
+  expect(await printedTasks(page)).toEqual([soon, late])
+  await expect(doc.getByRole('row').nth(2).getByRole('cell').first()).toHaveText('2')
+  await expect(doc.getByRole('row').nth(2)).toContainText(late)
+
+  const handle = page.getByRole('button', { name: `Move ${late}`, exact: true })
+  await handle.focus()
+  await page.keyboard.press('ArrowUp')
+
+  expect(await printedTasks(page)).toEqual([late, soon])
+  await expect(handle).toBeFocused()
+
+  await page.keyboard.press('ArrowDown')
+
+  expect(await printedTasks(page)).toEqual([soon, late])
+  await expect(handle).toBeFocused()
+})
+
+test('dragging the handle with the pointer moves the task before the row under it', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Drag Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  await page.getByRole('group', { name: 'Tasks' }).getByRole('button', { name: 'All' }).click()
+  const handle = page.getByRole('button', { name: 'Move Report Drag Eq Late', exact: true })
+  const last = page.getByRole('checkbox', { name: 'Report Drag Eq Fine' })
+
+  const from = (await handle.boundingBox())!
+  const to = (await last.boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + 20, to.y + to.height + 20, { steps: 8 })
+  await page.mouse.up()
+
+  expect(await printedTasks(page)).toEqual(['Report Drag Eq Soon', 'Report Drag Eq Fine', 'Report Drag Eq Late'])
 })

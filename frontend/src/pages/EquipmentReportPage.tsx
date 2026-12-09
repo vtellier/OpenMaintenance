@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { today } from '@/lib/calendar-date'
@@ -6,7 +7,7 @@ import { isDecommissioned } from '@/lib/decommissioning'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { shownIcon } from '@/lib/equipmentForm'
 import { equipmentInterventions } from '@/lib/interventions'
-import { buildReport, defaultReportPrefs, reportSelectionText, sortedOrder } from '@/lib/report'
+import { buildReport, defaultReportPrefs, moveTask, moveTaskBefore, reportSelectionText, sortedOrder } from '@/lib/report'
 import type { ReportColumn, ReportDocument, ReportPrefs, ReportRow, ReportSort } from '@/lib/report'
 import { REPORT_LANGS } from '@/lib/reportStrings'
 import type { ReportLang } from '@/lib/reportStrings'
@@ -94,6 +95,30 @@ interface ReportViewProps extends ReportData {
   slug: string
 }
 
+/** The controls of a task row that a move can leave focused. */
+type MoveControl = 'handle' | 'up' | 'down'
+
+/** The id of the first listed task, other than the dragged one, whose vertical middle is below the pointer; null when none is. */
+function dropBefore(list: HTMLElement | null, draggedId: number, pointerY: number): number | null {
+  if (!list) return null
+  for (const row of list.querySelectorAll<HTMLElement>('[data-task-id]')) {
+    const id = Number(row.dataset.taskId)
+    if (id === draggedId) continue
+    const box = row.getBoundingClientRect()
+    if (pointerY < box.top + box.height / 2) return id
+  }
+  return null
+}
+
+const SCROLL_EDGE = 48
+const SCROLL_STEP = 16
+
+/** Scrolls the page while the pointer is near the top or the bottom of the viewport. */
+function autoScroll(pointerY: number) {
+  if (pointerY < SCROLL_EDGE) window.scrollBy(0, -SCROLL_STEP)
+  else if (pointerY > window.innerHeight - SCROLL_EDGE) window.scrollBy(0, SCROLL_STEP)
+}
+
 /** The loaded report: the toolbar, the controls and the document. */
 function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) {
   const [prefs, setPrefs] = useState<ReportPrefs>(() => defaultReportPrefs(equipment, tasks, navigator.language))
@@ -104,6 +129,56 @@ function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) 
 
   function change(changes: Partial<ReportPrefs>) {
     setPrefs(p => ({ ...p, ...changes }))
+  }
+
+  /** The control that takes focus once a move has re-rendered the list. */
+  const focusAfter = useRef<{ id: number; control: MoveControl } | null>(null)
+  /** The task being dragged and the task it would be dropped before (null: at the end). */
+  const [drag, setDrag] = useState<{ id: number; before: number | null } | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const target = focusAfter.current
+    if (!target) return
+    focusAfter.current = null
+    const row = listRef.current?.querySelector(`[data-task-id="${target.id}"]`)
+    const control = row?.querySelector<HTMLButtonElement>(`[data-control="${target.control}"]`)
+    const fallback = row?.querySelector<HTMLButtonElement>('[data-control="handle"]')
+    ;(control && !control.disabled ? control : fallback)?.focus()
+  })
+
+  function move(id: number, delta: number, control: MoveControl) {
+    focusAfter.current = { id, control }
+    setPrefs(p => ({ ...p, order: moveTask(p.order, id, delta) }))
+  }
+
+  function onHandleKeyDown(e: KeyboardEvent<HTMLButtonElement>, id: number) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    e.preventDefault()
+    move(id, e.key === 'ArrowUp' ? -1 : 1, 'handle')
+  }
+
+  function onHandlePointerDown(e: PointerEvent<HTMLButtonElement>, id: number) {
+    if (e.button !== 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setDrag({ id, before: dropBefore(listRef.current, id, e.clientY) })
+  }
+
+  function onHandlePointerMove(e: PointerEvent<HTMLButtonElement>) {
+    if (!drag) return
+    autoScroll(e.clientY)
+    const before = dropBefore(listRef.current, drag.id, e.clientY)
+    if (before !== drag.before) setDrag({ id: drag.id, before })
+  }
+
+  function onHandlePointerEnd(e: PointerEvent<HTMLButtonElement>, drop: boolean) {
+    if (!drag) return
+    if (drop) {
+      focusAfter.current = { id: drag.id, control: 'handle' }
+      setPrefs(p => ({ ...p, order: moveTaskBefore(p.order, drag.id, drag.before) }))
+    }
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
+    setDrag(null)
   }
 
   function toggle(id: number) {
@@ -171,22 +246,62 @@ function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) 
                 </button>
               ))}
             </div>
-            <div className="export-list">
-              {listed.map(t => {
+            <div className="report-task-list" ref={listRef}>
+              {listed.map((t, i) => {
+                const id = t.id
+                if (id == null) return null
                 const indicator = dueIndicator(t)
+                const name = t.name ?? ''
+                const dropClass = drag && drag.id !== id && drag.before === id ? ' report-task--drop-before' : ''
                 return (
-                  <label key={t.id} className="export-task">
-                    <input
-                      type="checkbox"
-                      aria-label={t.name ?? ''}
-                      checked={t.id != null && prefs.selected.includes(t.id)}
-                      onChange={() => t.id != null && toggle(t.id)}
-                    />
-                    <span className="export-task__name">{t.name}</span>
-                    {indicator && <span className={indicator.className}>{indicator.text}</span>}
-                  </label>
+                  <div key={id} className={'report-task' + (drag?.id === id ? ' report-task--dragged' : '') + dropClass} data-task-id={id}>
+                    <label className="report-task__label">
+                      <input
+                        type="checkbox"
+                        aria-label={name}
+                        checked={prefs.selected.includes(id)}
+                        onChange={() => toggle(id)}
+                      />
+                      <span className="export-task__name">{t.name}</span>
+                      {indicator && <span className={indicator.className}>{indicator.text}</span>}
+                    </label>
+                    <button
+                      type="button"
+                      className="report-task__handle"
+                      data-control="handle"
+                      aria-label={`Move ${name}`}
+                      onKeyDown={e => onHandleKeyDown(e, id)}
+                      onPointerDown={e => onHandlePointerDown(e, id)}
+                      onPointerMove={onHandlePointerMove}
+                      onPointerUp={e => onHandlePointerEnd(e, true)}
+                      onPointerCancel={e => onHandlePointerEnd(e, false)}
+                    >
+                      &#8942;&#8942;
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--small report-task__move"
+                      data-control="up"
+                      aria-label={`Move ${name} up`}
+                      disabled={i === 0}
+                      onClick={() => move(id, -1, 'up')}
+                    >
+                      &uarr;
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--small report-task__move"
+                      data-control="down"
+                      aria-label={`Move ${name} down`}
+                      disabled={i === listed.length - 1}
+                      onClick={() => move(id, 1, 'down')}
+                    >
+                      &darr;
+                    </button>
+                  </div>
                 )
               })}
+              {drag && drag.before === null && <div className="report-task__drop-end" aria-hidden="true" />}
             </div>
           </fieldset>
         </div>
