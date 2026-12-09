@@ -1,0 +1,209 @@
+import { describe, expect, it } from 'vitest'
+import {
+  clearReportPrefs,
+  defaultReportPrefs,
+  readReportPrefs,
+  reconcileReportPrefs,
+  reportLangOf,
+  writeReportPrefs,
+} from '@/lib/report'
+import type { ReportPrefs } from '@/lib/report'
+import type { PrefsStorage } from '@/lib/browserStorage'
+import type { EquipmentRow, TaskRow } from '@/lib/rows'
+
+// The equipment report's rules (doc/gui/report.md).
+
+const equipment: EquipmentRow = { id: 7, name: 'Main Engine', icon: '🔧', tracksHours: true, hours: 1492 }
+const decommissioned: EquipmentRow = { ...equipment, decommissionedAt: '2026-01-10' }
+
+function task(id: number, name: string, extra: Partial<TaskRow> = {}): TaskRow {
+  return { id, equipmentId: 7, name, kind: 'interval', monthsInterval: 12, ...extra }
+}
+
+const overdueTask = task(1, 'Oil change', { dueStatus: 'overdue', urgency: 2 })
+const dueSoonTask = task(2, 'Impeller', { dueStatus: 'due_soon', urgency: 0.9 })
+const okTask = task(3, 'Anodes', { dueStatus: 'ok', urgency: 0.2 })
+const okTask2 = task(4, 'Belt', { dueStatus: 'ok', urgency: 0.5 })
+// byUrgency order: overdue, due soon, then ok by urgency (highest first).
+const sortedTasks = [overdueTask, dueSoonTask, okTask2, okTask]
+
+function fakeStorage(initial: Record<string, string> = {}): PrefsStorage & { data: Record<string, string> } {
+  const data = { ...initial }
+  return {
+    data,
+    getItem: key => data[key] ?? null,
+    setItem: (key, value) => { data[key] = value },
+    removeItem: key => { delete data[key] },
+  }
+}
+
+describe('reportLangOf', () => {
+  it('maps the primary subtag of the browser language to a report language', () => {
+    expect(reportLangOf('fr-CA')).toBe('fr')
+    expect(reportLangOf('de')).toBe('de')
+    expect(reportLangOf('ES-mx')).toBe('es')
+    expect(reportLangOf('en-GB')).toBe('en')
+  })
+
+  it('falls back to English', () => {
+    expect(reportLangOf('pt-BR')).toBe('en')
+    expect(reportLangOf(undefined)).toBe('en')
+    expect(reportLangOf('')).toBe('en')
+  })
+})
+
+describe('defaultReportPrefs', () => {
+  it('selects the overdue and due soon tasks, in urgency order, and orders all of them', () => {
+    const prefs = defaultReportPrefs(equipment, sortedTasks, 'fr-FR')
+
+    expect(prefs.selected).toEqual([1, 2])
+    expect(prefs.order).toEqual([1, 2, 4, 3])
+  })
+
+  it('takes the language from the browser, and starts with the default title, no subtitle, no day, no comments', () => {
+    expect(defaultReportPrefs(equipment, sortedTasks, 'de-AT')).toEqual({
+      lang: 'de',
+      title: null,
+      subtitle: '',
+      order: [1, 2, 4, 3],
+      selected: [1, 2],
+      days: [],
+      comments: false,
+    })
+  })
+
+  it('selects every task of a decommissioned equipment, in name order', () => {
+    const tasks = [task(3, 'Zinc'), task(1, 'Oil change'), task(2, 'Belt')]
+
+    const prefs = defaultReportPrefs(decommissioned, tasks, 'en')
+
+    expect(prefs.order).toEqual([2, 1, 3])
+    expect(prefs.selected).toEqual([2, 1, 3])
+  })
+})
+
+describe('reconcileReportPrefs', () => {
+  const defaults = defaultReportPrefs(equipment, sortedTasks, 'en')
+  const saved: ReportPrefs = {
+    lang: 'fr',
+    title: 'Moteur',
+    subtitle: 'Voilier',
+    order: [3, 1, 4, 2],
+    selected: [3, 2],
+    days: ['2025-05-26', '2025-06-01'],
+    comments: true,
+  }
+  const days = ['2025-06-01', '2025-05-26']
+
+  it('keeps what was saved when nothing changed', () => {
+    expect(reconcileReportPrefs({ v: 1, ...saved }, defaults, sortedTasks, days)).toEqual(saved)
+  })
+
+  it('drops a task that is gone', () => {
+    const tasks = sortedTasks.filter(t => t.id !== 3)
+
+    const prefs = reconcileReportPrefs({ v: 1, ...saved }, defaults, tasks, days)
+
+    expect(prefs.order).toEqual([1, 4, 2])
+    expect(prefs.selected).toEqual([2])
+  })
+
+  it('appends a new task at the end, unselected, in urgency order', () => {
+    const newer = task(9, 'Zinc', { dueStatus: 'overdue', urgency: 5 })
+    const newest = task(10, 'Filter', { dueStatus: 'ok', urgency: 0.1 })
+    const tasks = [newer, ...sortedTasks, newest]
+
+    const prefs = reconcileReportPrefs({ v: 1, ...saved }, defaults, tasks, days)
+
+    expect(prefs.order).toEqual([3, 1, 4, 2, 9, 10])
+    expect(prefs.selected).toEqual([3, 2])
+  })
+
+  it('drops a day with no intervention any more', () => {
+    const prefs = reconcileReportPrefs({ v: 1, ...saved }, defaults, sortedTasks, ['2025-06-01'])
+
+    expect(prefs.days).toEqual(['2025-06-01'])
+  })
+
+  it('ignores a duplicate id', () => {
+    const prefs = reconcileReportPrefs({ v: 1, ...saved, order: [3, 3, 1, 4, 2], selected: [3, 3] }, defaults, sortedTasks, days)
+
+    expect(prefs.order).toEqual([3, 1, 4, 2])
+    expect(prefs.selected).toEqual([3])
+  })
+
+  it.each([
+    ['another version', { v: 2, ...saved }],
+    ['no version', { ...saved }],
+    ['null', null],
+    ['a string', 'text'],
+    ['an unknown language', { v: 1, ...saved, lang: 'pt' }],
+    ['a title that is a number', { v: 1, ...saved, title: 3 }],
+    ['an order that is not a list', { v: 1, ...saved, order: 'x' }],
+    ['an order of strings', { v: 1, ...saved, order: ['1'] }],
+    ['a selection of strings', { v: 1, ...saved, selected: ['3'] }],
+    ['days that are not dates', { v: 1, ...saved, days: ['yesterday'] }],
+    ['comments that are not a boolean', { v: 1, ...saved, comments: 'yes' }],
+    ['a missing field', { v: 1, lang: 'fr' }],
+  ])('gives the defaults for %s', (_name, value) => {
+    expect(reconcileReportPrefs(value, defaults, sortedTasks, days)).toEqual(defaults)
+  })
+})
+
+describe('the remembered preferences', () => {
+  const defaults = defaultReportPrefs(equipment, sortedTasks, 'en')
+  const days = ['2025-05-26']
+  const prefs: ReportPrefs = { ...defaults, lang: 'es', title: null, order: [2, 1, 4, 3], selected: [2], days }
+
+  it('are kept per equipment under openmaintenance:report:<id>, with a version', () => {
+    const storage = fakeStorage()
+
+    writeReportPrefs(storage, 7, prefs)
+
+    expect(Object.keys(storage.data)).toEqual(['openmaintenance:report:7'])
+    expect(JSON.parse(storage.data['openmaintenance:report:7'])).toEqual({ v: 1, ...prefs })
+  })
+
+  it('are read back, reconciled', () => {
+    const storage = fakeStorage()
+    writeReportPrefs(storage, 7, prefs)
+
+    expect(readReportPrefs(storage, 7, defaults, sortedTasks, days)).toEqual(prefs)
+    expect(readReportPrefs(storage, 7, defaults, sortedTasks, [])).toEqual({ ...prefs, days: [] })
+  })
+
+  it('are the defaults for another equipment, and when nothing was saved', () => {
+    const storage = fakeStorage()
+    writeReportPrefs(storage, 7, prefs)
+
+    expect(readReportPrefs(storage, 8, defaults, sortedTasks, days)).toEqual(defaults)
+    expect(readReportPrefs(fakeStorage(), 7, defaults, sortedTasks, days)).toEqual(defaults)
+  })
+
+  it('are the defaults when the stored text is not JSON', () => {
+    const storage = fakeStorage({ 'openmaintenance:report:7': '{not json' })
+
+    expect(readReportPrefs(storage, 7, defaults, sortedTasks, days)).toEqual(defaults)
+  })
+
+  it('are cleared by Reset', () => {
+    const storage = fakeStorage()
+    writeReportPrefs(storage, 7, prefs)
+
+    clearReportPrefs(storage, 7)
+
+    expect(storage.data).toEqual({})
+  })
+
+  it('never throw when the storage does', () => {
+    const broken: PrefsStorage = {
+      getItem: () => { throw new Error('denied') },
+      setItem: () => { throw new Error('denied') },
+      removeItem: () => { throw new Error('denied') },
+    }
+
+    expect(() => writeReportPrefs(broken, 7, prefs)).not.toThrow()
+    expect(() => clearReportPrefs(broken, 7)).not.toThrow()
+    expect(readReportPrefs(broken, 7, defaults, sortedTasks, days)).toEqual(defaults)
+  })
+})
