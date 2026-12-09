@@ -203,7 +203,7 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 | `task_id`           | int       | no       | FK to Task, of the intervention's space. Present for standard interventions, absent for exceptional ones. A missing task, or one of another space, is rejected with "task not found". |
 | `equipment_id`      | int       | yes      | FK to Equipment. Populated automatically from the task for standard interventions; set directly for exceptional ones, and then a missing equipment, or one of another space, is rejected with "equipment not found" (#239). The intervention belongs to that equipment's space. Interventions saved before schema 3 had none; the spaces upgrade (schema 13) took it from their task. |
 | `exceptional_label` | string    | no       | Short description of the exceptional operation. Required when `task_id` is absent. |
-| `date`              | date      | yes      | When the work was performed                                      |
+| `date`              | date      | yes      | The day the work was performed (`YYYY-MM-DD`), not in the future (see [Calendar dates](#calendar-dates-and-timestamps)) |
 | `hours_at`          | number    | no       | Equipment hour-meter reading at the time, `0` or more (a negative value is rejected). Only if equipment tracks hours. Recorded on expiry tasks too, the same way. |
 | `expiry_date`       | date      | no       | The expiry date of the part fitted (`YYYY-MM-DD`). **Required** for a standard intervention on an expiry task, and only allowed there. Any date is accepted, past included: an expired part sometimes has to be fitted. When several identical parts are replaced together, the earliest date is entered. |
 | `location`          | string    | no       | e.g. "Marina X", "Home garage"                                   |
@@ -265,7 +265,11 @@ One exception to rule 3: a months rule with no date baseline has no amount to sh
 
 The sign of the driving amount always agrees with the status: an **overdue** task has a driving amount `≤ 0`, a **due soon** or **OK** task has one `≥ 0`. The only tasks without a driving amount are the months-driven overdue task with no date baseline and the expiry task with no expiry date.
 
-**Calendar days, not 24-hour periods.** `due_in_days` subtracts two calendar dates: the `next_due_date` and today's date, both read in the timezone `next_due_date` is computed in (currently UTC). A task due on the 15th is "in 5 days" all day on the 10th, and `0` all day on the 15th, whether or not it has already turned overdue that day.
+**Calendar days, not 24-hour periods.** `due_in_days` subtracts two calendar dates: the `next_due_date` and today's date. Both are plain dates, so no timezone shifts them. A task due on the 15th is "in 5 days" all day on the 10th, and `0` all day on the 15th.
+
+**Status from the days.** The status of a months rule or an expiry rule follows from its `due_in_days`: **overdue** when it is `0` or less (a task is overdue from the first moment of its due date, as the Dashboard already shows it), **due soon** from `1` to `30`, **OK** from `31`. There is no time of day in the rule.
+
+**Today.** The server takes "today" as the current date in UTC. Today in the user's own timezone is a separate decision (see [ADR 0009](./adr/0009-calendar-dates-are-plain-dates.md)): until it is made, a user west of UTC sees a task turn overdue on the evening before its due date, and one east of UTC sees it turn overdue some hours after their midnight.
 
 ### Expiry rule
 
@@ -278,7 +282,7 @@ If neither exists, the task is **overdue with no date**, like an interval task w
 
 With a date, the rule works like the months rule, with the expiry date as the due date:
 
-- **Overdue** once the expiry date has started (the same instant comparison as the months rule's due date), **due soon** from 30 days before it, **OK** before that.
+- **Overdue** from the expiry date itself (`due_in_days` is `0` or less), **due soon** from 30 days before it (`due_in_days` from `1` to `30`), **OK** before that (`31` or more). The same day counts as for the months rule's due date.
 - `due_in_days` counts whole calendar days from today to the expiry date, as for the months rule.
 - `next_due_hours` and `due_in_hours` are always absent: an expiry task has no hours rule, even on an equipment that tracks hours.
 
@@ -288,7 +292,7 @@ With a date, the rule works like the months rule, with the expiry date as the du
 
 | Rule   | Fraction elapsed |
 |--------|------------------|
-| months | Elapsed days / interval days: (today − date baseline) / (`next_due_date` − date baseline), in whole calendar days counted like `due_in_days` (dates read in the timezone `next_due_date` is computed in). Equivalently `1 − due_in_days / interval days`. |
+| months | Elapsed days / interval days: (today − date baseline) / (`next_due_date` − date baseline), in whole calendar days counted like `due_in_days`. Equivalently `1 − due_in_days / interval days`. |
 | hours  | Elapsed hours / interval hours: (current reading − hours baseline) / `hours_interval`. Equivalently `1 − due_in_hours / hours_interval`. |
 | expiry | Elapsed days / shelf life left when fitted: (today − date fitted) / (expiry date − date fitted), in whole calendar days counted like `due_in_days`. The date fitted is the latest intervention's `date`. |
 
@@ -336,7 +340,7 @@ The equipment's `created_at` is **never** used as a baseline. It is only the mom
 
 A `commissioned_at` that is absent, empty, or unparseable is treated as unset. It must never be treated as a zero date.
 
-The `next_due_date` is the date baseline plus `months_interval` calendar months, on the same day of the month. When that day does not exist in the target month, it is the **last day of that month**, never a day of the month after: Jan 31 + 1 month = Feb 28 (Feb 29 in a leap year), Aug 31 + 6 months = Feb 28, Feb 29 + 12 months = Feb 28.
+The `next_due_date` is the date baseline plus `months_interval` calendar months, on the same day of the month, computed on the calendar date itself. When that day does not exist in the target month, it is the **last day of that month**, never a day of the month after: Jan 31 + 1 month = Feb 28 (Feb 29 in a leap year), Aug 31 + 6 months = Feb 28, Feb 29 + 12 months = Feb 28.
 
 ### Hours baseline
 
@@ -387,12 +391,37 @@ Fields typed `date` in the tables above are **calendar dates**. Fields typed `ti
 
 | Kind | Fields | What it is |
 |------|--------|------------|
-| Calendar date | Equipment `commissioned_at`, Equipment `decommissioned_at`, Intervention `date`, Intervention `expiry_date`, Task `current_expiry_date`, a task's next due date | A day on the calendar (`YYYY-MM-DD`), with no time of day and no timezone |
+| Calendar date | Equipment `commissioned_at`, Equipment `decommissioned_at`, Intervention `date`, Intervention `expiry_date`, Task `current_expiry_date`, a task's `next_due_date` | A day on the calendar (`YYYY-MM-DD`), with no time of day and no timezone |
 | Timestamp | `created_at`, `updated_at`, `hours_updated_at`, `uploaded_at` | A moment in time |
 
+**A calendar date is a plain `YYYY-MM-DD` date end to end**: in the API (`format: date`), in storage (a `TEXT` column holding `YYYY-MM-DD`), in the backend (the date is parsed and compared as a date, month arithmetic included) and in the frontend (a `YYYY-MM-DD` string, see below). It is never converted to a moment and back. A request that sends anything else for a calendar date (a timestamp such as `2026-06-24T22:00:00Z`, a date with a time) is rejected with "`<field>` must be a YYYY-MM-DD date" and stores nothing. See [ADR 0009](./adr/0009-calendar-dates-are-plain-dates.md).
+
 - **The date the user picks is the date every page shows**, whatever the browser's timezone. Saving a form without touching its date keeps that date.
-- **"Today"**, the default date of a new intervention (including one opened from Done), is today in the user's timezone, not in UTC. An intervention date is "in the future" when it is after that day.
+- **"Today"**, the default date of a new intervention (including one opened from Done), is today in the user's timezone, not in UTC. The edit form refuses an intervention date after that day.
+- **The API refuses an intervention date in the future** only when it is in the future everywhere: after today in UTC+14, like the [decommissioning date](#decommissioning). It never refuses the user's today. The message stays "intervention date cannot be in the future".
 - A **timestamp** is shown in the user's timezone: a file uploaded at 00:30 local time on 14 May shows as uploaded on 14 May.
-- The frontend handles calendar dates in one module, `frontend/src/lib/calendar-date.ts`: today's default, form value, request value and display. Timestamps have their own helpers in `frontend/src/lib/timestamp.ts`.
+- The frontend handles calendar dates in one module, `frontend/src/lib/calendar-date.ts`: today's default, form value, request value and display. Timestamps have their own helpers in `frontend/src/lib/timestamp.ts`. Once the API carries every calendar date as a `YYYY-MM-DD` string, the module has no timestamp handling left for them.
 - Every page and component reads the equipments, tasks, interventions, groups, files and backups it loads through one module, `frontend/src/lib/rows.ts`: it turns each of them into a display row whose calendar dates are `YYYY-MM-DD` days and whose timestamps are ISO strings, so a field reads the same way on every screen.
-- Transitional: the API still carries the intervention date as a timestamp. The browser sends local midnight of the picked day and reads back the local date of that moment. Issue #72 makes it a plain `YYYY-MM-DD` date in the API and in storage, like the other two.
+
+### Upgrade (schema 14): intervention dates become plain dates
+
+Before schema 14 the intervention `date` was stored as a timestamp: the browser sent the **local midnight of the picked day**, as a UTC instant. Someone in France (UTC+2) who picked 25 June stored `2026-06-24T22:00:00Z`; someone in New York (UTC−4) stored `2026-06-25T04:00:00Z`. The other calendar dates (`commissioned_at`, `decommissioned_at`, `expiry_date`, `current_expiry_date`) were already stored as `YYYY-MM-DD` text and are **not touched** (a value that is somehow longer than ten characters is cut to its first ten).
+
+The upgrade turns each stored intervention timestamp into a date by **rounding it to the nearest UTC midnight**: add 12 hours to the instant, then take its UTC date.
+
+| Picked in | Stored instant | + 12 h | Date after the upgrade |
+|-----------|----------------|--------|------------------------|
+| UTC+2, picked 25 June | 2026-06-24 22:00Z | 2026-06-25 10:00Z | 2026-06-25 |
+| UTC, picked 25 June | 2026-06-25 00:00Z | 2026-06-25 12:00Z | 2026-06-25 |
+| UTC−5, picked 25 June | 2026-06-25 05:00Z | 2026-06-25 17:00Z | 2026-06-25 |
+| UTC+12, picked 25 June | 2026-06-24 12:00Z | 2026-06-25 00:00Z | 2026-06-25 |
+| UTC−11, picked 25 June | 2026-06-25 11:00Z | 2026-06-25 23:00Z | 2026-06-25 |
+
+- **The date the user currently sees does not change**, for every timezone from UTC−11 to UTC+12. The old frontend showed the local day of the stored instant, which is the day that was picked, and the rounding gives that day back.
+- **Edge cases outside that range.** UTC+13 and UTC+14 (Samoa, Tonga, Kiribati's Line Islands) pick local midnight at 11:00Z or 10:00Z the day before, which rounds to the day before the one picked: their intervention dates move one day early. UTC−12 (uninhabited) would move one day late. No rule can serve all 27 offsets, because the stored instants of UTC+14 and UTC−11 are 25 hours apart.
+- **A row that was not stored at local midnight** (a client of the API, a script, the seed data, which sent "now minus N months") becomes the date of the nearest UTC midnight to its instant, which can be the day after its UTC date: 14:00Z rounds to the next day. Such data has no picked day to preserve; the seed is changed to send plain dates.
+- **No timezone is needed**, so the upgrade works on a database moved between machines, and it is the same whatever the timezone of the server.
+- The upgrade is one transaction, and the startup backup is taken before it like for every migration. It is forward-only: an older binary refuses a schema 14 database.
+- Interventions keep their `id`, order and photos; only the `date` column changes type (to `TEXT`).
+
+After the upgrade the Due status counts months on these dates. A task whose last intervention was entered east of UTC no longer has its next due date one day early.
