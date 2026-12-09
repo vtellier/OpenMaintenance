@@ -226,7 +226,8 @@ Requests to the app itself are not touched.
 | `equipment-detail-latest-reload-wins.spec.ts` | On Equipment detail, an older reload whose response landed last brought back a task or a document a newer reload had removed (the older response held back with `page.route`) (issue #196) | — |
 | `latest-reload-wins-pages.spec.ts` | Same on History (a deleted intervention), the intervention photos (a deleted photo), the Dashboard (a task just done) and the Equipments list (a new equipment): an older reload landing last brought stale data back (response held back with `page.route`, helpers in `tests/held-reload.ts`) (issue #214) | — |
 | `task-export.spec.ts` | Flow, not a bug: Export on the Tasks tab, hidden with no tasks; the dialog's shortcuts and count; Copy writes the Markdown table to the clipboard, or downloads it when the write fails; Overdue and Due soon disabled on a decommissioned equipment (issue #221) | — |
-| `equipment-report.spec.ts` | Flow, not a bug: the Report page of an equipment (link hidden with no tasks, route and title, defaults, shortcuts, sorts, language, Print); the document's content is pinned by the Vitest tests of `src/lib/report.ts` (issue #223) | — |
+| `equipment-report.spec.ts` | Flow, not a bug: the Report page of an equipment (link hidden with no tasks, route and title, defaults, shortcuts, sorts, language, Move buttons and pointer drag, Last interventions and comments, preferences kept in storage and Reset, Print, the print view in black on white, one page for 20 tasks on A4 and Letter, the wide layout from 1024 px); the document's content is pinned by the Vitest tests of `src/lib/report.ts` (issue #223) | — |
+| `mobile-equipment-report.spec.ts` | Flow, not a bug, phone only: the Report page does not scroll sideways at 375 px, and the controls stack above the preview (issue #223) | — |
 | `account-open-instance.spec.ts` | Flow, not a bug: on an open instance Settings → Account shows the note that says how to require sign-in, the sign-in page goes straight to `next` (an off-site `next` goes to `/`), and Change password goes back to Settings; the Instance section holds only Backup and About keeps the update check (issues #45, #226) | — |
 | `tests/sign-in/sign-in.spec.ts` | Flow, not a bug, **own instance** (`pnpm test:sign-in`): an API call that answers 401 loads `/sign-in?next=…` and signing in returns to the page (the username in any case); wrong credentials say so and clear the password; Enter submits and the password shows and hides; an off-site `next` goes to the Dashboard; a signed-in browser skips the page; the forgotten-password line (issue #45) | — |
 | `tests/sign-in/sign-in-failures.spec.ts` | Flow, not a bug, own instance: the 429 (wait rounded up to minutes), 403 (HTTPS) and no-answer messages, and the busy "Signing in…" button; the refusals are stubbed (issue #45) | — |
@@ -339,7 +340,7 @@ is the bug.
 | Flow: Delete a task | `task-edit-delete.spec.ts` |
 | Flow: Mark a task as done | `done-opens-full-form-prefilled.spec.ts`, `equipment-task-refresh.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts` |
 | Flow: Export tasks | `task-export.spec.ts` (the Markdown: Vitest tests of `src/lib/taskExport.ts`) |
-| Flow: Equipment report | `equipment-report.spec.ts` (the document: Vitest tests of `src/lib/report.ts`) |
+| Flow: Equipment report | `equipment-report.spec.ts`, `mobile-equipment-report.spec.ts` (the document: Vitest tests of `src/lib/report.ts`) |
 | Photos on tasks | Uncovered: not built yet (issue #26) |
 
 ### Interventions (`doc/gui/interventions.md`)

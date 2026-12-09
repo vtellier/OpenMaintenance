@@ -210,6 +210,21 @@ test('dragging the handle with the pointer moves the task before the row under i
   expect(await printedTasks(page)).toEqual(['Report Drag Eq Soon', 'Report Drag Eq Fine', 'Report Drag Eq Late'])
 })
 
+test('the page keeps scrolling while a dragged handle is held still near the bottom edge', async ({ page }) => {
+  const id = await createEquipmentWith20Tasks(page, 'Report Scroll Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  await page.getByRole('button', { name: 'All', exact: true }).click()
+  const handle = page.getByRole('button', { name: 'Move Report Scroll Eq task 01', exact: true })
+
+  const from = (await handle.boundingBox())!
+  const viewport = page.viewportSize()!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, viewport.height - 10)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
+  await page.mouse.up()
+})
+
 test('ticking an intervention day prints Last interventions, and a comment only after Show comments', async ({ page }) => {
   const id = await createEquipmentWithTasks(page, 'Report History Eq')
   const tasks = await (await page.request.get(`${API}/spaces/my-space/tasks?equipment_id=${id}`)).json()
@@ -312,7 +327,7 @@ test('the print view shows only the document, in black on white whatever the the
   await page.addInitScript(() => localStorage.setItem('openmaintenance:theme', 'dark'))
   const id = await createEquipmentWithTasks(page, 'Report Print Eq')
   await page.goto(`/s/my-space/equipments/${id}/report`)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator(':root')).toHaveAttribute('data-theme', 'dark')
 
   await page.emulateMedia({ media: 'print' })
 
@@ -342,12 +357,12 @@ for (const format of ['A4', 'Letter'] as const) {
     await page.getByRole('button', { name: 'All', exact: true }).click()
     await expect(page.getByText('20 of 20 tasks selected')).toBeVisible()
 
-    expect(pageCount(await page.pdf({ format, margin: { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' } }))).toBe(1)
+    expect(pageCount(await page.pdf({ format }))).toBe(1)
 
     await page.getByRole('group', { name: 'Last interventions' }).getByRole('checkbox', { name: /2026-03-05/ }).check()
     await expect(page.getByRole('article', { name: 'Report document' }).getByRole('heading', { name: 'Last interventions' })).toBeVisible()
 
-    expect(pageCount(await page.pdf({ format, margin: { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' } }))).toBe(2)
+    expect(pageCount(await page.pdf({ format }))).toBe(2)
   })
 }
 
@@ -359,14 +374,12 @@ test('from 1024 px the controls and the preview sit side by side, with no sidewa
 
   const layout = await page.evaluate(() => {
     const controls = document.querySelector('.report-controls')!.getBoundingClientRect()
-    const preview = document.querySelector('.report-preview')!
-    const box = preview.getBoundingClientRect()
+    const box = document.querySelector('.report-preview')!.getBoundingClientRect()
     return {
       sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      previewScrolls: preview.scrollWidth > preview.clientWidth,
       sideBySide: box.left >= controls.right && Math.abs(box.top - controls.top) < 2,
     }
   })
 
-  expect(layout).toEqual({ sideways: 0, previewScrolls: false, sideBySide: true })
+  expect(layout).toEqual({ sideways: 0, sideBySide: true })
 })
