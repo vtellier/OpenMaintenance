@@ -2371,15 +2371,17 @@ a.space-row:hover {
   }
 }
 
-/* A white sheet as wide as the printed text, in any theme. */
+/* A white sheet whose text is as wide as the printed text (190 mm), in any theme.
+   The type is the print type, so the lines wrap on screen as they will on paper. */
 .report-doc {
+  box-sizing: content-box;
   width: 190mm;
   margin: 0 auto;
   padding: 10mm;
   background: #fff;
   color: #000;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 11px;
+  line-height: 1.25;
 }
 
 .report-doc h1 {
@@ -2388,7 +2390,7 @@ a.space-row:hover {
 }
 
 .report-doc h2 {
-  margin: 16px 0 6px;
+  margin: 10px 0 6px;
   font-size: 15px;
 }
 
@@ -2408,7 +2410,7 @@ a.space-row:hover {
 
 .report-doc__table th,
 .report-doc__table td {
-  padding: 3px 6px;
+  padding: 2px 5px;
   border: 1px solid #000;
   text-align: left;
   vertical-align: top;
@@ -2422,6 +2424,7 @@ a.space-row:hover {
 .report-doc__table small {
   display: block;
   font-weight: 400;
+  line-height: 1.2;
 }
 
 .report-doc__bold {
@@ -2516,17 +2519,11 @@ a.space-row:hover {
     padding: 0;
     border: 0;
     box-shadow: none;
-    font-size: 11px;
-    line-height: 1.25;
   }
 
   .report-doc h1,
   .report-doc h2 {
     break-after: avoid;
-  }
-
-  .report-doc h2 {
-    margin-top: 10px;
   }
 
   .report-doc__table thead {
@@ -2536,15 +2533,6 @@ a.space-row:hover {
   .report-doc__table tr,
   .report-doc__history li {
     break-inside: avoid;
-  }
-
-  .report-doc__table th,
-  .report-doc__table td {
-    padding: 2px 5px;
-  }
-
-  .report-doc__table small {
-    line-height: 1.2;
   }
 
   /* The history takes the first page; Work to do starts the next one. */
