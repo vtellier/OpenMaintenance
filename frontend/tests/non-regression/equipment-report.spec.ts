@@ -1,4 +1,4 @@
-import { apiPost, expect, test, type Page } from '../fixtures'
+import { API, apiPost, expect, test, type Page } from '../fixtures'
 
 /**
  * Flow, not a bug: the Report page of an equipment, a document to print for a
@@ -208,4 +208,38 @@ test('dragging the handle with the pointer moves the task before the row under i
   await page.mouse.up()
 
   expect(await printedTasks(page)).toEqual(['Report Drag Eq Soon', 'Report Drag Eq Fine', 'Report Drag Eq Late'])
+})
+
+test('ticking an intervention day prints Last interventions, and a comment only after Show comments', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report History Eq')
+  const tasks = await (await page.request.get(`${API}/spaces/my-space/tasks?equipment_id=${id}`)).json()
+  const late = tasks.find((t: { name: string }) => t.name === 'Report History Eq Late')
+  await apiPost(page, '/spaces/my-space/interventions', {
+    task_id: late.id, date: '2026-03-05T12:00:00Z', location: 'Yard', comment: 'Invoice 4200',
+  })
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  const doc = page.getByRole('article', { name: 'Report document' })
+  const interventions = page.getByRole('group', { name: 'Last interventions' })
+
+  await expect(doc.getByRole('heading', { name: 'Last interventions' })).toHaveCount(0)
+  await expect(interventions.getByRole('checkbox', { name: /2026-03-05/ })).not.toBeChecked()
+  await expect(interventions.getByRole('checkbox', { name: 'Show comments' })).not.toBeChecked()
+
+  await interventions.getByRole('checkbox', { name: /2026-03-05/ }).check()
+
+  await expect(doc.getByRole('heading', { name: 'Last interventions' })).toBeVisible()
+  await expect(doc.getByText('Report History Eq Late', { exact: true }).first()).toBeVisible()
+  await expect(doc).toContainText('Yard')
+  await expect(doc).not.toContainText('Invoice 4200')
+
+  await interventions.getByRole('checkbox', { name: 'Show comments' }).check()
+
+  await expect(doc).toContainText('Report History Eq Late: Invoice 4200')
+})
+
+test('an equipment with no intervention says so in the Last interventions group', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report NoHistory Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+
+  await expect(page.getByRole('group', { name: 'Last interventions' }).getByText('No interventions yet.')).toBeVisible()
 })

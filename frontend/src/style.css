@@ -2322,6 +2322,27 @@ a.space-row:hover {
   cursor: pointer;
 }
 
+.report-day-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.report-day {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+.report-day__detail {
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .report-task__handle,
 .report-task__move {
   flex: none;
@@ -2403,6 +2424,22 @@ a.space-row:hover {
 
 .report-doc__note {
   margin: 6px 0 0;
+}
+
+.report-doc__history ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-doc__history li {
+  margin: 2px 0;
+}
+
+.report-doc__comment {
+  margin: 0 0 0 12px;
+  font-size: 11px;
+  white-space: pre-line;
 }
 
 @media screen and (min-width: 1024px) {

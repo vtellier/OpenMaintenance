@@ -256,6 +256,11 @@ export interface InterventionDay {
 
 const MAX_DAY_LABELS = 60
 
+/** The count of a day's interventions, "3 interventions". */
+export function interventionCountText(count: number): string {
+  return count === 1 ? '1 intervention' : `${count} interventions`
+}
+
 /** The days with an intervention, newest first. An intervention with no date is left out. `tasks` are the equipment's. */
 export function interventionDays(interventions: InterventionRow[], tasks: TaskRow[]): InterventionDay[] {
   const dates = unique(interventions.flatMap(inv => (inv.date ? [inv.date] : [])))

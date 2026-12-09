@@ -5,6 +5,7 @@ import {
   defaultReportPrefs,
   formatReportDate,
   formatReportHours,
+  interventionCountText,
   interventionDays,
   formatReportNumber,
   moveTask,
@@ -724,5 +725,12 @@ describe('reportSelectionText', () => {
   it('counts the selected tasks out of all of them', () => {
     expect(reportSelectionText(3, 20)).toBe('3 of 20 tasks selected')
     expect(reportSelectionText(0, 3)).toBe('0 of 3 tasks selected')
+  })
+})
+
+describe('interventionCountText', () => {
+  it('counts the interventions of a day, in the singular for one', () => {
+    expect(interventionCountText(1)).toBe('1 intervention')
+    expect(interventionCountText(18)).toBe('18 interventions')
   })
 })

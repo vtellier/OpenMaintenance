@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { today } from '@/lib/calendar-date'
+import { formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { shownIcon } from '@/lib/equipmentForm'
 import { equipmentInterventions } from '@/lib/interventions'
-import { buildReport, defaultReportPrefs, moveTask, moveTaskBefore, reportSelectionText, sortedOrder } from '@/lib/report'
+import { buildReport, defaultReportPrefs, interventionCountText, interventionDays, moveTask, moveTaskBefore, reportSelectionText, sortedOrder } from '@/lib/report'
+import type { CalendarDate } from '@/lib/calendar-date'
 import type { ReportColumn, ReportDocument, ReportPrefs, ReportRow, ReportSort } from '@/lib/report'
 import { REPORT_LANGS } from '@/lib/reportStrings'
 import type { ReportLang } from '@/lib/reportStrings'
@@ -125,6 +126,7 @@ function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) 
   const decommissioned = isDecommissioned(equipment)
   const defaultTitle = `${shownIcon(equipment.icon)} ${equipment.name ?? ''}`
   const doc = buildReport({ equipment, tasks, interventions, prefs, today: today() })
+  const days = interventionDays(interventions, tasks)
   const listed = prefs.order.flatMap(id => tasks.filter(t => t.id === id))
 
   function change(changes: Partial<ReportPrefs>) {
@@ -179,6 +181,10 @@ function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) 
     }
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
     setDrag(null)
+  }
+
+  function toggleDay(day: CalendarDate) {
+    setPrefs(p => ({ ...p, days: p.days.includes(day) ? p.days.filter(d => d !== day) : [...p.days, day] }))
   }
 
   function toggle(id: number) {
@@ -304,6 +310,28 @@ function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) 
               {drag && drag.before === null && <div className="report-task__drop-end" aria-hidden="true" />}
             </div>
           </fieldset>
+          <fieldset className="report-group">
+            <legend>Last interventions</legend>
+            {days.length === 0 && <p className="report-group__count">No interventions yet.</p>}
+            {days.length > 0 && (
+              <div className="report-day-list">
+                {days.map(day => (
+                  <label key={day.date} className="report-day">
+                    <input type="checkbox" checked={prefs.days.includes(day.date)} onChange={() => toggleDay(day.date)} />
+                    <span className="export-task__name">{formatCalendarDate(day.date)}</span>
+                    <span className="report-day__detail">{interventionCountText(day.count)}</span>
+                    {day.labels && <span className="report-day__detail">{day.labels}</span>}
+                  </label>
+                ))}
+              </div>
+            )}
+            {days.length > 0 && (
+              <label className="report-day">
+                <input type="checkbox" checked={prefs.comments} onChange={e => change({ comments: e.target.checked })} />
+                Show comments
+              </label>
+            )}
+          </fieldset>
         </div>
         <div className="report-preview">
           <ReportSheet doc={doc} />
@@ -322,7 +350,24 @@ function ReportSheet({ doc }: { doc: ReportDocument }) {
         {doc.subtitle && <p className="report-doc__subtitle">{doc.subtitle}</p>}
         <p className="report-doc__meta">{doc.meta}</p>
       </header>
-      <section className="report-doc__work">
+      {doc.history && (
+        <section className="report-doc__history">
+          <h2>{doc.history.heading}</h2>
+          <ul>
+            {doc.history.lines.map(line => (
+              <li key={line.date}>
+                <span className="report-doc__bold">{line.date}</span>
+                {line.hours && <> · {line.hours}</>}
+                {' '}
+                <span className="report-doc__bold">{line.labels}</span>
+                {line.details}
+                {line.comments.map((comment, i) => <p key={i} className="report-doc__comment">{comment}</p>)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className={'report-doc__work' + (doc.workStartsNewPage ? ' report-doc__work--new-page' : '')}>
         <h2>{doc.heading}</h2>
         {doc.empty !== null && <p>{doc.empty}</p>}
         {doc.empty === null && (
