@@ -166,6 +166,11 @@ export function clearReportPrefs(storage: PrefsStorage, equipmentId: number): vo
   } catch { /* storage unavailable: nothing was kept */ }
 }
 
+/** The Tasks group's count, "3 of 20 tasks selected". */
+export function reportSelectionText(selected: number, total: number): string {
+  return `${selected} of ${total} tasks selected`
+}
+
 // ── Order ──
 
 /** The order of the list once the task moves by `delta` places; unchanged at the ends or for an unknown id. A new array. */

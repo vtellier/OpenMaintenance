@@ -13,6 +13,7 @@ import {
   reconcileReportPrefs,
   reportHours,
   reportLangOf,
+  reportSelectionText,
   sortedOrder,
   writeReportPrefs,
 } from '@/lib/report'
@@ -716,5 +717,12 @@ describe('Last interventions', () => {
 
       expect(doc.history?.lines[0].comments).toEqual(['Oil change\u00A0: Invoice 450 EUR\nsecond line'])
     })
+  })
+})
+
+describe('reportSelectionText', () => {
+  it('counts the selected tasks out of all of them', () => {
+    expect(reportSelectionText(3, 20)).toBe('3 of 20 tasks selected')
+    expect(reportSelectionText(0, 3)).toBe('0 of 3 tasks selected')
   })
 })
