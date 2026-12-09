@@ -1,6 +1,8 @@
 import type { PrefsStorage } from '@/lib/browserStorage'
 import { compareCalendarDates } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { isDecommissioned } from '@/lib/decommissioning'
+import { responseOf } from '@/lib/format'
 import { shownIcon } from '@/lib/equipmentForm'
 import { interventionTaskLabel, lastInterventionOfTask } from '@/lib/interventions'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
@@ -30,6 +32,16 @@ export interface ReportPrefs {
   comments: boolean
 }
 
+/** The title while the user has not typed one: the icon and the name. */
+export function defaultReportTitle(equipment: Pick<EquipmentRow, 'icon' | 'name'>): string {
+  return `${shownIcon(equipment.icon)} ${equipment.name ?? ''}`
+}
+
+/** What to keep as the title once the field holds `typed`: null (the default) when it is empty or the default itself, so a rename updates the report. */
+export function storedTitle(typed: string, equipment: Pick<EquipmentRow, 'icon' | 'name'>): string | null {
+  return typed.trim() === '' || typed === defaultReportTitle(equipment) ? null : typed
+}
+
 /** The report language for a browser language: its primary subtag when supported, else English. */
 export function reportLangOf(navigatorLanguage: string | null | undefined): ReportLang {
   const subtag = (navigatorLanguage ?? '').split('-')[0].toLowerCase()
@@ -46,7 +58,7 @@ export function defaultReportPrefs(
   sortedTasks: TaskRow[],
   navigatorLanguage: string | null | undefined,
 ): ReportPrefs {
-  const decommissioned = equipment.decommissionedAt != null
+  const decommissioned = isDecommissioned(equipment)
   const tasks = [...sortedTasks].sort(decommissioned ? byName : byUrgency)
   const order = ids(tasks)
   const selected = decommissioned ? order : ids(tasks.filter(t => t.dueStatus === 'overdue' || t.dueStatus === 'due_soon'))
@@ -164,6 +176,11 @@ export function clearReportPrefs(storage: PrefsStorage, equipmentId: number): vo
   try {
     storage.removeItem(storageKey(equipmentId))
   } catch { /* storage unavailable: nothing was kept */ }
+}
+
+/** What the report page says when its data could not be read: not found on a 404 (the equipment, or its tasks), else that the report failed to load. */
+export function reportLoadError(err: unknown): string {
+  return responseOf(err)?.status === 404 ? 'Equipment not found.' : 'Failed to load the report'
 }
 
 /** The Tasks group's count, "3 of 20 tasks selected". */
@@ -322,8 +339,8 @@ export interface ReportHistoryLine {
   labels: string
   /** What follows the labels, with its leading " — "; '' when there is nothing. */
   details: string
-  /** One line per comment, as "label: comment", line breaks kept. */
-  comments: string[]
+  /** One line per comment, as "label: comment", line breaks kept; `id` is the intervention's. */
+  comments: { id: number; text: string }[]
 }
 
 /** Everything the document prints, as strings and flags. */
@@ -369,7 +386,7 @@ export function buildReport({ equipment, tasks, interventions, prefs, today }: R
   const history = historyOf(equipment, tasks, interventions, prefs)
   return {
     lang,
-    title: prefs.title?.trim() || `${shownIcon(equipment.icon)} ${equipment.name ?? ''}`,
+    title: prefs.title?.trim() || defaultReportTitle(equipment),
     subtitle: prefs.subtitle.trim() || null,
     meta: metaOf(equipment, today, lang),
     history,
@@ -392,7 +409,7 @@ function metaOf(equipment: EquipmentRow, today: CalendarDate, lang: ReportLang):
   const parts: string[] = []
   const hours = reportHours(equipment.hours, equipment)
   if (equipment.tracksHours && hours !== undefined) parts.push(text('hourMeter', { hours: formatReportHours(hours, lang) }))
-  if (equipment.decommissionedAt) parts.push(text('decommissionedOn', { date: formatReportDate(equipment.decommissionedAt, lang) }))
+  if (isDecommissioned(equipment) && equipment.decommissionedAt) parts.push(text('decommissionedOn', { date: formatReportDate(equipment.decommissionedAt, lang) }))
   parts.push(text('asOf', { date: formatReportDate(today, lang) }))
   return parts.join(' · ')
 }
@@ -442,7 +459,7 @@ function overdueCell(task: TaskRow, hasIntervention: boolean, equipment: Equipme
   const say = (key: ReportKey, bold: boolean, n?: number) =>
     ({ text: reportText(lang, key, n === undefined ? {} : { n: formatReportNumber(n, lang) }), bold })
   const none = { text: '—', bold: false }
-  if (equipment.decommissionedAt) return none
+  if (isDecommissioned(equipment)) return none
   if (task.kind !== 'expiry' && !hasIntervention) return say('dateUnknown', true)
   if (task.kind === 'expiry' && task.dueInDays == null) return say('noExpiryDate', true)
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
@@ -483,10 +500,10 @@ function historyOf(equipment: EquipmentRow, tasks: TaskRow[], interventions: Int
   return { heading: reportText(lang, 'lastInterventions'), lines }
 }
 
-function commentLines(interventions: InterventionRow[], tasks: TaskRow[], lang: ReportLang): string[] {
+function commentLines(interventions: InterventionRow[], tasks: TaskRow[], lang: ReportLang): { id: number; text: string }[] {
   const colon = (lang === 'fr' ? '\u00A0' : '') + ': '
   return interventions.flatMap(inv => {
     const comment = inv.comments?.trim() ?? ''
-    return comment === '' ? [] : [interventionTaskLabel(inv, tasks).trim() + colon + comment]
+    return comment === '' ? [] : [{ id: inv.id ?? 0, text: interventionTaskLabel(inv, tasks).trim() + colon + comment }]
   })
 }
