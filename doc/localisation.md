@@ -23,6 +23,10 @@ The display language for all text in the application.
 
 Default detection: the browser's primary language tag is mapped to the nearest supported language (e.g. `fr-CA` → `fr`, `en-GB` → `en`). Falls back to `en` if no match is found.
 
+### Report language
+
+The [equipment report](./gui/report.md) has its own language, chosen on the report page and separate from the app's language above: the professional who reads the printed document may read another language than the user. It is one of the same four (`en`, `fr`, `es`, `de`), and its default is detected as in [Initial Detection](#initial-detection) (steps 2 and 3), without reading or writing the five settings. Only the document's text, dates and numbers follow it; the page's controls stay in English like the rest of the app, which is not translated yet. The report's strings are the first translated ones: they are the first catalogue the app's own localisation can grow from.
+
 ### Date Format
 
 Controls how dates are displayed throughout the app: calendar dates (intervention, commissioning and due dates) and the day of a timestamp (upload date, last hour-meter update). See [Calendar dates and timestamps](./data-model.md#calendar-dates-and-timestamps).
