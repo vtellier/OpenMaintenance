@@ -290,3 +290,63 @@ test('the report works when the storage refuses access', async ({ page }) => {
 
   await expect(page.getByRole('article', { name: 'Report document' })).toHaveAttribute('lang', 'es')
 })
+
+// An equipment with 20 overdue tasks, to pin that they print on one page, and
+// one intervention on the first of them, for the history.
+async function createEquipmentWith20Tasks(page: Page, name: string): Promise<number> {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name, icon: '🔧' })
+  let first = 0
+  for (let i = 1; i <= 20; i++) {
+    const task = await apiPost(page, '/spaces/my-space/tasks', {
+      equipment_id: eq.id, name: `${name} task ${String(i).padStart(2, '0')}`, months_interval: 12,
+    })
+    if (i === 1) first = task.id
+  }
+  await apiPost(page, '/spaces/my-space/interventions', {
+    task_id: first, date: '2026-03-05T12:00:00Z', location: 'Yard', comments: 'Invoice 4200',
+  })
+  return eq.id
+}
+
+test('the print view shows only the document, in black on white whatever the theme', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('openmaintenance:theme', 'dark'))
+  const id = await createEquipmentWithTasks(page, 'Report Print Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+  await page.emulateMedia({ media: 'print' })
+
+  await expect(page.getByRole('article', { name: 'Report document' })).toBeVisible()
+  await expect(page.locator('.navbar-desktop')).toBeHidden()
+  await expect(page.locator('.navbar-mobile')).toBeHidden()
+  await expect(page.locator('.report-toolbar')).toBeHidden()
+  await expect(page.locator('.report-controls')).toBeHidden()
+  const colours = await page.evaluate(() => ({
+    page: getComputedStyle(document.documentElement).backgroundColor,
+    doc: getComputedStyle(document.querySelector('.report-doc')!).color,
+    docBackground: getComputedStyle(document.querySelector('.report-doc')!).backgroundColor,
+  }))
+  expect(colours).toEqual({ page: 'rgb(255, 255, 255)', doc: 'rgb(0, 0, 0)', docBackground: 'rgb(255, 255, 255)' })
+})
+
+// Counts the pages of a PDF from its page objects ("/Type /Page", not "/Pages").
+function pageCount(pdf: Buffer): number {
+  return (pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? []).length
+}
+
+for (const format of ['A4', 'Letter'] as const) {
+  test(`20 tasks print on one ${format} page, and the history makes it two`, async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium only')
+    const id = await createEquipmentWith20Tasks(page, `Report Pages ${format} Eq`)
+    await page.goto(`/s/my-space/equipments/${id}/report`)
+    await page.getByRole('button', { name: 'All', exact: true }).click()
+    await expect(page.getByText('20 of 20 tasks selected')).toBeVisible()
+
+    expect(pageCount(await page.pdf({ format, margin: { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' } }))).toBe(1)
+
+    await page.getByRole('group', { name: 'Last interventions' }).getByRole('checkbox', { name: /2026-03-05/ }).check()
+    await expect(page.getByRole('article', { name: 'Report document' }).getByRole('heading', { name: 'Last interventions' })).toBeVisible()
+
+    expect(pageCount(await page.pdf({ format, margin: { top: '10mm', right: '10mm', bottom: '10mm', left: '10mm' } }))).toBe(2)
+  })
+}

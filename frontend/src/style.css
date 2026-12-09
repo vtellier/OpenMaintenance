@@ -2457,3 +2457,95 @@ a.space-row:hover {
     flex: 1;
   }
 }
+
+/* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
+   No `size` on @page: the printer may take A4 or Letter. */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  /* Light tokens whatever the theme: black on white, no background colour. */
+  :root, [data-theme="dark"], [data-theme="light"] {
+    --bg: #ffffff;
+    --fg: #000000;
+    --muted: #000000;
+    --border: #000000;
+    --card: #ffffff;
+    --card-hover: #ffffff;
+    --border-hover: #000000;
+    color-scheme: light;
+  }
+
+  html, body {
+    background: #fff;
+    color: #000;
+  }
+
+  #app, .app-shell {
+    min-height: 0;
+  }
+
+  .navbar-desktop,
+  .navbar-mobile,
+  .report-toolbar,
+  .report-controls {
+    display: none !important;
+  }
+
+  main.app-content {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  .report-layout {
+    display: block;
+  }
+
+  .report-preview {
+    overflow: visible;
+  }
+
+  .report-doc {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .report-doc h1,
+  .report-doc h2 {
+    break-after: avoid;
+  }
+
+  .report-doc h2 {
+    margin-top: 10px;
+  }
+
+  .report-doc__table thead {
+    display: table-header-group;
+  }
+
+  .report-doc__table tr,
+  .report-doc__history li {
+    break-inside: avoid;
+  }
+
+  .report-doc__table th,
+  .report-doc__table td {
+    padding: 2px 5px;
+  }
+
+  .report-doc__table small {
+    line-height: 1.2;
+  }
+
+  /* The history takes the first page; Work to do starts the next one. */
+  .report-doc__work--new-page {
+    break-before: page;
+  }
+}
