@@ -2454,7 +2454,7 @@ a.space-row:hover {
 @media screen and (min-width: 1024px) {
   /* The shell's 960 px column is narrower than the controls and the sheet. */
   .app-content:has(.report-page) {
-    width: min(1120px, calc(100vw - 32px));
+    width: min(1240px, calc(100vw - 32px));
   }
 
   .report-layout {

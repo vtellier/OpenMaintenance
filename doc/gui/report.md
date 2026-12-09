@@ -76,7 +76,7 @@ From top to bottom (desktop):
    - **Last interventions**: one row per **intervention day** of the equipment, newest first, each with a checkbox: the date (`formatCalendarDate`), the number of interventions, and their labels, shortened with "…". Then a **Show comments** checkbox, unchecked by default. When the equipment has no intervention, the group says *"No interventions yet."*
 3. **Preview**: the document itself (`article.report-doc`), styled as a white sheet as wide as the printed text (about 190 mm), so it wraps on screen as it will on paper. It updates on every change.
 
-From 1024 px up, the controls and the preview may sit side by side (controls about 22rem wide on the left, the preview on the right). Below that they stack, controls first. Because the shell's 960 px column is narrower than both, the report page widens it from 1024 px: `.app-content:has(.report-page)` is `min(1120px, 100vw - 32px)` wide. The sheet keeps its printed width (190 mm of text plus its padding), so on a narrower preview it scrolls sideways inside its container.
+From 1024 px up, the controls and the preview may sit side by side (controls about 22rem wide on the left, the preview on the right). Below that they stack, controls first. Because the shell's 960 px column is narrower than both, the report page widens it from 1024 px: `.app-content:has(.report-page)` is `min(1240px, 100vw - 32px)` wide, enough for the controls and the whole sheet from about 1280 px. The sheet keeps its printed width (190 mm of text plus its padding), so on a narrower preview it scrolls sideways inside its container.
 
 ### The document (what prints)
 
