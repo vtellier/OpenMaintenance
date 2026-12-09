@@ -243,3 +243,50 @@ test('an equipment with no intervention says so in the Last interventions group'
 
   await expect(page.getByRole('group', { name: 'Last interventions' }).getByText('No interventions yet.')).toBeVisible()
 })
+
+test('the report remembers the language, order and selection after a reload, and Reset restores the defaults', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Memory Eq')
+  const [late, soon, fine] = ['Late', 'Soon', 'Fine'].map(n => `Report Memory Eq ${n}`)
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  const doc = page.getByRole('article', { name: 'Report document' })
+
+  await page.getByLabel('Report language').selectOption('de')
+  await page.getByRole('checkbox', { name: fine }).check()
+  await page.getByRole('button', { name: `Move ${late} down` }).click()
+  expect(await printedTasks(page)).toEqual([soon, late, fine])
+
+  await page.reload()
+
+  await expect(page.getByLabel('Report language')).toHaveValue('de')
+  await expect(doc).toHaveAttribute('lang', 'de')
+  expect(await printedTasks(page)).toEqual([soon, late, fine])
+
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+
+  await expect(page.getByLabel('Report language')).toHaveValue('en')
+  expect(await printedTasks(page)).toEqual([late, soon])
+
+  await page.reload()
+
+  await expect(page.getByLabel('Report language')).toHaveValue('en')
+  expect(await printedTasks(page)).toEqual([late, soon])
+})
+
+test('the report works when the storage refuses access', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Only the report's key is refused: the rest of the app reads the storage too.
+    for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+      const original = Storage.prototype[method]
+      Storage.prototype[method] = function (this: Storage, key: string, ...rest: [string]) {
+        if (key.startsWith('openmaintenance:report:')) throw new DOMException('denied', 'SecurityError')
+        return (original as (k: string, ...r: [string]) => never).call(this, key, ...rest)
+      } as typeof original
+    }
+  })
+  const id = await createEquipmentWithTasks(page, 'Report NoStorage Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+
+  await page.getByLabel('Report language').selectOption('es')
+
+  await expect(page.getByRole('article', { name: 'Report document' })).toHaveAttribute('lang', 'es')
+})

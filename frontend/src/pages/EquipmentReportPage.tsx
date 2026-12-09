@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { browserStorage } from '@/lib/browserStorage'
 import { formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { shownIcon } from '@/lib/equipmentForm'
 import { equipmentInterventions } from '@/lib/interventions'
-import { buildReport, defaultReportPrefs, interventionCountText, interventionDays, moveTask, moveTaskBefore, reportSelectionText, sortedOrder } from '@/lib/report'
+import { buildReport, clearReportPrefs, defaultReportPrefs, interventionCountText, interventionDays, moveTask, moveTaskBefore, readReportPrefs, reportSelectionText, sortedOrder, writeReportPrefs } from '@/lib/report'
 import type { CalendarDate } from '@/lib/calendar-date'
 import type { ReportColumn, ReportDocument, ReportPrefs, ReportRow, ReportSort } from '@/lib/report'
 import { REPORT_LANGS } from '@/lib/reportStrings'
@@ -89,11 +90,12 @@ export function EquipmentReportPage({ slug, equipmentId }: { slug: string; equip
 
   if (loadError) return <section className="page"><div className="flash flash--error">{loadError}</div></section>
   if (!data) return <section className="page"><p className="page__empty">Loading...</p></section>
-  return <ReportView slug={slug} {...data} />
+  return <ReportView slug={slug} equipmentId={equipmentId} {...data} />
 }
 
 interface ReportViewProps extends ReportData {
   slug: string
+  equipmentId: number
 }
 
 /** The controls of a task row that a move can leave focused. */
@@ -121,16 +123,34 @@ function autoScroll(pointerY: number) {
 }
 
 /** The loaded report: the toolbar, the controls and the document. */
-function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) {
-  const [prefs, setPrefs] = useState<ReportPrefs>(() => defaultReportPrefs(equipment, tasks, navigator.language))
+function ReportView({ slug, equipmentId, equipment, tasks, interventions }: ReportViewProps) {
+  const [prefs, setPrefs] = useState<ReportPrefs>(() => readReportPrefs(
+    browserStorage,
+    equipmentId,
+    defaultReportPrefs(equipment, tasks, navigator.language),
+    tasks,
+    interventionDays(interventions, tasks).map(day => day.date),
+  ))
   const decommissioned = isDecommissioned(equipment)
   const defaultTitle = `${shownIcon(equipment.icon)} ${equipment.name ?? ''}`
   const doc = buildReport({ equipment, tasks, interventions, prefs, today: today() })
   const days = interventionDays(interventions, tasks)
   const listed = prefs.order.flatMap(id => tasks.filter(t => t.id === id))
 
+  /** Applies a change to the preferences and remembers the result. */
+  function update(changes: (p: ReportPrefs) => Partial<ReportPrefs>) {
+    const next = { ...prefs, ...changes(prefs) }
+    setPrefs(next)
+    writeReportPrefs(browserStorage, equipmentId, next)
+  }
+
   function change(changes: Partial<ReportPrefs>) {
-    setPrefs(p => ({ ...p, ...changes }))
+    update(() => changes)
+  }
+
+  function reset() {
+    clearReportPrefs(browserStorage, equipmentId)
+    setPrefs(defaultReportPrefs(equipment, tasks, navigator.language))
   }
 
   /** The control that takes focus once a move has re-rendered the list. */
@@ -151,7 +171,7 @@ function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) 
 
   function move(id: number, delta: number, control: MoveControl) {
     focusAfter.current = { id, control }
-    setPrefs(p => ({ ...p, order: moveTask(p.order, id, delta) }))
+    update(p => ({ order: moveTask(p.order, id, delta) }))
   }
 
   function onHandleKeyDown(e: KeyboardEvent<HTMLButtonElement>, id: number) {
@@ -177,18 +197,18 @@ function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) 
     if (!drag) return
     if (drop) {
       focusAfter.current = { id: drag.id, control: 'handle' }
-      setPrefs(p => ({ ...p, order: moveTaskBefore(p.order, drag.id, drag.before) }))
+      update(p => ({ order: moveTaskBefore(p.order, drag.id, drag.before) }))
     }
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
     setDrag(null)
   }
 
   function toggleDay(day: CalendarDate) {
-    setPrefs(p => ({ ...p, days: p.days.includes(day) ? p.days.filter(d => d !== day) : [...p.days, day] }))
+    update(p => ({ days: p.days.includes(day) ? p.days.filter(d => d !== day) : [...p.days, day] }))
   }
 
   function toggle(id: number) {
-    setPrefs(p => ({ ...p, selected: p.selected.includes(id) ? p.selected.filter(i => i !== id) : [...p.selected, id] }))
+    update(p => ({ selected: p.selected.includes(id) ? p.selected.filter(i => i !== id) : [...p.selected, id] }))
   }
 
   return (
@@ -196,7 +216,7 @@ function ReportView({ slug, equipment, tasks, interventions }: ReportViewProps) 
       <div className="report-toolbar">
         <a href={spacePath(slug, '/equipments/' + equipment.id)} className="back-link">&larr; {defaultTitle}</a>
         <div className="report-toolbar__actions">
-          <button className="btn" onClick={() => setPrefs(defaultReportPrefs(equipment, tasks, navigator.language))}>Reset</button>
+          <button className="btn" onClick={reset}>Reset</button>
           <button className="btn btn--accent" onClick={() => window.print()}>Print</button>
         </div>
       </div>
