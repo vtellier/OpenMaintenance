@@ -17,6 +17,7 @@ import { EquipmentDeletePage } from '@/pages/EquipmentDeletePage'
 import { EquipmentDetailPage } from '@/pages/EquipmentDetailPage'
 import { EquipmentEditPage } from '@/pages/EquipmentEditPage'
 import { EquipmentHoursPage } from '@/pages/EquipmentHoursPage'
+import { EquipmentReportPage } from '@/pages/EquipmentReportPage'
 import { EquipmentsPage } from '@/pages/EquipmentsPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { InvitePage } from '@/pages/InvitePage'
@@ -106,6 +107,10 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
           return { description: 'Correct hour-meter reading', title: 'Correct reading | OpenMaintenance', view: shell(<EquipmentCorrectHoursPage slug={slug} equipmentId={page.id} />) }
         case 'delete':
           return { description: 'Delete equipment', title: 'Delete equipment | OpenMaintenance', view: shell(<EquipmentDeletePage slug={slug} equipmentId={page.id} />) }
+        case 'report': {
+          const label = name ?? `Equipment #${page.id}`
+          return { description: `${label} report`, title: `${label} report | OpenMaintenance`, view: shell(<EquipmentReportPage slug={slug} equipmentId={page.id} />) }
+        }
       }
   }
 }

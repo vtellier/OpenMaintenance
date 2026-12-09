@@ -1,0 +1,167 @@
+import { apiPost, expect, test, type Page } from '../fixtures'
+
+/**
+ * Flow, not a bug: the Report page of an equipment, a document to print for a
+ * professional (doc/gui/report.md). The document's content is pinned by the
+ * Vitest tests of src/lib/report.ts; these specs pin the page: the link, the
+ * route, the controls and the preview they drive.
+ * Issue: #223
+ */
+
+// 13 months before today, as a YYYY-MM-DD commissioning date.
+function thirteenMonthsAgo(): string {
+  const d = new Date()
+  d.setUTCMonth(d.getUTCMonth() - 13)
+  return d.toISOString().slice(0, 10)
+}
+
+// An equipment at 300 h with an overdue (never logged), a due-soon and an OK task.
+async function createEquipmentWithTasks(page: Page, name: string): Promise<number> {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', {
+    name, icon: '🔧', tracks_hours: true, hours: 300, commissioned_at: thirteenMonthsAgo(),
+  })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `${name} Late`, months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `${name} Soon`, hours_interval: 305 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `${name} Fine`, months_interval: 60 })
+  return eq.id
+}
+
+// The document's task names, in the printed order, read from its table rows.
+async function printedTasks(page: Page): Promise<string[]> {
+  const doc = page.getByRole('article', { name: 'Report document' })
+  const rows = doc.getByRole('row')
+  const count = await rows.count()
+  const names: string[] = []
+  for (let i = 1; i < count; i++) names.push((await rows.nth(i).getByRole('cell').nth(1).innerText()).trim())
+  return names
+}
+
+test('Report is hidden on an equipment with no tasks', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Report Empty Eq' })
+
+  await page.goto('/s/my-space/equipments/' + eq.id)
+
+  await expect(page.getByRole('button', { name: '+ Add task' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Report' })).toHaveCount(0)
+})
+
+test('the Report link opens the report page, titled after the equipment', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Link Eq')
+  await page.goto('/s/my-space/equipments/' + id)
+
+  const link = page.getByRole('link', { name: 'Report' })
+  await expect(link).toHaveAttribute('href', `/s/my-space/equipments/${id}/report`)
+  await link.click()
+
+  await expect(page).toHaveURL(`/s/my-space/equipments/${id}/report`)
+  await expect(page).toHaveTitle('Report Link Eq report | OpenMaintenance')
+  await expect(page.getByRole('link', { name: /Report Link Eq/ })).toHaveAttribute('href', `/s/my-space/equipments/${id}`)
+})
+
+test('the address from before spaces opens the report under the equipment\'s space', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Legacy Eq')
+
+  await page.goto(`/equipments/${id}/report`)
+
+  await expect(page).toHaveURL(`/s/my-space/equipments/${id}/report`)
+  await expect(page.getByRole('heading', { level: 1, name: '🔧 Report Legacy Eq' })).toBeVisible()
+})
+
+test('the report prints the overdue and due-soon tasks, numbered, in urgency order', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Default Eq')
+
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+
+  const doc = page.getByRole('article', { name: 'Report document' })
+  await expect(doc.getByRole('heading', { level: 1, name: '🔧 Report Default Eq' })).toBeVisible()
+  await expect(doc.getByRole('heading', { name: 'Work to do' })).toBeVisible()
+  await expect(page.getByText('2 of 3 tasks selected')).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Report Default Eq Late' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Report Default Eq Soon' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Report Default Eq Fine' })).not.toBeChecked()
+  expect(await printedTasks(page)).toEqual(['Report Default Eq Late', 'Report Default Eq Soon'])
+  await expect(doc.getByRole('row').nth(1).getByRole('cell').first()).toHaveText('1')
+  await expect(doc.getByRole('row').nth(2).getByRole('cell').first()).toHaveText('2')
+  // A task never logged reads "Date unknown", never a number of days.
+  await expect(doc.getByRole('row').nth(1)).toContainText('Date unknown')
+})
+
+test('the Title and Subtitle fields show in the document, and an emptied title brings the default back', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Title Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  const doc = page.getByRole('article', { name: 'Report document' })
+  const title = page.getByRole('textbox', { name: 'Title', exact: true })
+
+  await expect(title).toHaveValue('🔧 Report Title Eq')
+  await title.fill('Engine report')
+  await page.getByRole('textbox', { name: 'Subtitle' }).fill('Serial 42')
+  await expect(doc.getByRole('heading', { level: 1, name: 'Engine report' })).toBeVisible()
+  await expect(doc.getByText('Serial 42')).toBeVisible()
+
+  await title.fill('')
+  await expect(doc.getByRole('heading', { level: 1, name: '🔧 Report Title Eq' })).toBeVisible()
+})
+
+test('the shortcuts replace the selection', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Shortcut Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  const doc = page.getByRole('article', { name: 'Report document' })
+  const tasks = page.getByRole('group', { name: 'Tasks' })
+
+  await tasks.getByRole('button', { name: 'None' }).click()
+  await expect(doc.getByText('No task selected.')).toBeVisible()
+  await expect(doc.getByRole('table')).toHaveCount(0)
+  await expect(page.getByText('0 of 3 tasks selected')).toBeVisible()
+
+  await tasks.getByRole('button', { name: 'All' }).click()
+  expect(await printedTasks(page)).toEqual(['Report Shortcut Eq Late', 'Report Shortcut Eq Soon', 'Report Shortcut Eq Fine'])
+
+  await tasks.getByRole('button', { name: 'Due soon' }).click()
+  expect(await printedTasks(page)).toEqual(['Report Shortcut Eq Soon'])
+
+  await tasks.getByRole('button', { name: 'Overdue' }).click()
+  expect(await printedTasks(page)).toEqual(['Report Shortcut Eq Late'])
+})
+
+test('the sorts reorder the list and keep the selection', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Sort Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  const tasks = page.getByRole('group', { name: 'Tasks' })
+
+  await tasks.getByRole('button', { name: 'All' }).click()
+  await tasks.getByRole('button', { name: 'Name' }).click()
+
+  expect(await printedTasks(page)).toEqual(['Report Sort Eq Fine', 'Report Sort Eq Late', 'Report Sort Eq Soon'])
+
+  await tasks.getByRole('button', { name: 'Urgency' }).click()
+
+  expect(await printedTasks(page)).toEqual(['Report Sort Eq Late', 'Report Sort Eq Soon', 'Report Sort Eq Fine'])
+})
+
+test('the report language translates the document and not the controls', async ({ page }) => {
+  const id = await createEquipmentWithTasks(page, 'Report Lang Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+  const doc = page.getByRole('article', { name: 'Report document' })
+  await expect(doc).toHaveAttribute('lang', 'en')
+
+  await page.getByLabel('Report language').selectOption('fr')
+
+  await expect(doc).toHaveAttribute('lang', 'fr')
+  await expect(doc.getByRole('heading', { name: 'Travaux à effectuer' })).toBeVisible()
+  await expect(doc.getByRole('row').nth(1)).toContainText('Date inconnue')
+  await expect(page.getByLabel('Report language')).toBeVisible()
+})
+
+test('Print calls window.print', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { printCalls: number }
+    w.printCalls = 0
+    window.print = () => { w.printCalls++ }
+  })
+  const id = await createEquipmentWithTasks(page, 'Report Print Eq')
+  await page.goto(`/s/my-space/equipments/${id}/report`)
+
+  await page.getByRole('button', { name: 'Print' }).click()
+
+  expect(await page.evaluate(() => (window as unknown as { printCalls: number }).printCalls)).toBe(1)
+})

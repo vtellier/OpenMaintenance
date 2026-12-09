@@ -283,6 +283,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
           {tab === '' && exportNotice && <div className="flash flash--success" role="status">{exportNotice}</div>}
           {tab === '' && (
             <TasksTab
+              reportHref={spacePath(slug, '/equipments/' + equipmentId + '/report')}
               tasks={sortedTasks}
               interventions={interventions}
               onAdd={() => setAddingTask(true)}
@@ -392,6 +393,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 // ── Tabs ──
 
 interface TasksTabProps {
+  /** The address of the equipment's Report page. */
+  reportHref: string
   /** The equipment's tasks, already in urgency order (byUrgency). */
   tasks: TaskRow[]
   /** The equipment's interventions, for each task's "Last:". */
@@ -403,14 +406,15 @@ interface TasksTabProps {
   onDelete: (task: TaskRow) => void
 }
 
-/** The Tasks tab: "Export" and "+ Add task", then each task with its urgency, trigger and last intervention (doc/gui/tasks.md). */
-function TasksTab({ tasks, interventions, onAdd, onExport, onDone, onEdit, onDelete }: TasksTabProps) {
+/** The Tasks tab: "Export", "Report" and "+ Add task", then each task with its urgency, trigger and last intervention (doc/gui/tasks.md). */
+function TasksTab({ reportHref, tasks, interventions, onAdd, onExport, onDone, onEdit, onDelete }: TasksTabProps) {
   return (
     <>
       <div className="tab-toolbar">
         <h2>Tasks</h2>
         <div className="tab-toolbar__actions">
           {tasks.length > 0 && <button className="btn" onClick={onExport}>Export</button>}
+          {tasks.length > 0 && <a className="btn" href={reportHref}>Report</a>}
           <button className="btn btn--accent" onClick={onAdd}>+ Add task</button>
         </div>
       </div>
