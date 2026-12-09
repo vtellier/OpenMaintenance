@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest'
 import {
   clearReportPrefs,
   defaultReportPrefs,
+  moveTask,
+  moveTaskBefore,
   readReportPrefs,
   reconcileReportPrefs,
   reportLangOf,
+  sortedOrder,
   writeReportPrefs,
 } from '@/lib/report'
 import type { ReportPrefs } from '@/lib/report'
 import type { PrefsStorage } from '@/lib/browserStorage'
-import type { EquipmentRow, TaskRow } from '@/lib/rows'
+import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 
 // The equipment report's rules (doc/gui/report.md).
 
@@ -35,6 +38,10 @@ function fakeStorage(initial: Record<string, string> = {}): PrefsStorage & { dat
     setItem: (key, value) => { data[key] = value },
     removeItem: key => { delete data[key] },
   }
+}
+
+function interventionOn(id: number, taskId: number, date: string, extra: Partial<InterventionRow> = {}): InterventionRow {
+  return { id, taskId, date, ...extra }
 }
 
 describe('reportLangOf', () => {
@@ -205,5 +212,88 @@ describe('the remembered preferences', () => {
     expect(() => writeReportPrefs(broken, 7, prefs)).not.toThrow()
     expect(() => clearReportPrefs(broken, 7)).not.toThrow()
     expect(readReportPrefs(broken, 7, defaults, sortedTasks, days)).toEqual(defaults)
+  })
+})
+
+describe('moveTask', () => {
+  it('moves a task one place up or down', () => {
+    expect(moveTask([1, 2, 3], 2, -1)).toEqual([2, 1, 3])
+    expect(moveTask([1, 2, 3], 2, 1)).toEqual([1, 3, 2])
+  })
+
+  it('does nothing at the ends', () => {
+    expect(moveTask([1, 2, 3], 1, -1)).toEqual([1, 2, 3])
+    expect(moveTask([1, 2, 3], 3, 1)).toEqual([1, 2, 3])
+  })
+
+  it('does nothing for an id that is not in the list, and leaves the list given unchanged', () => {
+    const order = [1, 2, 3]
+
+    expect(moveTask(order, 9, 1)).toEqual([1, 2, 3])
+    moveTask(order, 1, 1)
+    expect(order).toEqual([1, 2, 3])
+  })
+})
+
+describe('moveTaskBefore', () => {
+  it('inserts a task before another', () => {
+    expect(moveTaskBefore([1, 2, 3, 4], 4, 2)).toEqual([1, 4, 2, 3])
+    expect(moveTaskBefore([1, 2, 3, 4], 1, 3)).toEqual([2, 1, 3, 4])
+  })
+
+  it('moves a task to the end with null', () => {
+    expect(moveTaskBefore([1, 2, 3], 1, null)).toEqual([2, 3, 1])
+  })
+
+  it('does nothing when the task is dropped on itself or on its next one, or is unknown', () => {
+    expect(moveTaskBefore([1, 2, 3], 2, 2)).toEqual([1, 2, 3])
+    expect(moveTaskBefore([1, 2, 3], 2, 3)).toEqual([1, 2, 3])
+    expect(moveTaskBefore([1, 2, 3], 3, null)).toEqual([1, 2, 3])
+    expect(moveTaskBefore([1, 2, 3], 9, 1)).toEqual([1, 2, 3])
+    expect(moveTaskBefore([1, 2, 3], 1, 9)).toEqual([1, 2, 3])
+  })
+})
+
+describe('sortedOrder', () => {
+  const urgent = task(1, 'Oil change', { dueStatus: 'overdue', urgency: 2 })
+  const soon = task(2, 'Impeller', { dueStatus: 'due_soon', urgency: 0.9 })
+  const fine = task(3, 'Anodes', { dueStatus: 'ok', urgency: 0.2 })
+  const never = task(4, 'Belt', { dueStatus: 'ok', urgency: 0.1 })
+  const alsoNever = task(5, 'Zinc', { dueStatus: 'overdue', urgency: 3 })
+  const tasks = [fine, never, soon, alsoNever, urgent]
+  const interventions = [
+    interventionOn(10, 1, '2025-03-01'),
+    interventionOn(11, 1, '2025-08-01'),
+    interventionOn(12, 2, '2025-01-15'),
+    interventionOn(13, 3, '2025-06-01'),
+  ]
+
+  it('sorts by urgency', () => {
+    expect(sortedOrder('urgency', tasks, interventions)).toEqual([5, 1, 2, 3, 4])
+  })
+
+  it('sorts by oldest intervention, tasks never logged first', () => {
+    // Never logged: 4 and 5, by urgency. Then 2 (Jan), 3 (Jun), 1 (Aug: its last).
+    expect(sortedOrder('oldest', tasks, interventions)).toEqual([5, 4, 2, 3, 1])
+  })
+
+  it('breaks a tie between the same last dates by urgency', () => {
+    const same = [interventionOn(20, 3, '2025-06-01'), interventionOn(21, 1, '2025-06-01')]
+
+    expect(sortedOrder('oldest', [fine, urgent], same)).toEqual([1, 3])
+  })
+
+  it('sorts by name, then id', () => {
+    const twin = task(6, 'Anodes')
+
+    expect(sortedOrder('name', [...tasks, twin], interventions)).toEqual([3, 6, 4, 2, 1, 5])
+  })
+
+  it('does not change the tasks given', () => {
+    const copy = [...tasks]
+
+    sortedOrder('name', tasks, interventions)
+
+    expect(tasks).toEqual(copy)
   })
 })

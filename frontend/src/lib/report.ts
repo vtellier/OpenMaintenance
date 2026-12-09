@@ -1,6 +1,8 @@
 import type { PrefsStorage } from '@/lib/browserStorage'
+import { compareCalendarDates } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
-import type { EquipmentRow, TaskRow } from '@/lib/rows'
+import { lastInterventionOfTask } from '@/lib/interventions'
+import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { REPORT_LANGS } from '@/lib/reportStrings'
 import type { ReportLang } from '@/lib/reportStrings'
 import { byUrgency } from '@/lib/urgency'
@@ -161,4 +163,45 @@ export function clearReportPrefs(storage: PrefsStorage, equipmentId: number): vo
   try {
     storage.removeItem(storageKey(equipmentId))
   } catch { /* storage unavailable: nothing was kept */ }
+}
+
+// ── Order ──
+
+/** The order of the list once the task moves by `delta` places; unchanged at the ends or for an unknown id. A new array. */
+export function moveTask(order: number[], id: number, delta: number): number[] {
+  const from = order.indexOf(id)
+  const to = from + delta
+  if (from < 0 || to < 0 || to >= order.length) return [...order]
+  const moved = [...order]
+  moved.splice(from, 1)
+  moved.splice(to, 0, id)
+  return moved
+}
+
+/** The order once the task is inserted before `beforeId`, or at the end when it is null (a drop). Unchanged for an unknown id. */
+export function moveTaskBefore(order: number[], id: number, beforeId: number | null): number[] {
+  if (!order.includes(id) || (beforeId !== null && !order.includes(beforeId))) return [...order]
+  const moved = order.filter(other => other !== id)
+  const at = beforeId === null ? moved.length : moved.indexOf(beforeId)
+  moved.splice(at, 0, id)
+  return moved
+}
+
+/** A sort of the task list. */
+export type ReportSort = 'urgency' | 'oldest' | 'name'
+
+/**
+ * The ids of the tasks in the order of a sort: by urgency; by oldest last
+ * intervention (the tasks never logged first, ties by urgency); by name, then
+ * id. `interventions` are the equipment's.
+ */
+export function sortedOrder(sort: ReportSort, tasks: TaskRow[], interventions: InterventionRow[]): number[] {
+  const sorted = [...tasks]
+  if (sort === 'urgency') sorted.sort(byUrgency)
+  if (sort === 'name') sorted.sort(byName)
+  if (sort === 'oldest') {
+    const last = (t: TaskRow) => lastInterventionOfTask(interventions, t.id)?.date
+    sorted.sort((a, b) => compareCalendarDates(last(a), last(b)) || byUrgency(a, b))
+  }
+  return ids(sorted)
 }
