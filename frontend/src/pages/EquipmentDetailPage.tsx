@@ -26,8 +26,7 @@ import {
 } from '@/lib/taskForm'
 import type { TaskFormValues } from '@/lib/taskForm'
 import { dueIndicator, lastDoneText, triggerText } from '@/lib/taskRow'
-import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, selectionFor, shortcutDisabled } from '@/lib/taskExport'
-import type { ExportShortcut } from '@/lib/taskExport'
+import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import { formatTimestampDate, relativeTime } from '@/lib/timestamp'
 import { byUrgency } from '@/lib/urgency'
 import { spacePath } from '@/lib/spaceAddress'
@@ -710,13 +709,6 @@ function TaskFormModal({ slug, equipmentId, task, hasIntervention, tracksHours, 
     </div>
   )
 }
-
-const exportShortcuts: { shortcut: ExportShortcut; label: string }[] = [
-  { shortcut: 'all', label: 'All' },
-  { shortcut: 'overdue', label: 'Overdue' },
-  { shortcut: 'due_soon', label: 'Due soon' },
-  { shortcut: 'none', label: 'None' },
-]
 
 interface ExportTasksModalProps {
   equipment: EquipmentRow

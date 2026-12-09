@@ -1,23 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { browserStorage } from '@/lib/browserStorage'
 import { formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
-import { equipmentLoadError } from '@/lib/equipmentDetail'
-import { shownIcon } from '@/lib/equipmentForm'
 import { equipmentInterventions } from '@/lib/interventions'
-import { buildReport, clearReportPrefs, defaultReportPrefs, interventionCountText, interventionDays, moveTask, moveTaskBefore, readReportPrefs, reportSelectionText, sortedOrder, writeReportPrefs } from '@/lib/report'
+import { buildReport, clearReportPrefs, defaultReportPrefs, defaultReportTitle, interventionCountText, interventionDays, moveTask, moveTaskBefore, readReportPrefs, reportLoadError, reportSelectionText, sortedOrder, storedTitle, writeReportPrefs } from '@/lib/report'
 import type { CalendarDate } from '@/lib/calendar-date'
 import type { ReportColumn, ReportDocument, ReportPrefs, ReportRow, ReportSort } from '@/lib/report'
-import { REPORT_LANGS } from '@/lib/reportStrings'
+import { REPORT_LANG_NAMES, REPORT_LANGS } from '@/lib/reportStrings'
 import type { ReportLang } from '@/lib/reportStrings'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
-import { selectionFor, shortcutDisabled } from '@/lib/taskExport'
-import type { ExportShortcut } from '@/lib/taskExport'
+import { exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import { dueIndicator } from '@/lib/taskRow'
 import { byUrgency } from '@/lib/urgency'
 
@@ -33,20 +30,6 @@ interface ReportData {
   /** The equipment's interventions. */
   interventions: InterventionRow[]
 }
-
-const languageNames: Record<ReportLang, string> = {
-  en: 'English',
-  fr: 'Français',
-  es: 'Español',
-  de: 'Deutsch',
-}
-
-const shortcuts: { shortcut: ExportShortcut; label: string }[] = [
-  { shortcut: 'all', label: 'All' },
-  { shortcut: 'overdue', label: 'Overdue' },
-  { shortcut: 'due_soon', label: 'Due soon' },
-  { shortcut: 'none', label: 'None' },
-]
 
 const sorts: { sort: ReportSort; label: string }[] = [
   { sort: 'urgency', label: 'Urgency' },
@@ -81,7 +64,7 @@ export function EquipmentReportPage({ slug, equipmentId }: { slug: string; equip
         })
       } catch (err: unknown) {
         if (signal.aborted) return
-        setLoadError(equipmentLoadError(err))
+        setLoadError(reportLoadError(err))
       }
     }
     load()
@@ -124,17 +107,17 @@ function autoScroll(pointerY: number) {
 
 /** The loaded report: the toolbar, the controls and the document. */
 function ReportView({ slug, equipmentId, equipment, tasks, interventions }: ReportViewProps) {
+  const days = useMemo(() => interventionDays(interventions, tasks), [interventions, tasks])
   const [prefs, setPrefs] = useState<ReportPrefs>(() => readReportPrefs(
     browserStorage,
     equipmentId,
     defaultReportPrefs(equipment, tasks, navigator.language),
     tasks,
-    interventionDays(interventions, tasks).map(day => day.date),
+    days.map(day => day.date),
   ))
   const decommissioned = isDecommissioned(equipment)
-  const defaultTitle = `${shownIcon(equipment.icon)} ${equipment.name ?? ''}`
+  const defaultTitle = defaultReportTitle(equipment)
   const doc = buildReport({ equipment, tasks, interventions, prefs, today: today() })
-  const days = interventionDays(interventions, tasks)
   const listed = prefs.order.flatMap(id => tasks.filter(t => t.id === id))
 
   /** Applies a change to the preferences and remembers the result. */
@@ -158,6 +141,22 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
   /** The task being dragged and the task it would be dropped before (null: at the end). */
   const [drag, setDrag] = useState<{ id: number; before: number | null } | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  /** The pointer's last vertical position while dragging, which the scroll loop keeps reading. */
+  const pointerY = useRef(0)
+  const dragging = drag !== null
+  const draggedId = drag?.id
+
+  // While a drag lasts, the page scrolls on every frame the pointer is near an edge, held still or not.
+  useEffect(() => {
+    if (!dragging) return
+    let frame = requestAnimationFrame(function step() {
+      autoScroll(pointerY.current)
+      const before = dropBefore(listRef.current, draggedId ?? -1, pointerY.current)
+      setDrag(d => (d && d.before !== before ? { id: d.id, before } : d))
+      frame = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [dragging, draggedId])
 
   useEffect(() => {
     const target = focusAfter.current
@@ -183,12 +182,13 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
   function onHandlePointerDown(e: PointerEvent<HTMLButtonElement>, id: number) {
     if (e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
+    pointerY.current = e.clientY
     setDrag({ id, before: dropBefore(listRef.current, id, e.clientY) })
   }
 
   function onHandlePointerMove(e: PointerEvent<HTMLButtonElement>) {
     if (!drag) return
-    autoScroll(e.clientY)
+    pointerY.current = e.clientY
     const before = dropBefore(listRef.current, drag.id, e.clientY)
     if (before !== drag.before) setDrag({ id: drag.id, before })
   }
@@ -227,12 +227,12 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
             <div className="form-field">
               <label className="form-field__label" htmlFor="report-lang">Report language</label>
               <select id="report-lang" value={prefs.lang} onChange={e => change({ lang: e.target.value as ReportLang })}>
-                {REPORT_LANGS.map(lang => <option key={lang} value={lang}>{languageNames[lang]}</option>)}
+                {REPORT_LANGS.map(lang => <option key={lang} value={lang}>{REPORT_LANG_NAMES[lang]}</option>)}
               </select>
             </div>
             <div className="form-field">
               <label className="form-field__label" htmlFor="report-title">Title</label>
-              <input id="report-title" type="text" value={prefs.title ?? defaultTitle} onChange={e => change({ title: e.target.value })} />
+              <input id="report-title" type="text" value={prefs.title ?? defaultTitle} onChange={e => change({ title: storedTitle(e.target.value, equipment) })} />
             </div>
             <div className="form-field">
               <label className="form-field__label" htmlFor="report-subtitle">Subtitle</label>
@@ -249,7 +249,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
             <legend>Tasks</legend>
             <p className="report-group__count">{reportSelectionText(prefs.selected.length, tasks.length)}</p>
             <div className="export-shortcuts">
-              {shortcuts.map(({ shortcut, label }) => (
+              {exportShortcuts.map(({ shortcut, label }) => (
                 <button
                   key={shortcut}
                   className="btn btn--small"
@@ -376,12 +376,12 @@ function ReportSheet({ doc }: { doc: ReportDocument }) {
           <ul>
             {doc.history.lines.map(line => (
               <li key={line.date}>
-                <span className="report-doc__bold">{line.date}</span>
+                {line.date}
                 {line.hours && <> · {line.hours}</>}
                 {' '}
                 <span className="report-doc__bold">{line.labels}</span>
                 {line.details}
-                {line.comments.map((comment, i) => <p key={i} className="report-doc__comment">{comment}</p>)}
+                {line.comments.map(comment => <p key={comment.id} className="report-doc__comment">{comment.text}</p>)}
               </li>
             ))}
           </ul>

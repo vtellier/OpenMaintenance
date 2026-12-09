@@ -80,6 +80,14 @@ function tableSafe(text: string): string {
 /** A shortcut of the dialog's bar. Each one replaces the selection. */
 export type ExportShortcut = 'all' | 'overdue' | 'due_soon' | 'none'
 
+/** The shortcut buttons, in order, with their labels. */
+export const exportShortcuts: { shortcut: ExportShortcut; label: string }[] = [
+  { shortcut: 'all', label: 'All' },
+  { shortcut: 'overdue', label: 'Overdue' },
+  { shortcut: 'due_soon', label: 'Due soon' },
+  { shortcut: 'none', label: 'None' },
+]
+
 /** The ids of the tasks a shortcut selects, in the order of the tasks. */
 export function selectionFor(shortcut: ExportShortcut, tasks: Pick<TaskRow, 'id' | 'dueStatus'>[]): number[] {
   const selected = tasks.filter(t => {
