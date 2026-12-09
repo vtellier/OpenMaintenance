@@ -13,6 +13,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 - **Custom maintenance program** — define tasks by time interval, hour-meter interval, or both
 - **Expiry tasks** — track parts that carry a printed expiry date (e.g. a life jacket's CO2 cartridge), due on the date of the part fitted
 - **Export tasks** — copy chosen tasks, with their last intervention, as a Markdown table to paste into a message or a work order (downloaded as a `.md` file when the clipboard is unavailable)
+- **Equipment report** — print the work to do on an equipment, in the order you choose and with chosen past interventions, in English, French, Spanish or German, to hand to a professional
 - **Intervention history** — log what you did, when, where, and who performed it, per equipment; "Done" on a due task opens the intervention form already filled in
 - **Equipment documents** — attach manuals, invoices, or warranty papers to each equipment, up to 50 MB each; a file gone from the server is flagged as missing and can be removed
 - **Intervention photos** — attach photos to an intervention to record the state of a part before/after the work

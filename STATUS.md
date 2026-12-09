@@ -1184,3 +1184,8 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
 
   The script lives in the session scratchpad, not in the repo.
 - **Left for the maintainer**: the upgrade test on a copy of their own database, merging #266 with a merge commit, and the v2.1.0 tag.
+
+## 2026-12-09 — Equipment report (#223), AFK lane
+
+- #223 implemented on `feat/issue-223-equipment-report` in four slices (rules and strings, page with tasks, order/history/memory, print and narrow screens) by Sonnet implementers, reviewed on two axes by Opus, findings fixed. Spec written to `doc/gui/report.md`, at the space address `/s/<slug>/equipments/<id>/report`.
+- Same session: Dependabot #259 (TypeScript 6) fixed by dropping the deprecated `baseUrl` from `frontend/tsconfig.json`; stale PRs #111 and #108 closed; 15 needs-triage issues triaged (8 ready-for-agent, #145 closed as obsolete, #103 and #118 ready-for-human, #179/#85/#82/#84 wait for a decision).
