@@ -24,6 +24,17 @@ describe('formatFileSize', () => {
     expect(formatFileSize(5.5 * 1024 * 1024)).toBe('5.5 MB')
     expect(formatFileSize(25 * 1024 * 1024)).toBe('25 MB')
   })
+
+  it('shows a size that rounds to 1024 KB as 1.0 MB', () => {
+    // 1 048 575 B is 1023.999 KB: rounding reaches the unit boundary.
+    expect(formatFileSize(1048575)).toBe('1.0 MB')
+  })
+
+  it('shows whole units when rounding carries the size to 10', () => {
+    // 10 239 B is 9.999 KB, and 10 MiB - 1 KiB is 9.999 MB.
+    expect(formatFileSize(10239)).toBe('10 KB')
+    expect(formatFileSize(10 * 1024 * 1024 - 1024)).toBe('10 MB')
+  })
 })
 
 describe('formatHours', () => {
