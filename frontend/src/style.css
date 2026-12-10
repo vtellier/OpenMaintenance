@@ -1713,8 +1713,9 @@ code {
 }
 
 /* Phone widths: the content itself narrows. A portrait tablet keeps the
-   wide-screen layouts of the equipment grid and the task rows
-   (doc/gui/equipments.md, doc/gui/tasks.md). */
+   wide-screen task rows; only under this boundary do their actions wrap
+   below the info (doc/gui/tasks.md). The equipment grid follows the same
+   boundary, which no doc pins. */
 @media (max-width: 640px) {
   .app-content {
     padding: 24px 16px 96px;
