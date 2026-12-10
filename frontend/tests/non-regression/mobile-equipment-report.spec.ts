@@ -26,3 +26,16 @@ test('the report page does not scroll sideways at 375 px', async ({ page }) => {
   expect(controls!.y).toBeLessThan(preview!.y)
   expect(preview!.x + preview!.width).toBeLessThanOrEqual(375)
 })
+
+test('the shortcut and sort buttons are at least 32 px tall, like the handle and the move buttons', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Report Touch Eq', icon: '🔧' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Report Touch Eq Late', months_interval: 12 })
+  await page.goto(`/s/my-space/equipments/${eq.id}/report`)
+  const tasks = page.getByRole('group', { name: 'Tasks' })
+
+  const shortcut = await tasks.getByRole('button', { name: 'All', exact: true }).boundingBox()
+  const sort = await tasks.getByRole('button', { name: 'Urgency' }).boundingBox()
+
+  expect(shortcut!.height).toBeGreaterThanOrEqual(32)
+  expect(sort!.height).toBeGreaterThanOrEqual(32)
+})
