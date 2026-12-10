@@ -95,10 +95,17 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
         />
 
         {showConfirmTracks && (
-          <ConfirmTracksModal
-            onCancel={() => setShowConfirmTracks(false)}
-            onEnable={() => { setShowConfirmTracks(false); onSubmit(true) }}
-          />
+          turningOn(form) ? (
+            <ConfirmTracksModal
+              onCancel={() => setShowConfirmTracks(false)}
+              onEnable={() => { setShowConfirmTracks(false); onSubmit(true) }}
+            />
+          ) : (
+            <ConfirmTurnOffModal
+              onCancel={() => setShowConfirmTracks(false)}
+              onTurnOff={() => { setShowConfirmTracks(false); onSubmit(true) }}
+            />
+          )
         )}
       </>
     )
@@ -220,6 +227,27 @@ function ConfirmTracksModal({ onCancel, onEnable }: { onCancel: () => void, onEn
         <div className="modal__actions">
           <button className="btn" onClick={onCancel}>Cancel</button>
           <button className="btn btn--accent" onClick={onEnable}>Enable</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Asked when the save turns the hour-meter off and a task has an hours
+ * interval. A click anywhere in the overlay closes it, the modal's own
+ * content included (the click bubbles up to the overlay): the hour-meter
+ * stays on.
+ */
+function ConfirmTurnOffModal({ onCancel, onTurnOff }: { onCancel: () => void, onTurnOff: () => void }) {
+  return (
+    <div className="modal-overlay" onClick={onCancel}>
+      <div className="modal">
+        <h2 className="modal__title">Turn off hour-meter tracking?</h2>
+        <p className="confirm-text">This equipment has tasks with hour-based intervals. Turning off hour-meter tracking will stop those intervals from counting until it is turned back on.</p>
+        <div className="modal__actions">
+          <button className="btn" onClick={onCancel}>Cancel</button>
+          <button className="btn btn--accent" onClick={onTurnOff}>Turn off</button>
         </div>
       </div>
     </div>
