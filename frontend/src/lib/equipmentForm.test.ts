@@ -5,7 +5,7 @@ import { Task } from '@generated/api/models/Task'
 import {
   canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, editFormOf, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
   EquipmentUpdater, hasHoursInterval, hoursTooLow, iconChanged, iconChangeInput, lastReadingHint, newEquipmentForm, NewEquipmentValues, saveEdit,
-  saveIcon, saveNewEquipment, shownIcon, toEquipmentEditInput, toNewEquipmentInput, turningOn,
+  saveIcon, saveNewEquipment, shownIcon, toEquipmentEditInput, toNewEquipmentInput, turningOff, turningOn,
 } from '@/lib/equipmentForm'
 
 const utc = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d))
@@ -142,8 +142,17 @@ describe('turningOn', () => {
     expect(turningOn(turnedOn)).toBe(true)
     expect(turningOn(offWithReading)).toBe(false)
     expect(turningOn(tracking)).toBe(false)
-    // Turning it off (#171: no warning) is not turning it on.
+    // Turning it off is not turning it on.
     expect(turningOn({ ...tracking, tracksHours: false })).toBe(false)
+  })
+})
+
+describe('turningOff', () => {
+  it('is true only when the hour-meter goes from on to off', () => {
+    expect(turningOff({ ...tracking, tracksHours: false })).toBe(true)
+    expect(turningOff(tracking)).toBe(false)
+    expect(turningOff(offWithReading)).toBe(false)
+    expect(turningOff(turnedOn)).toBe(false)
   })
 })
 
@@ -274,11 +283,35 @@ describe('saveEdit', () => {
     expect(calls.updates).toEqual([{ id: 1, equipmentInput: toEquipmentEditInput(tracking) }])
   })
 
-  it('turning the hour-meter off saves without asking (#171)', async () => {
+  it('turning the hour-meter off asks first when a task has an hours interval, and saves nothing', async () => {
+    const { api, calls } = fakeApi({ tasks: [antifouling, oilChange] })
+
+    expect(await saveEdit({ ...tracking, tracksHours: false }, 1, api, false)).toEqual({ needsConfirmation: true })
+    expect(calls.listTasks).toEqual([1])
+    expect(calls.updates).toEqual([])
+  })
+
+  it('turning the hour-meter off, once confirmed, saves without fetching the tasks again', async () => {
     const { api, calls } = fakeApi({ tasks: [oilChange] })
 
-    expect(await saveEdit({ ...tracking, tracksHours: false }, 1, api, false)).toEqual({ saved: true })
+    expect(await saveEdit({ ...tracking, tracksHours: false }, 1, api, true)).toEqual({ saved: true })
     expect(calls.listTasks).toEqual([])
+    expect(calls.updates).toEqual([{ id: 1, equipmentInput: toEquipmentEditInput({ ...tracking, tracksHours: false }) }])
+  })
+
+  it('turning the hour-meter off saves straight away when no task has an hours interval', async () => {
+    const { api, calls } = fakeApi({ tasks: [antifouling] })
+
+    expect(await saveEdit({ ...tracking, tracksHours: false }, 1, api, false)).toEqual({ saved: true })
+    expect(calls.listTasks).toEqual([1])
+    expect(calls.updates).toHaveLength(1)
+  })
+
+  it('turning the hour-meter off saves without asking when the tasks cannot be fetched', async () => {
+    const { api, calls } = fakeApi({ tasks: new Error('offline') })
+
+    expect(await saveEdit({ ...tracking, tracksHours: false }, 1, api, false)).toEqual({ saved: true })
+    expect(calls.updates).toHaveLength(1)
   })
 
   it('turning the hour-meter on asks first when a task has an hours interval, and saves nothing', async () => {

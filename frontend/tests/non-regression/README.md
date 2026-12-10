@@ -217,7 +217,7 @@ Requests to the app itself are not touched.
 | `task-edit-delete.spec.ts` | Flow, not a bug: the Tasks tab's empty state and its call to add the first task, which needs an interval; Edit opens the form prefilled without the kind choice; Delete warns that the interventions go too (issue #150) | — |
 | `history-log-and-layout.spec.ts` | Flow, not a bug: a backdated and an exceptional intervention logged from History (the exceptional one leaves its task due), the ⓘ tooltip, and an exceptional entry listed like a standard one; the date range filter; the table layout with its header row on a wide screen (issue #150) | — |
 | `intervention-photos-and-hours.spec.ts` | Flow, not a bug: a photo added to a past intervention shows in the grid and the history, opens full screen and is deleted; a reading lower than the equipment's is saved without lowering it. Its inline warning is a `test.fixme` (issue #172) (issue #150) | — |
-| `hour-meter-toggle.spec.ts` | Flow, not a bug: turned back on, the hour-meter is prefilled with its last reading and cannot go lower. The warning when turning it off (confirm saves, Cancel keeps it on) is two `test.fixme` (issue #171) (issue #150) | — |
+| `hour-meter-toggle.spec.ts` | Flow, not a bug: turned back on, the hour-meter is prefilled with its last reading and cannot go lower; turning it off warns about the tasks with an hours interval — confirming saves, Cancel keeps it on (issues #150, #171) | — |
 | `settings.spec.ts` | Flow, not a bug: the theme follows the system until one is chosen, applies at once and stays after a reload; the Backup section (enabled with files, enabled with none, disabled); the About section (issue #150) | — |
 | `empty-states.spec.ts` | Flow, not a bug: the empty Dashboard, Equipments list (none at all, or none in service) and History, with their calls to action (lists stubbed: the run shares one database). (issue #150; History with equipments but nothing logged, issue #170) | — |
 | `mobile-settings-long-backup-path.spec.ts` | `mobile` project only: a long, unbreakable backup directory ran off a phone screen, so Settings grew wider than the phone, the browser zoomed it out and the tab bar stopped taking taps; a long, unbreakable update version must wrap too (directory, file list and update status stubbed) (issue #176) | — |
@@ -316,7 +316,7 @@ is the bug.
 | Flow: Update hour-meter | `equipment-update-hours.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
 | Flow: Correct the reading, `?hours=` prefill | `equipment-correct-reading.spec.ts`, `delete-intervention-asks-about-reading.spec.ts` |
 | Flow: Toggle hour-meter: turning it on | `equipment-edit-keeps-hour-meter.spec.ts`, `confirm-tracks-modal-no-loop.spec.ts`, `confirm-tracks-modal-only-on-toggle.spec.ts`, `hour-meter-toggle.spec.ts` |
-| Flow: Toggle hour-meter: turning it off warns about the tasks with an hours interval, saves once confirmed, Cancel keeps it on | `hour-meter-toggle.spec.ts`: `test.fixme`, issue #171 |
+| Flow: Toggle hour-meter: turning it off warns about the tasks with an hours interval, saves once confirmed, Cancel keeps it on | `hour-meter-toggle.spec.ts` |
 | Editing an equipment leaves its reading alone | `equipment-edit-keeps-hour-meter.spec.ts` |
 | Flow: Change the icon | `equipment-groups.spec.ts` |
 | Flow: Delete an equipment | `equipment-delete.spec.ts` (its warning about files: issue #169) |
