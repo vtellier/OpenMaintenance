@@ -14,9 +14,16 @@ export function formatFileSize(bytes: number | undefined): string {
   if (bytes == null) return ''
   if (bytes < 1024) return bytes + ' B'
   const kb = bytes / 1024
-  if (kb < 1024) return kb.toFixed(kb < 10 ? 1 : 0) + ' KB'
+  if (kb < 1024) {
+    // The size is rounded before display: a size that rounds to 1024 KB is
+    // a megabyte, and one that rounds to 10 KB shows no decimal (10 and up).
+    const rounded = Number(kb.toFixed(kb < 10 ? 1 : 0))
+    if (rounded >= 1024) return (rounded / 1024).toFixed(1) + ' MB'
+    return rounded.toFixed(rounded < 10 ? 1 : 0) + ' KB'
+  }
   const mb = kb / 1024
-  return mb.toFixed(mb < 10 ? 1 : 0) + ' MB'
+  const rounded = Number(mb.toFixed(mb < 10 ? 1 : 0))
+  return rounded.toFixed(rounded < 10 ? 1 : 0) + ' MB'
 }
 
 export function formatHours(hours: number | null | undefined): string {
