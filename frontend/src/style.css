@@ -1661,38 +1661,23 @@ code {
 
 /* ── Floating action button (mobile) ── */
 
-/* Hidden on a wide screen. This rule must come before the phone-width block
+/* Hidden on a wide screen. This rule must come before the tab-bar block
    below: both have one class, so the later one wins (#168). */
 .fab {
   display: none;
 }
 
-@media (max-width: 640px) {
+/* The bottom tab bar replaces the top navbar in every viewport narrower than
+   1024 px: on a phone and on a portrait tablet alike (doc/gui/navigation.md).
+   Wherever the tab bar shows, the floating + button takes the place of the
+   header's "+ Add equipment" (doc/gui/equipments.md). */
+@media (max-width: 1023px) {
   .navbar-desktop {
     display: none;
   }
 
   .navbar-mobile {
     display: flex;
-  }
-
-  .app-content {
-    padding: 24px 16px 96px;
-  }
-
-  .equipment-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .task-row {
-    flex-wrap: wrap;
-  }
-
-  .task-row__actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 6px;
-    width: 100%;
   }
 
   .fab {
@@ -1714,7 +1699,6 @@ code {
     cursor: pointer;
   }
 
-  /* On a phone the floating button replaces the header's "+ Add equipment". */
   .page__header-add {
     display: none;
   }
@@ -1725,6 +1709,30 @@ code {
      152px in all (#168). */
   .page--fab {
     padding-bottom: calc(var(--tabbar-h) + 16px + 56px + 16px - 96px);
+  }
+}
+
+/* Phone widths: the content itself narrows. A portrait tablet keeps the
+   wide-screen layouts of the equipment grid and the task rows
+   (doc/gui/equipments.md, doc/gui/tasks.md). */
+@media (max-width: 640px) {
+  .app-content {
+    padding: 24px 16px 96px;
+  }
+
+  .equipment-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .task-row {
+    flex-wrap: wrap;
+  }
+
+  .task-row__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    width: 100%;
   }
 }
 
@@ -2145,7 +2153,8 @@ a.menu__item {
   text-decoration: none;
 }
 
-/* The phone's slim bar at the top of every page, which holds the switcher. */
+/* The slim bar at the top of every page, which holds the switcher wherever
+   the tab bar shows (doc/gui/navigation.md). */
 .spacebar-mobile {
   display: none;
   padding: 8px 16px;
@@ -2179,7 +2188,10 @@ a.space-row:hover {
   margin-bottom: 0;
 }
 
-@media (max-width: 640px) {
+/* The switcher's place in the top navbar is hidden with it, so the slim bar
+   shows on the same widths the tab bar does: the switcher would be nowhere
+   else. */
+@media (max-width: 1023px) {
   .spacebar-mobile {
     display: block;
     position: sticky;
