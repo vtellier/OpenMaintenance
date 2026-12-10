@@ -43,7 +43,7 @@ test('each section is one click away in the navigation, and is highlighted once 
   for (const s of sections) {
     await appNav(page).getByRole('link', { name: s.name }).click()
     await page.waitForURL(s.path)
-    await expect(page.getByRole('heading', { name: s.name, level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: s.name, level: 1, exact: true })).toBeVisible()
     await expectHighlighted(page, s.name)
   }
 })

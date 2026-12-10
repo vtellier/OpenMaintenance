@@ -36,7 +36,7 @@ test('tapping a tab opens its section and highlights that tab', async ({ page })
   for (const t of [...tabs.slice(1), tabs[0]]) {
     await tabBar.getByRole('link', { name: t.name }).tap()
     await page.waitForURL(t.path)
-    await expect(page.getByRole('heading', { name: t.name, level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: t.name, level: 1, exact: true })).toBeVisible()
     await expect(tabBar.getByRole('link', { name: t.name })).toHaveClass(/(^|\s)active(\s|$)/)
     for (const other of tabs.filter(o => o !== t)) {
       await expect(tabBar.getByRole('link', { name: other.name })).not.toHaveClass(/(^|\s)active(\s|$)/)
