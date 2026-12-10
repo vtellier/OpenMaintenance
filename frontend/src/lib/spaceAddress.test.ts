@@ -43,6 +43,7 @@ describe('spacePage', () => {
     ['/equipments/12/edit/hours', { page: 'equipment', id: 12, view: 'hours' }],
     ['/equipments/12/edit/hours/correct', { page: 'equipment', id: 12, view: 'correct-hours' }],
     ['/equipments/12/delete', { page: 'equipment', id: 12, view: 'delete' }],
+    ['/equipments/12/report', { page: 'equipment', id: 12, view: 'report' }],
     ['/space', { page: 'space' }],
     ['/space/delete', { page: 'space-delete' }],
   ])('%s', (rest, want) => {

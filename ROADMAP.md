@@ -280,6 +280,10 @@ Several owners on one instance, each space's data kept apart. After Milestone 28
 - [x] Spaces in the data model and the API (#233) (#264)
 - [x] Space switcher and membership screens (#234) (#265)
 
+## Milestone 28 — Equipment report (issue #223)
+
+- [x] **Print an equipment report** (issue #223): a Report page per equipment (`/s/<slug>/equipments/<id>/report`) to hand to a professional; pick and order the work to do, optionally past intervention days, choose the document's language (EN, FR, ES, DE), and print on A4 or Letter
+
 ## V1 — Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0

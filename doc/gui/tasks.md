@@ -96,7 +96,7 @@ The user can copy a chosen set of the equipment's tasks, each with its last inte
 
 ### Entry point
 
-An **"Export"** button next to **"+ Add task"**. It is not shown when the equipment has no tasks.
+An **"Export"** button next to **"+ Add task"**. It is not shown when the equipment has no tasks. A **"Report"** link-button sits between them: it opens the [equipment report](./report.md), a printable document of the tasks to do. Like Export, it is not shown when the equipment has no tasks.
 
 ### Export dialog
 

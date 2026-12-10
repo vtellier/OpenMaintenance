@@ -40,6 +40,10 @@ The expiry date of the part already fitted when an expiry task is created, befor
 A recorded maintenance action on an equipment, either for a task (standard) or a one-off (exceptional).
 _Avoid_: Log entry, job
 
+**Report**:
+A printable document about one equipment, made of the tasks chosen as work to do and, optionally, chosen past intervention days, to hand to a professional.
+_Avoid_: Export (the Markdown copy of the Tasks tab), work order
+
 **Attachment**:
 A file the user adds to an equipment (a document, e.g. a manual or an invoice) or to an intervention (a photo).
 _Avoid_: Upload, blob, file

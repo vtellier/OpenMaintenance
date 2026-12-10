@@ -4,8 +4,8 @@
 
 import type { DetailTab } from '@/lib/equipmentDetail'
 
-/** An equipment's page, other than its detail: Edit, Update hours, Correct reading, Delete. */
-export type EquipmentView = 'edit' | 'hours' | 'correct-hours' | 'delete'
+/** An equipment's page, other than its detail: Edit, Update hours, Correct reading, Delete, Report. */
+export type EquipmentView = 'edit' | 'hours' | 'correct-hours' | 'delete' | 'report'
 
 /** A page of a space, read from its address under `/s/<slug>`. */
 export type SpacePageKind =
@@ -41,6 +41,7 @@ const equipmentViews: ReadonlyArray<[RegExp, EquipmentView]> = [
   [/^\/equipments\/(\d+)\/edit\/hours$/, 'hours'],
   [/^\/equipments\/(\d+)\/edit\/hours\/correct$/, 'correct-hours'],
   [/^\/equipments\/(\d+)\/delete$/, 'delete'],
+  [/^\/equipments\/(\d+)\/report$/, 'report'],
 ]
 
 /** The page of a space that `rest` (its path inside the space) names, or null. */

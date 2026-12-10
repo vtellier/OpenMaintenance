@@ -70,6 +70,7 @@ A space's pages live under `/s/<slug>/` ([spaces.md — Web addresses](../spaces
 | `/s/:slug/equipments/:id/history`           | Equipment detail (History tab)         |
 | `/s/:slug/equipments/:id/documents`         | Equipment detail (Documents tab)       |
 | `/s/:slug/equipments/:id/info`              | Equipment detail (Info tab)            |
+| `/s/:slug/equipments/:id/report`            | [Equipment report](./report.md) (print, no tab) |
 | `/s/:slug/equipments/:id/edit`              | Edit equipment                         |
 | `/s/:slug/equipments/:id/edit/hours`        | Update the hour-meter                  |
 | `/s/:slug/equipments/:id/edit/hours/correct`| Correct the hour-meter                 |

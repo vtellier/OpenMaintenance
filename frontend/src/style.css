@@ -2226,3 +2226,326 @@ a.space-row:hover {
   flex-wrap: wrap;
   margin-top: 32px;
 }
+
+/* ── Equipment report (doc/gui/report.md) ── */
+
+.report-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.report-toolbar .back-link {
+  margin-bottom: 0;
+}
+
+.report-toolbar__actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Screen only: on paper the document is all there is. Stacked below 1024 px,
+   controls first; side by side from 1024 px (block at the end). */
+@media screen {
+  .report-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .report-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+.report-group {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.report-group legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.report-group__count {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.report-group__sort-label {
+  align-self: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.report-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.report-task {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-top: 2px solid transparent;
+}
+
+.report-task--dragged {
+  opacity: 0.5;
+}
+
+.report-task--drop-before {
+  border-top-color: var(--accent);
+}
+
+.report-task__drop-end {
+  border-top: 2px solid var(--accent);
+}
+
+.report-task__label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.report-day-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.report-day {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+.report-day__detail {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.report-task__handle,
+.report-task__move {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+
+.report-task__handle {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Narrow screens: the shortcut and sort buttons are as tall as the handle and
+   the move buttons, so a finger lands on them; the global .btn--small is
+   untouched, and the rule never applies to paper. */
+@media screen and (max-width: 640px) {
+  .report-controls .btn--small {
+    min-height: 32px;
+  }
+}
+
+/* The preview keeps its printed width and scrolls inside its own container. */
+@media screen {
+  .report-preview {
+    min-width: 0;
+    overflow-x: auto;
+  }
+}
+
+/* A white sheet whose text is as wide as the printed text (190 mm), in any theme.
+   The type is the print type, so the lines wrap on screen as they will on paper. */
+.report-doc {
+  box-sizing: content-box;
+  width: 190mm;
+  margin: 0 auto;
+  padding: 10mm;
+  background: #fff;
+  color: #000;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.report-doc h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.report-doc h2 {
+  margin: 10px 0 6px;
+  font-size: 15px;
+}
+
+.report-doc__subtitle {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+
+.report-doc__meta {
+  margin: 4px 0 0;
+}
+
+.report-doc__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.report-doc__table th,
+.report-doc__table td {
+  padding: 2px 5px;
+  border: 1px solid #000;
+  text-align: left;
+  vertical-align: top;
+}
+
+.report-doc__table small,
+.report-doc__note {
+  font-size: 10px;
+}
+
+.report-doc__table small {
+  display: block;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.report-doc__bold {
+  font-weight: 700;
+}
+
+.report-doc__note {
+  margin: 6px 0 0;
+}
+
+.report-doc__history ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-doc__history li {
+  margin: 2px 0;
+}
+
+.report-doc__comment {
+  margin: 0 0 0 12px;
+  font-size: 11px;
+  white-space: pre-line;
+}
+
+@media screen and (min-width: 1024px) {
+  /* The shell's 960 px column is narrower than the controls and the sheet. */
+  .app-content:has(.report-page) {
+    width: min(1240px, calc(100vw - 32px));
+  }
+
+  .report-layout {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .report-controls {
+    flex: none;
+    width: 22rem;
+  }
+
+  .report-preview {
+    flex: 1;
+  }
+}
+
+/* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
+   No `size` on @page: the printer may take A4 or Letter. */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  /* Light tokens whatever the theme: black on white, no background colour. */
+  :root, [data-theme="dark"], [data-theme="light"] {
+    --bg: #ffffff;
+    --fg: #000000;
+    --muted: #000000;
+    --border: #000000;
+    --card: #ffffff;
+    --card-hover: #ffffff;
+    --border-hover: #000000;
+    color-scheme: light;
+  }
+
+  html, body {
+    background: #fff;
+    color: #000;
+  }
+
+  #app, .app-shell {
+    min-height: 0;
+  }
+
+  .navbar-desktop,
+  .navbar-mobile,
+  .report-toolbar,
+  .report-controls {
+    display: none !important;
+  }
+
+  main.app-content {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  .report-doc {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .report-doc h1,
+  .report-doc h2 {
+    break-after: avoid;
+  }
+
+  .report-doc__table thead {
+    display: table-header-group;
+  }
+
+  .report-doc__table tr,
+  .report-doc__history li {
+    break-inside: avoid;
+  }
+
+  /* The history takes the first page; Work to do starts the next one. */
+  .report-doc__work--new-page {
+    break-before: page;
+  }
+}
