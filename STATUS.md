@@ -1189,3 +1189,12 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
 
 - #223 implemented on `feat/issue-223-equipment-report` in four slices (rules and strings, page with tasks, order/history/memory, print and narrow screens) by Sonnet implementers, reviewed on two axes by Opus, findings fixed. Spec written to `doc/gui/report.md`, at the space address `/s/<slug>/equipments/<id>/report`.
 - Same session: Dependabot #259 (TypeScript 6) fixed by dropping the deprecated `baseUrl` from `frontend/tsconfig.json`; stale PRs #111 and #108 closed; 15 needs-triage issues triaged (8 ready-for-agent, #145 closed as obsolete, #103 and #118 ready-for-human, #179/#85/#82/#84 wait for a decision).
+
+## 2026-12-10 — Equipment report UX improvements (#223), AFK lane
+
+- Hands-on UX pass over the running demo instance (headless Chromium, since the DevTools MCP browser cannot launch here): every control, all four languages, persistence, Reset, the decommissioned equipment, print CSS, real A4/Letter PDFs, dark theme, 375 px. The feature held everywhere probed; three measured defects became improvements, specced first in `doc/gui/report.md`.
+- Implemented on `feat/issue-223-report-ux` (stacked on `feat/issue-223-equipment-report`), test-first, one commit per slice plus a review round: the note line prints only the notes the document shows (boiler and outboard documents no longer explain absent symbols); Overdue and Due soon are disabled when they would select nothing; the shortcut and sort buttons are 32 px on narrow screens. The shared Export dialog, `shortcutDisabled` and the global `.btn--small` are untouched.
+- Reviewed on two axes (Standards, Spec): no spec violations, no scope creep; the findings (sole-trigger note tests, six timing keys covered, the timing-keys list shared with the Overdue cell) were fixed test-first. Local gates green: lint, typecheck, build, `test:unit` 5981 passed, `pnpm test` 187 passed, `pnpm test:prod` 188 passed.
+- The demo instance at `127.0.0.1:3001` was rebuilt from this branch and restarted, so the improved report can be tried at once.
+- Decisions await the maintainer in the PR body, the main one being whether the bundled test-and-fix commits should be split per the two-commit bug-fix rule.
+
