@@ -57,7 +57,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
 
   const todayDate = today()
 
-  // confirmed: the user has confirmed turning the hour-meter on.
+  // confirmed: the user has confirmed turning the hour-meter on or off.
   async function onSubmit(confirmed: boolean) {
     if (saving || !form || !canSaveEdit(form, todayDate)) return
     setSaving(true)
