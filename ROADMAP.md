@@ -253,7 +253,7 @@ The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose
 - [x] **History, photos, Dashboard and Equipments show only their latest reload** (issue #214, PR #217): the #196 counter guards each page's reload, so an older response that lands last is ignored
 - [x] **An unknown `/api` path answers 404** (issue #206, PR #218): a `GET` on `/api` or under it that no route matches gets Echo's JSON 404, not `index.html`; other paths, `/apiary` included, still get the web UI
 - [x] **Editing a task never fails on its hidden hours interval** (issue #181, PR #219): with the hour-meter off, the task keeps its hours interval, hidden; the form neither checks nor sends it, and `PUT` keeps the stored value when it is left out
-- [ ] Open follow-ups, not started: #171, #172, #174, #179, #187, #199 (from the migration); #210, #211 (found while fixing the above)
+- [x] **The migration follow-ups and the fixes found along the way are done** (issues #171, #172, #174, #187, #199, #210, #211): the bottom tab bar reaches portrait tablets (#174), turning the hour-meter off asks first when tasks count hours (#171) and the intervention form warns when a reading would be lower than the equipment's (#172), the navigation specs' heading checks can no longer pass on the Not Found page (#187), the group picker closes its inline "+ New group" form when a group is picked (#210), CI-built artifacts show a version instead of a bare SHA (#199), and the web UI's hashed assets answer a year of `Cache-Control` while `index.html` revalidates (#211, PRs #270 and #271 merged); #179 alone stays open, waiting on a decision
 
 ## Milestone 27 — Task Export (issue #221)
 
