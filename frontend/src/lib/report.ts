@@ -8,6 +8,8 @@ import { interventionTaskLabel, lastInterventionOfTask } from '@/lib/interventio
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { REPORT_LANGS, reportText } from '@/lib/reportStrings'
 import type { ReportKey, ReportLang } from '@/lib/reportStrings'
+import { selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import type { ExportShortcut } from '@/lib/taskExport'
 import { byUrgency } from '@/lib/urgency'
 
 // The equipment report's rules (doc/gui/report.md): what is printed, in which
@@ -188,6 +190,23 @@ export function reportSelectionText(selected: number, total: number): string {
   return `${selected} of ${total} tasks selected`
 }
 
+/**
+ * Whether a shortcut of the report's Tasks bar is disabled: the shared
+ * decommissioned rule, and, on the report page, Overdue and Due soon when
+ * they would select no task — clicking one would only swap the document for
+ * noTaskSelected. All and None stay enabled whatever the list holds
+ * (doc/gui/report.md, "The page on screen", Tasks); the Export dialog keeps
+ * shortcutDisabled alone.
+ */
+export function reportShortcutDisabled(
+  shortcut: ExportShortcut,
+  tasks: Pick<TaskRow, 'id' | 'dueStatus'>[],
+  decommissioned: boolean,
+): boolean {
+  if (shortcutDisabled(shortcut, decommissioned)) return true
+  return (shortcut === 'overdue' || shortcut === 'due_soon') && selectionFor(shortcut, tasks).length === 0
+}
+
 // ── Order ──
 
 /** The order of the list once the task moves by `delta` places; unchanged at the ends or for an unknown id. A new array. */
@@ -321,8 +340,8 @@ export interface ReportRow {
   id: number
   number: number
   task: string
-  /** Line 1 of the Overdue cell, in bold when `bold`. */
-  overdue: { text: string; bold: boolean }
+  /** Line 1 of the Overdue cell, in bold when `bold`; `key` is the string it prints, so the note can tell a timing from the rest. */
+  overdue: { text: string; bold: boolean; key: ReportKey | null }
   /** Line 2: the last intervention's date, or "never logged". */
   lastDate: string
   hours: ReportCell
@@ -394,7 +413,7 @@ export function buildReport({ equipment, tasks, interventions, prefs, today }: R
     columns: columnsOf(lang, hoursPrinted),
     rows,
     empty: rows.length === 0 ? text('noTaskSelected') : null,
-    note: rows.length === 0 ? null : noteOf(lang, hoursPrinted),
+    note: noteOf(lang, hoursPrinted, rows),
     workStartsNewPage: history !== null,
   }
 }
@@ -427,9 +446,19 @@ function columnsOf(lang: ReportLang, hoursPrinted: boolean): ReportColumn[] {
   return hoursPrinted ? columns : columns.filter(c => c.key !== 'hours')
 }
 
-function noteOf(lang: ReportLang, hoursPrinted: boolean): string {
-  const keys: ReportKey[] = ['noteOverdue', ...(hoursPrinted ? ['noteHours' as const] : []), 'noteUnknown', 'noteLocation']
-  return keys.map(key => reportText(lang, key)).join(' ')
+/**
+ * The notes under the table, each only when the document shows what it
+ * explains — a note about nothing the reader can see is noise — and none at
+ * all when none applies (doc/gui/report.md, "Note").
+ */
+function noteOf(lang: ReportLang, hoursPrinted: boolean, rows: ReportRow[]): string | null {
+  if (rows.length === 0) return null
+  const notes: string[] = []
+  if (rows.some(r => r.overdue.key !== null && OVERDUE_TIMING.includes(r.overdue.key))) notes.push(reportText(lang, 'noteOverdue'))
+  if (hoursPrinted) notes.push(reportText(lang, 'noteHours'))
+  if (rows.some(r => r.overdue.key === 'dateUnknown' || (hoursPrinted && r.hours.unknown) || r.doneBy.unknown || r.location.unknown)) notes.push(reportText(lang, 'noteUnknown'))
+  notes.push(reportText(lang, 'noteLocation'))
+  return notes.join(' ')
 }
 
 function rowOf(task: TaskRow, number: number, equipment: EquipmentRow, interventions: InterventionRow[], lang: ReportLang): ReportRow {
@@ -452,13 +481,21 @@ function rowOf(task: TaskRow, number: number, equipment: EquipmentRow, intervent
 }
 
 /**
+ * The timing values the Overdue cell's line 1 shows: the branches of
+ * overdueCell below emit exactly these, and the Overdue note explains exactly
+ * these (doc/gui/report.md, "Overdue cell" and "Note"). A new timing value
+ * goes in this list and in a branch below it.
+ */
+const OVERDUE_TIMING: ReportKey[] = ['daysLate', 'hoursLate', 'dueToday', 'dueNow', 'dueInDays', 'dueInHours']
+
+/**
  * Line 1 of the Overdue cell (doc/gui/report.md, "Overdue cell"). The trigger
  * and the amounts are the API's: nothing is derived from dates.
  */
-function overdueCell(task: TaskRow, hasIntervention: boolean, equipment: EquipmentRow, lang: ReportLang): { text: string; bold: boolean } {
+function overdueCell(task: TaskRow, hasIntervention: boolean, equipment: EquipmentRow, lang: ReportLang): { text: string; bold: boolean; key: ReportKey | null } {
   const say = (key: ReportKey, bold: boolean, n?: number) =>
-    ({ text: reportText(lang, key, n === undefined ? {} : { n: formatReportNumber(n, lang) }), bold })
-  const none = { text: '—', bold: false }
+    ({ text: reportText(lang, key, n === undefined ? {} : { n: formatReportNumber(n, lang) }), bold, key })
+  const none = { text: '—', bold: false, key: null }
   if (isDecommissioned(equipment)) return none
   if (task.kind !== 'expiry' && !hasIntervention) return say('dateUnknown', true)
   if (task.kind === 'expiry' && task.dueInDays == null) return say('noExpiryDate', true)

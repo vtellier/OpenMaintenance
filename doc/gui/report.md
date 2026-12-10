@@ -70,7 +70,7 @@ From top to bottom (desktop):
      - **Title**: a text field, prefilled with `<icon> <name>`. Emptied, the default comes back.
      - **Subtitle**: an optional text field, empty by default, placeholder *"e.g. boat name, serial number"*.
    - **Tasks**, with the count *"3 of 20 tasks selected"*:
-     - the shortcut bar **All**, **Overdue**, **Due soon**, **None**: reuse `selectionFor` and `shortcutDisabled` from `lib/taskExport.ts`. A shortcut replaces the selection and keeps the order.
+     - the shortcut bar **All**, **Overdue**, **Due soon**, **None**: reuse `selectionFor` and `shortcutDisabled` from `lib/taskExport.ts`. A shortcut replaces the selection and keeps the order. On the report page, **Overdue** and **Due soon** are disabled as well when they would select no task (`selectionFor` for the shortcut is empty): clicking one would only swap the document for `noTaskSelected`. **All** and **None** stay enabled whatever the list holds. This is a rule of the report page, next to the shared ones: `shortcutDisabled` keeps its decommissioned-only meaning in `lib/taskExport.ts`, and the Export dialog does not change.
      - a sort bar *"Sort:"* **Urgency**, **Oldest intervention**, **Name**. A sort reorders the whole list and keeps the selection.
      - one row per task, in the current order: a checkbox whose label is the task name, the urgency indicator (`dueIndicator` from `lib/taskRow.ts`, none on a decommissioned equipment), a drag handle, and **Move up** / **Move down** buttons.
    - **Last interventions**: one row per **intervention day** of the equipment, newest first, each with a checkbox: the date (`formatCalendarDate`), the number of interventions, and their labels, shortened with "…". Then a **Show comments** checkbox, unchecked by default. When the equipment has no intervention, the group says *"No interventions yet."*
@@ -138,7 +138,14 @@ The trigger and the amounts are the API's `due_trigger`, `due_in_days` and `due_
 
 #### 4. Note
 
-Under the table, small: `noteOverdue`, then `noteHours` (only when the Hour-meter column is printed), then `noteUnknown` and `noteLocation`, joined by a space.
+Under the table, small, in this order and joined by a space. Each note prints only when the document shows what it explains — a note about nothing the reader can see is noise:
+
+- `noteOverdue`, only when some printed row's Overdue cell line 1 is a timing value: `daysLate`, `hoursLate`, `dueToday`, `dueNow`, `dueInDays` or `dueInHours`.
+- `noteHours`, only when the Hour-meter column is printed.
+- `noteUnknown`, only when some printed row shows `dateUnknown` in its Overdue cell, or an italic `unknown` in its Hour-meter, Done by or Location cell.
+- `noteLocation`, only when a task row prints.
+
+When none applies — the `noTaskSelected` document, for instance — there is no note line at all.
 
 ### Task selection and order
 
@@ -235,6 +242,7 @@ The page works at 375 px:
 - The page body never scrolls sideways.
 - The preview keeps its printed width and scrolls sideways inside its own container (`overflow-x: auto`).
 - The drag handle and the move buttons are at least 32 px.
+- The shortcut and sort buttons are at least 32 px tall, like the handle and the move buttons. The rule lives in the report page's narrow-screen media query; the global `.btn--small` is untouched.
 
 ### Later: total hours (#118)
 

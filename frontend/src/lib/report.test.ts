@@ -16,6 +16,7 @@ import {
   reportHours,
   reportLangOf,
   reportSelectionText,
+  reportShortcutDisabled,
   sortedOrder,
   storedTitle,
   writeReportPrefs,
@@ -23,6 +24,7 @@ import {
 import type { ReportPrefs } from '@/lib/report'
 import type { PrefsStorage } from '@/lib/browserStorage'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
+import type { ReportKey } from '@/lib/reportStrings'
 
 // The equipment report's rules (doc/gui/report.md).
 
@@ -541,22 +543,103 @@ describe('the Work to do table', () => {
   })
 
   describe('the note', () => {
-    it('has the four sentences, joined by a space, with the hour-meter one only when its column prints', () => {
-      const withHours = documentOf([overdueTask]).note
-      expect(withHours).toBe([
-        'Overdue: days (or hours) past the task\'s due date.',
-        'Hour-meter: reading at the task\'s last intervention.',
-        'Date unknown: no intervention logged for the task.',
-        'Location: where the last intervention was done.',
-      ].join(' '))
+    const noteOverdue = 'Overdue: days (or hours) past the task\'s due date.'
+    const noteHours = 'Hour-meter: reading at the task\'s last intervention.'
+    const noteUnknown = 'Date unknown: no intervention logged for the task.'
+    const noteLocation = 'Location: where the last intervention was done.'
 
-      const without = documentOf([overdueTask], { equipment: { ...equipment, tracksHours: false, hours: undefined } }).note
-      expect(without).not.toContain('Hour-meter')
-      expect(without).toBe([
-        'Overdue: days (or hours) past the task\'s due date.',
-        'Date unknown: no intervention logged for the task.',
-        'Location: where the last intervention was done.',
-      ].join(' '))
+    it('explains only what the document shows: a task never logged has no timing to explain', () => {
+      const doc = documentOf([overdueTask])
+
+      expect(doc.note).toBe([noteHours, noteUnknown, noteLocation].join(' '))
+    })
+
+    it('prints every note when one row shows a timing and another an unknown', () => {
+      const late = task(1, 'Oil change', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -187 })
+      const filled = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' })]
+
+      const doc = documentOf([late, okTask], { interventions: filled })
+
+      expect(doc.note).toBe([noteOverdue, noteHours, noteUnknown, noteLocation].join(' '))
+    })
+
+    it('counts an italic unknown of the last intervention, with no Date unknown in sight', () => {
+      const late = task(1, 'Oil change', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -187 })
+      const noWho = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, location: 'Marina X' })]
+
+      const doc = documentOf([late], { interventions: noWho })
+
+      expect(doc.rows[0].doneBy.unknown).toBe(true)
+      expect(doc.note).toBe([noteOverdue, noteHours, noteUnknown, noteLocation].join(' '))
+    })
+
+    it('counts an italic unknown alone in the Hour-meter or the Location cell, and none when all are known', () => {
+      const timing = task(1, 'Oil change', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -187 })
+      // A logged, late task: no Date unknown, so an italic unknown is all that can turn the unknown note on.
+      const cells = [
+        {
+          what: 'the reading missing',
+          fields: { performedBy: 'Yard', location: 'Marina X' },
+          unknown: [true, false, false],
+          note: [noteOverdue, noteHours, noteUnknown, noteLocation].join(' '),
+        },
+        {
+          what: 'the location missing',
+          fields: { hoursAt: 2773, performedBy: 'Yard' },
+          unknown: [false, false, true],
+          note: [noteOverdue, noteHours, noteUnknown, noteLocation].join(' '),
+        },
+        {
+          what: 'nothing missing',
+          fields: { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' },
+          unknown: [false, false, false],
+          note: [noteOverdue, noteHours, noteLocation].join(' '),
+        },
+      ]
+      for (const { what, fields, unknown, note } of cells) {
+        const doc = documentOf([timing], { interventions: [interventionOn(1, 1, '2025-05-26', fields)] })
+        const row = doc.rows[0]
+
+        expect([row.hours.unknown, row.doneBy.unknown, row.location.unknown], what).toEqual(unknown)
+        expect(doc.note, what).toBe(note)
+      }
+    })
+
+    it('prints neither the Overdue nor the unknown note when the document shows neither', () => {
+      const filled = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' })]
+
+      const doc = documentOf([overdueTask], { equipment: decommissioned, interventions: filled })
+
+      expect(doc.note).toBe([noteHours, noteLocation].join(' '))
+    })
+
+    it('keeps the hour-meter note to the printed column, and does not count the unknown it hides', () => {
+      const soon = task(1, 'Oil', { dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 12 })
+      const filled = [interventionOn(1, 1, '2025-05-26', { performedBy: 'Yard', location: 'Marina X' })]
+      const noMeter = { ...equipment, tracksHours: false, hours: undefined }
+
+      const doc = documentOf([soon], { equipment: noMeter, interventions: filled })
+
+      expect(doc.columns.map(c => c.key)).not.toContain('hours')
+      expect(doc.note).toBe([noteOverdue, noteLocation].join(' '))
+    })
+
+    it('explains every timing value the Overdue cell can show', () => {
+      const filled = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' })]
+      const timings: [ReportKey, Partial<TaskRow>][] = [
+        ['daysLate', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -187 }],
+        ['hoursLate', { dueStatus: 'overdue', dueTrigger: 'hours', hoursInterval: 100, dueInHours: -31.6 }],
+        ['dueToday', { dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 0 }],
+        ['dueNow', { dueStatus: 'due_soon', dueTrigger: 'hours', hoursInterval: 100, dueInHours: -0.4 }],
+        ['dueInDays', { dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 12 }],
+        ['dueInHours', { dueStatus: 'due_soon', dueTrigger: 'hours', hoursInterval: 100, dueInHours: 8 }],
+      ]
+      for (const [key, extra] of timings) {
+        const doc = documentOf([task(1, 'Oil change', extra)], { interventions: filled })
+
+        expect(doc.rows[0].overdue.key, key).toBe(key)
+        expect(doc.note, key).toBe([noteOverdue, noteHours, noteLocation].join(' '))
+      }
     })
   })
 })
@@ -753,6 +836,33 @@ describe('reportSelectionText', () => {
   it('counts the selected tasks out of all of them', () => {
     expect(reportSelectionText(3, 20)).toBe('3 of 20 tasks selected')
     expect(reportSelectionText(0, 3)).toBe('0 of 3 tasks selected')
+  })
+})
+
+describe('reportShortcutDisabled', () => {
+  it('disables Overdue and Due soon when they would select no task', () => {
+    const nothingDueSoon = [overdueTask, okTask]
+    const nothingOverdue = [dueSoonTask, okTask]
+
+    expect(reportShortcutDisabled('due_soon', nothingDueSoon, false)).toBe(true)
+    expect(reportShortcutDisabled('overdue', nothingDueSoon, false)).toBe(false)
+    expect(reportShortcutDisabled('overdue', nothingOverdue, false)).toBe(true)
+    expect(reportShortcutDisabled('due_soon', nothingOverdue, false)).toBe(false)
+  })
+
+  it('keeps All and None enabled whatever the list holds', () => {
+    for (const shortcut of ['all', 'none'] as const) {
+      expect(reportShortcutDisabled(shortcut, [], false)).toBe(false)
+      expect(reportShortcutDisabled(shortcut, [overdueTask], false)).toBe(false)
+    }
+  })
+
+  it('keeps the decommissioned rule, with due tasks in the list or not', () => {
+    expect(reportShortcutDisabled('overdue', [overdueTask, dueSoonTask], true)).toBe(true)
+    expect(reportShortcutDisabled('due_soon', [overdueTask, dueSoonTask], true)).toBe(true)
+    expect(reportShortcutDisabled('overdue', [], true)).toBe(true)
+    expect(reportShortcutDisabled('all', [overdueTask], true)).toBe(false)
+    expect(reportShortcutDisabled('none', [overdueTask], true)).toBe(false)
   })
 })
 

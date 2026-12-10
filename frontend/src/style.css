@@ -2363,6 +2363,15 @@ a.space-row:hover {
   touch-action: none;
 }
 
+/* Narrow screens: the shortcut and sort buttons are as tall as the handle and
+   the move buttons, so a finger lands on them; the global .btn--small is
+   untouched, and the rule never applies to paper. */
+@media screen and (max-width: 640px) {
+  .report-controls .btn--small {
+    min-height: 32px;
+  }
+}
+
 /* The preview keeps its printed width and scrolls inside its own container. */
 @media screen {
   .report-preview {
