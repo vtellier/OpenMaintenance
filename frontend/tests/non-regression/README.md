@@ -312,6 +312,7 @@ is the bug.
 | The Group picker: "+ New group" creates the group at once and selects it; it stays if the form is cancelled | `equipment-groups.spec.ts` |
 | The Group picker: a name another group has is refused | `group-picker.spec.ts` |
 | The Group picker: Cancel puts the picker back to its previous value | `group-picker.spec.ts` |
+| The Group picker: picking an existing group while the inline form is open closes it and selects it | `group-picker.spec.ts` |
 | Flow: Decommission an equipment, its date limits, back in service | `decommissioned-equipment.spec.ts`, `equipment-create-and-decommission.spec.ts` |
 | Flow: Update hour-meter | `equipment-update-hours.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
 | Flow: Correct the reading, `?hours=` prefill | `equipment-correct-reading.spec.ts`, `delete-intervention-asks-about-reading.spec.ts` |
