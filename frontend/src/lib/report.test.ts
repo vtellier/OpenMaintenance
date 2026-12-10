@@ -16,6 +16,7 @@ import {
   reportHours,
   reportLangOf,
   reportSelectionText,
+  reportShortcutDisabled,
   sortedOrder,
   storedTitle,
   writeReportPrefs,
@@ -784,6 +785,33 @@ describe('reportSelectionText', () => {
   it('counts the selected tasks out of all of them', () => {
     expect(reportSelectionText(3, 20)).toBe('3 of 20 tasks selected')
     expect(reportSelectionText(0, 3)).toBe('0 of 3 tasks selected')
+  })
+})
+
+describe('reportShortcutDisabled', () => {
+  it('disables Overdue and Due soon when they would select no task', () => {
+    const nothingDueSoon = [overdueTask, okTask]
+    const nothingOverdue = [dueSoonTask, okTask]
+
+    expect(reportShortcutDisabled('due_soon', nothingDueSoon, false)).toBe(true)
+    expect(reportShortcutDisabled('overdue', nothingDueSoon, false)).toBe(false)
+    expect(reportShortcutDisabled('overdue', nothingOverdue, false)).toBe(true)
+    expect(reportShortcutDisabled('due_soon', nothingOverdue, false)).toBe(false)
+  })
+
+  it('keeps All and None enabled whatever the list holds', () => {
+    for (const shortcut of ['all', 'none'] as const) {
+      expect(reportShortcutDisabled(shortcut, [], false)).toBe(false)
+      expect(reportShortcutDisabled(shortcut, [overdueTask], false)).toBe(false)
+    }
+  })
+
+  it('keeps the decommissioned rule, with due tasks in the list or not', () => {
+    expect(reportShortcutDisabled('overdue', [overdueTask, dueSoonTask], true)).toBe(true)
+    expect(reportShortcutDisabled('due_soon', [overdueTask, dueSoonTask], true)).toBe(true)
+    expect(reportShortcutDisabled('overdue', [], true)).toBe(true)
+    expect(reportShortcutDisabled('all', [overdueTask], true)).toBe(false)
+    expect(reportShortcutDisabled('none', [overdueTask], true)).toBe(false)
   })
 })
 

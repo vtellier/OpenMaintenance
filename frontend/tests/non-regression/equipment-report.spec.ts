@@ -123,6 +123,36 @@ test('the shortcuts replace the selection', async ({ page }) => {
   expect(await printedTasks(page)).toEqual(['Report Shortcut Eq Late'])
 })
 
+test('Overdue and Due soon are disabled when they would select no task, and All and None stay enabled', async ({ page }) => {
+  // An equipment at 300 h with a due-soon and an OK task: nothing is overdue.
+  const nothingOverdue = await apiPost(page, '/spaces/my-space/equipments', {
+    name: 'Report NoOverdue Eq', icon: '🔧', tracks_hours: true, hours: 300, commissioned_at: thirteenMonthsAgo(),
+  })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: nothingOverdue.id, name: 'Report NoOverdue Eq Soon', hours_interval: 305 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: nothingOverdue.id, name: 'Report NoOverdue Eq Fine', months_interval: 60 })
+  // The same, with an overdue task instead of the due-soon one: nothing is due soon.
+  const nothingDueSoon = await apiPost(page, '/spaces/my-space/equipments', {
+    name: 'Report NoDueSoon Eq', icon: '🔧', tracks_hours: true, hours: 300, commissioned_at: thirteenMonthsAgo(),
+  })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: nothingDueSoon.id, name: 'Report NoDueSoon Eq Late', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: nothingDueSoon.id, name: 'Report NoDueSoon Eq Fine', months_interval: 60 })
+  const tasks = page.getByRole('group', { name: 'Tasks' })
+
+  await page.goto(`/s/my-space/equipments/${nothingOverdue.id}/report`)
+
+  await expect(tasks.getByRole('button', { name: 'Overdue', exact: true })).toBeDisabled()
+  await expect(tasks.getByRole('button', { name: 'Due soon', exact: true })).toBeEnabled()
+  await expect(tasks.getByRole('button', { name: 'All', exact: true })).toBeEnabled()
+  await expect(tasks.getByRole('button', { name: 'None', exact: true })).toBeEnabled()
+
+  await page.goto(`/s/my-space/equipments/${nothingDueSoon.id}/report`)
+
+  await expect(tasks.getByRole('button', { name: 'Due soon', exact: true })).toBeDisabled()
+  await expect(tasks.getByRole('button', { name: 'Overdue', exact: true })).toBeEnabled()
+  await expect(tasks.getByRole('button', { name: 'All', exact: true })).toBeEnabled()
+  await expect(tasks.getByRole('button', { name: 'None', exact: true })).toBeEnabled()
+})
+
 test('the sorts reorder the list and keep the selection', async ({ page }) => {
   const id = await createEquipmentWithTasks(page, 'Report Sort Eq')
   await page.goto(`/s/my-space/equipments/${id}/report`)

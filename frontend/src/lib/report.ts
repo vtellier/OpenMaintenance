@@ -8,6 +8,8 @@ import { interventionTaskLabel, lastInterventionOfTask } from '@/lib/interventio
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { REPORT_LANGS, reportText } from '@/lib/reportStrings'
 import type { ReportKey, ReportLang } from '@/lib/reportStrings'
+import { selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import type { ExportShortcut } from '@/lib/taskExport'
 import { byUrgency } from '@/lib/urgency'
 
 // The equipment report's rules (doc/gui/report.md): what is printed, in which
@@ -186,6 +188,23 @@ export function reportLoadError(err: unknown): string {
 /** The Tasks group's count, "3 of 20 tasks selected". */
 export function reportSelectionText(selected: number, total: number): string {
   return `${selected} of ${total} tasks selected`
+}
+
+/**
+ * Whether a shortcut of the report's Tasks bar is disabled: the shared
+ * decommissioned rule, and, on the report page, Overdue and Due soon when
+ * they would select no task — clicking one would only swap the document for
+ * noTaskSelected. All and None stay enabled whatever the list holds
+ * (doc/gui/report.md, "The page on screen", Tasks); the Export dialog keeps
+ * shortcutDisabled alone.
+ */
+export function reportShortcutDisabled(
+  shortcut: ExportShortcut,
+  tasks: Pick<TaskRow, 'id' | 'dueStatus'>[],
+  decommissioned: boolean,
+): boolean {
+  if (shortcutDisabled(shortcut, decommissioned)) return true
+  return (shortcut === 'overdue' || shortcut === 'due_soon') && selectionFor(shortcut, tasks).length === 0
 }
 
 // ── Order ──

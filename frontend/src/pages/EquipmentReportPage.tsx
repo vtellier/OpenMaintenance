@@ -6,7 +6,7 @@ import { browserStorage } from '@/lib/browserStorage'
 import { formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { equipmentInterventions } from '@/lib/interventions'
-import { buildReport, clearReportPrefs, defaultReportPrefs, defaultReportTitle, interventionCountText, interventionDays, moveTask, moveTaskBefore, readReportPrefs, reportLoadError, reportSelectionText, sortedOrder, storedTitle, writeReportPrefs } from '@/lib/report'
+import { buildReport, clearReportPrefs, defaultReportPrefs, defaultReportTitle, interventionCountText, interventionDays, moveTask, moveTaskBefore, readReportPrefs, reportLoadError, reportSelectionText, reportShortcutDisabled, sortedOrder, storedTitle, writeReportPrefs } from '@/lib/report'
 import type { CalendarDate } from '@/lib/calendar-date'
 import type { ReportColumn, ReportDocument, ReportPrefs, ReportRow, ReportSort } from '@/lib/report'
 import { REPORT_LANG_NAMES, REPORT_LANGS } from '@/lib/reportStrings'
@@ -14,7 +14,7 @@ import type { ReportLang } from '@/lib/reportStrings'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
-import { exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { exportShortcuts, selectionFor } from '@/lib/taskExport'
 import { dueIndicator } from '@/lib/taskRow'
 import { byUrgency } from '@/lib/urgency'
 
@@ -253,7 +253,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
                 <button
                   key={shortcut}
                   className="btn btn--small"
-                  disabled={shortcutDisabled(shortcut, decommissioned)}
+                  disabled={reportShortcutDisabled(shortcut, tasks, decommissioned)}
                   onClick={() => change({ selected: selectionFor(shortcut, tasks) })}
                 >
                   {label}
