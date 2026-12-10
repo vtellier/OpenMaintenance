@@ -24,6 +24,7 @@ import {
 import type { ReportPrefs } from '@/lib/report'
 import type { PrefsStorage } from '@/lib/browserStorage'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
+import type { ReportKey } from '@/lib/reportStrings'
 
 // The equipment report's rules (doc/gui/report.md).
 
@@ -572,6 +573,38 @@ describe('the Work to do table', () => {
       expect(doc.note).toBe([noteOverdue, noteHours, noteUnknown, noteLocation].join(' '))
     })
 
+    it('counts an italic unknown alone in the Hour-meter or the Location cell, and none when all are known', () => {
+      const timing = task(1, 'Oil change', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -187 })
+      // A logged, late task: no Date unknown, so an italic unknown is all that can turn the unknown note on.
+      const cells = [
+        {
+          what: 'the reading missing',
+          fields: { performedBy: 'Yard', location: 'Marina X' },
+          unknown: [true, false, false],
+          note: [noteOverdue, noteHours, noteUnknown, noteLocation].join(' '),
+        },
+        {
+          what: 'the location missing',
+          fields: { hoursAt: 2773, performedBy: 'Yard' },
+          unknown: [false, false, true],
+          note: [noteOverdue, noteHours, noteUnknown, noteLocation].join(' '),
+        },
+        {
+          what: 'nothing missing',
+          fields: { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' },
+          unknown: [false, false, false],
+          note: [noteOverdue, noteHours, noteLocation].join(' '),
+        },
+      ]
+      for (const { what, fields, unknown, note } of cells) {
+        const doc = documentOf([timing], { interventions: [interventionOn(1, 1, '2025-05-26', fields)] })
+        const row = doc.rows[0]
+
+        expect([row.hours.unknown, row.doneBy.unknown, row.location.unknown], what).toEqual(unknown)
+        expect(doc.note, what).toBe(note)
+      }
+    })
+
     it('prints neither the Overdue nor the unknown note when the document shows neither', () => {
       const filled = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' })]
 
@@ -589,6 +622,24 @@ describe('the Work to do table', () => {
 
       expect(doc.columns.map(c => c.key)).not.toContain('hours')
       expect(doc.note).toBe([noteOverdue, noteLocation].join(' '))
+    })
+
+    it('explains every timing value the Overdue cell can show', () => {
+      const filled = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' })]
+      const timings: [ReportKey, Partial<TaskRow>][] = [
+        ['daysLate', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -187 }],
+        ['hoursLate', { dueStatus: 'overdue', dueTrigger: 'hours', hoursInterval: 100, dueInHours: -31.6 }],
+        ['dueToday', { dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 0 }],
+        ['dueNow', { dueStatus: 'due_soon', dueTrigger: 'hours', hoursInterval: 100, dueInHours: -0.4 }],
+        ['dueInDays', { dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 12 }],
+        ['dueInHours', { dueStatus: 'due_soon', dueTrigger: 'hours', hoursInterval: 100, dueInHours: 8 }],
+      ]
+      for (const [key, extra] of timings) {
+        const doc = documentOf([task(1, 'Oil change', extra)], { interventions: filled })
+
+        expect(doc.rows[0].overdue.key, key).toBe(key)
+        expect(doc.note, key).toBe([noteOverdue, noteHours, noteLocation].join(' '))
+      }
     })
   })
 })

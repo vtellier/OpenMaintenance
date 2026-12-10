@@ -453,9 +453,8 @@ function columnsOf(lang: ReportLang, hoursPrinted: boolean): ReportColumn[] {
  */
 function noteOf(lang: ReportLang, hoursPrinted: boolean, rows: ReportRow[]): string | null {
   if (rows.length === 0) return null
-  const timing: ReportKey[] = ['daysLate', 'hoursLate', 'dueToday', 'dueNow', 'dueInDays', 'dueInHours']
   const notes: string[] = []
-  if (rows.some(r => r.overdue.key !== null && timing.includes(r.overdue.key))) notes.push(reportText(lang, 'noteOverdue'))
+  if (rows.some(r => r.overdue.key !== null && OVERDUE_TIMING.includes(r.overdue.key))) notes.push(reportText(lang, 'noteOverdue'))
   if (hoursPrinted) notes.push(reportText(lang, 'noteHours'))
   if (rows.some(r => r.overdue.key === 'dateUnknown' || (hoursPrinted && r.hours.unknown) || r.doneBy.unknown || r.location.unknown)) notes.push(reportText(lang, 'noteUnknown'))
   notes.push(reportText(lang, 'noteLocation'))
@@ -480,6 +479,14 @@ function rowOf(task: TaskRow, number: number, equipment: EquipmentRow, intervent
     location: known(last?.location),
   }
 }
+
+/**
+ * The timing values the Overdue cell's line 1 shows: the branches of
+ * overdueCell below emit exactly these, and the Overdue note explains exactly
+ * these (doc/gui/report.md, "Overdue cell" and "Note"). A new timing value
+ * goes in this list and in a branch below it.
+ */
+const OVERDUE_TIMING: ReportKey[] = ['daysLate', 'hoursLate', 'dueToday', 'dueNow', 'dueInDays', 'dueInHours']
 
 /**
  * Line 1 of the Overdue cell (doc/gui/report.md, "Overdue cell"). The trigger
