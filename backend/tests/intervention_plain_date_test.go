@@ -44,6 +44,7 @@ func datesOf(t *testing.T, rec *httptest.ResponseRecorder) []string {
 
 func TestInterventionDate_APlainDateRoundTrips(t *testing.T) {
 	f, h := newMeterFixture(t)
+	useTestClock(h)
 	task := seedTask(t, h, seedHourEquipment(t, h, 100, time.Hour))
 
 	created := f.do(http.MethodPost, "/spaces/my-space/interventions", map[string]any{"task_id": task, "date": "2020-06-25"})
@@ -97,6 +98,7 @@ func TestInterventionDate_ANonDateIsRefusedAndStoresNothing(t *testing.T) {
 	for _, c := range cases {
 		t.Run("create with "+c.name, func(t *testing.T) {
 			f, h := newMeterFixture(t)
+			useTestClock(h)
 			task := seedTask(t, h, seedHourEquipment(t, h, 100, time.Hour))
 
 			rec := f.do(http.MethodPost, "/spaces/my-space/interventions", c.body(task))
@@ -111,6 +113,7 @@ func TestInterventionDate_ANonDateIsRefusedAndStoresNothing(t *testing.T) {
 		})
 		t.Run("edit with "+c.name, func(t *testing.T) {
 			f, h := newMeterFixture(t)
+			useTestClock(h)
 			task := seedTask(t, h, seedHourEquipment(t, h, 100, time.Hour))
 			id := f.createdID(f.do(http.MethodPost, "/spaces/my-space/interventions",
 				map[string]any{"task_id": task, "date": "2020-06-25"}), "log intervention")
@@ -132,10 +135,11 @@ func TestInterventionDate_ANonDateIsRefusedAndStoresNothing(t *testing.T) {
 // is already on tomorrow's date for part of the day in UTC.
 func TestInterventionDate_TodayInUTCPlus14IsTheLastAcceptedDay(t *testing.T) {
 	zone := time.FixedZone("UTC+14", 14*60*60)
-	todayThere := time.Now().In(zone).Format(time.DateOnly)
-	dayAfter := time.Now().In(zone).AddDate(0, 0, 1).Format(time.DateOnly)
+	todayThere := testClock.In(zone).Format(time.DateOnly)
+	dayAfter := testClock.In(zone).AddDate(0, 0, 1).Format(time.DateOnly)
 
 	f, h := newMeterFixture(t)
+	useTestClock(h)
 	task := seedTask(t, h, seedHourEquipment(t, h, 100, time.Hour))
 
 	accepted := f.do(http.MethodPost, "/spaces/my-space/interventions", map[string]any{"task_id": task, "date": todayThere})
@@ -163,4 +167,4 @@ func TestInterventionDate_TodayInUTCPlus14IsTheLastAcceptedDay(t *testing.T) {
 
 // today is the date of an intervention stored directly, as the database
 // holds it.
-func today() string { return time.Now().UTC().Format(time.DateOnly) }
+func today() string { return testClock.Format(time.DateOnly) }

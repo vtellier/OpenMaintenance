@@ -33,7 +33,7 @@ func (h *Handler) enrichTask(task *models.Task) {
 		return
 	}
 
-	due := logic.ComputeDueStatus(*task, *equipment, interventions, time.Now())
+	due := logic.ComputeDueStatus(*task, *equipment, interventions, h.now())
 	task.DueStatus = due.Status
 	task.NextDueDate = due.NextDueDate
 	task.NextDueHours = due.NextDueHours

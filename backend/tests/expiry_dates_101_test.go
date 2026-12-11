@@ -28,6 +28,7 @@ func TestExpiryTask_FittedOnItsExpiryDateTakesTheTopUrgency(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			e, h, _ := newTestServer(t)
+			useTestClock(h)
 			eqID := seedEquipment(t, h)
 			task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 				"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry",
@@ -62,6 +63,7 @@ func TestExpiryTask_FittedOnItsExpiryDateTakesTheTopUrgency(t *testing.T) {
 // returned with a higher urgency than one that outlived its shelf life by days.
 func TestExpiryTask_FittedOnItsExpiryDateOutranksAnOverrunPart(t *testing.T) {
 	e, h, _ := newTestServer(t)
+	useTestClock(h)
 	eqID := seedEquipment(t, h)
 	urgencyOf := func(name, fitted, expiry string) float64 {
 		task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
@@ -99,6 +101,7 @@ func TestExpiryTask_IsOverdueOnItsDueDateNotBefore(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name+", current expiry date", func(t *testing.T) {
 			e, h, _ := newTestServer(t)
+			useTestClock(h)
 			eqID := seedEquipment(t, h)
 			task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 				"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry", "current_expiry_date": tc.expiry,
@@ -107,6 +110,7 @@ func TestExpiryTask_IsOverdueOnItsDueDateNotBefore(t *testing.T) {
 		})
 		t.Run(tc.name+", expiry date of the part fitted", func(t *testing.T) {
 			e, h, _ := newTestServer(t)
+			useTestClock(h)
 			eqID := seedEquipment(t, h)
 			task := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
 				"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry",
