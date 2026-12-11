@@ -24,12 +24,23 @@ type OrphanCleanup struct {
 // to files/.orphans/.
 func (s *Store) CleanOrphans() (OrphanCleanup, error) {
 	var result OrphanCleanup
+	// The same check as the startup check, run again here: a database that does
+	// not match its files/ directory makes every file uploaded since look like
+	// an orphan, so any missing file skips the pass.
+	check, err := s.CheckFiles()
+	if err != nil {
+		return result, err
+	}
+	if len(check.Missing) > 0 {
+		result.Skipped = true
+		return result, nil
+	}
 	referenced := map[string]bool{}
 	if err := s.eachReferenced(func(rel string) { referenced[rel] = true }); err != nil {
 		return result, err
 	}
 	filesDir := s.abs("files")
-	err := filepath.WalkDir(filesDir, func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(filesDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

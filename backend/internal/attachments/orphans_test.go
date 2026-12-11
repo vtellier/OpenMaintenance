@@ -90,3 +90,28 @@ func TestCleanOrphans_KeepsReferencedFile(t *testing.T) {
 		t.Errorf("Moved = %v, want %v", got.Moved, want)
 	}
 }
+
+// Issue #84: a database that does not match its files/ directory makes every
+// newer file look like an orphan, so a missing referenced file skips the whole
+// pass.
+func TestCleanOrphans_SkippedWhenReferencedFileIsMissing(t *testing.T) {
+	s := newTestStore(t)
+	reference(t, s, "files/equipments/5/files/gone.pdf")
+	writeFile(t, s, "files/equipments/5/files/newer.pdf", "uploaded since the copy")
+
+	got, err := s.CleanOrphans()
+	if err != nil {
+		t.Fatalf("CleanOrphans: %v", err)
+	}
+
+	if !got.Skipped {
+		t.Error("cleanup should be skipped")
+	}
+	if len(got.Moved) != 0 {
+		t.Errorf("Moved = %v, want none", got.Moved)
+	}
+	if c := readFile(t, s, "files/equipments/5/files/newer.pdf"); c != "uploaded since the copy" {
+		t.Errorf("file content = %q", c)
+	}
+	assertAbsent(t, s, "files/.orphans")
+}
