@@ -324,18 +324,36 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # Each binary is built where it runs, since go-sqlite3 needs cgo (#12, #20):
+  # linux-arm64 (Raspberry Pi with a 64-bit OS) on GitHub's arm64 runner and
+  # darwin-arm64 (Apple Silicon) on a macOS runner. Windows is cross-built on
+  # Linux and is the one binary the pipeline cannot start.
   build-backend:
     needs: [build-frontend, test-backend, test-frontend, test-frontend-prod]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
         include:
           - make_target: build-backend-linux-amd64
+            runner: ubuntu-24.04
             artifact_name: openmaintenance-linux-amd64
             binary_path: backend/bin/openmaintenance
+            smoke_test: true
+          - make_target: build-backend-linux-arm64
+            runner: ubuntu-24.04-arm
+            artifact_name: openmaintenance-linux-arm64
+            binary_path: backend/bin/openmaintenance
+            smoke_test: true
+          - make_target: build-backend-darwin-arm64
+            runner: macos-15
+            artifact_name: openmaintenance-darwin-arm64
+            binary_path: backend/bin/openmaintenance
+            smoke_test: true
           - make_target: build-backend-windows-amd64
+            runner: ubuntu-24.04
             artifact_name: openmaintenance-windows-amd64
             binary_path: backend/bin/openmaintenance.exe
+            smoke_test: false
 
     steps:
       - name: Checkout
@@ -371,6 +389,13 @@ jobs:
       - name: Check the binary was built with cgo
         run: make check-cgo BIN=${{ matrix.binary_path }}
 
+      # Starts the binary on 127.0.0.1 with a throwaway directory and config,
+      # asks it GET /api/version, and stops it by PID (scripts/smoke-test.sh).
+      # A crash, a start refused or a non-2xx answer fails the job.
+      - name: Smoke test the binary
+        if: matrix.smoke_test
+        run: make smoke-test BIN=${{ matrix.binary_path }}
+
       - name: Upload binary
         uses: actions/upload-artifact@v7
         with:
@@ -383,25 +408,47 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/')
 
     steps:
+      # The four binaries are all named openmaintenance(.exe), so each artifact
+      # goes into its own directory.
       - name: Download Linux binary
         uses: actions/download-artifact@v8
         with:
           name: openmaintenance-linux-amd64
+          path: linux-amd64
+
+      - name: Download Linux arm64 binary
+        uses: actions/download-artifact@v8
+        with:
+          name: openmaintenance-linux-arm64
+          path: linux-arm64
+
+      - name: Download macOS arm64 binary
+        uses: actions/download-artifact@v8
+        with:
+          name: openmaintenance-darwin-arm64
+          path: darwin-arm64
 
       - name: Download Windows binary
         uses: actions/download-artifact@v8
         with:
           name: openmaintenance-windows-amd64
+          path: windows-amd64
 
+      # The Linux amd64 and Windows asset names stay as they were, so the
+      # download instructions in use keep working.
       - name: Rename binaries for release
         run: |
-          mv openmaintenance openmaintenance-${{ github.ref_name }}
-          mv openmaintenance.exe openmaintenance-${{ github.ref_name }}.exe
+          mv linux-amd64/openmaintenance openmaintenance-${{ github.ref_name }}
+          mv linux-arm64/openmaintenance openmaintenance-${{ github.ref_name }}-linux-arm64
+          mv darwin-arm64/openmaintenance openmaintenance-${{ github.ref_name }}-darwin-arm64
+          mv windows-amd64/openmaintenance.exe openmaintenance-${{ github.ref_name }}.exe
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
             openmaintenance-${{ github.ref_name }}
+            openmaintenance-${{ github.ref_name }}-linux-arm64
+            openmaintenance-${{ github.ref_name }}-darwin-arm64
             openmaintenance-${{ github.ref_name }}.exe
           generate_release_notes: true

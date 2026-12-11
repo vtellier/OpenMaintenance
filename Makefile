@@ -1,4 +1,4 @@
-.PHONY: generate-openapi build build-backend build-backend-linux-amd64 build-backend-windows-amd64 check-cgo build-frontend copy-frontend install-oapi-codegen dev test-backend vet-backend fmt-check-backend static-placeholder seed vulncheck audit-frontend
+.PHONY: generate-openapi build build-backend build-backend-linux-amd64 build-backend-linux-arm64 build-backend-darwin-arm64 build-backend-windows-amd64 check-cgo smoke-test build-frontend copy-frontend install-oapi-codegen dev test-backend vet-backend fmt-check-backend static-placeholder seed vulncheck audit-frontend
 
 # Named after the latest v[0-9]* release tag, so other tags (pre-react, or a
 # vnext that starts with v) never name a build and the update check can
@@ -22,6 +22,18 @@ build-backend-linux-amd64:
 	cd backend && GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go build -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION) .
 	cd backend/bin && ln -sf openmaintenance-$(VERSION) openmaintenance
 
+# The arm64 targets build natively, on an arm64 runner (ubuntu-24.04-arm,
+# macos-15): go-sqlite3 needs cgo, and a cross build would need a C
+# cross-compiler for each. Raspberry Pi needs a 64-bit OS (#20); macOS is
+# Apple Silicon only, and its binary is unsigned (#12).
+build-backend-linux-arm64:
+	cd backend && GOOS=linux GOARCH=arm64 CGO_ENABLED=1 go build -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION) .
+	cd backend/bin && ln -sf openmaintenance-$(VERSION) openmaintenance
+
+build-backend-darwin-arm64:
+	cd backend && GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 go build -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION) .
+	cd backend/bin && ln -sf openmaintenance-$(VERSION) openmaintenance
+
 build-backend-windows-amd64:
 	cd backend && GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc go build -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION).exe .
 	cp backend/bin/openmaintenance-$(VERSION).exe backend/bin/openmaintenance.exe
@@ -38,6 +50,12 @@ check-cgo:
 		exit 1; \
 	}
 	@echo "$(BIN): built with cgo"
+
+# Starts BIN on loopback with a throwaway directory and asks it for its
+# version. For binaries the machine can run: not the Windows one on Linux.
+smoke-test:
+	@test -n "$(BIN)" || { echo "usage: make smoke-test BIN=<binary>"; exit 1; }
+	scripts/smoke-test.sh "$(BIN)"
 
 build-frontend:
 	cd frontend && pnpm run build
