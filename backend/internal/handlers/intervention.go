@@ -13,37 +13,6 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-// interventionJSON is an intervention as the API still carries it: its date a
-// timestamp, while the model and the database hold a plain YYYY-MM-DD date.
-// In, the date is the UTC date of the instant; out, it is midnight UTC of the
-// date. The outer Date field shadows the embedded one in the JSON. Slice 3 of
-// #72 makes the API carry the plain date and removes this type.
-type interventionJSON struct {
-	models.Intervention
-	Date time.Time `json:"date"`
-}
-
-// model returns the intervention to store, its date the UTC date of the
-// instant received.
-func (b interventionJSON) model() *models.Intervention {
-	intervention := b.Intervention
-	intervention.Date = b.Date.UTC().Format(time.DateOnly)
-	return &intervention
-}
-
-func toInterventionJSON(intervention models.Intervention) interventionJSON {
-	date, _ := time.Parse(time.DateOnly, intervention.Date)
-	return interventionJSON{Intervention: intervention, Date: date}
-}
-
-func toInterventionsJSON(interventions []models.Intervention) []interventionJSON {
-	out := make([]interventionJSON, len(interventions))
-	for i, intervention := range interventions {
-		out[i] = toInterventionJSON(intervention)
-	}
-	return out
-}
-
 func (h *Handler) ListInterventions(ctx echo.Context, slug string) error {
 	space, ok, err := h.pathSpace(ctx, slug)
 	if !ok {
@@ -54,7 +23,7 @@ func (h *Handler) ListInterventions(ctx echo.Context, slug string) error {
 		return err
 	}
 	h.attachPhotoCounts(space.ID, interventions)
-	return ctx.JSON(200, toInterventionsJSON(interventions))
+	return ctx.JSON(200, interventions)
 }
 
 func (h *Handler) ListInterventionsByTask(ctx echo.Context, taskId int) error {
@@ -67,7 +36,7 @@ func (h *Handler) ListInterventionsByTask(ctx echo.Context, taskId int) error {
 		return err
 	}
 	h.attachPhotoCounts(spaceID, interventions)
-	return ctx.JSON(200, toInterventionsJSON(interventions))
+	return ctx.JSON(200, interventions)
 }
 
 // attachPhotoCounts fills the PhotoCount of each intervention, all in the
@@ -88,15 +57,14 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 	if !ok {
 		return err
 	}
-	var body interventionJSON
-	if err := ctx.Bind(&body); err != nil {
+	intervention := new(models.Intervention)
+	if err := ctx.Bind(intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	if err := validateIntervention(body); err != nil {
+	if err := validateIntervention(intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
-	intervention := body.model()
 
 	if err := validateForTask(h.DB, space.ID, intervention); err != nil {
 		return answerInvalidTask(ctx, err)
@@ -118,7 +86,7 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 		return answerStaleReference(ctx, err)
 	}
 
-	return ctx.JSON(201, toInterventionJSON(*intervention))
+	return ctx.JSON(201, intervention)
 }
 
 func (h *Handler) GetIntervention(ctx echo.Context, id int) error {
@@ -129,15 +97,14 @@ func (h *Handler) GetIntervention(ctx echo.Context, id int) error {
 	if n, err := h.attachments().Count(attachments.Photo, id); err == nil {
 		intervention.PhotoCount = n
 	}
-	return ctx.JSON(200, toInterventionJSON(*intervention))
+	return ctx.JSON(200, intervention)
 }
 
 func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
-	var body interventionJSON
-	if err := ctx.Bind(&body); err != nil {
+	intervention := new(models.Intervention)
+	if err := ctx.Bind(intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
-	intervention := body.model()
 	intervention.ID = id
 
 	before, spaceID, ok, err := h.loadIntervention(ctx, id)
@@ -145,7 +112,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return err
 	}
 
-	if err := validateIntervention(body); err != nil {
+	if err := validateIntervention(intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
@@ -169,7 +136,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return answerStaleReference(ctx, err)
 	}
 
-	return ctx.JSON(200, toInterventionJSON(*intervention))
+	return ctx.JSON(200, intervention)
 }
 
 func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
@@ -206,9 +173,12 @@ func (h *Handler) saveIntervention(spaceID int64, before, inv *models.Interventi
 	)
 }
 
-func validateIntervention(body interventionJSON) error {
-	intervention := body.Intervention
-	if body.Date.After(time.Now()) {
+func validateIntervention(intervention *models.Intervention) error {
+	date, err := time.Parse(time.DateOnly, intervention.Date)
+	if err != nil {
+		return fmt.Errorf("date must be a YYYY-MM-DD date")
+	}
+	if date.After(latestAcceptedDate(time.Now())) {
 		return fmt.Errorf("intervention date cannot be in the future")
 	}
 	if intervention.HoursAt != nil {

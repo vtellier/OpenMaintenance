@@ -64,7 +64,7 @@ func TestLogIntervention_NegativeReadingRejected(t *testing.T) {
 			return map[string]any{
 				"equipment_id":      equipmentID,
 				"exceptional_label": "Replaced impeller",
-				"date":              time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+				"date":              today(),
 				"hours_at":          -5,
 			}
 		}},

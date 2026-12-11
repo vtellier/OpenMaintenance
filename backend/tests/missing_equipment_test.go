@@ -102,7 +102,7 @@ func exceptionalBody(equipmentID int, extra map[string]any) map[string]any {
 	body := map[string]any{
 		"equipment_id":      equipmentID,
 		"exceptional_label": "Replaced broken part",
-		"date":              time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+		"date":              today(),
 	}
 	for k, v := range extra {
 		body[k] = v

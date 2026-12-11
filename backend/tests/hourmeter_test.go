@@ -169,7 +169,7 @@ func (f *meterFixture) createdID(rec *httptest.ResponseRecorder, what string) in
 func interventionBody(taskID int, hoursAt float64) map[string]any {
 	return map[string]any{
 		"task_id":  taskID,
-		"date":     time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+		"date":     today(),
 		"hours_at": hoursAt,
 	}
 }
@@ -378,7 +378,7 @@ func TestLogExceptionalIntervention_RaisesReading(t *testing.T) {
 	body := map[string]any{
 		"equipment_id":      id,
 		"exceptional_label": "Replaced impeller",
-		"date":              time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+		"date":              today(),
 		"hours_at":          130,
 	}
 	f.createdID(f.do(http.MethodPost, "/spaces/my-space/interventions", body), "log exceptional intervention")

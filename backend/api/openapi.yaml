@@ -2543,8 +2543,11 @@ components:
           description: Short description of the exceptional operation. Present only for exceptional interventions.
         date:
           type: string
-          format: date-time
-          description: Date of the intervention
+          format: date
+          description: >
+            Calendar date of the intervention (YYYY-MM-DD), the day it was
+            done in the user's timezone. A date after today in UTC+14 is
+            refused.
         location:
           type: string
           description: Location where the intervention was performed
@@ -2735,8 +2738,11 @@ components:
           description: Short description of the exceptional operation. Required when task_id is absent.
         date:
           type: string
-          format: date-time
-          description: Date of the intervention
+          format: date
+          description: >
+            Calendar date of the intervention (YYYY-MM-DD), the day it was
+            done in the user's timezone. A date after today in UTC+14 is
+            refused.
         location:
           type: string
           description: Location where the intervention was performed
