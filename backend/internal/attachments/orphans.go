@@ -36,9 +36,12 @@ type OrphanCleanup struct {
 // database then does not match its files/ directory, and every file uploaded
 // since would look like an orphan. A missing files/ directory is fine.
 //
+// skipDirs are directories, by path, that are not walked: the backup directory,
+// should it live inside files/.
+//
 // A file that cannot be moved stays where it is; the others are still moved
 // and the returned error joins the failures.
-func (s *Store) CleanOrphans() (OrphanCleanup, error) {
+func (s *Store) CleanOrphans(skipDirs ...string) (OrphanCleanup, error) {
 	var result OrphanCleanup
 	check, err := s.CheckFiles()
 	if err != nil {
@@ -62,12 +65,25 @@ func (s *Store) CleanOrphans() (OrphanCleanup, error) {
 		return result, err
 	}
 
+	skip := map[string]bool{filepath.Join(root, orphansDir): true}
+	for _, dir := range skipDirs {
+		if dir == "" {
+			continue
+		}
+		if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+			dir = resolved
+		}
+		if abs, err := filepath.Abs(dir); err == nil {
+			skip[abs] = true
+		}
+	}
+
 	var orphans []string // slash paths relative to files/
 	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && p == filepath.Join(root, orphansDir) {
+		if d.IsDir() && skip[p] {
 			return filepath.SkipDir
 		}
 		if !d.Type().IsRegular() {

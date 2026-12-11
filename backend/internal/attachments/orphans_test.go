@@ -198,3 +198,23 @@ func TestCleanOrphans_KeepsFilesOfEveryKind(t *testing.T) {
 	}
 	readFile(t, s, rel)
 }
+
+// Issue #84: a backup directory configured inside files/ holds archives, not
+// attachments: it is not walked, or the backups would be moved away.
+func TestCleanOrphans_LeavesSkippedDirectoryAlone(t *testing.T) {
+	s := newTestStore(t)
+	writeFile(t, s, "files/backups/maintenance.20261211-000000.tar.gz", "archive")
+	writeFile(t, s, "files/equipments/5/files/stray.pdf", "stray")
+
+	got, err := s.CleanOrphans(s.abs("files/backups"))
+	if err != nil {
+		t.Fatalf("CleanOrphans: %v", err)
+	}
+
+	if c := readFile(t, s, "files/backups/maintenance.20261211-000000.tar.gz"); c != "archive" {
+		t.Errorf("backup content = %q", c)
+	}
+	if want := []string{"files/equipments/5/files/stray.pdf"}; !reflect.DeepEqual(got.Moved, want) {
+		t.Errorf("Moved = %v, want %v", got.Moved, want)
+	}
+}
