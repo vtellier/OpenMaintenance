@@ -27,7 +27,9 @@ const calendarDateLayout = "2006-01-02"
 // is no baseline (never a zero time).
 func dateBaseline(equipment models.Equipment, lastIntervention *models.Intervention) (time.Time, bool) {
 	if lastIntervention != nil {
-		return lastIntervention.Date, true
+		if day, ok := interventionDay(lastIntervention); ok {
+			return day, true
+		}
 	}
 
 	if equipment.CommissionedAt != nil {
@@ -196,17 +198,27 @@ func expiryDueStatus(task models.Task, interventions []models.Intervention, now 
 
 	// With only the task's current expiry date there is no date fitted to
 	// measure from: no urgency.
-	if last != nil {
+	if fitted, ok := interventionDay(last); ok {
 		// The fraction of the shelf life left when fitted that has elapsed.
 		// A part fitted already expired has none to divide by: it ranks at
 		// the top of the overdue tasks.
 		f := fittedExpiredUrgency
-		if shelfLife := calendarDaysUntil(expiry, last.Date); shelfLife > 0 {
+		if shelfLife := calendarDaysUntil(expiry, fitted); shelfLife > 0 {
 			f = float64(shelfLife-days) / float64(shelfLife)
 		}
 		due.Urgency = &f
 	}
 	return due
+}
+
+// interventionDay returns the day of an intervention, at midnight UTC, and
+// false when there is no intervention or its date is not a YYYY-MM-DD date.
+func interventionDay(intervention *models.Intervention) (time.Time, bool) {
+	if intervention == nil {
+		return time.Time{}, false
+	}
+	day, err := time.Parse(calendarDateLayout, intervention.Date)
+	return day, err == nil
 }
 
 // currentExpiryDate returns the expiry date an expiry task is due on, and
@@ -277,7 +289,8 @@ func latest(interventions []models.Intervention) *models.Intervention {
 	var last *models.Intervention
 	for i := range interventions {
 		inv := &interventions[i]
-		if last == nil || inv.Date.After(last.Date) || (inv.Date.Equal(last.Date) && inv.ID > last.ID) {
+		// YYYY-MM-DD dates sort as text.
+		if last == nil || inv.Date > last.Date || (inv.Date == last.Date && inv.ID > last.ID) {
 			last = inv
 		}
 	}

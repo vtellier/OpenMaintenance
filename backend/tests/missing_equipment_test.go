@@ -148,7 +148,7 @@ func TestUpdateExceptionalIntervention_MissingEquipment_Is400AndChangesNothing(t
 			e, h, _ := newTestServer(t)
 			eq := seedHourEquipment(t, h, 100, time.Hour)
 			label := "Replaced broken part"
-			created := &models.Intervention{EquipmentID: &eq, ExceptionalLabel: &label, Date: time.Now().Add(-time.Hour)}
+			created := &models.Intervention{EquipmentID: &eq, ExceptionalLabel: &label, Date: today()}
 			if err := db.CreateIntervention(h.DB, openSpace(t, h.DB).ID, created); err != nil {
 				t.Fatalf("CreateIntervention: %v", err)
 			}

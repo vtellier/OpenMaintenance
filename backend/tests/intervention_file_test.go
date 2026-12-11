@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
@@ -35,7 +34,7 @@ func seedTask(t *testing.T, h *handlers.Handler, equipmentID int) int {
 
 func seedIntervention(t *testing.T, h *handlers.Handler, equipmentID, taskID int) int {
 	t.Helper()
-	inv := &models.Intervention{TaskID: &taskID, EquipmentID: &equipmentID, Date: time.Now()}
+	inv := &models.Intervention{TaskID: &taskID, EquipmentID: &equipmentID, Date: today()}
 	if err := db.CreateIntervention(h.DB, openSpace(t, h.DB).ID, inv); err != nil {
 		t.Fatalf("CreateIntervention: %v", err)
 	}

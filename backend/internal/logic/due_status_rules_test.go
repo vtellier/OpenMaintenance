@@ -66,14 +66,19 @@ func meter(hours float64) models.Equipment {
 	return models.Equipment{TracksHours: true, Hours: floatPtr(hours), CreatedAt: equipmentCreatedAt}
 }
 
+// day is the YYYY-MM-DD date of an instant in UTC: an intervention's date.
+func day(instant time.Time) string {
+	return instant.UTC().Format("2006-01-02")
+}
+
 // done is a last intervention without an hour reading.
 func done(date time.Time) *models.Intervention {
-	return &models.Intervention{Date: date}
+	return &models.Intervention{Date: day(date)}
 }
 
 // doneAt is a last intervention with an hour reading.
 func doneAt(date time.Time, hours float64) *models.Intervention {
-	return &models.Intervention{Date: date, HoursAt: floatPtr(hours)}
+	return &models.Intervention{Date: day(date), HoursAt: floatPtr(hours)}
 }
 
 // history is the task's interventions when last is its only one, and none
@@ -745,16 +750,16 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
 		},
 		{
-			// Current behaviour: an intervention dated 2026-01-15 by a browser
-			// in UTC+2 is stored as 2026-01-14 22:00 UTC, and the next due date
-			// is formatted in UTC, one day earlier than the user's calendar
-			// date (2026-07-15). Plain calendar dates are issue #72.
-			name:      "intervention logged at local midnight east of UTC",
+			// An intervention dated 2026-01-15 is that day whatever the
+			// timezone it was picked in: the next due date is 2026-07-15, not
+			// one day early (#72; the instant stored before schema 14 was
+			// 2026-01-14 22:00 UTC from UTC+2).
+			name:      "intervention picked east of UTC",
 			now:       testNow,
 			task:      task,
 			equipment: noMeter(),
-			last:      done(at(2026, time.January, 14, 22, 0)),
-			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-14", trigger: TriggerMonths, dueInDays: intPtr(29), urgency: frac(152, 181)},
+			last:      done(midnight(2026, time.January, 15)),
+			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(30), urgency: frac(151, 181)},
 		},
 		{
 			// Current behaviour: commissioned_at is parsed as 00:00 UTC, so
@@ -772,15 +777,16 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want: dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
 		},
 		{
-			// Contrast: the same calendar date logged as an intervention from
-			// a UTC-4 browser is stored as 04:00 UTC (local midnight), so on
-			// that same evening the task is still only due soon.
+			// The same calendar date logged as an intervention is a plain
+			// date like commissioned_at: the same status on that evening
+			// (before schema 14 it was stored as 04:00 UTC from UTC-4, and
+			// the task was still only due soon).
 			name:      "intervention baseline, evening before the due date in UTC-4",
 			now:       time.Date(2026, time.July, 14, 20, 30, 0, 0, utcMinus4),
 			task:      task,
 			equipment: noMeter(),
-			last:      done(time.Date(2026, time.January, 15, 0, 0, 0, 0, utcMinus4).UTC()),
-			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
+			last:      done(midnight(2026, time.January, 15)),
+			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
 		},
 	})
 }

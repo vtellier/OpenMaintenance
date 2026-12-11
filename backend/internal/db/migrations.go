@@ -7,7 +7,7 @@ import (
 
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = 13
+const CurrentSchemaVersion = 14
 
 // accountsSchemaVersion is the schema version that added the accounts table.
 const accountsSchemaVersion = 11
@@ -18,6 +18,10 @@ const invitesSchemaVersion = 12
 
 // spacesSchemaVersion is the schema version that added spaces and memberships.
 const spacesSchemaVersion = 13
+
+// plainDatesSchemaVersion is the schema version that stored an intervention's
+// date as a plain YYYY-MM-DD date.
+const plainDatesSchemaVersion = 14
 
 type migration struct {
 	Version int
@@ -244,6 +248,53 @@ var migrations = []migration{
 			// The same for the documents of an equipment that no longer exists.
 			`DELETE FROM equipment_files WHERE equipment_id NOT IN (SELECT id FROM equipments)`,
 			`DELETE FROM tasks WHERE equipment_id NOT IN (SELECT id FROM equipments)`,
+		},
+	},
+	{
+		Version: plainDatesSchemaVersion,
+		// Calendar dates are plain dates (#72, doc/data-model.md "Upgrade
+		// (schema 14)"). The intervention date was a timestamp: the browser's
+		// local midnight of the picked day, as a UTC instant. It becomes the
+		// UTC date nearest to that instant (+12 hours, then the date), which
+		// is the picked day from UTC-11 to UTC+12 whatever the server's
+		// timezone. The table is recreated because the go-sqlite3 driver
+		// turns a TIMESTAMP or DATE column into a time.Time: the declared type
+		// has to be TEXT. The ids and the AUTOINCREMENT sequence are kept.
+		SQL: []string{
+			`CREATE TABLE interventions_new (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				task_id INTEGER,
+				equipment_id INTEGER,
+				exceptional_label TEXT,
+				date TEXT NOT NULL,
+				location TEXT,
+				performed_by TEXT,
+				comments TEXT,
+				hours_at REAL,
+				created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+				updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+				expiry_date TEXT,
+				FOREIGN KEY (task_id) REFERENCES tasks(id),
+				FOREIGN KEY (equipment_id) REFERENCES equipments(id)
+			)`,
+			// A date SQLite cannot read keeps its first ten characters.
+			`INSERT INTO interventions_new
+				(id, task_id, equipment_id, exceptional_label, date, location, performed_by, comments, hours_at, created_at, updated_at, expiry_date)
+				SELECT id, task_id, equipment_id, exceptional_label,
+					COALESCE(date(date, '+12 hours'), substr(date, 1, 10)),
+					location, performed_by, comments, hours_at, created_at, updated_at, expiry_date
+				FROM interventions`,
+			`DELETE FROM sqlite_sequence WHERE name = 'interventions_new'`,
+			`INSERT INTO sqlite_sequence (name, seq)
+				SELECT 'interventions_new', seq FROM sqlite_sequence WHERE name = 'interventions'`,
+			`DROP TABLE interventions`,
+			`ALTER TABLE interventions_new RENAME TO interventions`,
+			// The dates that were already plain dates are left alone, except
+			// a value longer than ten characters, cut to its first ten.
+			`UPDATE equipments SET commissioned_at = substr(commissioned_at, 1, 10) WHERE length(commissioned_at) > 10`,
+			`UPDATE equipments SET decommissioned_at = substr(decommissioned_at, 1, 10) WHERE length(decommissioned_at) > 10`,
+			`UPDATE tasks SET current_expiry_date = substr(current_expiry_date, 1, 10) WHERE length(current_expiry_date) > 10`,
+			`UPDATE interventions SET expiry_date = substr(expiry_date, 1, 10) WHERE length(expiry_date) > 10`,
 		},
 	},
 }

@@ -24,7 +24,7 @@ func expiryTask(current string) models.Task {
 // fitted is an intervention on an expiry task: the part fitted on date
 // expires on expiry.
 func fitted(date time.Time, expiry string) *models.Intervention {
-	return &models.Intervention{Date: date, ExpiryDate: strPtr(expiry)}
+	return &models.Intervention{Date: day(date), ExpiryDate: strPtr(expiry)}
 }
 
 func TestComputeDueStatusExpiry(t *testing.T) {
@@ -116,7 +116,7 @@ func TestComputeDueStatusExpiry(t *testing.T) {
 			now:       testNow,
 			task:      expiryTask(""),
 			equipment: meter(5000),
-			last:      &models.Intervention{Date: midnight(2026, time.January, 15), HoursAt: floatPtr(10), ExpiryDate: strPtr("2027-01-15")},
+			last:      &models.Intervention{Date: day(midnight(2026, time.January, 15)), HoursAt: floatPtr(10), ExpiryDate: strPtr("2027-01-15")},
 			want:      dueStatusWant{status: "ok", nextDueDate: "2027-01-15", trigger: TriggerExpiry, dueInDays: intPtr(214), urgency: frac(151, 365)},
 		},
 		{
