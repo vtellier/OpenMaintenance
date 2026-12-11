@@ -5,7 +5,7 @@ import { API, apiPost, expect, test } from '../fixtures'
  * equipment's edit form (doc/gui/equipments.md, "Flow: Toggle hour-meter on
  * an existing equipment"). Turning it on for the first time is pinned by
  * equipment-edit-keeps-hour-meter.spec.ts.
- * Issue: #150
+ * Issues: #150, #171
  */
 
 const HOUR_METER = 'This equipment has an hour-meter'
@@ -38,9 +38,7 @@ test('turned back on, the hour-meter is prefilled with its last reading and cann
   await expect(page.locator('.detail-header__hours')).toContainText('130 h')
 })
 
-// The form saves at once, with no warning.
-// Issue: https://github.com/vtellier/OpenMaintenance/issues/171
-test.fixme('turning the hour-meter off warns about the tasks with an hours interval, and saves once confirmed', async ({ page }) => {
+test('turning the hour-meter off warns about the tasks with an hours interval, and saves once confirmed', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Toggle Hours Off Engine', tracks_hours: true, hours: 50 })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Toggle Hours Off Oil service', hours_interval: 100 })
 
@@ -63,9 +61,7 @@ test.fixme('turning the hour-meter off warns about the tasks with an hours inter
   expect(await (await page.request.get(`${API}/equipments/${eq.id}`)).json()).toMatchObject({ tracks_hours: false, hours: 50 })
 })
 
-// The form saves at once, with no warning.
-// Issue: https://github.com/vtellier/OpenMaintenance/issues/171
-test.fixme('Cancel on the hour-meter warning keeps the hour-meter on', async ({ page }) => {
+test('Cancel on the hour-meter warning keeps the hour-meter on', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Toggle Hours Kept Engine', tracks_hours: true, hours: 50 })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Toggle Hours Kept Oil service', hours_interval: 100 })
 

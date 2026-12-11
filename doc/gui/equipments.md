@@ -134,7 +134,7 @@ The deliberate way to fix a wrong reading, e.g. a mistyped one, including settin
 3. **Correct reading** (disabled while the field is empty or negative) saves via `PUT /equipments/{id}/hours/correction`: the reading becomes the value and `hours_updated_at` is set to "now". The user returns to the equipment detail. **Cancel** changes nothing.
 
 ### Flow: Toggle hour-meter on an existing equipment
-1. User goes to the Info tab.
+1. User opens the edit form (`/equipments/{id}/edit`).
 2. Turning `tracks_hours` on: a hours field appears, user sets initial value. It is prefilled with the last known reading (kept from an earlier tracking period), or 0 if there is none, and cannot be lower than that reading. On save, it becomes the reading and `hours_updated_at` is set to "now".
 3. Turning `tracks_hours` off: the app warns that any task using `hours_interval` will be affected. Confirmation required. The last reading and its freshness are kept (hidden), so turning the hour-meter back on cannot lower it.
 

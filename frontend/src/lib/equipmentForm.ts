@@ -128,6 +128,15 @@ export function turningOn(form: EquipmentEditValues): boolean {
 }
 
 /**
+ * Whether the save turns the hour-meter off. The form asks the user to
+ * confirm then, when a task has an hours interval: the interval has no
+ * effect while the hour-meter is off.
+ */
+export function turningOff(form: EquipmentEditValues): boolean {
+  return form.originalTracksHours && !form.tracksHours
+}
+
+/**
  * The hint under Current hours while turning the hour-meter on, when a
  * reading is kept from an earlier tracking period; null when there is none.
  */
@@ -182,20 +191,20 @@ export interface EquipmentEditApi {
 
 /**
  * What a save of the edit form came to: saved; stopped to ask the user to
- * confirm turning the hour-meter on; or failed, with the reason the backend
- * gives.
+ * confirm turning the hour-meter on or off; or failed, with the reason the
+ * backend gives.
  */
 export type EquipmentEditResult = { saved: true } | { needsConfirmation: true } | { error: string }
 
 /**
- * Saves the edit form. Turning the hour-meter on first fetches the
- * equipment's tasks: when one has an hours interval, nothing is saved and the
- * user is asked to confirm; save again with `confirmed` once they do. When the
- * tasks cannot be fetched, the save goes ahead without asking. Call only when
- * canSaveEdit.
+ * Saves the edit form. Turning the hour-meter on or off first fetches the
+ * equipment's tasks: when one has an hours interval, nothing is saved and
+ * the user is asked to confirm; save again with `confirmed` once they do.
+ * When the tasks cannot be fetched, the save goes ahead without asking.
+ * Call only when canSaveEdit.
  */
 export async function saveEdit(form: EquipmentEditValues, equipmentId: number, api: EquipmentEditApi, confirmed: boolean): Promise<EquipmentEditResult> {
-  if (turningOn(form) && !confirmed) {
+  if ((turningOn(form) || turningOff(form)) && !confirmed) {
     try {
       if (hasHoursInterval(await api.tasks.listTasksByEquipment({ equipmentId }))) return { needsConfirmation: true }
     } catch {
