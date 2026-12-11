@@ -1,21 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
-import { InterventionApi } from '@generated/api'
+import { InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { deletePhoto, uploadPhotos } from '@/lib/interventionPhotos'
+import { deletePhoto, interventionPhotos, taskPhotos, uploadPhotos } from '@/lib/photos'
 import { toFileRow } from '@/lib/rows'
 import type { FileRow } from '@/lib/rows'
 
 const interventionApi = new InterventionApi(apiConfig)
+const taskApi = new TaskApi(apiConfig)
+
+interface PhotosProps {
+  /** Whose photos: a saved intervention's or a saved task's. */
+  owner: 'intervention' | 'task'
+  /** The id of that intervention or task. */
+  ownerId: number
+}
 
 /**
- * The photos of a saved intervention, in the intervention form: the grid,
+ * The photos of a saved intervention or task, in its form: the grid,
  * "+ Add photo", a confirmation before each delete, and a full-screen viewer
- * (doc/gui/interventions.md, "Photos"). Each change is saved at once,
+ * (doc/gui/interventions.md and doc/gui/tasks.md, "Photos"). The two owners
+ * differ only by the API the photos go through. Each change is saved at once,
  * whatever the form's Save or Cancel, so the section says so. Its state is
  * its own, dropped when the form closes.
  */
-export function InterventionPhotos({ interventionId }: { interventionId: number }) {
+export function Photos({ owner, ownerId }: PhotosProps) {
+  const photoOwner = useMemo(
+    () => (owner === 'task' ? taskPhotos(ownerId, taskApi) : interventionPhotos(ownerId, interventionApi)),
+    [owner, ownerId],
+  )
   const [photos, setPhotos] = useState<FileRow[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -34,7 +47,7 @@ export function InterventionPhotos({ interventionId }: { interventionId: number 
   const reload = useCallback(async (signal?: AbortSignal) => {
     const call = ++reloads.current
     try {
-      const files = await interventionApi.listInterventionFiles({ id: interventionId }, { signal })
+      const files = await photoOwner.list({ signal })
       if (signal?.aborted || call !== reloads.current) return
       setPhotos(files.map(toFileRow))
       setError(null)
@@ -43,7 +56,7 @@ export function InterventionPhotos({ interventionId }: { interventionId: number 
       setError('Failed to load photos')
     }
     setLoaded(true)
-  }, [interventionId])
+  }, [photoOwner])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -62,7 +75,7 @@ export function InterventionPhotos({ interventionId }: { interventionId: number 
     if (uploading || files.length === 0) return
     setUploading(true)
     setError(null)
-    const failure = await uploadPhotos(interventionId, files, interventionApi)
+    const failure = await uploadPhotos(files, photoOwner)
     if (failure === null) await reload()
     else setError(failure)
     setUploading(false)
@@ -74,7 +87,7 @@ export function InterventionPhotos({ interventionId }: { interventionId: number 
     if (!f || deletingName != null) return
     setDeletingName(f.name)
     setError(null)
-    const failure = await deletePhoto(interventionId, f.name, interventionApi)
+    const failure = await deletePhoto(f.name, photoOwner)
     setDeletingName(null)
     if (failure !== null) {
       setError(failure)
@@ -142,7 +155,7 @@ interface ConfirmPhotoDeleteProps {
 }
 
 /**
- * "Delete this photo?", over the intervention form. A click on its overlay
+ * "Delete this photo?", over the intervention or task form. A click on its overlay
  * closes it and, bubbling up to the form's overlay, the form too (see
  * FullInterventionModal).
  */

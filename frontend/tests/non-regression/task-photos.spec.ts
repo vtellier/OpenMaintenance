@@ -1,0 +1,72 @@
+import { apiPost, expect, test } from '../fixtures'
+
+/**
+ * Flow, not a bug: a photo added to a task in its form shows in the grid and
+ * as a count on the task's row, survives a reload, and goes with its delete;
+ * a new task asks to be saved first (doc/gui/tasks.md, "Photos" and
+ * "Content"). Refused uploads and missing photos are pinned for interventions
+ * by photo-upload-error-shows-reason.spec.ts and
+ * missing-file-says-so.spec.ts: the section is the same.
+ * Issue: #26
+ */
+
+// A 1×1 PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+test('a photo added to a task shows in its grid and as a count on its row, survives a reload, and goes when deleted', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Task Photo Winch' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Task Photo Grease drum', months_interval: 12 })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const row = page.locator('.task-row').filter({ hasText: 'Task Photo Grease drum' })
+  await expect(row).not.toContainText('photo')
+  await row.getByRole('button', { name: 'Edit' }).click()
+  const modal = page.locator('.modal')
+  await expect(modal.getByText('No photos yet.')).toBeVisible()
+  await expect(modal.getByText('saved immediately')).toBeVisible()
+
+  await modal.getByLabel('+ Add photo', { exact: true }).setInputFiles({
+    name: 'task-photo-drum.png', mimeType: 'image/png', buffer: PNG,
+  })
+  await expect(modal.getByRole('img', { name: 'task-photo-drum.png' })).toBeVisible()
+
+  // Cancel keeps the photo, and the row follows once the form closes.
+  await modal.getByRole('button', { name: 'Cancel' }).click()
+  await expect(modal).toHaveCount(0)
+  await expect(row).toContainText('📷 1 photo')
+  await page.reload()
+  await expect(row).toContainText('📷 1 photo')
+
+  await row.getByRole('button', { name: 'Edit' }).click()
+  await expect(modal.getByRole('img', { name: 'task-photo-drum.png' })).toBeVisible()
+  await modal.getByTitle('Delete photo').click()
+  const confirm = page.locator('.photo-confirm')
+  await expect(confirm).toContainText('Delete this photo? This cannot be undone.')
+  await confirm.getByRole('button', { name: 'Delete' }).click()
+  await expect(modal.getByText('No photos yet.')).toBeVisible()
+  await modal.getByRole('button', { name: 'Cancel' }).click()
+  await expect(modal).toHaveCount(0)
+  await expect(row).not.toContainText('photo')
+  await page.reload()
+  await expect(row).toBeVisible()
+  await expect(row).not.toContainText('photo')
+})
+
+test('a new task asks to be saved before it takes photos, and deleting a task says its photos go with it', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Task Photo Hint Pump' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Task Photo Hint Impeller', months_interval: 6 })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByRole('button', { name: '+ Add task' }).click()
+  const modal = page.locator('.modal')
+  await expect(modal.getByText('Save the task to attach photos.')).toBeVisible()
+  await expect(modal.getByLabel('+ Add photo', { exact: true })).toHaveCount(0)
+  await modal.getByRole('button', { name: 'Cancel' }).click()
+
+  const row = page.locator('.task-row').filter({ hasText: 'Task Photo Hint Impeller' })
+  await row.getByRole('button', { name: 'Del' }).click()
+  await expect(modal).toContainText('The photos of the task and of its interventions will also be deleted.')
+})
