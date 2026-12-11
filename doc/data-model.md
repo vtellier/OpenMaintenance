@@ -400,7 +400,7 @@ Fields typed `date` in the tables above are **calendar dates**. Fields typed `ti
 - **"Today"**, the default date of a new intervention (including one opened from Done), is today in the user's timezone, not in UTC. The edit form refuses an intervention date after that day.
 - **The API refuses an intervention date in the future** only when it is in the future everywhere: after today in UTC+14, like the [decommissioning date](#decommissioning). It never refuses the user's today. The message stays "intervention date cannot be in the future".
 - A **timestamp** is shown in the user's timezone: a file uploaded at 00:30 local time on 14 May shows as uploaded on 14 May.
-- The frontend handles calendar dates in one module, `frontend/src/lib/calendar-date.ts`: today's default, form value, request value and display. Timestamps have their own helpers in `frontend/src/lib/timestamp.ts`. Once the API carries every calendar date as a `YYYY-MM-DD` string, the module has no timestamp handling left for them.
+- The frontend handles calendar dates in one module, `frontend/src/lib/calendar-date.ts`: today's default, form value, request value and display. Timestamps have their own helpers in `frontend/src/lib/timestamp.ts`. Every calendar date of the API is `format: date`, so the module has no timestamp handling in it.
 - Every page and component reads the equipments, tasks, interventions, groups, files and backups it loads through one module, `frontend/src/lib/rows.ts`: it turns each of them into a display row whose calendar dates are `YYYY-MM-DD` days and whose timestamps are ISO strings, so a field reads the same way on every screen.
 
 ### Upgrade (schema 14): intervention dates become plain dates
