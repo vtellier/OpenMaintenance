@@ -115,3 +115,24 @@ test('Cancel on "+ New group" on the Edit page puts the picker back to the equip
   await page.locator('.group-picker__new').getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(picker).toHaveValue(String(group.id))
 })
+
+// Bug: with the inline "+ New group" form open, picking an existing group in
+// the select left the form open and the select stuck on "+ New group", while
+// the form saved the group just picked.
+// Issue: https://github.com/vtellier/OpenMaintenance/issues/210
+test('Picking an existing group while the "+ New group" form is open closes the form', async ({ page }) => {
+  const picked = await apiPost(page, '/spaces/my-space/groups', { name: 'Picker Picked Sails' })
+
+  await page.goto('/s/my-space/equipments')
+  await page.getByRole('button', { name: '+ Add equipment' }).click()
+  const modal = page.locator('.modal')
+  const picker = modal.getByLabel('Group', { exact: true })
+  await picker.selectOption({ label: '+ New group' })
+  const newGroup = modal.locator('.group-picker__new')
+  await newGroup.getByLabel('New group name').fill('Picker Never created')
+
+  await picker.selectOption({ label: '🗂️ Picker Picked Sails' })
+
+  await expect(newGroup).toHaveCount(0)
+  await expect(picker).toHaveValue(String(picked.id))
+})

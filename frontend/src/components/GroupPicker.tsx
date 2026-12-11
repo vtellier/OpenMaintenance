@@ -45,6 +45,7 @@ export function GroupPicker({ slug, groups, current, onSelect, onCreated }: Grou
       setError(null)
       return
     }
+    setCreating(false)
     onSelect(next ? parseInt(next, 10) : null)
   }
 

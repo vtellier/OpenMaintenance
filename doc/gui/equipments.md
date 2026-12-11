@@ -100,6 +100,7 @@ A select labelled **Group**, in the create and edit forms:
 - Picking **"+ New group"** opens a small inline form under the picker: **Name** (required) and **Icon** (the same emoji picker, Reset to 🗂️), with **Create** and **Cancel**.
   - **Create** saves the group at once (`POST /groups`) and selects it in the picker. A name another group already has, ignoring case, shows *"A group with this name already exists"* and creates nothing.
   - **Cancel** closes the inline form and puts the picker back to its previous value.
+  - Picking an existing group closes the inline form and selects it.
 - A group created this way exists even if the equipment form is then cancelled: it shows as an empty section.
 
 Changing the icon from the detail header keeps the equipment's group and its decommissioning date.

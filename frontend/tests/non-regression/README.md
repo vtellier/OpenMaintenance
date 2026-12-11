@@ -213,7 +213,7 @@ Requests to the app itself are not touched.
 | `equipment-create-and-decommission.spec.ts` | Flow, not a bug: adding an equipment with an hour-meter starts it at its initial reading, fresh, with the default icon (no floating + button on desktop); the decommissioning date's limits, the task rows' missing urgency indicator, and clearing it puts the equipment back in service; a decommissioned equipment's rows keep Done, Edit and Delete, and Done logs work dated after the decommissioning (issue #150) | — |
 | `equipment-documents.spec.ts` | Flow, not a bug: a document uploads to the real backend, downloads under its name, and is deleted after a confirmation (issue #150) | — |
 | `group-rename.spec.ts` | Flow, not a bug: Rename a group (a name another group has is refused, Cancel changes nothing) and Change icon from its section's menu (issue #150) | — |
-| `group-picker.spec.ts` | Flow, not a bug: the equipment form's Group picker lists No group, the groups by name, then + New group; "+ New group" refuses a name another group has; its Cancel puts the picker back to the group picked before (or No group), which Save keeps, in the Add modal and on the Edit page (issues #150, #175) | — |
+| `group-picker.spec.ts` | Flow, not a bug: the equipment form's Group picker lists No group, the groups by name, then + New group; "+ New group" refuses a name another group has; its Cancel puts the picker back to the group picked before (or No group), which Save keeps, in the Add modal and on the Edit page; picking an existing group while the inline form is open closes it (issues #150, #175, #210) | — |
 | `task-edit-delete.spec.ts` | Flow, not a bug: the Tasks tab's empty state and its call to add the first task, which needs an interval; Edit opens the form prefilled without the kind choice; Delete warns that the interventions go too (issue #150) | — |
 | `history-log-and-layout.spec.ts` | Flow, not a bug: a backdated and an exceptional intervention logged from History (the exceptional one leaves its task due), the ⓘ tooltip, and an exceptional entry listed like a standard one; the date range filter; the table layout with its header row on a wide screen (issue #150) | — |
 | `intervention-photos-and-hours.spec.ts` | Flow, not a bug: a photo added to a past intervention shows in the grid and the history, opens full screen and is deleted; a reading lower than the equipment's is saved without lowering it. Its inline warning is a `test.fixme` (issue #172) (issue #150) | — |
@@ -312,6 +312,7 @@ is the bug.
 | The Group picker: "+ New group" creates the group at once and selects it; it stays if the form is cancelled | `equipment-groups.spec.ts` |
 | The Group picker: a name another group has is refused | `group-picker.spec.ts` |
 | The Group picker: Cancel puts the picker back to its previous value | `group-picker.spec.ts` |
+| The Group picker: picking an existing group while the inline form is open closes it and selects it | `group-picker.spec.ts` |
 | Flow: Decommission an equipment, its date limits, back in service | `decommissioned-equipment.spec.ts`, `equipment-create-and-decommission.spec.ts` |
 | Flow: Update hour-meter | `equipment-update-hours.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
 | Flow: Correct the reading, `?hours=` prefill | `equipment-correct-reading.spec.ts`, `delete-intervention-asks-about-reading.spec.ts` |
