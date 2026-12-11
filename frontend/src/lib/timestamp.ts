@@ -61,10 +61,6 @@ export function isHoursVeryStale(hoursUpdatedAt: Timestamp): boolean {
  * Reads a field the API types as `format: date-time` (created_at, updated_at,
  * hours_updated_at, uploaded_at): the generated client's Date, as the ISO
  * string pages keep. Missing or invalid: undefined.
- *
- * The intervention date is also `format: date-time` (until #72) but is a
- * calendar date: read it with fromApiDateTime (calendar-date.ts), which gives
- * its local day, not with this function.
  */
 export function fromApiTimestamp(value: Date | null | undefined): IsoTimestamp | undefined {
   if (value == null || isNaN(value.getTime())) return undefined

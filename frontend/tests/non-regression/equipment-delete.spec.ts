@@ -10,7 +10,7 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
   const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Delete Eq Tenders' })
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Delete Eq Dinghy', group_id: group.id })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Delete Eq Hull check', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-15T00:00:00Z' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-15' })
   const upload = await page.request.post(`${API}/equipments/${eq.id}/files`, {
     multipart: { file: { name: 'dinghy-manual.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 manual') } },
   })

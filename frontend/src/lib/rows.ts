@@ -4,7 +4,7 @@ import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { Group } from '@generated/api/models/Group'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { Task } from '@generated/api/models/Task'
-import { CalendarDate, fromApiDate, fromApiDateTime } from '@/lib/calendar-date'
+import { CalendarDate, fromApiDate } from '@/lib/calendar-date'
 import { fromApiTimestamp, IsoTimestamp } from '@/lib/timestamp'
 
 // Display rows: what pages and components hold of an API object. The
@@ -52,11 +52,11 @@ export function toTaskRow(task: Task): TaskRow {
   }
 }
 
-/** The intervention date is still a timestamp in the API (#72): the row holds its local day. */
+/** The row holds the date as the API sends it, a YYYY-MM-DD day. */
 export function toInterventionRow(inv: Intervention): InterventionRow {
   return {
     ...inv,
-    date: fromApiDateTime(inv.date),
+    date: fromApiDate(inv.date),
     expiryDate: fromApiDate(inv.expiryDate),
     createdAt: fromApiTimestamp(inv.createdAt),
     updatedAt: fromApiTimestamp(inv.updatedAt),

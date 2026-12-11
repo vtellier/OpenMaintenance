@@ -21,7 +21,7 @@ test('Equipment task view refreshes dynamically after marking a task as done', a
   // Give the task an old intervention so baseline is 0h, next due = 0+100 = 100h
   // Current hours = 100 >= 100 → overdue
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { task_id: task.id, date: '2025-01-01T00:00:00Z', hours_at: 0 },
+    data: { task_id: task.id, date: '2025-01-01', hours_at: 0 },
   })
 
   // Navigate to the equipment detail page

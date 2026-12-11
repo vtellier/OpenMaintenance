@@ -1,0 +1,75 @@
+import { API, expect, test } from '../fixtures'
+import type { Page } from '../fixtures'
+
+/**
+ * Flow, not a bug: an intervention date is a plain calendar date from the
+ * picker to the database and back (doc/data-model.md, "Calendar dates and
+ * timestamps"). Logging 25 June shows 25 June in History and on the task row
+ * after a reload, an edit saved without touching the date keeps it, and a
+ * 12-month task is next due on 2027-06-25, whatever the browser's timezone.
+ * The #71 specs (date-shifts-back-east-of-utc.spec.ts and the others) pin the
+ * symptoms; this one pins the end state, east and west of UTC.
+ * Issue: #72
+ */
+
+async function logEditAndCheck(page: Page, label: string) {
+  const equipment = `Plain Date Equipment ${label}`
+  const task = `Plain Date Task ${label}`
+  const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
+    data: { name: equipment, tracks_hours: false },
+  })
+  const eq = await eqRes.json()
+  const taskRes = await page.request.post(`${API}/spaces/my-space/tasks`, {
+    data: { equipment_id: eq.id, name: task, months_interval: 12 },
+  })
+  const taskId = (await taskRes.json()).id
+
+  await page.goto('/s/my-space/history')
+  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  const form = page.locator('.modal')
+  await form.getByLabel('Equipment', { exact: true }).selectOption({ label: equipment })
+  await form.getByLabel('Task', { exact: true }).selectOption({ label: task })
+  await form.getByLabel('Date', { exact: true }).fill('2026-06-25')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(form).toBeHidden()
+
+  // After a reload everything comes from the database.
+  await page.reload()
+  const historyRow = page.locator('.history-item').filter({ hasText: task })
+  await expect(historyRow.locator('.history-item__date')).toHaveText('2026-06-25')
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await expect(page.locator('.task-row').filter({ hasText: task })).toContainText('Last: 2026-06-25')
+
+  // Edit it and save without touching the date.
+  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
+  const detailRow = page.locator('.history-item').filter({ hasText: task })
+  await detailRow.getByRole('button', { name: 'Edit' }).click()
+  await expect(form.getByLabel('Date', { exact: true })).toHaveValue('2026-06-25')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(form).toBeHidden()
+  await expect(detailRow.locator('.history-item__date')).toHaveText('2026-06-25')
+
+  await page.reload()
+  await expect(page.locator('.history-item').filter({ hasText: task }).locator('.history-item__date'))
+    .toHaveText('2026-06-25')
+
+  // One year after the 25th, in the same plain-date form.
+  const stored = await page.request.get(`${API}/tasks/${taskId}`)
+  expect((await stored.json()).next_due_date).toBe('2027-06-25')
+}
+
+test.describe('in Europe/Paris (UTC+2 in June)', () => {
+  test.use({ timezoneId: 'Europe/Paris' })
+
+  test('an intervention logged for 25 June stays 25 June, and the task is next due 2027-06-25', async ({ page }) => {
+    await logEditAndCheck(page, 'Paris')
+  })
+})
+
+test.describe('in America/New_York (UTC-4 in June)', () => {
+  test.use({ timezoneId: 'America/New_York' })
+
+  test('an intervention logged for 25 June stays 25 June, and the task is next due 2027-06-25', async ({ page }) => {
+    await logEditAndCheck(page, 'New York')
+  })
+})
