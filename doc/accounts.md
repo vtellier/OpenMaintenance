@@ -77,6 +77,8 @@ A set-password link is the only way to choose a password without knowing the cur
 - **A session ends** when:
   - the person signs out (that session only). Signing out always clears the cookie, even when the session had already ended;
   - the account's password changes through Change password (every other session of the account; the one in use stays);
+  - the account turns its [second factor](#second-factor-236) on (every other session of the account; the one in use stays);
+  - `account remove-second-factor` runs (every session of the account);
   - a set-password link is used, or a password reset runs, from the server or by an admin (every session of the account);
   - an admin removes the account (every session of the account);
   - 90 days pass without use.
@@ -116,9 +118,98 @@ Failed sign-ins are counted in memory, per client IP and per username, whether t
 
 The client IP is the connection's address, or the one a [trusted proxy](./server.md#trusted-proxies-227) reports. **A reverse proxy that is not trusted** makes every client look like the proxy: all clients share one IP counter, the plain-HTTP rule below always passes, and the session cookie is never `Secure`. Loopback is trusted by default, so a proxy on the same machine works as is.
 
+## Second factor (#236)
+
+An account may add a second factor: after the password, sign-in asks for a 6-digit code from an authenticator app on the person's phone (TOTP, [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238)). The decision is [ADR 0012](./adr/0012-second-factor-is-authenticator-app-codes.md). The screens are in [gui/settings.md](./gui/settings.md#second-factor-page) and [gui/sign-in.md](./gui/sign-in.md#code-step).
+
+- **Optional, per account.** Each person turns it on or off for their own account, in Settings. Nobody can turn it on for someone else.
+- **An admin cannot require it** in this version. The accounts list shows who has it on ([Managing accounts](#managing-accounts)).
+- **An open instance has no second factor**: there is no account to protect. Its routes answer `401`, like Change password.
+
+### The codes
+
+The usual settings, which every authenticator app reads (Google Authenticator, Aegis, 2FAS, 1Password, Bitwarden…):
+
+- **Secret**: 20 random bytes (160 bits), shown in base32 without padding (32 characters).
+- **Code**: 6 digits, HMAC-SHA-1, a new one every 30 seconds.
+- **Computed with Go's standard library** (`crypto/hmac`, `crypto/sha1`, `encoding/base32`). No library for the codes.
+- **Time-step window**: a code is accepted for the current 30-second step, the one before and the one after. A phone clock 30 seconds off, or a code typed just as it changes, still works. Beyond that, the code is wrong.
+- **The server's clock must be right**, to within a few seconds: keep NTP on ([security.md](./security.md#the-server-clock)).
+- **A code works once.** The account keeps the last time step it accepted, and a code is accepted only for a later step. So a code seen over someone's shoulder, or replayed, fails, even within its 90 seconds. Two sign-ins in the same 30 seconds need two codes: the second waits for the next one.
+- **Codes are compared in constant time.**
+
+### Turning it on
+
+In Settings, Account, **Turn on** ([gui/settings.md](./gui/settings.md#second-factor-page)):
+
+1. **The current password.** Asked first, and counted as for Change password ([Guessing protection](#guessing-protection)). A session left open on a shared computer cannot tie the account to someone else's phone.
+2. **The secret**, as:
+   - **a QR code** of the `otpauth://` link, for the app to scan;
+   - **the setup key**, the 32 characters of the secret in groups of 4, to type into the app by hand, or to keep;
+   - the link itself is `otpauth://totp/OpenMaintenance:alice?secret=<key>&issuer=OpenMaintenance&algorithm=SHA1&digits=6&period=30`. When `server.hostnames` lists a name, the issuer is `OpenMaintenance (maintenance.example.com)`, so that two instances look different in the app.
+3. **A first code** from the app confirms that the app has the secret. Until then, nothing changes for sign-in.
+   - The setup lasts **15 minutes**. After that, or when **Turn on** starts again, its secret is thrown away and a new one is made.
+   - A wrong code counts as a failure ([Guessing protection for codes](#guessing-protection-for-codes)) and leaves the setup open.
+4. **On success**:
+   - the second factor is on;
+   - every **other** session of the account ends, as Change password does: they were opened without a code;
+   - the page shows the [recovery codes](#recovery-codes), once.
+
+### Recovery codes
+
+For a lost or reset phone. Each one replaces a code from the app, once.
+
+- **10 codes**, made when the second factor is turned on.
+- **Format**: 10 characters in two groups of 5, `k7qm2-x9cfd`, from the 32 lower-case letters and digits that cannot be mistaken for each other (`0`–`9` and `a`–`z` without `i`, `l`, `o`, `u`). 50 random bits each.
+- **Typed in any case**, with or without the dash or spaces.
+- **Shown once**, after the first code, with **Copy** and **Download** (`openmaintenance-recovery-codes.txt`). The person confirms "I have saved them" to finish.
+- **Stored hashed** (SHA-256), never in clear. SHA-256 is enough: the codes are random and long, and anyone who reads the database already holds the secret of the codes.
+- **A used code is deleted.** Settings shows how many are left, and warns when 3 or fewer remain.
+- **New recovery codes**: in Settings, after the current password. The 10 new codes replace every old one, and are shown once.
+
+### Turning it off
+
+In Settings, **Turn off** asks for the current password and a code (or a recovery code). Both are counted as failures when wrong. On success, the secret and the recovery codes are deleted. No session ends.
+
+When the phone is lost and no recovery code is left, the person asks the operator: [`account remove-second-factor`](#server-commands).
+
+### Signing in with a second factor
+
+1. **The password step** is unchanged, with the same answers and counters. When the password is right and the account has a second factor:
+   - the answer is `200 {"second_factor": true}` instead of `204`;
+   - the cookie `om_session` holds a **pending session**.
+2. **A pending session** is a session that waits for a code:
+   - it opens no route: every `/api` route answers `401` to it, as without a session, except the code step;
+   - it lasts **5 minutes** from the password step, and the cookie's `Max-Age` says so;
+   - it ends after **5 wrong codes**: the person starts again from the password;
+   - signing in again replaces it. Signing out ends it. It is kept in the database with the sessions, and deleted at startup when it is past its end.
+3. **The code step** takes a code from the app or a recovery code, in one field: 6 digits are a code from the app; anything else is tried as a recovery code.
+   - **Right**: the pending session ends and a **new** session starts, with a new token in the cookie. It is an ordinary session (90 days, [Sessions](#sessions)). "Last seen" is written now, not at the password step.
+   - **Wrong, used, or a recovery code that does not exist**: the same answer, "Wrong code.", in the same time.
+4. **Sessions opened before** the second factor was turned on end when it is turned on. Sessions opened with it stay when it is turned off.
+
+### Guessing protection for codes
+
+A wrong code is a failed sign-in for the [guessing protection](#guessing-protection), in the same counters:
+
+- **The same IP and username counters** as the password. A wrong code makes the next password attempt wait too, and the other way round.
+- **Every attempt is counted when it starts**, and a right code gives back the count of its own attempt, as a right password does.
+- **While the IP or the username waits**, the code step answers `429` with `Retry-After`, before the code is checked.
+- **The 5 wrong codes of a pending session** end it, whatever the counters say. Guessing on goes through the password again.
+- **Logged on the same line** as a wrong password, with the step at the end, so that a fail2ban filter for sign-in matches both: `sign-in failed: username="alice" ip=203.0.113.7 step=code`.
+- **Turning on, turning off and new recovery codes** count a wrong password or a wrong code the same way.
+
+What it buys: someone who has the password gets 4 free codes, then about one every 15 minutes, so about 100 a day. With 3 right codes in a million at any moment, that is 3 chances in 10,000 a day, and they must keep using the right password, which shows in the log.
+
+### Set-password links and resets
+
+- **A password reset keeps the second factor.** `account reset-password` and an admin's **Reset password** clear the password and end the sessions; the secret and the recovery codes stay.
+- **Using a set-password link** on an account with a second factor sets the password and ends the sessions, but **does not sign the browser in**. The page says "Password saved. Sign in with it and a code from your app." and opens the sign-in page. So someone who intercepts the link still needs the phone.
+- **A new account** from an invite starts without a second factor.
+
 ## Plain HTTP
 
-A request that carries a password (signing in, a set-password link, an invite, Change password) over plain HTTP is accepted only from a private address:
+A request that carries a password (signing in, a set-password link, an invite, Change password, the [second factor](#second-factor-236)'s turn on, turn off and new recovery codes) over plain HTTP is accepted only from a private address:
 
 - loopback: `127.0.0.0/8`, `::1`;
 - private IPv4: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`;
@@ -143,6 +234,7 @@ On every instance, open or not, a `POST`, `PUT` or `DELETE` that a browser sends
 ```
 openmaintenance account add <username> [--admin]
 openmaintenance account reset-password <username>
+openmaintenance account remove-second-factor <username>
 ```
 
 - **`account add`** creates the account, without a password, and prints its set-password link. `--admin` makes it an admin. The account is in no space, except the first one created, which becomes the owner of the open instance's space ([spaces.md](./spaces.md#open-instance)).
@@ -150,7 +242,19 @@ openmaintenance account reset-password <username>
   - clears the account's password;
   - ends all its sessions.
 
-  The old password stops working even if the account was compromised.
+  The old password stops working even if the account was compromised. The [second factor](#second-factor-236) stays.
+- **`account remove-second-factor`** is for a lost phone with no recovery code left. At once, it:
+  - deletes the account's second factor, its setup in progress if any, and its recovery codes;
+  - ends all its sessions, a pending session included: the lost phone may hold one.
+
+  The password stays. It prints:
+
+  ```
+  Second factor removed for "alice". All its sessions have ended.
+  alice signs in with the password alone, and can turn it on again in Settings.
+  ```
+
+  An account without a second factor gets "alice has no second factor." and nothing changes, with exit status 0. Check who is asking before running it: it lowers the account to a password alone.
 - **The printed link**:
   - uses the first name in `server.hostnames` when there is one ([server.md](./server.md#host-names-227)), and is then printed whole, with no placeholder or example;
   - otherwise it is the path, with a `localhost` example to adapt:
@@ -191,7 +295,7 @@ With the owners' invites into a space ([spaces.md](./spaces.md#invites-into-a-sp
 
 ### Managing accounts
 
-The admin sees every account, by username: admin or not, created at, last seen, and whether its password is chosen. For each account other than their own, an admin can:
+The admin sees every account, by username: admin or not, created at, last seen, whether its password is chosen, and whether its [second factor](#second-factor-236) is on. An admin cannot turn someone's second factor off in the app: only the server command can. For each account other than their own, an admin can:
 
 - **Make admin, or remove admin.** Takes effect on the account's next request.
 - **Reset the password.** It does what `account reset-password` does: it clears the password, ends every session of the account and creates a set-password link (24 hours, once). The admin copies the link and sends it on. For one's own password, Change password is the way.
@@ -211,13 +315,18 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 
 | Route | Public | What it does |
 |---|---|---|
-| `GET /api/session` | yes | Open instance: `200 {"open": true}`. Signed in: `200 {"open": false, "account": {"username": "alice", "admin": true}}`. Otherwise `401`. |
-| `POST /api/session` | yes | Sign in with `{username, password}`. `204` and the cookie on success. Errors: `401` for wrong credentials, `429` while waiting or when too many password checks are queued (`Retry-After`), `403` for plain HTTP from a public address. |
+| `GET /api/session` | yes | Open instance: `200 {"open": true}`. Signed in: `200 {"open": false, "account": {"username": "alice", "admin": true, "second_factor": true, "recovery_codes_left": 7}}` (`recovery_codes_left` is null without a second factor). Otherwise `401`, a pending session included. |
+| `POST /api/session` | yes | Sign in with `{username, password}`. `204` and the cookie on success; `200 {"second_factor": true}` and a pending session's cookie when the account has a second factor. Errors: `401` for wrong credentials, `429` while waiting or when too many password checks are queued (`Retry-After`), `403` for plain HTTP from a public address. |
 | `DELETE /api/session` | yes | Sign out: ends this session, if any, and clears the cookie. Always `204`. |
+| `POST /api/session/second-factor` | pending session | The code step: `{code}`, a code from the app or a recovery code. `204` and a new session's cookie. Errors: `400` "Wrong code." with `"code": "wrong_code"`; `401` without a pending session, or when it expired or reached 5 wrong codes; `429` while waiting (`Retry-After`). |
+| `POST /api/account/second-factor/setup` | no | `{current_password}`: starts a setup, or starts it again. `200 {"key", "uri", "qr_png"}`: the setup key, the `otpauth://` link, and the QR code as a base64 PNG. Errors: `400` with `"code": "wrong_current_password"`; `409` when the second factor is already on; `429`; `403` for plain HTTP from a public address. |
+| `POST /api/account/second-factor/confirm` | no | `{code}`, a code from the app: turns the second factor on and ends the account's other sessions. `200 {"recovery_codes": [10 codes]}`. Errors: `400` with `"code": "wrong_code"`; `404` when no setup is open (none, or past 15 minutes); `429`. |
+| `POST /api/account/second-factor/disable` | no | `{current_password, code}`, the code from the app or a recovery code: `204`. Errors: `400` with `"code": "wrong_current_password"` or `"wrong_code"`; `404` when it is off; `429`; `403` for plain HTTP from a public address. |
+| `POST /api/account/second-factor/recovery-codes` | no | `{current_password}`: `200 {"recovery_codes": [10 codes]}`, which replace the old ones. Errors: `400` with `"code": "wrong_current_password"`; `404` when the second factor is off; `429`; `403` for plain HTTP from a public address. |
 | `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions. Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which would send the UI to the sign-in page): that one carries `"code": "wrong_current_password"` beside `error`, and the UI checks the code, not the text; `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
 | `POST /api/set-password/lookup` | yes | `{token}`: `200 {"username": "alice"}`; `404` when the link is expired, used or cancelled; `429` while the client IP waits after invalid tokens (`Retry-After`). |
-| `POST /api/set-password` | yes | `{token, password}`: sets the password, ends the account's sessions and signs this browser in: `204`. Errors: `400` with the reason when a rule fails; `404` when the link is not valid; `429` while the client IP waits after invalid tokens, or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
-| `GET /api/accounts` | admin | `200` with every account, by username: `username`, `admin`, `created_at`, `last_seen_at` (or null), `password_set`. |
+| `POST /api/set-password` | yes | `{token, password}`: sets the password, ends the account's sessions and signs this browser in: `204`. For an account with a second factor, it does not sign in: `200 {"second_factor": true}`, no cookie. Errors: `400` with the reason when a rule fails; `404` when the link is not valid; `429` while the client IP waits after invalid tokens, or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
+| `GET /api/accounts` | admin | `200` with every account, by username: `username`, `admin`, `created_at`, `last_seen_at` (or null), `password_set`, `second_factor`. |
 | `PUT /api/accounts/{username}/admin` | admin | `{admin}`: `204`. `409` for the last admin; `400` for one's own account. |
 | `POST /api/accounts/{username}/password-link` | admin | Resets the password: `200 {"token", "expires_at"}`. `400` for one's own account. The UI builds the link from its own address. |
 | `DELETE /api/accounts/{username}` | admin | `204`. `409` for the last admin, or for the last owner of a space; `400` for one's own account. |
@@ -245,10 +354,19 @@ Schema version 12 adds the table `invites` (`id`, `token_hash` unique, `created_
 
 - **Foreign keys are not enforced**, so the code removes an account's sessions and links together with the account. An admin's invite whose creator is removed stays valid; an invite into a space stops working ([spaces.md](./spaces.md#invites-into-a-space)).
 - **Schema version 13** adds spaces and memberships, which point at `accounts`, and `invites.space_id` ([spaces.md](./spaces.md#data)).
-- **Backups hold these tables**: hashes, never a password or a token in clear. Restoring a backup also restores the accounts, passwords and sessions it holds.
+- **The next schema version** adds the [second factor](#second-factor-236):
+
+  | Table or column | Columns |
+  |---|---|
+  | `second_factors` | `account_id` (unique), `secret` (the 20 bytes, in clear: the server needs them to compute the codes), `last_step` (the last time step accepted, or null), `created_at`, `confirmed_at` (null during the setup) |
+  | `recovery_codes` | `id`, `account_id`, `code_hash` (SHA-256) |
+  | `sessions.pending` | `1` for a [pending session](#signing-in-with-a-second-factor), which also counts its wrong codes in `sessions.wrong_codes` |
+
+  The code removes an account's second factor and recovery codes with the account. Setups not confirmed within 15 minutes are deleted at startup, with the expired sessions.
+- **Backups hold these tables**: hashes, never a password or a token in clear. The secrets of the second factors are the exception: they are in clear, in the database and in its backups ([security.md](./security.md#what-is-not-protected)). Restoring a backup also restores the accounts, passwords, second factors and sessions it holds.
 
 ## Not in v2.0.0
 
 - **Self-service reset**: no email and no "Forgot password" form; the operator or an admin resets.
 - **Device management**: no list of signed-in devices and no "sign out everywhere"; a password change ends the other sessions.
-- **Second factor**: #236.
+- **Second factor**: authenticator-app codes only ([Second factor](#second-factor-236)). No passkeys or security keys, no codes by email or text message, no "remember this device", and an admin cannot require it.
