@@ -74,8 +74,8 @@ func TestMigrateV14_InterventionTimestampsBecomeTheDatePicked(t *testing.T) {
 
 	database := migrateFromV12(t, path)
 
-	if v, _, err := readSchemaVersion(database); err != nil || v != 14 {
-		t.Fatalf("schema_version = %d (%v), want 14", v, err)
+	if v, _, err := readSchemaVersion(database); err != nil || v != CurrentSchemaVersion {
+		t.Fatalf("schema_version = %d (%v), want %d", v, err, CurrentSchemaVersion)
 	}
 	for _, c := range cases {
 		if got := dateOfIntervention(t, database, c.id); got != c.want {

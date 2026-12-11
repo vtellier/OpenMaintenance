@@ -175,19 +175,19 @@ func TestCleanOrphans_NameCollisionKeepsBoth(t *testing.T) {
 	assertAbsent(t, s, "files/equipments/5/files/abc.pdf")
 }
 
-// Issue #84: a third kind of attachment is covered through the kinds list,
-// without a change to the cleanup.
+// Issue #84: a new kind of attachment (here a made-up fourth one) is covered
+// through the kinds list, without a change to the cleanup.
 func TestCleanOrphans_KeepsFilesOfEveryKind(t *testing.T) {
 	s := newTestStore(t)
-	if _, err := s.db.Exec(`CREATE TABLE task_files (file_path TEXT PRIMARY KEY)`); err != nil {
+	if _, err := s.db.Exec(`CREATE TABLE other_files (file_path TEXT PRIMARY KEY)`); err != nil {
 		t.Fatal(err)
 	}
 	saved := kinds
 	t.Cleanup(func() { kinds = saved })
-	kinds = append(append([]*Kind{}, kinds...), &Kind{table: "task_files"})
+	kinds = append(append([]*Kind{}, kinds...), &Kind{table: "other_files"})
 	rel := "files/equipments/5/tasks/9/p.jpg"
 	writeFile(t, s, rel, "photo")
-	if _, err := s.db.Exec(`INSERT INTO task_files (file_path) VALUES (?)`, rel); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO other_files (file_path) VALUES (?)`, rel); err != nil {
 		t.Fatal(err)
 	}
 

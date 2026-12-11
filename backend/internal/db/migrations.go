@@ -7,7 +7,7 @@ import (
 
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = 14
+const CurrentSchemaVersion = 15
 
 // accountsSchemaVersion is the schema version that added the accounts table.
 const accountsSchemaVersion = 11
@@ -22,6 +22,10 @@ const spacesSchemaVersion = 13
 // plainDatesSchemaVersion is the schema version that stored an intervention's
 // date as a plain YYYY-MM-DD date.
 const plainDatesSchemaVersion = 14
+
+// taskPhotosSchemaVersion is the schema version that added the photos of a
+// task (task_files).
+const taskPhotosSchemaVersion = 15
 
 type migration struct {
 	Version int
@@ -306,6 +310,20 @@ var migrations = []migration{
 			`UPDATE equipments SET decommissioned_at = substr(decommissioned_at, 1, 10) WHERE length(decommissioned_at) > 10`,
 			`UPDATE tasks SET current_expiry_date = substr(current_expiry_date, 1, 10) WHERE length(current_expiry_date) > 10`,
 			`UPDATE interventions SET expiry_date = substr(expiry_date, 1, 10) WHERE length(expiry_date) > 10`,
+		},
+	},
+	{
+		Version: taskPhotosSchemaVersion,
+		// The photos of a task (#26), like intervention_files. An empty table:
+		// the upgrade changes no row.
+		SQL: []string{
+			`CREATE TABLE task_files (
+				task_id INTEGER NOT NULL,
+				file_path TEXT PRIMARY KEY,
+				original_name TEXT NOT NULL,
+				uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				FOREIGN KEY (task_id) REFERENCES tasks(id)
+			)`,
 		},
 	},
 }
