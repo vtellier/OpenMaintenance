@@ -18,6 +18,11 @@ func InitDB(dbPath, appVersion string, backupCfg BackupConfig) (*sql.DB, error) 
 	if err != nil {
 		return nil, err
 	}
+	// After the migrations and the startup backup; resolved again because
+	// open resolves the path for itself.
+	if resolved, err := filestore.ResolveDBPath(dbPath); err == nil {
+		cleanOrphansAtStartup(database, resolved, backupCfg.Path)
+	}
 	now := time.Now()
 	for _, deleteExpired := range []func(*sql.DB, time.Time) error{DeleteExpiredSessions, DeleteExpiredPasswordLinks, DeleteExpiredInvites} {
 		if err := deleteExpired(database, now); err != nil {
