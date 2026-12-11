@@ -8,10 +8,10 @@ This keeps the database lean, backup simple (archive the directory containing bo
 
 ## The attachments module
 
-Every rule on this page lives in one module, `backend/internal/attachments` (#127, [ADR 0004](./adr/0004-attachments-below-db.md)). It owns the attachment tables (`equipment_files`, `intervention_files`) and the bytes under `files/`: no other code reads or writes either. Their migrations stay with the others in `db`.
+Every rule on this page lives in one module, `backend/internal/attachments` (#127, [ADR 0004](./adr/0004-attachments-below-db.md)). It owns the attachment tables (`equipment_files`, `task_files`, `intervention_files`) and the bytes under `files/`: no other code reads or writes either. Their migrations stay with the others in `db`.
 
-- **Kinds.** A document and a photo are two kinds of attachment that differ only by data: their table and owner column, their directory, their cap, the types they allow, and whether they are served as a download or inline.
-- **Owners.** Callers name whose attachments they mean: the documents of an equipment, or the photos of an intervention, with the ids its directory needs. The caller checks first that the owner exists; the module knows only its own tables.
+- **Kinds.** A document, a task photo and an intervention photo are three kinds of attachment that differ only by data: their table and owner column, their directory, their cap, the types they allow, and whether they are served as a download or inline.
+- **Owners.** Callers name whose attachments they mean: the documents of an equipment, the photos of a task or the photos of an intervention, with the ids its directory needs. A task is the third owner kind (#26); its photos have the same cap, types and inline serving as an intervention's. The caller checks first that the owner exists; the module knows only its own tables.
 - **What it does.** Store an upload, list attachments (with `missing`), give what is needed to serve one, delete one, count photos, delete everything an owner has, move an intervention's photos to another equipment, and check the referenced files at startup and for the backup.
 - **What stays outside.** URLs and the API's `File` object belong to the handlers, so a photo's URL does not depend on where its bytes are. Where the data lives (the database path and the directory beside it) belongs to `filestore`.
 - **Refusals** carry their reason, built from the kind's cap and allowed types, so the message cannot drift from the rule. Handlers map them to `413`, `415` or `404`.
@@ -32,7 +32,7 @@ The database and its `files/` directory always travel together: moving one witho
 
 ## Filesystem layout
 
-Files are organised under the equipment they belong to, even for tasks and interventions (which are always children of an equipment). This keeps all data for one equipment together.
+Files are organised under the equipment they belong to, even for tasks and interventions (which are always children of an equipment). A task never moves to another equipment ([data-model.md](./data-model.md#rules)), so its directory never has to. This keeps all data for one equipment together.
 
 ```
 files/
@@ -63,7 +63,7 @@ Files are stored under a generated UUID to avoid collisions and path special-cha
 
 ### `task_files` — photos attached to a task
 
-> Not implemented yet (#26).
+Added by the schema 15 migration (#26): an empty table, so an upgrade changes no row. Like `intervention_files` it is registered as a kind of the attachments module, so the startup check and the orphan cleanup cover it.
 
 | Column | Type | Notes |
 |--------|------|-------|
@@ -94,14 +94,18 @@ Files are stored under a generated UUID to avoid collisions and path special-cha
 
 ### Task photos (issue #26)
 
-> Not implemented yet (#26). In the attachments module they would be a third kind, owned by a task.
+A task is a row addressed by id (`/api/tasks/{id}`), so its photo endpoints are nested directly under the task, like an intervention's: not under the equipment, and without the space ([ADR 0008](./adr/0008-space-in-the-path-of-lists-and-creates.md)). The on-disk layout still groups the files under the owning equipment, resolved server-side from the task. A task never changes equipment, so the URLs and the directory stay as they are for the task's life.
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/equipments/{id}/tasks/{task_id}/files` | List all photos for this task. |
-| `POST` | `/api/equipments/{id}/tasks/{task_id}/files` | Upload a photo. |
-| `GET` | `/api/equipments/{id}/tasks/{task_id}/files/{filename}` | Serve a photo. |
-| `DELETE` | `/api/equipments/{id}/tasks/{task_id}/files/{filename}` | Delete a photo. |
+| `GET` | `/api/tasks/{id}/files` | List all photos for this task. |
+| `POST` | `/api/tasks/{id}/files` | Upload a photo. |
+| `GET` | `/api/tasks/{id}/files/{filename}` | Serve a photo. |
+| `DELETE` | `/api/tasks/{id}/files/{filename}` | Delete a photo. |
+
+Each route loads the task and checks its space like every route by id ([spaces.md](./spaces.md#access)): a task that does not exist, or whose equipment is in a space the caller is not in, answers `404 {"error": "Task not found"}` before anything is read or written. A photo that is not the task's answers `404` as well.
+
+The task's responses carry a read-only `photo_count`, like an intervention's: `GET /api/tasks/{id}`, `POST` and `PUT` on a task, and both task lists (`/api/spaces/{slug}/tasks`, `/api/equipments/{id}/tasks`). Lists get their counts from one grouped query over the space's photos; a count that cannot be read is `0`.
 
 ### Intervention photos (issue #25)
 
@@ -129,7 +133,7 @@ Uploads are validated server-side before anything is written to disk. Limits are
 
 | Kind | Allowed types | Max size |
 |------|---------------|----------|
-| Task / intervention photos (#25, #26) | `image/jpeg`, `image/png`, `image/webp`, `image/gif` | 10 MB |
+| Task and intervention photos (#25, #26) | `image/jpeg`, `image/png`, `image/webp`, `image/gif` | 10 MB |
 | Equipment documents (#3, #119) | any type | 50 MB |
 
 Rules:
@@ -197,21 +201,25 @@ A photo whose file is already missing from disk does not block the move: there i
 
 Deleting an equipment, a task or an intervention deletes its attachments too. The `db` delete functions call the attachments module themselves, so no delete path can leave attachments behind:
 
-1. In one DB transaction, delete the owner, everything it owns and their attachment rows: for an equipment, its tasks, all its interventions (exceptional ones included), its documents and their photos; for a task, its interventions and their photos; for an intervention, its photos.
-2. Once that transaction is committed, remove the directories from disk: `files/equipments/{id}/` for an equipment, `files/equipments/{eq}/interventions/{id}/` for an intervention, and that of each of its interventions for a task. Log on failure, do not abort: the delete has succeeded, and a leftover is an unreferenced file, which [startup orphan cleanup](#startup-orphan-cleanup) recovers.
+1. In one DB transaction, delete the owner, everything it owns and their attachment rows: for an equipment, its tasks, all its interventions (exceptional ones included), its documents and their photos; for a task, its photos, its interventions and their photos; for an intervention, its photos.
+2. Once that transaction is committed, remove the directories from disk: `files/equipments/{id}/` for an equipment (its tasks' and interventions' photos are under it), `files/equipments/{eq}/interventions/{id}/` for an intervention, and for a task `files/equipments/{eq}/tasks/{id}/` and that of each of its interventions. Log on failure, do not abort: the delete has succeeded, and a leftover is an unreferenced file, which [startup orphan cleanup](#startup-orphan-cleanup) recovers.
 
 If any statement of step 1 fails, the transaction is rolled back and nothing is deleted: the owner, what it owns, the attachment rows and their files all stay as they were, and the API answers `500`.
 
 Deleting a space deletes each of its equipments this way, all in one transaction, and removes their directories once it is committed ([spaces.md](./spaces.md#deleting-a-space)).
 
+Deleting an equipment hands the module the ids of its tasks as well as of its interventions, so the rows of their photos go in the same transaction; a failure of that step rolls everything back like any other.
+
+**What the delete page counts.** The photos of the [delete page](./gui/spaces.md#delete-page-sslugspacedelete) are those of the space's interventions and of its tasks: the sum of both lists' `photo_count`. The module gives each list its counts for one space with a single query per kind, through the owners of that kind that are in the space (a task or an intervention reaches the space through its equipment).
+
 ### Startup check for missing files
 
-On every startup, once the database file exists and **before the startup backup** (so before anything is written), the backend checks every file path referenced by `equipment_files` and `intervention_files` against the `files/` directory next to the database. A database that predates attachments, or references no file at all, passes as before.
+On every startup, once the database file exists and **before the startup backup** (so before anything is written), the backend checks every file path referenced by `equipment_files`, `task_files` and `intervention_files` against the `files/` directory next to the database. A database that predates attachments, or references no file at all, passes as before.
 
 | Referenced files found | Outcome |
 |------------------------|---------|
 | All of them, or nothing is referenced | Startup continues as normal. |
-| Some missing | Startup continues and logs a warning with the number missing and the first few missing paths. In the app, those files show as missing on the server (`missing: true`: the Documents tab and the intervention photos say so); they cannot be downloaded until they are put back, and their entries can be deleted. |
+| Some missing | Startup continues and logs a warning with the number missing and the first few missing paths. In the app, those files show as missing on the server (`missing: true`: the Documents tab, the task photos and the intervention photos say so); they cannot be downloaded until they are put back, and their entries can be deleted. |
 | **None of them** | Startup is refused. No backup is written and no backup is rotated away, so a service manager restarting the app in a loop can never push good backups out. |
 
 The refusal names the database path, the expected `files/` directory and the number of missing files, and says to move the `files/` directory next to the database. The usual cause is a `database.path` changed to a copy of the database taken without its `files/` directory.
@@ -224,7 +232,7 @@ On startup, after migrations:
 
 1. **Skip the cleanup entirely when the [startup check](#startup-check-for-missing-files) found any missing file.** A database that does not match its `files/` directory (for example `database.path` pointing at an older copy of the database) makes every file uploaded since that copy look like an orphan. The cleanup repeats the check itself once the migrations are done, so it does not depend on the earlier one.
 2. Walk the `files/` directory tree, skipping `files/.orphans/`.
-3. For each file found, check if a corresponding DB row exists. The referenced paths are read from every kind of attachment the attachments module knows (today `equipment_files` and `intervention_files`), so a new kind, such as task photos, is covered without a change to the cleanup. A test fails when a table with a `file_path` column is not registered as a kind. A file is referenced when it is the file a row's path leads to, compared by file identity rather than by the spelling of the path: the same test as the missing-file check, so a file that passes that check is never moved (a `./` or doubled separator in the row, a symlinked directory, a differently cased name on a case-insensitive volume).
+3. For each file found, check if a corresponding DB row exists. The referenced paths are read from every kind of attachment the attachments module knows (`equipment_files`, `task_files` and `intervention_files`), so a new kind is covered without a change to the cleanup: task photos (#26) were added by registering their kind, and a test fails when a table with a `file_path` column is not registered as one. A task photo is therefore never moved while its row exists, and the photos of a task deleted by an interrupted delete are recovered like any other orphan. A file is referenced when it is the file a row's path leads to, compared by file identity rather than by the spelling of the path: the same test as the missing-file check, so a file that passes that check is never moved (a `./` or doubled separator in the row, a symlinked directory, a differently cased name on a case-insensitive volume).
 4. **Move** any file with no matching DB reference to `files/.orphans/`, keeping its path relative to `files/`. Nothing is ever deleted: the operator empties `files/.orphans/` by hand once satisfied.
 
 This recovers from partially failed deletes and interrupted moves without ever losing a file.

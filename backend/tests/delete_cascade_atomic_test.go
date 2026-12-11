@@ -17,8 +17,8 @@ import (
 // rows still pointing at it. Each delete is now one transaction: on failure
 // the API answers 500 and nothing is deleted.
 
-// ownedFixture is an equipment with one document, one task with one
-// intervention, and one exceptional intervention; each intervention has one
+// ownedFixture is an equipment with one document, one task with one photo and
+// one intervention, and one exceptional intervention; each intervention has one
 // photo.
 type ownedFixture struct {
 	e                *echo.Echo
@@ -42,6 +42,9 @@ func setupOwnedFixture(t *testing.T) ownedFixture {
 
 	if rec := uploadDoc(t, e, eq, "manual.pdf", []byte("manual")); rec.Code != http.StatusCreated {
 		t.Fatalf("upload document: expected 201, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if rec := uploadTaskPhoto(t, e, task, "task.png", pngBytes); rec.Code != http.StatusCreated {
+		t.Fatalf("upload task photo: expected 201, got %d (%s)", rec.Code, rec.Body.String())
 	}
 	for _, id := range []int{inv, exc.ID} {
 		if rec := uploadPhoto(t, e, id, "photo.png", pngBytes); rec.Code != http.StatusCreated {
@@ -70,14 +73,17 @@ func assertNothingDeleted(t *testing.T, f ownedFixture) {
 	if docs := listDocs(t, f.e, f.eq); len(docs) != 1 || docs[0].Missing {
 		t.Errorf("documents = %+v, want the one document, on disk", docs)
 	}
+	if photos := listTaskPhotos(t, f.e, f.task); len(photos) != 1 || photos[0].Missing {
+		t.Errorf("photos of the task = %+v, want the one photo, on disk", photos)
+	}
 	for _, id := range []int{f.inv, f.exceptional} {
 		if photos := listPhotoFiles(t, f.e, id); len(photos) != 1 || photos[0].Missing {
 			t.Errorf("photos of intervention %d = %+v, want the one photo, on disk", id, photos)
 		}
 	}
 
-	if n := countFiles(t, filepath.Join(f.baseDir, "files", "equipments", itoa(f.eq))); n != 3 {
-		t.Errorf("files on disk under the equipment = %d, want 3", n)
+	if n := countFiles(t, filepath.Join(f.baseDir, "files", "equipments", itoa(f.eq))); n != 4 {
+		t.Errorf("files on disk under the equipment = %d, want 4", n)
 	}
 }
 
@@ -91,9 +97,11 @@ func TestDelete_FailureInTheCascadeDeletesNothing(t *testing.T) {
 		{"equipment, failing on tasks", "tasks", equipmentPath},
 		{"equipment, failing on interventions", "interventions", equipmentPath},
 		{"equipment, failing on equipment_files", "equipment_files", equipmentPath},
+		{"equipment, failing on task_files", "task_files", equipmentPath},
 		{"equipment, failing on intervention_files", "intervention_files", equipmentPath},
 		{"task, failing on tasks", "tasks", taskDeletePath},
 		{"task, failing on interventions", "interventions", taskDeletePath},
+		{"task, failing on task_files", "task_files", taskDeletePath},
 		{"task, failing on intervention_files", "intervention_files", taskDeletePath},
 		{"intervention, failing on interventions", "interventions", interventionPath},
 		{"intervention, failing on intervention_files", "intervention_files", interventionPath},

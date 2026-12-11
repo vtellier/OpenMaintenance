@@ -9,9 +9,17 @@ const answer = (status: number, body: unknown = { error: 'reason' }) =>
   new ResponseError(new Response(JSON.stringify(body), { status }))
 
 describe('deleteCountsOf', () => {
-  it('counts the equipments, tasks and interventions, and sums the photos', () => {
-    expect(deleteCountsOf([{}, {}], [{}, {}, {}], [{ photoCount: 2 }, { photoCount: 0 }, {}, { photoCount: 5 }]))
-      .toEqual({ equipments: 2, tasks: 3, interventions: 4, photos: 7 })
+  it('counts the equipments, tasks and interventions, and sums the photos of the tasks and of the interventions', () => {
+    expect(deleteCountsOf([{}, {}], [{ photoCount: 1 }, { photoCount: 3 }, {}], [{ photoCount: 2 }, { photoCount: 0 }, {}, { photoCount: 5 }]))
+      .toEqual({ equipments: 2, tasks: 3, interventions: 4, photos: 11 })
+  })
+  it('counts the photos of the tasks alone', () => {
+    expect(deleteCountsOf([{}], [{ photoCount: 2 }, { photoCount: 4 }], []))
+      .toEqual({ equipments: 1, tasks: 2, interventions: 0, photos: 6 })
+  })
+  it('counts a task with no photoCount as having none', () => {
+    expect(deleteCountsOf([{}], [{}, { photoCount: 1 }], [{}]))
+      .toEqual({ equipments: 1, tasks: 2, interventions: 1, photos: 1 })
   })
   it('is all zero for an empty space', () => {
     expect(deleteCountsOf([], [], [])).toEqual({ equipments: 0, tasks: 0, interventions: 0, photos: 0 })

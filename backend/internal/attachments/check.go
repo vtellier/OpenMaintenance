@@ -9,7 +9,7 @@ import (
 // kinds are every kind of attachment, in the order their files are checked. A
 // new attachment table must be added here: the db package test
 // TestEveryFilePathTableIsAnAttachmentKind fails otherwise.
-var kinds = []*Kind{Document, Photo}
+var kinds = []*Kind{Document, TaskPhoto, Photo}
 
 // Tables lists the table of every kind of attachment: the tables whose
 // file_path column the file check and the orphan cleanup read.

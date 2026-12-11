@@ -165,6 +165,7 @@ A maintenance checkpoint tied to one Equipment. Defines the maintenance program.
 | `hours_interval`  | int   | no       | Trigger every N hours of usage. Only allowed if equipment tracks hours. Interval tasks only. |
 | `months_interval` | int   | no       | Trigger every N months. Interval tasks only.                        |
 | `current_expiry_date` | date | no  | Expiry tasks only: the expiry date of the part already fitted when the task is created (`YYYY-MM-DD`). Used only while the task has no intervention; cleared once a replacement is logged. |
+| `photo_count`   | int     | read-only | Number of photos attached to the task (#26), computed when the task is read, not stored. `0` when there is none. |
 
 ### Task kinds
 
@@ -177,7 +178,7 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 
 ### Rules
 
-- A task stays on its equipment: an update whose `equipment_id` differs from the task's current one is rejected with "a task cannot move to another equipment", and nothing is stored, because its interventions and their photos stay with the equipment (#85).
+- A task stays on its equipment: an update whose `equipment_id` differs from the task's current one is rejected with "a task cannot move to another equipment", and nothing is stored, because its interventions and their photos, and its own photos, stay with the equipment (#85).
 - `equipment_id` must name an existing equipment of the task's space: a create or an update that sends another is rejected with "equipment not found", whatever the task's kind and intervals, and nothing is stored (#239, [spaces.md](./spaces.md#references-between-rows)).
 - An interval task **must** define at least one of: `hours_interval` or `months_interval`.
 - If both are defined, the task is due whenever **either** condition is met first.
@@ -368,12 +369,13 @@ Documents (manuals, invoices, warranties) attached to an equipment.
 
 ### `task_files`
 
-Photos attached to a task.
+Photos attached to a task (#26). Added by the schema 15 migration; an empty table, so the upgrade changes no row and is forward-only like every other.
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
 | `task_id` | int | yes | FK → tasks.id |
 | `file_path` | string | yes | PK. Relative path to the file (e.g. `files/equipments/12/tasks/7/abc123.jpg`) |
+| `original_name` | string | yes | The name the file was uploaded under |
 | `uploaded_at` | timestamp | yes | |
 
 ### `intervention_files`

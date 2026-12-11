@@ -5,7 +5,7 @@ import type { Equipment } from '@generated/api/models/Equipment'
 import type { Task } from '@generated/api/models/Task'
 import { apiConfig } from '@/api/config'
 import { ExpiryDateField } from '@/components/ExpiryDateField'
-import { InterventionPhotos } from '@/components/InterventionPhotos'
+import { Photos } from '@/components/Photos'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { readingFromInput } from '@/lib/hoursForm'
 import {
@@ -161,7 +161,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
         {/* Photos attach to a saved intervention only: they need its id. */}
         {form.editId != null
-          ? <InterventionPhotos interventionId={form.editId} />
+          ? <Photos owner="intervention" ownerId={form.editId} />
           : <p className="photo-hint">Save the intervention to attach photos.</p>}
 
         <div className="modal__actions">

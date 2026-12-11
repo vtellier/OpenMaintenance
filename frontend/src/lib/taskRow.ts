@@ -46,3 +46,13 @@ export function lastDoneText(last: { date?: CalendarDate | null; hoursAt?: numbe
   if (!last) return 'never'
   return formatCalendarDate(last.date) + (last.hoursAt != null ? ' • ' + formatHours(last.hoursAt) : '')
 }
+
+/**
+ * The photo count on the row's "Last:" line: "📷 1 photo", "📷 2 photos".
+ * None when the task has no photo. It is text, not a control (doc/gui/tasks.md,
+ * "Content").
+ */
+export function photoCountText(photoCount: number | undefined): string | null {
+  if (!photoCount) return null
+  return `📷 ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`
+}
