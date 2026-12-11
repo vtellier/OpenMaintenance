@@ -115,3 +115,86 @@ func TestCleanOrphans_SkippedWhenReferencedFileIsMissing(t *testing.T) {
 	}
 	assertAbsent(t, s, "files/.orphans")
 }
+
+// Issue #84: no files/ directory (nothing attached yet) is fine: nothing
+// happens, and nothing is created.
+func TestCleanOrphans_NoFilesDirectory(t *testing.T) {
+	s := newTestStore(t)
+
+	got, err := s.CleanOrphans()
+	if err != nil {
+		t.Fatalf("CleanOrphans: %v", err)
+	}
+
+	if got.Skipped || len(got.Moved) != 0 {
+		t.Errorf("got %+v, want nothing", got)
+	}
+	assertAbsent(t, s, "files")
+}
+
+// Issue #84: files/.orphans/ is not walked: what an earlier pass moved there
+// stays where it is, not nested one level deeper.
+func TestCleanOrphans_DoesNotWalkOrphansDirectory(t *testing.T) {
+	s := newTestStore(t)
+	writeFile(t, s, "files/.orphans/equipments/5/files/old.pdf", "from an earlier run")
+
+	got, err := s.CleanOrphans()
+	if err != nil {
+		t.Fatalf("CleanOrphans: %v", err)
+	}
+
+	if len(got.Moved) != 0 {
+		t.Errorf("Moved = %v, want none", got.Moved)
+	}
+	if c := readFile(t, s, "files/.orphans/equipments/5/files/old.pdf"); c != "from an earlier run" {
+		t.Errorf("content = %q", c)
+	}
+	assertAbsent(t, s, "files/.orphans/.orphans")
+}
+
+// Issue #84: a target already in files/.orphans/ is never overwritten: both
+// files are kept, the newcomer under a suffixed name.
+func TestCleanOrphans_NameCollisionKeepsBoth(t *testing.T) {
+	s := newTestStore(t)
+	writeFile(t, s, "files/.orphans/equipments/5/files/abc.pdf", "first")
+	writeFile(t, s, "files/equipments/5/files/abc.pdf", "second")
+
+	if _, err := s.CleanOrphans(); err != nil {
+		t.Fatalf("CleanOrphans: %v", err)
+	}
+
+	if c := readFile(t, s, "files/.orphans/equipments/5/files/abc.pdf"); c != "first" {
+		t.Errorf("existing orphan = %q, want it untouched", c)
+	}
+	if c := readFile(t, s, "files/.orphans/equipments/5/files/abc.1.pdf"); c != "second" {
+		t.Errorf("suffixed orphan = %q", c)
+	}
+	assertAbsent(t, s, "files/equipments/5/files/abc.pdf")
+}
+
+// Issue #84: a third kind of attachment is covered through the kinds list,
+// without a change to the cleanup.
+func TestCleanOrphans_KeepsFilesOfEveryKind(t *testing.T) {
+	s := newTestStore(t)
+	if _, err := s.db.Exec(`CREATE TABLE task_files (file_path TEXT PRIMARY KEY)`); err != nil {
+		t.Fatal(err)
+	}
+	saved := kinds
+	t.Cleanup(func() { kinds = saved })
+	kinds = append(append([]*Kind{}, kinds...), &Kind{table: "task_files"})
+	rel := "files/equipments/5/tasks/9/p.jpg"
+	writeFile(t, s, rel, "photo")
+	if _, err := s.db.Exec(`INSERT INTO task_files (file_path) VALUES (?)`, rel); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.CleanOrphans()
+	if err != nil {
+		t.Fatalf("CleanOrphans: %v", err)
+	}
+
+	if len(got.Moved) != 0 {
+		t.Errorf("Moved = %v, want none", got.Moved)
+	}
+	readFile(t, s, rel)
+}

@@ -1,9 +1,13 @@
 package attachments
 
 import (
+	"errors"
+	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"strings"
 )
 
 // orphansDir is the directory, under files/, that unreferenced files are
@@ -16,17 +20,26 @@ type OrphanCleanup struct {
 	// references files that are not on disk.
 	Skipped bool
 	// Moved lists the relative paths (files/...) of the files moved to
-	// files/.orphans/.
+	// files/.orphans/, in path order.
 	Moved []string
 }
 
 // CleanOrphans moves every file under files/ that no attachment row references
-// to files/.orphans/.
+// to files/.orphans/, keeping its path relative to files/. It deletes nothing:
+// the operator empties files/.orphans/ by hand. Files already in
+// files/.orphans/ are not walked, and a target that already exists is never
+// overwritten: the newcomer gets a numeric suffix before its extension
+// (abc.pdf becomes abc.1.pdf). Directories left empty are left alone, and
+// anything that is not a regular file (a symlink) is not touched.
+//
+// The pass is skipped when a referenced file is missing from disk: the
+// database then does not match its files/ directory, and every file uploaded
+// since would look like an orphan. A missing files/ directory is fine.
+//
+// A file that cannot be moved stays where it is; the others are still moved
+// and the returned error joins the failures.
 func (s *Store) CleanOrphans() (OrphanCleanup, error) {
 	var result OrphanCleanup
-	// The same check as the startup check, run again here: a database that does
-	// not match its files/ directory makes every file uploaded since look like
-	// an orphan, so any missing file skips the pass.
 	check, err := s.CheckFiles()
 	if err != nil {
 		return result, err
@@ -39,35 +52,83 @@ func (s *Store) CleanOrphans() (OrphanCleanup, error) {
 	if err := s.eachReferenced(func(rel string) { referenced[rel] = true }); err != nil {
 		return result, err
 	}
-	filesDir := s.abs("files")
-	err = filepath.WalkDir(filesDir, func(path string, d fs.DirEntry, err error) error {
+
+	// files/ may itself be a symlink to another volume: walk its target.
+	root, err := filepath.EvalSymlinks(s.abs("files"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return result, nil
+	}
+	if err != nil {
+		return result, err
+	}
+
+	var orphans []string // slash paths relative to files/
+	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
+		}
+		if d.IsDir() && p == filepath.Join(root, orphansDir) {
+			return filepath.SkipDir
 		}
 		if !d.Type().IsRegular() {
 			return nil
 		}
-		rel, err := filepath.Rel(s.baseDir, path)
+		rel, err := filepath.Rel(root, p)
 		if err != nil {
 			return err
 		}
-		if referenced[filepath.ToSlash(rel)] {
-			return nil
+		rel = filepath.ToSlash(rel)
+		if !referenced["files/"+rel] {
+			orphans = append(orphans, rel)
 		}
-		target := filepath.Join(filesDir, orphansDir, mustRel(filesDir, path))
-		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
-			return err
-		}
-		if err := os.Rename(path, target); err != nil {
-			return err
-		}
-		result.Moved = append(result.Moved, filepath.ToSlash(rel))
 		return nil
 	})
-	return result, err
+	if err != nil {
+		return result, err
+	}
+
+	var failures []error
+	for _, rel := range orphans {
+		if err := moveToOrphans(root, rel); err != nil {
+			failures = append(failures, err)
+			continue
+		}
+		result.Moved = append(result.Moved, "files/"+rel)
+	}
+	return result, errors.Join(failures...)
 }
 
-func mustRel(base, path string) string {
-	rel, _ := filepath.Rel(base, path)
-	return rel
+// moveToOrphans moves root/rel to root/.orphans/rel, or to a suffixed name
+// when that is taken.
+func moveToOrphans(root, rel string) error {
+	target := filepath.Join(root, orphansDir, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+		return err
+	}
+	target, err := freeName(target)
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(filepath.Join(root, filepath.FromSlash(rel)), target); err != nil {
+		return fmt.Errorf("moving %s to %s: %w", path.Join("files", rel), orphansDir, err)
+	}
+	return nil
+}
+
+// freeName returns name, or name with ".1", ".2"... before its extension, for
+// the first one that does not exist.
+func freeName(name string) (string, error) {
+	ext := filepath.Ext(name)
+	stem := strings.TrimSuffix(name, ext)
+	candidate := name
+	for n := 1; ; n++ {
+		_, err := os.Lstat(candidate)
+		if errors.Is(err, fs.ErrNotExist) {
+			return candidate, nil
+		}
+		if err != nil {
+			return "", err
+		}
+		candidate = fmt.Sprintf("%s.%d%s", stem, n, ext)
+	}
 }
