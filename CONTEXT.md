@@ -40,6 +40,18 @@ The expiry date of the part already fitted when an expiry task is created, befor
 A recorded maintenance action on an equipment, either for a task (standard) or a one-off (exceptional).
 _Avoid_: Log entry, job
 
+**Hour-meter replacement**:
+An exceptional intervention recording that an equipment's hour-meter was changed or reset while the equipment kept its running time. It holds the date, the old counter's last reading and the new counter's first reading. An equipment can have several over its life.
+_Avoid_: Meter reset, meter swap, offset
+
+**Counter period**:
+The days during which one hour-meter was in use on an equipment: from a replacement's date, included, to the next replacement's date, excluded. Every reading belongs to the counter period of its date, and is recorded as read on that counter.
+_Avoid_: Meter era, segment
+
+**Total hours**:
+The equipment's running time at a reading, across every hour-meter it had: the reading plus what the earlier counters ran up to their replacement. With no replacement, it equals the reading.
+_Avoid_: Real hours, engine hours, absolute hours, adjusted reading
+
 **Report**:
 A printable document about one equipment, made of the tasks chosen as work to do and, optionally, chosen past intervention days, to hand to a professional.
 _Avoid_: Export (the Markdown copy of the Tasks tab), work order
