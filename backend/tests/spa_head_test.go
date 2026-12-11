@@ -113,3 +113,43 @@ func TestSPA_WebUIFilesAnswerTheirContentType(t *testing.T) {
 		})
 	}
 }
+
+// Issue #211: the web UI's files were served with no Cache-Control, so the
+// icon picker downloaded its emoji data again on every opening. Vite names
+// the files under assets/ from their content, so a client may keep those for
+// a year; index.html, which names them, it must revalidate every time — and
+// an app route, which falls back to index.html, with it. A missing asset
+// falls back to index.html too, so it answers no-cache, never immutable —
+// a client must not keep the fallback for a year. HEAD answers what GET
+// answers (#189), so it carries the same policy.
+func TestSPA_CacheControl(t *testing.T) {
+	e := newSPAServer(t)
+
+	const immutable = "public, max-age=31536000, immutable"
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		want   string
+	}{
+		{"hashed asset on GET", http.MethodGet, "/assets/index-abc.js", immutable},
+		{"hashed asset on HEAD", http.MethodHead, "/assets/index-abc.js", immutable},
+		{"index.html on GET", http.MethodGet, "/", "no-cache"},
+		{"index.html on HEAD", http.MethodHead, "/", "no-cache"},
+		{"app route on GET falls back to index.html", http.MethodGet, "/equipments", "no-cache"},
+		{"app route on HEAD falls back to index.html", http.MethodHead, "/equipments", "no-cache"},
+		{"missing asset on GET falls back to index.html", http.MethodGet, "/assets/gone-123.js", "no-cache"},
+		{"missing asset on HEAD falls back to index.html", http.MethodHead, "/assets/gone-123.js", "no-cache"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := serve(e, tt.method, tt.path)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("%s %s: expected 200, got %d (%s)", tt.method, tt.path, rec.Code, rec.Body.String())
+			}
+			if got := rec.Header().Get(echo.HeaderCacheControl); got != tt.want {
+				t.Errorf("%s %s: Cache-Control = %q, want %q", tt.method, tt.path, got, tt.want)
+			}
+		})
+	}
+}
