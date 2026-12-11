@@ -68,5 +68,5 @@ test('a new task asks to be saved before it takes photos, and deleting a task sa
 
   const row = page.locator('.task-row').filter({ hasText: 'Task Photo Hint Impeller' })
   await row.getByRole('button', { name: 'Del' }).click()
-  await expect(modal).toContainText('The photos of the task and of its interventions will also be deleted.')
+  await expect(modal).toContainText('The photos of the task and of those interventions go with them.')
 })

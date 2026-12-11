@@ -56,7 +56,7 @@ test('Cancel on the delete page keeps the equipment', async ({ page }) => {
 })
 
 // The confirmation must name the attached files too (the equipment's documents
-// and the photos of its interventions), since the delete removes them.
+// and the photos of its tasks and interventions), since the delete removes them.
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/169
 test('the delete confirmation warns that the attached files are deleted too', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Delete Eq Attachments Warning' })
