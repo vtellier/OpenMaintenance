@@ -150,7 +150,7 @@ The following categories of text are translated into all supported languages:
 
 ### Status and relative-time strings
 - Relative time: "just now", "Xm ago", "Xh ago", "Xd ago", "Xmo ago", "Xy ago", "never"
-- Due status: "Overdue", "Due soon", "OK", and the timing text "Xd ago", "today", "in Xd", "X h ago", "now", "in X h" (see [gui/dashboard.md](./gui/dashboard.md#timing-text))
+- Due status: "Overdue", "Incomplete", "Due soon", "OK", and the timing text "Xd ago", "today", "in Xd", "X h ago", "now", "in X h", and what an incomplete task lacks: "no expiry date", "never done, no commissioning date", "no hour-meter reading" (see [gui/dashboard.md](./gui/dashboard.md#timing-text))
 
 ### Empty states
 - "No equipments yet. Add your first one."
