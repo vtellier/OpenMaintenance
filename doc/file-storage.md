@@ -220,16 +220,27 @@ The check lives in one place, the attachments module. The startup backup reuses 
 
 ### Startup orphan cleanup
 
-> Not implemented yet. When it is, it must follow these rules.
-
 On startup, after migrations:
 
-1. **Skip the cleanup entirely when the [startup check](#startup-check-for-missing-files) found any missing file.** A database that does not match its `files/` directory (for example `database.path` pointing at an older copy of the database) makes every file uploaded since that copy look like an orphan.
+1. **Skip the cleanup entirely when the [startup check](#startup-check-for-missing-files) found any missing file.** A database that does not match its `files/` directory (for example `database.path` pointing at an older copy of the database) makes every file uploaded since that copy look like an orphan. The cleanup repeats the check itself once the migrations are done, so it does not depend on the earlier one.
 2. Walk the `files/` directory tree, skipping `files/.orphans/`.
-3. For each file found, check if a corresponding DB row exists.
+3. For each file found, check if a corresponding DB row exists. The referenced paths are read from every kind of attachment the attachments module knows (today `equipment_files` and `intervention_files`), so a new kind, such as task photos, is covered without a change to the cleanup. A test fails when a table with a `file_path` column is not registered as a kind. A file is referenced when it is the file a row's path leads to, compared by file identity rather than by the spelling of the path: the same test as the missing-file check, so a file that passes that check is never moved (a `./` or doubled separator in the row, a symlinked directory, a differently cased name on a case-insensitive volume).
 4. **Move** any file with no matching DB reference to `files/.orphans/`, keeping its path relative to `files/`. Nothing is ever deleted: the operator empties `files/.orphans/` by hand once satisfied.
 
 This recovers from partially failed deletes and interrupted moves without ever losing a file.
+
+Details:
+
+- **Order with the startup backup.** The cleanup runs after the backup, so the backup still archives every file where it was. Later backups archive `files/.orphans/` too, as part of the `files/` tree.
+- **Name collision.** A target that already exists in `files/.orphans/` is never overwritten: the file being moved gets a numeric suffix before its extension (`abc.pdf` becomes `abc.1.pdf`, then `abc.2.pdf`), so both are kept.
+- **Log.** One line when files were moved: how many, the first few paths, and where they went. Nothing is logged when there is nothing to move. A skipped pass logs one line saying so. A file that cannot be moved stays where it is, the others are still moved, and a warning is logged; the startup is never refused over it.
+- **Empty directories** left behind by the move are left in place. Only regular files are moved; a symlink under `files/` is not touched.
+- **No `files/` directory** (nothing attached yet): nothing happens, and `files/` is not created. `files/` may be a symlink to another volume: its target is walked.
+- **Backup directory inside `files/`.** A `backup.path` configured inside `files/` is not walked: its archives are not attachments. It and `files/.orphans/` are recognised by identity, not by path, so a symlink or a differently spelled path to them does not matter.
+- **Unreadable directory.** A directory under `files/` that cannot be read (the `lost+found` of a volume root, mode 000) is skipped with one warning; the rest of `files/` is still processed.
+- **Server only.** The cleanup runs when the server starts, not for server commands such as `account add`.
+
+The pre-#78 repair of misplaced intervention photos was dropped: a check of the maintainer's real data (copy of 2026-12-09) found none.
 
 ## Backup impact
 

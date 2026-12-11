@@ -655,8 +655,10 @@ paths:
       operationId: updateTask
       summary: Update a task
       description: >-
-        Update an existing task. An `equipment_id` that matches no equipment
-        is refused with `400` and `{"error": "equipment not found"}`. While the task's equipment does not track
+        Update an existing task. A task stays on its equipment: an `equipment_id`
+        that differs from the task's current one is refused with `400` and
+        `{"error": "a task cannot move to another equipment"}`, and nothing is
+        stored. While the task's equipment does not track
         hours, a request that sends no `hours_interval` keeps the stored one
         (it does not count toward the one interval an interval task needs);
         sending one is rejected.

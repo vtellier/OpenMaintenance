@@ -69,12 +69,11 @@ export function lastInterventionOfTask<I extends LinkedIntervention>(interventio
 
 /**
  * The equipment's latest intervention, its card's "Last:" line: the latest
- * one logged on one of its tasks. An exceptional intervention does not count
- * (#179). `equipmentTasks` are the equipment's tasks.
+ * of any kind, standard or exceptional (#179). `equipmentTasks` are the
+ * equipment's tasks.
  */
-export function latestEquipmentIntervention<I extends LinkedIntervention>(interventions: I[], equipmentTasks: { id?: number }[]): I | null {
-  const owner = interventionOwner([], equipmentTasks)
-  return latestIntervention(interventions.filter(inv => inv.taskId != null && belongsTo(inv, owner)))
+export function latestEquipmentIntervention<I extends LinkedIntervention>(interventions: I[], equipmentId: number, equipmentTasks: { id?: number }[]): I | null {
+  return latestIntervention(equipmentInterventions(interventions, equipmentId, equipmentTasks))
 }
 
 /** The name of the task with this id; '' when it is unknown or has no name. */

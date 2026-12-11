@@ -177,6 +177,7 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 
 ### Rules
 
+- A task stays on its equipment: an update whose `equipment_id` differs from the task's current one is rejected with "a task cannot move to another equipment", and nothing is stored, because its interventions and their photos stay with the equipment (#85).
 - `equipment_id` must name an existing equipment of the task's space: a create or an update that sends another is rejected with "equipment not found", whatever the task's kind and intervals, and nothing is stored (#239, [spaces.md](./spaces.md#references-between-rows)).
 - An interval task **must** define at least one of: `hours_interval` or `months_interval`.
 - If both are defined, the task is due whenever **either** condition is met first.
