@@ -32,12 +32,13 @@ OpenMaintenance ships as a **single binary** — no runtime, no database server,
 ### Quick start
 
 1. Download the binary for your platform from the [releases page](https://github.com/vtellier/OpenMaintenance/releases).
-2. Run it:
+2. Make it executable and run it (on Windows, run the `.exe`):
    ```bash
+   chmod +x openmaintenance-vX.Y.Z
    ./openmaintenance-vX.Y.Z
    ```
    Replace `vX.Y.Z` with the version you downloaded (e.g. `v1.2.3`).
-   Downloads: Linux x86-64 (`openmaintenance-vX.Y.Z`), Linux ARM64 (`-linux-arm64`, Raspberry Pi needs a 64-bit OS) and macOS Apple Silicon (`-darwin-arm64`, unsigned: run `xattr -d com.apple.quarantine <file>` once after downloading).
+   Downloads: Linux x86-64 (`openmaintenance-vX.Y.Z`), Windows x86-64 (`.exe`), Linux ARM64 (`-linux-arm64`, Raspberry Pi needs a 64-bit OS) and macOS Apple Silicon (`-darwin-arm64`, unsigned: run `xattr -d com.apple.quarantine <file>` once after downloading).
 3. Open your browser at `http://localhost:3001`.
 
 On first run, the binary creates two files next to itself, if they are missing:
