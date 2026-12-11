@@ -36,8 +36,8 @@ type OrphanCleanup struct {
 // database then does not match its files/ directory, and every file uploaded
 // since would look like an orphan. A missing files/ directory is fine.
 //
-// skipDirs are directories, by path, that are not walked: the backup directory,
-// should it live inside files/.
+// skipDirs are directories that are not walked, whatever their spelling: the
+// backup directory, should it live inside files/.
 //
 // A file that cannot be moved stays where it is; the others are still moved
 // and the returned error joins the failures.
@@ -72,16 +72,16 @@ func (s *Store) CleanOrphans(skipDirs ...string) (OrphanCleanup, error) {
 		return result, err
 	}
 
-	skip := map[string]bool{filepath.Join(root, orphansDir): true}
-	for _, dir := range skipDirs {
+	// Skipped directories are matched by identity (os.SameFile), not by path:
+	// a case-insensitive volume or a bind mount can spell the same directory
+	// differently.
+	var skip []os.FileInfo
+	for _, dir := range append([]string{filepath.Join(root, orphansDir)}, skipDirs...) {
 		if dir == "" {
 			continue
 		}
-		if resolved, err := filepath.EvalSymlinks(dir); err == nil {
-			dir = resolved
-		}
-		if abs, err := filepath.Abs(dir); err == nil {
-			skip[abs] = true
+		if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			skip = append(skip, info)
 		}
 	}
 
@@ -90,8 +90,17 @@ func (s *Store) CleanOrphans(skipDirs ...string) (OrphanCleanup, error) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && skip[p] {
-			return filepath.SkipDir
+		if d.IsDir() {
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			for _, dir := range skip {
+				if os.SameFile(info, dir) {
+					return filepath.SkipDir
+				}
+			}
+			return nil
 		}
 		if !d.Type().IsRegular() {
 			return nil

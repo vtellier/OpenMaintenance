@@ -256,3 +256,82 @@ func TestCleanOrphans_KeepsFileReferencedUnderAnotherSpelling(t *testing.T) {
 		})
 	}
 }
+
+// Issue #84: the skipped directories are matched by identity: a backup.path
+// given through a symlink, or as an unclean path, is still left alone.
+func TestCleanOrphans_LeavesSkippedDirectoryAloneWhateverItsSpelling(t *testing.T) {
+	tests := []struct {
+		name string
+		skip func(s *Store, t *testing.T) string
+	}{
+		{"unclean path", func(s *Store, _ *testing.T) string {
+			return s.abs("files/equipments/../backups") + string(filepath.Separator) + "."
+		}},
+		{"through a symlink", func(s *Store, t *testing.T) string {
+			link := filepath.Join(t.TempDir(), "link")
+			if err := os.Symlink(s.abs("files/backups"), link); err != nil {
+				t.Fatal(err)
+			}
+			return link
+		}},
+		{"relative path", func(s *Store, t *testing.T) string {
+			wd, err := os.Getwd()
+			if err != nil {
+				t.Fatal(err)
+			}
+			rel, err := filepath.Rel(wd, s.abs("files/backups"))
+			if err != nil {
+				t.Skip("no relative path to the temp directory")
+			}
+			return rel
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newTestStore(t)
+			archive := "files/backups/maintenance.20261211-000000.tar.gz"
+			writeFile(t, s, archive, "archive")
+
+			got, err := s.CleanOrphans(tt.skip(s, t))
+			if err != nil {
+				t.Fatalf("CleanOrphans: %v", err)
+			}
+
+			if len(got.Moved) != 0 {
+				t.Errorf("Moved = %v, want none", got.Moved)
+			}
+			if c := readFile(t, s, archive); c != "archive" {
+				t.Errorf("archive content = %q", c)
+			}
+		})
+	}
+}
+
+// Issue #84: the .orphans/ directory is skipped by identity too, so a
+// differently spelled name for it (a symlinked files/, say) does not matter.
+func TestCleanOrphans_DoesNotWalkOrphansDirectoryBehindSymlinkedFiles(t *testing.T) {
+	s := newTestStore(t)
+	real := t.TempDir()
+	if err := os.Symlink(real, s.abs("files")); err != nil {
+		t.Fatal(err)
+	}
+	old := filepath.Join(real, ".orphans", "equipments", "5", "files", "old.pdf")
+	if err := os.MkdirAll(filepath.Dir(old), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, []byte("earlier"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.CleanOrphans()
+	if err != nil {
+		t.Fatalf("CleanOrphans: %v", err)
+	}
+
+	if len(got.Moved) != 0 {
+		t.Errorf("Moved = %v, want none", got.Moved)
+	}
+	if _, err := os.Stat(old); err != nil {
+		t.Errorf("old orphan: %v", err)
+	}
+}
