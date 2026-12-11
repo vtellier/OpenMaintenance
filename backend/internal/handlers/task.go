@@ -140,6 +140,12 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		return answerInvalidTask(ctx, err)
 	}
 
+	// A task stays on its equipment: its interventions and their photos do.
+	// An equipment that does not exist in the space is refused above.
+	if task.EquipmentID != existing.EquipmentID {
+		return ctx.JSON(400, map[string]string{"error": "a task cannot move to another equipment"})
+	}
+
 	// While the equipment does not track hours, the task's hours interval
 	// cannot be set and the edit form hides it: an update that sends none
 	// keeps the stored one (doc/data-model.md, Task rules; #181). It is
