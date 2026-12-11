@@ -31,7 +31,7 @@ This spec comes from a report built by hand, outside the app, for the diesel eng
 ## Decisions
 
 1. **Language**: a picker on the report page, independent of the app's language: English, Français, Español, Deutsch. Only the document's text is translated (the strings below). The page's controls stay in English like the rest of the app. The app's own localisation (`doc/localisation.md`) is not built yet and stays out of scope. These strings are its first translated catalogue.
-2. **Hours**: the report prints the hour-meter readings as they are stored. Total hours across an hour-meter replacement are #118. Every hour value goes through one lib function, so #118 can switch the report to total hours later (see [Later: total hours](#later-total-hours-118)).
+2. **Hours**: the report prints the hour-meter readings as they are stored, or total hours once the equipment has an hour-meter replacement. Every hour value goes through one lib function (see [Total hours](#total-hours-118)).
 3. **History**: the user ticks intervention days to print. None is ticked by default. Comments are hidden by default.
 4. **Remembered per browser**: the language, the title, the subtitle, the task selection and order, the history days and the comments switch are kept per equipment in `localStorage`. **Reset** goes back to the defaults.
 
@@ -244,9 +244,16 @@ The page works at 375 px:
 - The drag handle and the move buttons are at least 32 px.
 - The shortcut and sort buttons are at least 32 px tall, like the handle and the move buttons. The rule lives in the report page's narrow-screen media query; the global `.btn--small` is untouched.
 
-### Later: total hours (#118)
+### Total hours (#118)
 
-Every hour value of the document goes through one lib function, e.g. `reportHours(hoursAt, equipment)`, which returns the reading as stored for now. When #118 adds hour-meter replacements, it changes that function to return total hours. It also adds the total to the meter line (`Hour-meter 1,492 h · total ≈ 2,926 h`), renames the column, and adds a short note on the meter change to the header. None of this is part of this issue.
+Every hour value of the document goes through one lib function, e.g. `reportHours(intervention, equipment)`. On an equipment with no [hour-meter replacement](../data-model.md#hour-meter-replacement) it returns the reading as stored, and the document is unchanged. Once the equipment has one, the reader needs one continuous scale, so:
+
+- every hour value (the Last interventions' Hours, the Work to do column) is the API's [total hours](../data-model.md#total-hours), `hours_total`; the day's highest is the highest total;
+- the meta line reads `Hour-meter 1,491 h · total 2,925 h` (`hourMeterTotal`);
+- the Work to do column header is `colTotalHours` (*"Total hours"*) instead of `colHours`;
+- the meta block gets one line per replacement, oldest first: `Hour-meter replaced on 27/05/2014 (1,434 h → 0 h)` (`meterReplaced`).
+
+The three new strings are added in the four languages. The report never computes a total itself.
 
 ### Out of scope
 

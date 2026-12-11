@@ -16,7 +16,8 @@ A component of the maintained system (e.g. "Main Engine", "Family Car", "House H
 | `commissioned_at` | date      | no       | Date the equipment was put into service (`YYYY-MM-DD`). Used as the date baseline for tasks that have never been performed — see [Derived: "due" status](#derived-due-status). |
 | `decommissioned_at` | date    | no       | Date the equipment left service (`YYYY-MM-DD`), the counterpart of `commissioned_at`. Absent (null) while it is in service. See [Decommissioning](#decommissioning). |
 | `tracks_hours`    | boolean   | yes      | Whether this equipment uses an hour-meter (default: false) |
-| `hours`           | number    | no       | Current hour-meter value. Only relevant if `tracks_hours` is true. |
+| `hours`           | number    | no       | Current hour-meter value: the reading of the counter in use now, as read (see [Hour-meter replacement](#hour-meter-replacement)). Only relevant if `tracks_hours` is true. |
+| `hours_total`     | number    | no       | Computed, read-only: the [total hours](#total-hours) at `hours`. Present whenever `hours` is; equal to it when the equipment has no hour-meter replacement. |
 | `hours_updated_at`| timestamp | no       | Timestamp of the last hour-meter update. Only relevant if `tracks_hours` is true. |
 | `icon`            | string    | yes      | A single emoji used as the equipment's marker. Defaults to `🔧`; always has a value. |
 | `group_id`        | int       | no       | FK to [Group](#group). The group the equipment belongs to; absent (null) when it belongs to none. |
@@ -66,6 +67,7 @@ Rules on the date, checked on create and edit; a refused request stores nothing:
   - When logging an intervention (current hours captured at that moment).
   - Independently, from the equipment detail screen.
 - If `tracks_hours` is false, hour-based task intervals cannot be set on this equipment's tasks. A task that had one when tracking was turned off keeps it, hidden (see the [Task](#task) rules).
+- Its counter can be replaced or reset, which is recorded as an [hour-meter replacement](#hour-meter-replacement).
 
 #### What changes the reading
 
@@ -80,11 +82,13 @@ The reading (`hours`) and its freshness (`hours_updated_at`) change only through
 | Turn `tracks_hours` off | Unchanged: kept, hidden while tracking is off | Unchanged |
 | Edit metadata (name, description, commissioning or decommissioning date, icon, including the detail-header icon picker) | Unchanged: an hours value sent with the edit is ignored (a negative one is still rejected) | Unchanged |
 | **"Update hours"** or **"Same hours"** | Set to the value submitted, which must be **greater than or equal to** the current one; a lower value is rejected | "now", even when the value is unchanged |
-| Log or edit an intervention with `hours_at` | Raised to `hours_at` only when it is **strictly greater** than the current reading | "now" only when the reading is raised |
+| Log or edit an intervention with `hours_at` | Raised to `hours_at` only when the intervention is in the current [counter period](#counter-periods) and `hours_at` is **strictly greater** than the current reading | "now" only when the reading is raised |
+| Log or edit an [hour-meter replacement](#hour-meter-replacement) | Unchanged. The page then asks whether the reading was taken on the new counter, and sets it to the new counter's first reading through "Correct reading" when it was not (see [Which counter the reading is on](#which-counter-the-reading-is-on)) | Unchanged |
 | Delete an intervention, or edit it to a lower `hours_at` (or none) | Unchanged. When the reading may have come from that intervention, the user is asked whether to keep or correct it (see [Reading in doubt](#reading-in-doubt)) | Unchanged |
 | **"Correct reading"** | Set to the value the user confirms, **lower included**. The only path that can lower the reading | "now" |
 
 - An intervention's `hours_at` on an equipment that does not track hours leaves the hour-meter untouched.
+- **Only readings of the counter in use now are compared with the reading.** The equipment's `hours` belongs to the last [counter period](#counter-periods). An intervention dated in an earlier counter period, and a replacement's own `hours_at` (the old counter's last reading), never raise the reading, whatever their value. "Update hours", "Same hours" and the initial reading compare as before: they are all on the counter in use now.
 - Deleting or editing an intervention still recomputes task due dates and hours baselines from the remaining history; only the equipment's reading is left as it is.
 
 #### Reading in doubt
@@ -92,16 +96,17 @@ The reading (`hours`) and its freshness (`hours_updated_at`) change only through
 Deleting an intervention, or editing it to a lower `hours_at` (clearing it, or moving the intervention to another equipment, counts as lowering), never changes the reading by itself. But the reading may have come from that intervention, e.g. a mistyped value. There is **doubt** when all of these hold:
 
 - the equipment tracks hours and has a reading;
-- the intervention's `hours_at`, before the change, **equals** the equipment's current reading;
-- after the change, the intervention no longer carries that reading on that equipment (deleted, `hours_at` lowered or cleared, or moved to another equipment).
-- after the change, **no other intervention** left on that equipment has an `hours_at` equal to the current reading. When another one still has it, the reading is still backed by the history: nothing is asked.
+- the intervention, before the change, is in the **current [counter period](#counter-periods)** (dated on or after the equipment's latest replacement, or any date when it has none), and its `hours_at` **equals** the equipment's current reading;
+- after the change, the intervention no longer carries that reading on that equipment's current counter (deleted, `hours_at` lowered or cleared, moved to another equipment, or dated before the latest replacement).
+- after the change, **no other intervention** of the current counter period left on that equipment has an `hours_at` equal to the current reading. When another one still has it, the reading is still backed by the history: nothing is asked.
+- A replacement's `hours_at` is a reading of the old counter, so it never puts the reading in doubt.
 
 When the current reading is higher than the intervention's `hours_at`, something else set it (a later intervention, or "Update hours"): the reading is kept without asking.
 
 In the doubt case, once the delete or the edit is saved, the page reloads the equipment and asks only if its **fresh reading still equals** the reading in doubt. When the reading has changed in the meantime (e.g. raised in another tab), something else set it: nothing is asked. Otherwise the user is asked:
 
 - **Keep the reading** (the default): nothing changes, freshness included.
-- **Correct the reading**: opens "Correct reading", prefilled with the **highest `hours_at` left on the equipment's interventions** after the change (the edited intervention's new reading included), or empty if there is none. The user confirms or adjusts it.
+- **Correct the reading**: opens "Correct reading", prefilled with the **highest `hours_at` left on the equipment's interventions of the current counter period** after the change (the edited intervention's new reading included). When there is none, it is the latest replacement's `meter_start`, or empty when the equipment has no replacement. The user confirms or adjusts it.
 
 The app keeps no history of "Update hours" readings, only the current value, so the highest remaining intervention reading may be older than the last "Update hours". That is why the correction is prefilled, never applied.
 
@@ -127,6 +132,96 @@ The deliberate way to set a lower reading, e.g. one that was mistyped. Served by
 - Entering the initial reading (at creation, or when turning `tracks_hours` on) also sets it to "now".
 - Used by the Dashboard to surface a CTA encouraging the user to keep the hour-meter fresh — without a fresh hour-meter, hour-based due dates cannot be trusted.
 - A **"staleness threshold"** (default: 7 days) is used to flag the oldest updates. Configurable in Settings (future). The Dashboard CTA always lists every hour-tracked equipment **in service**, but visually emphasizes those older than the threshold. A [decommissioned](#decommissioning) equipment is left out: its freshness no longer matters.
+
+### Hour-meter replacement
+
+An hour-meter can be replaced (it failed) or reset while the equipment keeps its running time. The change is recorded as an **hour-meter replacement**: an [exceptional intervention](#intervention) with one more field, `meter_start`. See [ADR 0011](./adr/0011-hour-meter-replacement-is-an-intervention.md).
+
+| Field | Holds |
+|-------|-------|
+| `date` | The day the counter was changed |
+| `hours_at` | The **old counter's last reading**, required |
+| `meter_start` | The **new counter's first reading**, required, `0` or more (usually `0`) |
+| `exceptional_label` | Required like on any exceptional intervention; the form prefills *"Hour-meter replaced"* |
+
+Location, Done by, Comments and photos work as on any intervention. An equipment can have several replacements over its life.
+
+Rules, checked on create and edit; a refused request stores nothing:
+
+| The request… | Reason |
+|--------------|--------|
+| creates a replacement on an equipment that does not track hours | "An hour-meter replacement needs an equipment that tracks hours" |
+| has a `meter_start` and a `task_id` | "An hour-meter replacement cannot be for a task" |
+| has a `meter_start` and no `hours_at` | "An hour-meter replacement needs the old counter's last reading (hours_at)" |
+| has a negative `meter_start` | "Hours cannot be negative" |
+| dates a replacement on the day of another replacement of the same equipment | "This equipment already has an hour-meter replacement on that date" |
+| edits a replacement without `meter_start` | "meter_start is required for an hour-meter replacement" |
+| edits an intervention that is not a replacement with a `meter_start` | "Only an hour-meter replacement has a meter_start" |
+| edits a replacement to another equipment | "An hour-meter replacement cannot be moved to another equipment" |
+
+- **An intervention is a replacement exactly when it has a `meter_start`**, set when it is created. It stays one for its whole life: an edit cannot add or remove `meter_start`, only change its value.
+- `meter_start` may be **higher** than `hours_at` (a second-hand counter): the rules below hold either way.
+- Turning `tracks_hours` off keeps the replacements, like the reading. Their counter periods still apply to the history.
+
+#### Counter periods
+
+Every reading is taken on the counter in use on its date. A **counter period** runs from a replacement's date, **included**, to the next replacement's date, excluded. The first period runs up to the first replacement, the last one up to today. An equipment with no replacement has a single period.
+
+- An intervention's `hours_at` belongs to the period of its `date`. An intervention **dated on the day of a replacement** is on the **new** counter: the app has no time of day to tell work before the change from work after it.
+- A replacement's own `hours_at` belongs to the period it **ends** (the old counter), its `meter_start` to the period it starts.
+- The equipment's `hours` belongs to the **last** period: it is the reading of the counter in use now.
+- Dates are plain calendar dates ([Calendar dates](#calendar-dates-and-timestamps)), so "on or after a replacement" compares days, with no timezone.
+
+**Readings are stored as read**, never converted. Adding, editing or deleting a replacement changes no other row.
+
+#### Readings within a counter period
+
+Every reading of a counter period lies between the reading the counter started at and the last reading it showed:
+
+| An intervention's `hours_at`… | Reason |
+|-------------------------------|--------|
+| is below the `meter_start` of the replacement that **starts** its period | "Hours cannot be below 0 h, the new counter's first reading at the hour-meter replacement of 2014-05-27" |
+| is above the `hours_at` of the replacement that **ends** its period | "Hours cannot be above 1434 h, the old counter's last reading at the hour-meter replacement of 2014-05-27" |
+
+- Only the two replacements that **bound** the period count, not every later or earlier one: a second counter can be replaced at fewer hours than the first.
+- A replacement's own `hours_at` is a reading of the period it ends, so it is checked the same way: not below the `meter_start` of the replacement before it.
+- Saving a replacement also checks the interventions it bounds: when it would leave one outside its period's range, it is refused with *"N interventions of this equipment have readings outside the counter period this replacement would give them"*. The user fixes them, or the replacement, first.
+- The rules apply on create and edit, so an edit that moves an intervention's date across a replacement is checked against its new period. They apply whether or not the equipment tracks hours now.
+- Within a period, a reading lower than an earlier one is still accepted, as today (the form warns).
+
+#### Total hours
+
+**Total hours** at a reading = the reading + the sum, over every replacement that ended an **earlier** counter period, of (its `hours_at` − its `meter_start`). For a reading dated on or after a replacement, that replacement counts; for the replacement's own `hours_at`, it does not.
+
+| Example: Volvo Penta D2-55, counter replaced on 2014-05-27 at 1434 h, new counter from 0 h | Reading | Total hours |
+|---|---|---|
+| Oil change, 2013-06-10 | 1380 h | 1380 h |
+| The replacement's `hours_at`, 2014-05-27 | 1434 h | 1434 h |
+| Oil change, 2014-05-27 | 2 h | 1436 h |
+| Equipment `hours`, today | 1491 h | 2925 h |
+
+- With no replacement, total hours equal the reading, so existing data is unchanged.
+- An offset can be negative, when the new counter started higher than the old one ended.
+- The API returns total hours, computed by the server, as `hours_total` on each intervention that has an `hours_at` and on the equipment when it has a reading. Clients never derive them.
+
+#### Which counter the reading is on
+
+Saving a replacement **never changes the equipment's reading** by itself: the same replacement can be entered on the day of the change, when the reading is still the old counter's, or years later, when it is already the new counter's. The page asks instead (see [gui/interventions.md](./gui/interventions.md#which-counter-is-the-reading-on)):
+
+- after saving a replacement (logged or edited) that is the equipment's **latest**, when the equipment tracks hours and its reading is not that replacement's `meter_start` (no reading included);
+- **Keep the reading** (the default) changes nothing. **Set it to the new counter's first reading** goes through [Correct reading](#correct-reading): the reading becomes `meter_start` and `hours_updated_at` becomes "now". That is the one fresh reading a replacement gives: a replacement whose reading is kept does not refresh the Dashboard reminder.
+
+Deleting the equipment's **latest** replacement, or moving its date before another replacement, makes the counter before it the one in use. When the equipment tracks hours and has a reading, the page asks the [Reading in doubt](#reading-in-doubt) question: keep the reading (the default), or correct it, prefilled with the removed replacement's `hours_at`, the old counter's last known reading. Editing any other replacement asks nothing.
+
+Deleting or editing a replacement otherwise recomputes everything derived from the history: total hours, hours baselines and due status. Nothing stored changes.
+
+#### Spaces
+
+A replacement belongs to its equipment's space like any intervention. Every check above reads only the interventions of that equipment, so none crosses spaces ([spaces.md](./spaces.md#references-between-rows)).
+
+#### Upgrade (the next schema version): `meter_start`
+
+The next schema version adds a nullable `meter_start` column (`REAL`) to `interventions`. No existing row gets a value, so no intervention becomes a replacement and every total equals its reading. The migration only adds the column, and is a no-op when it already exists. Like every migration, it runs after the startup backup, and an older binary refuses the upgraded database.
 
 ## Group
 
@@ -194,6 +289,7 @@ There are two kinds of interventions:
 
 - **Standard**: bound to a Task (the normal case — recurring maintenance).
 - **Exceptional**: not bound to a task; used for one-off operations that must still be logged (e.g. replacing a broken part, unexpected repair).
+  - An exceptional intervention with a `meter_start` is an [hour-meter replacement](#hour-meter-replacement).
 
 Exactly one of `task_id` or `exceptional_label` must be provided (they are mutually exclusive).
 
@@ -204,7 +300,9 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 | `equipment_id`      | int       | yes      | FK to Equipment. Populated automatically from the task for standard interventions; set directly for exceptional ones, and then a missing equipment, or one of another space, is rejected with "equipment not found" (#239). The intervention belongs to that equipment's space. Interventions saved before schema 3 had none; the spaces upgrade (schema 13) took it from their task. |
 | `exceptional_label` | string    | no       | Short description of the exceptional operation. Required when `task_id` is absent. |
 | `date`              | date      | yes      | The day the work was performed (`YYYY-MM-DD`), not in the future (see [Calendar dates](#calendar-dates-and-timestamps)) |
-| `hours_at`          | number    | no       | Equipment hour-meter reading at the time, `0` or more (a negative value is rejected). Only if equipment tracks hours. Recorded on expiry tasks too, the same way. |
+| `hours_at`          | number    | no       | Equipment hour-meter reading at the time, `0` or more (a negative value is rejected), as read on the counter in use on `date` (see [Counter periods](#counter-periods)). Only if equipment tracks hours. Recorded on expiry tasks too, the same way. On an hour-meter replacement: the old counter's last reading, required. |
+| `meter_start`       | number    | no       | Hour-meter replacements only: the new counter's first reading, `0` or more. Its presence makes the intervention a [replacement](#hour-meter-replacement). |
+| `hours_total`       | number    | no       | Computed, read-only: the [total hours](#total-hours) at `hours_at`. Present whenever `hours_at` is. |
 | `expiry_date`       | date      | no       | The expiry date of the part fitted (`YYYY-MM-DD`). **Required** for a standard intervention on an expiry task, and only allowed there. Any date is accepted, past included: an expired part sometimes has to be fitted. When several identical parts are replaced together, the earliest date is entered. |
 | `location`          | string    | no       | e.g. "Marina X", "Home garage"                                   |
 | `performed_by`      | string    | no       | Person or company who did the work (e.g. "Self", "Garage du Port") |
@@ -214,7 +312,7 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 
 ### Side effects
 
-- When an intervention is recorded (or edited) with `hours_at`, the equipment tracks hours, and that value is greater than the equipment's current `hours`:
+- When an intervention is recorded (or edited) with `hours_at`, the equipment tracks hours, the intervention is in the current [counter period](#counter-periods) (and is not a replacement, whose `hours_at` is the old counter's), and that value is greater than the equipment's current `hours`:
   - The equipment's `hours` is updated to that value.
   - The equipment's `hours_updated_at` is set to "now".
 - Storing the intervention and raising the reading happen **together, or not at all**. If the reading cannot be updated, saving fails (`500`) and nothing is stored: no new intervention, no edit, no reading change, and an edit that moves the intervention to another equipment leaves its photos where they were. Retrying a failed log therefore cannot create a duplicate.
@@ -246,7 +344,7 @@ Alongside the status, the API says **which trigger drives it** and **by how much
 |----------------|----------------------|---------|
 | `due_trigger`  | `months` \| `hours` \| `expiry` | The rule that drives `due_status`. Always `expiry` for an expiry task. Absent when no rule applies. |
 | `due_in_days`  | integer              | Whole calendar days from today to `next_due_date`. Positive while the date is ahead (`12` = in 12 days), `0` on the due date itself, negative once it is past (`-3` = due 3 days ago). Present whenever the months rule applies **and has a date baseline**, and for an expiry task that has an expiry date. Absent (null) when there is no baseline, see below. |
-| `due_in_hours` | number               | `next_due_hours` minus the equipment's current hour-meter reading. Positive while the reading is below it (`8` = in 8 h), negative once it is reached or passed (`-120` = due 120 h ago). Not rounded. Present whenever the hours rule applies. |
+| `due_in_hours` | number               | `next_due_hours` minus the equipment's current [total hours](#total-hours). Positive while the reading is below it (`8` = in 8 h), negative once it is reached or passed (`-120` = due 120 h ago). Not rounded. Present whenever the hours rule applies. |
 
 A rule **applies** when it can give a status:
 
@@ -293,7 +391,7 @@ With a date, the rule works like the months rule, with the expiry date as the du
 | Rule   | Fraction elapsed |
 |--------|------------------|
 | months | Elapsed days / interval days: (today − date baseline) / (`next_due_date` − date baseline), in whole calendar days counted like `due_in_days`. Equivalently `1 − due_in_days / interval days`. |
-| hours  | Elapsed hours / interval hours: (current reading − hours baseline) / `hours_interval`. Equivalently `1 − due_in_hours / hours_interval`. |
+| hours  | Elapsed hours / interval hours: (current total hours − hours baseline) / `hours_interval`. Equivalently `1 − due_in_hours / hours_interval`. |
 | expiry | Elapsed days / shelf life left when fitted: (today − date fitted) / (expiry date − date fitted), in whole calendar days counted like `due_in_days`. The date fitted is the latest intervention's `date`. |
 
 For an expiry task:
@@ -344,7 +442,9 @@ The `next_due_date` is the date baseline plus `months_interval` calendar months,
 
 ### Hours baseline
 
-The hour-meter baseline is the `hours_at` of the most recent intervention on that task **that has a reading**. Interventions logged without `hours_at` are skipped here; they still set the [date baseline](#date-baseline-precedence).
+The hour-meter baseline is the [total hours](#total-hours) at the `hours_at` of the most recent intervention on that task **that has a reading**. Interventions logged without `hours_at` are skipped here; they still set the [date baseline](#date-baseline-precedence).
+
+**The hours rule counts in total hours**, so a baseline taken on an old counter compares with a reading on the new one. `next_due_hours` is the hours baseline plus `hours_interval`, in total hours; `due_in_hours` is `next_due_hours` minus the equipment's current total hours. A task done at 1380 h on the old counter of the [example](#total-hours), every 100 h, is due at 1480 h total, which is 46 h on the new counter. Checked at 16 h on the new counter (1450 h total), it is 70 h old and due in 30 h. Without a replacement, total hours equal readings and nothing changes.
 
 - Never performed: `0`.
 - Performed, but no intervention has a reading: there is **no hours baseline**. The hours rule then gives no `next_due_hours`, no status, no `due_in_hours` and no urgency. The task's status comes from the months rule if it has one, and is OK otherwise, until a reading is logged.

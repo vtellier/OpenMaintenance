@@ -129,7 +129,7 @@ A heading, a blank line, then one table row per selected task, in the dialog's o
 | Description | The task description |
 | Trigger | The trigger summary, as on the row (*"Every 100h or 6mo"*, *"On expiry date"*) |
 | Status | The urgency text, as on the row (*"Overdue — 3d ago"*, *"OK"*) |
-| Next due | `next_due_date` and/or `next_due_hours`, joined by ` • ` |
+| Next due | `next_due_date` and/or `next_due_hours`, joined by ` • `. `next_due_hours` is in [total hours](../data-model.md#total-hours): once the equipment has an hour-meter replacement it reads *"3 000 h total"* |
 | Last done | The date of the task's last intervention, or *"never"* |
 | Hours at last | Its `hours_at` |
 | Expiry date fitted | Its `expiry_date` (expiry tasks) |

@@ -24,6 +24,10 @@ A reverse-chronological list of interventions. Each row shows:
 
 Exceptional interventions (logged without a task) appear in the list like any other entry — they are **not** visually distinguished from standard interventions.
 
+[Hour-meter replacements](../data-model.md#hour-meter-replacement) are exceptional interventions too. Their *Hours* read *"1 434 h → 0 h"*: the old counter's last reading, then the new counter's first.
+
+Once an equipment has a replacement, every hours value of its rows is followed by its [total hours](../data-model.md#total-hours) (`hours_total`), e.g. *"2 h (total 1 436 h)"*, and a replacement's *"1 434 h → 0 h (total 1 434 h)"*. Rows of equipments with no replacement are unchanged.
+
 ## Responsive layout
 
 The history list adapts to the viewport, with a single breakpoint at **768px**:

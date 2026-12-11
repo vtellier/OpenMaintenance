@@ -51,7 +51,8 @@ When every equipment is decommissioned and hidden, and there is no group: *"No e
 - **Equipment icon** (emoji, defaults to 🔧) shown on the left side, before the name. Clicking it opens the emoji picker; the change is saved immediately.
 - Equipment name, followed by a **"Decommissioned"** badge when the equipment is [decommissioned](../data-model.md#decommissioning).
 - Edit / delete actions.
-- Hour-meter value + last update relative time (e.g. *"1 245 h • updated 3 days ago"*) + **"Update hours"** and **"Correct reading"** actions. Only if the equipment tracks hours. Stale values are emphasized.
+- Hour-meter value + last update relative time (e.g. *"1 245 h • updated 3 days ago"*) + **"Update hours"**, **"Correct reading"** and **"Hour-meter replaced"** actions. Only if the equipment tracks hours. Stale values are emphasized.
+- Once the equipment has an [hour-meter replacement](../data-model.md#hour-meter-replacement), the value is followed by its [total hours](../data-model.md#total-hours) (`hours_total`), e.g. *"1 491 h • total 2 925 h • updated 3 days ago"*. Without a replacement the total is not shown: it equals the reading.
 
 ### Tabs
 
@@ -132,6 +133,16 @@ The deliberate way to fix a wrong reading, e.g. a mistyped one, including settin
 1. A page (`/equipments/{id}/edit/hours/correct`) shows the current reading and a **Corrected reading** field: empty from the header, or prefilled with the highest reading left on the equipment's interventions when opened from the question (`?hours=` in the URL). The user confirms or adjusts it.
 2. Text: *"The reading becomes this value, even if it is lower than the current one."*
 3. **Correct reading** (disabled while the field is empty or negative) saves via `PUT /equipments/{id}/hours/correction`: the reading becomes the value and `hours_updated_at` is set to "now". The user returns to the equipment detail. **Cancel** changes nothing.
+
+### Flow: Record an hour-meter replacement
+For a counter that was replaced (it failed) or reset while the equipment kept its running time (see [data-model.md](../data-model.md#hour-meter-replacement)). Reachable from the equipment detail header (**"Hour-meter replaced"**), only when the equipment tracks hours.
+
+1. The [intervention form](./interventions.md#hour-meter-replacement-mode) opens in replacement mode for that equipment: date today, *Old counter's last reading* prefilled with the current reading (empty when there is none), *New counter's first reading* `0`, label *"Hour-meter replaced"*.
+2. The user adjusts them, e.g. a replacement made years ago, and saves. A refused save keeps the form open with the backend's reason.
+3. When the replacement is the equipment's latest and the reading is not the new counter's first reading, the page asks [which counter the reading is on](./interventions.md#which-counter-is-the-reading-on).
+4. The replacement appears in the History tab; total hours appear in the header; hours-based task statuses are recomputed.
+
+Several replacements can be recorded over the equipment's life, at different dates.
 
 ### Flow: Toggle hour-meter on an existing equipment
 1. User opens the edit form (`/equipments/{id}/edit`).
