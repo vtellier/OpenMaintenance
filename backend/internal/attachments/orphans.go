@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"os"
 	"path"
 	"path/filepath"
@@ -30,7 +31,8 @@ type OrphanCleanup struct {
 // files/.orphans/ are not walked, and a target that already exists is never
 // overwritten: the newcomer gets a numeric suffix before its extension
 // (abc.pdf becomes abc.1.pdf). Directories left empty are left alone, and
-// anything that is not a regular file (a symlink) is not touched.
+// anything that is not a regular file (a symlink) is not touched. A directory
+// that cannot be read is skipped with a warning.
 //
 // The pass is skipped when a referenced file is missing from disk: the
 // database then does not match its files/ directory, and every file uploaded
@@ -88,6 +90,12 @@ func (s *Store) CleanOrphans(skipDirs ...string) (OrphanCleanup, error) {
 	var orphans []string // slash paths relative to files/
 	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
+			// A directory that cannot be read (the lost+found of a volume
+			// root) is left alone, or the pass would fail at every startup.
+			if d != nil && d.IsDir() && p != root && errors.Is(err, fs.ErrPermission) {
+				log.Printf("warning: orphan cleanup: skipping unreadable directory %s: %v", p, err)
+				return filepath.SkipDir
+			}
 			return err
 		}
 		if d.IsDir() {

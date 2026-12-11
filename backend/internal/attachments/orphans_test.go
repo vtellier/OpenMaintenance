@@ -1,9 +1,12 @@
 package attachments
 
 import (
+	"bytes"
+	"log"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -333,5 +336,43 @@ func TestCleanOrphans_DoesNotWalkOrphansDirectoryBehindSymlinkedFiles(t *testing
 	}
 	if _, err := os.Stat(old); err != nil {
 		t.Errorf("old orphan: %v", err)
+	}
+}
+
+// Issue #84: a directory under files/ that cannot be read (the lost+found of a
+// volume root) is skipped with a warning; it must not fail the pass at every
+// startup, and the other files are still processed.
+func TestCleanOrphans_SkipsUnreadableDirectory(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root reads any directory")
+	}
+	s := newTestStore(t)
+	locked := s.abs("files/lost+found")
+	if err := os.MkdirAll(locked, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(locked, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(locked, 0755) })
+	writeFile(t, s, "files/equipments/5/files/stray.pdf", "stray")
+
+	var logged bytes.Buffer
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	got, err := s.CleanOrphans()
+	if err != nil {
+		t.Fatalf("CleanOrphans: %v", err)
+	}
+
+	if want := []string{"files/equipments/5/files/stray.pdf"}; !reflect.DeepEqual(got.Moved, want) {
+		t.Errorf("Moved = %v, want %v", got.Moved, want)
+	}
+	if c := readFile(t, s, "files/.orphans/equipments/5/files/stray.pdf"); c != "stray" {
+		t.Errorf("moved content = %q", c)
+	}
+	if n := strings.Count(logged.String(), "\n"); n != 1 || !strings.Contains(logged.String(), "lost+found") {
+		t.Errorf("log lines = %d, want 1 warning naming lost+found (log: %q)", n, logged.String())
 	}
 }
