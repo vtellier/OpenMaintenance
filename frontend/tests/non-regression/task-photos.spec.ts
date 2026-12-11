@@ -22,6 +22,7 @@ test('a photo added to a task shows in its grid and as a count on its row, survi
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row').filter({ hasText: 'Task Photo Grease drum' })
+  await expect(row).toBeVisible()
   await expect(row).not.toContainText('photo')
   await row.getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')

@@ -37,8 +37,8 @@ func TestMigrateV15_CreatesTaskFilesAndKeepsTheData(t *testing.T) {
 
 	database := migrateFromV12(t, path)
 
-	if v, _, err := readSchemaVersion(database); err != nil || v != 15 {
-		t.Fatalf("schema_version = %d (%v), want 15", v, err)
+	if v, _, err := readSchemaVersion(database); err != nil || v != CurrentSchemaVersion {
+		t.Fatalf("schema_version = %d (%v), want %d", v, err, CurrentSchemaVersion)
 	}
 	if n := countRows(t, database, `SELECT COUNT(*) FROM task_files`); n != 0 {
 		t.Errorf("task_files has %d rows after the upgrade, want 0", n)
@@ -74,8 +74,8 @@ func TestMigrateV15_SecondOpenChangesNothing(t *testing.T) {
 	first.Close()
 	second := migrateFromV12(t, path)
 
-	if v, _, err := readSchemaVersion(second); err != nil || v != 15 {
-		t.Fatalf("schema_version = %d (%v), want 15", v, err)
+	if v, _, err := readSchemaVersion(second); err != nil || v != CurrentSchemaVersion {
+		t.Fatalf("schema_version = %d (%v), want %d", v, err, CurrentSchemaVersion)
 	}
 	if n := countRows(t, second, `SELECT COUNT(*) FROM task_files`); n != 1 {
 		t.Errorf("task_files has %d rows after a second open, want 1", n)
