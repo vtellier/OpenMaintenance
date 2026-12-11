@@ -81,12 +81,6 @@ function isCalendarDate(value: string): boolean {
   return !isNaN(d.getTime()) && utcDay(d) === value
 }
 
-function parts(date: CalendarDate): [number, number, number] {
-  if (!isCalendarDate(date)) throw invalid(date)
-  const [year, month, day] = date.split('-').map(Number)
-  return [year, month, day]
-}
-
 function utcMidnight(date: CalendarDate): Date {
   if (!isCalendarDate(date)) throw invalid(date)
   return new Date(date + 'T00:00:00Z')

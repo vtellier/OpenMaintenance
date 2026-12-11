@@ -8,13 +8,12 @@ import { apiPost, expect, test, type Page } from '../fixtures'
  */
 
 /** Yesterday's date in the browser's timezone. */
-async function yesterday(page: Page): Promise<{ day: string }> {
-  const day = await page.evaluate(() => {
+async function yesterday(page: Page): Promise<string> {
+  return page.evaluate(() => {
     const d = new Date()
     d.setDate(d.getDate() - 1)
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   })
-  return { day }
 }
 
 test('a card shows its description, hour-meter, last intervention and most urgent task, and opens the Tasks tab', async ({ page }) => {
@@ -24,7 +23,7 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   const done = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Blade check', months_interval: 12 })
   // Never done, no commissioning date: overdue.
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Belt', months_interval: 12 })
-  const { day } = await yesterday(page)
+  const day = await yesterday(page)
   await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: day })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Card Detail Bare Trailer' })
 

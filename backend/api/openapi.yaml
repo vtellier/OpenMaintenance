@@ -2548,8 +2548,9 @@ components:
           format: date
           description: >
             Calendar date of the intervention (YYYY-MM-DD), the day it was
-            done in the user's timezone. A date after today in UTC+14 is
-            refused.
+            done in the user's timezone. Rejected (400) when it is not a
+            YYYY-MM-DD date ("date must be a YYYY-MM-DD date") or after today
+            in UTC+14 ("intervention date cannot be in the future").
         location:
           type: string
           description: Location where the intervention was performed
@@ -2743,8 +2744,9 @@ components:
           format: date
           description: >
             Calendar date of the intervention (YYYY-MM-DD), the day it was
-            done in the user's timezone. A date after today in UTC+14 is
-            refused.
+            done in the user's timezone. Rejected (400) when it is not a
+            YYYY-MM-DD date ("date must be a YYYY-MM-DD date") or after today
+            in UTC+14 ("intervention date cannot be in the future").
         location:
           type: string
           description: Location where the intervention was performed

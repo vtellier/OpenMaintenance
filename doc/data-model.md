@@ -227,7 +227,7 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 
 For each Task we compute a status used in the UI:
 
-- **Overdue** — the time-based or hour-based interval has been exceeded since the baseline (see below), or, for an expiry task, the expiry date has passed.
+- **Overdue** — the time-based or hour-based interval is used up since the baseline (see below), or, for an expiry task, the expiry date is reached. A task is overdue from the due date itself (`due_in_days` 0).
 - **Due soon** — within a configurable window before the next trigger (default: 30 days; for hour-based, an equivalent margin). An expiry task is due soon from 30 days before its expiry date.
 - **OK** — not due soon.
 

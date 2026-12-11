@@ -58,6 +58,10 @@ var migrations = []migration{
 			`INSERT INTO interventions_new
 				SELECT id, task_id, NULL, NULL, date, location, performed_by, comments, hours_at, created_at, updated_at
 				FROM interventions`,
+			// The intervention_files rows survive this drop only because
+			// foreign keys are off on this connection (the go-sqlite3 default,
+			// as in migration 3). Turning enforcement on would need the rows
+			// saved and restored around the rebuild.
 			`DROP TABLE interventions`,
 			`ALTER TABLE interventions_new RENAME TO interventions`,
 		},
@@ -256,7 +260,7 @@ var migrations = []migration{
 		// (schema 14)"). The intervention date was a timestamp: the browser's
 		// local midnight of the picked day, as a UTC instant. It becomes the
 		// UTC date nearest to that instant (+11 hours 59 minutes, then the
-		// date), which is the picked day from UTC-11 to UTC+11 whatever the
+		// date), which is the picked day from UTC−12 to UTC+11 whatever the
 		// server's timezone. A timestamp at exactly 12:00 UTC (what older
 		// versions and an import stored, and the old UI showed its UTC date)
 		// keeps its own UTC date; that is why it is not +12 hours, which costs
@@ -290,6 +294,10 @@ var migrations = []migration{
 			`DELETE FROM sqlite_sequence WHERE name = 'interventions_new'`,
 			`INSERT INTO sqlite_sequence (name, seq)
 				SELECT 'interventions_new', seq FROM sqlite_sequence WHERE name = 'interventions'`,
+			// The intervention_files rows survive this drop only because
+			// foreign keys are off on this connection (the go-sqlite3 default,
+			// as in migration 3). Turning enforcement on would need the rows
+			// saved and restored around the rebuild.
 			`DROP TABLE interventions`,
 			`ALTER TABLE interventions_new RENAME TO interventions`,
 			// The dates that were already plain dates are left alone, except
