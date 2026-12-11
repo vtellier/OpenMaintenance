@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/db"
@@ -36,7 +35,7 @@ func setupOwnedFixture(t *testing.T) ownedFixture {
 	task := seedTask(t, h, eq)
 	inv := seedIntervention(t, h, eq, task)
 	label := "Replaced broken part"
-	exc := &models.Intervention{EquipmentID: &eq, ExceptionalLabel: &label, Date: time.Now()}
+	exc := &models.Intervention{EquipmentID: &eq, ExceptionalLabel: &label, Date: today()}
 	if err := db.CreateIntervention(h.DB, openSpace(t, h.DB).ID, exc); err != nil {
 		t.Fatalf("CreateIntervention: %v", err)
 	}

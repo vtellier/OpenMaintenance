@@ -83,9 +83,9 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 		"hours_interval":  100,
 		"months_interval": 12,
 	})
-	createIntervention(map[string]any{"task_id": oil, "date": rfc(monthsAgo(26)), "location": "Home marina", "performed_by": "Owner", "comments": "Routine seasonal change.", "hours_at": 180})
-	createIntervention(map[string]any{"task_id": oil, "date": rfc(monthsAgo(15)), "location": "Home marina", "performed_by": "Owner", "hours_at": 290})
-	createIntervention(map[string]any{"task_id": oil, "date": rfc(monthsAgo(8)), "location": "Boatyard", "performed_by": "MarineTech SARL", "comments": "Oil + filters + belt inspection.", "hours_at": 380})
+	createIntervention(map[string]any{"task_id": oil, "date": plainDate(monthsAgo(26)), "location": "Home marina", "performed_by": "Owner", "comments": "Routine seasonal change.", "hours_at": 180})
+	createIntervention(map[string]any{"task_id": oil, "date": plainDate(monthsAgo(15)), "location": "Home marina", "performed_by": "Owner", "hours_at": 290})
+	createIntervention(map[string]any{"task_id": oil, "date": plainDate(monthsAgo(8)), "location": "Boatyard", "performed_by": "MarineTech SARL", "comments": "Oil + filters + belt inspection.", "hours_at": 380})
 
 	// OK: last impeller at 400 h, 112 h into a 250 h interval.
 	impeller := createTask(map[string]any{
@@ -94,8 +94,8 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 		"description":    "Inspect and replace cooling-water impeller.",
 		"hours_interval": 250,
 	})
-	createIntervention(map[string]any{"task_id": impeller, "date": rfc(monthsAgo(18)), "location": "Boatyard", "performed_by": "MarineTech SARL", "hours_at": 150})
-	createIntervention(map[string]any{"task_id": impeller, "date": rfc(monthsAgo(4)), "location": "Home marina", "performed_by": "Owner", "comments": "Slight wear on two vanes.", "hours_at": 400})
+	createIntervention(map[string]any{"task_id": impeller, "date": plainDate(monthsAgo(18)), "location": "Boatyard", "performed_by": "MarineTech SARL", "hours_at": 150})
+	createIntervention(map[string]any{"task_id": impeller, "date": plainDate(monthsAgo(4)), "location": "Home marina", "performed_by": "Owner", "comments": "Slight wear on two vanes.", "hours_at": 400})
 
 	// DUE SOON: 23 months into a 24-month interval (time-based task).
 	coolant := createTask(map[string]any{
@@ -104,13 +104,13 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 		"description":     "Flush freshwater circuit, refill with coolant.",
 		"months_interval": 24,
 	})
-	createIntervention(map[string]any{"task_id": coolant, "date": rfc(monthsAgo(23)), "location": "Boatyard", "performed_by": "MarineTech SARL", "hours_at": 60})
+	createIntervention(map[string]any{"task_id": coolant, "date": plainDate(monthsAgo(23)), "location": "Boatyard", "performed_by": "MarineTech SARL", "hours_at": 60})
 
 	// Exceptional (unplanned) intervention — no task, no due-date side effect.
 	createIntervention(map[string]any{
 		"equipment_id":      engine,
 		"exceptional_label": "Replaced corroded battery terminal",
-		"date":              rfc(daysAgo(40)),
+		"date":              plainDate(daysAgo(40)),
 		"location":          "Home marina",
 		"performed_by":      "Owner",
 		"comments":          "Found green corrosion during pre-trip check; cleaned and replaced lug.",
@@ -127,16 +127,16 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 
 	// OVERDUE: last oil change 13 months ago vs a 12-month interval.
 	carOil := createTask(map[string]any{"equipment_id": car, "name": "Engine oil change", "description": "Oil and filter service.", "months_interval": 12})
-	createIntervention(map[string]any{"task_id": carOil, "date": rfc(monthsAgo(25)), "location": "Garage Dupont", "performed_by": "Garage Dupont"})
-	createIntervention(map[string]any{"task_id": carOil, "date": rfc(monthsAgo(13)), "location": "Garage Dupont", "performed_by": "Garage Dupont", "comments": "Used 5W-30 long-life."})
+	createIntervention(map[string]any{"task_id": carOil, "date": plainDate(monthsAgo(25)), "location": "Garage Dupont", "performed_by": "Garage Dupont"})
+	createIntervention(map[string]any{"task_id": carOil, "date": plainDate(monthsAgo(13)), "location": "Garage Dupont", "performed_by": "Garage Dupont", "comments": "Used 5W-30 long-life."})
 
 	// OK: tire rotation 2 months into a 6-month interval.
 	tires := createTask(map[string]any{"equipment_id": car, "name": "Tire rotation", "months_interval": 6})
-	createIntervention(map[string]any{"task_id": tires, "date": rfc(monthsAgo(2)), "location": "Garage Dupont", "performed_by": "Garage Dupont"})
+	createIntervention(map[string]any{"task_id": tires, "date": plainDate(monthsAgo(2)), "location": "Garage Dupont", "performed_by": "Garage Dupont"})
 
 	// DUE SOON: inspection 23 months into a 24-month interval.
 	mot := createTask(map[string]any{"equipment_id": car, "name": "Technical inspection", "description": "Mandatory periodic vehicle inspection.", "months_interval": 24})
-	createIntervention(map[string]any{"task_id": mot, "date": rfc(monthsAgo(23)), "location": "Inspection centre", "performed_by": "Autosur", "comments": "Passed, no remarks."})
+	createIntervention(map[string]any{"task_id": mot, "date": plainDate(monthsAgo(23)), "location": "Inspection centre", "performed_by": "Autosur", "comments": "Passed, no remarks."})
 
 	// ── Equipment 3: home heating boiler — time-based only ───────────────────
 	boiler := createEquipment(map[string]any{
@@ -148,11 +148,11 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 
 	// OK: annual service done 5 months ago.
 	service := createTask(map[string]any{"equipment_id": boiler, "name": "Annual boiler service", "description": "Mandatory yearly maintenance and safety check.", "months_interval": 12})
-	createIntervention(map[string]any{"task_id": service, "date": rfc(monthsAgo(5)), "location": "Home", "performed_by": "ChauffageSud", "comments": "Combustion within spec."})
+	createIntervention(map[string]any{"task_id": service, "date": plainDate(monthsAgo(5)), "location": "Home", "performed_by": "ChauffageSud", "comments": "Combustion within spec."})
 
 	// DUE SOON: chimney sweep ~11 months into a 12-month interval.
 	chimney := createTask(map[string]any{"equipment_id": boiler, "name": "Chimney / flue sweep", "months_interval": 12})
-	createIntervention(map[string]any{"task_id": chimney, "date": rfc(daysAgo(341)), "location": "Home", "performed_by": "Ramonage Express"})
+	createIntervention(map[string]any{"task_id": chimney, "date": plainDate(daysAgo(341)), "location": "Home", "performed_by": "Ramonage Express"})
 
 	// A group (#112): two winches, one overdue, so the section header shows
 	// Overdue even when collapsed.
@@ -163,7 +163,7 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 	}{{"Port winch", 14}, {"Starboard winch", 4}} {
 		winch := createEquipment(map[string]any{"name": w.name, "icon": "🪢", "group_id": winches})
 		grease := createTask(map[string]any{"equipment_id": winch, "name": "Strip, clean and grease", "months_interval": 12})
-		createIntervention(map[string]any{"task_id": grease, "date": rfc(monthsAgo(w.doneAgo)), "location": "Home marina", "performed_by": "Owner"})
+		createIntervention(map[string]any{"task_id": grease, "date": plainDate(monthsAgo(w.doneAgo)), "location": "Home marina", "performed_by": "Owner"})
 	}
 
 	// A decommissioned equipment (#113): sold two months ago, kept for its
@@ -180,7 +180,7 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 		"decommissioned_at": monthsAgo(2).Format("2006-01-02"),
 	})
 	gearbox := createTask(map[string]any{"equipment_id": outboard, "name": "Gearbox oil change", "hours_interval": 50, "months_interval": 12})
-	createIntervention(map[string]any{"task_id": gearbox, "date": rfc(monthsAgo(20)), "hours_at": 150, "location": "Home marina", "performed_by": "Owner"})
+	createIntervention(map[string]any{"task_id": gearbox, "date": plainDate(monthsAgo(20)), "hours_at": 150, "location": "Home marina", "performed_by": "Owner"})
 
 	if s.err != nil {
 		return s.err
@@ -369,7 +369,8 @@ func waitHealthy(client *http.Client, baseURL string) error {
 	return lastErr
 }
 
-func rfc(t time.Time) string { return t.Format(time.RFC3339) }
+// plainDate is t's calendar date, YYYY-MM-DD, as the API takes it.
+func plainDate(t time.Time) string { return t.Format(time.DateOnly) }
 
 func envOr(key, def string) string {
 	if v := os.Getenv(key); v != "" {

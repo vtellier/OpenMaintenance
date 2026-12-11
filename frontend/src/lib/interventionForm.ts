@@ -2,7 +2,7 @@ import { Equipment } from '@generated/api/models/Equipment'
 import { InterventionInput } from '@generated/api/models/InterventionInput'
 import { Task } from '@generated/api/models/Task'
 import { extractErrorMessage, formatHours } from '@/lib/format'
-import { CalendarDate, today, toApiDate, toApiDateTime } from '@/lib/calendar-date'
+import { CalendarDate, today, toApiDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
 import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt } from '@/lib/readingDoubt'
 import { InterventionRow } from '@/lib/rows'
@@ -188,7 +188,7 @@ export interface InterventionRequest {
 export function toRequest(form: InterventionFormValues, ctx: InterventionFormContext): InterventionRequest {
   const tracksHours = ctx.equipments.find(e => e.id === form.equipmentId)?.tracksHours ?? false
   const common = {
-    date: toApiDateTime(form.date as CalendarDate),
+    date: toApiDate(form.date as CalendarDate),
     hoursAt: tracksHours && form.hours != null ? form.hours : undefined,
     location: form.location.trim() || undefined,
     performedBy: form.performedBy.trim() || undefined,

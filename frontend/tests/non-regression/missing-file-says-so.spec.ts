@@ -57,7 +57,7 @@ test('a missing photo shows a placeholder, does not open the viewer, and can be 
     data: { name: 'Missing Photo Winch', tracks_hours: false },
   })).json()
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { equipment_id: eq.id, exceptional_label: 'Missing Photo Winch service', date: new Date().toISOString() },
+    data: { equipment_id: eq.id, exceptional_label: 'Missing Photo Winch service', date: new Date().toISOString().slice(0, 10) },
   })
   const inv = (await (await page.request.get(`${API}/spaces/my-space/interventions`)).json())
     .find((i: { exceptional_label?: string }) => i.exceptional_label === 'Missing Photo Winch service')
@@ -176,7 +176,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
       data: { name: `Row Reuse Photo ${deleteFirst}`, tracks_hours: false },
     })).json()
     await page.request.post(`${API}/spaces/my-space/interventions`, {
-      data: { equipment_id: eq.id, exceptional_label: label, date: new Date().toISOString() },
+      data: { equipment_id: eq.id, exceptional_label: label, date: new Date().toISOString().slice(0, 10) },
     })
     const inv = (await (await page.request.get(`${API}/spaces/my-space/interventions`)).json())
       .find((i: { exceptional_label?: string }) => i.exceptional_label === label)

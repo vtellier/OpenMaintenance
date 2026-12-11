@@ -22,7 +22,7 @@ test('Dashboard Done defaults to the local date, not the UTC date', async ({ pag
   const t = await taskRes.json()
   // An old intervention makes the task overdue, so it shows on the Dashboard.
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { task_id: t.id, date: '2025-01-01T00:00:00Z' },
+    data: { task_id: t.id, date: '2025-01-01' },
   })
 
   // 01:30 on 2026-06-22 in Tokyo (UTC+9) is still 2026-06-21 in UTC. The

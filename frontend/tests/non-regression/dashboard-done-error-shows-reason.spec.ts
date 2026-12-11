@@ -21,7 +21,7 @@ test("a refused save from Dashboard Done keeps the form open and shows the backe
   const task = await taskRes.json()
   // An old intervention makes the task overdue, so the Dashboard lists it.
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { task_id: task.id, date: '2025-01-01T00:00:00Z' },
+    data: { task_id: task.id, date: '2025-01-01' },
   })
 
   await page.goto('/')

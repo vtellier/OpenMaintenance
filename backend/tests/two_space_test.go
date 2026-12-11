@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
@@ -62,7 +61,7 @@ type crossCase struct {
 	wantError string
 }
 
-var pastDate = func() string { return time.Now().Add(-time.Hour).Format(time.RFC3339) }
+var pastDate = func() string { return today() }
 
 func bodyOf(m map[string]any) func(t, mine target) any {
 	return func(target, target) any { return m }
