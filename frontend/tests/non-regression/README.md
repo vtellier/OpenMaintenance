@@ -204,7 +204,7 @@ Requests to the app itself are not touched.
 | `photo-upload-error-shows-reason.spec.ts` | A refused photo upload showed "Failed to upload photo" instead of the backend's reason, e.g. "file exceeds the 10 MB limit" or "only JPEG, PNG, WebP and GIF images are allowed"; the generic message stays when the response gives no reason (issue #129) | — |
 | `dashboard-no-same-hours-without-reading.spec.ts` | The dashboard hour-meter banner offered "Same hours" for an equipment with no reading yet, and one tap recorded 0 h the user never entered; its row now offers only Update (issue #130) | — |
 | `navigation.spec.ts` | Flow, not a bug: `/` lands on the Dashboard, each section is one click away in the navigation the viewport shows and is highlighted once open (Equipments on an equipment page too), the app name goes to the Dashboard. Runs in both projects (issue #150) | — |
-| `mobile-tab-bar.spec.ts` | Flow, not a bug, `mobile` project only: the bottom tab bar replaces the top navbar, has four tabs with an icon and a label, opens and highlights each section when tapped, and stays at the bottom while the page scrolls. On a portrait tablet it is a `test.fixme` (issue #174) (issue #150) | — |
+| `mobile-tab-bar.spec.ts` | Flow, not a bug, `mobile` project only: the bottom tab bar replaces the top navbar, has four tabs with an icon and a label, opens and highlights each section when tapped, and stays at the bottom while the page scrolls. The width where it switches is pinned at both edges: a portrait tablet (768 px) gets the tab bar, a landscape tablet (1024 px) the top navbar (issue #174) (issue #150) | — |
 | `mobile-layout.spec.ts` | Flow, not a bug, `mobile` project only: the add-equipment form, opened by the floating + button, fits a phone screen; the floating + button sits above the tab bar and adds an equipment, and the header "+ Add equipment" is hidden; scrolled to the end, the floating button leaves the last card uncovered (issue #168); History shows cards, the date under the task, with no table header (issue #150) | — |
 | `equipment-delete.spec.ts` | Flow, not a bug: Delete in the equipment header asks first, then removes the equipment with its tasks, interventions and files and keeps its group; Cancel keeps it; the confirmation warns that the attached files (documents, intervention photos) are deleted too (issue #169) (issue #150) | — |
 | `equipment-update-hours.spec.ts` | Flow, not a bug: Update hours from the header saves a higher reading; a lower one cannot be saved; the same one refreshes the freshness; Update on a stale Dashboard banner row opens the same form and the row leaves the stale list (issue #150) | — |
@@ -213,10 +213,10 @@ Requests to the app itself are not touched.
 | `equipment-create-and-decommission.spec.ts` | Flow, not a bug: adding an equipment with an hour-meter starts it at its initial reading, fresh, with the default icon (no floating + button on desktop); the decommissioning date's limits, the task rows' missing urgency indicator, and clearing it puts the equipment back in service; a decommissioned equipment's rows keep Done, Edit and Delete, and Done logs work dated after the decommissioning (issue #150) | — |
 | `equipment-documents.spec.ts` | Flow, not a bug: a document uploads to the real backend, downloads under its name, and is deleted after a confirmation (issue #150) | — |
 | `group-rename.spec.ts` | Flow, not a bug: Rename a group (a name another group has is refused, Cancel changes nothing) and Change icon from its section's menu (issue #150) | — |
-| `group-picker.spec.ts` | Flow, not a bug: the equipment form's Group picker lists No group, the groups by name, then + New group; "+ New group" refuses a name another group has; its Cancel puts the picker back to the group picked before (or No group), which Save keeps, in the Add modal and on the Edit page (issues #150, #175) | — |
+| `group-picker.spec.ts` | Flow, not a bug: the equipment form's Group picker lists No group, the groups by name, then + New group; "+ New group" refuses a name another group has; its Cancel puts the picker back to the group picked before (or No group), which Save keeps, in the Add modal and on the Edit page; picking an existing group while the inline form is open closes it (issues #150, #175, #210) | — |
 | `task-edit-delete.spec.ts` | Flow, not a bug: the Tasks tab's empty state and its call to add the first task, which needs an interval; Edit opens the form prefilled without the kind choice; Delete warns that the interventions go too (issue #150) | — |
 | `history-log-and-layout.spec.ts` | Flow, not a bug: a backdated and an exceptional intervention logged from History (the exceptional one leaves its task due), the ⓘ tooltip, and an exceptional entry listed like a standard one; the date range filter; the table layout with its header row on a wide screen (issue #150) | — |
-| `intervention-photos-and-hours.spec.ts` | Flow, not a bug: a photo added to a past intervention shows in the grid and the history, opens full screen and is deleted; a reading lower than the equipment's is saved without lowering it. Its inline warning is a `test.fixme` (issue #172) (issue #150) | — |
+| `intervention-photos-and-hours.spec.ts` | Flow, not a bug: a photo added to a past intervention shows in the grid and the history, opens full screen and is deleted; a reading lower than the equipment's shows an inline warning and is saved without lowering it (issues #150, #172) | — |
 | `hour-meter-toggle.spec.ts` | Flow, not a bug: turned back on, the hour-meter is prefilled with its last reading and cannot go lower; turning it off warns about the tasks with an hours interval — confirming saves, Cancel keeps it on (issues #150, #171) | — |
 | `settings.spec.ts` | Flow, not a bug: the theme follows the system until one is chosen, applies at once and stays after a reload; the Backup section (enabled with files, enabled with none, disabled); the About section (issue #150) | — |
 | `empty-states.spec.ts` | Flow, not a bug: the empty Dashboard, Equipments list (none at all, or none in service) and History, with their calls to action (lists stubbed: the run shares one database). (issue #150; History with equipments but nothing logged, issue #170) | — |
@@ -265,7 +265,7 @@ is the bug.
 | Space not found | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Desktop top navbar: the four sections, the active one highlighted, the app name goes to the Dashboard | `navigation.spec.ts` |
 | Mobile bottom tab bar: four tabs with icon and label, active one highlighted, fixed to the bottom | `navigation.spec.ts` (`mobile` project), `mobile-tab-bar.spec.ts` |
-| Tablet portrait: the bottom tab bar | `mobile-tab-bar.spec.ts`: `test.fixme`, issue #174 (the app switches at 640 px; the doc may be what changes) |
+| Tablet portrait: the bottom tab bar; tablet landscape: the top navbar | `mobile-tab-bar.spec.ts` (issue #174) |
 | Theme follows the system by default | `settings.spec.ts` |
 | The space switcher: from two spaces on, the same section in the other space, Space settings, + New space; none on an open instance | `tests/sign-in/spaces-ways-in.spec.ts`, `spaces-open-instance.spec.ts` |
 | Page title of each screen | `navigation.spec.ts` (Dashboard), `equipment-page-title.spec.ts` (equipment) |
@@ -312,6 +312,7 @@ is the bug.
 | The Group picker: "+ New group" creates the group at once and selects it; it stays if the form is cancelled | `equipment-groups.spec.ts` |
 | The Group picker: a name another group has is refused | `group-picker.spec.ts` |
 | The Group picker: Cancel puts the picker back to its previous value | `group-picker.spec.ts` |
+| The Group picker: picking an existing group while the inline form is open closes it and selects it | `group-picker.spec.ts` |
 | Flow: Decommission an equipment, its date limits, back in service | `decommissioned-equipment.spec.ts`, `equipment-create-and-decommission.spec.ts` |
 | Flow: Update hour-meter | `equipment-update-hours.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
 | Flow: Correct the reading, `?hours=` prefill | `equipment-correct-reading.spec.ts`, `delete-intervention-asks-about-reading.spec.ts` |
@@ -356,7 +357,7 @@ is the bug.
 | Validation: date in the future refused with the reason | `intervention-save-error-shows-reason.spec.ts` |
 | Validation: no rule against the decommissioning date | `equipment-create-and-decommission.spec.ts` |
 | Validation: lower hours allowed, equipment not lowered | `intervention-photos-and-hours.spec.ts` |
-| Validation: lower hours show an inline warning | `intervention-photos-and-hours.spec.ts`: `test.fixme`, issue #172 |
+| Validation: lower hours show an inline warning | `intervention-photos-and-hours.spec.ts` |
 | Validation: warning when older than 5 years | Uncovered: optional in the doc, not built |
 | Side effects: standard re-computes the task, exceptional does not | `done-opens-full-form-prefilled.spec.ts`, `history-log-and-layout.spec.ts` |
 | Editing and deleting, from either History | `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `date-shifts-back-east-of-utc.spec.ts` |
@@ -445,9 +446,3 @@ maintainer to fix in `doc/gui/`.
   says the user goes to the Info tab. The toggle is on the edit form
   (`/equipments/:id/edit`); the Info tab only shows it, as the same file's
   "Tabs" section says.
-
-### Where the doc and the app disagree, undecided
-
-- `navigation.md` gives a portrait tablet the bottom tab bar; the app gives it
-  the top navbar, and `tasks.md` and `history.md` treat a tablet as a wide
-  screen. Issue #174 asks which one changes; its spec is a `test.fixme`.

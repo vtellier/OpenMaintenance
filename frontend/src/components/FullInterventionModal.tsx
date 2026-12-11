@@ -9,7 +9,7 @@ import { InterventionPhotos } from '@/components/InterventionPhotos'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { readingFromInput } from '@/lib/hoursForm'
 import {
-  canSave, doubtLeftByEdit, equipmentChoices, formTitle, isExpiryTask, prefill, save, selectEquipment, showsHours, taskChoices, withExceptional,
+  canSave, doubtLeftByEdit, equipmentChoices, formTitle, hoursWarning, isExpiryTask, prefill, save, selectEquipment, showsHours, taskChoices, withExceptional,
 } from '@/lib/interventionForm'
 import type { InterventionFormSource, InterventionFormValues } from '@/lib/interventionForm'
 import type { InterventionReading, ReadingDoubt } from '@/lib/readingDoubt'
@@ -48,6 +48,9 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
   const [error, setError] = useState<string | null>(null)
 
   const set = (fields: Partial<InterventionFormValues>) => setForm({ ...form, ...fields })
+  // The reading entered can be lower than the equipment's current one: the
+  // save stays allowed, the warning under Hours just says what it does.
+  const warning = hoursWarning(form, ctx)
 
   function chooseEquipment(value: string) {
     const next = { ...form }
@@ -135,6 +138,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
               value={form.hours == null ? '' : String(form.hours)}
               onChange={e => set({ hours: readingFromInput(e.target.value) })}
             />
+            {warning && <p className="form-field__warning" role="alert">{warning}</p>}
           </div>
         )}
 

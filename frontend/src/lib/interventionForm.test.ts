@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  canSave, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, save,
+  canSave, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, save,
   selectEquipment, showsHours, taskChoices, toRequest, withExceptional,
 } from '@/lib/interventionForm'
 
@@ -343,6 +343,41 @@ describe('showsHours', () => {
     expect(showsHours({ equipmentId: 2 }, ctx)).toBe(false)
     expect(showsHours({ equipmentId: 99 }, ctx)).toBe(false)
     expect(showsHours({ equipmentId: null }, ctx)).toBe(false)
+  })
+})
+
+// A reading lower than the equipment's current one is allowed, and warned
+// about inline under Hours (doc/gui/interventions.md, "Validation rules").
+describe('hoursWarning', () => {
+  it("warns when the reading entered is lower than the equipment's current one", () => {
+    expect(hoursWarning({ equipmentId: 1, hours: 100 }, ctx)).toBe(
+      "Lower than the equipment's current reading of 120 h. The equipment's hours will not be lowered.",
+    )
+  })
+
+  it('a reading of 0 is a reading: it warns too when the equipment has one', () => {
+    expect(hoursWarning({ equipmentId: 1, hours: 0 }, ctx)).toBe(
+      "Lower than the equipment's current reading of 120 h. The equipment's hours will not be lowered.",
+    )
+  })
+
+  it('does not when the reading matches or exceeds the current one', () => {
+    expect(hoursWarning({ equipmentId: 1, hours: 120 }, ctx)).toBeNull()
+    expect(hoursWarning({ equipmentId: 1, hours: 150 }, ctx)).toBeNull()
+  })
+
+  it('does not when no reading is entered', () => {
+    expect(hoursWarning({ equipmentId: 1, hours: null }, ctx)).toBeNull()
+  })
+
+  it('does not when the equipment tracks hours but has no reading yet', () => {
+    expect(hoursWarning({ equipmentId: 3, hours: 50 }, ctx)).toBeNull()
+  })
+
+  it('does not for an equipment that does not track hours, an unknown one, or none picked', () => {
+    expect(hoursWarning({ equipmentId: 2, hours: 50 }, ctx)).toBeNull()
+    expect(hoursWarning({ equipmentId: 99, hours: 50 }, ctx)).toBeNull()
+    expect(hoursWarning({ equipmentId: null, hours: 50 }, ctx)).toBeNull()
   })
 })
 

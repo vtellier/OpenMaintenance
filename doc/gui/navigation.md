@@ -26,6 +26,8 @@ The navigation adapts to the device:
   - Fixed to the bottom of the viewport, always reachable with the thumb.
   - The space switcher, when there is one, is a slim bar at the top of every page.
 
+The switch is on the viewport's width: **1024 px and wider** shows the top navbar, narrower viewports (phones, tablets in portrait) the tab bar.
+
 Dashboard, Equipments and History link to the current space's pages. On a page of no space (Settings, Change password), the current space is the last one used on this device while it is still the account's, otherwise the first listed ([Default landing](#default-landing)).
 
 ## The space switcher
