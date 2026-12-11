@@ -31,6 +31,7 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
   | Answer | What happens |
   |---|---|
   | `204` | Loads `next`, if it is a path on this site (starts with `/`, not `//`); otherwise `/`. |
+  | `200`, `second_factor: true` | Shows the [code step](#code-step). |
   | `401` | "Wrong username or password." The password field is cleared. |
   | `429` | "Too many attempts. Try again in N minutes." N comes from `Retry-After`, rounded up (so "1 minute" when too many password checks are queued). |
   | `403` | "Use HTTPS to sign in: your password would cross the network unencrypted." |
@@ -38,6 +39,44 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
 
 - **Not needed**: on an open instance, or when already signed in, the page goes straight to `next`, or to `/`.
 - **No "Forgot password" link**: a line under the button says to ask the person who runs the instance ([accounts.md](../accounts.md#server-commands)).
+
+### Code step
+
+For an account with a [second factor](../accounts.md#second-factor-236), after the password. Same page, same address (`next` is kept).
+
+```
++--------------------------------------+
+|            OpenMaintenance           |
+|                                      |
+|  Enter the 6-digit code from your    |
+|  authenticator app.                  |
+|                                      |
+|  Code      [ 123456             ]    |
+|  Lost your phone? Enter one of your  |
+|  recovery codes instead.             |
+|                                      |
+|            [   Verify   ]            |
+|                                      |
+|  ⚠ Wrong code.                       |
+|                                      |
+|  ← Back                              |
++--------------------------------------+
+```
+
+- **Field**: **Code**, `autocomplete="one-time-code"`, focused. No `inputmode="numeric"`, since a recovery code has letters; no autocapitalise or autocorrect on phones. Spaces and dashes are kept and sent: the server ignores them.
+- **The hint** under the field reads "Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance."
+- **Submitting** (`POST /api/session/second-factor`): Enter submits. While it runs, **Verify** is disabled and reads "Checking…".
+
+  | Answer | What happens |
+  |---|---|
+  | `204` | Loads `next`, as after the password. |
+  | `400`, `code: "wrong_code"` | "Wrong code. If you just used a code, wait for the next one." The field is cleared. |
+  | `401` | Back to the password step, with "The code step expired. Sign in again." (5 minutes passed, or 5 wrong codes). The username stays. |
+  | `429` | "Too many attempts. Try again in N minutes." |
+  | No answer | "⚠ Could not reach the OpenMaintenance server." |
+
+- **← Back** returns to the password step, with the username filled in. The pending session is left to expire.
+- **Reloading the page** shows the password step: the pending session does not count as signed in.
 
 ## Set-password page (`/set-password#<token>`)
 
@@ -64,6 +103,7 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
   - The browser first checks that the two fields match and are at least 12 characters long.
   - The server then checks every rule ([accounts.md](../accounts.md#password-rules)) and gives the reason when one fails, shown under the fields.
   - On success, the browser is signed in and loads the Dashboard (`/`).
+  - **On success, for an account with a [second factor](../accounts.md#set-password-links-and-resets)**, the browser is not signed in. The page shows "Password saved. Sign in with it and a code from your app." with a **Sign in** button, which opens the sign-in page with the username filled in.
 
 ## Invite page (`/invite#<token>`)
 
@@ -119,6 +159,7 @@ The form above, for both kinds, when no one is signed in.
 An invite into a space only. The link under the form switches it to the sign-in page's fields, **Username** and **Password**, and a **Sign in and join** button. **Create an account instead** switches back.
 
 - **Sign in and join** signs in (`POST /api/session`), then [joins](#joining). The token stays in this page.
+- **An account with a second factor** gets the [code step](#code-step) in place of the fields, then joins once the code is right.
 - **Signing in** answers as on the [sign-in page](#sign-in-page-sign-in): wrong username or password, `429`, `403`, no answer.
 - **When the join fails after signing in**, the account stays signed in, and the page shows the join's answer.
 
@@ -143,4 +184,4 @@ When this browser is already signed in:
 
 ## Signed out from elsewhere
 
-A session can end away from this browser: the password was changed on another device, the operator or an admin reset the password, an admin removed the account, or 90 days passed without use. The next API call then answers `401`, and the UI loads the sign-in page with `next`, as above. A form being filled in at that moment is lost.
+A session can end away from this browser: the password was changed on another device, the second factor was turned on from another device, the operator removed the second factor, the operator or an admin reset the password, an admin removed the account, or 90 days passed without use. The next API call then answers `401`, and the UI loads the sign-in page with `next`, as above. A form being filled in at that moment is lost.
