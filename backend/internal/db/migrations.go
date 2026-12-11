@@ -255,9 +255,12 @@ var migrations = []migration{
 		// Calendar dates are plain dates (#72, doc/data-model.md "Upgrade
 		// (schema 14)"). The intervention date was a timestamp: the browser's
 		// local midnight of the picked day, as a UTC instant. It becomes the
-		// UTC date nearest to that instant (+12 hours, then the date), which
-		// is the picked day from UTC-11 to UTC+12 whatever the server's
-		// timezone. The table is recreated because the go-sqlite3 driver
+		// UTC date nearest to that instant (+11 hours 59 minutes, then the
+		// date), which is the picked day from UTC-11 to UTC+11 whatever the
+		// server's timezone. A timestamp at exactly 12:00 UTC (what older
+		// versions and an import stored, and the old UI showed its UTC date)
+		// keeps its own UTC date; that is why it is not +12 hours, which costs
+		// UTC+12 a day early. The table is recreated because the go-sqlite3 driver
 		// turns a TIMESTAMP or DATE column into a time.Time: the declared type
 		// has to be TEXT. The ids and the AUTOINCREMENT sequence are kept.
 		SQL: []string{
@@ -281,7 +284,7 @@ var migrations = []migration{
 			`INSERT INTO interventions_new
 				(id, task_id, equipment_id, exceptional_label, date, location, performed_by, comments, hours_at, created_at, updated_at, expiry_date)
 				SELECT id, task_id, equipment_id, exceptional_label,
-					COALESCE(date(date, '+12 hours'), substr(date, 1, 10)),
+					COALESCE(date(date, '+11 hours', '+59 minutes'), substr(date, 1, 10)),
 					location, performed_by, comments, hours_at, created_at, updated_at, expiry_date
 				FROM interventions`,
 			`DELETE FROM sqlite_sequence WHERE name = 'interventions_new'`,
