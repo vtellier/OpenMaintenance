@@ -12,7 +12,8 @@ import (
 // transaction is committed (doc/file-storage.md, "Entity deletion cascade").
 
 // DeleteEquipment deletes an equipment, its tasks, all its interventions
-// (exceptional ones included), its documents and their photos. It returns
+// (exceptional ones included), its documents and the photos of its tasks and
+// interventions. It returns
 // sql.ErrNoRows, deleting nothing, when the equipment does not exist.
 func DeleteEquipment(db *sql.DB, files *attachments.Store, id int) error {
 	return deleteInTx(db, func(tx *sql.Tx) (func(), error) {
@@ -30,19 +31,19 @@ func deleteEquipment(tx *sql.Tx, files *attachments.Store, id int) (func(), erro
 	if err != nil {
 		return nil, err
 	}
-	removeFiles, err := files.DeleteEquipment(tx, id, ids)
+	taskIDs, err := queryIDs(tx, "SELECT id FROM tasks WHERE equipment_id = ?", id)
+	if err != nil {
+		return nil, err
+	}
+	removeFiles, err := files.DeleteEquipment(tx, id, taskIDs, ids)
 	if err != nil {
 		return nil, err
 	}
 	removals := []func(){removeFiles}
 
-	// The photo rows of the tasks' interventions are already gone with
-	// the equipment's above, so deleteTask finds none to delete; the
+	// The photo rows of the tasks and of their interventions are already gone
+	// with the equipment's above, so deleteTask finds none to delete; the
 	// directories it would remove are under the equipment's anyway.
-	taskIDs, err := queryIDs(tx, "SELECT id FROM tasks WHERE equipment_id = ?", id)
-	if err != nil {
-		return nil, err
-	}
 	for _, taskID := range taskIDs {
 		removeFiles, err := deleteTask(tx, files, taskID)
 		if err != nil {
@@ -99,7 +100,7 @@ func DeleteSpace(db *sql.DB, files *attachments.Store, id int64) error {
 	})
 }
 
-// DeleteTask deletes a task, its interventions and their photos. It returns
+// DeleteTask deletes a task, its photos, its interventions and their photos. It returns
 // sql.ErrNoRows, deleting nothing, when the task does not exist.
 func DeleteTask(db *sql.DB, files *attachments.Store, id int) error {
 	return deleteInTx(db, func(tx *sql.Tx) (func(), error) {
@@ -142,17 +143,28 @@ func deleteInTx(db *sql.DB, del func(tx *sql.Tx) (removeFiles func(), err error)
 	return nil
 }
 
-// deleteTask deletes, in tx, a task, its interventions and their photo rows.
-// The caller runs removeFiles once tx is committed.
+// deleteTask deletes, in tx, a task, its photos, its interventions and their
+// photo rows. The caller runs removeFiles once tx is committed.
 func deleteTask(tx *sql.Tx, files *attachments.Store, id int) (removeFiles func(), err error) {
-	removeFiles, err = deleteInterventions(tx, files, "task_id = ?", id)
+	var equipmentID int
+	if err := tx.QueryRow("SELECT equipment_id FROM tasks WHERE id = ?", id).Scan(&equipmentID); err != nil {
+		return nil, err
+	}
+	removeTaskFiles, err := files.DeleteAll(tx, attachments.TaskPhotos(equipmentID, id))
+	if err != nil {
+		return nil, err
+	}
+	removeInterventionFiles, err := deleteInterventions(tx, files, "task_id = ?", id)
 	if err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec("DELETE FROM tasks WHERE id = ?", id); err != nil {
 		return nil, err
 	}
-	return removeFiles, nil
+	return func() {
+		removeTaskFiles()
+		removeInterventionFiles()
+	}, nil
 }
 
 // deleteInterventions deletes, in tx, the interventions matching where and

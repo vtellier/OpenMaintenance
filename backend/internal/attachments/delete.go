@@ -28,12 +28,16 @@ func (s *Store) DeleteAll(ex Execer, owners ...Owner) (removeFiles func(), err e
 }
 
 // DeleteEquipment deletes, through ex, the rows of every attachment kept under
-// the equipment: its documents, and the photos of its interventions, whose ids
-// the caller gives (the module does not read the interventions table). Its
+// the equipment: its documents, and the photos of its tasks and of its
+// interventions, whose ids the caller gives (the module does not read the
+// tasks or interventions tables). Its
 // removeFiles removes the equipment's whole directory, files no row
 // references included; run it as DeleteAll's.
-func (s *Store) DeleteEquipment(ex Execer, equipmentID int, interventionIDs []int) (removeFiles func(), err error) {
+func (s *Store) DeleteEquipment(ex Execer, equipmentID int, taskIDs, interventionIDs []int) (removeFiles func(), err error) {
 	owners := []Owner{EquipmentDocuments(equipmentID)}
+	for _, id := range taskIDs {
+		owners = append(owners, TaskPhotos(equipmentID, id))
+	}
 	for _, id := range interventionIDs {
 		owners = append(owners, InterventionPhotos(equipmentID, id))
 	}

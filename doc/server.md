@@ -101,7 +101,7 @@ The server sets the short values. The upload handlers extend both the read and t
 | Routes | Largest body |
 |---|---|
 | Document upload (`POST /api/equipments/{id}/files`) | 50 MB + 1 MB for the form's own fields |
-| Photo upload (`POST /api/interventions/{id}/files`) | 10 MB + 1 MB |
+| Photo upload (`POST /api/interventions/{id}/files`, `POST /api/tasks/{id}/files`) | 10 MB + 1 MB |
 | Every other route | 1 MB |
 
 - **The limit is enforced while reading, before the form is parsed.** A larger body is cut off at the limit and gets `413`, e.g. `{"error": "file exceeds the 50 MB limit"}`.
