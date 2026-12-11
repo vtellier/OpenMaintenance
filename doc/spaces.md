@@ -34,7 +34,7 @@ How several people or households share one instance, each seeing only their own 
 
 ### Where the space is stored
 
-- **Only equipments and groups carry a `space_id`.** A task's space is its equipment's. An intervention's space is its equipment's. A document's and a photo's are those of the equipment, the task or the intervention they belong to. There is one source of truth, so nothing has to be kept in step when a task or an intervention moves to another equipment.
+- **Only equipments and groups carry a `space_id`.** A task's space is its equipment's. An intervention's space is its equipment's. A document's and a photo's are those of the equipment, the task or the intervention they belong to. There is one source of truth, so nothing has to be kept in step when an intervention moves to another equipment (a task never moves, #85).
 - **Every intervention has an `equipment_id`.** Those saved before schema 3 had none; the [upgrade](#upgrade-schema-13) takes it from their task.
 
 ## Open instance

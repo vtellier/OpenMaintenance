@@ -156,8 +156,8 @@ interface ConfirmPhotoDeleteProps {
 
 /**
  * "Delete this photo?", over the intervention or task form. A click on its overlay
- * closes it and, bubbling up to the form's overlay, the form too (see
- * FullInterventionModal).
+ * closes it. Over the intervention form it bubbles up and closes the form too (see
+ * FullInterventionModal); the task form ignores it (TaskFormModal checks the target).
  */
 function ConfirmPhotoDelete({ photo, deleting, onCancel, onDelete }: ConfirmPhotoDeleteProps) {
   return (
