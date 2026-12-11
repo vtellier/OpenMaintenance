@@ -17,13 +17,14 @@ A list of tasks for this equipment, each row showing:
 
 - **Name** of the task.
 - **Trigger summary**: e.g. *"Every 100 h or 6 months"*, *"Every 12 months"*. An expiry task reads *"On expiry date"*.
-- **Urgency indicator**: color + status label + timing text, same as the dashboard (see [dashboard.md](./dashboard.md#timing-text)). An OK task shows *"OK"* only.
+- **Urgency indicator**: color + status label + timing text, same as the dashboard (see [dashboard.md](./dashboard.md#timing-text)). An OK task shows *"OK"* only. An [incomplete](../data-model.md#incomplete) task reads *"Incomplete — "* followed by what it lacks, e.g. *"Incomplete — no expiry date"*.
+- **Fill-in links** (incomplete tasks only), one per missing value, right under the indicator, as in [Incomplete equipment](./equipments.md#incomplete-equipment): **"Set expiry date"** (opens the task's edit form), **"Set commissioning date"** (opens the equipment's edit form at the date of commissioning), **"Enter reading"** (opens the [Update hours](./equipments.md#flow-update-hour-meter) form). **Done** is a way to fill the first two as well: the intervention carries the expiry date, or is the first one.
 - **Last intervention**: date (or *"never"*).
 - Quick actions:
   - **"Done"** → opens the intervention form prefilled to mark the task done: the task selected, today's date, the equipment's current reading (see [interventions.md](./interventions.md#opened-from-done-marking-a-task-done)). Once saved, the list refreshes with the task's new status and last date.
   - **Edit** / **Delete** task.
 
-Tasks are in [urgency order](../data-model.md#ranking-tasks-by-urgency) by default: overdue first, then due soon, then OK, and within each the task furthest through its interval first.
+Tasks are in [urgency order](../data-model.md#ranking-tasks-by-urgency) by default: overdue first, then incomplete, then due soon, then OK, and within each the task furthest through its interval first.
 
 On a [decommissioned](../data-model.md#decommissioning) equipment, its tasks are never due: rows show **no urgency indicator**, and they are in name order. **Done**, **Edit** and **Delete** stay, so past work can still be logged.
 
@@ -39,7 +40,7 @@ Fields:
   - **Hours interval** (optional, integer ≥ 1) — only shown if the equipment tracks hours.
   - **Months interval** (optional, integer ≥ 1)
 - Expiry tasks:
-  - **Current expiry date** (optional, date): the expiry date of the part already fitted. Shown only while the task has no intervention (always on create). Left empty, the task is overdue with no date until a part is logged. Logging a replacement clears it, so after every intervention is deleted the field is empty again and the task is overdue with no date until it is filled.
+  - **Current expiry date** (optional, date): the expiry date of the part already fitted. Shown only while the task has no intervention (always on create). Left empty, the task is [incomplete](../data-model.md#incomplete) until a part is logged. Logging a replacement clears it, so after every intervention is deleted the field is empty again and the task is incomplete until it is filled. Hint under the field: *"Leave empty if you don't know it yet. The task will show as incomplete until you enter it."*
 
 Validation rules:
 - Interval task: at least one of `hours_interval` or `months_interval` must be provided, among the fields the form shows.
@@ -60,7 +61,7 @@ When an equipment has no tasks yet:
 1. From the equipment's Tasks tab, user taps **"+ Add task"**.
 2. Task form opens.
 3. User picks the kind, fills name, optional description, and at least one interval (interval task) or, optionally, the current expiry date (expiry task).
-4. On save, the task appears in the list with status computed from the equipment's commissioning date (no interventions yet); if the equipment has no commissioning date, a time-based task is shown as overdue. An expiry task's status comes from its current expiry date (*"Due soon — Expires in 12 days"*); without one it is shown as overdue (*"Overdue — no expiry date"*).
+4. On save, the task appears in the list with status computed from the equipment's commissioning date (no interventions yet); if the equipment has no commissioning date, a time-based task is shown as incomplete (*"Incomplete — never done, no commissioning date"*). An expiry task's status comes from its current expiry date (*"Due soon — Expires in 12 days"*); without one it is shown as incomplete (*"Incomplete — no expiry date"*). A task with an hours interval on an equipment with no reading is incomplete too (*"Incomplete — no hour-meter reading"*).
 
 ### Flow: Edit a task
 1. User taps Edit on a task row.
@@ -102,13 +103,13 @@ An **"Export"** button next to **"+ Add task"**. It is not shown when the equipm
 
 The button opens a dialog titled *"Export tasks"*:
 
-- A **shortcut bar**: **All**, **Overdue**, **Due soon**, **None**. Each one **replaces** the current selection:
+- A **shortcut bar**: **All**, **Overdue**, **Incomplete**, **Due soon**, **None**. Each one **replaces** the current selection:
   - **All** selects every task.
-  - **Overdue** selects exactly the overdue tasks, and **Due soon** exactly the due-soon ones. An OK task is selected by neither.
+  - **Overdue** selects exactly the overdue tasks, **Incomplete** exactly the incomplete ones, and **Due soon** exactly the due-soon ones. An OK task is selected by none of them.
   - **None** clears the selection.
 - The **task list**: one checkbox per task, with its name and urgency indicator (as on the row), in the same order as the Tasks tab. The user can tick or untick any task after using a shortcut.
 - The dialog **opens with every task selected**.
-- On a [decommissioned](../data-model.md#decommissioning) equipment, its tasks have no due status: **Overdue** and **Due soon** are disabled, and no urgency indicator is shown.
+- On a [decommissioned](../data-model.md#decommissioning) equipment, its tasks have no due status: **Overdue**, **Incomplete** and **Due soon** are disabled, and no urgency indicator is shown.
 - A footer with the count (*"2 selected"*), **Cancel** and **"Copy (2)"**. Copy is disabled while nothing is selected.
 
 ### The Markdown
@@ -128,8 +129,8 @@ A heading, a blank line, then one table row per selected task, in the dialog's o
 | Task | The task name |
 | Description | The task description |
 | Trigger | The trigger summary, as on the row (*"Every 100h or 6mo"*, *"On expiry date"*) |
-| Status | The urgency text, as on the row (*"Overdue — 3d ago"*, *"OK"*) |
-| Next due | `next_due_date` and/or `next_due_hours`, joined by ` • ` |
+| Status | The urgency text, as on the row (*"Overdue — 3d ago"*, *"Incomplete — no expiry date"*, *"OK"*) |
+| Next due | `next_due_date` and/or `next_due_hours`, joined by ` • `. Empty for a task that lacks them (an incomplete one with no date) |
 | Last done | The date of the task's last intervention, or *"never"* |
 | Hours at last | Its `hours_at` |
 | Expiry date fitted | Its `expiry_date` (expiry tasks) |
@@ -159,6 +160,11 @@ Desktop and tablet (≥ 640 px):
 |  Oil change                         [Done][Edit][Del]|
 |  🔴 Overdue — 3d ago                                 |
 |  Every 100h or 6mo  · Last: 12 Apr 2026              |
+|                                                      |
+|  Brake check                        [Done][Edit][Del]|
+|  🔷 Incomplete — never done, no commissioning date   |
+|  [Set commissioning date]                            |
+|  Every 12 months    · Last: never                    |
 |                                                      |
 |  Filter check                       [Done][Edit][Del]|
 |  🟡 Due soon — in 12d                                |

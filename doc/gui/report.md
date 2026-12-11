@@ -70,7 +70,7 @@ From top to bottom (desktop):
      - **Title**: a text field, prefilled with `<icon> <name>`. Emptied, the default comes back.
      - **Subtitle**: an optional text field, empty by default, placeholder *"e.g. boat name, serial number"*.
    - **Tasks**, with the count *"3 of 20 tasks selected"*:
-     - the shortcut bar **All**, **Overdue**, **Due soon**, **None**: reuse `selectionFor` and `shortcutDisabled` from `lib/taskExport.ts`. A shortcut replaces the selection and keeps the order. On the report page, **Overdue** and **Due soon** are disabled as well when they would select no task (`selectionFor` for the shortcut is empty): clicking one would only swap the document for `noTaskSelected`. **All** and **None** stay enabled whatever the list holds. This is a rule of the report page, next to the shared ones: `shortcutDisabled` keeps its decommissioned-only meaning in `lib/taskExport.ts`, and the Export dialog does not change.
+     - the shortcut bar **All**, **Overdue**, **Incomplete**, **Due soon**, **None**: reuse `selectionFor` and `shortcutDisabled` from `lib/taskExport.ts`. A shortcut replaces the selection and keeps the order. On the report page, **Overdue**, **Incomplete** and **Due soon** are disabled as well when they would select no task (`selectionFor` for the shortcut is empty): clicking one would only swap the document for `noTaskSelected`. **All** and **None** stay enabled whatever the list holds. This is a rule of the report page, next to the shared ones: `shortcutDisabled` keeps its decommissioned-only meaning in `lib/taskExport.ts`, and the Export dialog does not change.
      - a sort bar *"Sort:"* **Urgency**, **Oldest intervention**, **Name**. A sort reorders the whole list and keeps the selection.
      - one row per task, in the current order: a checkbox whose label is the task name, the urgency indicator (`dueIndicator` from `lib/taskRow.ts`, none on a decommissioned equipment), a drag handle, and **Move up** / **Move down** buttons.
    - **Last interventions**: one row per **intervention day** of the equipment, newest first, each with a checkbox: the date (`formatCalendarDate`), the number of interventions, and their labels, shortened with "…". Then a **Show comments** checkbox, unchecked by default. When the equipment has no intervention, the group says *"No interventions yet."*
@@ -130,9 +130,10 @@ Heading `workToDo`, then a table of the selected tasks in the chosen order. With
 | … rounds to 0 | `dueNow` |
 | … rounds above 0 | `dueInHours` (`in 8 h`) |
 | Expiry task with no expiry date | `noExpiryDate`, in bold |
+| **Incomplete** task whose missing value is the hour-meter reading (`due_trigger` `hours`, no `due_in_hours`) | `readingUnknown`, in bold |
 | No rule applies (no `due_trigger`) | `—` |
 
-The trigger and the amounts are the API's `due_trigger`, `due_in_days` and `due_in_hours` (`doc/data-model.md`, "Driving trigger and amount"). Never derive them from dates.
+The trigger and the amounts are the API's `due_trigger`, `due_in_days` and `due_in_hours` (`doc/data-model.md`, "Driving trigger and amount"). Never derive them from dates. The incomplete cases come from `due_status` and `missing` (`doc/data-model.md`, "Incomplete"); the document never says "incomplete": it says what is unknown, in the reader's terms, and an incomplete task is never printed as late.
 
 **Overdue cell, line 2**, small: the last intervention's date, or `neverLogged` when there is none.
 
@@ -143,13 +144,14 @@ Under the table, small, in this order and joined by a space. Each note prints on
 - `noteOverdue`, only when some printed row's Overdue cell line 1 is a timing value: `daysLate`, `hoursLate`, `dueToday`, `dueNow`, `dueInDays` or `dueInHours`.
 - `noteHours`, only when the Hour-meter column is printed.
 - `noteUnknown`, only when some printed row shows `dateUnknown` in its Overdue cell, or an italic `unknown` in its Hour-meter, Done by or Location cell.
+- `noteReading`, only when some printed row shows `readingUnknown`.
 - `noteLocation`, only when a task row prints.
 
 When none applies — the `noTaskSelected` document, for instance — there is no note line at all.
 
 ### Task selection and order
 
-- **Defaults:** the order is `byUrgency`. The selection is the tasks that are overdue or due soon. On a decommissioned equipment the order is by name (which `byUrgency` already gives with no status), and every task is selected.
+- **Defaults:** the order is `byUrgency`. The selection is the tasks that are overdue, incomplete or due soon: a task that read "overdue, never done" before it became incomplete is still selected, and a professional is told what is unknown rather than not told about the task. On a decommissioned equipment the order is by name (which `byUrgency` already gives with no status), and every task is selected.
 - **Move:**
   - **Move up** and **Move down** move a task by one place. They are disabled at the ends.
   - **Keyboard:** ArrowUp and ArrowDown on a focused handle move the task too. Focus stays on the moved task's control.
@@ -197,10 +199,12 @@ When none applies — the `noTaskSelected` document, for instance — there is n
 | `dueToday` | today | aujourd'hui | hoy | heute |
 | `dueNow` | now | maintenant | ahora | jetzt |
 | `noExpiryDate` | no expiry date | pas de date d'expiration | sin fecha de caducidad | kein Ablaufdatum |
+| `readingUnknown` | Reading unknown | Relevé inconnu | Lectura desconocida | Stand unbekannt |
 | `noTaskSelected` | No task selected. | Aucune tâche sélectionnée. | Ninguna tarea seleccionada. | Keine Aufgabe ausgewählt. |
 | `noteOverdue` | Overdue: days (or hours) past the task's due date. | Retard : jours (ou heures) écoulés depuis l'échéance de la tâche. | Retraso: días (u horas) transcurridos desde el vencimiento de la tarea. | Überfällig: Tage (oder Stunden) seit der Fälligkeit der Aufgabe. |
 | `noteHours` | Hour-meter: reading at the task's last intervention. | Compteur : relevé à la dernière intervention de la tâche. | Horómetro: lectura en la última intervención de la tarea. | Zählerstand: Stand bei der letzten Arbeit an der Aufgabe. |
 | `noteUnknown` | Date unknown: no intervention logged for the task. | Date inconnue : aucune intervention enregistrée pour la tâche. | Fecha desconocida: ninguna intervención registrada para la tarea. | Datum unbekannt: keine Arbeit für die Aufgabe erfasst. |
+| `noteReading` | Reading unknown: the hour-meter has no reading yet. | Relevé inconnu : le compteur n'a pas encore de relevé. | Lectura desconocida: el horómetro aún no tiene lectura. | Stand unbekannt: der Zähler hat noch keinen Stand. |
 | `noteLocation` | Location: where the last intervention was done. | Lieu : endroit de la dernière intervention. | Lugar: donde se hizo la última intervención. | Ort: wo die letzte Arbeit ausgeführt wurde. |
 
 In the fr column, the space before `:` is U+00A0.
@@ -256,12 +260,13 @@ Every hour value of the document goes through one lib function, e.g. `reportHour
 - Photos and documents.
 - Several equipments in one report.
 - Translating the rest of the app.
-- Changes to the Markdown Export (#221).
+- Changes to the Markdown Export (#221). The Export dialog gets its own Incomplete shortcut and wording in [tasks.md](./tasks.md#export-tasks), as part of #103.
 
 ## Related
 
 - #221: the Markdown Export of the Tasks tab. Reuse `selectionFor` and `shortcutDisabled`, and leave the Export dialog as it is.
 - #118: total hours across an hour-meter replacement; it plugs into `reportHours`.
+- #103: incomplete tasks, which this page words as unknown values. See [data-model.md](../data-model.md#incomplete).
 - #72: calendar dates in the API. The report reads dates through `lib/rows.ts` like every page, so it is unaffected.
 - `doc/localisation.md`: the app-wide localisation, not built yet.
 
