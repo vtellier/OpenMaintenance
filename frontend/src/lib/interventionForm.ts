@@ -1,7 +1,7 @@
 import { Equipment } from '@generated/api/models/Equipment'
 import { InterventionInput } from '@generated/api/models/InterventionInput'
 import { Task } from '@generated/api/models/Task'
-import { extractErrorMessage } from '@/lib/format'
+import { extractErrorMessage, formatHours } from '@/lib/format'
 import { CalendarDate, today, toApiDate, toApiDateTime } from '@/lib/calendar-date'
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
 import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt } from '@/lib/readingDoubt'
@@ -120,6 +120,19 @@ export function taskChoices<T extends { equipmentId?: number }>(form: Pick<Inter
 export function showsHours(form: Pick<InterventionFormValues, 'equipmentId'>, ctx: InterventionFormContext): boolean {
   if (form.equipmentId == null) return false
   return ctx.equipments.find(e => e.id === form.equipmentId)?.tracksHours ?? false
+}
+
+/**
+ * The warning under Hours when the reading entered is lower than the
+ * equipment's current one: the save stays allowed, and the equipment's hours
+ * are not lowered (doc/gui/interventions.md, "Validation rules"). Null when
+ * there is nothing to warn about: no reading entered, or no current one to
+ * compare with.
+ */
+export function hoursWarning(form: Pick<InterventionFormValues, 'equipmentId' | 'hours'>, ctx: InterventionFormContext): string | null {
+  const current = startingReading(form.equipmentId, ctx)
+  if (form.hours == null || current == null || form.hours >= current) return null
+  return `Lower than the equipment's current reading of ${formatHours(current)}. The equipment's hours will not be lowered.`
 }
 
 /**

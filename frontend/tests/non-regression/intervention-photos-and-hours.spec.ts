@@ -79,9 +79,9 @@ test('a reading lower than the equipment\'s is saved with the intervention, and 
   expect(interventions.map(i => i.hours_at)).toEqual([150])
 })
 
-// The form shows nothing for a lower reading.
-// Issue: https://github.com/vtellier/OpenMaintenance/issues/172
-test.fixme('a reading lower than the equipment\'s shows an inline warning in the intervention form', async ({ page }) => {
+// A reading lower than the equipment's current one is allowed and warned
+// inline (issue #172).
+test('a reading lower than the equipment\'s shows an inline warning in the intervention form', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Lower Hours Warning Engine', tracks_hours: true, hours: 200 })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Lower Hours Warning Filter', hours_interval: 100 })
 
@@ -91,8 +91,8 @@ test.fixme('a reading lower than the equipment\'s shows an inline warning in the
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Lower Hours Warning Filter' })
   const hours = modal.getByLabel('Hours', { exact: true })
   await expect(hours).toHaveValue('200')
-  // A warning that compares the reading with the equipment's 200 h.
-  const warning = modal.getByText(/\b(lower|less) than\b|\bbelow\b/i).filter({ hasText: /\b200\b/ })
+  // The inline warning under Hours: an alert that compares the reading with the equipment's 200 h.
+  const warning = modal.getByRole('alert').filter({ hasText: /\b(lower|less) than\b|\bbelow\b/i }).filter({ hasText: /\b200\b/ })
   await expect(warning).toHaveCount(0)
 
   await hours.fill('150')

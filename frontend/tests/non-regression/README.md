@@ -216,7 +216,7 @@ Requests to the app itself are not touched.
 | `group-picker.spec.ts` | Flow, not a bug: the equipment form's Group picker lists No group, the groups by name, then + New group; "+ New group" refuses a name another group has; its Cancel puts the picker back to the group picked before (or No group), which Save keeps, in the Add modal and on the Edit page; picking an existing group while the inline form is open closes it (issues #150, #175, #210) | — |
 | `task-edit-delete.spec.ts` | Flow, not a bug: the Tasks tab's empty state and its call to add the first task, which needs an interval; Edit opens the form prefilled without the kind choice; Delete warns that the interventions go too (issue #150) | — |
 | `history-log-and-layout.spec.ts` | Flow, not a bug: a backdated and an exceptional intervention logged from History (the exceptional one leaves its task due), the ⓘ tooltip, and an exceptional entry listed like a standard one; the date range filter; the table layout with its header row on a wide screen (issue #150) | — |
-| `intervention-photos-and-hours.spec.ts` | Flow, not a bug: a photo added to a past intervention shows in the grid and the history, opens full screen and is deleted; a reading lower than the equipment's is saved without lowering it. Its inline warning is a `test.fixme` (issue #172) (issue #150) | — |
+| `intervention-photos-and-hours.spec.ts` | Flow, not a bug: a photo added to a past intervention shows in the grid and the history, opens full screen and is deleted; a reading lower than the equipment's shows an inline warning and is saved without lowering it (issues #150, #172) | — |
 | `hour-meter-toggle.spec.ts` | Flow, not a bug: turned back on, the hour-meter is prefilled with its last reading and cannot go lower. The warning when turning it off (confirm saves, Cancel keeps it on) is two `test.fixme` (issue #171) (issue #150) | — |
 | `settings.spec.ts` | Flow, not a bug: the theme follows the system until one is chosen, applies at once and stays after a reload; the Backup section (enabled with files, enabled with none, disabled); the About section (issue #150) | — |
 | `empty-states.spec.ts` | Flow, not a bug: the empty Dashboard, Equipments list (none at all, or none in service) and History, with their calls to action (lists stubbed: the run shares one database). (issue #150; History with equipments but nothing logged, issue #170) | — |
@@ -357,7 +357,7 @@ is the bug.
 | Validation: date in the future refused with the reason | `intervention-save-error-shows-reason.spec.ts` |
 | Validation: no rule against the decommissioning date | `equipment-create-and-decommission.spec.ts` |
 | Validation: lower hours allowed, equipment not lowered | `intervention-photos-and-hours.spec.ts` |
-| Validation: lower hours show an inline warning | `intervention-photos-and-hours.spec.ts`: `test.fixme`, issue #172 |
+| Validation: lower hours show an inline warning | `intervention-photos-and-hours.spec.ts` |
 | Validation: warning when older than 5 years | Uncovered: optional in the doc, not built |
 | Side effects: standard re-computes the task, exceptional does not | `done-opens-full-form-prefilled.spec.ts`, `history-log-and-layout.spec.ts` |
 | Editing and deleting, from either History | `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `date-shifts-back-east-of-utc.spec.ts` |
