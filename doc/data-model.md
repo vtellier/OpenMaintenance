@@ -408,18 +408,20 @@ Fields typed `date` in the tables above are **calendar dates**. Fields typed `ti
 
 Before schema 14 the intervention `date` was stored as a timestamp: the browser sent the **local midnight of the picked day**, as a UTC instant. Someone in France (UTC+2) who picked 25 June stored `2026-06-24T22:00:00Z`; someone in New York (UTC−4) stored `2026-06-25T04:00:00Z`. The other calendar dates (`commissioned_at`, `decommissioned_at`, `expiry_date`, `current_expiry_date`) were already stored as `YYYY-MM-DD` text and are **not touched** (a value that is somehow longer than ten characters is cut to its first ten).
 
-The upgrade turns each stored intervention timestamp into a date by **rounding it to the nearest UTC midnight**: add 12 hours to the instant, then take its UTC date.
+The upgrade turns each stored intervention timestamp into a date by **rounding it to the nearest UTC midnight, with a timestamp at exactly noon UTC keeping its own UTC date**: add 11 hours 59 minutes to the instant, then take its UTC date (SQLite: `date(date, '+11 hours', '+59 minutes')`).
 
-| Picked in | Stored instant | + 12 h | Date after the upgrade |
-|-----------|----------------|--------|------------------------|
-| UTC+2, picked 25 June | 2026-06-24 22:00Z | 2026-06-25 10:00Z | 2026-06-25 |
-| UTC, picked 25 June | 2026-06-25 00:00Z | 2026-06-25 12:00Z | 2026-06-25 |
-| UTC−5, picked 25 June | 2026-06-25 05:00Z | 2026-06-25 17:00Z | 2026-06-25 |
-| UTC+12, picked 25 June | 2026-06-24 12:00Z | 2026-06-25 00:00Z | 2026-06-25 |
-| UTC−11, picked 25 June | 2026-06-25 11:00Z | 2026-06-25 23:00Z | 2026-06-25 |
+| Picked in | Stored instant | + 11 h 59 min | Date after the upgrade |
+|-----------|----------------|---------------|------------------------|
+| UTC+2, picked 25 June | 2026-06-24 22:00Z | 2026-06-25 09:59Z | 2026-06-25 |
+| UTC, picked 25 June | 2026-06-25 00:00Z | 2026-06-25 11:59Z | 2026-06-25 |
+| UTC−5, picked 25 June | 2026-06-25 05:00Z | 2026-06-25 16:59Z | 2026-06-25 |
+| UTC−11, picked 25 June | 2026-06-25 11:00Z | 2026-06-25 22:59Z | 2026-06-25 |
+| noon UTC, 13 September | 2023-09-13 12:00Z | 2023-09-13 23:59Z | 2023-09-13 |
+| UTC+12, picked 25 June (accepted limit) | 2026-06-24 12:00Z | 2026-06-24 23:59Z | 2026-06-24 |
 
-- **The date the user currently sees does not change**, for every timezone from UTC−11 to UTC+12. The old frontend showed the local day of the stored instant, which is the day that was picked, and the rounding gives that day back.
-- **Edge cases outside that range.** UTC+13 and UTC+14 (Samoa, Tonga, Kiribati's Line Islands) pick local midnight at 11:00Z or 10:00Z the day before, which rounds to the day before the one picked: their intervention dates move one day early. UTC−12 (uninhabited) would move one day late. No rule can serve all 27 offsets, because the stored instants of UTC+14 and UTC−11 are 25 hours apart.
+- **Why not plain "+12 hours".** Older versions and an import stored dates at **12:00:00Z**, and the old frontend showed the UTC date of those. In the maintainer's real data 331 of 357 interventions are stored that way. "+12 hours" would have moved each of them one day later, so the rule stops one minute short of the next midnight: a timestamp at noon UTC keeps its day, every other time goes to the nearest UTC midnight.
+- **The date the user currently sees does not change**, for every timezone from UTC−12 to UTC+11, and for the rows stored at noon UTC. The old frontend showed the local day of the stored instant, which is the day that was picked, and the rounding gives that day back.
+- **Edge cases outside that range.** UTC+12 (Auckland and Fiji in their standard time, Kamchatka) picks local midnight at 12:00Z the day before, the very instant of a noon-UTC row, which cannot be told apart from it: its intervention dates move one day early. UTC+13 and UTC+14 (Samoa, Tonga, Kiribati's Line Islands) pick local midnight at 11:00Z or 10:00Z the day before, which rounds to the day before the one picked: one day early too. No rule can serve all 27 offsets, because the stored instants of UTC+14 and UTC−11 are 25 hours apart, and the real data decided which limit to accept.
 - **A row that was not stored at local midnight** (a client of the API, a script, the seed data, which sent "now minus N months") becomes the date of the nearest UTC midnight to its instant, which can be the day after its UTC date: 14:00Z rounds to the next day. Such data has no picked day to preserve; the seed is changed to send plain dates.
 - **No timezone is needed**, so the upgrade works on a database moved between machines, and it is the same whatever the timezone of the server.
 - The upgrade is one transaction, and the startup backup is taken before it like for every migration. It is forward-only: an older binary refuses a schema 14 database.
