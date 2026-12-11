@@ -8,7 +8,7 @@ import (
 )
 
 const hoursDueSoonMargin = 10.0
-const monthsDueSoonMargin = 30 * 24 * time.Hour
+const daysDueSoonMargin = 30
 
 // calendarDateLayout is the storage format of the TEXT columns holding a
 // plain calendar date: equipments.commissioned_at,
@@ -27,7 +27,9 @@ const calendarDateLayout = "2006-01-02"
 // is no baseline (never a zero time).
 func dateBaseline(equipment models.Equipment, lastIntervention *models.Intervention) (time.Time, bool) {
 	if lastIntervention != nil {
-		return lastIntervention.Date, true
+		if day, ok := interventionDay(lastIntervention); ok {
+			return day, true
+		}
 	}
 
 	if equipment.CommissionedAt != nil {
@@ -74,9 +76,10 @@ type DueStatus struct {
 }
 
 // ComputeDueStatus derives a task's due status as of now, from the task's
-// interventions, in any order. The current time is
-// a parameter, not read from the wall clock, so callers control it:
-// production passes time.Now(), tests pass a fixed instant.
+// interventions, in any order. The current time is a parameter, not read from
+// the wall clock, so callers control it: production passes time.Now(), tests
+// pass a fixed instant. Only the UTC date of now counts: every date rule works
+// on calendar dates, with no time of day.
 //
 // Each rule that applies gives its own status and fraction of its interval
 // elapsed. The driving trigger is the rule with the worse status; on the same
@@ -95,9 +98,10 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 		return DueStatus{}
 	}
 	if task.IsExpiry() {
-		return expiryDueStatus(task, interventions, now)
+		return expiryDueStatus(task, interventions, utcDate(now))
 	}
 
+	today := utcDate(now)
 	lastIntervention := latest(interventions)
 	baselineDate, hasBaselineDate := dateBaseline(equipment, lastIntervention)
 	baselineHours, hasBaselineHours := hoursBaseline(interventions)
@@ -121,7 +125,7 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 		} else {
 			nextDate := addMonths(baselineDate, *task.MonthsInterval)
 			due.NextDueDate = nextDate.Format("2006-01-02")
-			days := calendarDaysUntil(nextDate, now)
+			days := calendarDaysUntil(nextDate, today)
 			due.DueInDays = &days
 			// Elapsed / interval in calendar days: the baseline's date to the
 			// due date, minus the days still to go.
@@ -130,7 +134,7 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 				monthsFraction = &f
 			}
 
-			monthsStatus = dateRuleStatus(nextDate, now)
+			monthsStatus = dateRuleStatus(days)
 		}
 	}
 
@@ -177,7 +181,7 @@ const fittedExpiredUrgency = math.MaxFloat64
 // expiryDueStatus derives an expiry task's due status: it is due on the
 // expiry date of the part fitted by the latest intervention. See "Expiry
 // rule" in doc/data-model.md.
-func expiryDueStatus(task models.Task, interventions []models.Intervention, now time.Time) DueStatus {
+func expiryDueStatus(task models.Task, interventions []models.Intervention, today time.Time) DueStatus {
 	due := DueStatus{Trigger: TriggerExpiry}
 	last := latest(interventions)
 	expiry, ok := currentExpiryDate(task, last)
@@ -190,23 +194,33 @@ func expiryDueStatus(task models.Task, interventions []models.Intervention, now 
 	}
 
 	due.NextDueDate = expiry.Format("2006-01-02")
-	days := calendarDaysUntil(expiry, now)
+	days := calendarDaysUntil(expiry, today)
 	due.DueInDays = &days
-	due.Status = dateRuleStatus(expiry, now)
+	due.Status = dateRuleStatus(days)
 
 	// With only the task's current expiry date there is no date fitted to
 	// measure from: no urgency.
-	if last != nil {
+	if fitted, ok := interventionDay(last); ok {
 		// The fraction of the shelf life left when fitted that has elapsed.
 		// A part fitted already expired has none to divide by: it ranks at
 		// the top of the overdue tasks.
 		f := fittedExpiredUrgency
-		if shelfLife := calendarDaysUntil(expiry, last.Date); shelfLife > 0 {
+		if shelfLife := calendarDaysUntil(expiry, fitted); shelfLife > 0 {
 			f = float64(shelfLife-days) / float64(shelfLife)
 		}
 		due.Urgency = &f
 	}
 	return due
+}
+
+// interventionDay returns the day of an intervention, at midnight UTC, and
+// false when there is no intervention or its date is not a YYYY-MM-DD date.
+func interventionDay(intervention *models.Intervention) (time.Time, bool) {
+	if intervention == nil {
+		return time.Time{}, false
+	}
+	day, err := time.Parse(calendarDateLayout, intervention.Date)
+	return day, err == nil
 }
 
 // currentExpiryDate returns the expiry date an expiry task is due on, and
@@ -228,13 +242,13 @@ func currentExpiryDate(task models.Task, last *models.Intervention) (time.Time, 
 	return expiry, true
 }
 
-// dateRuleStatus is the status of a rule due on a date: overdue once the date
-// has started, due soon within the 30 days before it, ok before that.
-func dateRuleStatus(dueDate, now time.Time) string {
+// dateRuleStatus is the status of a rule due in days calendar days: overdue
+// from its due date (0 or less), due soon from 1 to 30, ok from 31.
+func dateRuleStatus(daysToGo int) string {
 	switch {
-	case now.After(dueDate):
+	case daysToGo <= 0:
 		return "overdue"
-	case now.After(dueDate.Add(-monthsDueSoonMargin)):
+	case daysToGo <= daysDueSoonMargin:
 		return "due_soon"
 	}
 	return "ok"
@@ -277,7 +291,8 @@ func latest(interventions []models.Intervention) *models.Intervention {
 	var last *models.Intervention
 	for i := range interventions {
 		inv := &interventions[i]
-		if last == nil || inv.Date.After(last.Date) || (inv.Date.Equal(last.Date) && inv.ID > last.ID) {
+		// YYYY-MM-DD dates sort as text.
+		if last == nil || inv.Date > last.Date || (inv.Date == last.Date && inv.ID > last.ID) {
 			last = inv
 		}
 	}
@@ -310,17 +325,18 @@ func greater(a, b *float64) *float64 {
 	return b
 }
 
-// calendarDaysUntil returns the whole calendar days from now's date to due's
-// date, both read in due's location (the one next_due_date is formatted in):
-// positive while due is ahead, 0 on the same date, negative once past.
-//
-// This is the one place the day amount is computed. When calendar dates
-// become plain YYYY-MM-DD values (#72), adjust it here.
-func calendarDaysUntil(due, now time.Time) int {
-	n := now.In(due.Location())
-	dueDay := time.Date(due.Year(), due.Month(), due.Day(), 0, 0, 0, 0, time.UTC)
-	today := time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
-	return int((dueDay.Unix() - today.Unix()) / (24 * 60 * 60))
+// utcDate returns the UTC date of an instant, at midnight UTC: "today" of the
+// Due status, in the same form as a parsed YYYY-MM-DD date.
+func utcDate(instant time.Time) time.Time {
+	y, m, d := instant.UTC().Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+}
+
+// calendarDaysUntil returns the whole calendar days from one date to another,
+// both at midnight UTC: positive while due is after from, 0 on the same date,
+// negative once past. This is the one place a day amount is computed.
+func calendarDaysUntil(due, from time.Time) int {
+	return int(due.Sub(from) / (24 * time.Hour))
 }
 
 // statusRank orders statuses from best to worst; "" (rule does not apply)

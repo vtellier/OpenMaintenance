@@ -34,7 +34,7 @@ How several people or households share one instance, each seeing only their own 
 
 ### Where the space is stored
 
-- **Only equipments and groups carry a `space_id`.** A task's space is its equipment's. An intervention's space is its equipment's. A document's and a photo's are those of the equipment and the intervention they belong to. There is one source of truth, so nothing has to be kept in step when a task or an intervention moves to another equipment.
+- **Only equipments and groups carry a `space_id`.** A task's space is its equipment's. An intervention's space is its equipment's. A document's and a photo's are those of the equipment, the task or the intervention they belong to. There is one source of truth, so nothing has to be kept in step when an intervention moves to another equipment (a task never moves, #85).
 - **Every intervention has an `equipment_id`.** Those saved before schema 3 had none; the [upgrade](#upgrade-schema-13) takes it from their task.
 
 ## Open instance
@@ -61,19 +61,19 @@ The routes that list or create rows take the space in their path:
 | `GET`, `POST /api/spaces/{slug}/interventions` | `GET`, `POST /api/interventions` |
 
 - **A slug that is not one of the caller's spaces** answers `404 {"error": "Space not found"}`, whether such a space exists or not.
-- **A list returns only that space's rows.** The photo counts of the interventions count only that space's photos.
+- **A list returns only that space's rows.** The photo counts of the tasks and of the interventions count only that space's photos.
 - **A create puts the row in that space.** A `space` in the body is ignored.
 - **The routes they replace are removed.**
 
 ### Rows by id
 
-The 23 routes that name a row by id keep their path: `/api/equipments/{id}` with its hours, documents and tasks; `/api/groups/{id}`; `/api/tasks/{id}` with its interventions; `/api/interventions/{id}` with its photos.
+The routes that name a row by id (27 with the task photos of #26) keep their path: `/api/equipments/{id}` with its hours, documents and tasks; `/api/groups/{id}`; `/api/tasks/{id}` with its interventions and its photos; `/api/interventions/{id}` with its photos.
 
 - **A row outside the caller's spaces answers `404`**, with the same body as a row that does not exist ("Equipment not found", "Task not found"…), so nothing tells the two apart. Never `403`.
 - **The check is the row's space**:
   - for an equipment or a group, its own;
   - for a task or an intervention, its equipment's;
-  - for a document or a photo, its equipment's or its intervention's. Document download and delete must check it, though they do not load the equipment today.
+  - for a document or a photo, its equipment's, its task's or its intervention's. Document download and delete must check it, though they do not load the equipment today.
 - **A row in another of the caller's spaces works**: the [current space](../CONTEXT.md) in the app plays no part here. An equipment or a group carries its space's slug as `space`, so the app can switch to it.
 - **`GET /api/equipments/{id}/tasks` and `GET /api/tasks/{id}/interventions`** answer `404` when their equipment or task does not exist or is outside the caller's spaces. Today they answer an empty list.
 

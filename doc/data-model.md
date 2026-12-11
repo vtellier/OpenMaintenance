@@ -167,6 +167,7 @@ A maintenance checkpoint tied to one Equipment. Defines the maintenance program.
 | `hours_interval`  | int   | no       | Trigger every N hours of usage. Only allowed if equipment tracks hours. Interval tasks only. |
 | `months_interval` | int   | no       | Trigger every N months. Interval tasks only.                        |
 | `current_expiry_date` | date | no  | Expiry tasks only: the expiry date of the part already fitted when the task is created (`YYYY-MM-DD`). Used only while the task has no intervention; cleared once a replacement is logged. |
+| `photo_count`   | int     | read-only | Number of photos attached to the task (#26), computed when the task is read, not stored. `0` when there is none. |
 
 ### Task kinds
 
@@ -179,6 +180,7 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 
 ### Rules
 
+- A task stays on its equipment: an update whose `equipment_id` differs from the task's current one is rejected with "a task cannot move to another equipment", and nothing is stored, because its interventions and their photos, and its own photos, stay with the equipment (#85).
 - `equipment_id` must name an existing equipment of the task's space: a create or an update that sends another is rejected with "equipment not found", whatever the task's kind and intervals, and nothing is stored (#239, [spaces.md](./spaces.md#references-between-rows)).
 - An interval task **must** define at least one of: `hours_interval` or `months_interval`.
 - If both are defined, the task is due whenever **either** condition is met first.
@@ -228,7 +230,7 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 
 For each Task we compute a status used in the UI:
 
-- **Overdue** — the time-based or hour-based interval has been exceeded since the baseline (see below), or, for an expiry task, the expiry date has passed.
+- **Overdue** — the time-based or hour-based interval is used up since the baseline (see below), or, for an expiry task, the expiry date is reached. A task is overdue from the due date itself (`due_in_days` 0).
 - **Incomplete** — a value only the user can give is missing, so the app cannot say whether the task is due: no expiry date, no starting point for a months interval, no hour-meter reading for an hours interval. The task is not late and not on time, it is unknown. See [Incomplete](#incomplete).
 - **Due soon** — within a configurable window before the next trigger (default: 30 days; for hour-based, an equivalent margin). An expiry task is due soon from 30 days before its expiry date.
 - **OK** — not due soon.
@@ -361,7 +363,7 @@ Every place that orders tasks, or picks the most urgent one, uses this order, mo
 2. **`urgency`**, highest first. A task without `urgency` comes after those with one, within the same status. This is where most incomplete tasks land: an expiry task with no date, a months task with no starting point.
 3. **`name`**, alphabetically, then **`id`**, ascending. Two tasks never tie, so the order is total and the same on every load.
 
-The status comes first so the order always agrees with it: an overdue task ranks above every incomplete task, an incomplete task above every due-soon task, and a due-soon task above every OK task, whatever their fractions. The fraction alone would not guarantee this, because the due-soon margins (30 days, 10 h) do not scale with the interval. A task due soon by hours on a 100 h interval can be at `0.92` while an OK task on a 10-year interval is at `0.99`. On the due date, a task due soon by months and an overdue one can both be at `1`.
+The status comes first so the order always agrees with it: an overdue task ranks above every incomplete task, an incomplete task above every due-soon task, and a due-soon task above every OK task, whatever their fractions. The fraction alone would not guarantee this, because the due-soon margins (30 days, 10 h) do not scale with the interval. A task due soon by hours on a 100 h interval can be at `0.92` while an OK task on a 10-year interval is at `0.99`.
 
 Where it applies:
 
@@ -409,12 +411,13 @@ Documents (manuals, invoices, warranties) attached to an equipment.
 
 ### `task_files`
 
-Photos attached to a task.
+Photos attached to a task (#26). Added by the schema 15 migration; an empty table, so the upgrade changes no row and is forward-only like every other.
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
 | `task_id` | int | yes | FK → tasks.id |
 | `file_path` | string | yes | PK. Relative path to the file (e.g. `files/equipments/12/tasks/7/abc123.jpg`) |
+| `original_name` | string | yes | The name the file was uploaded under |
 | `uploaded_at` | timestamp | yes | |
 
 ### `intervention_files`
@@ -442,25 +445,27 @@ Fields typed `date` in the tables above are **calendar dates**. Fields typed `ti
 - **"Today"**, the default date of a new intervention (including one opened from Done), is today in the user's timezone, not in UTC. The edit form refuses an intervention date after that day.
 - **The API refuses an intervention date in the future** only when it is in the future everywhere: after today in UTC+14, like the [decommissioning date](#decommissioning). It never refuses the user's today. The message stays "intervention date cannot be in the future".
 - A **timestamp** is shown in the user's timezone: a file uploaded at 00:30 local time on 14 May shows as uploaded on 14 May.
-- The frontend handles calendar dates in one module, `frontend/src/lib/calendar-date.ts`: today's default, form value, request value and display. Timestamps have their own helpers in `frontend/src/lib/timestamp.ts`. Once the API carries every calendar date as a `YYYY-MM-DD` string, the module has no timestamp handling left for them.
+- The frontend handles calendar dates in one module, `frontend/src/lib/calendar-date.ts`: today's default, form value, request value and display. Timestamps have their own helpers in `frontend/src/lib/timestamp.ts`. Every calendar date of the API is `format: date`, so the module has no timestamp handling in it.
 - Every page and component reads the equipments, tasks, interventions, groups, files and backups it loads through one module, `frontend/src/lib/rows.ts`: it turns each of them into a display row whose calendar dates are `YYYY-MM-DD` days and whose timestamps are ISO strings, so a field reads the same way on every screen.
 
 ### Upgrade (schema 14): intervention dates become plain dates
 
 Before schema 14 the intervention `date` was stored as a timestamp: the browser sent the **local midnight of the picked day**, as a UTC instant. Someone in France (UTC+2) who picked 25 June stored `2026-06-24T22:00:00Z`; someone in New York (UTC−4) stored `2026-06-25T04:00:00Z`. The other calendar dates (`commissioned_at`, `decommissioned_at`, `expiry_date`, `current_expiry_date`) were already stored as `YYYY-MM-DD` text and are **not touched** (a value that is somehow longer than ten characters is cut to its first ten).
 
-The upgrade turns each stored intervention timestamp into a date by **rounding it to the nearest UTC midnight**: add 12 hours to the instant, then take its UTC date.
+The upgrade turns each stored intervention timestamp into a date by **rounding it to the nearest UTC midnight, with a timestamp at exactly noon UTC keeping its own UTC date**: add 11 hours 59 minutes to the instant, then take its UTC date (SQLite: `date(date, '+11 hours', '+59 minutes')`).
 
-| Picked in | Stored instant | + 12 h | Date after the upgrade |
-|-----------|----------------|--------|------------------------|
-| UTC+2, picked 25 June | 2026-06-24 22:00Z | 2026-06-25 10:00Z | 2026-06-25 |
-| UTC, picked 25 June | 2026-06-25 00:00Z | 2026-06-25 12:00Z | 2026-06-25 |
-| UTC−5, picked 25 June | 2026-06-25 05:00Z | 2026-06-25 17:00Z | 2026-06-25 |
-| UTC+12, picked 25 June | 2026-06-24 12:00Z | 2026-06-25 00:00Z | 2026-06-25 |
-| UTC−11, picked 25 June | 2026-06-25 11:00Z | 2026-06-25 23:00Z | 2026-06-25 |
+| Picked in | Stored instant | + 11 h 59 min | Date after the upgrade |
+|-----------|----------------|---------------|------------------------|
+| UTC+2, picked 25 June | 2026-06-24 22:00Z | 2026-06-25 09:59Z | 2026-06-25 |
+| UTC, picked 25 June | 2026-06-25 00:00Z | 2026-06-25 11:59Z | 2026-06-25 |
+| UTC−5, picked 25 June | 2026-06-25 05:00Z | 2026-06-25 16:59Z | 2026-06-25 |
+| UTC−11, picked 25 June | 2026-06-25 11:00Z | 2026-06-25 22:59Z | 2026-06-25 |
+| noon UTC, 13 September | 2023-09-13 12:00Z | 2023-09-13 23:59Z | 2023-09-13 |
+| UTC+12, picked 25 June (accepted limit) | 2026-06-24 12:00Z | 2026-06-24 23:59Z | 2026-06-24 |
 
-- **The date the user currently sees does not change**, for every timezone from UTC−11 to UTC+12. The old frontend showed the local day of the stored instant, which is the day that was picked, and the rounding gives that day back.
-- **Edge cases outside that range.** UTC+13 and UTC+14 (Samoa, Tonga, Kiribati's Line Islands) pick local midnight at 11:00Z or 10:00Z the day before, which rounds to the day before the one picked: their intervention dates move one day early. UTC−12 (uninhabited) would move one day late. No rule can serve all 27 offsets, because the stored instants of UTC+14 and UTC−11 are 25 hours apart.
+- **Why not plain "+12 hours".** Older versions and an import stored dates at **12:00:00Z**, and the old frontend showed the UTC date of those. In the maintainer's real data 331 of 357 interventions are stored that way. "+12 hours" would have moved each of them one day later, so the rule stops one minute short of the next midnight: a timestamp at noon UTC keeps its day, every other time goes to the nearest UTC midnight.
+- **The date the user currently sees does not change**, for every timezone from UTC−12 to UTC+11, and for the rows stored at noon UTC. The old frontend showed the local day of the stored instant, which is the day that was picked, and the rounding gives that day back.
+- **Edge cases outside that range.** UTC+12 (Auckland and Fiji in their standard time, Kamchatka) picks local midnight at 12:00Z the day before, the very instant of a noon-UTC row, which cannot be told apart from it: its intervention dates move one day early. UTC+13 and UTC+14 (Samoa, Tonga, Kiribati's Line Islands) pick local midnight at 11:00Z or 10:00Z the day before, which rounds to the day before the one picked: one day early too. No rule can serve all 27 offsets, because the stored instants of UTC+14 and UTC−11 are 25 hours apart, and the real data decided which limit to accept.
 - **A row that was not stored at local midnight** (a client of the API, a script, the seed data, which sent "now minus N months") becomes the date of the nearest UTC midnight to its instant, which can be the day after its UTC date: 14:00Z rounds to the next day. Such data has no picked day to preserve; the seed is changed to send plain dates.
 - **No timezone is needed**, so the upgrade works on a database moved between machines, and it is the same whatever the timezone of the server.
 - The upgrade is one transaction, and the startup backup is taken before it like for every migration. It is forward-only: an older binary refuses a schema 14 database.

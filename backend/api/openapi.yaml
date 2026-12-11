@@ -655,8 +655,10 @@ paths:
       operationId: updateTask
       summary: Update a task
       description: >-
-        Update an existing task. An `equipment_id` that matches no equipment
-        is refused with `400` and `{"error": "equipment not found"}`. While the task's equipment does not track
+        Update an existing task. A task stays on its equipment: an `equipment_id`
+        that differs from the task's current one is refused with `400` and
+        `{"error": "a task cannot move to another equipment"}`, and nothing is
+        stored. While the task's equipment does not track
         hours, a request that sends no `hours_interval` keeps the stored one
         (it does not count toward the one interval an interval task needs);
         sending one is rejected.
@@ -704,6 +706,124 @@ paths:
           description: Task deleted
         '404':
           description: Task not found
+  /tasks/{id}/files:
+    get:
+      operationId: listTaskFiles
+      summary: List photos attached to a task
+      description: Retrieve all photos attached to a task.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+      responses:
+        '200':
+          description: A list of attached photos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileInfo'
+        '404':
+          description: Task not found
+    post:
+      operationId: uploadTaskFile
+      summary: Upload a photo to a task
+      description: Attach a new photo to a task. Only image files are accepted (JPEG, PNG, WebP, GIF), up to 10 MB.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The photo to upload
+      responses:
+        '201':
+          description: Photo uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileInfo'
+        '404':
+          description: Task not found
+        '413':
+          description: File exceeds the maximum allowed size
+        '415':
+          description: Unsupported media type
+  /tasks/{id}/files/{filename}:
+    get:
+      operationId: getTaskFile
+      summary: Serve an attached photo
+      description: Serve the raw bytes of an attached photo inline so it can be displayed.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+        - in: path
+          name: filename
+          schema:
+            type: string
+          required: true
+          description: Stored filename of the photo (the FileInfo.name value)
+      responses:
+        '200':
+          description: The photo bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Photo not found
+    delete:
+      operationId: deleteTaskFile
+      summary: Delete an attached photo
+      description: Remove an attached photo from the task.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+        - in: path
+          name: filename
+          schema:
+            type: string
+          required: true
+          description: Stored filename of the photo (the FileInfo.name value)
+      responses:
+        '204':
+          description: Photo deleted
+        '404':
+          description: Photo not found
   /tasks/{task_id}/interventions:
     get:
       operationId: listInterventionsByTask
@@ -2485,6 +2605,10 @@ components:
           type: string
           format: date-time
           description: When the task was last updated
+        photo_count:
+          type: integer
+          description: Number of photos attached to the task
+          readOnly: true
     TaskInput:
       type: object
       required:
@@ -2543,8 +2667,12 @@ components:
           description: Short description of the exceptional operation. Present only for exceptional interventions.
         date:
           type: string
-          format: date-time
-          description: Date of the intervention
+          format: date
+          description: >
+            Calendar date of the intervention (YYYY-MM-DD), the day it was
+            done in the user's timezone. Rejected (400) when it is not a
+            YYYY-MM-DD date ("date must be a YYYY-MM-DD date") or after today
+            in UTC+14 ("intervention date cannot be in the future").
         location:
           type: string
           description: Location where the intervention was performed
@@ -2735,8 +2863,12 @@ components:
           description: Short description of the exceptional operation. Required when task_id is absent.
         date:
           type: string
-          format: date-time
-          description: Date of the intervention
+          format: date
+          description: >
+            Calendar date of the intervention (YYYY-MM-DD), the day it was
+            done in the user's timezone. Rejected (400) when it is not a
+            YYYY-MM-DD date ("date must be a YYYY-MM-DD date") or after today
+            in UTC+14 ("intervention date cannot be in the future").
         location:
           type: string
           description: Location where the intervention was performed

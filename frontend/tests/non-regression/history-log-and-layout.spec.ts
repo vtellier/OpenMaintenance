@@ -12,7 +12,7 @@ import { apiPost, expect, test } from '../fixtures'
 test('a backdated intervention logged from History is listed under its date, newest first', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Backdated Log Furler' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Backdated Log Rinse drum', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10T12:00:00Z' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10' })
 
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
@@ -79,9 +79,9 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
 test('an exceptional intervention is listed like a standard one, not marked apart', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Look Alike Bilge' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Look Alike Clean strainer', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
   await apiPost(page, '/spaces/my-space/interventions', {
-    equipment_id: eq.id, exceptional_label: 'Look Alike Replaced float switch', date: '2026-02-04T12:00:00Z',
+    equipment_id: eq.id, exceptional_label: 'Look Alike Replaced float switch', date: '2026-02-04',
   })
 
   await page.goto('/s/my-space/history')
@@ -99,7 +99,7 @@ test('the date range filter keeps the interventions from its first day to its la
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Date Range Furnace' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Date Range Sweep', months_interval: 1 })
   for (const day of ['2025-09-30', '2025-10-01', '2025-10-31', '2025-11-01']) {
-    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: `${day}T12:00:00Z` })
+    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: day })
   }
 
   await page.goto('/s/my-space/history')
@@ -117,7 +117,7 @@ test('on a wide screen, History is a table with a header row, and a long detail 
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Table Davit' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'History Table Check falls', months_interval: 12 })
   const comment = 'History Table a long comment about the falls, the blocks, the shackles and the cleats, longer than its column'
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', comments: comment })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', comments: comment })
 
   await page.goto('/s/my-space/history')
   const header = page.locator('.history-header')

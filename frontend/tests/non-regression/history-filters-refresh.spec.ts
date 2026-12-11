@@ -29,10 +29,10 @@ test('History filters trigger a refresh of the view', async ({ page }) => {
 
   // Log one intervention per equipment
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { task_id: task1.id, date: '2026-01-15T00:00:00Z' },
+    data: { task_id: task1.id, date: '2026-01-15' },
   })
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { task_id: task2.id, date: '2026-03-10T00:00:00Z' },
+    data: { task_id: task2.id, date: '2026-03-10' },
   })
 
   // Navigate to the history page

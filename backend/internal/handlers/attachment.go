@@ -55,3 +55,44 @@ func (h *Handler) serveAttachment(ctx echo.Context, o attachments.Owner, name st
 	ctx.Response().Header().Set("Content-Disposition", d.Disposition)
 	return ctx.File(d.Path)
 }
+
+// listAttachments answers the attachments of o, served under urlPrefix.
+func (h *Handler) listAttachments(ctx echo.Context, o attachments.Owner, urlPrefix string) error {
+	list, err := h.attachments().List(o)
+	if err != nil {
+		return err
+	}
+	files := make([]generated.FileInfo, 0, len(list))
+	for _, a := range list {
+		files = append(files, fileInfo(urlPrefix, a))
+	}
+	return ctx.JSON(200, files)
+}
+
+// uploadAttachment stores the "file" part of the request as a new attachment
+// of o, of kind k, and answers it with a 201.
+func (h *Handler) uploadAttachment(ctx echo.Context, o attachments.Owner, k *attachments.Kind, urlPrefix string) error {
+	fileHeader, err := ctx.FormFile("file")
+	if err != nil {
+		return uploadReadError(ctx, k, err)
+	}
+	src, err := fileHeader.Open()
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+
+	a, err := h.attachments().Add(o, fileHeader.Filename, fileHeader.Size, src)
+	if err != nil {
+		return attachmentError(ctx, err)
+	}
+	return ctx.JSON(201, fileInfo(urlPrefix, a))
+}
+
+// deleteAttachment deletes the attachment of o named name and answers 204.
+func (h *Handler) deleteAttachment(ctx echo.Context, o attachments.Owner, name string) error {
+	if err := h.attachments().Delete(o, name); err != nil {
+		return attachmentError(ctx, err)
+	}
+	return ctx.NoContent(204)
+}

@@ -257,7 +257,7 @@ Every hour value of the document goes through one lib function, e.g. `reportHour
 - New equipment fields (serial number, boat name): the Title and Subtitle fields cover them.
 - Server-side PDF, email, sharing.
 - Choosing columns. Task descriptions and comments in the Work to do table.
-- Photos and documents.
+- Photos and documents: neither the photos of a task (#26) nor those of an intervention are printed.
 - Several equipments in one report.
 - Translating the rest of the app.
 - Changes to the Markdown Export (#221). The Export dialog gets its own Incomplete shortcut and wording in [tasks.md](./tasks.md#export-tasks), as part of #103.

@@ -34,7 +34,7 @@ Browse, find, and create equipments. Get an at-a-glance status of each.
 - **Equipment name** (large, primary).
 - **Description** (optional, truncated to 1–2 lines).
 - **Hour-meter** value (only if the equipment tracks hours, e.g. *"1 245 h"*) + the **last hour-meter update** as relative time (e.g. *"updated 3 days ago"*, *"never updated"*). Stale updates (older than the configured threshold) are visually emphasized. With **no reading yet**, the value reads *"No reading yet"*, emphasized, and there is no update time.
-- **Last intervention**: date + task name (e.g. *"Last: Oil change, 12 Apr 2026"*). If none, show *"No intervention yet"*.
+- **Last intervention**: the latest of any kind, date + what it was for: the task name, or the label of an exceptional intervention (logged with no task) (e.g. *"Last: Oil change, 12 Apr 2026"*, *"Last: Hull repaint, 12 Apr 2026"*). If none, show *"No intervention yet"*.
 - **Next due**: the most urgent upcoming task, the first in [urgency order](../data-model.md#ranking-tasks-by-urgency), with its urgency indicator (color + status label), its name and its timing text, the same timing text as the dashboard (see [dashboard.md](./dashboard.md#timing-text)), e.g. *"[Overdue] Oil change — 120 h ago"*. When several tasks have that status, their count replaces the name, followed by the most urgent one's timing text, e.g. *"[Overdue] 3 tasks — most urgent 120 h ago"*. If none, show *"All tasks OK"*.
   - **The badge is the [equipment status](../data-model.md#equipment-status)**: Overdue, then Incomplete, then Due soon, then OK. When Incomplete is the worst, the line names what is missing instead of an amount: one incomplete task reads *"[Incomplete] Replace CO2 cartridge — no expiry date"*, several read *"[Incomplete] 3 tasks"* with no amount. An equipment that tracks hours with no reading, and no incomplete task, reads *"[Incomplete] No hour-meter reading"*.
   - The equipment's own missing reading also shows in the hour-meter spot above, whatever the badge, so an overdue badge never hides it.
@@ -185,7 +185,7 @@ The new icon then appears wherever the equipment is referenced (list cards, dash
 
 ### Flow: Delete an equipment
 1. User taps the delete action in the equipment detail header.
-2. A confirmation page (`/equipments/{id}/delete`) warns: *"Are you sure you want to delete <name>? This will also delete all associated tasks and interventions, and its attached files (documents and intervention photos). This action cannot be undone."*
+2. A confirmation page (`/equipments/{id}/delete`) warns: *"Are you sure you want to delete <name>? This will also delete all associated tasks and interventions, and its attached files (documents and photos). This action cannot be undone."*
 3. On confirm, equipment and all its files are removed and user is returned to the list. Its group, if any, is kept, even when left empty.
 
 ### Flow: Manage a group

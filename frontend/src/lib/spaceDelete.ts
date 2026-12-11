@@ -11,17 +11,18 @@ export interface DeleteCounts {
   photos: number
 }
 
-/** The equipments (decommissioned included), tasks and interventions of the space, and the sum of the interventions' photo counts. */
+/** The equipments (decommissioned included), tasks and interventions of the space, and the sum of the tasks' and the interventions' photo counts. */
 export function deleteCountsOf(
   equipments: ReadonlyArray<unknown>,
-  tasks: ReadonlyArray<unknown>,
+  tasks: ReadonlyArray<{ photoCount?: number }>,
   interventions: ReadonlyArray<{ photoCount?: number }>,
 ): DeleteCounts {
+  const photosOf = (rows: ReadonlyArray<{ photoCount?: number }>) => rows.reduce((sum, r) => sum + (r.photoCount ?? 0), 0)
   return {
     equipments: equipments.length,
     tasks: tasks.length,
     interventions: interventions.length,
-    photos: interventions.reduce((sum, i) => sum + (i.photoCount ?? 0), 0),
+    photos: photosOf(tasks) + photosOf(interventions),
   }
 }
 
