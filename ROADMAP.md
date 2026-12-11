@@ -253,7 +253,7 @@ The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose
 - [x] **History, photos, Dashboard and Equipments show only their latest reload** (issue #214, PR #217): the #196 counter guards each page's reload, so an older response that lands last is ignored
 - [x] **An unknown `/api` path answers 404** (issue #206, PR #218): a `GET` on `/api` or under it that no route matches gets Echo's JSON 404, not `index.html`; other paths, `/apiary` included, still get the web UI
 - [x] **Editing a task never fails on its hidden hours interval** (issue #181, PR #219): with the hour-meter off, the task keeps its hours interval, hidden; the form neither checks nor sends it, and `PUT` keeps the stored value when it is left out
-- [x] **The migration follow-ups and the fixes found along the way are done** (issues #171, #172, #174, #187, #199, #210, #211): the bottom tab bar reaches portrait tablets (#174), turning the hour-meter off asks first when tasks count hours (#171) and the intervention form warns when a reading would be lower than the equipment's (#172), the navigation specs' heading checks can no longer pass on the Not Found page (#187), the group picker closes its inline "+ New group" form when a group is picked (#210), CI-built artifacts show a version instead of a bare SHA (#199), and the web UI's hashed assets answer a year of `Cache-Control` while `index.html` revalidates (#211, PRs #270 and #271 merged); #179 alone stays open, waiting on a decision
+- [x] **The migration follow-ups and the fixes found along the way are done** (issues #171, #172, #174, #187, #199, #210, #211): the bottom tab bar reaches portrait tablets (#174), turning the hour-meter off asks first when tasks count hours (#171) and the intervention form warns when a reading would be lower than the equipment's (#172), the navigation specs' heading checks can no longer pass on the Not Found page (#187), the group picker closes its inline "+ New group" form when a group is picked (#210), CI-built artifacts show a version instead of a bare SHA (#199), and the web UI's hashed assets answer a year of `Cache-Control` while `index.html` revalidates (#211, PRs #270 and #271 merged); #179 was settled in v2.2.0 (Milestone 29)
 
 ## Milestone 27 — Task Export (issue #221)
 
@@ -284,6 +284,20 @@ Several owners on one instance, each space's data kept apart. After Milestone 28
 
 - [x] **Print an equipment report** (issue #223): a Report page per equipment (`/s/<slug>/equipments/<id>/report`) to hand to a professional; pick and order the work to do, optionally past intervention days, choose the document's language (EN, FR, ES, DE), and print on A4 or Letter
 
+## Milestone 29 — Release v2.2.0 (2026-12-11)
+
+Built on the integration branch `release/v2.2.0`; the release PR into `main` waits for the maintainer.
+
+- [x] **Task photos** (issue #26): photos on a task, with a badge on the task row; files follow the task's deletion (PR #288)
+- [x] **Calendar dates are plain dates** (issue #72): the migration to schema 15 turns stored timestamps into dates with `'+11 hours','+59 minutes'`, not the specced `+12 hours`, which would have moved 331 of 357 real dates (PR #287)
+- [x] **Orphan files move aside** (issue #84): files no row references go to `files/.orphans/` at startup (PR #286)
+- [x] **A task keeps its equipment** (issue #85): changing a task's equipment is refused with a 400 (PR #281)
+- [x] **Exceptional interventions on the card** (issue #179): the card's "Last:" line counts them, with their label (PR #280)
+- [x] **Linux ARM64 and macOS Apple Silicon builds** (issues #12, #20): release assets, each with a CI smoke test (PR #282)
+- [x] Self-update (issue #11) closed: the update notice is enough
+- [ ] Specs waiting for approval, base `release/v2.2.0`: #103 (PR #284), #118 (PR #285), #236 (PR #283)
+- [ ] "Today" in the user's timezone (issue #279)
+
 ## V1 — Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0
@@ -296,11 +310,13 @@ Several owners on one instance, each space's data kept apart. After Milestone 28
 - Configurable date format
 - CSV export
 - Email/push notifications
-- File attachments — equipment documents (#3) and intervention photos (#25) done; task photos (#26) pending
+- File attachments — equipment documents (#3) and intervention photos (#25) done; task photos (#26) done in v2.2.0
 - Equipment icon (#2) done; equipment picture dropped from scope
 - Backup of attached files (#27)
 - Mobile app (native)
 - Open sign-up (#235), after shared spaces
-- Optional second factor, authenticator app codes (#236)
+- Optional second factor, authenticator app codes (#236): specced in PR #283, waiting for approval
+- Other specs waiting for approval: #103 (PR #284) and #118 (PR #285)
+- "Today" in the user's timezone (#279), after the plain-date change (#72)
 
 > See [`doc/overview.md`](./doc/overview.md) for the product vision and [`doc/data-model.md`](./doc/data-model.md) for data model details.
