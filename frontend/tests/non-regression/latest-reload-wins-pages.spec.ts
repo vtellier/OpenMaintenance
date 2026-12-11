@@ -20,8 +20,8 @@ const PNG = Buffer.from(
 test('History: an intervention deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload History Pump' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Latest Reload History Service', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10T12:00:00Z', location: 'Alpha place' })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-05T12:00:00Z', location: 'Beta place' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10', location: 'Alpha place' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-05', location: 'Beta place' })
   await markHandled(page, '/api/spaces/my-space/interventions')
 
   await page.goto('/s/my-space/history')
@@ -56,7 +56,7 @@ test('History: an intervention deleted while an older reload is still loading do
 test('Photos: a photo deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload Photo Winch' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Latest Reload Photo Service', months_interval: 12 })
-  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
   for (const name of ['latest-reload-x.png', 'latest-reload-y.png']) {
     const upload = await page.request.post(`${API}/interventions/${inv.id}/files`, {
       multipart: { file: { name, mimeType: 'image/png', buffer: PNG } },
@@ -99,7 +99,7 @@ test('Dashboard: a task done while an older reload is still loading does not com
   for (const label of ['Alpha', 'Beta']) {
     const eq = await apiPost(page, '/spaces/my-space/equipments', { name: `Latest Reload Dash ${label}` })
     const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Latest Reload Dash ${label} Task`, months_interval: 12 })
-    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2024-01-01T00:00:00Z' })
+    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2024-01-01' })
     names.push(`Latest Reload Dash ${label} Task`)
   }
   await markHandled(page, '/api/spaces/my-space/tasks')

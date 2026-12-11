@@ -9,11 +9,14 @@
  * their forms. They convert only when talking to the API, through the
  * functions at the bottom of this file: what they load goes through the
  * display rows of rows.ts, and what they send through the form modules
- * (interventionForm.ts, taskForm.ts, equipmentForm.ts), which call toApiDate,
- * optionalApiDate and toApiDateTime.
+ * (interventionForm.ts, taskForm.ts, equipmentForm.ts), which call toApiDate
+ * and optionalApiDate.
  *
- * Timestamps (upload time, hour-meter freshness) are moments in time, not
- * calendar dates: see timestamp.ts.
+ * Every date field of the API is `format: date`, with no exception: the
+ * intervention date, the commissioning and decommissioning dates, the expiry
+ * dates and a task's next due date. Timestamps (created_at, upload time,
+ * hour-meter freshness) are moments in time, not calendar dates: see
+ * timestamp.ts.
  */
 
 /** A day on the calendar, 'YYYY-MM-DD'. */
@@ -45,8 +48,9 @@ export function compareCalendarDates(a: CalendarDate | null | undefined, b: Cale
 // ── API boundary ──
 
 /**
- * Reads a field the API types as `format: date` (commissioned_at,
- * next_due_date). The generated client parses its 'YYYY-MM-DD' as UTC midnight.
+ * Reads a field the API types as `format: date` (the intervention date,
+ * commissioned_at, next_due_date). The generated client parses its
+ * 'YYYY-MM-DD' as UTC midnight.
  */
 export function fromApiDate(value: Date | null | undefined): CalendarDate | undefined {
   if (value == null || isNaN(value.getTime())) return undefined
@@ -55,7 +59,10 @@ export function fromApiDate(value: Date | null | undefined): CalendarDate | unde
 
 /**
  * Request value for a `format: date` field. The generated client sends
- * `toISOString().substring(0, 10)`, so the Date must be UTC midnight of the day.
+ * `toISOString().substring(0, 10)`, so the Date must be UTC midnight of the
+ * day: the day picked is the day sent, whatever the timezone. The backend
+ * accepts today's date in every timezone (it refuses only a date after today
+ * in UTC+14).
  */
 export function toApiDate(date: CalendarDate): Date {
   return utcMidnight(date)
@@ -64,33 +71,6 @@ export function toApiDate(date: CalendarDate): Date {
 /** An optional date field's request value: none while it is empty or missing. */
 export function optionalApiDate(date: CalendarDate | null | undefined): Date | undefined {
   return date ? toApiDate(date) : undefined
-}
-
-/**
- * Reads the intervention date, which the API still types as a timestamp
- * (`format: date-time`, until #72): the day is the local day of that moment.
- *
- * Only for that field: the true timestamps (created_at, updated_at,
- * hours_updated_at, uploaded_at) are read with fromApiTimestamp
- * (timestamp.ts), which keeps the moment as an ISO string.
- */
-export function fromApiDateTime(value: Date | null | undefined): CalendarDate | undefined {
-  if (value == null || isNaN(value.getTime())) return undefined
-  return localDay(value)
-}
-
-/**
- * Request value for the intervention date: local midnight of the day. Read
- * back with fromApiDateTime it gives the same day. It is never later than now
- * for today's date, so the backend, which rejects dates in the future, accepts
- * today in every timezone.
- */
-export function toApiDateTime(date: CalendarDate): Date {
-  const [year, month, day] = parts(date)
-  const midnight = new Date(2000, 0, 1)
-  midnight.setFullYear(year, month - 1, day)
-  if (localDay(midnight) !== date) throw invalid(date)
-  return midnight
 }
 
 // ── Internals ──

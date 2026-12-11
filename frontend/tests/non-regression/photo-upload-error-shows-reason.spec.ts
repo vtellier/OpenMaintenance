@@ -15,7 +15,7 @@ async function openInterventionPhotos(page: Page, name: string): Promise<number>
     data: { name, tracks_hours: false },
   })).json()
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { equipment_id: eq.id, exceptional_label: label, date: new Date().toISOString() },
+    data: { equipment_id: eq.id, exceptional_label: label, date: new Date().toISOString().slice(0, 10) },
   })
   const inv = (await (await page.request.get(`${API}/spaces/my-space/interventions`)).json())
     .find((i: { exceptional_label?: string }) => i.exceptional_label === label)

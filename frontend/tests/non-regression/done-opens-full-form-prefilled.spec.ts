@@ -15,7 +15,7 @@ async function equipmentWithOverdueTask(page: Page, name: string, equipment: Rec
     data: { equipment_id: eq.id, name: taskName, months_interval: monthsInterval },
   })).json()
   // An old intervention makes the task overdue, so the Dashboard lists it.
-  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: '2025-01-01T00:00:00Z' } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: '2025-01-01' } })
   return { eq, task, taskName }
 }
 

@@ -80,7 +80,7 @@ test('scrolled to the end, the floating + button leaves the last card uncovered'
 test('History shows each intervention as a card, its date under its task, with no table header', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Mobile History Winch' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Mobile History Grease', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', location: 'Mobile History Pontoon' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', location: 'Mobile History Pontoon' })
 
   await page.goto('/s/my-space/history')
   const card = page.locator('.history-item').filter({ hasText: 'Mobile History Grease' })

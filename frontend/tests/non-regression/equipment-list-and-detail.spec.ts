@@ -7,17 +7,14 @@ import { apiPost, expect, test, type Page } from '../fixtures'
  * Issue: #150
  */
 
-/**
- * Yesterday in the browser's timezone, and that day at noon UTC, which every
- * timezone within 11 hours of UTC still shows as that day.
- */
-async function yesterday(page: Page): Promise<{ iso: string; day: string }> {
+/** Yesterday's date in the browser's timezone. */
+async function yesterday(page: Page): Promise<{ day: string }> {
   const day = await page.evaluate(() => {
     const d = new Date()
     d.setDate(d.getDate() - 1)
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   })
-  return { iso: `${day}T12:00:00Z`, day }
+  return { day }
 }
 
 test('a card shows its description, hour-meter, last intervention and most urgent task, and opens the Tasks tab', async ({ page }) => {
@@ -27,8 +24,8 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   const done = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Blade check', months_interval: 12 })
   // Never done, no commissioning date: overdue.
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Belt', months_interval: 12 })
-  const { iso, day } = await yesterday(page)
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: iso })
+  const { day } = await yesterday(page)
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: day })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Card Detail Bare Trailer' })
 
   await page.goto('/s/my-space/equipments')
@@ -59,7 +56,7 @@ test('the History, Documents and Info tabs show the equipment\'s history, files 
     tracks_hours: true, hours: 75, commissioned_at: '2024-03-10',
   })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Tabs Detail Oil service', hours_interval: 100 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z', hours_at: 70 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', hours_at: 70 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const tabs = page.locator('.sub-tabs')
