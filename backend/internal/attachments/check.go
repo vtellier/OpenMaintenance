@@ -6,8 +6,20 @@ import (
 	"os"
 )
 
-// kinds are every kind of attachment, in the order their files are checked.
+// kinds are every kind of attachment, in the order their files are checked. A
+// new attachment table must be added here: the db package test
+// TestEveryFilePathTableIsAnAttachmentKind fails otherwise.
 var kinds = []*Kind{Document, Photo}
+
+// Tables lists the table of every kind of attachment: the tables whose
+// file_path column the file check and the orphan cleanup read.
+func Tables() []string {
+	tables := make([]string, len(kinds))
+	for i, k := range kinds {
+		tables[i] = k.table
+	}
+	return tables
+}
 
 // FileCheck is the result of checking the attached files a database references
 // against the files/ directory next to it.
