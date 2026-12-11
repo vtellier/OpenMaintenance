@@ -25,7 +25,7 @@ type OrphanCleanup struct {
 }
 
 // CleanOrphans moves every file under files/ that no attachment row references
-// to files/.orphans/, keeping its path relative to files/. It deletes nothing:
+// (by file identity, not by the spelling of the stored path) to files/.orphans/, keeping its path relative to files/. It deletes nothing:
 // the operator empties files/.orphans/ by hand. Files already in
 // files/.orphans/ are not walked, and a target that already exists is never
 // overwritten: the newcomer gets a numeric suffix before its extension
@@ -51,8 +51,15 @@ func (s *Store) CleanOrphans(skipDirs ...string) (OrphanCleanup, error) {
 		result.Skipped = true
 		return result, nil
 	}
-	referenced := map[string]bool{}
-	if err := s.eachReferenced(func(rel string) { referenced[rel] = true }); err != nil {
+	// A file is referenced when it is the file a row's path leads to, however
+	// that path is spelled: the same test as the missing-file check above, which
+	// stats it. Files are compared by identity (os.SameFile), bucketed by size.
+	referenced := map[int64][]os.FileInfo{}
+	if err := s.eachReferenced(func(rel string) {
+		if info, err := os.Stat(s.abs(rel)); err == nil {
+			referenced[info.Size()] = append(referenced[info.Size()], info)
+		}
+	}); err != nil {
 		return result, err
 	}
 
@@ -89,14 +96,20 @@ func (s *Store) CleanOrphans(skipDirs ...string) (OrphanCleanup, error) {
 		if !d.Type().IsRegular() {
 			return nil
 		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		for _, ref := range referenced[info.Size()] {
+			if os.SameFile(info, ref) {
+				return nil
+			}
+		}
 		rel, err := filepath.Rel(root, p)
 		if err != nil {
 			return err
 		}
-		rel = filepath.ToSlash(rel)
-		if !referenced["files/"+rel] {
-			orphans = append(orphans, rel)
-		}
+		orphans = append(orphans, filepath.ToSlash(rel))
 		return nil
 	})
 	if err != nil {

@@ -218,3 +218,41 @@ func TestCleanOrphans_LeavesSkippedDirectoryAlone(t *testing.T) {
 		t.Errorf("Moved = %v, want %v", got.Moved, want)
 	}
 }
+
+// Issue #84: "referenced" is decided by file identity, as the skip rule does:
+// a stored path the OS resolves to a file that exists must keep that file,
+// whatever its spelling (a "./" or a doubled separator) or the directory
+// symlink it goes through.
+func TestCleanOrphans_KeepsFileReferencedUnderAnotherSpelling(t *testing.T) {
+	tests := []struct {
+		name string
+		rel  string // the path stored in the row
+	}{
+		{"dot segment", "files/equipments/5/files/./kept.pdf"},
+		{"doubled separator", "files/equipments/5//files/kept.pdf"},
+		{"through a symlinked directory", "files/alias/kept.pdf"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newTestStore(t)
+			real := "files/equipments/5/files/kept.pdf"
+			writeFile(t, s, real, "kept bytes")
+			if err := os.Symlink(s.abs("files/equipments/5/files"), s.abs("files/alias")); err != nil {
+				t.Fatal(err)
+			}
+			reference(t, s, tt.rel)
+
+			got, err := s.CleanOrphans()
+			if err != nil {
+				t.Fatalf("CleanOrphans: %v", err)
+			}
+
+			if got.Skipped || len(got.Moved) != 0 {
+				t.Errorf("got %+v, want nothing moved", got)
+			}
+			if c := readFile(t, s, real); c != "kept bytes" {
+				t.Errorf("content = %q", c)
+			}
+		})
+	}
+}
