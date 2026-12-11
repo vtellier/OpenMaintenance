@@ -204,7 +204,7 @@ Requests to the app itself are not touched.
 | `photo-upload-error-shows-reason.spec.ts` | A refused photo upload showed "Failed to upload photo" instead of the backend's reason, e.g. "file exceeds the 10 MB limit" or "only JPEG, PNG, WebP and GIF images are allowed"; the generic message stays when the response gives no reason (issue #129) | — |
 | `dashboard-no-same-hours-without-reading.spec.ts` | The dashboard hour-meter banner offered "Same hours" for an equipment with no reading yet, and one tap recorded 0 h the user never entered; its row now offers only Update (issue #130) | — |
 | `navigation.spec.ts` | Flow, not a bug: `/` lands on the Dashboard, each section is one click away in the navigation the viewport shows and is highlighted once open (Equipments on an equipment page too), the app name goes to the Dashboard. Runs in both projects (issue #150) | — |
-| `mobile-tab-bar.spec.ts` | Flow, not a bug, `mobile` project only: the bottom tab bar replaces the top navbar, has four tabs with an icon and a label, opens and highlights each section when tapped, and stays at the bottom while the page scrolls. On a portrait tablet it is a `test.fixme` (issue #174) (issue #150) | — |
+| `mobile-tab-bar.spec.ts` | Flow, not a bug, `mobile` project only: the bottom tab bar replaces the top navbar, has four tabs with an icon and a label, opens and highlights each section when tapped, and stays at the bottom while the page scrolls. The width where it switches is pinned at both edges: a portrait tablet (768 px) gets the tab bar, a landscape tablet (1024 px) the top navbar (issue #174) (issue #150) | — |
 | `mobile-layout.spec.ts` | Flow, not a bug, `mobile` project only: the add-equipment form, opened by the floating + button, fits a phone screen; the floating + button sits above the tab bar and adds an equipment, and the header "+ Add equipment" is hidden; scrolled to the end, the floating button leaves the last card uncovered (issue #168); History shows cards, the date under the task, with no table header (issue #150) | — |
 | `equipment-delete.spec.ts` | Flow, not a bug: Delete in the equipment header asks first, then removes the equipment with its tasks, interventions and files and keeps its group; Cancel keeps it; the confirmation warns that the attached files (documents, intervention photos) are deleted too (issue #169) (issue #150) | — |
 | `equipment-update-hours.spec.ts` | Flow, not a bug: Update hours from the header saves a higher reading; a lower one cannot be saved; the same one refreshes the freshness; Update on a stale Dashboard banner row opens the same form and the row leaves the stale list (issue #150) | — |
@@ -265,7 +265,7 @@ is the bug.
 | Space not found | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Desktop top navbar: the four sections, the active one highlighted, the app name goes to the Dashboard | `navigation.spec.ts` |
 | Mobile bottom tab bar: four tabs with icon and label, active one highlighted, fixed to the bottom | `navigation.spec.ts` (`mobile` project), `mobile-tab-bar.spec.ts` |
-| Tablet portrait: the bottom tab bar | `mobile-tab-bar.spec.ts`: `test.fixme`, issue #174 (the app switches at 640 px; the doc may be what changes) |
+| Tablet portrait: the bottom tab bar; tablet landscape: the top navbar | `mobile-tab-bar.spec.ts` (issue #174) |
 | Theme follows the system by default | `settings.spec.ts` |
 | The space switcher: from two spaces on, the same section in the other space, Space settings, + New space; none on an open instance | `tests/sign-in/spaces-ways-in.spec.ts`, `spaces-open-instance.spec.ts` |
 | Page title of each screen | `navigation.spec.ts` (Dashboard), `equipment-page-title.spec.ts` (equipment) |
@@ -445,9 +445,3 @@ maintainer to fix in `doc/gui/`.
   says the user goes to the Info tab. The toggle is on the edit form
   (`/equipments/:id/edit`); the Info tab only shows it, as the same file's
   "Tabs" section says.
-
-### Where the doc and the app disagree, undecided
-
-- `navigation.md` gives a portrait tablet the bottom tab bar; the app gives it
-  the top navbar, and `tasks.md` and `history.md` treat a tablet as a wide
-  screen. Issue #174 asks which one changes; its spec is a `test.fixme`.

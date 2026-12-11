@@ -15,9 +15,10 @@ interface NavBarProps {
 }
 
 /**
- * The app's navigation, both versions: the top navbar (desktop and tablet)
- * and the bottom tab bar (phone). `style.css` shows one or the other by the
- * viewport's width, and highlights the section of `currentPath`.
+ * The app's navigation, both versions: the top navbar (1024 px and wider)
+ * and the bottom tab bar (narrower: phones, portrait tablets). `style.css`
+ * shows one or the other by the viewport's width, and highlights the section
+ * of `currentPath`.
  */
 export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
   const sections = navSections(slug, currentPath)
