@@ -3,11 +3,9 @@ import {
   compareCalendarDates,
   formatCalendarDate,
   fromApiDate,
-  fromApiDateTime,
   optionalApiDate,
   today,
   toApiDate,
-  toApiDateTime,
 } from '@/lib/calendar-date'
 
 // This file runs once per timezone (Vitest projects in vite.config.ts). Every
@@ -53,7 +51,6 @@ function localDayByIntl(instant: Date): string {
 // What the generated API client sends and parses (see generated/api/models).
 const wire = {
   date: (d: Date) => d.toISOString().substring(0, 10),
-  dateTime: (d: Date) => d.toISOString(),
   parse: (json: string) => new Date(json),
 }
 
@@ -79,47 +76,15 @@ describe('today', () => {
     }
   })
 
-  it('is never in the future once sent, so the backend accepts it', () => {
+  it('is sent as the local day, so the backend accepts it in every timezone', () => {
     for (const instant of [LATE_UTC, MORNING_UTC, '2026-03-29T00:30:00Z', '2026-12-31T23:59:59Z']) {
       vi.useFakeTimers({ now: new Date(instant) })
-      expect(toApiDateTime(today()).getTime()).toBeLessThanOrEqual(Date.now())
+      expect(wire.date(toApiDate(today()))).toBe(localDayByIntl(new Date(instant)))
     }
   })
 })
 
-describe('intervention date (a timestamp in the API until #72)', () => {
-  it('reads back as the day that was sent', () => {
-    for (const day of DAYS) {
-      expect(fromApiDateTime(wire.parse(wire.dateTime(toApiDateTime(day))))).toBe(day)
-    }
-  })
-
-  it('keeps its day through repeated edit-and-save', () => {
-    let day = '2026-05-13'
-    for (let i = 0; i < 3; i++) {
-      day = fromApiDateTime(wire.parse(wire.dateTime(toApiDateTime(day))))!
-    }
-    expect(day).toBe('2026-05-13')
-  })
-
-  it('is sent as local midnight of the day', () => {
-    const sent = toApiDateTime('2026-05-13')
-    expect([sent.getFullYear(), sent.getMonth(), sent.getDate(), sent.getHours(), sent.getMinutes()])
-      .toEqual([2026, 4, 13, 0, 0])
-  })
-
-  it('reads a timestamp with a time of day as its local day', () => {
-    expect(fromApiDateTime(new Date(LATE_UTC))).toBe(localDayByIntl(new Date(LATE_UTC)))
-  })
-
-  it('reads a missing or invalid value as no date', () => {
-    expect(fromApiDateTime(undefined)).toBeUndefined()
-    expect(fromApiDateTime(null)).toBeUndefined()
-    expect(fromApiDateTime(new Date('not a date'))).toBeUndefined()
-  })
-})
-
-describe('commissioning and next due date (dates in the API)', () => {
+describe('intervention, commissioning and next due date (dates in the API)', () => {
   it('are sent as exactly the picked day', () => {
     for (const day of DAYS) {
       expect(wire.date(toApiDate(day))).toBe(day)
@@ -130,6 +95,14 @@ describe('commissioning and next due date (dates in the API)', () => {
     for (const day of DAYS) {
       expect(fromApiDate(wire.parse(day))).toBe(day)
     }
+  })
+
+  it('keep their day through repeated edit-and-save', () => {
+    let day = '2026-05-13'
+    for (let i = 0; i < 3; i++) {
+      day = fromApiDate(wire.parse(wire.date(toApiDate(day))))!
+    }
+    expect(day).toBe('2026-05-13')
   })
 
   it('read a missing or invalid value as no date', () => {
@@ -143,7 +116,6 @@ describe('request values', () => {
   it('refuse anything that is not a calendar date', () => {
     for (const bad of ['', '2026-02-30', '2026-5-13', '13/05/2026', '2026-05-13T00:00:00Z']) {
       expect(() => toApiDate(bad)).toThrow(RangeError)
-      expect(() => toApiDateTime(bad)).toThrow(RangeError)
     }
   })
 

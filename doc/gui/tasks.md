@@ -19,6 +19,7 @@ A list of tasks for this equipment, each row showing:
 - **Trigger summary**: e.g. *"Every 100 h or 6 months"*, *"Every 12 months"*. An expiry task reads *"On expiry date"*.
 - **Urgency indicator**: color + status label + timing text, same as the dashboard (see [dashboard.md](./dashboard.md#timing-text)). An OK task shows *"OK"* only.
 - **Last intervention**: date (or *"never"*).
+- **Photo count**, when the task has photos: *"📷 2 photos"* (*"📷 1 photo"*), on the line of the last intervention. Nothing when there are none. It is text, not a control: the photos are opened from **Edit**.
 - Quick actions:
   - **"Done"** → opens the intervention form prefilled to mark the task done: the task selected, today's date, the equipment's current reading (see [interventions.md](./interventions.md#opened-from-done-marking-a-task-done)). Once saved, the list refreshes with the task's new status and last date.
   - **Edit** / **Delete** task.
@@ -48,6 +49,8 @@ Validation rules:
 - A task that had an hours interval when its equipment's hour-meter was turned off **keeps it**, hidden: Edit task neither shows it, nor checks it, nor sends it, so editing such a task never fails because of it. It does not count as the task's one interval (with no months interval the task cannot be saved until one is entered), and a stored value that is not an interval (e.g. a negative one) never blocks the save. Turning the hour-meter back on shows it again.
 - Expiry task: only the name is required.
 
+At the bottom of the form, after the fields, the task's [photos](#photos-issue-26): the grid once the task is saved, a hint on a new task.
+
 ## Empty state
 
 When an equipment has no tasks yet:
@@ -69,8 +72,8 @@ When an equipment has no tasks yet:
 
 ### Flow: Delete a task
 1. User taps Delete on a task row.
-2. Confirmation modal: warns that all interventions recorded for this task will be deleted.
-3. On confirm, task and its interventions are removed.
+2. Confirmation modal: warns that all interventions recorded for this task will be deleted, and that the photos of the task and of those interventions go with them.
+3. On confirm, the task, its photos, its interventions and their photos are removed.
 
 ### Flow: Mark a task as done
 1. User taps **Done** on a task row.
@@ -81,14 +84,20 @@ See [interventions.md](./interventions.md#opened-from-done-marking-a-task-done).
 
 ## Photos (issue #26)
 
-A task can have photos attached (e.g. diagrams, reference images, before/after shots). Photos are shown at the bottom of the task edit form and browsable from the task row.
+A task can have photos attached (e.g. a diagram of where the part is, a reference image, the state of the part). Photos are attached in the task form once the task is saved, as for an [intervention](./interventions.md#photos-issue-25): adding a task shows a hint to save first; editing a task shows its photos. The form is the same on a [decommissioned](../data-model.md#decommissioning) equipment, whose tasks keep their photos.
 
-- The task row shows a photo count badge when photos are present (e.g. *"2 photos"*).
-- The task edit form shows a photo grid at the bottom with an **"+ Add photo"** button.
-- Each photo can be deleted individually.
+- The task row shows a photo count badge when photos are present (e.g. *"📷 2 photos"*), see [Content](#content).
+- The task form shows, at the bottom, a **Photos** section with a photo grid and an **"+ Add photo"** button. A photo is a JPEG, PNG, WebP or GIF image of up to 10 MB. A new task shows *"Save the task to attach photos."* in its place.
+- Each photo is **saved immediately**, whatever the form's Save or Cancel, and the section says so (*"saved immediately"*): the photos belong to the saved task, not to the form. Cancel keeps them. The count on the row follows once the form closes.
+- A refused upload shows the server's reason in a red banner above the grid, e.g. *"file exceeds the 10 MB limit"* or *"only JPEG, PNG, WebP and GIF images are allowed"*. The generic *"Failed to upload photo"* shows only when the response gives no reason (e.g. the server is unreachable).
+- Each photo can be deleted individually, after a confirmation (*"Delete this photo? This cannot be undone."*).
 - Tapping a photo opens it full-screen.
+- A photo whose file is gone from the server shows a *"Photo missing on server"* placeholder instead of a broken image. It does not open full-screen and can still be deleted.
+- Task photos are not part of the [Markdown export](#export-tasks) and not printed in the [equipment report](./report.md).
 
-See [file-storage.md](../file-storage.md) for the storage design.
+It is the same section as the intervention form's: one component for both, which differ only by the owner whose photos they list.
+
+See [file-storage.md](../file-storage.md) for the storage design and the API.
 
 ## Export tasks
 

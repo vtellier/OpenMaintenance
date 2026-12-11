@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"testing"
-	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/hourmeter"
@@ -20,7 +19,7 @@ func TestRecordIntervention_MissingEquipment_IsNotNoRows(t *testing.T) {
 	_, h, _ := newTestServer(t)
 	hours := 500.0
 	equipmentID := missingEquipment
-	inv := &models.Intervention{EquipmentID: &equipmentID, HoursAt: &hours, Date: time.Now()}
+	inv := &models.Intervention{EquipmentID: &equipmentID, HoursAt: &hours, Date: today()}
 
 	err := db.InTx(h.DB, func(tx *sql.Tx) error { return hourmeter.RecordIntervention(tx, inv) })
 

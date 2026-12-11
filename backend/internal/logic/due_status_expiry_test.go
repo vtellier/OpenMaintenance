@@ -24,7 +24,7 @@ func expiryTask(current string) models.Task {
 // fitted is an intervention on an expiry task: the part fitted on date
 // expires on expiry.
 func fitted(date time.Time, expiry string) *models.Intervention {
-	return &models.Intervention{Date: date, ExpiryDate: strPtr(expiry)}
+	return &models.Intervention{Date: day(date), ExpiryDate: strPtr(expiry)}
 }
 
 func TestComputeDueStatusExpiry(t *testing.T) {
@@ -93,7 +93,7 @@ func TestComputeDueStatusExpiry(t *testing.T) {
 			want:      dueStatusWant{status: "ok", nextDueDate: "2026-07-16", trigger: TriggerExpiry, dueInDays: intPtr(31)},
 		},
 		{
-			// The same instant comparison as the months rule's due date.
+			// Overdue from the expiry date, like the months rule's due date.
 			name:      "overdue on the expiry date itself",
 			now:       testNow,
 			task:      expiryTask("2026-06-15"),
@@ -116,7 +116,7 @@ func TestComputeDueStatusExpiry(t *testing.T) {
 			now:       testNow,
 			task:      expiryTask(""),
 			equipment: meter(5000),
-			last:      &models.Intervention{Date: midnight(2026, time.January, 15), HoursAt: floatPtr(10), ExpiryDate: strPtr("2027-01-15")},
+			last:      &models.Intervention{Date: day(midnight(2026, time.January, 15)), HoursAt: floatPtr(10), ExpiryDate: strPtr("2027-01-15")},
 			want:      dueStatusWant{status: "ok", nextDueDate: "2027-01-15", trigger: TriggerExpiry, dueInDays: intPtr(214), urgency: frac(151, 365)},
 		},
 		{
@@ -136,6 +136,37 @@ func TestComputeDueStatusExpiry(t *testing.T) {
 			equipment: noMeter(),
 			last:      fitted(midnight(2026, time.June, 1), "2026-06-01"),
 			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-06-01", trigger: TriggerExpiry, dueInDays: intPtr(-14), urgency: floatPtr(math.MaxFloat64)},
+		},
+		{
+			// #101: the shelf life is exact, with no time of day: a part
+			// fitted on the date printed on it has none, today included, and
+			// is overdue on the spot.
+			name:      "a part fitted today on its expiry date is overdue at the top urgency",
+			now:       testNow,
+			task:      expiryTask(""),
+			equipment: noMeter(),
+			last:      fitted(midnight(2026, time.June, 15), "2026-06-15"),
+			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-06-15", trigger: TriggerExpiry, dueInDays: intPtr(0), urgency: floatPtr(math.MaxFloat64)},
+		},
+		{
+			// #101: fitted one day before its expiry date, the shelf life is
+			// one whole day and the part has used all of it.
+			name:      "a part fitted one day before its expiry date: shelf life of 1 day",
+			now:       testNow,
+			task:      expiryTask(""),
+			equipment: noMeter(),
+			last:      fitted(midnight(2026, time.June, 1), "2026-06-02"),
+			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-06-02", trigger: TriggerExpiry, dueInDays: intPtr(-13), urgency: frac(14, 1)},
+		},
+		{
+			// Fitted today, expiring tomorrow: nothing of the 1-day shelf
+			// life has elapsed.
+			name:      "a part fitted today, expiring tomorrow, is due soon at urgency 0",
+			now:       testNow,
+			task:      expiryTask(""),
+			equipment: noMeter(),
+			last:      fitted(midnight(2026, time.June, 15), "2026-06-16"),
+			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-06-16", trigger: TriggerExpiry, dueInDays: intPtr(1), urgency: frac(0, 1)},
 		},
 	})
 }

@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
@@ -30,7 +29,8 @@ import (
 type target struct {
 	slug                 string
 	eq, group, task, inv int
-	doc, photo           string
+	doc, photo           string // an intervention photo
+	taskPhoto            string
 }
 
 // replacer replaces the placeholders of a case's path with the ids of the
@@ -38,7 +38,7 @@ type target struct {
 func (t target) replacer(mine target) *strings.Replacer {
 	return strings.NewReplacer(
 		"{slug}", t.slug, "{eq}", itoa(t.eq), "{group}", itoa(t.group), "{task}", itoa(t.task),
-		"{inv}", itoa(t.inv), "{doc}", t.doc, "{photo}", t.photo,
+		"{inv}", itoa(t.inv), "{doc}", t.doc, "{photo}", t.photo, "{task_photo}", t.taskPhoto,
 		"{my_slug}", mine.slug, "{my_eq}", itoa(mine.eq), "{my_group}", itoa(mine.group),
 		"{my_task}", itoa(mine.task), "{my_inv}", itoa(mine.inv),
 	)
@@ -48,6 +48,7 @@ func (t target) replacer(mine target) *strings.Replacer {
 var missing = target{
 	slug: "nowhere", eq: missingID, group: missingID, task: missingID, inv: missingID,
 	doc: "0123456789abcdef0123456789abcdef.pdf", photo: "0123456789abcdef0123456789abcdef.png",
+	taskPhoto: "0123456789abcdef0123456789abcdef.png",
 }
 
 // crossCase is one request of alice's against what she must not reach.
@@ -62,7 +63,7 @@ type crossCase struct {
 	wantError string
 }
 
-var pastDate = func() string { return time.Now().Add(-time.Hour).Format(time.RFC3339) }
+var pastDate = func() string { return today() }
 
 func bodyOf(m map[string]any) func(t, mine target) any {
 	return func(target, target) any { return m }
@@ -133,6 +134,14 @@ var crossCases = map[string][]crossCase{
 		{method: "PUT", path: "/tasks/{my_task}", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
 			return map[string]any{"equipment_id": t.eq, "name": "x", "months_interval": 1}
 		}},
+	},
+	"GET /tasks/{id}/files":  {{method: "GET", path: "/tasks/{task}/files"}},
+	"POST /tasks/{id}/files": {{method: "POST", path: "/tasks/{task}/files", upload: "x.png"}},
+	"GET /tasks/{id}/files/{filename}": {
+		{method: "GET", path: "/tasks/{task}/files/{task_photo}"},
+	},
+	"DELETE /tasks/{id}/files/{filename}": {
+		{method: "DELETE", path: "/tasks/{task}/files/{task_photo}"},
 	},
 	"GET /tasks/{task_id}/interventions": {{method: "GET", path: "/tasks/{task}/interventions"}},
 
@@ -350,6 +359,8 @@ func seedSpaceRows(t *testing.T, e *echo.Echo, who *http.Cookie, slug string) ta
 
 	doc := upload(e, who, "/api/equipments/"+itoa(tg.eq)+"/files", "manual.pdf", []byte("%PDF-1.4 manual"))
 	photo := upload(e, who, "/api/interventions/"+itoa(tg.inv)+"/files", "p.png", pngBytes)
+	taskPhoto := upload(e, who, "/api/tasks/"+itoa(tg.task)+"/files", "t.png", pngBytes)
+	tg.taskPhoto = decode[map[string]any](t, taskPhoto, http.StatusCreated)["name"].(string)
 	tg.doc = decode[map[string]any](t, doc, http.StatusCreated)["name"].(string)
 	tg.photo = decode[map[string]any](t, photo, http.StatusCreated)["name"].(string)
 	return tg
@@ -409,7 +420,7 @@ func (w crossWorld) send(c crossCase, who *http.Cookie, tg, mine target) *httpte
 func (w crossWorld) snapshot(t *testing.T) string {
 	t.Helper()
 	var out strings.Builder
-	for _, table := range []string{"equipments", "groups", "tasks", "interventions", "equipment_files", "intervention_files"} {
+	for _, table := range []string{"equipments", "groups", "tasks", "interventions", "equipment_files", "task_files", "intervention_files"} {
 		rows, err := w.h.DB.Query("SELECT * FROM " + table + " ORDER BY rowid")
 		if err != nil {
 			t.Fatalf("snapshot %s: %v", table, err)

@@ -94,12 +94,13 @@ func TestUrgencyRanksTasks(t *testing.T) {
 			second: rankedTask{task: monthsTask(6), equipment: noMeter(), last: done(midnight(2025, time.December, 25))},
 		},
 		{
-			// Both at 1 at the exact due instant: the months rule is only
-			// due soon there (#77), the hours rule overdue. Status first.
-			name:   "overdue ranks above due soon at the same fraction",
+			// Both at 1 on the due date: the months rule is overdue from its
+			// due date, like the hours rule at its due reading (#77, #72).
+			name:   "overdue by hours and by months at the same fraction tie",
 			now:    midnight(2026, time.July, 15),
 			first:  rankedTask{task: hoursTask(100), equipment: meter(600), last: doneAt(midnight(2026, time.March, 1), 500)},
 			second: rankedTask{task: monthsTask(6), equipment: noMeter(), last: done(midnight(2026, time.January, 15))},
+			tie:    true,
 		},
 		{
 			// 8 h left of 100 h (0.92, due soon) against 35 days left of a

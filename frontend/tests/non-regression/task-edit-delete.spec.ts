@@ -67,7 +67,7 @@ test('Delete warns that the task\'s interventions go too, then removes both', as
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Task Delete Windlass' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Task Delete Grease gypsy', months_interval: 12 })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Task Delete Kept task', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row').filter({ hasText: 'Task Delete Grease gypsy' })

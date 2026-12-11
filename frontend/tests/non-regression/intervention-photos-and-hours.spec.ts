@@ -19,7 +19,7 @@ const PNG = Buffer.from(
 test('a photo added to a past intervention shows in its grid and in the history, opens full screen, and is deleted after a confirmation', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Flow Winch' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Flow Service winch', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03T12:00:00Z' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
 
   await page.goto('/s/my-space/history')
   const row = page.locator('.history-item').filter({ hasText: 'Photo Flow Service winch' })

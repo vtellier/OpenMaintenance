@@ -15,7 +15,7 @@ test('intervention dates display as proper YYYY-MM-DD, not NaN', async ({ page }
   })
   const task = await taskRes.json()
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { task_id: task.id, date: '2025-06-15T10:00:00Z', hours_at: 150 },
+    data: { task_id: task.id, date: '2025-06-15', hours_at: 150 },
   })
 
   await page.goto(`/s/my-space/equipments/${eq.id}/history`)

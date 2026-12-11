@@ -17,6 +17,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 - **Intervention history** — log what you did, when, where, and who performed it, per equipment; "Done" on a due task opens the intervention form already filled in
 - **Equipment documents** — attach manuals, invoices, or warranty papers to each equipment, up to 50 MB each; a file gone from the server is flagged as missing and can be removed; a size that rounds to a unit boundary displays in the next unit (1.0 MB, never "1024 KB")
 - **Intervention photos** — attach photos to an intervention to record the state of a part before/after the work
+- **Task photos** — attach photos to a task (a diagram of where the part is, a reference image); the task row shows how many it has
 - **Hour-meter tracking** — optional, for engine hours or similar metrics; a "Same hours" shortcut dismisses the freshness reminder when a machine hasn't run; the reading is never lowered silently, and "Correct reading" fixes a wrong one; the intervention form warns when a reading is lower than the equipment's (and still saves); turning tracking off asks first when tasks have hour intervals, and keeps their hours intervals hidden for when it comes back
 - **Accounts** — the first admin is created on the server (`openmaintenance account add`), then every `/api` route but the public ones needs a session; admins invite people with one-time links. Sign-in over plain HTTP from a public address is refused (unless `auth.allow_insecure_sign_in`). A new install listens on `127.0.0.1`, and an install with no account refuses to start on a reachable address unless `server.allow_open_access` (an old config without `server.host` listens on every interface). See [doc/security.md](./doc/security.md)
 - **Shared spaces** — data lives in spaces (e.g. "Our boat", "Brother's house"); an account sees only the spaces it is a member of, and owners invite people into theirs from the space page, and a switcher in the navbar (from two spaces on) moves between them; each space's pages live under `/s/<slug>/`. Lists and creates in the API name their space (`/api/spaces/{slug}/…`). An open instance has one space. The upgrade to schema 13 puts existing data in "My space". See [doc/spaces.md](./doc/spaces.md)
@@ -32,11 +33,13 @@ OpenMaintenance ships as a **single binary** — no runtime, no database server,
 ### Quick start
 
 1. Download the binary for your platform from the [releases page](https://github.com/vtellier/OpenMaintenance/releases).
-2. Run it:
+2. Make it executable and run it (on Windows, run the `.exe`):
    ```bash
+   chmod +x openmaintenance-vX.Y.Z
    ./openmaintenance-vX.Y.Z
    ```
    Replace `vX.Y.Z` with the version you downloaded (e.g. `v1.2.3`).
+   Downloads: Linux x86-64 (`openmaintenance-vX.Y.Z`), Windows x86-64 (`.exe`), Linux ARM64 (`-linux-arm64`, Raspberry Pi needs a 64-bit OS) and macOS Apple Silicon (`-darwin-arm64`, unsigned: run `xattr -d com.apple.quarantine <file>` once after downloading).
 3. Open your browser at `http://localhost:3001`.
 
 On first run, the binary creates two files next to itself, if they are missing:
@@ -153,8 +156,8 @@ To use a custom icon, replace `preferences-system` with the absolute path to a `
 
 ### Supported platforms
 
-- Linux (x86-64, ARM64 — Raspberry Pi compatible)
-- macOS
+- Linux (x86-64, ARM64 — Raspberry Pi with a 64-bit OS)
+- macOS (Apple Silicon)
 - Windows
 
 ## Development

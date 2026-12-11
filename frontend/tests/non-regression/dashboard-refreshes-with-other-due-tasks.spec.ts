@@ -24,8 +24,8 @@ test('Done on the Dashboard removes the task while another equipment keeps its d
   // necessarily first: earlier specs leave more urgent overdue tasks behind.
   // A yearly task: done today, it is OK in any month. A monthly one would be
   // due soon at once whenever next month's date is 30 days away or less (#116).
-  const done = await equipmentWithDueTask(page, 'Refresh First Boat', { tracks_hours: true, hours: 100 }, '2024-01-01T00:00:00Z', 12)
-  const twentyDaysAgo = new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString()
+  const done = await equipmentWithDueTask(page, 'Refresh First Boat', { tracks_hours: true, hours: 100 }, '2024-01-01', 12)
+  const twentyDaysAgo = new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString().slice(0, 10)
   const other = await equipmentWithDueTask(page, 'Refresh Second Car', { tracks_hours: false }, twentyDaysAgo)
 
   await page.goto('/')
