@@ -38,13 +38,20 @@ func TestMigrateV14_InterventionTimestampsBecomeTheDatePicked(t *testing.T) {
 		{1, "2026-06-24 22:00:00+00:00", "2026-06-25", "picked 25 June in UTC+2"},
 		{2, "2026-06-25 05:00:00+00:00", "2026-06-25", "picked 25 June in UTC-5"},
 		{3, "2026-06-25 00:00:00+00:00", "2026-06-25", "picked 25 June in UTC"},
-		{4, "2026-06-24 12:00:00+00:00", "2026-06-25", "picked 25 June in UTC+12"},
+		// Accepted limit (doc/data-model.md): local midnight in UTC+12 is
+		// 12:00Z the day before, the same instant as the noon-UTC rows below,
+		// so it keeps the day before the one picked.
+		{4, "2026-06-24 12:00:00+00:00", "2026-06-24", "picked 25 June in UTC+12: one day early, accepted"},
 		{5, "2026-06-25 11:00:00+00:00", "2026-06-25", "picked 25 June in UTC-11"},
 		{6, "2026-06-24 22:00:00.123456789+00:00", "2026-06-25", "fractional seconds"},
 		{7, "2026-06-25 14:00:00+00:00", "2026-06-26", "not at local midnight: rounds to the nearest UTC midnight"},
 		// The same instant as row 1, written the way the Go driver writes a
 		// time.Time in a UTC+2 location.
 		{8, "2026-06-25 00:00:00+02:00", "2026-06-25", "written with a UTC+2 offset"},
+		// Older versions and an import stored dates at noon UTC, and the old
+		// UI showed their UTC date: 331 of the 357 interventions of the
+		// maintainer's real data. They keep their own UTC date.
+		{9, "2023-09-13 12:00:00+00:00", "2023-09-13", "stored at noon UTC: keeps its UTC date"},
 	}
 	for _, c := range cases {
 		mustExec(t, old, `INSERT INTO interventions (id, task_id, equipment_id, date, hours_at, created_at, updated_at) VALUES (?, 1, 1, ?, ?, ?, ?)`,
@@ -61,8 +68,8 @@ func TestMigrateV14_InterventionTimestampsBecomeTheDatePicked(t *testing.T) {
 	}
 	// Deleting the last row leaves the AUTOINCREMENT sequence ahead of the
 	// highest id.
-	mustExec(t, old, `INSERT INTO interventions (id, task_id, equipment_id, date, created_at, updated_at) VALUES (9, 1, 1, '2026-06-25 00:00:00+00:00', ?, ?)`, now, now)
-	mustExec(t, old, `DELETE FROM interventions WHERE id = 9`)
+	mustExec(t, old, `INSERT INTO interventions (id, task_id, equipment_id, date, created_at, updated_at) VALUES (10, 1, 1, '2026-06-25 00:00:00+00:00', ?, ?)`, now, now)
+	mustExec(t, old, `DELETE FROM interventions WHERE id = 10`)
 	old.Close()
 
 	database := migrateFromV12(t, path)
@@ -94,8 +101,8 @@ func TestMigrateV14_InterventionTimestampsBecomeTheDatePicked(t *testing.T) {
 		t.Errorf("intervention photos = %d, want 2", n)
 	}
 	mustExec(t, database, `INSERT INTO interventions (task_id, equipment_id, date, created_at, updated_at) VALUES (1, 1, '2026-06-26', ?, ?)`, now, now)
-	if got := countRows(t, database, `SELECT MAX(id) FROM interventions`); got != 10 {
-		t.Errorf("next intervention id = %d, want 10 (the sequence is kept)", got)
+	if got := countRows(t, database, `SELECT MAX(id) FROM interventions`); got != 11 {
+		t.Errorf("next intervention id = %d, want 11 (the sequence is kept)", got)
 	}
 }
 
