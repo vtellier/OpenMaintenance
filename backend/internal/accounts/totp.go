@@ -87,12 +87,33 @@ func VerifyTOTP(secret []byte, typed string, lastStep int64, now time.Time) (ok 
 	return false, 0
 }
 
+// IsAppCode says whether a typed code is one from an app: exactly 6 digits.
+// Anything else is tried as a recovery code (doc/accounts.md, "The code
+// step").
+func IsAppCode(code string) bool {
+	if len(code) != totpDigits {
+		return false
+	}
+	for _, r := range code {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// TOTPSetupKey is the secret as the person can also type it: base32
+// without padding, 32 characters (doc/accounts.md, "Turning it on").
+func TOTPSetupKey(secret []byte) string {
+	return base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(secret)
+}
+
 // OtpAuthURI builds the otpauth:// link the QR code carries (doc/accounts.md,
 // "Turning it on"): the issuer names the instance so two of them look
 // different in the app, the account is the username, and the secret is the
 // base32 setup key shown beside the code.
 func OtpAuthURI(issuer, account string, secret []byte) string {
-	key := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(secret)
+	key := TOTPSetupKey(secret)
 	label := url.PathEscape(issuer + ":" + account)
 	query := url.Values{
 		"secret":    {key},

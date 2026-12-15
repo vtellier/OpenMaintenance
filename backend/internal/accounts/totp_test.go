@@ -156,6 +156,32 @@ func TestVerifyTOTP_RejectsNotACode(t *testing.T) {
 	}
 }
 
+// TestIsAppCode: the sign-in code field takes both a code from the app and a
+// recovery code; 6 digits alone are a code from the app, anything else goes
+// the recovery way (doc/accounts.md, "The code step").
+func TestIsAppCode(t *testing.T) {
+	tests := []struct {
+		typed string
+		want  bool
+	}{
+		{"123456", true},
+		{"000000", true},
+		{"12345", false},
+		{"1234567", false},
+		{"12345a", false},
+		{"123 456", false},
+		{"k7qm2-x9cfd", false},
+		{"", false},
+	}
+	for _, tt := range tests {
+		t.Run("'"+tt.typed+"'", func(t *testing.T) {
+			if got := IsAppCode(tt.typed); got != tt.want {
+				t.Errorf("IsAppCode(%q) = %v, want %v", tt.typed, got, tt.want)
+			}
+		})
+	}
+}
+
 // TestOtpAuthURI checks the link an app scans: the issuer names the instance,
 // the account is the username, and the secret is the base32 setup key the
 // person can also type (doc/accounts.md, "Turning it on").

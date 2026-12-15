@@ -1,3 +1,4 @@
+import type { SecondFactorCodeRequest } from '@generated/api/models/SecondFactorCodeRequest'
 import type { SignInRequest } from '@generated/api/models/SignInRequest'
 import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
 
@@ -37,6 +38,14 @@ export function nextOf(search: string): string {
   return safeNext(new URLSearchParams(search).get('next'))
 }
 
+/**
+ * The username a page hands the sign-in page to fill in (doc/gui/sign-in.md,
+ * "Set-password page": the account is known; only the code step is left).
+ */
+export function prefilledUsername(search: string): string {
+  return new URLSearchParams(search).get('username') ?? ''
+}
+
 /** The sign-in page that returns to the page at `pathname` and `search`. */
 export function signInUrl(pathname: string, search: string): string {
   return '/sign-in?next=' + encodeURIComponent(pathname + search)
@@ -64,17 +73,22 @@ export function shouldGoToSignIn(a: ApiAnswer): boolean {
 
 /** The part of the generated AccountsApi that signing in goes through. */
 export interface SessionCreator {
-  createSession(req: { signInRequest: SignInRequest }): Promise<unknown>
+  createSession(req: { signInRequest: SignInRequest }): Promise<{ secondFactor?: boolean } | null | undefined>
 }
 
 export type SignInResult =
   | { kind: 'signed-in' }
+  | { kind: 'code' }
   | { kind: 'failed', message: string, clearPassword: boolean }
 
 /** Signs in with the username and password as typed: nothing is trimmed or lower-cased. */
 export async function signIn(form: SignInRequest, api: SessionCreator): Promise<SignInResult> {
   try {
-    await api.createSession({ signInRequest: form })
+    const answer = await api.createSession({ signInRequest: form })
+    // A 200 says the password was right and the account asks a code; the
+    // cookie the server set holds the pending session (doc/gui/sign-in.md,
+    // "Code step").
+    if (answer?.secondFactor === true) return { kind: 'code' }
     return { kind: 'signed-in' }
   } catch (err: unknown) {
     const failure = await failureOf(err, {
@@ -84,5 +98,38 @@ export async function signIn(form: SignInRequest, api: SessionCreator): Promise<
       serverReason: false,
     })
     return { kind: 'failed', message: failure.message, clearPassword: failure.status === 401 }
+  }
+}
+
+/** The `code` the backend gives a wrong code with. */
+const wrongCodeCode = 'wrong_code'
+
+/** The part of the generated AccountsApi that the sign-in code goes through. */
+export interface SessionCodeChecker {
+  secondFactorCode(req: { secondFactorCodeRequest: SecondFactorCodeRequest }): Promise<unknown>
+}
+
+export type VerifyCodeResult =
+  | { kind: 'signed-in' }
+  | { kind: 'restart' }
+  | { kind: 'failed', message: string, clearCode: boolean }
+
+/**
+ * Sends the code of the sign-in code step: a code from the app, or a recovery
+ * code, as typed. `restart` says the pending session is gone — expired or
+ * ended by its 5 wrong codes — and the password step starts again.
+ */
+export async function verifySessionCode(code: string, api: SessionCodeChecker): Promise<VerifyCodeResult> {
+  try {
+    await api.secondFactorCode({ secondFactorCodeRequest: { code } })
+    return { kind: 'signed-in' }
+  } catch (err: unknown) {
+    const failure = await failureOf(err, { fallback: 'Could not check the code. Try again.' })
+    if (failure.status === 401) return { kind: 'restart' }
+    return {
+      kind: 'failed',
+      message: failure.message,
+      clearCode: failure.code === wrongCodeCode,
+    }
   }
 }

@@ -1018,7 +1018,10 @@ paths:
         Public. Username in any case, and password. Sets the `om_session`
         cookie (HttpOnly, SameSite=Strict, Path=/, Secure over HTTPS). Every
         failure gets the same answer: a wrong username, a wrong password, an
-        account with no password chosen yet.
+        account with no password chosen yet. When the password is right and
+        the account has a second factor, the answer is 200 with
+        `second_factor` and the cookie holds a pending session, 5 minutes,
+        which opens only the code step.
       tags:
         - Accounts
       requestBody:
@@ -1030,6 +1033,12 @@ paths:
       responses:
         '204':
           description: Signed in; the session cookie is set
+        '200':
+          description: The password is right and the account has a second factor; the pending session's cookie is set, 5 minutes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorRequired'
         '400':
           description: Malformed body
           content:
@@ -1071,6 +1080,54 @@ paths:
       responses:
         '204':
           description: Signed out; the session cookie is cleared
+  /session/second-factor:
+    post:
+      operationId: secondFactorCode
+      security: []
+      summary: The sign-in code step
+      description: >
+        Public. The code from the account's authenticator app, or a recovery
+        code, typed in one field: 6 digits are a code from the app, anything
+        else is tried as a recovery code. A right code ends the pending
+        session and opens an ordinary one, with a new cookie. A wrong code
+        counts in the same guessing counters as a wrong password, and the
+        pending session ends after 5 of them.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorCodeRequest'
+      responses:
+        '204':
+          description: Signed in; the new session's cookie is set
+        '400':
+          description: >
+            The code is wrong, used, or not one of the account's recovery
+            codes (`code` is `wrong_code`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: No pending session, or it expired or reached 5 wrong codes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts; the attempt is refused before its code is checked. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /account/password:
     put:
       operationId: changePassword
@@ -1337,7 +1394,10 @@ paths:
       summary: Choose a password with a set-password link
       description: >
         Public. Sets the password, uses up the link, ends every session of the
-        account and signs this browser in (sets the session cookie).
+        account and signs this browser in (sets the session cookie). For an
+        account with a second factor it does not sign in: the password is
+        saved, no cookie is set, and the answer says to sign in, so an
+        intercepted link still needs the phone.
       tags:
         - Accounts
       requestBody:
@@ -1349,6 +1409,12 @@ paths:
       responses:
         '204':
           description: Password set and signed in
+        '200':
+          description: "Password set, but the account has a second factor: no session, sign in with the code step"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorRequired'
         '400':
           description: The password breaks a rule; the reason is in `error`. The link stays valid
           content:
@@ -2243,6 +2309,23 @@ components:
         code:
           type: string
           description: The 6-digit code the app shows now
+          example: "123456"
+    SecondFactorRequired:
+      type: object
+      required:
+        - second_factor
+      properties:
+        second_factor:
+          type: boolean
+          description: The password was right; the account's code is asked next (a pending session, or no session for a set-password link)
+    SecondFactorCodeRequest:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: The 6-digit code from the app, or a recovery code
           example: "123456"
     RecoveryCodesResponse:
       type: object

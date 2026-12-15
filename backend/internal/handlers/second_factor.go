@@ -224,3 +224,70 @@ func (h *Handler) RegenerateSecondFactorRecoveryCodes(ctx echo.Context) error {
 	}
 	return ctx.JSON(http.StatusOK, generated.RecoveryCodesResponse{RecoveryCodes: codes})
 }
+
+// SecondFactorCode is the sign-in code step (doc/accounts.md, "Signing in
+// with a second factor"): the pending session the password step opened, the
+// code from the app or a recovery code, and an ordinary session on success.
+func (h *Handler) SecondFactorCode(ctx echo.Context) error {
+	use, ok := ctx.Get(pendingSessionKey).(db.SessionUse)
+	if !ok {
+		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+	}
+	var in generated.SecondFactorCodeRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	sf, on, err := db.GetSecondFactor(h.DB, use.Account.ID)
+	if err != nil {
+		return err
+	}
+	if !on || sf.ConfirmedAt == nil {
+		// The factor was removed since the password step: nothing to check.
+		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+	}
+
+	g := h.guessOf(ctx.Request(), use.Account.Username)
+	reservation, waiting, err := h.reserveOn(ctx, h.guessLimiter(), g.keys()...)
+	if waiting {
+		return err
+	}
+	now := h.now()
+	accepted := false
+	var step int64
+	if accounts.IsAppCode(in.Code) {
+		accepted, step = accounts.VerifyTOTP(sf.Secret, in.Code, sf.LastStep, now)
+	} else {
+		used, err := db.ConsumeRecoveryCode(h.DB, use.Account.ID, accounts.HashRecoveryCode(in.Code))
+		if err != nil {
+			return err
+		}
+		accepted = used
+	}
+	if !accepted {
+		// The same answer for a wrong, used or unknown code, and the pending
+		// session counts it; the counters see it as a failed sign-in.
+		h.guessFailedAt(g, "code")
+		if _, err := db.FailPendingCode(h.DB, use.ID); err != nil {
+			return err
+		}
+		code := wrongCodeCode
+		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
+			Error: wrongCodeMessage, Code: &code,
+		})
+	}
+	h.guessSucceeded(reservation) // the code was right
+
+	if accounts.IsAppCode(in.Code) {
+		// The once-only rule: the step this code was for is now the last
+		// accepted one.
+		if err := db.RecordAcceptedStep(h.DB, use.Account.ID, step); err != nil {
+			return err
+		}
+	}
+	token, expiresAt, err := db.FinishPendingSession(h.DB, use.ID, use.Account.ID, now)
+	if err != nil {
+		return err
+	}
+	ctx.SetCookie(h.sessionCookie(ctx, token, expiresAt, now))
+	return ctx.NoContent(http.StatusNoContent)
+}

@@ -2,13 +2,24 @@ package db
 
 import (
 	"database/sql"
+	"errors"
 	"time"
+
+	"github.com/vtellier/OpenMaintenance/internal/accounts"
 )
 
 // SecondFactorSetupValidity is how long a setup waits for its first code;
 // the server removes unconfirmed setups at startup (doc/accounts.md,
 // "Turning it on").
 const SecondFactorSetupValidity = 15 * time.Minute
+
+// PendingSessionLifetime is how long a pending session waits for its code
+// (doc/accounts.md, "Signing in with a second factor").
+const PendingSessionLifetime = 5 * time.Minute
+
+// pendingSessionMaxWrongCodes ends a pending session after this many wrong
+// codes.
+const pendingSessionMaxWrongCodes = 5
 
 // SecondFactor is an account's second factor: the secret its authenticator
 // app holds, the last time step whose code was accepted (the once-only
@@ -63,6 +74,20 @@ func GetSecondFactor(db *sql.DB, accountID int64) (sf SecondFactor, ok bool, err
 		sf.ConfirmedAt = &t
 	}
 	return sf, true, nil
+}
+
+// confirmedSecondFactor says whether the account's second factor is on,
+// inside the caller's transaction.
+func confirmedSecondFactor(tx *sql.Tx, accountID int64) (bool, error) {
+	var confirmed sql.NullTime
+	err := tx.QueryRow(`SELECT confirmed_at FROM second_factors WHERE account_id = ?`, accountID).Scan(&confirmed)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return confirmed.Valid, nil
 }
 
 // ConfirmSecondFactor turns the setup on, in one transaction: it records
@@ -149,5 +174,66 @@ func DeleteUnconfirmedSetups(db *sql.DB, now time.Time) error {
 		WHERE confirmed_at IS NULL AND created_at <= ?`,
 		now.UTC().Truncate(time.Second).Add(-SecondFactorSetupValidity),
 	)
+	return err
+}
+
+// CreatePendingSession stores a session that waits for a sign-in code: it
+// opens nothing but the code step, and ends in 5 minutes. It returns its
+// token. Unlike an ordinary sign-in it writes no "last seen": the account
+// was not seen until its code is right.
+func CreatePendingSession(q execer, accountID int64, now time.Time) (token string, expiresAt time.Time, err error) {
+	token, hash, err := accounts.NewToken()
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	now = now.UTC().Truncate(time.Second)
+	expiresAt = now.Add(PendingSessionLifetime)
+	_, err = q.Exec(`
+		INSERT INTO sessions (account_id, token_hash, created_at, last_used_at, expires_at, pending)
+		VALUES (?, ?, ?, ?, ?, 1)`,
+		accountID, hash, now, now, expiresAt,
+	)
+	return token, expiresAt, err
+}
+
+// FailPendingCode counts a wrong code on the pending session. ended says it
+// has reached its limit, and the session was deleted: the person starts
+// again from the password.
+func FailPendingCode(db *sql.DB, sessionID int64) (ended bool, err error) {
+	err = InTx(db, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`UPDATE sessions SET wrong_codes = wrong_codes + 1 WHERE id = ?`, sessionID); err != nil {
+			return err
+		}
+		res, err := tx.Exec(`DELETE FROM sessions WHERE id = ? AND wrong_codes >= ?`, sessionID, pendingSessionMaxWrongCodes)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		ended = n > 0
+		return err
+	})
+	return ended, err
+}
+
+// FinishPendingSession ends the pending session and opens an ordinary one
+// for the account, atomically: a right code signs the person in with a new
+// token, so nothing of the pending session remains. The ordinary session's
+// creation writes the account's "last seen".
+func FinishPendingSession(db *sql.DB, pendingID, accountID int64, now time.Time) (token string, expiresAt time.Time, err error) {
+	now = now.UTC().Truncate(time.Second)
+	err = InTx(db, func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`DELETE FROM sessions WHERE id = ?`, pendingID); err != nil {
+			return err
+		}
+		token, expiresAt, err = CreateSession(tx, accountID, now)
+		return err
+	})
+	return token, expiresAt, err
+}
+
+// RecordAcceptedStep stores the step of an accepted code, so the same code
+// cannot be accepted again (the once-only rule).
+func RecordAcceptedStep(db *sql.DB, accountID int64, step int64) error {
+	_, err := db.Exec(`UPDATE second_factors SET last_step = ? WHERE account_id = ?`, step, accountID)
 	return err
 }

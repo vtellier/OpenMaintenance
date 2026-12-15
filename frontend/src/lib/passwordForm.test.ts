@@ -75,42 +75,60 @@ describe('saveNewPassword', () => {
       async setPassword(req) {
         calls.push(req.setPasswordRequest)
         if (outcome) throw outcome
+        return undefined
       },
     }
     return { api, calls }
   }
 
-  it('sends the token and the password, and resolves to null', async () => {
+  it('sends the token and the password, and reports the save', async () => {
     const { api, calls } = fakeApi()
-    expect(await saveNewPassword('tok', form, api)).toBeNull()
+    expect(await saveNewPassword('tok', form, api)).toEqual({ kind: 'saved' })
     expect(calls).toEqual([{ token: 'tok', password: twelve }])
+  })
+
+  it('says to sign in with a code when the account has a second factor', async () => {
+    const api: PasswordSetter = {
+      async setPassword() {
+        return { secondFactor: true }
+      },
+    }
+    expect(await saveNewPassword('tok', form, api)).toEqual({ kind: 'code' })
   })
 
   it('checks the two fields before asking the server', async () => {
     const { api, calls } = fakeApi()
-    expect(await saveNewPassword('tok', { password: twelve, repeat: twelve + 'x' }, api)).toBe('The two passwords do not match.')
-    expect(await saveNewPassword('tok', { password: 'short', repeat: 'short' }, api)).toBe('The password must be at least 12 characters.')
+    expect(await saveNewPassword('tok', { password: twelve, repeat: twelve + 'x' }, api)).toEqual({
+      kind: 'failed', message: 'The two passwords do not match.',
+    })
+    expect(await saveNewPassword('tok', { password: 'short', repeat: 'short' }, api)).toEqual({
+      kind: 'failed', message: 'The password must be at least 12 characters.',
+    })
     expect(calls).toEqual([])
   })
 
   it("gives the server's reason when a rule fails", async () => {
     const { api } = fakeApi(answer(400, { error: 'That password is too common.' }))
-    expect(await saveNewPassword('tok', form, api)).toBe('That password is too common.')
+    expect(await saveNewPassword('tok', form, api)).toEqual({ kind: 'failed', message: 'That password is too common.' })
   })
 
   it('says the link is expired on a 404', async () => {
     const { api } = fakeApi(answer(404))
-    expect(await saveNewPassword('tok', form, api)).toBe(linkExpiredMessage)
+    expect(await saveNewPassword('tok', form, api)).toEqual({ kind: 'failed', message: linkExpiredMessage })
   })
 
   it('refuses plain HTTP with the HTTPS message', async () => {
     const { api } = fakeApi(answer(403))
-    expect(await saveNewPassword('tok', form, api)).toBe('Use HTTPS: your password would cross the network unencrypted.')
+    expect(await saveNewPassword('tok', form, api)).toEqual({
+      kind: 'failed', message: 'Use HTTPS: your password would cross the network unencrypted.',
+    })
   })
 
   it('says the server did not answer', async () => {
     const { api } = fakeApi(new TypeError('Failed to fetch'))
-    expect(await saveNewPassword('tok', form, api)).toBe('⚠ Could not reach the OpenMaintenance server.')
+    expect(await saveNewPassword('tok', form, api)).toEqual({
+      kind: 'failed', message: '⚠ Could not reach the OpenMaintenance server.',
+    })
   })
 })
 

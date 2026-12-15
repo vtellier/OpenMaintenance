@@ -1,6 +1,7 @@
 package db
 
 import (
+	"database/sql"
 	"testing"
 	"time"
 
@@ -303,5 +304,122 @@ func TestDeleteAccount_RemovesSecondFactor(t *testing.T) {
 	}
 	if n := countRows(t, database, `SELECT COUNT(*) FROM recovery_codes`); n != 0 {
 		t.Error("the recovery codes survived the account")
+	}
+}
+
+// TestPendingSession (doc/accounts.md, "Signing in with a second factor"):
+// a pending session waits for a code — it is marked pending, writes no
+// "last seen", and ends when the code is right, replaced by an ordinary
+// session.
+func TestPendingSession(t *testing.T) {
+	database := openTestDB(t)
+	acc, _, err := AddAccount(database, "Alice", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+	now := time.Now().UTC()
+
+	token, expiresAt, err := CreatePendingSession(database, acc.ID, now)
+	if err != nil {
+		t.Fatalf("CreatePendingSession: %v", err)
+	}
+	if d := expiresAt.Sub(now); d < PendingSessionLifetime-time.Second || d > PendingSessionLifetime {
+		t.Errorf("the pending session ends at %v, want %v from now", expiresAt, PendingSessionLifetime)
+	}
+	use, ok, err := UseSession(database, token, now)
+	if err != nil || !ok {
+		t.Fatalf("UseSession: ok=%v err=%v", ok, err)
+	}
+	if !use.Pending {
+		t.Error("a pending session does not say it is pending")
+	}
+	if use.Account.ID != acc.ID {
+		t.Errorf("the pending session belongs to account %d, want %d", use.Account.ID, acc.ID)
+	}
+	// The password step is not a use: no "last seen" until the code is right.
+	var lastSeen sql.NullTime
+	if err := database.QueryRow(`SELECT last_seen_at FROM accounts WHERE id = ?`, acc.ID).Scan(&lastSeen); err != nil {
+		t.Fatalf("read last_seen_at: %v", err)
+	}
+	if lastSeen.Valid {
+		t.Error("the password step wrote a last seen")
+	}
+
+	newToken, newExpiry, err := FinishPendingSession(database, use.ID, acc.ID, now)
+	if err != nil {
+		t.Fatalf("FinishPendingSession: %v", err)
+	}
+	if newToken == "" || newToken == token {
+		t.Error("the ordinary session reuses the pending token")
+	}
+	if d := newExpiry.Sub(now); d < SessionLifetime-time.Second {
+		t.Errorf("the ordinary session ends at %v, want %v from now", newExpiry, SessionLifetime)
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM sessions WHERE id = ?`, use.ID); n != 0 {
+		t.Error("the pending session survived its code")
+	}
+	ordinary, ok, err := UseSession(database, newToken, now)
+	if err != nil || !ok {
+		t.Fatalf("UseSession of the ordinary session: ok=%v err=%v", ok, err)
+	}
+	if ordinary.Pending {
+		t.Error("the ordinary session says it is pending")
+	}
+	// The code step writes the account's last seen.
+	if err := database.QueryRow(`SELECT last_seen_at FROM accounts WHERE id = ?`, acc.ID).Scan(&lastSeen); err != nil {
+		t.Fatalf("read last_seen_at: %v", err)
+	}
+	if !lastSeen.Valid {
+		t.Error("the right code wrote no last seen")
+	}
+}
+
+// TestPendingSession_ExpiryAndWrongCodes: a pending session ends when it is
+// past its 5 minutes, and after 5 wrong codes; the cookie then opens nothing.
+func TestPendingSession_ExpiryAndWrongCodes(t *testing.T) {
+	database := openTestDB(t)
+	acc, _, err := AddAccount(database, "Alice", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+	now := time.Now().UTC()
+
+	token, _, err := CreatePendingSession(database, acc.ID, now)
+	if err != nil {
+		t.Fatalf("CreatePendingSession: %v", err)
+	}
+	if _, ok, err := UseSession(database, token, now.Add(PendingSessionLifetime+time.Second)); err != nil || ok {
+		t.Errorf("an expired pending session: ok=%v err=%v, want ok=false", ok, err)
+	}
+
+	token, _, err = CreatePendingSession(database, acc.ID, now)
+	if err != nil {
+		t.Fatalf("CreatePendingSession: %v", err)
+	}
+	use, ok, err := UseSession(database, token, now)
+	if err != nil || !ok {
+		t.Fatalf("UseSession: ok=%v err=%v", ok, err)
+	}
+	for i := 0; i < 4; i++ {
+		ended, err := FailPendingCode(database, use.ID)
+		if err != nil {
+			t.Fatalf("FailPendingCode %d: %v", i+1, err)
+		}
+		if ended {
+			t.Fatalf("FailPendingCode %d ended the session early", i+1)
+		}
+		if _, ok, _ := UseSession(database, token, now); !ok {
+			t.Fatal("the pending session ended before 5 wrong codes")
+		}
+	}
+	ended, err := FailPendingCode(database, use.ID)
+	if err != nil {
+		t.Fatalf("the fifth FailPendingCode: %v", err)
+	}
+	if !ended {
+		t.Error("the fifth wrong code did not end the pending session")
+	}
+	if _, ok, _ := UseSession(database, token, now); ok {
+		t.Error("the pending session still opens after its 5 wrong codes")
 	}
 }

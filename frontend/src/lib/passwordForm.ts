@@ -64,11 +64,6 @@ export async function lookupLink(token: string, api: LinkLookup): Promise<LinkLo
   }
 }
 
-/** The part of the generated AccountsApi that the set-password page saves through. */
-export interface PasswordSetter {
-  setPassword(req: { setPasswordRequest: SetPasswordRequest }): Promise<unknown>
-}
-
 export interface SetPasswordForm {
   password: string
   repeat: string
@@ -78,21 +73,37 @@ export interface SetPasswordForm {
  * Checks the two fields in the browser, then saves the chosen password.
  * Resolves to null on success, or to the reason it failed.
  */
-export async function saveNewPassword(token: string, form: SetPasswordForm, api: PasswordSetter): Promise<string | null> {
+export async function saveNewPassword(token: string, form: SetPasswordForm, api: PasswordSetter): Promise<SaveNewPasswordResult> {
   const problem = passwordFormProblem(form.password, form.repeat)
-  if (problem) return problem
+  if (problem) return { kind: 'failed', message: problem }
   try {
-    await api.setPassword({ setPasswordRequest: { token, password: form.password } })
-    return null
+    const answer = await api.setPassword({ setPasswordRequest: { token, password: form.password } })
+    // A 200 says the account has a second factor: the password is saved but
+    // the browser is not signed in (doc/gui/sign-in.md, "Set-password
+    // page").
+    if (answer?.secondFactor === true) return { kind: 'code' }
+    return { kind: 'saved' }
   } catch (err: unknown) {
     const failure = await failureOf(err, {
       fallback: 'Could not save the password. Try again.',
       https: httpsMessage,
       byStatus: { 404: linkExpiredMessage },
     })
-    return failure.message
+    return { kind: 'failed', message: failure.message }
   }
 }
+
+/** The part of the generated AccountsApi that the set-password page saves through. */
+export interface PasswordSetter {
+  setPassword(req: { setPasswordRequest: SetPasswordRequest }): Promise<{ secondFactor?: boolean } | null | undefined>
+}
+
+export type SaveNewPasswordResult =
+  | { kind: 'saved' }
+  /** The password is saved, but the account has a second factor: the browser
+   * is not signed in, and the sign-in page's code step follows. */
+  | { kind: 'code' }
+  | { kind: 'failed', message: string }
 
 // ── Change password ──
 

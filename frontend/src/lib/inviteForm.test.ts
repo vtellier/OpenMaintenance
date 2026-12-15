@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  acceptInvite, alreadyMemberMessage, inviteLead, inviteExpiredMessage, joinInvite, lookupInvite, signedInUsername, signInAndJoin, usernameProblem,
+  acceptInvite, alreadyMemberMessage, inviteLead, inviteExpiredMessage, joinInvite, lookupInvite, signedInUsername, signInAndJoin, usernameProblem, verifyAndJoin,
 } from '@/lib/inviteForm'
 import type { InviteJoiner, InviteLookup, InviteUser, SessionReader } from '@/lib/inviteForm'
+import type { SessionCodeChecker, SessionCreator } from '@/lib/signIn'
 
 const answer = (status: number, body: unknown = { error: 'reason' }, headers: Record<string, string> = {}) =>
   new ResponseError(new Response(JSON.stringify(body), { status, headers }))
@@ -238,13 +239,14 @@ describe('joinInvite', () => {
 
 describe('signInAndJoin', () => {
   const creds = { username: 'Bob', password: twelve }
-  const sessions = (outcome?: unknown) => {
+  const sessions = (outcome?: unknown, answer?: { secondFactor?: boolean }): SessionCreator & { calls: unknown[] } => {
     const calls: unknown[] = []
     return {
       calls,
       async createSession(req: { signInRequest: unknown }) {
         calls.push(req.signInRequest)
         if (outcome) throw outcome
+        return answer
       },
     }
   }
@@ -265,6 +267,21 @@ describe('signInAndJoin', () => {
     const join = joiner()
     expect(await signInAndJoin('tok', creds, session, join)).toEqual({ kind: 'joined', slug: 'our-boat' })
     expect(session.calls).toEqual([{ username: 'Bob', password: twelve }])
+    expect(join.calls).toEqual([{ token: 'tok' }])
+  })
+
+  it('waits for the code when the account has a second factor, and joins after it', async () => {
+    const join = joiner()
+    expect(await signInAndJoin('tok', creds, sessions(undefined, { secondFactor: true }), join)).toEqual({ kind: 'code' })
+    expect(join.calls).toEqual([])
+    const codeChecks: unknown[] = []
+    const codes: SessionCodeChecker = {
+      async secondFactorCode(req) {
+        codeChecks.push(req.secondFactorCodeRequest)
+      },
+    }
+    expect(await verifyAndJoin('tok', '123456', codes, join)).toEqual({ kind: 'joined', slug: 'our-boat' })
+    expect(codeChecks).toEqual([{ code: '123456' }])
     expect(join.calls).toEqual([{ token: 'tok' }])
   })
 

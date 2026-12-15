@@ -133,6 +133,13 @@ func (h *Handler) guessFailed(g guess) {
 	log.Printf("sign-in failed: username=%q ip=%s", g.username, g.ip)
 }
 
+// guessFailedAt is guessFailed with the step named at the end of the line,
+// so one filter matches the password and the code (doc/accounts.md,
+// "Guessing protection for codes").
+func (h *Handler) guessFailedAt(g guess, step string) {
+	log.Printf("sign-in failed: username=%q ip=%s step=%s", g.username, g.ip, step)
+}
+
 // guessSucceeded gives back the reservation of this attempt; the failures
 // before it keep counting.
 func (h *Handler) guessSucceeded(r accounts.Reservation) {
