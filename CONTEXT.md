@@ -74,6 +74,18 @@ _Avoid_: superuser, root, owner (owners belong to spaces)
 A one-time link, valid for a day, where the person behind an account chooses its password: when the account is created, or when the operator or an admin resets a forgotten one.
 _Avoid_: reset link, activation link, magic link
 
+**Second factor**:
+An optional proof, after the password, that the person holds their phone: a 6-digit code from an authenticator app, which changes every 30 seconds. Each account turns its own on or off.
+_Avoid_: 2FA, MFA, OTP, TOTP (in the UI), two-step verification
+
+**Recovery code**:
+A one-time code, made in a set of 10 when the second factor is turned on, that replaces a code from the app when the phone is lost.
+_Avoid_: backup code (backups are the instance's archives), scratch code
+
+**Pending session**:
+The state between a right password and a right code, for an account with a second factor: a session that opens nothing but the code step, for 5 minutes.
+_Avoid_: half session, partial sign-in
+
 **Invite**:
 A one-time link, valid for a week: whoever opens it chooses a username and a password, and gets an account. An admin's invite gives an account in no space. An owner's invite is into their space, and someone who already has an account joins with it.
 _Avoid_: invitation code, sign-up link, referral
