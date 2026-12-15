@@ -231,7 +231,10 @@ test('Create invite shows its link once, and the pending list can cancel it with
   await expect(invites).toHaveCount(1)
   await expect(invites).toContainText('expires in 7 days')
   await expect(invites).toContainText(/created \d{4}-\d{2}-\d{2}/)
-  await expect(page.getByLabel('Link')).toHaveCount(0)
+  // exact: getByLabel matches substrings of every aria-label, and the accounts
+  // list holds "Actions for <name>" buttons, so an account name containing
+  // "link" (the second-factor suite's factor-link, for one) would match.
+  await expect(page.getByLabel('Link', { exact: true })).toHaveCount(0)
 
   await invites.getByRole('button', { name: 'Cancel' }).click()
   await expect(invites).toHaveCount(0)
