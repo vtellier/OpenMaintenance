@@ -54,7 +54,7 @@ export function lastSeenText(lastSeenAt: Date | null, now: Date): string {
 export interface AccountRow {
   username: string
   admin: boolean
-  /** " · admin" for an admin, otherwise empty. */
+  /** " · admin" for an admin, " · second factor" when the account asks a code, otherwise empty. */
   roleSuffix: string
   /** The account of the admin who is signed in: shown with "(you)" and no actions. */
   you: boolean
@@ -70,7 +70,7 @@ export function accountRowOf(account: Account, me: string, now: Date): AccountRo
   return {
     username: account.username,
     admin: account.admin,
-    roleSuffix: account.admin ? ' · admin' : '',
+    roleSuffix: (account.admin ? ' · admin' : '') + (account.secondFactor ? ' · second factor' : ''),
     you: account.username.toLowerCase() === me.toLowerCase(),
     createdAt: 'Created ' + formatTimestampDate(account.createdAt),
     lastSeen: lastSeenText(account.lastSeenAt, now),

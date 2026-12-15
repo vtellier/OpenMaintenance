@@ -153,13 +153,18 @@ func insertAccount(tx *sql.Tx, name, passwordHash string, admin bool, now time.T
 // AccountSummary is an account as an admin sees it in the list.
 type AccountSummary struct {
 	Account
-	LastSeenAt  *time.Time
-	PasswordSet bool
+	LastSeenAt   *time.Time
+	PasswordSet  bool
+	SecondFactor bool
 }
 
-// ListAccounts returns every account, by username.
+// ListAccounts returns every account, by username, with whether each has a
+// second factor on.
 func ListAccounts(db *sql.DB) ([]AccountSummary, error) {
-	rows, err := db.Query(`SELECT ` + accountColumns + `, last_seen_at, password_hash <> '' FROM accounts ORDER BY username`)
+	rows, err := db.Query(`
+		SELECT ` + accountColumns + `, last_seen_at, password_hash <> '',
+			EXISTS (SELECT 1 FROM second_factors f WHERE f.account_id = accounts.id AND f.confirmed_at IS NOT NULL)
+		FROM accounts ORDER BY username`)
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +173,7 @@ func ListAccounts(db *sql.DB) ([]AccountSummary, error) {
 	for rows.Next() {
 		var s AccountSummary
 		var seen sql.NullTime
-		if err := rows.Scan(append(accountDest(&s.Account), &seen, &s.PasswordSet)...); err != nil {
+		if err := rows.Scan(append(accountDest(&s.Account), &seen, &s.PasswordSet, &s.SecondFactor)...); err != nil {
 			return nil, err
 		}
 		if seen.Valid {

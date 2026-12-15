@@ -229,3 +229,48 @@ test('a set-password link no longer signs in: the code step follows', async ({ p
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByLabel('Code')).toBeVisible()
 })
+
+test('turning it off asks for the password and a code, and keeps the session', async ({ page, expectErrors }) => {
+  const username = uniqueUsername('factor-off-turn')
+  await createAccount(username)
+  expectErrors(failedRequest('/api/session', 401))
+  await signedIn(page, username)
+  const { codes } = await turnOnForCodes(page)
+
+  // Turn off, in the danger style: the password and a code, or a recovery code.
+  await page.goto('/settings/second-factor')
+  await page.getByRole('button', { name: 'Turn off' }).click()
+  await page.getByLabel('Current password').fill(PASSWORD)
+  await page.getByLabel('Code from your app, or a recovery code').fill(codes[0])
+  await page.getByRole('button', { name: 'Turn off', exact: true }).click()
+
+  // Back to Settings, with the notice, still signed in. (The query string
+  // the notice came with is replaced once it renders, as the password
+  // notice's is.)
+  await expect(page).toHaveURL(/\/settings/)
+  await expect(page.getByText('Second factor turned off.')).toBeVisible()
+  await expect(page.getByText('Second factor: Off')).toBeVisible()
+  await expect(page.getByText(`Signed in as ${username}`, { exact: false })).toBeVisible()
+})
+
+test("the admin's accounts list says who has it on", async ({ page, expectErrors }) => {
+  const admin = uniqueUsername('factor-admin')
+  const member = uniqueUsername('factor-member')
+  await createAccount(admin, { admin: true })
+  await createAccount(member)
+  expectErrors(failedRequest('/api/session', 401))
+  await signedIn(page, admin)
+
+  // The admin opens the Instance section; the member turns its factor on
+  // through its own browser context.
+  const otherContext = await page.context().browser()!.newContext()
+  const other = await otherContext.newPage()
+  await signedIn(other, member)
+  await turnOnForCodes(other)
+
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible()
+  await expect(page.getByText(`${member} · second factor`)).toBeVisible()
+  await expect(page.getByText(`${admin} · admin (you)`)).toBeVisible()
+  await otherContext.close()
+})

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { accountLine, passwordChangedMessage, passwordChangedNotice, signOut } from '@/lib/passwordForm'
-import { secondFactorLine } from '@/lib/secondFactor'
+import { secondFactorLine, secondFactorOffNotice, turnedOffMessage } from '@/lib/secondFactor'
 import type { AccountView } from '@/lib/passwordForm'
 
 const accountsApi = new AccountsApi(apiConfig)
@@ -16,11 +16,12 @@ export function AccountSection({ view }: { view: AccountView | null }) {
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [changed] = useState(() => passwordChangedNotice(window.location.search))
+  const [turnedOff] = useState(() => secondFactorOffNotice(window.location.search))
 
-  // The notice is for this visit only: a reload does not repeat it.
+  // The notices are for this visit only: a reload does not repeat them.
   useEffect(() => {
-    if (changed) window.history.replaceState(null, '', window.location.pathname)
-  }, [changed])
+    if (changed || turnedOff) window.history.replaceState(null, '', window.location.pathname)
+  }, [changed, turnedOff])
 
   async function onSignOut() {
     if (signingOut) return
@@ -42,6 +43,7 @@ export function AccountSection({ view }: { view: AccountView | null }) {
     <section className="settings-section">
       <h2 className="settings-section__title">Account</h2>
       {changed && <div className="flash flash--success" role="status">{passwordChangedMessage}</div>}
+      {turnedOff && <div className="flash flash--success" role="status">{turnedOffMessage}</div>}
       {line && (
         <>
           <p className="settings-about__line">Signed in as <strong>{line.username}</strong>{line.role}</p>

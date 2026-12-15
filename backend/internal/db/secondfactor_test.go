@@ -2,6 +2,7 @@ package db
 
 import (
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
@@ -371,6 +372,83 @@ func TestPendingSession(t *testing.T) {
 	}
 	if !lastSeen.Valid {
 		t.Error("the right code wrote no last seen")
+	}
+}
+
+// TestRemoveSecondFactorForAccount: `account remove-second-factor` deletes
+// the account's second factor, its setup if any and its recovery codes, and
+// ends every session, a pending one included; an account without one keeps
+// everything and says so (doc/accounts.md, "Server commands").
+func TestRemoveSecondFactorForAccount(t *testing.T) {
+	database := openTestDB(t)
+	if _, _, err := AddAccount(database, "Root", true, time.Now()); err != nil {
+		t.Fatalf("AddAccount root: %v", err)
+	}
+	acc, _, err := AddAccount(database, "Alice", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+	now := time.Now()
+	secret, err := accounts.NewTOTPSecret()
+	if err != nil {
+		t.Fatalf("NewTOTPSecret: %v", err)
+	}
+	if err := StartSecondFactorSetup(database, acc.ID, secret, now); err != nil {
+		t.Fatalf("StartSecondFactorSetup: %v", err)
+	}
+	if err := ConfirmSecondFactor(database, acc.ID, 0, 3, now, []string{accounts.HashRecoveryCode("k7qm2-x9cfd")}); err != nil {
+		t.Fatalf("ConfirmSecondFactor: %v", err)
+	}
+	keep, _, err := CreateSession(database, acc.ID, now)
+	if err != nil {
+		t.Fatalf("CreateSession: %v", err)
+	}
+	pending, _, err := CreatePendingSession(database, acc.ID, now)
+	if err != nil {
+		t.Fatalf("CreatePendingSession: %v", err)
+	}
+
+	removed, had, err := RemoveSecondFactorForAccount(database, "Alice")
+	if err != nil {
+		t.Fatalf("RemoveSecondFactorForAccount: %v", err)
+	}
+	if !had {
+		t.Error("says the account had no second factor")
+	}
+	if removed.Username != acc.Username {
+		t.Errorf("removed account = %q, want %q", removed.Username, acc.Username)
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM second_factors`); n != 0 {
+		t.Error("the second factor survived the removal")
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM recovery_codes`); n != 0 {
+		t.Error("the recovery codes survived the removal")
+	}
+	if _, ok, _ := UseSession(database, keep, now); ok {
+		t.Error("an ordinary session survived the removal")
+	}
+	if _, ok, _ := UseSession(database, pending, now); ok {
+		t.Error("a pending session survived the removal")
+	}
+
+	// An account without one: nothing changes, and the command says so.
+	bob, _, err := AddAccount(database, "Bob", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount bob: %v", err)
+	}
+	session, _, err := CreateSession(database, bob.ID, now)
+	if err != nil {
+		t.Fatalf("CreateSession bob: %v", err)
+	}
+	if _, had, err = RemoveSecondFactorForAccount(database, "Bob"); err != nil || had {
+		t.Fatalf("RemoveSecondFactorForAccount bob: had=%v err=%v, want false", had, err)
+	}
+	if _, ok, _ := UseSession(database, session, now); !ok {
+		t.Error("a session ended for an account with no second factor")
+	}
+
+	if _, _, err := RemoveSecondFactorForAccount(database, "nobody"); !errors.Is(err, ErrAccountNotFound) {
+		t.Errorf("an unknown account: err = %v, want ErrAccountNotFound", err)
 	}
 }
 

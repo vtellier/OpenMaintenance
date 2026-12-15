@@ -8,8 +8,8 @@ import { downloadTextFile } from '@/download'
 import { accountViewOf } from '@/lib/passwordForm'
 import type { AccountView } from '@/lib/passwordForm'
 import {
-  confirmSetup, copyRecoveryCodes, isAppCode, keyInGroupsOf4, makeRecoveryCodes, otherDevicesOutMessage,
-  recoveryCodesFile, recoveryCodesFilename, startSetup, turnedOnMessage,
+  confirmSetup, copyRecoveryCodes, disableSecondFactor, isAppCode, keyInGroupsOf4, makeRecoveryCodes, otherDevicesOutMessage,
+  recoveryCodesFile, recoveryCodesFilename, secondFactorOffSearch, startSetup, turnedOnMessage,
 } from '@/lib/secondFactor'
 
 const accountsApi = new AccountsApi(apiConfig)
@@ -25,6 +25,8 @@ export function SecondFactorPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [turnOnStep, setTurnOnStep] = useState<TurnOnStep>('password')
   const [newCodesStep, setNewCodesStep] = useState<NewCodesStep>('idle')
+  // Turning it off asks for the password and a code, in the danger style.
+  const [turningOff, setTurningOff] = useState(false)
   const [setup, setSetup] = useState<SecondFactorSetupResponse | null>(null)
   const [codes, setCodes] = useState<string[] | null>(null)
   const [password, setPassword] = useState('')
@@ -113,6 +115,21 @@ export function SecondFactorPage() {
     setBusy(false)
   }
 
+  async function onTurnOff(e: FormEvent) {
+    e.preventDefault()
+    if (busy || !password || code === '') return
+    setBusy(true)
+    setError(null)
+    const result = await disableSecondFactor(password, code, accountsApi)
+    if (result.kind === 'off') {
+      window.location.href = '/settings' + secondFactorOffSearch
+      return
+    }
+    setError(result.message)
+    if (result.clearCode) setCode('')
+    setBusy(false)
+  }
+
   async function onCopy() {
     if (!codes || !signedIn) return
     const message = await copyRecoveryCodes(codes, instanceName(), signedIn.username, {
@@ -138,13 +155,18 @@ export function SecondFactorPage() {
       <SecondFactorOn
         view={signedIn}
         newCodesStep={newCodesStep}
+        turningOff={turningOff}
         password={password}
+        code={code}
         codes={codes}
         busy={busy}
         error={error}
         onPasswordChange={setPassword}
+        onCodeChange={setCode}
         onNewCodes={onNewCodes}
         onNewCodesStart={() => { setNewCodesStep('password'); setPassword(''); setError(null) }}
+        onTurnOffStart={() => { setTurningOff(true); setPassword(''); setCode(''); setError(null) }}
+        onTurnOff={onTurnOff}
         onDone={onDone}
         onCopy={onCopy}
         onDownload={onDownload}
@@ -270,22 +292,27 @@ function TurnOnFlow(props: {
   )
 }
 
-/** The page while the second factor is on: the codes left, new ones (doc/gui/settings.md). */
+/** The page while the second factor is on: the codes left, new ones, and Turn off (doc/gui/settings.md). */
 function SecondFactorOn(props: {
   view: Extract<AccountView, { kind: 'signed-in' }>
   newCodesStep: NewCodesStep
+  turningOff: boolean
   password: string
+  code: string
   codes: string[] | null
   busy: boolean
   error: string | null
   onPasswordChange: (value: string) => void
+  onCodeChange: (value: string) => void
   onNewCodes: (e: FormEvent) => void
   onNewCodesStart: () => void
+  onTurnOffStart: () => void
+  onTurnOff: (e: FormEvent) => void
   onDone: () => void
   onCopy: () => void
   onDownload: () => void
 }) {
-  const { view, newCodesStep, password, codes, busy, error } = props
+  const { view, newCodesStep, turningOff, password, code, codes, busy, error } = props
   if (newCodesStep === 'codes') {
     return (
       <div className="form-page">
@@ -310,6 +337,28 @@ function SecondFactorOn(props: {
       </form>
     )
   }
+  if (turningOff) {
+    return (
+      <form className="form-page" onSubmit={props.onTurnOff}>
+        <p className="page__hint">Turning it off, your password alone signs you in again.</p>
+        <PasswordField label="Current password" value={password} onChange={props.onPasswordChange} autoComplete="current-password" autoFocus />
+        <div className="settings-field">
+          <label className="settings-field__label" htmlFor="turn-off-code">Code from your app, or a recovery code</label>
+          <input
+            id="turn-off-code"
+            type="text"
+            autoComplete="one-time-code"
+            value={code}
+            onChange={e => props.onCodeChange(e.target.value)}
+          />
+        </div>
+        {error && <div className="flash flash--error" role="alert">{error}</div>}
+        <div className="form__actions">
+          <button type="submit" className="btn btn--danger" disabled={busy || !password || code === ''}>{busy ? 'Checking…' : 'Turn off'}</button>
+        </div>
+      </form>
+    )
+  }
   const left = view.recoveryCodesLeft
   return (
     <div className="form-page">
@@ -322,6 +371,7 @@ function SecondFactorOn(props: {
       {error && <div className="flash flash--error" role="alert">{error}</div>}
       <div className="form__actions">
         <button type="button" className="btn" onClick={props.onNewCodesStart}>New recovery codes</button>
+        <button type="button" className="btn btn--danger" onClick={props.onTurnOffStart}>Turn off</button>
       </div>
     </div>
   )

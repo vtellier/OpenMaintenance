@@ -1349,6 +1349,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /account/second-factor/disable:
+    post:
+      operationId: disableSecondFactor
+      summary: Turn the second factor off
+      description: >
+        Asks for the current password and a code — from the app or a
+        recovery code, the last use of one before it is lost. On success the
+        secret and the recovery codes are deleted; no session ends.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorDisableRequest'
+      responses:
+        '204':
+          description: The second factor is off
+        '400':
+          description: >
+            The current password is wrong (`code` is
+            `wrong_current_password`), or the code is (`wrong_code`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The second factor is off
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts, or too many password checks waiting for a slot; the attempt is refused before its password is checked and, in the second case, not counted. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /set-password/lookup:
     post:
       operationId: lookupSetPasswordLink
@@ -2327,6 +2383,19 @@ components:
           type: string
           description: The 6-digit code from the app, or a recovery code
           example: "123456"
+    SecondFactorDisableRequest:
+      type: object
+      required:
+        - current_password
+        - code
+      properties:
+        current_password:
+          type: string
+          format: password
+        code:
+          type: string
+          description: The code from the app, or a recovery code
+          example: "123456"
     RecoveryCodesResponse:
       type: object
       required:
@@ -2381,6 +2450,7 @@ components:
         - created_at
         - last_seen_at
         - password_set
+        - second_factor
       properties:
         username:
           type: string
@@ -2398,6 +2468,9 @@ components:
         password_set:
           type: boolean
           description: False until the person has chosen a password
+        second_factor:
+          type: boolean
+          description: True when the account signs in with a code from an authenticator app after its password
     SetAccountAdminRequest:
       type: object
       required:

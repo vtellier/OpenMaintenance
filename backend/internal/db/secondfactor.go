@@ -126,6 +126,51 @@ func RemoveSecondFactor(db *sql.DB, accountID int64) error {
 	})
 }
 
+// RemoveSecondFactorForAccount is `account remove-second-factor`
+// (doc/accounts.md, "Server commands"): for a lost phone with no recovery
+// code left, it deletes the account's second factor, its setup in progress
+// if any, and its recovery codes, and ends every session of the account, a
+// pending one included — the lost phone may hold one. had says the account
+// had a second factor; the password stays either way. It returns
+// ErrAccountNotFound for an unknown username.
+func RemoveSecondFactorForAccount(db *sql.DB, username string) (acc Account, had bool, err error) {
+	name, nerr := accounts.NormalizeUsername(username)
+	if nerr != nil {
+		return Account{}, false, ErrAccountNotFound
+	}
+	err = InTx(db, func(tx *sql.Tx) error {
+		if err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE username = ?`, name).
+			Scan(accountDest(&acc)...); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return ErrAccountNotFound
+			}
+			return err
+		}
+		on, err := confirmedSecondFactor(tx, acc.ID)
+		if err != nil {
+			return err
+		}
+		had = on
+		if !on {
+			// An account without a second factor changes nothing (the
+			// sessions stay), and the command says so.
+			return nil
+		}
+		if _, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ?`, acc.ID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM second_factors WHERE account_id = ?`, acc.ID); err != nil {
+			return err
+		}
+		_, err = tx.Exec(`DELETE FROM recovery_codes WHERE account_id = ?`, acc.ID)
+		return err
+	})
+	if err != nil {
+		return Account{}, false, err
+	}
+	return acc, had, nil
+}
+
 // StoreRecoveryCodes replaces the account's recovery-code hashes with a new
 // set, together (doc/accounts.md, "New recovery codes").
 func StoreRecoveryCodes(db *sql.DB, accountID int64, hashes []string) error {

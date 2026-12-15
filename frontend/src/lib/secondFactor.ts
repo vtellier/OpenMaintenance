@@ -1,6 +1,7 @@
 import type { SecondFactorSetupResponse } from '@generated/api/models/SecondFactorSetupResponse'
 import type { SecondFactorSetupRequest } from '@generated/api/models/SecondFactorSetupRequest'
 import type { SecondFactorConfirmRequest } from '@generated/api/models/SecondFactorConfirmRequest'
+import type { SecondFactorDisableRequest } from '@generated/api/models/SecondFactorDisableRequest'
 import type { RecoveryCodesResponse } from '@generated/api/models/RecoveryCodesResponse'
 import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
 import type { AccountView } from '@/lib/passwordForm'
@@ -147,3 +148,37 @@ export async function makeRecoveryCodes(currentPassword: string, api: RecoveryCo
     return { kind: 'failed', message: failure.message }
   }
 }
+
+/** The part of the generated AccountsApi that turning it off goes through. */
+export interface SecondFactorDisabler {
+  disableSecondFactor(req: { secondFactorDisableRequest: SecondFactorDisableRequest }): Promise<unknown>
+}
+
+export type DisableResult =
+  | { kind: 'off' }
+  | { kind: 'failed', message: string, clearCode: boolean }
+
+/**
+ * Turns the second factor off: the current password and a code, from the app
+ * or a recovery code — the last use of one before it is lost. No session
+ * ends (doc/accounts.md, "Turning it off").
+ */
+export async function disableSecondFactor(currentPassword: string, code: string, api: SecondFactorDisabler): Promise<DisableResult> {
+  try {
+    await api.disableSecondFactor({ secondFactorDisableRequest: { currentPassword, code } })
+    return { kind: 'off' }
+  } catch (err: unknown) {
+    const failure = await failureOf(err, { fallback: 'Could not turn it off. Try again.', https: httpsMessage })
+    return { kind: 'failed', message: failure.message, clearCode: failure.code === wrongCodeCode }
+  }
+}
+
+/** The query string Turn off sends the browser back to Settings with. */
+export const secondFactorOffSearch = '?second-factor=off'
+
+/** Whether Settings opens right after the second factor was turned off. */
+export function secondFactorOffNotice(search: string): boolean {
+  return new URLSearchParams(search).get('second-factor') === 'off'
+}
+
+export const turnedOffMessage = 'Second factor turned off.'

@@ -225,6 +225,65 @@ func (h *Handler) RegenerateSecondFactorRecoveryCodes(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, generated.RecoveryCodesResponse{RecoveryCodes: codes})
 }
 
+// DisableSecondFactor turns it off: the current password and a code — from
+// the app or a recovery code, the last use of one. The secret and the
+// recovery codes go; no session ends (doc/accounts.md, "Turning it off").
+func (h *Handler) DisableSecondFactor(ctx echo.Context) error {
+	if refused, err := h.refusePlainHTTP(ctx); refused {
+		return err
+	}
+	use, ok, err := h.signedIn(ctx)
+	if !ok {
+		return err
+	}
+	var in generated.SecondFactorDisableRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	if answered, err := h.checkCurrentPassword(ctx, use, in.CurrentPassword); answered {
+		return err
+	}
+	sf, exists, err := db.GetSecondFactor(h.DB, use.Account.ID)
+	if err != nil {
+		return err
+	}
+	if !exists || sf.ConfirmedAt == nil {
+		return ctx.JSON(http.StatusNotFound, errorBody(secondFactorOffMessage))
+	}
+
+	// The code is checked as the sign-in code step does, with the same
+	// counters.
+	g := h.guessOf(ctx.Request(), use.Account.Username)
+	reservation, waiting, err := h.reserveOn(ctx, h.guessLimiter(), g.keys()...)
+	if waiting {
+		return err
+	}
+	now := h.now()
+	accepted := false
+	if accounts.IsAppCode(in.Code) {
+		accepted, _ = accounts.VerifyTOTP(sf.Secret, in.Code, sf.LastStep, now)
+	} else {
+		used, err := db.ConsumeRecoveryCode(h.DB, use.Account.ID, accounts.HashRecoveryCode(in.Code))
+		if err != nil {
+			return err
+		}
+		accepted = used
+	}
+	if !accepted {
+		h.guessFailedAt(g, "code")
+		code := wrongCodeCode
+		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
+			Error: wrongCodeMessage, Code: &code,
+		})
+	}
+	h.guessSucceeded(reservation) // the code was right
+
+	if err := db.RemoveSecondFactor(h.DB, use.Account.ID); err != nil {
+		return err
+	}
+	return ctx.NoContent(http.StatusNoContent)
+}
+
 // SecondFactorCode is the sign-in code step (doc/accounts.md, "Signing in
 // with a second factor"): the pending session the password step opened, the
 // code from the app or a recovery code, and an ordinary session on success.

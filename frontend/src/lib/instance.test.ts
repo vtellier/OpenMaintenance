@@ -48,7 +48,7 @@ describe('lastSeenText', () => {
 })
 
 describe('accountRowOf', () => {
-  const json = { username: 'bob', admin: false, created_at: new Date(2026, 5, 1, 12).toISOString(), last_seen_at: null, password_set: true }
+  const json = { username: 'bob', admin: false, created_at: new Date(2026, 5, 1, 12).toISOString(), last_seen_at: null, password_set: true, second_factor: false }
 
   it('reads a member who has never signed in', () => {
     expect(accountRowOf(AccountFromJSON({ ...json, password_set: false }), 'alice', now)).toEqual({
@@ -59,6 +59,11 @@ describe('accountRowOf', () => {
   it('marks an admin, and the account of the one who is signed in (in any case)', () => {
     const row = accountRowOf(AccountFromJSON({ ...json, username: 'alice', admin: true, last_seen_at: daysAgo(0, 8).toISOString() }), 'Alice', now)
     expect(row).toMatchObject({ username: 'alice', admin: true, roleSuffix: ' · admin', you: true, lastSeen: 'Last seen today', passwordNotChosen: false })
+  })
+
+  it('says when the account asks a sign-in code, after the admin mark', () => {
+    expect(accountRowOf(AccountFromJSON({ ...json, second_factor: true }), 'alice', now).roleSuffix).toBe(' · second factor')
+    expect(accountRowOf(AccountFromJSON({ ...json, admin: true, second_factor: true }), 'alice', now).roleSuffix).toBe(' · admin · second factor')
   })
 })
 

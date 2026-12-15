@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  confirmSetup, isAppCode, keyInGroupsOf4, makeRecoveryCodes, otherDevicesOutMessage, recoveryCodesFile, recoveryCodesText,
-  secondFactorLine, startSetup, turnedOnMessage,
+  confirmSetup, disableSecondFactor, isAppCode, keyInGroupsOf4, makeRecoveryCodes, otherDevicesOutMessage, recoveryCodesFile, recoveryCodesText,
+  secondFactorLine, secondFactorOffNotice, secondFactorOffSearch, startSetup, turnedOnMessage,
 } from '@/lib/secondFactor'
-import type { SecondFactorConfirmer, SecondFactorSetupStarter, RecoveryCodesMaker } from '@/lib/secondFactor'
+import type { SecondFactorConfirmer, SecondFactorSetupStarter, RecoveryCodesMaker, SecondFactorDisabler } from '@/lib/secondFactor'
 
 const answer = (status: number, body: unknown = { error: 'reason' }, headers: Record<string, string> = {}) =>
   new ResponseError(new Response(JSON.stringify(body), { status, headers }))
@@ -164,6 +164,52 @@ describe('makeRecoveryCodes', () => {
     }
     expect(await makeRecoveryCodes('correct horse battery', api))
       .toEqual({ kind: 'failed', message: 'The second factor is off.' })
+  })
+})
+
+describe('disableSecondFactor', () => {
+  it('asks for the current password and a code', async () => {
+    const calls: { currentPassword: string, code: string }[] = []
+    const api: SecondFactorDisabler = {
+      async disableSecondFactor(req) {
+        calls.push(req.secondFactorDisableRequest)
+      },
+    }
+    expect(await disableSecondFactor('correct horse battery', 'k7qm2-x9cfd', api)).toEqual({ kind: 'off' })
+    expect(calls).toEqual([{ currentPassword: 'correct horse battery', code: 'k7qm2-x9cfd' }])
+  })
+
+  it('shows the answer of a wrong current password', async () => {
+    const api: SecondFactorDisabler = {
+      disableSecondFactor: async () => { throw answer(400, { error: 'The current password is wrong.', code: 'wrong_current_password' }) },
+    }
+    expect(await disableSecondFactor('wrong', '000000', api))
+      .toEqual({ kind: 'failed', message: 'The current password is wrong.', clearCode: false })
+  })
+
+  it('shows the same answer for a wrong code, and clears the field', async () => {
+    const api: SecondFactorDisabler = {
+      disableSecondFactor: async () => { throw answer(400, { error: 'Wrong code.', code: 'wrong_code' }) },
+    }
+    expect(await disableSecondFactor('correct horse battery', '000000', api))
+      .toEqual({ kind: 'failed', message: 'Wrong code.', clearCode: true })
+  })
+
+  it('says how long to wait when the attempts are counted', async () => {
+    const api: SecondFactorDisabler = {
+      disableSecondFactor: async () => { throw answer(429, undefined, { 'Retry-After': '60' }) },
+    }
+    expect(await disableSecondFactor('correct horse battery', '000000', api))
+      .toEqual({ kind: 'failed', message: 'Too many attempts. Try again in 1 minute.', clearCode: false })
+  })
+})
+
+describe('the Settings notice after turning it off', () => {
+  it('is carried by the query string, and read once', () => {
+    expect(secondFactorOffSearch).toBe('?second-factor=off')
+    expect(secondFactorOffNotice('?second-factor=off')).toBe(true)
+    expect(secondFactorOffNotice('')).toBe(false)
+    expect(secondFactorOffNotice('?password=changed')).toBe(false)
   })
 })
 

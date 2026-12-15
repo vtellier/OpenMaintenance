@@ -29,11 +29,12 @@ func (h *Handler) ListAccounts(ctx echo.Context) error {
 	out := make([]generated.Account, 0, len(list))
 	for _, a := range list {
 		out = append(out, generated.Account{
-			Username:    a.Username,
-			Admin:       a.Admin,
-			CreatedAt:   a.CreatedAt,
-			LastSeenAt:  a.LastSeenAt,
-			PasswordSet: a.PasswordSet,
+			Username:     a.Username,
+			Admin:        a.Admin,
+			CreatedAt:    a.CreatedAt,
+			LastSeenAt:   a.LastSeenAt,
+			PasswordSet:  a.PasswordSet,
+			SecondFactor: a.SecondFactor,
 		})
 	}
 	return ctx.JSON(http.StatusOK, out)
