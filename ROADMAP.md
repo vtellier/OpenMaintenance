@@ -284,6 +284,16 @@ Several owners on one instance, each space's data kept apart. After Milestone 28
 
 - [x] **Print an equipment report** (issue #223): a Report page per equipment (`/s/<slug>/equipments/<id>/report`) to hand to a professional; pick and order the work to do, optionally past intervention days, choose the document's language (EN, FR, ES, DE), and print on A4 or Letter
 
+## Milestone 30 — Optional Second Factor (issue #236)
+
+An optional authenticator-app code after the password, per account. Spec in [doc/accounts.md](./doc/accounts.md), decision in [ADR 0012](./doc/adr/0012-second-factor-is-authenticator-app-codes.md).
+
+- [x] **Codes and storage**: TOTP with the standard library (RFC 6238 vectors, ±1 step window, once-only), schema v14 (`second_factors`, `recovery_codes`, `sessions.pending`/`wrong_codes`), recovery-code generation and hashing
+- [x] **Turn on** (API + Settings): setup with the QR code drawn by `rsc.io/qr`, confirm with a first code, ten recovery codes shown once, the account's other sessions ended
+- [x] **The sign-in code step**: the pending session (5 min, opens nothing else), `POST /api/session/second-factor` with the shared counters and the 5-wrong-codes limit, the code step on the sign-in and invite pages, and a set-password link that no longer signs in
+- [x] **Turn off and the server command**: `disable` (password + code, no session ended), `account remove-second-factor` (ends every session), the admin's accounts list marking who has it on
+- [x] README line, security.md's lost-phone and clock sections checked against the code
+
 ## V1 — Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0
@@ -301,6 +311,6 @@ Several owners on one instance, each space's data kept apart. After Milestone 28
 - Backup of attached files (#27)
 - Mobile app (native)
 - Open sign-up (#235), after shared spaces
-- Optional second factor, authenticator app codes (#236)
+- Optional second factor, authenticator app codes (#236) — done in Milestone 30
 
 > See [`doc/overview.md`](./doc/overview.md) for the product vision and [`doc/data-model.md`](./doc/data-model.md) for data model details.
