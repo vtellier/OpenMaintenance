@@ -1,6 +1,7 @@
 package logic
 
 import (
+	"fmt"
 	"math"
 	"testing"
 	"time"
@@ -16,7 +17,8 @@ import (
 // The cases pin the CURRENT behaviour. Where it is surprising, or the spec in
 // doc/data-model.md does not say, the case carries a "Current behaviour:"
 // comment. Those are findings, not changes: if one is changed, change the
-// case on purpose.
+// case on purpose. The Due status counts calendar dates: "today" is the UTC
+// date of now, so only the date of now matters, never its time of day.
 //
 // Extending: add a field to dueStatusWant, assert it in runDueStatusCases and
 // fill it in the tables.
@@ -66,14 +68,19 @@ func meter(hours float64) models.Equipment {
 	return models.Equipment{TracksHours: true, Hours: floatPtr(hours), CreatedAt: equipmentCreatedAt}
 }
 
+// day is the YYYY-MM-DD date of an instant in UTC: an intervention's date.
+func day(instant time.Time) string {
+	return instant.UTC().Format("2006-01-02")
+}
+
 // done is a last intervention without an hour reading.
 func done(date time.Time) *models.Intervention {
-	return &models.Intervention{Date: date}
+	return &models.Intervention{Date: day(date)}
 }
 
 // doneAt is a last intervention with an hour reading.
 func doneAt(date time.Time, hours float64) *models.Intervention {
-	return &models.Intervention{Date: date, HoursAt: floatPtr(hours)}
+	return &models.Intervention{Date: day(date), HoursAt: floatPtr(hours)}
 }
 
 // history is the task's interventions when last is its only one, and none
@@ -617,9 +624,10 @@ func TestComputeDueStatusEquipmentNotTrackingHours(t *testing.T) {
 	})
 }
 
-// Exact instants around the months rule. Baseline 2026-01-15 00:00 UTC, every
-// 6 months: due 2026-07-15 00:00 UTC, due-soon window opens 30 x 24 h before,
-// at 2026-06-15 00:00 UTC.
+// Dates around the months rule. Baseline 2026-01-15, every 6 months: due
+// 2026-07-15, the due-soon window opens 30 days before, on 2026-06-15. The
+// time of day never matters: the first and the last instant of a UTC date
+// give the same result.
 func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 	task := monthsTask(6)
 	last := done(midnight(2026, time.January, 15))
@@ -636,12 +644,13 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want:      dueStatusWant{status: "ok", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(31), urgency: frac(150, 181)},
 		},
 		{
-			name:      "exactly when the due-soon window opens",
+			// 30 days to go is due soon, whatever the time of day.
+			name:      "first instant of the due-soon window",
 			now:       windowOpens,
 			task:      task,
 			equipment: noMeter(),
 			last:      last,
-			want:      dueStatusWant{status: "ok", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(30), urgency: frac(151, 181)},
+			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(30), urgency: frac(151, 181)},
 		},
 		{
 			name:      "just inside the due-soon window",
@@ -652,18 +661,17 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(30), urgency: frac(151, 181)},
 		},
 		{
-			// Current behaviour: reaching the due instant is not overdue yet
-			// (the date has to be exceeded), whereas reaching the due reading
-			// is overdue for the hours rule.
-			name:      "exactly at the due instant",
+			// A task is overdue from the first moment of its due date, like
+			// the hours rule on reaching the due reading.
+			name:      "on the due date: overdue, 0 days",
 			now:       due,
 			task:      task,
 			equipment: noMeter(),
 			last:      last,
-			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
+			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
 		},
 		{
-			name:      "just past the due instant",
+			name:      "just past the start of the due date",
 			now:       due.Add(time.Nanosecond),
 			task:      task,
 			equipment: noMeter(),
@@ -671,8 +679,6 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
 		},
 		{
-			// Current behaviour: the task is overdue for (almost) all of the
-			// day shown as its next due date, not from the day after.
 			name:      "midday on the next due date",
 			now:       at(2026, time.July, 15, 12, 0),
 			task:      task,
@@ -681,14 +687,25 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
 		},
 		{
-			// Same instant as "exactly at the due instant", read in UTC+14:
-			// only the instant matters, not the location of now.
+			// Same instant as "on the due date", read in UTC+14: today is the
+			// UTC date of now, not the date in now's location (the 15th at
+			// 14:00 there).
 			name:      "now in another location",
 			now:       due.In(time.FixedZone("UTC+14", 14*60*60)),
 			task:      task,
 			equipment: noMeter(),
 			last:      last,
-			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
+			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
+		},
+		{
+			// 2026-07-15 00:30 in UTC+14 is 2026-07-14 10:30 UTC: still the
+			// 14th for the server.
+			name:      "now in UTC+14 just after midnight on the due date",
+			now:       time.Date(2026, time.July, 15, 0, 30, 0, 0, time.FixedZone("UTC+14", 14*60*60)),
+			task:      task,
+			equipment: noMeter(),
+			last:      last,
+			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(1), urgency: frac(180, 181)},
 		},
 		{
 			// The margin is 30 days, not one month: due 2026-08-10, so the
@@ -728,38 +745,38 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-02-01", trigger: TriggerMonths, dueInDays: intPtr(30), urgency: frac(1, 31)},
 		},
 		{
-			// commissioned_at is a plain calendar date parsed as 00:00 UTC, like
-			// an intervention logged from a browser in UTC, so the task turns
-			// overdue just after 00:00 UTC on its due date.
-			name:      "commissioned_at baseline, just before the due instant",
+			// commissioned_at is a plain calendar date, like an intervention's
+			// date, so the task turns overdue on 00:00 UTC of its due date.
+			name:      "commissioned_at baseline, last instant before the due date",
 			now:       due.Add(-time.Nanosecond),
 			task:      task,
 			equipment: models.Equipment{CommissionedAt: strPtr("2026-01-15"), CreatedAt: equipmentCreatedAt},
 			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(1), urgency: frac(180, 181)},
 		},
 		{
-			name:      "commissioned_at baseline, just after the due instant",
+			name:      "commissioned_at baseline, just after the start of the due date",
 			now:       due.Add(time.Nanosecond),
 			task:      task,
 			equipment: models.Equipment{CommissionedAt: strPtr("2026-01-15"), CreatedAt: equipmentCreatedAt},
 			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
 		},
 		{
-			// Current behaviour: an intervention dated 2026-01-15 by a browser
-			// in UTC+2 is stored as 2026-01-14 22:00 UTC, and the next due date
-			// is formatted in UTC, one day earlier than the user's calendar
-			// date (2026-07-15). Plain calendar dates are issue #72.
-			name:      "intervention logged at local midnight east of UTC",
+			// An intervention dated 2026-01-15 is that day whatever the
+			// timezone it was picked in: the next due date is 2026-07-15, not
+			// one day early (#72; the instant stored before schema 14 was
+			// 2026-01-14 22:00 UTC from UTC+2).
+			name:      "intervention picked east of UTC",
 			now:       testNow,
 			task:      task,
 			equipment: noMeter(),
-			last:      done(at(2026, time.January, 14, 22, 0)),
-			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-14", trigger: TriggerMonths, dueInDays: intPtr(29), urgency: frac(152, 181)},
+			last:      done(midnight(2026, time.January, 15)),
+			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(30), urgency: frac(151, 181)},
 		},
 		{
-			// Current behaviour: commissioned_at is parsed as 00:00 UTC, so
-			// for a user in UTC-4 the task turns overdue at 20:00 local time
-			// the evening before the date shown as next due. The days are
+			// Current behaviour, documented limit of the UTC today (ADR 0009,
+			// open question): the server's today is the UTC date, so for a
+			// user in UTC-4 the task turns overdue at 20:00 local time the
+			// evening before the date shown as next due. The days are
 			// counted on the UTC calendar too: 0, although it is still the
 			// 14th for that user.
 			name: "commissioned_at baseline, evening before the due date in UTC-4",
@@ -772,22 +789,70 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want: dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
 		},
 		{
-			// Contrast: the same calendar date logged as an intervention from
-			// a UTC-4 browser is stored as 04:00 UTC (local midnight), so on
-			// that same evening the task is still only due soon.
+			// The same limit for a date logged as an intervention: the same
+			// status as with commissioned_at on that evening (before schema
+			// 14 it was stored as 04:00 UTC from UTC-4, and the task was
+			// still only due soon).
 			name:      "intervention baseline, evening before the due date in UTC-4",
 			now:       time.Date(2026, time.July, 14, 20, 30, 0, 0, utcMinus4),
 			task:      task,
 			equipment: noMeter(),
-			last:      done(time.Date(2026, time.January, 15, 0, 0, 0, 0, utcMinus4).UTC()),
-			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
+			last:      done(midnight(2026, time.January, 15)),
+			want:      dueStatusWant{status: "overdue", nextDueDate: "2026-07-15", trigger: TriggerMonths, dueInDays: intPtr(0), urgency: frac(181, 181)},
 		},
 	})
 }
 
+// The status follows due_in_days, for the months rule and the expiry rule
+// alike: overdue at 0 or less, due soon from 1 to 30, ok from 31. Today is
+// 2026-06-15; the due date is today plus the days to go.
+func TestComputeDueStatusFollowsDueInDays(t *testing.T) {
+	rules := []struct {
+		name string
+		// task, equipment and last give a task due on dueDate.
+		build func(dueDate string) (models.Task, models.Equipment, *models.Intervention)
+	}{
+		{"months rule", func(dueDate string) (models.Task, models.Equipment, *models.Intervention) {
+			// Commissioned a month before the due date, every month.
+			due, _ := time.Parse(calendarDateLayout, dueDate)
+			return monthsTask(1), models.Equipment{CommissionedAt: strPtr(day(due.AddDate(0, -1, 0))), CreatedAt: equipmentCreatedAt}, nil
+		}},
+		{"expiry rule", func(dueDate string) (models.Task, models.Equipment, *models.Intervention) {
+			return expiryTask(dueDate), noMeter(), nil
+		}},
+	}
+	days := []struct {
+		daysToGo int
+		dueDate  string
+		status   string
+	}{
+		{31, "2026-07-16", "ok"},
+		{30, "2026-07-15", "due_soon"},
+		{1, "2026-06-16", "due_soon"},
+		{0, "2026-06-15", "overdue"},
+		{-1, "2026-06-14", "overdue"},
+	}
+	for _, rule := range rules {
+		for _, d := range days {
+			t.Run(fmt.Sprintf("%s, %d days to go", rule.name, d.daysToGo), func(t *testing.T) {
+				task, equipment, last := rule.build(d.dueDate)
+				got := ComputeDueStatus(task, equipment, history(last), testNow)
+				if got.NextDueDate != d.dueDate {
+					t.Fatalf("nextDueDate = %q, want %q", got.NextDueDate, d.dueDate)
+				}
+				if got.DueInDays == nil || *got.DueInDays != d.daysToGo {
+					t.Errorf("dueInDays = %v, want %d", got.DueInDays, d.daysToGo)
+				}
+				if got.Status != d.status {
+					t.Errorf("status = %q, want %q", got.Status, d.status)
+				}
+			})
+		}
+	}
+}
+
 // Days to go count calendar dates, not 24-hour periods: the next due date
-// minus today's date, both read in the location the next due date is
-// formatted in (UTC from the database). Due 2026-07-15 00:00 UTC.
+// minus today's date, which is the UTC date of now. Due 2026-07-15.
 func TestComputeDueStatusDaysAreCalendarDays(t *testing.T) {
 	task := monthsTask(6)
 	last := done(midnight(2026, time.January, 15))
@@ -827,8 +892,8 @@ func TestComputeDueStatusDaysAreCalendarDays(t *testing.T) {
 		},
 		{
 			// Same instant as "first instant of the day after", read in UTC-4,
-			// where it is still the 15th. The days follow the UTC date of the
-			// next due date, not now's location.
+			// where it is still the 15th. Today is the UTC date of now, not
+			// the date in now's location.
 			name:      "now in a location west of UTC",
 			now:       midnight(2026, time.July, 16).In(utcMinus4),
 			task:      task,
@@ -855,8 +920,8 @@ func TestComputeDueStatusDaysAreCalendarDays(t *testing.T) {
 	})
 }
 
-// Month arithmetic uses time.AddDate, which normalises an overflowing day
-// into the next month instead of clamping it to the month end.
+// Month arithmetic clamps a day that does not exist in the target month to
+// its last day, instead of rolling over into the next month (#80).
 func TestComputeDueStatusMonthEndArithmetic(t *testing.T) {
 	runDueStatusCases(t, []dueStatusCase{
 		{

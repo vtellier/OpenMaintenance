@@ -139,7 +139,7 @@ describe('isExpiryTask', () => {
 })
 
 describe('toRequest', () => {
-  const may3 = new Date(2026, 4, 3) // local midnight
+  const may3 = new Date('2026-05-03T00:00:00Z') // a date goes out as UTC midnight of the day
 
   it('a standard intervention sends its task, the reading and the trimmed details', () => {
     const req = toRequest({ ...standard, location: ' Marina ', performedBy: ' Self ', comments: '  ' }, ctx)
@@ -151,6 +151,14 @@ describe('toRequest', () => {
         location: 'Marina', performedBy: 'Self', comments: undefined,
       },
     })
+  })
+
+  it('sends exactly the day picked, in every timezone', () => {
+    for (const day of ['2026-05-13', '2026-03-29', '2026-10-25', '2025-12-31', '2024-02-29']) {
+      const sent = toRequest({ ...standard, date: day }, ctx).interventionInput.date
+      // The generated client writes a `format: date` field as toISOString().substring(0, 10).
+      expect(sent.toISOString().substring(0, 10)).toBe(day)
+    }
   })
 
   it('sends a reading of 0 when the equipment tracks hours', () => {

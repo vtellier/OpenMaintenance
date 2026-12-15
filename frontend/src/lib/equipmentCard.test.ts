@@ -55,6 +55,10 @@ describe('lastInterventionText', () => {
     expect(lastInterventionText(null, tasks)).toBe('No intervention yet')
   })
 
+  it('is labelled with the exceptional label when there is no task (#179)', () => {
+    expect(lastInterventionText({ exceptionalLabel: 'Hull repaint', date: '2026-04-12' }, tasks)).toBe('Last: Hull repaint, 2026-04-12')
+  })
+
   it('leaves the name empty for an unknown task, and the date for a missing one', () => {
     expect(lastInterventionText({ taskId: 999, date: '2026-04-12' }, tasks)).toBe('Last: , 2026-04-12')
     expect(lastInterventionText({ taskId: 10 }, tasks)).toBe('Last: Oil change, ')

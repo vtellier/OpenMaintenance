@@ -45,7 +45,7 @@ async function ownerWithData(prefix: string): Promise<Owner> {
   const task = `${prefix} Grease`
   const eq = await post(`/spaces/${slug}/equipments`, { name: equipment })
   const t = await post(`/spaces/${slug}/tasks`, { equipment_id: eq.id, name: task, months_interval: 1 })
-  const twoMonthsAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString()
+  const twoMonthsAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   await post(`/spaces/${slug}/interventions`, { task_id: t.id, date: twoMonthsAgo })
   return { username, slug, equipment, equipmentId: eq.id, task }
 }

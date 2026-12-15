@@ -260,7 +260,7 @@ test('ticking an intervention day prints Last interventions, and a comment only 
   const tasks = await (await page.request.get(`${API}/spaces/my-space/tasks?equipment_id=${id}`)).json()
   const late = tasks.find((t: { name: string }) => t.name === 'Report History Eq Late')
   await apiPost(page, '/spaces/my-space/interventions', {
-    task_id: late.id, date: '2026-03-05T12:00:00Z', location: 'Yard', comments: 'Invoice 4200',
+    task_id: late.id, date: '2026-03-05', location: 'Yard', comments: 'Invoice 4200',
   })
   await page.goto(`/s/my-space/equipments/${id}/report`)
   const doc = page.getByRole('article', { name: 'Report document' })
@@ -348,7 +348,7 @@ async function createEquipmentWith20Tasks(page: Page, name: string): Promise<num
     if (i === 1) first = task.id
   }
   await apiPost(page, '/spaces/my-space/interventions', {
-    task_id: first, date: '2026-03-05T12:00:00Z', location: 'Yard', comments: 'Invoice 4200',
+    task_id: first, date: '2026-03-05', location: 'Yard', comments: 'Invoice 4200',
   })
   return eq.id
 }

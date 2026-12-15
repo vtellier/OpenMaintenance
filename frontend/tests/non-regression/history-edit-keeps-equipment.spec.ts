@@ -15,7 +15,7 @@ async function seed(page: import('../fixtures').Page, tag: string) {
     data: { equipment_id: eq.id, name: `History Edit Belt check ${tag}`, hours_interval: 100 },
   })
   const task = await taskRes.json()
-  const date = new Date().toISOString()
+  const date = new Date().toISOString().slice(0, 10)
   await page.request.post(`${API}/spaces/my-space/interventions`, {
     data: { task_id: task.id, date, hours_at: 110 },
   })

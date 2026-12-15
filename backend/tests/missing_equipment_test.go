@@ -102,7 +102,7 @@ func exceptionalBody(equipmentID int, extra map[string]any) map[string]any {
 	body := map[string]any{
 		"equipment_id":      equipmentID,
 		"exceptional_label": "Replaced broken part",
-		"date":              time.Now().Add(-time.Hour).UTC().Format(time.RFC3339),
+		"date":              today(),
 	}
 	for k, v := range extra {
 		body[k] = v
@@ -148,7 +148,7 @@ func TestUpdateExceptionalIntervention_MissingEquipment_Is400AndChangesNothing(t
 			e, h, _ := newTestServer(t)
 			eq := seedHourEquipment(t, h, 100, time.Hour)
 			label := "Replaced broken part"
-			created := &models.Intervention{EquipmentID: &eq, ExceptionalLabel: &label, Date: time.Now().Add(-time.Hour)}
+			created := &models.Intervention{EquipmentID: &eq, ExceptionalLabel: &label, Date: today()}
 			if err := db.CreateIntervention(h.DB, openSpace(t, h.DB).ID, created); err != nil {
 				t.Fatalf("CreateIntervention: %v", err)
 			}

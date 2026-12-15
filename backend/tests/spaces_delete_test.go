@@ -21,7 +21,7 @@ func countRows(t *testing.T, h *handlers.Handler, query string, args ...any) int
 }
 
 // Issue #233: deleting a space deletes, in one transaction, its equipments
-// with their tasks, interventions, documents and photos, its groups, its
+// with their tasks, interventions, documents and photos (the tasks' too), its groups, its
 // memberships and its pending invites, and removes the files once committed.
 // Other spaces, the accounts and the admin's invites are untouched.
 func TestDeleteSpace_WithItsDataAndFiles(t *testing.T) {
@@ -41,6 +41,11 @@ func TestDeleteSpace_WithItsDataAndFiles(t *testing.T) {
 	for _, id := range []int{inv, otherInv} {
 		if rec := uploadPhoto(t, e, id, "photo.png", pngBytes); rec.Code != http.StatusCreated {
 			t.Fatalf("upload photo: %d (%s)", rec.Code, rec.Body.String())
+		}
+	}
+	for _, id := range []int{task, otherTask} {
+		if rec := uploadTaskPhoto(t, e, id, "task-photo.png", pngBytes); rec.Code != http.StatusCreated {
+			t.Fatalf("upload task photo: %d (%s)", rec.Code, rec.Body.String())
 		}
 	}
 	if err := db.CreateGroup(h.DB, openSpace(t, h.DB), &models.Group{Name: "Winches"}); err != nil {
@@ -80,7 +85,7 @@ func TestDeleteSpace_WithItsDataAndFiles(t *testing.T) {
 	}
 	for table, want := range map[string]int{
 		"equipments": 1, "groups": 1, "tasks": 1, "interventions": 1,
-		"equipment_files": 1, "intervention_files": 1, "memberships": 1, "accounts": 2, "invites": 1,
+		"equipment_files": 1, "intervention_files": 1, "task_files": 1, "memberships": 1, "accounts": 2, "invites": 1,
 	} {
 		if got := countRows(t, h, `SELECT COUNT(*) FROM `+table); got != want {
 			t.Errorf("%s has %d rows, want %d (only Our boat's, the accounts and the admin's invite)", table, got, want)
@@ -92,8 +97,8 @@ func TestDeleteSpace_WithItsDataAndFiles(t *testing.T) {
 	if n := countFiles(t, filepath.Join(baseDir, "files", "equipments", itoa(eq))); n != 0 {
 		t.Errorf("%d files of the deleted space remain on disk", n)
 	}
-	if n := countFiles(t, filepath.Join(baseDir, "files", "equipments", itoa(other))); n != 2 {
-		t.Errorf("Our boat's equipment has %d files, want its document and its photo", n)
+	if n := countFiles(t, filepath.Join(baseDir, "files", "equipments", itoa(other))); n != 3 {
+		t.Errorf("Our boat's equipment has %d files, want its document, its intervention photo and its task photo", n)
 	}
 	if got := mySpaces(t, e, aliceSession); len(got) != 0 {
 		t.Errorf("alice is left with %+v, want no space", got)

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"log"
 	"os"
+	"path/filepath"
 
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	"github.com/vtellier/OpenMaintenance/internal/filestore"
@@ -63,4 +64,41 @@ func logMissingFiles(check attachments.FileCheck, filesDir string) {
 	}
 	log.Printf("warning: %d of %d attached files referenced by the database are missing from %s: %v%s",
 		len(check.Missing), check.Referenced, filesDir, shown, more)
+}
+
+// cleanOrphansAtStartup moves the files under files/ that no row references
+// to files/.orphans/ (see doc/file-storage.md, "Startup orphan cleanup"). It
+// runs after the migrations, and after the startup backup, which therefore
+// still archives the files it moves. The backup directory, should it live
+// inside files/, is left alone. It never fails the startup: a file that
+// cannot be moved stays where it is, and the problem is logged.
+func cleanOrphansAtStartup(database *sql.DB, dbPath, backupDir string) {
+	baseDir, err := filestore.BaseDir(dbPath)
+	if err != nil {
+		log.Printf("warning: orphan cleanup: %v", err)
+		return
+	}
+	result, err := attachments.New(database, baseDir).CleanOrphans(backupDir)
+	if err != nil {
+		log.Printf("warning: orphan cleanup: %v", err)
+	}
+	if result.Skipped {
+		log.Printf("orphan cleanup skipped: the database references attached files that are missing from %s", filestore.FilesDir(baseDir))
+		return
+	}
+	if len(result.Moved) == 0 {
+		return
+	}
+	shown := result.Moved
+	more := ""
+	if len(shown) > missingFilesShown {
+		more = fmt.Sprintf(" (and %d more)", len(shown)-missingFilesShown)
+		shown = shown[:missingFilesShown]
+	}
+	noun := "files"
+	if len(result.Moved) == 1 {
+		noun = "file"
+	}
+	log.Printf("moved %d unreferenced %s from %s to %s (nothing is deleted, empty it by hand): %v%s",
+		len(result.Moved), noun, filestore.FilesDir(baseDir), filepath.Join(filestore.FilesDir(baseDir), ".orphans"), shown, more)
 }

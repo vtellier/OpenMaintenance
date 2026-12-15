@@ -7,6 +7,7 @@ import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryList } from '@/components/HistoryList'
 import { IconPicker } from '@/components/IconPicker'
+import { Photos } from '@/components/Photos'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
@@ -25,7 +26,7 @@ import {
   asksCurrentExpiryDate, canSaveTask, deleteTask, intervalError, newTaskForm, saveTask, taskFormOf, taskKindText,
 } from '@/lib/taskForm'
 import type { TaskFormValues } from '@/lib/taskForm'
-import { dueIndicator, lastDoneText, triggerText } from '@/lib/taskRow'
+import { dueIndicator, lastDoneText, photoCountText, triggerText } from '@/lib/taskRow'
 import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import { formatTimestampDate, relativeTime } from '@/lib/timestamp'
 import { byUrgency } from '@/lib/urgency'
@@ -159,6 +160,13 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   async function onTaskSaved() {
     setAddingTask(false)
+    setEditTarget(null)
+    await reload()
+  }
+
+  // The photos of a task are saved at once, whatever the form's Save or
+  // Cancel: once the form closes, the rows show their count.
+  async function onEditClosed() {
     setEditTarget(null)
     await reload()
   }
@@ -332,7 +340,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             task={editTarget.task}
             hasIntervention={editTarget.hasIntervention}
             tracksHours={eq.tracksHours ?? false}
-            onClose={() => setEditTarget(null)}
+            onClose={onEditClosed}
             onSaved={onTaskSaved}
           />
         )}
@@ -425,13 +433,14 @@ function TasksTab({ reportHref, tasks, interventions, onAdd, onExport, onDone, o
           <div className="task-list-compact">
             {tasks.map(t => {
               const indicator = dueIndicator(t)
+              const photos = photoCountText(t.photoCount)
               return (
                 <div key={t.id} className="task-row">
                   <div className="task-row__info">
                     <p className="task-row__name">{t.name}</p>
                     {indicator && <p className="task-row__meta"><span className={indicator.className}>{indicator.text}</span></p>}
                     <p className="task-row__interval">{triggerText(t)}</p>
-                    <p className="task-row__meta">Last: {lastDoneText(lastInterventionOfTask(interventions, t.id))}</p>
+                    <p className="task-row__meta">Last: {lastDoneText(lastInterventionOfTask(interventions, t.id))}{photos && <> · {photos}</>}</p>
                   </div>
                   <div className="task-row__actions">
                     <button className="btn btn--small" onClick={() => onDone(t)}>Done</button>
@@ -597,7 +606,7 @@ interface TaskFormModalProps {
   hasIntervention: boolean
   /** The hours interval shows only on an equipment that tracks hours. */
   tracksHours: boolean
-  onClose: () => void
+  onClose: () => void | Promise<void>
   /** Called once saved; the page closes the form and reloads. */
   onSaved: () => void | Promise<void>
 }
@@ -699,6 +708,10 @@ function TaskFormModal({ slug, equipmentId, task, hasIntervention, tracksHours, 
             </div>
           </div>
         )}
+        {/* Photos attach to a saved task only: they need its id. */}
+        {task?.id != null
+          ? <Photos owner="task" ownerId={task.id} />
+          : <p className="photo-hint">Save the task to attach photos.</p>}
         <div className="modal__actions">
           <button className="btn" onClick={onClose}>Cancel</button>
           <button className="btn btn--accent" onClick={onSave} disabled={saving || !canSaveTask(form, tracksHours)}>
@@ -828,7 +841,7 @@ function DeleteTaskModal({ task, onCancel, onDeleted }: DeleteTaskModalProps) {
       <div className="modal">
         <h2 className="modal__title">Delete task</h2>
         {error && <div className="flash flash--error">{error}</div>}
-        <p className="confirm-text">Are you sure you want to delete <strong>{task.name ?? ''}</strong>? All interventions recorded for this task will also be deleted.</p>
+        <p className="confirm-text">Are you sure you want to delete <strong>{task.name ?? ''}</strong>? All interventions recorded for this task will also be deleted. The photos of the task and of those interventions go with them.</p>
         <div className="modal__actions">
           <button className="btn" onClick={onCancel}>Cancel</button>
           <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>

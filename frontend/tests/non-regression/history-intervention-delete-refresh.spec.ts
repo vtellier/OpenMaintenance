@@ -18,7 +18,7 @@ test('History intervention list refreshes dynamically after deleting an interven
   const task = await taskRes.json()
 
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { task_id: task.id, date: '2026-01-15T00:00:00Z' },
+    data: { task_id: task.id, date: '2026-01-15' },
   })
 
   // Navigate to the history page

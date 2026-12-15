@@ -31,4 +31,6 @@ type Task struct {
 	Urgency           *float64  `json:"urgency,omitempty"`
 	CreatedAt         time.Time `db:"created_at" json:"created_at"`
 	UpdatedAt         time.Time `db:"updated_at" json:"updated_at"`
+	// PhotoCount is computed at read time, not stored on the tasks table.
+	PhotoCount int `db:"-" json:"photo_count"`
 }

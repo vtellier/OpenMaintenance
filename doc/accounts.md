@@ -354,7 +354,7 @@ Schema version 12 adds the table `invites` (`id`, `token_hash` unique, `created_
 
 - **Foreign keys are not enforced**, so the code removes an account's sessions and links together with the account. An admin's invite whose creator is removed stays valid; an invite into a space stops working ([spaces.md](./spaces.md#invites-into-a-space)).
 - **Schema version 13** adds spaces and memberships, which point at `accounts`, and `invites.space_id` ([spaces.md](./spaces.md#data)).
-- **The next schema version** adds the [second factor](#second-factor-236):
+- **Schema version 16** adds the [second factor](#second-factor-236):
 
   | Table or column | Columns |
   |---|---|

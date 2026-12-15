@@ -26,6 +26,7 @@ func uploadKinds(baseURL string) map[string]*attachments.Kind {
 	return map[string]*attachments.Kind{
 		"POST " + baseURL + "/equipments/:equipment_id/files": attachments.Document,
 		"POST " + baseURL + "/interventions/:id/files":        attachments.Photo,
+		"POST " + baseURL + "/tasks/:id/files":                attachments.TaskPhoto,
 	}
 }
 

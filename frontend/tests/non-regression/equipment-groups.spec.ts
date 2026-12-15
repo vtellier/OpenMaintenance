@@ -80,7 +80,7 @@ test('the History filter shows the interventions of every equipment of a group',
   const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'Groups Engine' })
   for (const [eq, task] of [[windlass, 'Groups Service windlass'], [cleat, 'Groups Check cleat'], [engine, 'Groups Engine service']]) {
     const t = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: task, months_interval: 12 })
-    await apiPost(page, '/spaces/my-space/interventions', { task_id: t.id, date: '2026-01-15T00:00:00Z' })
+    await apiPost(page, '/spaces/my-space/interventions', { task_id: t.id, date: '2026-01-15' })
   }
 
   await page.goto('/s/my-space/history')

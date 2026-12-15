@@ -5,7 +5,6 @@ import { FileInfoFromJSON } from '@generated/api/models/FileInfo'
 import { GroupFromJSON } from '@generated/api/models/Group'
 import { InterventionFromJSON } from '@generated/api/models/Intervention'
 import { TaskFromJSON } from '@generated/api/models/Task'
-import { toApiDateTime } from '@/lib/calendar-date'
 import { toBackupFileRow, toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 
 // This file runs once per timezone (Vitest projects in vite.config.ts). The
@@ -16,26 +15,10 @@ import { toBackupFileRow, toEquipmentRow, toFileRow, toGroupRow, toInterventionR
 // US, the turn of the year, a leap day.
 const DAYS = ['2026-03-08', '2026-03-29', '2026-10-25', '2026-11-01', '2025-12-31', '2026-01-01', '2024-02-29']
 
-// The intervention date is still a timestamp (#72). 22:30 UTC is already the
-// next day east of UTC; 10:30 UTC is still the previous day at UTC−11 and
-// already the next day at UTC+14.
+// Timestamps near midnight in some timezone: 22:30 UTC is already the next day
+// east of UTC, 10:30 UTC the next day at UTC+14.
 const LATE_UTC = '2026-06-21T22:30:00Z'
 const MORNING_UTC = '2026-06-22T10:30:00Z'
-const LOCAL_DAY: Record<string, Record<string, string>> = {
-  'UTC': { [LATE_UTC]: '2026-06-21', [MORNING_UTC]: '2026-06-22' },
-  'Europe/Paris': { [LATE_UTC]: '2026-06-22', [MORNING_UTC]: '2026-06-22' },
-  'Pacific/Kiritimati': { [LATE_UTC]: '2026-06-22', [MORNING_UTC]: '2026-06-23' },
-  'America/New_York': { [LATE_UTC]: '2026-06-21', [MORNING_UTC]: '2026-06-22' },
-  'Pacific/Pago_Pago': { [LATE_UTC]: '2026-06-21', [MORNING_UTC]: '2026-06-21' },
-}
-const TZ = process.env.TZ
-
-// The local date of an instant, computed by Intl rather than by Date getters.
-function localDayByIntl(instant: string): string {
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
-    .format(new Date(instant))
-}
 
 // A row holds no Date, only plain values: its timestamps are ISO strings
 // (see timestamp.ts).
@@ -122,7 +105,7 @@ describe('toTaskRow', () => {
 describe('toInterventionRow', () => {
   it('holds its dates as days and its timestamps as ISO strings, and keeps the rest', () => {
     const row = toInterventionRow(InterventionFromJSON({
-      id: 7, task_id: 12, equipment_id: 2, date: toApiDateTime('2026-05-13').toISOString(),
+      id: 7, task_id: 12, equipment_id: 2, date: '2026-05-13',
       location: 'Marina', performed_by: 'Self', comments: 'ok', hours_at: 110,
       expiry_date: '2031-04-30', created_at: '2026-05-13T09:00:00Z', updated_at: MORNING_UTC, photo_count: 2,
     }))
@@ -135,17 +118,9 @@ describe('toInterventionRow', () => {
     expectNoDate(row)
   })
 
-  it('reads the date as the local day of its timestamp', () => {
-    for (const instant of [LATE_UTC, MORNING_UTC]) {
-      const date = toInterventionRow(InterventionFromJSON({ id: 7, date: instant })).date
-      expect(date).toBe(localDayByIntl(instant))
-      if (TZ && TZ in LOCAL_DAY) expect(date).toBe(LOCAL_DAY[TZ][instant])
-    }
-  })
-
-  it('reads back the day the form sent', () => {
+  it('reads the date as the day the API sends, not a UTC timestamp', () => {
     for (const day of DAYS) {
-      expect(toInterventionRow(InterventionFromJSON({ id: 7, date: toApiDateTime(day).toISOString() })).date).toBe(day)
+      expect(toInterventionRow(InterventionFromJSON({ id: 7, date: day })).date).toBe(day)
     }
   })
 
