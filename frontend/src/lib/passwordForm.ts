@@ -138,7 +138,7 @@ export const passwordChangedMessage = 'Password changed. Your other devices are 
 
 export type AccountView =
   | { kind: 'open' }
-  | { kind: 'signed-in', username: string, admin: boolean }
+  | { kind: 'signed-in', username: string, admin: boolean, secondFactor: boolean, recoveryCodesLeft: number | null }
 
 /** The username and the role suffix of the line "Signed in as …". */
 export function accountLine(view: Extract<AccountView, { kind: 'signed-in' }>): { username: string, role: string } {
@@ -189,5 +189,11 @@ export async function loadPasswordChangeAccount(api: AccountLoader, signal?: Abo
 export function accountViewOf(session: SessionInfo): AccountView | null {
   if (session.open) return { kind: 'open' }
   if (!session.account) return null
-  return { kind: 'signed-in', username: session.account.username, admin: session.account.admin }
+  return {
+    kind: 'signed-in',
+    username: session.account.username,
+    admin: session.account.admin,
+    secondFactor: session.account.secondFactor,
+    recoveryCodesLeft: session.account.recoveryCodesLeft ?? null,
+  }
 }

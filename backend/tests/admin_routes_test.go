@@ -84,9 +84,10 @@ func TestSession_CarriesAdmin(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	seedAccount(t, h, "alice", goodPassword, true)
 	seedAccount(t, h, "bob", goodPassword, false)
+	// The second factor's fields came with #236; both accounts have it off.
 	for _, tc := range []struct{ user, want string }{
-		{"alice", `{"account":{"admin":true,"username":"alice"},"open":false}`},
-		{"bob", `{"account":{"admin":false,"username":"bob"},"open":false}`},
+		{"alice", `{"account":{"admin":true,"recovery_codes_left":null,"second_factor":false,"username":"alice"},"open":false}`},
+		{"bob", `{"account":{"admin":false,"recovery_codes_left":null,"second_factor":false,"username":"bob"},"open":false}`},
 	} {
 		t.Run(tc.user, func(t *testing.T) {
 			rec := do(e, http.MethodGet, "/api/session", nil, signIn(t, e, tc.user, goodPassword))

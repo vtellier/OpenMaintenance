@@ -16,7 +16,7 @@ const daysAgo = (n: number, hour = 9) => new Date(2026, 5, 22 - n, hour, 0, 0)
 
 describe('instanceAccess', () => {
   it('gives an admin the accounts, the invites, the backups and the update status', () => {
-    expect(instanceAccess({ kind: 'signed-in', username: 'alice', admin: true }))
+    expect(instanceAccess({ kind: 'signed-in', username: 'alice', admin: true, secondFactor: false, recoveryCodesLeft: null }))
       .toEqual({ instance: true, accounts: true, updates: true })
   })
 
@@ -25,7 +25,7 @@ describe('instanceAccess', () => {
   })
 
   it('gives an account that is not an admin none of it', () => {
-    expect(instanceAccess({ kind: 'signed-in', username: 'bob', admin: false }))
+    expect(instanceAccess({ kind: 'signed-in', username: 'bob', admin: false, secondFactor: false, recoveryCodesLeft: null }))
       .toEqual({ instance: false, accounts: false, updates: false })
   })
 

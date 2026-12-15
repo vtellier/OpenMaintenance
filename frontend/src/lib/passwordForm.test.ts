@@ -190,10 +190,10 @@ describe('accountViewOf', () => {
   })
 
   it('names the account, and marks an admin', () => {
-    expect(accountViewOf({ open: false, account: { username: 'alice', admin: true } }))
-      .toEqual({ kind: 'signed-in', username: 'alice', admin: true })
-    expect(accountViewOf({ open: false, account: { username: 'bob', admin: false } }))
-      .toEqual({ kind: 'signed-in', username: 'bob', admin: false })
+    expect(accountViewOf({ open: false, account: { username: 'alice', admin: true, secondFactor: false, recoveryCodesLeft: null } }))
+      .toEqual({ kind: 'signed-in', username: 'alice', admin: true, secondFactor: false, recoveryCodesLeft: null })
+    expect(accountViewOf({ open: false, account: { username: 'bob', admin: false, secondFactor: true, recoveryCodesLeft: 7 } }))
+      .toEqual({ kind: 'signed-in', username: 'bob', admin: false, secondFactor: true, recoveryCodesLeft: 7 })
   })
 
   it('shows nothing for an answer that names no account', () => {
@@ -203,8 +203,8 @@ describe('accountViewOf', () => {
 
 describe('accountLine', () => {
   it('names the account, and marks an admin', () => {
-    expect(accountLine({ kind: 'signed-in', username: 'alice', admin: true })).toEqual({ username: 'alice', role: ' · admin' })
-    expect(accountLine({ kind: 'signed-in', username: 'bob', admin: false })).toEqual({ username: 'bob', role: '' })
+    expect(accountLine({ kind: 'signed-in', username: 'alice', admin: true, secondFactor: false, recoveryCodesLeft: null })).toEqual({ username: 'alice', role: ' · admin' })
+    expect(accountLine({ kind: 'signed-in', username: 'bob', admin: false, secondFactor: false, recoveryCodesLeft: null })).toEqual({ username: 'bob', role: '' })
   })
 })
 

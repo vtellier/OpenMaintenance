@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { accountLine, passwordChangedMessage, passwordChangedNotice, signOut } from '@/lib/passwordForm'
+import { secondFactorLine } from '@/lib/secondFactor'
 import type { AccountView } from '@/lib/passwordForm'
 
 const accountsApi = new AccountsApi(apiConfig)
@@ -35,6 +36,7 @@ export function AccountSection({ view }: { view: AccountView | null }) {
   }
 
   const line = view?.kind === 'signed-in' ? accountLine(view) : null
+  const factor = view?.kind === 'signed-in' ? secondFactorLine(view) : null
 
   return (
     <section className="settings-section">
@@ -43,8 +45,14 @@ export function AccountSection({ view }: { view: AccountView | null }) {
       {line && (
         <>
           <p className="settings-about__line">Signed in as <strong>{line.username}</strong>{line.role}</p>
+          {factor && (
+            <p className="settings-about__line">
+              Second factor: <span className={factor.warning ? 'second-factor-warning' : undefined}>{factor.text}</span>
+            </p>
+          )}
           <div className="account-actions">
             <a href="/settings/password" className="btn btn--small">Change password</a>
+            {factor && <a href="/settings/second-factor" className="btn btn--small">{view?.kind === 'signed-in' && view.secondFactor ? 'Recovery codes' : 'Turn on second factor'}</a>}
             <button type="button" className="btn btn--small" onClick={onSignOut} disabled={signingOut}>Sign out</button>
           </div>
           {error && <div className="flash flash--error" role="alert">{error}</div>}

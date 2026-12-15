@@ -1121,6 +1121,177 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /account/second-factor/setup:
+    post:
+      operationId: setupSecondFactor
+      summary: Start turning the second factor on
+      description: >
+        Asks for the current password, then stores a fresh secret for the
+        account to confirm with a first code. Starting again replaces a
+        previous setup. Answers 409 when the second factor is already on.
+        The secret in clear is in the QR code and the setup key: the account
+        confirms it with `/account/second-factor/confirm` within 15 minutes,
+        or the setup expires.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorSetupRequest'
+      responses:
+        '200':
+          description: The setup key, the otpauth:// link and the QR code as a base64 PNG
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorSetupResponse'
+        '400':
+          description: The current password is wrong (`code` is `wrong_current_password`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in (an open instance has no account to protect)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The second factor is already on
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts, or too many password checks waiting for a slot; the attempt is refused before its password is checked and, in the second case, not counted. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/second-factor/confirm:
+    post:
+      operationId: confirmSecondFactor
+      summary: Confirm the second factor with a first code
+      description: >
+        Turns the second factor on: the step of the accepted code is recorded
+        (so the same code cannot sign in), ten recovery codes are made and
+        shown once, and the account's other sessions end — they were opened
+        without a code.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorConfirmRequest'
+      responses:
+        '200':
+          description: The second factor is on; the ten recovery codes, shown once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodesResponse'
+        '400':
+          description: The code is wrong (`code` is `wrong_code`); the answer is the same for a used code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No setup is open (none, or past 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts; the attempt is refused before its code is checked. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/second-factor/recovery-codes:
+    post:
+      operationId: regenerateSecondFactorRecoveryCodes
+      summary: Make new recovery codes
+      description: >
+        Asks for the current password, then replaces every recovery code of
+        the account with ten new ones, shown once. The old ones stop working.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorSetupRequest'
+      responses:
+        '200':
+          description: The ten new recovery codes, shown once; they replace the old ones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodesResponse'
+        '400':
+          description: The current password is wrong (`code` is `wrong_current_password`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The second factor is off
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts, or too many password checks waiting for a slot; the attempt is refused before its password is checked and, in the second case, not counted. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /set-password/lookup:
     post:
       operationId: lookupSetPasswordLink
@@ -2018,19 +2189,74 @@ components:
           type: string
           description: >
             A machine-readable reason, for the few errors a client acts on.
-            Absent otherwise. Known codes: `wrong_current_password`, `username_taken`,
+            Absent otherwise. Known codes: `wrong_current_password`, `wrong_code`, `username_taken`,
             `already_member`.
     AccountInfo:
       type: object
       required:
         - username
         - admin
+        - second_factor
       properties:
         username:
           type: string
           example: alice
         admin:
           type: boolean
+        second_factor:
+          type: boolean
+          description: True when the account signs in with a code from an authenticator app after its password
+        recovery_codes_left:
+          type: integer
+          nullable: true
+          description: How many one-time recovery codes remain; null without a second factor
+    SecondFactorSetupRequest:
+      type: object
+      required:
+        - current_password
+      properties:
+        current_password:
+          type: string
+          format: password
+    SecondFactorSetupResponse:
+      type: object
+      required:
+        - key
+        - uri
+        - qr_png
+      properties:
+        key:
+          type: string
+          description: The setup key, 32 base32 characters, also typed by hand
+          example: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+        uri:
+          type: string
+          description: The otpauth:// link the QR code carries, and that opens the app on a phone
+        qr_png:
+          type: string
+          description: The QR code of the otpauth:// link as base64 PNG bytes, ready to show as a data image
+    SecondFactorConfirmRequest:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: The 6-digit code the app shows now
+          example: "123456"
+    RecoveryCodesResponse:
+      type: object
+      required:
+        - recovery_codes
+      properties:
+        recovery_codes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items:
+            type: string
+            description: A one-time recovery code, k7qm2-x9cfd, shown once
+            example: k7qm2-x9cfd
     SessionInfo:
       type: object
       required:

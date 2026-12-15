@@ -190,9 +190,24 @@ func (h *Handler) GetSession(ctx echo.Context) error {
 	if !ok {
 		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 	}
-	return ctx.JSON(http.StatusOK, generated.SessionInfo{
-		Account: &generated.AccountInfo{Username: use.Account.Username, Admin: use.Account.Admin},
-	})
+	info := generated.AccountInfo{
+		Username: use.Account.Username, Admin: use.Account.Admin, SecondFactor: false,
+	}
+	// The account's second factor, and how many recovery codes it has left,
+	// read on every session answer so Settings and the sign-in UI know.
+	sf, on, err := db.GetSecondFactor(h.DB, use.Account.ID)
+	if err != nil {
+		return err
+	}
+	if on && sf.ConfirmedAt != nil {
+		info.SecondFactor = true
+		left, err := db.CountRecoveryCodes(h.DB, use.Account.ID)
+		if err != nil {
+			return err
+		}
+		info.RecoveryCodesLeft = &left
+	}
+	return ctx.JSON(http.StatusOK, generated.SessionInfo{Account: &info})
 }
 func (h *Handler) CreateSession(ctx echo.Context) error {
 	if refused, err := h.refusePlainHTTP(ctx); refused {
