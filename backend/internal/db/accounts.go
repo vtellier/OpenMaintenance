@@ -246,7 +246,7 @@ func DeleteAccount(db *sql.DB, username string) error {
 		if err != nil {
 			return err
 		}
-		for _, table := range []string{"password_links", "memberships"} {
+		for _, table := range []string{"password_links", "memberships", "second_factors", "recovery_codes"} {
 			if _, err := tx.Exec(`DELETE FROM `+table+` WHERE account_id = (SELECT id FROM accounts WHERE username = ?)`, name); err != nil {
 				return err
 			}

@@ -1,0 +1,307 @@
+package db
+
+import (
+	"testing"
+	"time"
+
+	"github.com/vtellier/OpenMaintenance/internal/accounts"
+)
+
+// Issue #236: the second factor's storage (doc/accounts.md, "Second factor"):
+// one row per account — a setup until its first code is confirmed — ten
+// recovery-code hashes, and the account's other sessions ended when the
+// factor turns on.
+
+// TestSecondFactor_SetupLifecycle: a setup waits unconfirmed, a restart of it
+// replaces it, and confirming marks it on with the accepted step recorded.
+func TestSecondFactor_SetupLifecycle(t *testing.T) {
+	database := openTestDB(t)
+	acc, _, err := AddAccount(database, "Alice", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+	now := time.Now()
+
+	secret, err := accounts.NewTOTPSecret()
+	if err != nil {
+		t.Fatalf("NewTOTPSecret: %v", err)
+	}
+	if err := StartSecondFactorSetup(database, acc.ID, secret, now); err != nil {
+		t.Fatalf("StartSecondFactorSetup: %v", err)
+	}
+	sf, ok, err := GetSecondFactor(database, acc.ID)
+	if err != nil {
+		t.Fatalf("GetSecondFactor: %v", err)
+	}
+	if !ok {
+		t.Fatal("the setup is not stored")
+	}
+	if sf.ConfirmedAt != nil {
+		t.Error("a fresh setup is confirmed")
+	}
+	if sf.LastStep != -1 {
+		t.Errorf("LastStep of a fresh setup = %d, want -1", sf.LastStep)
+	}
+	if string(sf.Secret) != string(secret) {
+		t.Error("the stored secret is not the one given")
+	}
+
+	// Starting again replaces the secret and the clock.
+	later := now.Add(time.Minute)
+	second, err := accounts.NewTOTPSecret()
+	if err != nil {
+		t.Fatalf("NewTOTPSecret: %v", err)
+	}
+	if err := StartSecondFactorSetup(database, acc.ID, second, later); err != nil {
+		t.Fatalf("StartSecondFactorSetup again: %v", err)
+	}
+	sf, ok, err = GetSecondFactor(database, acc.ID)
+	if err != nil || !ok {
+		t.Fatalf("GetSecondFactor: ok=%v err=%v", ok, err)
+	}
+	if string(sf.Secret) != string(second) {
+		t.Error("a restart of the setup kept the old secret")
+	}
+	if !sf.CreatedAt.Equal(later.Truncate(time.Second)) {
+		t.Errorf("CreatedAt = %v, want %v", sf.CreatedAt, later)
+	}
+
+	// Confirming marks it on, records the step of the first code and stores
+	// the first recovery codes, together.
+	confirmedAt := now.Add(2 * time.Minute)
+	if err := ConfirmSecondFactor(database, acc.ID, 0, 1234, confirmedAt, nil); err != nil {
+		t.Fatalf("ConfirmSecondFactor: %v", err)
+	}
+	sf, ok, err = GetSecondFactor(database, acc.ID)
+	if err != nil || !ok {
+		t.Fatalf("GetSecondFactor: ok=%v err=%v", ok, err)
+	}
+	if sf.ConfirmedAt == nil {
+		t.Fatal("the second factor is not confirmed")
+	}
+	if sf.LastStep != 1234 {
+		t.Errorf("LastStep = %d, want 1234", sf.LastStep)
+	}
+	if !sf.ConfirmedAt.Equal(confirmedAt.Truncate(time.Second)) {
+		t.Errorf("ConfirmedAt = %v, want %v", sf.ConfirmedAt, confirmedAt)
+	}
+}
+
+// TestConfirmSecondFactor_EndsOtherSessions: the sessions opened without a
+// code end when the second factor turns on; the one in use stays
+// (doc/accounts.md, "Turning it on").
+func TestConfirmSecondFactor_EndsOtherSessions(t *testing.T) {
+	database := openTestDB(t)
+	acc, _, err := AddAccount(database, "Alice", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+	now := time.Now()
+	secret, err := accounts.NewTOTPSecret()
+	if err != nil {
+		t.Fatalf("NewTOTPSecret: %v", err)
+	}
+	if err := StartSecondFactorSetup(database, acc.ID, secret, now); err != nil {
+		t.Fatalf("StartSecondFactorSetup: %v", err)
+	}
+	keep, _, err := CreateSession(database, acc.ID, now)
+	if err != nil {
+		t.Fatalf("CreateSession keep: %v", err)
+	}
+	other, _, err := CreateSession(database, acc.ID, now)
+	if err != nil {
+		t.Fatalf("CreateSession other: %v", err)
+	}
+	var keepID, otherID int64
+	if err := database.QueryRow(`SELECT id FROM sessions WHERE token_hash = ?`, accounts.HashToken(keep)).Scan(&keepID); err != nil {
+		t.Fatalf("keep session id: %v", err)
+	}
+	if err := database.QueryRow(`SELECT id FROM sessions WHERE token_hash = ?`, accounts.HashToken(other)).Scan(&otherID); err != nil {
+		t.Fatalf("other session id: %v", err)
+	}
+
+	if err := ConfirmSecondFactor(database, acc.ID, keepID, 99, now, nil); err != nil {
+		t.Fatalf("ConfirmSecondFactor: %v", err)
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM sessions WHERE id = ?`, otherID); n != 0 {
+		t.Error("the other session survived the confirmation")
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM sessions WHERE id = ?`, keepID); n != 1 {
+		t.Error("the session in use did not survive the confirmation")
+	}
+}
+
+// TestRemoveSecondFactor: removing it deletes the secret, the setup and the
+// recovery codes, and nothing else.
+func TestRemoveSecondFactor(t *testing.T) {
+	database := openTestDB(t)
+	acc, _, err := AddAccount(database, "Alice", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+	now := time.Now()
+	secret, err := accounts.NewTOTPSecret()
+	if err != nil {
+		t.Fatalf("NewTOTPSecret: %v", err)
+	}
+	if err := StartSecondFactorSetup(database, acc.ID, secret, now); err != nil {
+		t.Fatalf("StartSecondFactorSetup: %v", err)
+	}
+	if err := ConfirmSecondFactor(database, acc.ID, 0, 7, now, nil); err != nil {
+		t.Fatalf("ConfirmSecondFactor: %v", err)
+	}
+	hashes := []string{accounts.HashRecoveryCode("k7qm2-x9cfd"), accounts.HashRecoveryCode("e4f6a-9hjkl")}
+	if err := StoreRecoveryCodes(database, acc.ID, hashes); err != nil {
+		t.Fatalf("StoreRecoveryCodes: %v", err)
+	}
+
+	if err := RemoveSecondFactor(database, acc.ID); err != nil {
+		t.Fatalf("RemoveSecondFactor: %v", err)
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM second_factors WHERE account_id = ?`, acc.ID); n != 0 {
+		t.Error("the second factor survived the removal")
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM recovery_codes WHERE account_id = ?`, acc.ID); n != 0 {
+		t.Error("the recovery codes survived the removal")
+	}
+}
+
+// TestRecoveryCodes: storing a set replaces the previous one, a used code is
+// deleted, and the count follows.
+func TestRecoveryCodes(t *testing.T) {
+	database := openTestDB(t)
+	acc, _, err := AddAccount(database, "Alice", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+
+	first := []string{
+		accounts.HashRecoveryCode("k7qm2-x9cfd"),
+		accounts.HashRecoveryCode("e4f6a-9hjkl"),
+		accounts.HashRecoveryCode("m3n5p-7q9rs"),
+	}
+	if err := StoreRecoveryCodes(database, acc.ID, first); err != nil {
+		t.Fatalf("StoreRecoveryCodes: %v", err)
+	}
+	if n, err := CountRecoveryCodes(database, acc.ID); err != nil || n != 3 {
+		t.Fatalf("CountRecoveryCodes = %d, err=%v, want 3", n, err)
+	}
+
+	// Any way of typing a code finds its hash (doc/accounts.md, "Typed in
+	// any case").
+	used, err := ConsumeRecoveryCode(database, acc.ID, accounts.HashRecoveryCode("K7QM2 X9CFD"))
+	if err != nil || !used {
+		t.Fatalf("ConsumeRecoveryCode = %v, err=%v, want true", used, err)
+	}
+	if n, err := CountRecoveryCodes(database, acc.ID); err != nil || n != 2 {
+		t.Errorf("count after one use = %d, err=%v, want 2", n, err)
+	}
+	if used, err := ConsumeRecoveryCode(database, acc.ID, accounts.HashRecoveryCode("k7qm2-x9cfd")); err != nil || used {
+		t.Error("a used recovery code was accepted again")
+	}
+	if used, err := ConsumeRecoveryCode(database, acc.ID, accounts.HashRecoveryCode("no-such-code")); err != nil || used {
+		t.Error("an unknown recovery code was accepted")
+	}
+
+	// A new set replaces every old code.
+	second := []string{accounts.HashRecoveryCode("zzzzz-zzzzz")}
+	if err := StoreRecoveryCodes(database, acc.ID, second); err != nil {
+		t.Fatalf("StoreRecoveryCodes again: %v", err)
+	}
+	if n, err := CountRecoveryCodes(database, acc.ID); err != nil || n != 1 {
+		t.Errorf("count after a replacement = %d, err=%v, want 1", n, err)
+	}
+	if used, err := ConsumeRecoveryCode(database, acc.ID, first[1]); err != nil || used {
+		t.Error("an old recovery code still worked after the replacement")
+	}
+}
+
+// TestDeleteUnconfirmedSetups: a setup older than 15 minutes is removed at
+// startup; a confirmed second factor and a fresh setup stay.
+func TestDeleteUnconfirmedSetups(t *testing.T) {
+	database := openTestDB(t)
+	now := time.Now()
+	oldAcc, _, err := AddAccount(database, "Alice", false, now)
+	if err != nil {
+		t.Fatalf("AddAccount alice: %v", err)
+	}
+	keptAcc, _, err := AddAccount(database, "Bob", false, now)
+	if err != nil {
+		t.Fatalf("AddAccount bob: %v", err)
+	}
+	freshAcc, _, err := AddAccount(database, "Carol", false, now)
+	if err != nil {
+		t.Fatalf("AddAccount carol: %v", err)
+	}
+	secret, err := accounts.NewTOTPSecret()
+	if err != nil {
+		t.Fatalf("NewTOTPSecret: %v", err)
+	}
+
+	// A stale setup: started before the 15-minute window.
+	if err := StartSecondFactorSetup(database, oldAcc.ID, secret, now.Add(-SecondFactorSetupValidity-time.Minute)); err != nil {
+		t.Fatalf("StartSecondFactorSetup: %v", err)
+	}
+	// A fresh setup: started now.
+	if err := StartSecondFactorSetup(database, freshAcc.ID, secret, now.Add(-2*time.Minute)); err != nil {
+		t.Fatalf("StartSecondFactorSetup: %v", err)
+	}
+	// A confirmed second factor, started even earlier.
+	if err := StartSecondFactorSetup(database, keptAcc.ID, secret, now.Add(-time.Hour)); err != nil {
+		t.Fatalf("StartSecondFactorSetup: %v", err)
+	}
+	if err := ConfirmSecondFactor(database, keptAcc.ID, 0, 1, now.Add(-time.Hour).Add(time.Minute), nil); err != nil {
+		t.Fatalf("ConfirmSecondFactor: %v", err)
+	}
+
+	if err := DeleteUnconfirmedSetups(database, now); err != nil {
+		t.Fatalf("DeleteUnconfirmedSetups: %v", err)
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM second_factors WHERE account_id = ?`, oldAcc.ID); n != 0 {
+		t.Error("the stale setup survived")
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM second_factors WHERE account_id = ?`, freshAcc.ID); n != 1 {
+		t.Error("the fresh setup was removed")
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM second_factors WHERE account_id = ?`, keptAcc.ID); n != 1 {
+		t.Error("the confirmed second factor was removed")
+	}
+}
+
+// TestDeleteAccount_RemovesSecondFactor: an account's second factor and
+// recovery codes go with the account (foreign keys are not enforced).
+func TestDeleteAccount_RemovesSecondFactor(t *testing.T) {
+	database := openTestDB(t)
+	// An admin that keeps the instance and its space alive.
+	if _, _, err := AddAccount(database, "Root", true, time.Now()); err != nil {
+		t.Fatalf("AddAccount root: %v", err)
+	}
+	acc, _, err := AddAccount(database, "Alice", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+	now := time.Now()
+	secret, err := accounts.NewTOTPSecret()
+	if err != nil {
+		t.Fatalf("NewTOTPSecret: %v", err)
+	}
+	if err := StartSecondFactorSetup(database, acc.ID, secret, now); err != nil {
+		t.Fatalf("StartSecondFactorSetup: %v", err)
+	}
+	if err := ConfirmSecondFactor(database, acc.ID, 0, 5, now, nil); err != nil {
+		t.Fatalf("ConfirmSecondFactor: %v", err)
+	}
+	if err := StoreRecoveryCodes(database, acc.ID, []string{accounts.HashRecoveryCode("k7qm2-x9cfd")}); err != nil {
+		t.Fatalf("StoreRecoveryCodes: %v", err)
+	}
+
+	if err := DeleteAccount(database, acc.Username); err != nil {
+		t.Fatalf("DeleteAccount: %v", err)
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM second_factors`); n != 0 {
+		t.Error("the second factor survived the account")
+	}
+	if n := countRows(t, database, `SELECT COUNT(*) FROM recovery_codes`); n != 0 {
+		t.Error("the recovery codes survived the account")
+	}
+}

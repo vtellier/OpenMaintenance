@@ -58,8 +58,9 @@ func TestMigrateV12_AllDataGoesInOneSpace(t *testing.T) {
 
 	database := migrateFromV12(t, path)
 
-	if v, _, err := readSchemaVersion(database); err != nil || v != 13 {
-		t.Fatalf("schema_version = %d (%v), want 13", v, err)
+	// The v13 migration ran (a later one, v14, may have run on top).
+	if v, _, err := readSchemaVersion(database); err != nil || v < 13 {
+		t.Fatalf("schema_version = %d (%v), want at least 13", v, err)
 	}
 	if n := countRows(t, database, `SELECT COUNT(*) FROM spaces`); n != 1 {
 		t.Fatalf("spaces = %d, want 1", n)

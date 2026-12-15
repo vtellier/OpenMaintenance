@@ -7,7 +7,7 @@ import (
 
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = 13
+const CurrentSchemaVersion = secondFactorSchemaVersion
 
 // accountsSchemaVersion is the schema version that added the accounts table.
 const accountsSchemaVersion = 11
@@ -18,6 +18,10 @@ const invitesSchemaVersion = 12
 
 // spacesSchemaVersion is the schema version that added spaces and memberships.
 const spacesSchemaVersion = 13
+
+// secondFactorSchemaVersion is the schema version that added the second
+// factor (#236, doc/accounts.md "Second factor").
+const secondFactorSchemaVersion = 14
 
 type migration struct {
 	Version int
@@ -244,6 +248,34 @@ var migrations = []migration{
 			// The same for the documents of an equipment that no longer exists.
 			`DELETE FROM equipment_files WHERE equipment_id NOT IN (SELECT id FROM equipments)`,
 			`DELETE FROM tasks WHERE equipment_id NOT IN (SELECT id FROM equipments)`,
+		},
+	},
+	{
+		Version: secondFactorSchemaVersion,
+		// The second factor (#236, doc/accounts.md "Second factor"). The
+		// secret is in clear: the server needs it to compute the codes
+		// (ADR 0012); the recovery codes are hashes. One row per account,
+		// unconfirmed (a setup) until its first code is accepted. A pending
+		// session (slice of the sign-in code step) opens only the code
+		// step and counts its wrong codes.
+		SQL: []string{
+			`CREATE TABLE second_factors (
+				account_id INTEGER PRIMARY KEY,
+				secret BLOB NOT NULL,
+				last_step INTEGER,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				confirmed_at TIMESTAMP,
+				FOREIGN KEY (account_id) REFERENCES accounts(id)
+			)`,
+			`CREATE TABLE recovery_codes (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				account_id INTEGER NOT NULL,
+				code_hash TEXT NOT NULL,
+				FOREIGN KEY (account_id) REFERENCES accounts(id)
+			)`,
+			`CREATE INDEX idx_recovery_codes_account_id ON recovery_codes(account_id)`,
+			`ALTER TABLE sessions ADD COLUMN pending INTEGER NOT NULL DEFAULT 0`,
+			`ALTER TABLE sessions ADD COLUMN wrong_codes INTEGER NOT NULL DEFAULT 0`,
 		},
 	},
 }
