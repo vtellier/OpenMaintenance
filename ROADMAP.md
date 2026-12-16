@@ -289,7 +289,7 @@ Several owners on one instance, each space's data kept apart. After Milestone 28
 Built on the integration branch `release/v2.2.0`; the release PR into `main` waits for the maintainer.
 
 - [x] **Task photos** (issue #26): photos on a task, with a badge on the task row; files follow the task's deletion (PR #288)
-- [x] **Calendar dates are plain dates** (issue #72): the migration to schema 15 turns stored timestamps into dates with `'+11 hours','+59 minutes'`, not the specced `+12 hours`, which would have moved 331 of 357 real dates (PR #287)
+- [x] **Calendar dates are plain dates** (issue #72): the migration to schema 14 turns stored timestamps into dates with `'+11 hours','+59 minutes'`, not the specced `+12 hours`, which would have moved 331 of 357 real dates (PR #287)
 - [x] **Orphan files move aside** (issue #84): files no row references go to `files/.orphans/` at startup (PR #286)
 - [x] **A task keeps its equipment** (issue #85): changing a task's equipment is refused with a 400 (PR #281)
 - [x] **Exceptional interventions on the card** (issue #179): the card's "Last:" line counts them, with their label (PR #280)
