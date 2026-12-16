@@ -73,6 +73,10 @@ type SessionUse struct {
 	// this use, so the cookie's Max-Age must follow.
 	ExpiresAt time.Time
 	Renewed   bool
+	// Pending says the session waits for a sign-in code: it opens nothing
+	// but the code step (doc/accounts.md, "Signing in with a second
+	// factor").
+	Pending bool
 }
 
 // UseSession finds the live session of a token a client sent, and pushes its
@@ -86,11 +90,12 @@ func UseSession(db *sql.DB, token string, now time.Time) (use SessionUse, ok boo
 	now = now.UTC().Truncate(time.Second)
 
 	var lastUsed time.Time
+	var pending bool
 	err = db.QueryRow(`
-		SELECT s.id, s.last_used_at, s.expires_at, a.id, a.username, a.admin, a.created_at
+		SELECT s.id, s.last_used_at, s.expires_at, s.pending, a.id, a.username, a.admin, a.created_at
 		FROM sessions s JOIN accounts a ON a.id = s.account_id
 		WHERE s.token_hash = ?`, hash).
-		Scan(append([]any{&use.ID, &lastUsed, &use.ExpiresAt}, accountDest(&use.Account)...)...)
+		Scan(append([]any{&use.ID, &lastUsed, &use.ExpiresAt, &pending}, accountDest(&use.Account)...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SessionUse{}, false, nil
 	}
@@ -99,6 +104,12 @@ func UseSession(db *sql.DB, token string, now time.Time) (use SessionUse, ok boo
 	}
 	if !use.ExpiresAt.After(now) {
 		return SessionUse{}, false, nil
+	}
+	use.Pending = pending
+	if pending {
+		// A pending session is never pushed back: it ends with its code
+		// step's 5 minutes.
+		return use, true, nil
 	}
 	if now.Sub(lastUsed) >= SessionRenewAfter {
 		use.ExpiresAt = sessionEnd(now)
@@ -184,11 +195,14 @@ func FindPasswordLink(db *sql.DB, token string, now time.Time) (link PasswordLin
 	return link, true, nil
 }
 
-// UsePasswordLink uses a link up: it stores the password hash, ends every
-// session of the account and signs in a new one, whose token it returns, all
-// or nothing. It returns ErrLinkInvalid if the link was used or cancelled
-// since it was found.
-func UsePasswordLink(db *sql.DB, link PasswordLink, hash string, now time.Time) (token string, expiresAt time.Time, err error) {
+// UsePasswordLink uses a link up: it stores the password hash and ends every
+// session of the account, all or nothing. It signs the browser in and
+// returns its token — unless the account has a second factor, in which case
+// it returns secondFactor and no session: the person signs in with the code
+// step, so an intercepted link still needs the phone (doc/accounts.md,
+// "Set-password links and resets"). It returns ErrLinkInvalid if the link
+// was used or cancelled since it was found.
+func UsePasswordLink(db *sql.DB, link PasswordLink, hash string, now time.Time) (token string, expiresAt time.Time, secondFactor bool, err error) {
 	now = now.UTC().Truncate(time.Second)
 	err = InTx(db, func(tx *sql.Tx) error {
 		res, err := tx.Exec(`DELETE FROM password_links WHERE id = ? AND expires_at > ?`, link.ID, now)
@@ -206,10 +220,16 @@ func UsePasswordLink(db *sql.DB, link PasswordLink, hash string, now time.Time) 
 		if _, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ?`, link.Account.ID); err != nil {
 			return err
 		}
+		if on, err := confirmedSecondFactor(tx, link.Account.ID); err != nil {
+			return err
+		} else if on {
+			secondFactor = true
+			return nil
+		}
 		token, expiresAt, err = CreateSession(tx, link.Account.ID, now)
 		return err
 	})
-	return token, expiresAt, err
+	return token, expiresAt, secondFactor, err
 }
 
 // DeleteExpiredSessions removes the sessions that have ended; the server does

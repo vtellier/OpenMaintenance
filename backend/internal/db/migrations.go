@@ -7,7 +7,7 @@ import (
 
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = 15
+const CurrentSchemaVersion = secondFactorSchemaVersion
 
 // accountsSchemaVersion is the schema version that added the accounts table.
 const accountsSchemaVersion = 11
@@ -26,6 +26,10 @@ const plainDatesSchemaVersion = 14
 // taskPhotosSchemaVersion is the schema version that added the photos of a
 // task (task_files).
 const taskPhotosSchemaVersion = 15
+
+// secondFactorSchemaVersion is the schema version that added the second
+// factor (#236, doc/accounts.md "Second factor").
+const secondFactorSchemaVersion = 16
 
 type migration struct {
 	Version int
@@ -324,6 +328,34 @@ var migrations = []migration{
 				uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 				FOREIGN KEY (task_id) REFERENCES tasks(id)
 			)`,
+		},
+	},
+	{
+		Version: secondFactorSchemaVersion,
+		// The second factor (#236, doc/accounts.md "Second factor"). The
+		// secret is in clear: the server needs it to compute the codes
+		// (ADR 0012); the recovery codes are hashes. One row per account,
+		// unconfirmed (a setup) until its first code is accepted. A pending
+		// session (slice of the sign-in code step) opens only the code
+		// step and counts its wrong codes.
+		SQL: []string{
+			`CREATE TABLE second_factors (
+				account_id INTEGER PRIMARY KEY,
+				secret BLOB NOT NULL,
+				last_step INTEGER,
+				created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				confirmed_at TIMESTAMP,
+				FOREIGN KEY (account_id) REFERENCES accounts(id)
+			)`,
+			`CREATE TABLE recovery_codes (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				account_id INTEGER NOT NULL,
+				code_hash TEXT NOT NULL,
+				FOREIGN KEY (account_id) REFERENCES accounts(id)
+			)`,
+			`CREATE INDEX idx_recovery_codes_account_id ON recovery_codes(account_id)`,
+			`ALTER TABLE sessions ADD COLUMN pending INTEGER NOT NULL DEFAULT 0`,
+			`ALTER TABLE sessions ADD COLUMN wrong_codes INTEGER NOT NULL DEFAULT 0`,
 		},
 	},
 }

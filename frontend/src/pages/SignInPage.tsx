@@ -4,20 +4,27 @@ import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { AuthPage } from '@/components/AuthPage'
 import { PasswordField } from '@/components/PasswordField'
-import { nextOf, signIn } from '@/lib/signIn'
+import { nextOf, prefilledUsername, signIn, verifySessionCode } from '@/lib/signIn'
 import type { SignInRequest } from '@generated/api/models/SignInRequest'
 
 const accountsApi = new AccountsApi(apiConfig)
 
-/** Sign-in (doc/gui/sign-in.md, "Sign-in page"). */
+/** Sign-in (doc/gui/sign-in.md, "Sign-in page" and "Code step"). */
 export function SignInPage() {
   const [checking, setChecking] = useState(true)
-  const [form, setForm] = useState<SignInRequest>({ username: '', password: '' })
+  // A username the page was handed (the set-password page's Sign in), read
+  // once; the person can change it.
+  const [form, setForm] = useState<SignInRequest>(() => ({ username: prefilledUsername(window.location.search), password: '' }))
+  // The code step, when the account has a second factor: the password was
+  // right and the browser holds a pending session.
+  const [askingCode, setAskingCode] = useState(false)
+  const [code, setCode] = useState('')
   const [signingIn, setSigningIn] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   // Already signed in, or an open instance: nothing to sign in to. A 401
-  // (not signed in) or no answer shows the form.
+  // (not signed in) or no answer shows the form. A pending session answers
+  // 401 too, so reloading the code step starts from the password.
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -46,13 +53,68 @@ export function SignInPage() {
       window.location.href = nextOf(window.location.search)
       return
     }
+    if (result.kind === 'code') {
+      setCode('')
+      setAskingCode(true)
+      setSigningIn(false)
+      return
+    }
     setError(result.message)
     if (result.clearPassword) setForm(f => ({ ...f, password: '' }))
     setSigningIn(false)
   }
 
+  async function onVerify(e: FormEvent) {
+    e.preventDefault()
+    if (signingIn || code === '') return
+    setSigningIn(true)
+    setError(null)
+    const result = await verifySessionCode(code, accountsApi)
+    if (result.kind === 'signed-in') {
+      window.location.href = nextOf(window.location.search)
+      return
+    }
+    if (result.kind === 'restart') {
+      // The pending session is gone: back to the password, as a reload does.
+      setAskingCode(false)
+      setForm(f => ({ ...f, password: '' }))
+      setSigningIn(false)
+      return
+    }
+    setError(result.message)
+    if (result.clearCode) setCode('')
+    setSigningIn(false)
+  }
+
   if (checking) {
     return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
+  }
+
+  if (askingCode) {
+    return (
+      <AuthPage>
+        <form onSubmit={onVerify}>
+          <p className="auth-card__note">Enter the 6-digit code from your authenticator app.</p>
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="sign-in-code">Code</label>
+            <input
+              id="sign-in-code"
+              type="text"
+              value={code}
+              onChange={e => setCode(e.target.value)}
+              autoComplete="one-time-code"
+              autoFocus
+            />
+          </div>
+          <button type="submit" className="btn btn--accent auth-card__submit" disabled={signingIn || code === ''}>
+            {signingIn ? 'Checking…' : 'Verify'}
+          </button>
+          {error && <div className="flash flash--error" role="alert">{error}</div>}
+        </form>
+        <p className="auth-card__note">Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance.</p>
+        <button type="button" className="btn" onClick={() => { setAskingCode(false); setError(null) }}>&larr; Back</button>
+      </AuthPage>
+    )
   }
 
   return (

@@ -295,8 +295,18 @@ Built on the integration branch `release/v2.2.0`; the release PR into `main` wai
 - [x] **Exceptional interventions on the card** (issue #179): the card's "Last:" line counts them, with their label (PR #280)
 - [x] **Linux ARM64 and macOS Apple Silicon builds** (issues #12, #20): release assets, each with a CI smoke test (PR #282)
 - [x] Self-update (issue #11) closed: the update notice is enough
-- [ ] Specs waiting for approval, base `release/v2.2.0`: #103 (PR #284), #118 (PR #285), #236 (PR #283)
+- [ ] Specs waiting for approval, base `release/v2.2.0`: #103 (PR #284), #118 (PR #285)
 - [ ] "Today" in the user's timezone (issue #279)
+
+## Milestone 30 — Optional Second Factor (issue #236)
+
+An optional authenticator-app code after the password, per account. Spec in [doc/accounts.md](./doc/accounts.md), decision in [ADR 0012](./doc/adr/0012-second-factor-is-authenticator-app-codes.md).
+
+- [x] **Codes and storage**: TOTP with the standard library (RFC 6238 vectors, ±1 step window, once-only), schema v16 (`second_factors`, `recovery_codes`, `sessions.pending`/`wrong_codes`), recovery-code generation and hashing
+- [x] **Turn on** (API + Settings): setup with the QR code drawn by `rsc.io/qr`, confirm with a first code, ten recovery codes shown once, the account's other sessions ended
+- [x] **The sign-in code step**: the pending session (5 min, opens nothing else), `POST /api/session/second-factor` with the shared counters and the 5-wrong-codes limit, the code step on the sign-in and invite pages, and a set-password link that no longer signs in
+- [x] **Turn off and the server command**: `disable` (password + code, no session ended), `account remove-second-factor` (ends every session), the admin's accounts list marking who has it on
+- [x] README line, security.md's lost-phone and clock sections checked against the code
 
 ## V1 — Released
 
@@ -315,7 +325,7 @@ Built on the integration branch `release/v2.2.0`; the release PR into `main` wai
 - Backup of attached files (#27)
 - Mobile app (native)
 - Open sign-up (#235), after shared spaces
-- Optional second factor, authenticator app codes (#236): specced in PR #283, waiting for approval
+- Optional second factor, authenticator app codes (#236) — done in Milestone 30
 - Other specs waiting for approval: #103 (PR #284) and #118 (PR #285)
 - "Today" in the user's timezone (#279), after the plain-date change (#72)
 

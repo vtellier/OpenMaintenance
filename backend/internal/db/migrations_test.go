@@ -145,8 +145,9 @@ func TestMigrateV10_AddsAccountTables(t *testing.T) {
 	defer database.Close()
 
 	wantColumns := map[string][]string{
-		"accounts":       {"id", "username", "password_hash", "admin", "created_at", "last_seen_at"},
-		"sessions":       {"id", "account_id", "token_hash", "created_at", "last_used_at", "expires_at"},
+		"accounts": {"id", "username", "password_hash", "admin", "created_at", "last_seen_at"},
+		// pending and wrong_codes came with schema v14 (#236).
+		"sessions":       {"id", "account_id", "token_hash", "created_at", "last_used_at", "expires_at", "pending", "wrong_codes"},
 		"password_links": {"id", "account_id", "token_hash", "created_at", "expires_at"},
 	}
 	for table, want := range wantColumns {
@@ -231,5 +232,68 @@ func TestMigrateV11_AddsInvitesAndLastSeen(t *testing.T) {
 	}
 	if lastSeen.Valid {
 		t.Errorf("last_seen_at of an existing account = %v, want NULL", lastSeen.Time)
+	}
+}
+
+// Issue #236: schema v14 adds the second factor's tables and the pending
+// session columns; a v13 database migrates to it, and its sessions are
+// ordinary ones (pending 0, wrong_codes 0).
+func TestMigrateV13_AddsSecondFactorTables(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "maintenance.db")
+	old := openAtSchema(t, path, 13)
+	now := time.Now()
+	if _, err := old.Exec(`INSERT INTO accounts (username, admin) VALUES ('alice', 1)`); err != nil {
+		t.Fatalf("seed account: %v", err)
+	}
+	if _, err := old.Exec(`INSERT INTO sessions (account_id, token_hash, created_at, last_used_at, expires_at)
+		VALUES (1, 'hash', ?, ?, ?)`, now, now, now.Add(time.Hour)); err != nil {
+		t.Fatalf("seed session: %v", err)
+	}
+	old.Close()
+
+	database, err := InitDB(path, "test", BackupConfig{})
+	if err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	defer database.Close()
+
+	wantColumns := map[string][]string{
+		"second_factors": {"account_id", "secret", "last_step", "created_at", "confirmed_at"},
+		"recovery_codes": {"id", "account_id", "code_hash"},
+		"sessions":       {"id", "account_id", "token_hash", "created_at", "last_used_at", "expires_at", "pending", "wrong_codes"},
+	}
+	for table, want := range wantColumns {
+		rows, err := database.Query(`SELECT name FROM pragma_table_info(?) ORDER BY cid`, table)
+		if err != nil {
+			t.Fatalf("table_info %s: %v", table, err)
+		}
+		var got []string
+		for rows.Next() {
+			var name string
+			if err := rows.Scan(&name); err != nil {
+				t.Fatalf("scan: %v", err)
+			}
+			got = append(got, name)
+		}
+		rows.Close()
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("%s columns = %v, want %v", table, got, want)
+		}
+	}
+
+	var pending, wrongCodes int
+	if err := database.QueryRow(`SELECT pending, wrong_codes FROM sessions WHERE token_hash = 'hash'`).Scan(&pending, &wrongCodes); err != nil {
+		t.Fatalf("read session: %v", err)
+	}
+	if pending != 0 || wrongCodes != 0 {
+		t.Errorf("an existing session has pending=%d wrong_codes=%d, want 0 and 0", pending, wrongCodes)
+	}
+
+	// One row per account: the account_id is unique.
+	if _, err := database.Exec(`INSERT INTO second_factors (account_id, secret, created_at) VALUES (1, X'00', ?)`, now); err != nil {
+		t.Fatalf("insert second factor: %v", err)
+	}
+	if _, err := database.Exec(`INSERT INTO second_factors (account_id, secret, created_at) VALUES (1, X'01', ?)`, now); err == nil {
+		t.Error("a second second factor for one account was accepted")
 	}
 }

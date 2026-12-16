@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  nextOf, safeNext, shouldGoToSignIn, signIn, signInUrl,
+  nextOf, safeNext, shouldGoToSignIn, signIn, signInUrl, verifySessionCode,
 } from '@/lib/signIn'
-import type { SessionCreator } from '@/lib/signIn'
+import type { SessionCodeChecker, SessionCreator } from '@/lib/signIn'
 
-const answer = (status: number, headers: Record<string, string> = {}) =>
-  new ResponseError(new Response(JSON.stringify({ error: 'x' }), { status, headers }))
+const answer = (status: number, body: unknown = { error: 'x' }, headers: Record<string, string> = {}) =>
+  new ResponseError(new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers }))
 
 describe('safeNext', () => {
   it.each<[string | null, string]>([
@@ -83,12 +83,13 @@ describe('shouldGoToSignIn', () => {
 })
 
 describe('signIn', () => {
-  function fakeApi(outcome?: unknown) {
+  function fakeApi(outcome?: unknown, answer?: { secondFactor?: boolean }) {
     const calls: { username: string, password: string }[] = []
     const api: SessionCreator = {
       async createSession(req) {
         calls.push(req.signInRequest)
         if (outcome) throw outcome
+        return answer
       },
     }
     return { api, calls }
@@ -100,6 +101,11 @@ describe('signIn', () => {
     expect(calls).toEqual([{ username: 'Alice', password: ' pass word ' }])
   })
 
+  it('asks for the code when the account has a second factor', async () => {
+    const { api } = fakeApi(undefined, { secondFactor: true })
+    expect(await signIn({ username: 'a', password: 'b' }, api)).toEqual({ kind: 'code' })
+  })
+
   it('clears the password after wrong credentials', async () => {
     const { api } = fakeApi(answer(401))
     expect(await signIn({ username: 'a', password: 'b' }, api)).toEqual({
@@ -108,7 +114,7 @@ describe('signIn', () => {
   })
 
   it('says how long to wait after a 429, from Retry-After', async () => {
-    const { api } = fakeApi(answer(429, { 'Retry-After': '120' }))
+    const { api } = fakeApi(answer(429, undefined, { 'Retry-After': '120' }))
     expect(await signIn({ username: 'a', password: 'b' }, api)).toEqual({
       kind: 'failed', message: 'Too many attempts. Try again in 2 minutes.', clearPassword: false,
     })
@@ -131,6 +137,44 @@ describe('signIn', () => {
     const { api } = fakeApi(new TypeError('Failed to fetch'))
     expect(await signIn({ username: 'a', password: 'b' }, api)).toEqual({
       kind: 'failed', message: '⚠ Could not reach the OpenMaintenance server.', clearPassword: false,
+    })
+  })
+})
+
+describe('verifySessionCode', () => {
+  function fakeCodeApi(outcome?: unknown) {
+    const calls: { code: string }[] = []
+    const api: SessionCodeChecker = {
+      async secondFactorCode(req) {
+        calls.push(req.secondFactorCodeRequest)
+        if (outcome) throw outcome
+      },
+    }
+    return { api, calls }
+  }
+
+  it('sends the code as typed, and signs in', async () => {
+    const { api, calls } = fakeCodeApi()
+    expect(await verifySessionCode('k7qm2-x9cfd', api)).toEqual({ kind: 'signed-in' })
+    expect(calls).toEqual([{ code: 'k7qm2-x9cfd' }])
+  })
+
+  it('shows the same answer for a wrong or used code, and clears the field', async () => {
+    const { api } = fakeCodeApi(answer(400, { error: 'Wrong code.', code: 'wrong_code' }))
+    expect(await verifySessionCode('123456', api)).toEqual({
+      kind: 'failed', message: 'Wrong code.', clearCode: true,
+    })
+  })
+
+  it('goes back to the password when the pending session is gone', async () => {
+    const { api } = fakeCodeApi(answer(401))
+    expect(await verifySessionCode('123456', api)).toEqual({ kind: 'restart' })
+  })
+
+  it('says how long to wait after a 429, from Retry-After', async () => {
+    const { api } = fakeCodeApi(answer(429, undefined, { 'Retry-After': '90' }))
+    expect(await verifySessionCode('123456', api)).toEqual({
+      kind: 'failed', message: 'Too many attempts. Try again in 2 minutes.', clearCode: false,
     })
   })
 })

@@ -5,7 +5,7 @@ import { apiConfig } from '@/api/config'
 import { AuthPage } from '@/components/AuthPage'
 import { PasswordField } from '@/components/PasswordField'
 import {
-  acceptInvite, alreadyMemberMessage, inviteExpiredMessage, inviteLead, joinInvite, lookupInvite, signedInUsername, signInAndJoin, usernameHint,
+  acceptInvite, alreadyMemberMessage, inviteExpiredMessage, inviteLead, joinInvite, lookupInvite, signedInUsername, signInAndJoin, usernameHint, verifyAndJoin,
 } from '@/lib/inviteForm'
 import type { InviteForm, InviteLookupResult, JoinResult } from '@/lib/inviteForm'
 import { passwordHint, signOut, tokenOfHash } from '@/lib/passwordForm'
@@ -33,6 +33,9 @@ export function InvitePage() {
   const [error, setError] = useState<string | null>(null)
   // An invite into a space, for an account the person already has: the sign-in fields instead of the new account's.
   const [haveAccount, setHaveAccount] = useState(false)
+  // The sign-in's code step, when that account has a second factor.
+  const [askingCode, setAskingCode] = useState(false)
+  const [code, setCode] = useState('')
   // The address of the space, once the join answered that the account is in it already.
   const [alreadyIn, setAlreadyIn] = useState<string | null>(null)
 
@@ -87,6 +90,13 @@ export function InvitePage() {
         setSaving(false)
         return
       }
+      if (result.kind === 'code') {
+        // The account asks a code; the join waits for it (doc/gui/sign-in.md).
+        setCode('')
+        setAskingCode(true)
+        setSaving(false)
+        return
+      }
       // Signed in, whatever the join says: the account stays signed in.
       if (result.kind === 'failed' || result.kind === 'already-member') setSignedInAs(await signedInUsername(accountsApi))
       onJoinResult(result)
@@ -109,6 +119,30 @@ export function InvitePage() {
     setSaving(true)
     setError(null)
     onJoinResult(await joinInvite(token, invitesApi))
+  }
+
+  /** The code step's Verify: the code, then the join the sign-in promised. */
+  async function onVerify(e: FormEvent) {
+    e.preventDefault()
+    if (saving || token === null || code === '') return
+    setSaving(true)
+    setError(null)
+    const result = await verifyAndJoin(token, code, accountsApi, invitesApi)
+    if (result.kind === 'code-failed') {
+      setError(result.message)
+      if (result.clearCode) setCode('')
+      setSaving(false)
+      return
+    }
+    if (result.kind === 'restart') {
+      // The pending session is gone: the credentials form starts again.
+      setAskingCode(false)
+      setForm(f => ({ ...f, password: '' }))
+      setSaving(false)
+      return
+    }
+    setSignedInAs(await signedInUsername(accountsApi))
+    onJoinResult(result)
   }
 
   if (invite === null) return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
@@ -145,6 +179,34 @@ export function InvitePage() {
         </button>
         <button type="button" className="btn auth-card__submit" onClick={onSignOut} disabled={saving}>Not you? Sign out</button>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
+      </AuthPage>
+    )
+  }
+
+  if (haveAccount && spaceName !== null && askingCode) {
+    // The code step, in place of the fields (doc/gui/sign-in.md, "Code step").
+    return (
+      <AuthPage>
+        <form onSubmit={onVerify}>
+          <InviteLead spaceName={spaceName} />
+          <p className="auth-card__lead">Enter the 6-digit code from your authenticator app.</p>
+          <div className="form-field">
+            <label className="form-field__label" htmlFor="invite-code">Code</label>
+            <input
+              id="invite-code"
+              type="text"
+              value={code}
+              onChange={e => setCode(e.target.value)}
+              autoComplete="one-time-code"
+              autoFocus
+            />
+          </div>
+          {error && <div className="flash flash--error" role="alert">{error}</div>}
+          <button type="submit" className="btn btn--accent auth-card__submit" disabled={saving || code === ''}>
+            {saving ? 'Checking…' : 'Verify'}
+          </button>
+        </form>
+        <button type="button" className="link-button" onClick={() => { setAskingCode(false); setError(null) }}>Back to the password</button>
       </AuthPage>
     )
   }

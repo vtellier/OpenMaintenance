@@ -20,6 +20,7 @@ const Usage = `Usage:
   openmaintenance                                       start the server
   openmaintenance account add <username> [--admin]      create an account and print its set-password link
   openmaintenance account reset-password <username>     clear a password and print a new set-password link
+  openmaintenance account remove-second-factor <username> remove a lost second factor and end the account's sessions
 `
 
 // linkValidity is how long a set-password link works, as printed.
@@ -34,6 +35,7 @@ const (
 	Serve Kind = iota + 1
 	AddAccount
 	ResetPassword
+	RemoveSecondFactor
 )
 
 // Command is what the arguments ask for. The zero Command is not a command.
@@ -75,6 +77,11 @@ func Parse(args []string) (Command, error) {
 			return Command{}, ErrUsage
 		}
 		return Command{Kind: ResetPassword, Username: rest[0]}, nil
+	case "remove-second-factor":
+		if len(rest) != 1 || rest[0] == "" || rest[0][0] == '-' {
+			return Command{}, ErrUsage
+		}
+		return Command{Kind: RemoveSecondFactor, Username: rest[0]}, nil
 	}
 	return Command{}, ErrUsage
 }
@@ -102,6 +109,17 @@ func Execute(cmd Command, database *sql.DB, port int, hostnames []string, now ti
 		}
 		fmt.Fprintf(out, "Password of account %q reset: it no longer works and its sessions are ended.\nTo choose a new password, open within %s:\n", acc.Username, linkValidity)
 		printLink(out, token, port, hostnames)
+	case RemoveSecondFactor:
+		acc, had, err := db.RemoveSecondFactorForAccount(database, cmd.Username)
+		if err != nil {
+			return fmt.Errorf("account %q: %w", cmd.Username, err)
+		}
+		if !had {
+			fmt.Fprintf(out, "%s has no second factor.\n", acc.Username)
+			return nil
+		}
+		fmt.Fprintf(out, "Second factor removed for %q. All its sessions have ended.\n", acc.Username)
+		fmt.Fprintf(out, "%s signs in with the password alone, and can turn it on again in Settings.\n", acc.Username)
 	default:
 		return ErrUsage
 	}

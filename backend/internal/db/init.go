@@ -12,7 +12,8 @@ import (
 )
 
 // InitDB opens the database for the server: it takes the startup backup every
-// time, migrates, then deletes the sessions, set-password links and invites that have expired.
+// time, migrates, then deletes the sessions, set-password links and invites
+// that have expired, and the second-factor setups never confirmed.
 func InitDB(dbPath, appVersion string, backupCfg BackupConfig) (*sql.DB, error) {
 	database, err := open(dbPath, appVersion, backupCfg, false)
 	if err != nil {
@@ -24,7 +25,7 @@ func InitDB(dbPath, appVersion string, backupCfg BackupConfig) (*sql.DB, error) 
 		cleanOrphansAtStartup(database, resolved, backupCfg.Path)
 	}
 	now := time.Now()
-	for _, deleteExpired := range []func(*sql.DB, time.Time) error{DeleteExpiredSessions, DeleteExpiredPasswordLinks, DeleteExpiredInvites} {
+	for _, deleteExpired := range []func(*sql.DB, time.Time) error{DeleteExpiredSessions, DeleteExpiredPasswordLinks, DeleteExpiredInvites, DeleteUnconfirmedSetups} {
 		if err := deleteExpired(database, now); err != nil {
 			database.Close()
 			return nil, err

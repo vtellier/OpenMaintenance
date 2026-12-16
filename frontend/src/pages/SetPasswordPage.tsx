@@ -17,6 +17,9 @@ export function SetPasswordPage() {
   const [form, setForm] = useState<SetPasswordForm>({ password: '', repeat: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The password is saved, but the account has a second factor: the browser
+  // is not signed in, and the sign-in page's code step follows.
+  const [savedWithCode, setSavedWithCode] = useState(false)
 
   useEffect(() => {
     if (token === null) return
@@ -36,18 +39,35 @@ export function SetPasswordPage() {
     if (saving || token === null) return
     setSaving(true)
     setError(null)
-    const failure = await saveNewPassword(token, form, accountsApi)
-    if (failure === null) {
+    const result = await saveNewPassword(token, form, accountsApi)
+    if (result.kind === 'saved') {
       window.location.href = '/'
       return
     }
-    setError(failure)
+    if (result.kind === 'code') {
+      setSavedWithCode(true)
+      return
+    }
+    setError(result.message)
     setSaving(false)
   }
 
   if (link === null) return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
   if (link.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{linkExpiredMessage}</div></AuthPage>
   if (link.kind === 'failed') return <AuthPage><div className="flash flash--error" role="alert">{link.message}</div></AuthPage>
+
+  if (savedWithCode) {
+    return (
+      <AuthPage>
+        <p className="auth-card__lead">Password saved. Sign in with it and a code from your app.</p>
+        <button type="button" className="btn btn--accent auth-card__submit" onClick={() => {
+          window.location.href = '/sign-in?username=' + encodeURIComponent(link.username)
+        }}>
+          Sign in
+        </button>
+      </AuthPage>
+    )
+  }
 
   return (
     <AuthPage>
