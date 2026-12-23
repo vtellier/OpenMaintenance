@@ -250,6 +250,7 @@ Requests to the app itself are not touched.
 | `tests/sign-in/space-isolation.spec.ts` | Flow, not a bug, own instance, both projects: two accounts that each own a space with an equipment, a task and an intervention see only their own rows on the Dashboard, Equipments and History, and the other's addresses (space pages, delete page, an equipment's pages) show Space not found or Equipment not found, never a row (issue #234) | — |
 | `intervention-date-same-in-every-timezone.spec.ts` | Flow, not a bug: an intervention logged for 25 June shows 25 June in History and on the task row after a reload, keeps it after an edit saved untouched, and a 12-month task is next due 2027-06-25, under Europe/Paris and America/New_York (issue #72) | — |
 | `task-photos.spec.ts` | Flow, not a bug: a photo added to a task in its form shows in the grid and as "📷 1 photo" on the row, survives a reload and goes when deleted; a new task says to save first; the delete modal says the photos go too (issue #26) | — |
+| `tests/sign-in/report-print.spec.ts` | For an account in two or more spaces, the space switcher's bar printed at the top of the equipment report: in print media, at a portrait page's width, it is hidden (own instance, both projects) (issue #305) | — |
 
 ## Flow map
 
@@ -346,7 +347,7 @@ is the bug.
 | Flow: Delete a task | `task-edit-delete.spec.ts` |
 | Flow: Mark a task as done | `done-opens-full-form-prefilled.spec.ts`, `equipment-task-refresh.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts` |
 | Flow: Export tasks | `task-export.spec.ts` (the Markdown: Vitest tests of `src/lib/taskExport.ts`) |
-| Flow: Equipment report | `equipment-report.spec.ts`, `mobile-equipment-report.spec.ts` (the document: Vitest tests of `src/lib/report.ts`) |
+| Flow: Equipment report | `equipment-report.spec.ts`, `mobile-equipment-report.spec.ts`; the print of an account in two spaces: `tests/sign-in/report-print.spec.ts` (the document: Vitest tests of `src/lib/report.ts`) |
 | Photos on tasks: add, count on the row, reload, delete; save-first hint; delete modal wording | `task-photos.spec.ts` (refused upload and missing photo: the section is the intervention form's, pinned by `photo-upload-error-shows-reason.spec.ts` and `missing-file-says-so.spec.ts`) |
 
 ### Interventions (`doc/gui/interventions.md`)
