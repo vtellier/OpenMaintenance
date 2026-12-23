@@ -7,8 +7,13 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-const hoursDueSoonMargin = 10.0
-const daysDueSoonMargin = 30
+// The due-soon window is the last part of the interval, 1/dueSoonShare of it,
+// up to a maximum (doc/data-model.md, "Due-soon window").
+const (
+	dueSoonShare    = 5 // the last 20%
+	maxDueSoonDays  = 30
+	maxDueSoonHours = 10.0
+)
 
 // calendarDateLayout is the storage format of the TEXT columns holding a
 // plain calendar date: equipments.commissioned_at,
@@ -129,12 +134,13 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 			due.DueInDays = &days
 			// Elapsed / interval in calendar days: the baseline's date to the
 			// due date, minus the days still to go.
-			if intervalDays := calendarDaysUntil(nextDate, baselineDate); intervalDays > 0 {
+			intervalDays := calendarDaysUntil(nextDate, baselineDate)
+			if intervalDays > 0 {
 				f := float64(intervalDays-days) / float64(intervalDays)
 				monthsFraction = &f
 			}
 
-			monthsStatus = dateRuleStatus(days)
+			monthsStatus = dateRuleStatus(days, min(intervalDays/dueSoonShare, maxDueSoonDays))
 		}
 	}
 
@@ -157,7 +163,7 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 			hoursStatus = "ok"
 			if currentHours >= nextHours {
 				hoursStatus = "overdue"
-			} else if currentHours >= nextHours-hoursDueSoonMargin {
+			} else if inHours <= maxDueSoonHours && inHours*dueSoonShare <= float64(*task.HoursInterval) {
 				hoursStatus = "due_soon"
 			}
 		}
@@ -196,7 +202,8 @@ func expiryDueStatus(task models.Task, interventions []models.Intervention, toda
 	due.NextDueDate = expiry.Format("2006-01-02")
 	days := calendarDaysUntil(expiry, today)
 	due.DueInDays = &days
-	due.Status = dateRuleStatus(days)
+	// No interval repeats here, so the window is always the maximum.
+	due.Status = dateRuleStatus(days, maxDueSoonDays)
 
 	// With only the task's current expiry date there is no date fitted to
 	// measure from: no urgency.
@@ -243,12 +250,13 @@ func currentExpiryDate(task models.Task, last *models.Intervention) (time.Time, 
 }
 
 // dateRuleStatus is the status of a rule due in days calendar days: overdue
-// from its due date (0 or less), due soon from 1 to 30, ok from 31.
-func dateRuleStatus(daysToGo int) string {
+// from its due date (0 or less), due soon in the last window days before it, ok
+// earlier.
+func dateRuleStatus(daysToGo, window int) string {
 	switch {
 	case daysToGo <= 0:
 		return "overdue"
-	case daysToGo <= daysDueSoonMargin:
+	case daysToGo <= window:
 		return "due_soon"
 	}
 	return "ok"
