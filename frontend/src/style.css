@@ -69,6 +69,8 @@
   --accent: #ffb000;
   --accent-dim: rgba(255, 176, 0, 0.12);
   --accent-hover: rgba(255, 176, 0, 0.2);
+  --incomplete: #93a9c9;
+  --incomplete-dim: rgba(147, 169, 201, 0.15);
   --navbar-h: 56px;
   --tabbar-h: 64px;
   color-scheme: dark;
@@ -85,6 +87,8 @@
   --accent: #b45309;
   --accent-dim: rgba(180, 83, 9, 0.1);
   --accent-hover: rgba(180, 83, 9, 0.18);
+  --incomplete: #47617f;
+  --incomplete-dim: rgba(71, 97, 127, 0.12);
   --navbar-h: 56px;
   --tabbar-h: 64px;
   color-scheme: light;
@@ -584,6 +588,21 @@ code {
   background: rgba(245, 158, 11, 0.05);
 }
 
+/* No reading yet: a badge and a longer button. On a phone the name takes a line of its own. */
+@media (max-width: 640px) {
+  .hours-banner__row--no-reading {
+    flex-wrap: wrap;
+  }
+
+  .hours-banner__row--no-reading .hours-banner__eq-name {
+    flex: 1 0 100%;
+  }
+
+  .hours-banner__row--no-reading .btn {
+    margin-left: auto;
+  }
+}
+
 .hours-banner__eq-name {
   color: var(--fg);
   text-decoration: none;
@@ -908,6 +927,17 @@ code {
   background: rgba(239, 68, 68, 0.1);
 }
 
+/* A value is missing: not late, so never red (#103). */
+.due-indicator--incomplete {
+  color: var(--incomplete);
+  background: var(--incomplete-dim);
+}
+
+.no-reading {
+  color: var(--incomplete);
+  font-weight: 600;
+}
+
 .due-indicator--due-soon {
   color: #f59e0b;
   background: rgba(245, 158, 11, 0.1);
@@ -959,6 +989,7 @@ code {
 
 .detail-header__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -1447,6 +1478,13 @@ code {
   font-size: 12px;
   color: var(--muted);
   margin: 4px 0 0;
+}
+
+.task-row__fill-ins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
 }
 
 .task-row__actions {

@@ -7,7 +7,7 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-const interventionColumns = "id, task_id, equipment_id, exceptional_label, date, location, performed_by, comments, hours_at, expiry_date, created_at, updated_at"
+const interventionColumns = "id, task_id, equipment_id, exceptional_label, date, location, performed_by, comments, hours_at, meter_start, expiry_date, created_at, updated_at"
 
 func scanIntervention(s interface {
 	Scan(...any) error
@@ -15,7 +15,7 @@ func scanIntervention(s interface {
 	var taskID sql.NullInt64
 	var equipmentID sql.NullInt64
 	var exceptionalLabel sql.NullString
-	var hoursAt sql.NullFloat64
+	var hoursAt, meterStart sql.NullFloat64
 	var expiryDate sql.NullString
 
 	err := s.Scan(
@@ -28,6 +28,7 @@ func scanIntervention(s interface {
 		&intervention.PerformedBy,
 		&intervention.Comments,
 		&hoursAt,
+		&meterStart,
 		&expiryDate,
 		&intervention.CreatedAt,
 		&intervention.UpdatedAt,
@@ -48,6 +49,9 @@ func scanIntervention(s interface {
 	}
 	if hoursAt.Valid {
 		intervention.HoursAt = &hoursAt.Float64
+	}
+	if meterStart.Valid {
+		intervention.MeterStart = &meterStart.Float64
 	}
 	if expiryDate.Valid {
 		intervention.ExpiryDate = &expiryDate.String
@@ -72,7 +76,7 @@ func CreateInterventionTx(tx *sql.Tx, spaceID int64, intervention *models.Interv
 	intervention.UpdatedAt = time.Now()
 
 	result, err := tx.Exec(
-		"INSERT INTO interventions (task_id, equipment_id, exceptional_label, date, location, performed_by, comments, hours_at, expiry_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		"INSERT INTO interventions (task_id, equipment_id, exceptional_label, date, location, performed_by, comments, hours_at, meter_start, expiry_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		intervention.TaskID,
 		intervention.EquipmentID,
 		intervention.ExceptionalLabel,
@@ -81,6 +85,7 @@ func CreateInterventionTx(tx *sql.Tx, spaceID int64, intervention *models.Interv
 		intervention.PerformedBy,
 		intervention.Comments,
 		intervention.HoursAt,
+		intervention.MeterStart,
 		intervention.ExpiryDate,
 		intervention.CreatedAt,
 		intervention.UpdatedAt,
@@ -97,6 +102,9 @@ func CreateInterventionTx(tx *sql.Tx, spaceID int64, intervention *models.Interv
 	if err := requireInterventionRefsInSpace(tx, spaceID, intervention); err != nil {
 		return err
 	}
+	if err := fillTotal(tx, intervention); err != nil {
+		return err
+	}
 	return clearReplacedExpiryDate(tx, intervention)
 }
 
@@ -108,7 +116,23 @@ func GetIntervention(db *sql.DB, id int) (*models.Intervention, error) {
 	if err := scanIntervention(row, intervention); err != nil {
 		return nil, err
 	}
+	if err := fillTotal(db, intervention); err != nil {
+		return nil, err
+	}
 	return intervention, nil
+}
+
+// fillTotal sets the computed total hours of one intervention.
+func fillTotal(db querier, intervention *models.Intervention) error {
+	var replacements models.Replacements
+	if intervention.EquipmentID != nil {
+		var err error
+		if replacements, err = equipmentReplacements(db, *intervention.EquipmentID); err != nil {
+			return err
+		}
+	}
+	intervention.HoursTotal = replacements.TotalAt(*intervention)
+	return nil
 }
 
 // UpdateInterventionTx saves an edited intervention within the caller's
@@ -135,7 +159,7 @@ func updateIntervention(db execQuerier, spaceID int64, intervention *models.Inte
 	intervention.UpdatedAt = time.Now()
 
 	res, err := db.Exec(
-		"UPDATE interventions SET task_id = ?, equipment_id = ?, exceptional_label = ?, date = ?, location = ?, performed_by = ?, comments = ?, hours_at = ?, expiry_date = ?, updated_at = ? WHERE id = ?",
+		"UPDATE interventions SET task_id = ?, equipment_id = ?, exceptional_label = ?, date = ?, location = ?, performed_by = ?, comments = ?, hours_at = ?, meter_start = ?, expiry_date = ?, updated_at = ? WHERE id = ?",
 		intervention.TaskID,
 		intervention.EquipmentID,
 		intervention.ExceptionalLabel,
@@ -144,6 +168,7 @@ func updateIntervention(db execQuerier, spaceID int64, intervention *models.Inte
 		intervention.PerformedBy,
 		intervention.Comments,
 		intervention.HoursAt,
+		intervention.MeterStart,
 		intervention.ExpiryDate,
 		intervention.UpdatedAt,
 		intervention.ID,
@@ -159,6 +184,9 @@ func updateIntervention(db execQuerier, spaceID int64, intervention *models.Inte
 	if err := requireInterventionRefsInSpace(db, spaceID, intervention); err != nil {
 		return err
 	}
+	if err := fillTotal(db, intervention); err != nil {
+		return err
+	}
 	return clearReplacedExpiryDate(db, intervention)
 }
 
@@ -172,6 +200,7 @@ func updateIntervention(db execQuerier, spaceID int64, intervention *models.Inte
 type execQuerier interface {
 	execer
 	rowQuerier
+	querier
 }
 
 func clearReplacedExpiryDate(db execer, intervention *models.Intervention) error {
@@ -187,7 +216,35 @@ func clearReplacedExpiryDate(db execer, intervention *models.Intervention) error
 
 // ListInterventions returns the interventions of the equipments of a space.
 func ListInterventions(db *sql.DB, spaceID int64) ([]models.Intervention, error) {
-	rows, err := db.Query("SELECT "+interventionColumns+" FROM interventions WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)", spaceID)
+	interventions, err := queryInterventions(db, "equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)", spaceID)
+	if err != nil {
+		return nil, err
+	}
+	replacements, err := spaceReplacements(db, spaceID)
+	if err != nil {
+		return nil, err
+	}
+	fillTotals(interventions, replacements)
+	return interventions, nil
+}
+
+func ListInterventionsByTask(db *sql.DB, taskID int) ([]models.Intervention, error) {
+	interventions, err := queryInterventions(db, "task_id = ?", taskID)
+	if err != nil {
+		return nil, err
+	}
+	replacements, err := loadReplacements(db, "equipment_id = (SELECT equipment_id FROM tasks WHERE id = ?)", taskID)
+	if err != nil {
+		return nil, err
+	}
+	fillTotals(interventions, replacements)
+	return interventions, nil
+}
+
+// queryInterventions reads the interventions matching where, without their
+// total hours.
+func queryInterventions(db querier, where string, args ...any) ([]models.Intervention, error) {
+	rows, err := db.Query("SELECT "+interventionColumns+" FROM interventions WHERE "+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -202,24 +259,4 @@ func ListInterventions(db *sql.DB, spaceID int64) ([]models.Intervention, error)
 		interventions = append(interventions, intervention)
 	}
 	return interventions, rows.Err()
-}
-
-func ListInterventionsByTask(db *sql.DB, taskID int) ([]models.Intervention, error) {
-	rows, err := db.Query(
-		"SELECT "+interventionColumns+" FROM interventions WHERE task_id = ?", taskID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	interventions := make([]models.Intervention, 0)
-	for rows.Next() {
-		intervention := models.Intervention{}
-		if err := scanIntervention(rows, &intervention); err != nil {
-			return nil, err
-		}
-		interventions = append(interventions, intervention)
-	}
-	return interventions, nil
 }

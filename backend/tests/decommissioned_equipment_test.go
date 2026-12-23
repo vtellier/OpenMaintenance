@@ -12,7 +12,7 @@ import (
 
 // dueFields are the computed fields a task of a decommissioned equipment has
 // none of.
-var dueFields = []string{"due_status", "next_due_date", "next_due_hours", "due_trigger", "due_in_days", "due_in_hours", "urgency"}
+var dueFields = []string{"due_status", "missing", "next_due_date", "next_due_hours", "due_trigger", "due_in_days", "due_in_hours", "urgency"}
 
 // equipmentByID finds an equipment in GET /api/spaces/my-space/equipments.
 func equipmentByID(t *testing.T, list []map[string]any, id any) map[string]any {
@@ -74,8 +74,8 @@ func TestDecommissionedEquipment_EditSetsAndClearsTheDate(t *testing.T) {
 		t.Errorf("after an edit without it, decommissioned_at = %v, want null", back["decommissioned_at"])
 	}
 	again := expectJSON(t, send(t, e, http.MethodGet, taskPath, nil), http.StatusOK, "get task")
-	if again["due_status"] != "overdue" {
-		t.Errorf("back in service, due_status = %v, want overdue", again["due_status"])
+	if again["due_status"] != "incomplete" {
+		t.Errorf("back in service, due_status = %v, want incomplete", again["due_status"])
 	}
 }
 

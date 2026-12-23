@@ -7,7 +7,7 @@ import (
 
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = secondFactorSchemaVersion
+const CurrentSchemaVersion = meterStartSchemaVersion
 
 // accountsSchemaVersion is the schema version that added the accounts table.
 const accountsSchemaVersion = 11
@@ -30,6 +30,10 @@ const taskPhotosSchemaVersion = 15
 // secondFactorSchemaVersion is the schema version that added the second
 // factor (#236, doc/accounts.md "Second factor").
 const secondFactorSchemaVersion = 16
+
+// meterStartSchemaVersion is the schema version that added hour-meter
+// replacements (#118, interventions.meter_start).
+const meterStartSchemaVersion = 17
 
 type migration struct {
 	Version int
@@ -357,6 +361,11 @@ var migrations = []migration{
 			`ALTER TABLE sessions ADD COLUMN pending INTEGER NOT NULL DEFAULT 0`,
 			`ALTER TABLE sessions ADD COLUMN wrong_codes INTEGER NOT NULL DEFAULT 0`,
 		},
+	},
+	{
+		Version: meterStartSchemaVersion,
+		// No row gets a value: no stored intervention becomes a replacement.
+		SQL: []string{`ALTER TABLE interventions ADD COLUMN meter_start REAL`},
 	},
 }
 

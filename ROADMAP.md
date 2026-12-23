@@ -296,7 +296,6 @@ Built on the integration branch `release/v2.2.0`; the release PR into `main` wai
 - [x] **Linux ARM64 and macOS Apple Silicon builds** (issues #12, #20): release assets, each with a CI smoke test (PR #282)
 - [x] Self-update (issue #11) closed: the update notice is enough
 - [x] Specs approved (2026-12-23), to build for v2.3.0: #103 (PR #284), #118 (PR #285)
-- [ ] "Today" in the user's timezone (issue #279)
 
 ## Milestone 30 — Optional Second Factor (issue #236)
 
@@ -308,6 +307,15 @@ An optional authenticator-app code after the password, per account. Spec in [doc
 - [x] **Turn off and the server command**: `disable` (password + code, no session ended), `account remove-second-factor` (ends every session), the admin's accounts list marking who has it on
 - [x] README line, security.md's lost-phone and clock sections checked against the code
 - [x] **Requests at the same time** (issue #293): a code works once, a setup is confirmed once and never replaces a second factor that is on; the code step and the confirmation refuse plain HTTP from a public address
+
+## Milestone 31 — Release v2.3.0
+
+Built on the integration branch `release/v2.3.0`; the release PR into `main` waits for the maintainer.
+
+- [x] **Due-soon window** (issue #82): the last 20% of the interval, 30 days or 10 h at most, so a short interval is not due soon as soon as it is done
+- [x] **"Today" in the user's timezone** (issue #279): the client sends its date with every request that answers tasks
+- [x] **Incomplete equipment** (issue #103)
+- [x] **Hour-meter replacement** (issue #118)
 
 ## V1 — Released
 
@@ -327,7 +335,5 @@ An optional authenticator-app code after the password, per account. Spec in [doc
 - Mobile app (native)
 - Open sign-up: closed as not needed now (#235)
 - Optional second factor, authenticator app codes (#236) — done in Milestone 30
-- Incomplete equipment (#103) and hour-meter replacement (#118): specs approved, to build for v2.3.0
-- "Today" in the user's timezone (#279), after the plain-date change (#72)
 
 > See [`doc/overview.md`](./doc/overview.md) for the product vision and [`doc/data-model.md`](./doc/data-model.md) for data model details.

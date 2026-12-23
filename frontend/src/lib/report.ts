@@ -5,10 +5,12 @@ import { isDecommissioned } from '@/lib/decommissioning'
 import { responseOf } from '@/lib/format'
 import { shownIcon } from '@/lib/equipmentForm'
 import { interventionTaskLabel, lastInterventionOfTask } from '@/lib/interventions'
+import { replacementsOf } from '@/lib/meterReplacement'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { REPORT_LANGS, reportText } from '@/lib/reportStrings'
 import type { ReportKey, ReportLang } from '@/lib/reportStrings'
-import { selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { isDue } from '@/lib/dashboard'
+import { isStatusShortcut, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { ExportShortcut } from '@/lib/taskExport'
 import { byUrgency } from '@/lib/urgency'
 
@@ -51,8 +53,8 @@ export function reportLangOf(navigatorLanguage: string | null | undefined): Repo
 }
 
 /**
- * The preferences before the user changes anything: the overdue and due soon
- * tasks selected, in urgency order. On a decommissioned equipment, whose
+ * The preferences before the user changes anything: the overdue,
+ * incomplete and due soon tasks selected, in urgency order. On a decommissioned equipment, whose
  * tasks are never due, every task is selected, in name order.
  */
 export function defaultReportPrefs(
@@ -63,7 +65,7 @@ export function defaultReportPrefs(
   const decommissioned = isDecommissioned(equipment)
   const tasks = [...sortedTasks].sort(decommissioned ? byName : byUrgency)
   const order = ids(tasks)
-  const selected = decommissioned ? order : ids(tasks.filter(t => t.dueStatus === 'overdue' || t.dueStatus === 'due_soon'))
+  const selected = decommissioned ? order : ids(tasks.filter(isDue))
   return {
     lang: reportLangOf(navigatorLanguage),
     title: null,
@@ -192,8 +194,8 @@ export function reportSelectionText(selected: number, total: number): string {
 
 /**
  * Whether a shortcut of the report's Tasks bar is disabled: the shared
- * decommissioned rule, and, on the report page, Overdue and Due soon when
- * they would select no task — clicking one would only swap the document for
+ * decommissioned rule, and, on the report page, Overdue, Incomplete and Due
+ * soon when they would select no task — clicking one would only swap the document for
  * noTaskSelected. All and None stay enabled whatever the list holds
  * (doc/gui/report.md, "The page on screen", Tasks); the Export dialog keeps
  * shortcutDisabled alone.
@@ -204,7 +206,7 @@ export function reportShortcutDisabled(
   decommissioned: boolean,
 ): boolean {
   if (shortcutDisabled(shortcut, decommissioned)) return true
-  return (shortcut === 'overdue' || shortcut === 'due_soon') && selectionFor(shortcut, tasks).length === 0
+  return isStatusShortcut(shortcut) && selectionFor(shortcut, tasks).length === 0
 }
 
 // ── Order ──
@@ -251,12 +253,12 @@ export function sortedOrder(sort: ReportSort, tasks: TaskRow[], interventions: I
 // ── Formats ──
 
 /**
- * Every hour value of the document goes through here, so that total hours
- * across an hour-meter replacement (#118) change in one place. For now, the
- * reading as stored.
+ * Every hour value of the document but the hour-meter's own goes through
+ * here: the API's total hours, one scale across the hour-meters the equipment
+ * had. They equal the reading on an equipment with no replacement.
  */
-export function reportHours(hoursAt: number | null | undefined, _equipment: Pick<EquipmentRow, 'tracksHours'>): number | undefined {
-  return hoursAt ?? undefined
+export function reportHours(reading: number | null | undefined, total: number | null | undefined): number | undefined {
+  return total ?? reading ?? undefined
 }
 
 /**
@@ -370,6 +372,8 @@ export interface ReportDocument {
   subtitle: string | null
   /** The parts of the meta line, joined by " · ". */
   meta: string
+  /** One line per hour-meter replacement, oldest first. */
+  replacements: string[]
   /** Last interventions; null when no day with an intervention is ticked. */
   history: { heading: string; lines: ReportHistoryLine[] } | null
   /** The heading of Work to do. */
@@ -402,18 +406,25 @@ export function buildReport({ equipment, tasks, interventions, prefs, today }: R
   const printed = printedTasks(tasks, prefs)
   const rows = printed.map((t, i) => rowOf(t, i + 1, equipment, interventions, lang))
   const hoursPrinted = equipment.tracksHours === true || rows.some(r => !r.hours.unknown)
-  const history = historyOf(equipment, tasks, interventions, prefs)
+  const history = historyOf(tasks, interventions, prefs)
+  const replacements = replacementsOf(interventions, equipment.id)
+  const inTotal = replacements.length > 0
   return {
     lang,
     title: prefs.title?.trim() || defaultReportTitle(equipment),
     subtitle: prefs.subtitle.trim() || null,
-    meta: metaOf(equipment, today, lang),
+    meta: metaOf(equipment, inTotal, today, lang),
+    replacements: replacements.map(r => text('meterReplaced', {
+      date: r.date ? formatReportDate(r.date, lang) : '',
+      old: formatReportHours(r.hoursAt ?? 0, lang),
+      new: formatReportHours(r.meterStart ?? 0, lang),
+    })),
     history,
     heading: text('workToDo'),
-    columns: columnsOf(lang, hoursPrinted),
+    columns: columnsOf(lang, hoursPrinted, inTotal),
     rows,
     empty: rows.length === 0 ? text('noTaskSelected') : null,
-    note: noteOf(lang, hoursPrinted, rows),
+    note: noteOf(lang, hoursPrinted, inTotal, rows),
     workStartsNewPage: history !== null,
   }
 }
@@ -423,23 +434,28 @@ function printedTasks(tasks: TaskRow[], prefs: ReportPrefs): TaskRow[] {
   return prefs.order.flatMap(id => (prefs.selected.includes(id) ? tasks.filter(t => t.id === id) : []))
 }
 
-function metaOf(equipment: EquipmentRow, today: CalendarDate, lang: ReportLang): string {
+function metaOf(equipment: EquipmentRow, inTotal: boolean, today: CalendarDate, lang: ReportLang): string {
   const text = (key: ReportKey, params: Record<string, string>) => reportText(lang, key, params)
   const parts: string[] = []
-  const hours = reportHours(equipment.hours, equipment)
-  if (equipment.tracksHours && hours !== undefined) parts.push(text('hourMeter', { hours: formatReportHours(hours, lang) }))
+  if (equipment.tracksHours && equipment.hours != null) {
+    const hours = formatReportHours(equipment.hours, lang)
+    const total = reportHours(equipment.hours, equipment.hoursTotal)
+    parts.push(inTotal && total !== undefined
+      ? text('hourMeterTotal', { hours, total: formatReportHours(total, lang) })
+      : text('hourMeter', { hours }))
+  }
   if (isDecommissioned(equipment) && equipment.decommissionedAt) parts.push(text('decommissionedOn', { date: formatReportDate(equipment.decommissionedAt, lang) }))
   parts.push(text('asOf', { date: formatReportDate(today, lang) }))
   return parts.join(' · ')
 }
 
-function columnsOf(lang: ReportLang, hoursPrinted: boolean): ReportColumn[] {
+function columnsOf(lang: ReportLang, hoursPrinted: boolean, inTotal: boolean): ReportColumn[] {
   const text = (key: ReportKey) => reportText(lang, key)
   const columns: ReportColumn[] = [
     { key: 'number', label: text('colNumber') },
     { key: 'task', label: text('colTask') },
     { key: 'overdue', label: text('colOverdue'), sub: text('colOverdueSub') },
-    { key: 'hours', label: text('colHours'), sub: text('colHoursSub') },
+    { key: 'hours', label: text(inTotal ? 'colTotalHours' : 'colHours'), sub: text('colHoursSub') },
     { key: 'doneBy', label: text('colDoneBy') },
     { key: 'location', label: text('colLocation'), sub: text('colLocationSub') },
   ]
@@ -451,12 +467,13 @@ function columnsOf(lang: ReportLang, hoursPrinted: boolean): ReportColumn[] {
  * explains — a note about nothing the reader can see is noise — and none at
  * all when none applies (doc/gui/report.md, "Note").
  */
-function noteOf(lang: ReportLang, hoursPrinted: boolean, rows: ReportRow[]): string | null {
+function noteOf(lang: ReportLang, hoursPrinted: boolean, inTotal: boolean, rows: ReportRow[]): string | null {
   if (rows.length === 0) return null
   const notes: string[] = []
   if (rows.some(r => r.overdue.key !== null && OVERDUE_TIMING.includes(r.overdue.key))) notes.push(reportText(lang, 'noteOverdue'))
-  if (hoursPrinted) notes.push(reportText(lang, 'noteHours'))
+  if (hoursPrinted) notes.push(reportText(lang, inTotal ? 'noteTotalHours' : 'noteHours'))
   if (rows.some(r => r.overdue.key === 'dateUnknown' || (hoursPrinted && r.hours.unknown) || r.doneBy.unknown || r.location.unknown)) notes.push(reportText(lang, 'noteUnknown'))
+  if (rows.some(r => r.overdue.key === 'readingUnknown')) notes.push(reportText(lang, 'noteReading'))
   notes.push(reportText(lang, 'noteLocation'))
   return notes.join(' ')
 }
@@ -467,7 +484,7 @@ function rowOf(task: TaskRow, number: number, equipment: EquipmentRow, intervent
     const trimmed = value?.trim() ?? ''
     return trimmed === '' ? { text: reportText(lang, 'unknown'), unknown: true } : { text: trimmed, unknown: false }
   }
-  const hours = reportHours(last?.hoursAt, equipment)
+  const hours = reportHours(last?.hoursAt, last?.hoursTotal)
   return {
     id: task.id ?? 0,
     number,
@@ -499,6 +516,7 @@ function overdueCell(task: TaskRow, hasIntervention: boolean, equipment: Equipme
   if (isDecommissioned(equipment)) return none
   if (task.kind !== 'expiry' && !hasIntervention) return say('dateUnknown', true)
   if (task.kind === 'expiry' && task.dueInDays == null) return say('noExpiryDate', true)
+  if (task.dueStatus === 'incomplete' && task.missing?.includes('hours_reading')) return say('readingUnknown', true)
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     const days = task.dueInDays
     if (days == null) return none
@@ -513,7 +531,7 @@ function overdueCell(task: TaskRow, hasIntervention: boolean, equipment: Equipme
   return none
 }
 
-function historyOf(equipment: EquipmentRow, tasks: TaskRow[], interventions: InterventionRow[], prefs: ReportPrefs): ReportDocument['history'] {
+function historyOf(tasks: TaskRow[], interventions: InterventionRow[], prefs: ReportPrefs): ReportDocument['history'] {
   const { lang } = prefs
   const dates = unique(prefs.days.filter(day => interventions.some(inv => inv.date === day)))
   dates.sort(compareCalendarDates)
@@ -521,7 +539,7 @@ function historyOf(equipment: EquipmentRow, tasks: TaskRow[], interventions: Int
   const lines = dates.map(date => {
     const ofDay = byId(interventions.filter(inv => inv.date === date))
     const readings = ofDay.flatMap(inv => {
-      const hours = reportHours(inv.hoursAt, equipment)
+      const hours = reportHours(inv.hoursAt, inv.hoursTotal)
       return hours === undefined ? [] : [hours]
     })
     const distinct = (values: (string | undefined)[]) => unique(values.map(v => v?.trim() ?? '').filter(v => v !== ''))

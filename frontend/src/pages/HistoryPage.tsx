@@ -2,18 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryList } from '@/components/HistoryList'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
+import { apiToday } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { equipmentLabel } from '@/lib/decommissioning'
 import { byName, groupOptionLabel } from '@/lib/equipmentGroups'
 import type { HistoryFilter } from '@/lib/equipmentGroups'
 import { filterValue, historyEmptyText, historyItemLabel, historyList, parseFilterValue } from '@/lib/history'
 import type { InterventionFormSource } from '@/lib/interventionForm'
-import { stillInDoubt } from '@/lib/readingDoubt'
-import type { ReadingDoubt } from '@/lib/readingDoubt'
+import { replacedEquipmentIds } from '@/lib/meterReplacement'
+import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
+import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
 
@@ -42,8 +45,9 @@ export function HistoryPage({ slug }: { slug: string }) {
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<InterventionRow | null>(null)
-  // The question about the reading a delete or an edit may have set.
-  const [doubt, setDoubt] = useState<ReadingDoubt | null>(null)
+  // The question about the reading a delete, an edit or an hour-meter
+  // replacement leaves.
+  const [question, setQuestion] = useState<ReadingQuestion | null>(null)
 
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state; leaving the page
@@ -62,7 +66,7 @@ export function HistoryPage({ slug }: { slug: string }) {
     try {
       const [eqs, ts, invs, gs] = await Promise.all([
         equipmentApi.listEquipments({ slug }, { signal }),
-        taskApi.listTasks({ slug }, { signal }),
+        taskApi.listTasks({ slug, today: apiToday() }, { signal }),
         interventionApi.listInterventions({ slug }, { signal }),
         groupApi.listGroups({ slug }, { signal }),
       ])
@@ -93,19 +97,24 @@ export function HistoryPage({ slug }: { slug: string }) {
   // Once a change is saved: reload, then ask about the reading it may have
   // left in doubt, against the reloaded equipments (the ones held before, if
   // the reload failed).
-  async function reloadAndAsk(before: ReadingDoubt | null) {
+  async function reloadAndAsk(before: ReadingQuestion | null) {
     const fresh = await reload()
-    setDoubt(stillInDoubt(before, fresh ?? equipments))
+    setQuestion(stillAsked(before, fresh ?? equipments))
   }
 
-  async function onFormSaved(before: ReadingDoubt | null) {
+  async function onFormSaved(before: ReadingQuestion | null) {
     setFormSource(null)
     await reloadAndAsk(before)
   }
 
-  async function onDeleted(before: ReadingDoubt | null) {
+  async function onDeleted(before: ReadingQuestion | null) {
     setDeleteTarget(null)
     await reloadAndAsk(before)
+  }
+
+  async function onReadingSet() {
+    setQuestion(null)
+    await reload()
   }
 
   let listContent: ReactNode = null
@@ -116,6 +125,7 @@ export function HistoryPage({ slug }: { slug: string }) {
       ? <p className="page__empty">{historyEmptyText({ interventionCount: interventions.length, equipmentCount: equipments.length, filters })}</p>
       : (
         <HistoryList
+          replacedEquipments={replacedEquipmentIds(interventions)}
           interventions={list}
           taskHeading="Equipment / Task"
           labelOf={inv => historyItemLabel(inv, equipments, tasks)}
@@ -175,7 +185,9 @@ export function HistoryPage({ slug }: { slug: string }) {
           onSaved={onFormSaved}
         />
       )}
-      {doubt && <ReadingDoubtModal slug={slug} doubt={doubt} onKeep={() => setDoubt(null)} />}
+      {question && (isCounterQuestion(question)
+        ? <CounterQuestionModal question={question} onKeep={() => setQuestion(null)} onSet={onReadingSet} />
+        : <ReadingDoubtModal slug={slug} doubt={question} onKeep={() => setQuestion(null)} />)}
       {deleteTarget && (
         <DeleteInterventionModal
           intervention={deleteTarget}

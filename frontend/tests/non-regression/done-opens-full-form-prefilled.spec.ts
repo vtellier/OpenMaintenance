@@ -28,8 +28,7 @@ function localToday(page: Page): Promise<string> {
 }
 
 test('Done on the Dashboard opens the full form prefilled and saves it', async ({ page }) => {
-  // A yearly task: done today, it is OK in any month. A monthly one would be
-  // due soon at once whenever next month's date is 30 days away or less (#116).
+  // A yearly task: done today, it is OK in any month (#116).
   const { eq, task, taskName } = await equipmentWithOverdueTask(page, 'Done Full Form Boat', { tracks_hours: true, hours: 100 }, 12)
 
   await page.goto('/')

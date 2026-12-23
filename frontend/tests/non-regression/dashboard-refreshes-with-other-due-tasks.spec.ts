@@ -19,14 +19,13 @@ async function equipmentWithDueTask(page: Page, name: string, equipment: Record<
 }
 
 test('Done on the Dashboard removes the task while another equipment keeps its due task', async ({ page }) => {
-  // Overdue, so its block ranks above the other one, only due soon (done 20
-  // days ago on a monthly task), which then moves up into its place. Not
+  // Overdue, so its block ranks above the other one, only due soon (done 27
+  // days ago on a monthly task: 1 to 4 days left, #82), which then moves up into its place. Not
   // necessarily first: earlier specs leave more urgent overdue tasks behind.
-  // A yearly task: done today, it is OK in any month. A monthly one would be
-  // due soon at once whenever next month's date is 30 days away or less (#116).
+  // A yearly task: done today, it is OK in any month (#116).
   const done = await equipmentWithDueTask(page, 'Refresh First Boat', { tracks_hours: true, hours: 100 }, '2024-01-01', 12)
-  const twentyDaysAgo = new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString().slice(0, 10)
-  const other = await equipmentWithDueTask(page, 'Refresh Second Car', { tracks_hours: false }, twentyDaysAgo)
+  const recently = new Date(Date.now() - 27 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+  const other = await equipmentWithDueTask(page, 'Refresh Second Car', { tracks_hours: false }, recently)
 
   await page.goto('/')
   await page.locator('.task-row', { hasText: done.taskName }).getByRole('button', { name: 'Done' }).click()

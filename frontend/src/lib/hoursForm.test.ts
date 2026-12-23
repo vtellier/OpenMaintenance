@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  canCorrect, canUpdateHours, currentReadingText, HoursCorrector, hoursFromInput, HoursUpdater, hoursUpdateFormOf, prefilledReading, readingFromInput,
+  canCorrect, canUpdateHours, currentReadingText, HoursCorrector, HoursUpdater, hoursUpdateFormOf, prefilledReading, readingFromInput,
   saveCorrection, saveHoursUpdate,
 } from '@/lib/hoursForm'
 
@@ -95,15 +95,8 @@ describe('Update hours', () => {
       expect(hoursUpdateFormOf({ hours: 120 })).toEqual({ currentHours: 120, newHours: 120 })
     })
 
-    it('opens at 0 when there is no reading yet', () => {
-      expect(hoursUpdateFormOf({})).toEqual({ currentHours: 0, newHours: 0 })
-    })
-  })
-
-  describe('hoursFromInput', () => {
-    it('reads the number typed, and an empty field as 0', () => {
-      expect(hoursFromInput('125.5')).toBe(125.5)
-      expect(hoursFromInput('')).toBe(0)
+    it('opens empty when there is no reading yet: never an invented 0 (#103)', () => {
+      expect(hoursUpdateFormOf({})).toEqual({ currentHours: null, newHours: null })
     })
   })
 
@@ -117,10 +110,16 @@ describe('Update hours', () => {
       expect(canUpdateHours({ currentHours, newHours })).toBe(expected)
     })
 
-    it('an emptied field reads as 0, so it saves only when there is no reading above 0', () => {
-      expect(canUpdateHours({ currentHours: 0, newHours: hoursFromInput('') })).toBe(true)
-      expect(canUpdateHours({ currentHours: 120, newHours: hoursFromInput('') })).toBe(false)
+    it('an empty field never saves, with a reading or without one', () => {
+      expect(canUpdateHours({ currentHours: null, newHours: readingFromInput('') })).toBe(false)
+      expect(canUpdateHours({ currentHours: 120, newHours: readingFromInput('') })).toBe(false)
     })
+  })
+
+  it('the first reading may be 0, not below', () => {
+    expect(canUpdateHours({ currentHours: null, newHours: 0 })).toBe(true)
+    expect(canUpdateHours({ currentHours: null, newHours: 512 })).toBe(true)
+    expect(canUpdateHours({ currentHours: null, newHours: -1 })).toBe(false)
   })
 
   describe('saveHoursUpdate', () => {

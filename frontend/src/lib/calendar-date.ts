@@ -73,6 +73,15 @@ export function optionalApiDate(date: CalendarDate | null | undefined): Date | u
   return date ? toApiDate(date) : undefined
 }
 
+/**
+ * The `today` of every request that answers tasks: the server computes their
+ * due status for the user's date, not the UTC date ("Today" in
+ * doc/data-model.md, #279).
+ */
+export function apiToday(): Date {
+  return toApiDate(today())
+}
+
 // ── Internals ──
 
 function isCalendarDate(value: string): boolean {

@@ -61,6 +61,14 @@ func GetEquipment(db *sql.DB, id int) (*models.Equipment, error) {
 	return getEquipment(db, id)
 }
 
+// EquipmentSpaceID is the id of an equipment's space, sql.ErrNoRows when there
+// is no such equipment.
+func EquipmentSpaceID(db *sql.DB, id int) (int64, error) {
+	var spaceID int64
+	err := db.QueryRow(`SELECT space_id FROM equipments WHERE id = ?`, id).Scan(&spaceID)
+	return spaceID, err
+}
+
 // GetEquipmentTx is GetEquipment within the caller's transaction.
 func GetEquipmentTx(tx *sql.Tx, id int) (*models.Equipment, error) {
 	return getEquipment(tx, id)
@@ -120,8 +128,18 @@ func scanEquipment(row interface{ Scan(...any) error }) (*models.Equipment, erro
 	return equipment, nil
 }
 
-func getEquipment(db rowQuerier, id int) (*models.Equipment, error) {
-	return scanEquipment(db.QueryRow(equipmentSelect+` WHERE e.id = ?`, id))
+func getEquipment(db interface {
+	rowQuerier
+	querier
+}, id int) (*models.Equipment, error) {
+	equipment, err := scanEquipment(db.QueryRow(equipmentSelect+` WHERE e.id = ?`, id))
+	if err != nil {
+		return nil, err
+	}
+	if equipment.Replacements, err = equipmentReplacements(db, id); err != nil {
+		return nil, err
+	}
+	return equipment, nil
 }
 
 // iconOrDefault returns the stored icon, falling back to the default emoji when
@@ -229,5 +247,15 @@ func ListEquipments(db *sql.DB, spaceID int64) ([]models.Equipment, error) {
 		}
 		equipments = append(equipments, *equipment)
 	}
-	return equipments, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	replacements, err := spaceReplacements(db, spaceID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range equipments {
+		equipments[i].Replacements = replacements[equipments[i].ID]
+	}
+	return equipments, nil
 }

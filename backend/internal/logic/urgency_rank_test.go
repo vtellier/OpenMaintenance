@@ -111,12 +111,26 @@ func TestUrgencyRanksTasks(t *testing.T) {
 			second: rankedTask{task: monthsTask(120), equipment: noMeter(), last: done(midnight(2016, time.July, 20))},
 		},
 		{
-			// No reading on the meter: the hours rule does not apply, the
-			// task is ok without an urgency, and comes after one that has.
+			// Performed, never with a reading: no hours baseline, the task is
+			// ok without an urgency, and comes after one that has.
 			name:   "a task without urgency ranks after an ok one with urgency",
 			now:    testNow,
 			first:  rankedTask{task: monthsTask(6), equipment: noMeter(), last: done(midnight(2026, time.March, 1))},
-			second: rankedTask{task: hoursTask(100), equipment: models.Equipment{TracksHours: true, CreatedAt: equipmentCreatedAt}, last: doneAt(midnight(2026, time.March, 1), 500)},
+			second: rankedTask{task: hoursTask(100), equipment: meter(500), last: done(midnight(2026, time.March, 1))},
+		},
+		{
+			// Issue #103: late is certain, so it comes first.
+			name:   "an incomplete task ranks after an overdue one",
+			now:    testNow,
+			first:  rankedTask{task: monthsTask(6), equipment: noMeter(), last: done(midnight(2025, time.December, 14))},
+			second: rankedTask{task: expiryTask(""), equipment: noMeter()},
+		},
+		{
+			// Issue #103: a missing value needs the user before a due-soon task.
+			name:   "an incomplete task ranks before a due-soon one",
+			now:    testNow,
+			first:  rankedTask{task: expiryTask(""), equipment: noMeter()},
+			second: rankedTask{task: monthsTask(6), equipment: noMeter(), last: done(midnight(2025, time.December, 16))},
 		},
 		{
 			// Never performed: counted from commissioned_at (months) and

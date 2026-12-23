@@ -4,6 +4,7 @@ import { EquipmentApi, InterventionApi, SpacesApi, TaskApi } from '@generated/ap
 import type { Space } from '@generated/api/models/Space'
 import { apiConfig } from '@/api/config'
 import { SpaceGone } from '@/components/SpaceGone'
+import { apiToday } from '@/lib/calendar-date'
 import { spaceGone } from '@/lib/spaces'
 import { spacePath } from '@/lib/spaceAddress'
 import { canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary } from '@/lib/spaceDelete'
@@ -45,7 +46,7 @@ export function SpaceDeletePage({ slug }: { slug: string }) {
           spacesApi.listSpaces({ signal }),
           spacesApi.listSpaceMembers({ slug }, { signal }),
           equipmentApi.listEquipments({ slug }, { signal }),
-          taskApi.listTasks({ slug }, { signal }),
+          taskApi.listTasks({ slug, today: apiToday() }, { signal }),
           interventionApi.listInterventions({ slug }, { signal }),
         ])
         if (signal.aborted) return

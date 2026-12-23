@@ -13,6 +13,13 @@ type Intervention struct {
 	PerformedBy *string  `db:"performed_by" json:"performed_by,omitempty"`
 	Comments    *string  `db:"comments" json:"comments,omitempty"`
 	HoursAt     *float64 `db:"hours_at" json:"hours_at"`
+	// MeterStart is the new counter's first reading, on an hour-meter
+	// replacement only: an intervention is one exactly when it has it. Its
+	// HoursAt is then the old counter's last reading.
+	MeterStart *float64 `db:"meter_start" json:"meter_start,omitempty"`
+	// HoursTotal is the total hours at HoursAt, computed at read time from the
+	// equipment's replacements, not stored.
+	HoursTotal *float64 `db:"-" json:"hours_total,omitempty"`
 	// ExpiryDate is the YYYY-MM-DD expiry date of the part fitted, on an
 	// expiry task's interventions only.
 	ExpiryDate *string   `db:"expiry_date" json:"expiry_date,omitempty"`

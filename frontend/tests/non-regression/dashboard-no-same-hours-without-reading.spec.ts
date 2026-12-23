@@ -6,7 +6,7 @@ import { API, expect, test } from '../fixtures'
  *      user never entered.
  * Fixed in: open (issue #130)
  */
-test('an equipment with no reading yet is offered only Update, not Same hours', async ({ page }) => {
+test('an equipment with no reading yet is offered only Enter reading, not Same hours', async ({ page }) => {
   // Arrange: tracks hours, no initial reading entered.
   const name = 'No Reading Banner Equipment'
   const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
@@ -18,9 +18,9 @@ test('an equipment with no reading yet is offered only Update, not Same hours', 
 
   const row = page.locator('.hours-banner__row', { hasText: name })
 
-  // The row stays in the banner, with Update to enter the first reading...
+  // The row stays in the banner, with a way to enter the first one...
   await expect(row).toBeVisible()
-  await expect(row.getByRole('link', { name: 'Update' })).toBeVisible()
+  await expect(row.getByRole('link', { name: 'Enter reading' })).toBeVisible()
   // ...but there is no reading to confirm.
   await expect(row.getByRole('button', { name: 'Same hours' })).toHaveCount(0)
 })

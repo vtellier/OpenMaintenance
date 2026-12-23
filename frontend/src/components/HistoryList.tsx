@@ -3,6 +3,8 @@ import { buildInterventionMeta } from '@/lib/format'
 import type { InterventionRow } from '@/lib/rows'
 
 export interface HistoryListProps {
+  /** The equipments with an hour-meter replacement (replacedEquipmentIds): their rows also show total hours. */
+  replacedEquipments: ReadonlySet<number>
   /** The rows, in the order to list them (newest first). */
   interventions: InterventionRow[]
   /** The second column's heading: "Equipment / Task" on History, "Task" on an equipment's History tab. */
@@ -19,7 +21,7 @@ export interface HistoryListProps {
  * makes it a table on a wide screen and cards on a phone; a row's full
  * details show on hover (its `title`).
  */
-export function HistoryList({ interventions, taskHeading, labelOf, onEdit, onDelete }: HistoryListProps) {
+export function HistoryList({ replacedEquipments, interventions, taskHeading, labelOf, onEdit, onDelete }: HistoryListProps) {
   return (
     <div className="history-list">
       <div className="history-header">
@@ -29,7 +31,7 @@ export function HistoryList({ interventions, taskHeading, labelOf, onEdit, onDel
         <span className="history-item__actions-head"></span>
       </div>
       {interventions.map(inv => {
-        const meta = buildInterventionMeta(inv)
+        const meta = buildInterventionMeta(inv, inv.equipmentId != null && replacedEquipments.has(inv.equipmentId))
         return (
           <div key={inv.id} className="history-item">
             <span className="history-item__date">{formatCalendarDate(inv.date)}</span>

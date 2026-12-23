@@ -4,7 +4,7 @@
 // It is intentionally API-driven (not raw SQL) so it stays decoupled from the
 // SQLite schema and keeps working across migrations. All dates are computed
 // relative to "now" at run time, so the Dashboard always shows a meaningful
-// spread of Overdue / Due-soon / OK statuses no matter when you run it.
+// spread of Overdue / Incomplete / Due-soon / OK statuses no matter when you run it.
 //
 //	go run ./cmd/seed            # against http://localhost:3001
 //	OM_BASE_URL=… go run ./cmd/seed
@@ -182,10 +182,21 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 	gearbox := createTask(map[string]any{"equipment_id": outboard, "name": "Gearbox oil change", "hours_interval": 50, "months_interval": 12})
 	createIntervention(map[string]any{"task_id": gearbox, "date": plainDate(monthsAgo(20)), "hours_at": 150, "location": "Home marina", "performed_by": "Owner"})
 
+	// An incomplete equipment (#103): just added, with no reading, no
+	// commissioning date and no expiry date yet. Each task says what it lacks.
+	tender := createEquipment(map[string]any{
+		"name":         "Honda BF6 — Tender",
+		"description":  "Second-hand tender outboard, details to fill in.",
+		"icon":         "🚤",
+		"tracks_hours": true,
+	})
+	createTask(map[string]any{"equipment_id": tender, "name": "Gearbox oil change", "hours_interval": 100, "months_interval": 12})
+	createTask(map[string]any{"equipment_id": tender, "name": "Replace CO2 cartridge", "kind": "expiry"})
+
 	if s.err != nil {
 		return s.err
 	}
-	fmt.Fprintf(out, "\n✓ Seed complete — 1 group, 6 equipments (1 decommissioned), 11 tasks, 16 interventions.\n  Open %s to see Overdue / Due-soon / OK statuses.\n", baseURL)
+	fmt.Fprintf(out, "\n✓ Seed complete — 1 group, 7 equipments (1 decommissioned, 1 incomplete), 13 tasks, 16 interventions.\n  Open %s to see Overdue / Incomplete / Due-soon / OK statuses.\n", baseURL)
 	return nil
 }
 

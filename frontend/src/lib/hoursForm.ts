@@ -27,7 +27,7 @@ export function currentReadingText(hours: number | null | undefined): string {
   return hours == null ? 'No reading' : formatHours(hours)
 }
 
-/** The Corrected reading as typed: null while the field is empty. */
+/** An hour-meter reading as typed, in every form that asks for one: null while the field is empty, never an invented 0. */
 export function readingFromInput(raw: string): number | null {
   return raw === '' ? null : Number(raw)
 }
@@ -59,31 +59,23 @@ export async function saveCorrection(hours: number, equipmentId: number, api: Ho
 // ── Update hours ──
 
 export interface HoursUpdateValues {
-  /** The reading now; 0 when there is none. */
-  currentHours: number
-  newHours: number
+  /** The reading now; null when there is none. */
+  currentHours: number | null
+  /** Null while the field is empty. */
+  newHours: number | null
 }
 
-/** Update hours opens at the current reading, or 0 when there is none. */
+/** Update hours opens at the current reading, or empty when there is none. */
 export function hoursUpdateFormOf(eq: Pick<EquipmentRow, 'hours'>): HoursUpdateValues {
-  return { currentHours: eq.hours ?? 0, newHours: eq.hours ?? 0 }
-}
-
-/**
- * An hour-meter reading field as typed: New hours (Update hours), and the
- * Current hours or Initial hours given when the hour-meter is turned on. An
- * empty field reads as 0.
- */
-export function hoursFromInput(raw: string): number {
-  return Number(raw)
+  return { currentHours: eq.hours ?? null, newHours: eq.hours ?? null }
 }
 
 /**
  * Update hours saves a reading not below the current one: the same one
- * confirms it. A lower one goes through Correct reading.
+ * confirms it. A lower one goes through Correct reading. Never an empty field.
  */
-export function canUpdateHours(form: HoursUpdateValues): boolean {
-  return !(form.newHours < form.currentHours)
+export function canUpdateHours(form: HoursUpdateValues): form is HoursUpdateValues & { newHours: number } {
+  return form.newHours != null && form.newHours >= (form.currentHours ?? 0)
 }
 
 /** The part of the generated EquipmentApi that Update hours saves through. */
@@ -95,7 +87,7 @@ export interface HoursUpdater {
  * Saves the new reading. Resolves to null on success, or to the reason it
  * failed, as the backend gives it. Call only when canUpdateHours.
  */
-export async function saveHoursUpdate(form: HoursUpdateValues, equipmentId: number, api: HoursUpdater): Promise<string | null> {
+export async function saveHoursUpdate(form: HoursUpdateValues & { newHours: number }, equipmentId: number, api: HoursUpdater): Promise<string | null> {
   try {
     await api.updateEquipmentHours({ id: equipmentId, equipmentHoursInput: { hours: form.newHours } })
     return null

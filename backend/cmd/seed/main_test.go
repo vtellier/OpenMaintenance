@@ -70,8 +70,8 @@ func TestRun_EmptyDatabase_SeedsDemoData(t *testing.T) {
 	if err := run(b.url, http.DefaultClient, io.Discard); err != nil {
 		t.Fatalf("run on an empty database: %v", err)
 	}
-	if got := b.count(t, "/api/spaces/my-space/equipments"); got != 6 {
-		t.Errorf("equipments = %d, want 6", got)
+	if got := b.count(t, "/api/spaces/my-space/equipments"); got != 7 {
+		t.Errorf("equipments = %d, want 7", got)
 	}
 	if got := b.count(t, "/api/spaces/my-space/groups"); got != 1 {
 		t.Errorf("groups = %d, want 1", got)
@@ -93,7 +93,7 @@ func TestRun_DatabaseHoldsData_RefusesBeforeCreating(t *testing.T) {
 					t.Fatalf("first run: %v", err)
 				}
 			},
-			want: "6 equipments, 1 group",
+			want: "7 equipments, 1 group",
 		},
 		{
 			name: "only a group",

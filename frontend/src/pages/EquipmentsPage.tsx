@@ -5,19 +5,20 @@ import { apiConfig } from '@/api/config'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
 import { decommissionedCount, isDecommissioned } from '@/lib/decommissioning'
 import { cardClassName, cardHoursClassName, cardStatusLine, lastInterventionText, tasksByEquipment } from '@/lib/equipmentCard'
-import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon } from '@/lib/equipmentForm'
+import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon, EMPTY_READING_HINT } from '@/lib/equipmentForm'
 import type { NewEquipmentValues } from '@/lib/equipmentForm'
-import { DEFAULT_GROUP_ICON, emptyGroupText, equipmentList, groupStatus, listBlocks, statusBadge } from '@/lib/equipmentGroups'
+import { DEFAULT_GROUP_ICON, emptyGroupText, equipmentList, equipmentStatus, groupStatus, listBlocks, statusBadge } from '@/lib/equipmentGroups'
 import {
   isCollapsed, readCollapsed, readShowDecommissioned, toggleCollapsed, writeCollapsed, writeShowDecommissioned,
 } from '@/lib/equipmentsListPrefs'
 import type { CollapsedGroups } from '@/lib/equipmentsListPrefs'
 import { formatHours } from '@/lib/format'
 import { canRenameGroup, changeGroupIcon, deleteGroup, deleteGroupText, iconUnchanged, renameGroup } from '@/lib/groupForm'
-import { hoursFromInput } from '@/lib/hoursForm'
+import { readingFromInput } from '@/lib/hoursForm'
+import { hasNoReading, lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
 import { latestEquipmentIntervention } from '@/lib/interventions'
 import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
@@ -80,7 +81,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
     try {
       const [eqs, ts, invs, gs] = await Promise.all([
         equipmentApi.listEquipments({ slug }, { signal }),
-        taskApi.listTasks({ slug }, { signal }),
+        taskApi.listTasks({ slug, today: apiToday() }, { signal }),
         interventionApi.listInterventions({ slug }, { signal }),
         groupApi.listGroups({ slug }, { signal }),
       ])
@@ -311,7 +312,7 @@ function EquipmentList({ slug, groups, equipments, tasksOf, interventions, showD
             key={'group-' + block.group.id}
             group={block.group}
             hidden={block.hidden}
-            status={groupStatus(block.equipments.map(eq => tasksOf[eq.id!] || []))}
+            status={groupStatus(block.equipments.map(eq => equipmentStatus(tasksOf[eq.id!] || [], eq)))}
             count={block.equipments.length}
             collapsed={isCollapsed(collapsed, block.group.id!)}
             menuOpen={menuGroupId === block.group.id}
@@ -389,7 +390,7 @@ interface EquipmentCardProps {
 /** An equipment's card (doc/gui/equipments.md, "Card content"); it opens the detail. */
 function EquipmentCard({ slug, eq, tasks, interventions }: EquipmentCardProps) {
   // The badge follows the shared rule, which the section headers use too.
-  const statusLine = cardStatusLine(tasks)
+  const statusLine = cardStatusLine(tasks, eq)
   const badge = statusLine ? statusBadge(statusLine.status) : null
 
   return (
@@ -401,8 +402,14 @@ function EquipmentCard({ slug, eq, tasks, interventions }: EquipmentCardProps) {
       {eq.description ? <p className="equipment-card__desc">{eq.description}</p> : null}
       {eq.tracksHours && (
         <div className="equipment-card__hours">
-          <span>{formatHours(eq.hours)}</span>
-          <span className={cardHoursClassName(eq)}>{'• ' + relativeTime(eq.hoursUpdatedAt)}</span>
+          {hasNoReading(eq)
+            ? <span className={lacksReading(eq) ? 'no-reading' : undefined}>{NO_READING_TEXT}</span>
+            : (
+              <>
+                <span>{formatHours(eq.hours)}</span>
+                <span className={cardHoursClassName(eq)}>{'• ' + relativeTime(eq.hoursUpdatedAt)}</span>
+              </>
+            )}
         </div>
       )}
       <div className="equipment-card__meta">{lastInterventionText(latestEquipmentIntervention(interventions, eq.id!, tasks), tasks)}</div>
@@ -477,7 +484,8 @@ function AddEquipmentModal({ slug, form, groups, error, adding, onChange, onGrou
         {form.tracksHours && (
           <div className="form-field">
             <label className="form-field__label">Initial hours</label>
-            <input type="number" min="0" aria-label="Initial hours" value={String(form.hours)} onChange={e => set({ hours: hoursFromInput(e.target.value) })} />
+            <input type="number" min="0" aria-label="Initial hours" value={form.hours == null ? '' : String(form.hours)} onChange={e => set({ hours: readingFromInput(e.target.value) })} />
+            <p className="form-field__hint">{EMPTY_READING_HINT}</p>
           </div>
         )}
         <div className="modal__actions">

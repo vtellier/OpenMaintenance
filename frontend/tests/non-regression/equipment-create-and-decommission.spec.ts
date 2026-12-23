@@ -34,7 +34,7 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
   await expect(modal.getByLabel('Initial hours')).toHaveCount(0)
   await modal.getByRole('checkbox', { name: 'This equipment has an hour-meter' }).check()
   const hours = modal.getByLabel('Initial hours')
-  await expect(hours).toHaveValue('0')
+  await expect(hours).toHaveValue('')
   await hours.fill('12')
   await save.click()
 

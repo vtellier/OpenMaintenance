@@ -67,12 +67,12 @@ func TestComputeDueStatusDecommissionedEquipment(t *testing.T) {
 		},
 		{
 			// An empty date is no date: the equipment is in service and the
-			// task is overdue with no date baseline, as usual.
+			// task is incomplete with no date baseline, as usual.
 			name:      "empty decommissioning date is in service",
 			now:       testNow,
 			task:      monthsTask(12),
 			equipment: decommissioned(noMeter(), ""),
-			want:      dueStatusWant{status: "overdue", trigger: TriggerMonths},
+			want:      dueStatusWant{status: "incomplete", missing: []string{MissingDateBaseline}, trigger: TriggerMonths},
 		},
 	})
 }

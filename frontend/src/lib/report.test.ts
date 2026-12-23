@@ -22,6 +22,7 @@ import {
   writeReportPrefs,
 } from '@/lib/report'
 import type { ReportPrefs } from '@/lib/report'
+import { reportText } from '@/lib/reportStrings'
 import type { PrefsStorage } from '@/lib/browserStorage'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import type { ReportKey } from '@/lib/reportStrings'
@@ -77,6 +78,11 @@ describe('defaultReportPrefs', () => {
 
     expect(prefs.selected).toEqual([1, 2])
     expect(prefs.order).toEqual([1, 2, 4, 3])
+  })
+
+  it('selects an incomplete task too, before the due soon ones (#103)', () => {
+    const unknown = task(9, 'Cartridge', { kind: 'expiry', dueStatus: 'incomplete', missing: ['expiry_date'] })
+    expect(defaultReportPrefs(equipment, [...sortedTasks, unknown], 'en').selected).toEqual([1, 9, 2])
   })
 
   it('takes the language from the browser, and starts with the default title, no subtitle, no day, no comments', () => {
@@ -368,10 +374,40 @@ describe('formats', () => {
     expect(formatReportNumber(187, 'de')).toBe('187')
   })
 
-  it('reads the hours as they are stored, until total hours (#118)', () => {
-    expect(reportHours(1492, equipment)).toBe(1492)
-    expect(reportHours(undefined, equipment)).toBeUndefined()
-    expect(reportHours(null, equipment)).toBeUndefined()
+  it('takes the total hours of the API, else the reading (#118)', () => {
+    expect(reportHours(2, 1436)).toBe(1436)
+    expect(reportHours(1492, undefined)).toBe(1492)
+    expect(reportHours(undefined, undefined)).toBeUndefined()
+    expect(reportHours(null, undefined)).toBeUndefined()
+  })
+
+  it('prints total hours, and one line per replacement, once the equipment has one (#118)', () => {
+    const replacement = (id: number, date: string, hoursAt: number, meterStart: number, hoursTotal: number) =>
+      ({ id, equipmentId: equipment.id, date, exceptionalLabel: 'Hour-meter replaced', hoursAt, meterStart, hoursTotal }) as InterventionRow
+    const task = { id: 1, name: 'Oil change', kind: 'interval' } as TaskRow
+    const interventions = [
+      replacement(8, '2016-02-01', 50, 0, 1484),
+      { id: 9, taskId: 1, date: '2014-05-27', hoursAt: 2, hoursTotal: 1436 } as InterventionRow,
+      replacement(7, '2014-05-27', 1434, 0, 1434),
+    ]
+    const prefs = { lang: 'en' as const, title: null, subtitle: '', order: [1], selected: [1], days: ['2014-05-27'], comments: false }
+    const input = { equipment: { ...equipment, tracksHours: true, hours: 1491, hoursTotal: 2975 }, tasks: [task], interventions, prefs, today: '2026-12-23' }
+    const doc = buildReport(input)
+
+    expect(doc.meta).toContain('Hour-meter 1,491\u00A0h · total 2,975\u00A0h')
+    expect(doc.replacements).toEqual([
+      'Hour-meter replaced on May 27, 2014 (1,434\u00A0h → 0\u00A0h)',
+      'Hour-meter replaced on Feb 1, 2016 (50\u00A0h → 0\u00A0h)',
+    ])
+    expect(doc.columns.find(c => c.key === 'hours')?.label).toBe('Total hours')
+    expect(doc.rows[0].hours.text).toBe('1,436\u00A0h')
+    expect(doc.history?.lines[0].hours).toBe('1,436\u00A0h')
+    expect(doc.note).toContain('Total hours:')
+
+    const without = buildReport({ ...input, interventions: [interventions[1]] })
+    expect(without.replacements).toEqual([])
+    expect(without.meta).not.toContain('total')
+    expect(without.columns.find(c => c.key === 'hours')?.label).toBe('Hour-meter')
   })
 })
 
@@ -685,13 +721,25 @@ describe('the Overdue cell', () => {
     expect(overdueOf(task(1, 'Oil', { ...base, dueInHours: 8 }), { interventions: logged })).toEqual({ text: 'in 8\u00A0h', bold: false })
   })
 
+  // Issue #103: an unknown is never printed as late, nor as "incomplete".
+  it('says the reading is unknown, in each language, and explains it', () => {
+    const t = task(1, 'Oil', { hoursInterval: 100, dueStatus: 'incomplete', dueTrigger: 'hours', missing: ['hours_reading'], dueInDays: 78 })
+    const logged = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' })]
+    const expected = { en: 'Reading unknown', fr: 'Relevé inconnu', es: 'Lectura desconocida', de: 'Stand unbekannt' }
+    for (const lang of ['en', 'fr', 'es', 'de'] as const) {
+      const doc = documentOf([t], { interventions: logged, prefs: { lang } })
+      expect(doc.rows[0].overdue).toMatchObject({ text: expected[lang], bold: true })
+      expect(doc.note).toBe([reportText(lang, 'noteHours'), reportText(lang, 'noteReading'), reportText(lang, 'noteLocation')].join(' '))
+    }
+  })
+
   it('counts the days of an expiry task, and says when it has no expiry date', () => {
     const expiry = (extra: Partial<TaskRow>) => task(1, 'CO2 cartridge', { kind: 'expiry', monthsInterval: undefined, dueTrigger: 'expiry', ...extra })
 
     expect(overdueOf(expiry({ dueStatus: 'overdue', dueInDays: -3 }))).toEqual({ text: '3\u00A0d', bold: true })
     expect(overdueOf(expiry({ dueStatus: 'due_soon', dueInDays: 20 }))).toEqual({ text: 'in 20\u00A0d', bold: false })
-    expect(overdueOf(expiry({ dueStatus: 'overdue' }))).toEqual({ text: 'no expiry date', bold: true })
-    expect(overdueOf(expiry({ dueStatus: 'overdue' }), { prefs: { lang: 'fr' } })).toEqual({ text: 'pas de date d\'expiration', bold: true })
+    expect(overdueOf(expiry({ dueStatus: 'incomplete', missing: ['expiry_date'] }))).toEqual({ text: 'no expiry date', bold: true })
+    expect(overdueOf(expiry({ dueStatus: 'incomplete', missing: ['expiry_date'] }), { prefs: { lang: 'fr' } })).toEqual({ text: 'pas de date d\'expiration', bold: true })
   })
 
   it('reads a dash when no rule applies', () => {
@@ -848,6 +896,13 @@ describe('reportShortcutDisabled', () => {
     expect(reportShortcutDisabled('overdue', nothingDueSoon, false)).toBe(false)
     expect(reportShortcutDisabled('overdue', nothingOverdue, false)).toBe(true)
     expect(reportShortcutDisabled('due_soon', nothingOverdue, false)).toBe(false)
+  })
+
+  it('disables Incomplete the same way (#103)', () => {
+    const unknown = task(9, 'Cartridge', { dueStatus: 'incomplete' })
+    expect(reportShortcutDisabled('incomplete', [overdueTask, okTask], false)).toBe(true)
+    expect(reportShortcutDisabled('incomplete', [unknown], false)).toBe(false)
+    expect(reportShortcutDisabled('incomplete', [unknown], true)).toBe(true)
   })
 
   it('keeps All and None enabled whatever the list holds', () => {

@@ -21,16 +21,18 @@ type Task struct {
 	HoursInterval  *int   `db:"hours_interval" json:"hours_interval,omitempty"`
 	MonthsInterval *int   `db:"months_interval" json:"months_interval,omitempty"`
 	// CurrentExpiryDate is a YYYY-MM-DD calendar date, expiry tasks only.
-	CurrentExpiryDate *string   `db:"current_expiry_date" json:"current_expiry_date,omitempty"`
-	DueStatus         string    `json:"due_status,omitempty"`
-	NextDueDate       string    `json:"next_due_date,omitempty"`
-	NextDueHours      *float64  `json:"next_due_hours,omitempty"`
-	DueTrigger        string    `json:"due_trigger,omitempty"`
-	DueInDays         *int      `json:"due_in_days,omitempty"`
-	DueInHours        *float64  `json:"due_in_hours,omitempty"`
-	Urgency           *float64  `json:"urgency,omitempty"`
-	CreatedAt         time.Time `db:"created_at" json:"created_at"`
-	UpdatedAt         time.Time `db:"updated_at" json:"updated_at"`
+	CurrentExpiryDate *string `db:"current_expiry_date" json:"current_expiry_date,omitempty"`
+	DueStatus         string  `json:"due_status,omitempty"`
+	// Missing names what an incomplete task lacks.
+	Missing      []string  `json:"missing,omitempty"`
+	NextDueDate  string    `json:"next_due_date,omitempty"`
+	NextDueHours *float64  `json:"next_due_hours,omitempty"`
+	DueTrigger   string    `json:"due_trigger,omitempty"`
+	DueInDays    *int      `json:"due_in_days,omitempty"`
+	DueInHours   *float64  `json:"due_in_hours,omitempty"`
+	Urgency      *float64  `json:"urgency,omitempty"`
+	CreatedAt    time.Time `db:"created_at" json:"created_at"`
+	UpdatedAt    time.Time `db:"updated_at" json:"updated_at"`
 	// PhotoCount is computed at read time, not stored on the tasks table.
 	PhotoCount int `db:"-" json:"photo_count"`
 }

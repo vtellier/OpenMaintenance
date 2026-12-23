@@ -1,6 +1,6 @@
 import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
-import { CalendarDate, optionalApiDate } from '@/lib/calendar-date'
+import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { decommissioningDateAllowed } from '@/lib/decommissioning'
 import { extractErrorMessage } from '@/lib/format'
 import { EquipmentRow, toTaskRow } from '@/lib/rows'
@@ -30,13 +30,13 @@ export interface NewEquipmentValues {
   /** '' when none is entered. */
   commissionedAt: CalendarDate | ''
   tracksHours: boolean
-  /** The initial reading, sent only with the hour-meter on. */
-  hours: number
+  /** The initial reading, sent only with the hour-meter on; null while the field is empty. */
+  hours: number | null
 }
 
-/** Add equipment opens empty, with the default icon, no group and no hour-meter. */
+/** Add equipment opens empty, with the default icon, no group and no hour-meter. No reading is filled in: the app never invents one. */
 export function newEquipmentForm(): NewEquipmentValues {
-  return { name: '', description: '', icon: DEFAULT_ICON, groupId: null, commissionedAt: '', tracksHours: false, hours: 0 }
+  return { name: '', description: '', icon: DEFAULT_ICON, groupId: null, commissionedAt: '', tracksHours: false, hours: null }
 }
 
 /** A name is all Add equipment requires. */
@@ -53,7 +53,7 @@ export function toNewEquipmentInput(form: NewEquipmentValues): EquipmentInput {
     groupId: form.groupId,
     commissionedAt: optionalApiDate(form.commissionedAt),
     tracksHours: form.tracksHours,
-    hours: form.tracksHours ? form.hours : undefined,
+    hours: form.tracksHours ? (form.hours ?? undefined) : undefined,
   }
 }
 
@@ -89,18 +89,19 @@ export interface EquipmentEditValues {
   tracksHours: boolean
   /** Whether the equipment tracked hours when the form opened. */
   originalTracksHours: boolean
-  /** The initial reading, asked only while turning the hour-meter on. */
-  hours: number
+  /** The initial reading, asked only while turning the hour-meter on; null while the field is empty. */
+  hours: number | null
   /**
    * Floor for the initial reading when turning the hour-meter on: the reading
-   * kept from an earlier tracking period (the meter cannot go back).
+   * kept from an earlier tracking period (the meter cannot go back). Null
+   * when none is kept: the reading may then be left empty.
    */
-  minHours: number
+  minHours: number | null
 }
 
 /**
  * The edit form opens with the equipment's values. The reading, and its
- * floor, start at the one kept, or 0 when there is none.
+ * floor, start at the one kept, or empty when there is none.
  */
 export function editFormOf(eq: EquipmentRow): EquipmentEditValues {
   const tracksHours = eq.tracksHours ?? false
@@ -113,8 +114,8 @@ export function editFormOf(eq: EquipmentRow): EquipmentEditValues {
     decommissionedAt: eq.decommissionedAt ?? '',
     tracksHours,
     originalTracksHours: tracksHours,
-    hours: eq.hours ?? 0,
-    minHours: eq.hours ?? 0,
+    hours: eq.hours ?? null,
+    minHours: eq.hours ?? null,
   }
 }
 
@@ -141,12 +142,15 @@ export function turningOff(form: EquipmentEditValues): boolean {
  * reading is kept from an earlier tracking period; null when there is none.
  */
 export function lastReadingHint(form: Pick<EquipmentEditValues, 'minHours'>): string | null {
-  return form.minHours > 0 ? `Last reading: ${form.minHours} h. The hour-meter cannot go backwards.` : null
+  return form.minHours != null && form.minHours > 0 ? `Last reading: ${form.minHours} h. The hour-meter cannot go backwards.` : null
 }
 
-/** Turning the hour-meter on with a reading below the one kept: the meter cannot go back. */
+/** What the reading field says when it may be left empty: no reading is kept from an earlier tracking period. */
+export const EMPTY_READING_HINT = "Leave empty if you don't know it yet. The equipment will show as incomplete until you enter a reading."
+
+/** Turning the hour-meter on with a reading below the one kept, or without it: the meter cannot go back. */
 export function hoursTooLow(form: EquipmentEditValues): boolean {
-  return turningOn(form) && form.hours < form.minHours
+  return turningOn(form) && form.minHours != null && (form.hours == null || form.hours < form.minHours)
 }
 
 /** A decommissioning date after today, or before the date of commissioning. */
@@ -174,7 +178,7 @@ export function toEquipmentEditInput(form: EquipmentEditValues): EquipmentInput 
     commissionedAt: optionalApiDate(form.commissionedAt),
     decommissionedAt: optionalApiDate(form.decommissionedAt),
     tracksHours: form.tracksHours,
-    hours: turningOn(form) ? form.hours : undefined,
+    hours: turningOn(form) ? (form.hours ?? undefined) : undefined,
   }
 }
 
@@ -186,7 +190,7 @@ export function hasHoursInterval(tasks: Task[]): boolean {
 /** The parts of the generated EquipmentApi and TaskApi the edit form saves through. */
 export interface EquipmentEditApi {
   equipments: { updateEquipment(req: { id: number, equipmentInput: EquipmentInput }): Promise<unknown> }
-  tasks: { listTasksByEquipment(req: { equipmentId: number }): Promise<Task[]> }
+  tasks: { listTasksByEquipment(req: { equipmentId: number, today: Date }): Promise<Task[]> }
 }
 
 /**
@@ -206,7 +210,7 @@ export type EquipmentEditResult = { saved: true } | { needsConfirmation: true } 
 export async function saveEdit(form: EquipmentEditValues, equipmentId: number, api: EquipmentEditApi, confirmed: boolean): Promise<EquipmentEditResult> {
   if ((turningOn(form) || turningOff(form)) && !confirmed) {
     try {
-      if (hasHoursInterval(await api.tasks.listTasksByEquipment({ equipmentId }))) return { needsConfirmation: true }
+      if (hasHoursInterval(await api.tasks.listTasksByEquipment({ equipmentId, today: apiToday() }))) return { needsConfirmation: true }
     } catch {
       // Go ahead without asking.
     }

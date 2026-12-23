@@ -101,7 +101,7 @@ func TestExpiryTask_CreateWithCurrentExpiryDate(t *testing.T) {
 	}
 }
 
-func TestExpiryTask_WithoutCurrentExpiryDateIsOverdueWithNoDate(t *testing.T) {
+func TestExpiryTask_WithoutCurrentExpiryDateIsIncomplete(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	useTestClock(h)
 	eqID := seedEquipment(t, h)
@@ -110,8 +110,8 @@ func TestExpiryTask_WithoutCurrentExpiryDateIsOverdueWithNoDate(t *testing.T) {
 		"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry",
 	}), http.StatusCreated, "create")
 
-	if task["due_status"] != "overdue" || task["due_trigger"] != "expiry" {
-		t.Errorf("due_status = %v, due_trigger = %v, want overdue, expiry", task["due_status"], task["due_trigger"])
+	if task["due_status"] != "incomplete" || task["due_trigger"] != "expiry" {
+		t.Errorf("due_status = %v, due_trigger = %v, want incomplete, expiry", task["due_status"], task["due_trigger"])
 	}
 	for _, k := range []string{"next_due_date", "due_in_days", "urgency", "current_expiry_date"} {
 		if _, ok := task[k]; ok {
@@ -275,11 +275,11 @@ func TestExpiryTask_MovingAnInterventionOntoItClearsTheCurrentExpiryDate(t *test
 	expectNoExpiryDate(t, expectJSON(t, send(t, e, http.MethodGet, taskPath(taskID), nil), http.StatusOK, "get after delete"))
 }
 
-// expectNoExpiryDate asserts an expiry task is overdue with no date at all.
+// expectNoExpiryDate asserts an expiry task is incomplete, with no date at all.
 func expectNoExpiryDate(t *testing.T, task map[string]any) {
 	t.Helper()
-	if task["due_status"] != "overdue" || task["due_trigger"] != "expiry" {
-		t.Errorf("due_status = %v, due_trigger = %v, want overdue, expiry", task["due_status"], task["due_trigger"])
+	if task["due_status"] != "incomplete" || task["due_trigger"] != "expiry" {
+		t.Errorf("due_status = %v, due_trigger = %v, want incomplete, expiry", task["due_status"], task["due_trigger"])
 	}
 	for _, k := range []string{"current_expiry_date", "next_due_date", "due_in_days", "urgency"} {
 		if _, ok := task[k]; ok {

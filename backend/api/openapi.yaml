@@ -560,6 +560,7 @@ paths:
             type: integer
           required: true
           description: ID of the equipment
+        - $ref: '#/components/parameters/Today'
       responses:
         '200':
           description: A list of tasks
@@ -569,6 +570,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Task'
+        '400':
+          description: "`today` is not a `YYYY-MM-DD` date"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: No such equipment, or one outside the caller's spaces (`Equipment not found`, the same for both)
           content:
@@ -580,6 +587,7 @@ paths:
       operationId: listTasks
       parameters:
         - $ref: '#/components/parameters/SpaceSlug'
+        - $ref: '#/components/parameters/Today'
       summary: List the tasks of a space
       description: >
         The tasks of the equipments of the space with this slug. A slug that
@@ -595,10 +603,17 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Task'
+        '400':
+          description: "`today` is not a `YYYY-MM-DD` date"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       operationId: createTask
       parameters:
         - $ref: '#/components/parameters/SpaceSlug'
+        - $ref: '#/components/parameters/Today'
       summary: Create a new task
       description: >-
         Add a new task to the space with this slug. An `equipment_id` that
@@ -642,6 +657,7 @@ paths:
             type: integer
           required: true
           description: ID of the task
+        - $ref: '#/components/parameters/Today'
       responses:
         '200':
           description: Task details
@@ -649,6 +665,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Task'
+        '400':
+          description: "`today` is not a `YYYY-MM-DD` date"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Task not found
     put:
@@ -671,6 +693,7 @@ paths:
             type: integer
           required: true
           description: ID of the task
+        - $ref: '#/components/parameters/Today'
       requestBody:
         required: true
         content:
@@ -2415,6 +2438,19 @@ components:
         type: string
       required: true
       description: The space's slug
+    Today:
+      in: query
+      name: today
+      schema:
+        type: string
+        format: date
+        x-go-type: string
+      required: false
+      description: >
+        The client's own date. The computed due fields of the tasks count from
+        it. Without it, or when it is more than one day from the current UTC
+        date (no timezone is that far, so the client's clock is wrong), they
+        count from the UTC date.
     SpaceMemberUsername:
       in: path
       name: username
@@ -2772,6 +2808,26 @@ components:
           type: string
           format: date-time
           description: When the hour-meter was last updated. Only relevant if tracks_hours is true
+        hours_total:
+          type: number
+          readOnly: true
+          description: >-
+            Computed. The equipment's running time across every hour-meter it
+            had: hours plus what the earlier counters ran up to their
+            replacement. Equal to hours without an hour-meter replacement.
+            Absent when there is no reading. See doc/data-model.md, "Total
+            hours".
+        missing:
+          type: array
+          description: >-
+            Computed. What the equipment lacks by itself, whatever its tasks:
+            hours_reading when it tracks hours and has no reading yet. Absent
+            when it lacks nothing, and on a decommissioned equipment. An
+            equipment is incomplete when it has this or an incomplete task.
+          items:
+            type: string
+            enum:
+              - hours_reading
         created_at:
           type: string
           format: date-time
@@ -2926,13 +2982,32 @@ components:
         due_status:
           type: string
           description: >-
-            Computed due status (overdue, due_soon, ok). Absent, like every
+            Computed due status (overdue, incomplete, due_soon, ok). A task is
+            incomplete when one of its rules lacks a value only the user can
+            give, named in missing, and no rule is overdue. A task is due_soon in
+            the last 20% of its interval, 30 days or 10 h at most; an expiry
+            task, in the 30 days before its expiry date. Absent, like every
             other computed due field, for a task of a decommissioned equipment:
             it is never due.
           enum:
             - overdue
+            - incomplete
             - due_soon
             - ok
+        missing:
+          type: array
+          description: >-
+            Computed. What an incomplete task lacks, in this order; absent
+            otherwise. expiry_date: no part with a known expiry date.
+            date_baseline: a months interval, never performed, and the
+            equipment has no commissioned_at. hours_reading: an hours interval,
+            and the equipment has no reading yet.
+          items:
+            type: string
+            enum:
+              - expiry_date
+              - date_baseline
+              - hours_reading
         next_due_date:
           type: string
           format: date
@@ -2941,15 +3016,14 @@ components:
             task, the current expiry date for an expiry task.
         next_due_hours:
           type: number
-          description: Next hour-meter threshold based on hours_interval
+          description: Next hour-meter threshold based on hours_interval, in total hours (hours_total)
         due_trigger:
           type: string
           description: >-
             Computed. The interval that drives due_status: the one with the
             worse status when both apply; on the same status, the one with the
-            greater fraction of its interval elapsed, months if equal. A months
-            rule with no date baseline has no fraction: an overdue hours rule
-            wins over it. Always expiry for an expiry task. Absent when no
+            greater fraction of its interval elapsed, months if equal or if
+            both are incomplete. Always expiry for an expiry task. Absent when no
             interval applies. See doc/data-model.md.
           enum:
             - months
@@ -2962,13 +3036,13 @@ components:
             while ahead, 0 on the due date, negative once past (-3 = due 3 days
             ago). Present whenever months_interval applies and the task has a
             date baseline (last intervention, else equipment commissioned_at).
-            Absent when it has none: the task is then overdue with no
-            next_due_date and no amount. For an expiry task, days to its
+            Absent when it has none: the months rule is then incomplete, with
+            no next_due_date and no amount. For an expiry task, days to its
             current expiry date; absent when it has none.
         due_in_hours:
           type: number
           description: >-
-            Computed. next_due_hours minus the equipment's current hours:
+            Computed. next_due_hours minus the equipment's current hours_total:
             positive while below, negative once reached or passed (-120 = due
             120 h ago). Present whenever the hours interval applies (equipment
             tracks hours and has a current reading).
@@ -2986,7 +3060,7 @@ components:
             reading. Clients rank tasks by due_status, then urgency (highest
             first, none last), then name and id. Absent when no interval
             applies, and when only a months interval applies and the task has
-            no date baseline (it is then overdue with nothing to measure
+            no date baseline (it is then incomplete, with nothing to measure
             from). Expiry task: (today - date fitted) / (expiry date - date
             fitted); absent with only a current_expiry_date; the largest
             double when the part was fitted already expired. See
@@ -3079,7 +3153,28 @@ components:
         hours_at:
           type: number
           minimum: 0
-          description: Equipment hour-meter reading at the time of intervention, 0 or more (a negative value is rejected). Only relevant if the equipment tracks hours
+          description: >-
+            Hour-meter reading at the time of the intervention, 0 or more (a
+            negative value is rejected), as read on the counter in use on its
+            date. Only relevant if the equipment tracks hours. Rejected when
+            outside the readings its counter period can have. On an hour-meter
+            replacement: the old counter's last reading, required. See
+            doc/data-model.md, "Counter periods".
+        meter_start:
+          type: number
+          minimum: 0
+          description: >-
+            Hour-meter replacements only: the new counter's first reading, 0 or
+            more. An intervention is an hour-meter replacement exactly when it
+            has one: set on create, on an exceptional intervention of an
+            equipment that tracks hours; an edit can change its value, not add
+            or remove it.
+        hours_total:
+          type: number
+          readOnly: true
+          description: >-
+            Computed. The equipment's total hours at hours_at, across every
+            hour-meter it had. Present whenever hours_at is.
         expiry_date:
           type: string
           format: date
@@ -3275,7 +3370,22 @@ components:
         hours_at:
           type: number
           minimum: 0
-          description: Equipment hour-meter reading at the time of intervention, 0 or more (a negative value is rejected). Only relevant if the equipment tracks hours
+          description: >-
+            Hour-meter reading at the time of the intervention, 0 or more (a
+            negative value is rejected), as read on the counter in use on its
+            date. Only relevant if the equipment tracks hours. Rejected when
+            outside the readings its counter period can have. On an hour-meter
+            replacement: the old counter's last reading, required. See
+            doc/data-model.md, "Counter periods".
+        meter_start:
+          type: number
+          minimum: 0
+          description: >-
+            Hour-meter replacements only: the new counter's first reading, 0 or
+            more. An intervention is an hour-meter replacement exactly when it
+            has one: set on create, on an exceptional intervention of an
+            equipment that tracks hours; an edit can change its value, not add
+            or remove it.
         expiry_date:
           type: string
           format: date

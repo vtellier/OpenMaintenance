@@ -14,9 +14,9 @@ export interface DueTaskBlock<T extends DueTask> {
   tasks: T[]
 }
 
-/** Whether the Dashboard lists the task: it is overdue or due soon. */
+/** Whether the Dashboard lists the task: it is overdue, incomplete or due soon. */
 export function isDue(task: Pick<Task, 'dueStatus'>): boolean {
-  return task.dueStatus === 'overdue' || task.dueStatus === 'due_soon'
+  return task.dueStatus === 'overdue' || task.dueStatus === 'incomplete' || task.dueStatus === 'due_soon'
 }
 
 /**
@@ -39,12 +39,13 @@ export function dueTaskBlocks<T extends DueTask>(tasks: T[]): DueTaskBlock<T>[] 
 
 /**
  * A due task's urgency, under its name: the indicator's class (red when
- * overdue, amber when due soon) and its text, the status label and the timing
- * text (dueTiming.ts): "Overdue — 3d ago", "Due soon — in 80 h". The class and
- * the label are the status badge's (equipmentGroups.ts).
+ * overdue, blue-grey when incomplete, amber when due soon) and its text, the
+ * status label and the timing text (dueTiming.ts): "Overdue — 3d ago",
+ * "Incomplete — no expiry date". The class and the label are the status
+ * badge's (equipmentGroups.ts). Call only when isDue.
  */
-export function dueLine(task: Pick<Task, 'dueStatus' | 'dueTrigger' | 'dueInDays' | 'dueInHours'>): { className: string; text: string } {
-  const badge = statusBadge(task.dueStatus === 'overdue' ? 'overdue' : 'due_soon')
+export function dueLine(task: Pick<Task, 'dueStatus' | 'missing' | 'dueTrigger' | 'dueInDays' | 'dueInHours'>): { className: string; text: string } {
+  const badge = statusBadge(task.dueStatus ?? 'due_soon')
   return {
     className: badge.className,
     text: badge.label + ' \u2014 ' + dueTimingText(task),

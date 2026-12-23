@@ -179,6 +179,9 @@ Requests to the app itself are not touched.
 | `freshness-reminder-dismiss-immediate.spec.ts` | "Same hours" dismissal kept stale row visible until page reload — static Arrow.js expressions not reactive (issue #34) | — |
 | `update-status-not-shown-when-check-pending.spec.ts` | Settings page showed "✓ Up to date" when GitHub check hadn't completed (empty latestVersion treated as confirmed up-to-date) (issue #49) | — |
 | `intervention-date-uses-local-timezone.spec.ts` | Intervention form pre-fills the next UTC day instead of the local date in negative-UTC-offset timezones (issue #51) | — |
+| `hour-meter-replacement.spec.ts` | An hour-meter replacement is recorded from Equipment detail, asks which counter the reading is on, and the header, History and the report show total hours (issue #118) | — |
+| `incomplete-equipment.spec.ts` | A missing reading, commissioning date or expiry date is Incomplete, not overdue, and each screen offers the way to fill it in (issue #103) | — |
+| `due-status-uses-local-today.spec.ts` | The due status counted from the UTC date, so a task turned overdue on the evening before its due date west of UTC (issue #279) | — |
 | `intervention-save-error-shows-reason.spec.ts` | Saving intervention with future date showed generic error instead of backend reason (issue #51) | — |
 | `overdue-hours-shows-hours-not-future-date.spec.ts` | Overdue task with a future calendar nextDueDate showed "in Xd" instead of hours-based info (issue #52) | — |
 | `equipment-edit-keeps-hour-meter.spec.ts` | Saving the equipment edit form reset the hour-meter freshness to "never updated", and its hours field could lower the reading (issue #69) | — |
@@ -365,6 +368,7 @@ is the bug.
 | Side effects: standard re-computes the task, exceptional does not | `done-opens-full-form-prefilled.spec.ts`, `history-log-and-layout.spec.ts` |
 | Editing and deleting, from either History | `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `date-shifts-back-east-of-utc.spec.ts` |
 | Reading in doubt after a delete or an edit | `delete-intervention-asks-about-reading.spec.ts`, `edit-intervention-asks-about-reading.spec.ts` |
+| Hour-meter replacement mode, and which counter the reading is on | `hour-meter-replacement.spec.ts` |
 | Reading in doubt: not asked when another intervention backs the reading, or the reading changed meanwhile | Uncovered here: rules in `src/lib/readingDoubt.ts`, checked by its Vitest test |
 | Photos: add, count badge, full screen, delete | `intervention-photos-and-hours.spec.ts` |
 | Photos: save first hint, refused upload, missing photo | `done-opens-full-form-prefilled.spec.ts`, `photo-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |

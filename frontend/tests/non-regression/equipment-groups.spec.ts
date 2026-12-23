@@ -30,11 +30,11 @@ test('a group created from the equipment form shows its equipments, its worst st
   await expect(header).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByText('Groups Port Winch')).toBeHidden()
 
-  // An overdue task (never done, no commissioning date) shows on the
+  // An overdue task (its expiry date is past) shows on the
   // collapsed header: a collapsed group never hides an overdue equipment.
   const equipments = await (await page.request.get(`${API}/spaces/my-space/equipments`)).json()
   const portWinch = equipments.find((eq: { name: string }) => eq.name === 'Groups Port Winch')
-  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: portWinch.id, name: 'Groups Grease winch', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: portWinch.id, name: 'Groups Grease winch', kind: 'expiry', current_expiry_date: '2020-01-01' })
 
   await page.reload()
   await expect(header).toHaveAttribute('aria-expanded', 'false')
