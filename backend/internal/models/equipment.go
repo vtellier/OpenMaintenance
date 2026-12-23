@@ -28,6 +28,19 @@ type Equipment struct {
 	HoursUpdatedAt   *time.Time `db:"hours_updated_at" json:"hours_updated_at"`
 	CreatedAt        time.Time  `db:"created_at" json:"created_at"`
 	UpdatedAt        time.Time  `db:"updated_at" json:"updated_at"`
+	// Replacements are its hour-meter replacements, read with it. The API
+	// shows what they add up to, hours_total.
+	Replacements Replacements `db:"-" json:"-"`
+}
+
+// HoursTotal is the total hours at the equipment's reading, nil when it has
+// none (doc/data-model.md, "Total hours").
+func (e Equipment) HoursTotal() *float64 {
+	if e.Hours == nil {
+		return nil
+	}
+	total := e.Replacements.TotalNow(*e.Hours)
+	return &total
 }
 
 // IsDecommissioned reports whether the equipment has left service: it has a
@@ -46,12 +59,13 @@ func (e Equipment) Missing() []string {
 	return nil
 }
 
-// MarshalJSON adds the computed missing to the stored fields, so every answer
-// that holds an equipment has it.
+// MarshalJSON adds the computed hours_total and missing to the stored fields,
+// so every answer that holds an equipment has them.
 func (e Equipment) MarshalJSON() ([]byte, error) {
 	type stored Equipment
 	return json.Marshal(struct {
 		stored
-		Missing []string `json:"missing,omitempty"`
-	}{stored(e), e.Missing()})
+		HoursTotal *float64 `json:"hours_total,omitempty"`
+		Missing    []string `json:"missing,omitempty"`
+	}{stored(e), e.HoursTotal(), e.Missing()})
 }

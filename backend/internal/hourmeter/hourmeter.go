@@ -18,7 +18,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
@@ -71,8 +70,8 @@ func Confirm(db *sql.DB, eq *models.Equipment, hours float64) error {
 
 // RecordIntervention applies the reading captured by an intervention when it
 // is logged or edited. It raises the equipment's reading, and refreshes its
-// freshness, only when hours_at is strictly greater than the current reading
-// and the equipment tracks hours. It runs in tx, the transaction that stores
+// freshness, only when hours_at is strictly greater than the current reading,
+// was read on the counter in use now, and the equipment tracks hours. It runs in tx, the transaction that stores
 // the intervention, so the two are saved together or not at all: any error
 // must abort that transaction.
 func RecordIntervention(tx *sql.Tx, intervention *models.Intervention) error {
@@ -86,6 +85,11 @@ func RecordIntervention(tx *sql.Tx, intervention *models.Intervention) error {
 	}
 	if err != nil {
 		return err
+	}
+	// A reading of an earlier counter, a replacement's own included, says
+	// nothing of the counter in use now.
+	if !eq.Replacements.InCurrentPeriod(*intervention) {
+		return nil
 	}
 	hours := *intervention.HoursAt
 	if !eq.TracksHours || (eq.Hours != nil && hours <= *eq.Hours) {
@@ -126,7 +130,7 @@ func confirm(db *sql.DB, eq *models.Equipment, hours float64) error {
 		return err
 	}
 	if eq.Hours != nil && hours < *eq.Hours {
-		return fmt.Errorf("%w (%s h)", ErrBackwards, strconv.FormatFloat(*eq.Hours, 'f', -1, 64))
+		return fmt.Errorf("%w (%s h)", ErrBackwards, hoursText(*eq.Hours))
 	}
 	return write(db, eq, hours)
 }
