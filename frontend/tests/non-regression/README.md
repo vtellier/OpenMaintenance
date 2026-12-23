@@ -428,28 +428,3 @@ is the bug.
 | Set-password page: link, checks, expired link | `tests/sign-in/set-password.spec.ts` |
 | Invite page: link, username and password checks, taken username, refused password, used or unknown invite, signed-in browser | `tests/sign-in/invite.spec.ts` |
 | Signed out from elsewhere (another device changed the password) | `tests/sign-in/settings-account.spec.ts` |
-
-### Where the app and the doc word things differently
-
-Not bugs: the meaning is the same. The specs use the app's words, so a port
-that keeps the app's texts keeps them passing; a change to one of these texts
-must change the specs that use it.
-
-- The Dashboard banner's button reads **Update**, not "Update hours".
-- Relative times are short: **updated 10d ago**, not "updated 3 days ago".
-- An equipment card with every task OK reads **OK · All clear!**, not "All tasks OK".
-- A task's trigger reads **Every 100h or 6mo**, not "Every 100 h or 6 months".
-- Deleting a document asks **Delete *name*? This cannot be undone.**, not "Delete this file?".
-- Deleting an equipment is a page (`/equipments/:id/delete`), not a modal.
-- The Equipments empty state's call is a link, **Add your first equipment**, not a "+ Add your first equipment" button.
-- The global History table's column reads **Equipment / Task**.
-
-### Where the doc is wrong
-
-Not bugs in the app, so no spec pins the doc's version. They are for the
-maintainer to fix in `doc/gui/`.
-
-- `equipments.md`, "Flow: Toggle hour-meter on an existing equipment", step 1
-  says the user goes to the Info tab. The toggle is on the edit form
-  (`/equipments/:id/edit`); the Info tab only shows it, as the same file's
-  "Tabs" section says.
