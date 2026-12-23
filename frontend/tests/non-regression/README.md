@@ -443,7 +443,6 @@ must change the specs that use it.
 - The Dashboard banner's button reads **Update**, not "Update hours".
 - Relative times are short: **updated 10d ago**, not "updated 3 days ago".
 - An equipment card with every task OK reads **OK · All clear!**, not "All tasks OK".
-- A task's trigger reads **Every 100h or 6mo**, not "Every 100 h or 6 months".
 - Deleting a document asks **Delete *name*? This cannot be undone.**, not "Delete this file?".
 - Deleting an equipment is a page (`/equipments/:id/delete`), not a modal.
 - The Equipments empty state's call is a link, **Add your first equipment**, not a "+ Add your first equipment" button.
