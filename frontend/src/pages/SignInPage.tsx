@@ -104,6 +104,9 @@ export function SignInPage() {
               value={code}
               onChange={e => setCode(e.target.value)}
               autoComplete="one-time-code"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
               autoFocus
             />
           </div>
