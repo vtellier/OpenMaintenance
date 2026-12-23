@@ -21,6 +21,17 @@ const PendingSessionLifetime = 5 * time.Minute
 // codes.
 const pendingSessionMaxWrongCodes = 5
 
+// The writes below refuse, with these errors, what another request at the same
+// time already did: what the caller read before the write may be out of date.
+var (
+	// ErrSecondFactorOn: a setup would replace a second factor that is on.
+	ErrSecondFactorOn = errors.New("the second factor is already on")
+	// ErrNoSetupOpen: there is no setup left to confirm.
+	ErrNoSetupOpen = errors.New("no second-factor setup is open")
+	// ErrCodeUsed: the step of the code, or a later one, was already accepted.
+	ErrCodeUsed = errors.New("the code was already used")
+)
+
 // SecondFactor is an account's second factor: the secret its authenticator
 // app holds, the last time step whose code was accepted (the once-only
 // rule), and when the setup was confirmed — nil while it waits for the
@@ -34,19 +45,35 @@ type SecondFactor struct {
 }
 
 // StartSecondFactorSetup stores a secret for the account to confirm,
-// replacing a previous setup. The caller refuses when the second factor is
-// already on, so no confirmed row is replaced.
+// replacing a previous setup. It returns ErrSecondFactorOn, and changes
+// nothing, when the second factor is already on.
 func StartSecondFactorSetup(q execer, accountID int64, secret []byte, now time.Time) error {
 	now = now.UTC().Truncate(time.Second)
-	_, err := q.Exec(`
+	res, err := q.Exec(`
 		INSERT INTO second_factors (account_id, secret, last_step, created_at)
 		VALUES (?, ?, NULL, ?)
 		ON CONFLICT(account_id) DO UPDATE SET
 			secret = excluded.secret, last_step = NULL,
-			created_at = excluded.created_at, confirmed_at = NULL`,
+			created_at = excluded.created_at
+		WHERE confirmed_at IS NULL`,
 		accountID, secret, now,
 	)
-	return err
+	return errIfNoRow(res, err, ErrSecondFactorOn)
+}
+
+// errIfNoRow turns a conditional write that changed no row into none.
+func errIfNoRow(res sql.Result, err, none error) error {
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return none
+	}
+	return nil
 }
 
 // GetSecondFactor returns the account's second factor, confirmed or a setup
@@ -94,21 +121,23 @@ func confirmedSecondFactor(tx *sql.Tx, accountID int64) (bool, error) {
 // the step of the first accepted code (so the same code cannot sign in),
 // stores the account's first recovery-code hashes, and ends the account's
 // other sessions, which were opened without a code. The session in use
-// stays.
+// stays. It returns ErrNoSetupOpen, and changes nothing, when the setup is
+// gone or already confirmed: the recovery codes shown then stay the valid ones.
 func ConfirmSecondFactor(db *sql.DB, accountID, keepSessionID, step int64, now time.Time, recoveryHashes []string) error {
 	now = now.UTC().Truncate(time.Second)
 	return InTx(db, func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`
+		res, err := tx.Exec(`
 			UPDATE second_factors SET confirmed_at = ?, last_step = ?
 			WHERE account_id = ? AND confirmed_at IS NULL`,
 			now, step, accountID,
-		); err != nil {
+		)
+		if err := errIfNoRow(res, err, ErrNoSetupOpen); err != nil {
 			return err
 		}
 		if err := storeRecoveryCodes(tx, accountID, recoveryHashes); err != nil {
 			return err
 		}
-		_, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ? AND id <> ?`, accountID, keepSessionID)
+		_, err = tx.Exec(`DELETE FROM sessions WHERE account_id = ? AND id <> ?`, accountID, keepSessionID)
 		return err
 	})
 }
@@ -276,9 +305,15 @@ func FinishPendingSession(db *sql.DB, pendingID, accountID int64, now time.Time)
 	return token, expiresAt, err
 }
 
-// RecordAcceptedStep stores the step of an accepted code, so the same code
-// cannot be accepted again (the once-only rule).
+// RecordAcceptedStep stores the step of a right code, so the same code cannot
+// be accepted again (the once-only rule). The write is what accepts the code:
+// it returns ErrCodeUsed when this step or a later one is already recorded, so
+// of two requests with one code, only one passes.
 func RecordAcceptedStep(db *sql.DB, accountID int64, step int64) error {
-	_, err := db.Exec(`UPDATE second_factors SET last_step = ? WHERE account_id = ?`, step, accountID)
-	return err
+	res, err := db.Exec(`
+		UPDATE second_factors SET last_step = ?
+		WHERE account_id = ? AND (last_step IS NULL OR last_step < ?)`,
+		step, accountID, step,
+	)
+	return errIfNoRow(res, err, ErrCodeUsed)
 }

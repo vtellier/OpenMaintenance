@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
@@ -86,6 +87,23 @@ func (h *Handler) checkCurrentPassword(ctx echo.Context, use db.SessionUse, type
 	return false, nil
 }
 
+// useCode checks a code from the app or a recovery code, and uses it up in the
+// same step: it is accepted only when this request is the one that used it.
+func (h *Handler) useCode(sf db.SecondFactor, code string, now time.Time) (accepted bool, err error) {
+	if !accounts.IsAppCode(code) {
+		return db.ConsumeRecoveryCode(h.DB, sf.AccountID, accounts.HashRecoveryCode(code))
+	}
+	right, step := accounts.VerifyTOTP(sf.Secret, code, sf.LastStep, now)
+	if !right {
+		return false, nil
+	}
+	err = db.RecordAcceptedStep(h.DB, sf.AccountID, step)
+	if errors.Is(err, db.ErrCodeUsed) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // SetupSecondFactor starts turning the second factor on: the current
 // password first, then a fresh secret to scan. Starting again replaces a
 // previous setup.
@@ -117,7 +135,12 @@ func (h *Handler) SetupSecondFactor(ctx echo.Context) error {
 		return err
 	}
 	now := h.now()
-	if err := db.StartSecondFactorSetup(h.DB, use.Account.ID, secret, now); err != nil {
+	err = db.StartSecondFactorSetup(h.DB, use.Account.ID, secret, now)
+	if errors.Is(err, db.ErrSecondFactorOn) {
+		// Another request turned it on since the check above.
+		return ctx.JSON(http.StatusConflict, errorBody(secondFactorOnMessage))
+	}
+	if err != nil {
 		return err
 	}
 	uri := accounts.OtpAuthURI(h.secondFactorIssuer(), use.Account.Username, secret)
@@ -138,6 +161,9 @@ func (h *Handler) SetupSecondFactor(ctx echo.Context) error {
 // code's step is recorded, ten recovery codes are made, and the account's
 // other sessions end.
 func (h *Handler) ConfirmSecondFactor(ctx echo.Context) error {
+	if refused, err := h.refusePlainHTTP(ctx); refused {
+		return err
+	}
 	use, ok, err := h.signedIn(ctx)
 	if !ok {
 		return err
@@ -180,7 +206,13 @@ func (h *Handler) ConfirmSecondFactor(ctx echo.Context) error {
 	for i, code := range codes {
 		hashes[i] = accounts.HashRecoveryCode(code)
 	}
-	if err := db.ConfirmSecondFactor(h.DB, use.Account.ID, use.ID, step, h.now(), hashes); err != nil {
+	err = db.ConfirmSecondFactor(h.DB, use.Account.ID, use.ID, step, h.now(), hashes)
+	if errors.Is(err, db.ErrNoSetupOpen) {
+		// Another request confirmed the setup since the check above, and its
+		// recovery codes are the ones that work.
+		return ctx.JSON(http.StatusNotFound, errorBody(noSetupOpen))
+	}
+	if err != nil {
 		return err
 	}
 	return ctx.JSON(http.StatusOK, generated.RecoveryCodesResponse{RecoveryCodes: codes})
@@ -258,16 +290,9 @@ func (h *Handler) DisableSecondFactor(ctx echo.Context) error {
 	if waiting {
 		return err
 	}
-	now := h.now()
-	accepted := false
-	if accounts.IsAppCode(in.Code) {
-		accepted, _ = accounts.VerifyTOTP(sf.Secret, in.Code, sf.LastStep, now)
-	} else {
-		used, err := db.ConsumeRecoveryCode(h.DB, use.Account.ID, accounts.HashRecoveryCode(in.Code))
-		if err != nil {
-			return err
-		}
-		accepted = used
+	accepted, err := h.useCode(sf, in.Code, h.now())
+	if err != nil {
+		return err
 	}
 	if !accepted {
 		h.guessFailedAt(g, "code")
@@ -288,6 +313,9 @@ func (h *Handler) DisableSecondFactor(ctx echo.Context) error {
 // with a second factor"): the pending session the password step opened, the
 // code from the app or a recovery code, and an ordinary session on success.
 func (h *Handler) SecondFactorCode(ctx echo.Context) error {
+	if refused, err := h.refusePlainHTTP(ctx); refused {
+		return err
+	}
 	use, ok := ctx.Get(pendingSessionKey).(db.SessionUse)
 	if !ok {
 		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
@@ -311,16 +339,9 @@ func (h *Handler) SecondFactorCode(ctx echo.Context) error {
 		return err
 	}
 	now := h.now()
-	accepted := false
-	var step int64
-	if accounts.IsAppCode(in.Code) {
-		accepted, step = accounts.VerifyTOTP(sf.Secret, in.Code, sf.LastStep, now)
-	} else {
-		used, err := db.ConsumeRecoveryCode(h.DB, use.Account.ID, accounts.HashRecoveryCode(in.Code))
-		if err != nil {
-			return err
-		}
-		accepted = used
+	accepted, err := h.useCode(sf, in.Code, now)
+	if err != nil {
+		return err
 	}
 	if !accepted {
 		// The same answer for a wrong, used or unknown code, and the pending
@@ -336,13 +357,6 @@ func (h *Handler) SecondFactorCode(ctx echo.Context) error {
 	}
 	h.guessSucceeded(reservation) // the code was right
 
-	if accounts.IsAppCode(in.Code) {
-		// The once-only rule: the step this code was for is now the last
-		// accepted one.
-		if err := db.RecordAcceptedStep(h.DB, use.Account.ID, step); err != nil {
-			return err
-		}
-	}
 	token, expiresAt, err := db.FinishPendingSession(h.DB, use.ID, use.Account.ID, now)
 	if err != nil {
 		return err
