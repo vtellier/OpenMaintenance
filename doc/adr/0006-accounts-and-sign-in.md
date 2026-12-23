@@ -14,11 +14,11 @@ The goal then grew: one instance should host several owners, each seeing only th
 - **Optional.** An instance with no account is open, as before. Creating the first account turns sign-in on for good. An open instance may listen only on loopback unless `config.yaml` opts in (#228).
 - **Accounts come from the server or from an invite, never from a public form.**
   - The first admin is created with a command on the server.
-  - Other people join through an invite link from an admin (#226).
-  - The operator resets a forgotten password with a command that prints a one-time link.
+  - Other people join through an invite link from an admin (#226). (Since v2.1.0, a space's owners invite into their space too.)
+  - The operator resets a forgotten password with a command that prints a one-time link. (An admin can also create that link in Settings.)
   - Nobody can race the owner to a fresh public instance.
-  - Open sign-up is a later, separate decision (#235).
-- **Data will belong to spaces, not to accounts** (#225). A space has owners and members. Until spaces exist, every account sees all the data.
+  - Open sign-up is a later, separate decision (#235). (Since: closed as not needed now.)
+- **Data will belong to spaces, not to accounts** (#225). A space has owners and members. Until spaces exist, every account sees all the data. (Done in v2.1.0: [spaces.md](../spaces.md), [ADR 0008](./0008-space-in-the-path-of-lists-and-creates.md).)
 - **The session is a cookie, not a token in a header.** Photos and downloads are plain `<img>` and `<a>` elements, which cannot send a header. The native apps planned in ADR 0005 will need a header token later.
 - **HTTPS comes from a reverse proxy**, not from the binary (#227).
 

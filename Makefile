@@ -1,4 +1,4 @@
-.PHONY: generate-openapi build build-backend build-backend-linux-amd64 build-backend-linux-arm64 build-backend-darwin-arm64 build-backend-windows-amd64 check-cgo smoke-test build-frontend copy-frontend install-oapi-codegen dev test-backend vet-backend fmt-check-backend static-placeholder seed vulncheck audit-frontend
+.PHONY: generate-openapi build build-backend build-backend-linux-amd64 build-backend-linux-arm64 build-backend-darwin-arm64 build-backend-windows-amd64 check-cgo smoke-test build-frontend copy-frontend install-oapi-codegen dev test-backend vet-backend fmt-check-backend static-placeholder seed vulncheck audit-frontend check-docs
 
 # Named after the latest v[0-9]* release tag, so other tags (pre-react, or a
 # vnext that starts with v) never name a build and the update check can
@@ -94,7 +94,7 @@ fmt-check-backend:
 	fi
 
 # Populate a *running* backend with a realistic demo dataset (overdue /
-# due-soon / OK statuses). Start the backend first. Override the target with
+# incomplete / due-soon / OK statuses). Start the backend first. Override the target with
 # OM_BASE_URL=http://host:port for a remote instance.
 seed:
 	cd backend && go run ./cmd/seed
@@ -111,3 +111,8 @@ vulncheck:
 
 audit-frontend:
 	cd frontend && node scripts/audit-check.mjs
+
+# Fails when a tracked Markdown file names a file, a heading, a make target or a
+# pnpm script that does not exist (#301).
+check-docs:
+	node frontend/scripts/docs-check.mjs

@@ -85,18 +85,25 @@ Follow these steps in order. Stop and report if any step fails.
    unresolved** suggestions (ignore resolved, outdated, and pure-praise notes).
    These are the items to consider while the user tests; offer to apply them.
 
-7. **Print the access URLs** so the user can test on desktop and phone (same
-   Wi-Fi):
+7. **Start Vite for the phone, then print the access URLs** so the user can
+   test on desktop and phone (same Wi-Fi). The binary listens on `127.0.0.1`
+   only, so the phone goes through Vite. Start it as a second background task:
+
+   ```
+   Bash  command="cd frontend && pnpm dev --host"  run_in_background=true
+   ```
+
+   Then print:
 
    ```bash
    echo "Desktop: http://localhost:3001"
-   echo "Phone:   http://$(hostname -I | awk '{print $1}'):3001"
+   echo "Phone:   http://$(hostname -I | awk '{print $1}'):5173"
    ```
 
-8. Report: PR title, the background task id (so the user can ask for logs), the
-   two URLs, and a short bulleted list of the unresolved review suggestions to
-   address (or "no open review feedback"). The backend keeps running for
-   testing — leave it up.
+8. Report: PR title, both background task ids (so the user can ask for logs),
+   the two URLs, and a short bulleted list of the unresolved review suggestions
+   to address (or "no open review feedback"). The backend and Vite keep running
+   for testing — leave them up.
 
 For details on driving the running app (screenshots, navigation), the
 `run-openmaintenance` skill applies.

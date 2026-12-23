@@ -19,7 +19,7 @@ A reverse-chronological list of interventions. Each row shows:
 - **Task name**.
 - **Hours** at the time (if applicable).
 - **Location** (if any).
-- **Comments** (truncated; full text on tap/click).
+- **Comments** (truncated on a wide screen, full text on hover; shown whole on a phone).
 - Actions: **Edit**, **Delete**.
 
 Exceptional interventions (logged without a task) appear in the list like any other entry — they are **not** visually distinguished from standard interventions.
@@ -32,7 +32,7 @@ Once an equipment has a replacement, every hours value of its rows is followed b
 
 The history list adapts to the viewport, with a single breakpoint at **768px**:
 
-- **Tablet and desktop (≥ 768px): plain table.** A bordered table with a header row (**Date · Task · Details**, with an empty cell above the actions) and a single divider between rows — no per-row card chrome. The *Details* column holds the combined meta string (hours · location · performed-by · comments · photo count), truncated with ellipsis; the full text remains available via the row's `title` on hover. Columns stay aligned across all rows.
+- **Tablet and desktop (≥ 768px): plain table.** A bordered table with a header row (**Date · Equipment / Task · Details**, with an empty cell above the actions; **Task** on an equipment's History tab) and a single divider between rows — no per-row card chrome. The *Details* column holds the combined meta string (hours · location · performed-by · comments · photo count), truncated with ellipsis; the full text remains available via the row's `title` on hover. Columns stay aligned across all rows.
 - **Mobile (< 768px): cards.** Each entry stays a stacked card (task + actions on top, date below, details wrapping underneath). The table header is hidden. This is the current mobile layout, unchanged.
 
 Both the global History screen and the per-equipment History tab use this same responsive behaviour.
@@ -59,8 +59,8 @@ The per-equipment History tab has the equipment filter implicit (pinned).
 ### Flow: Inspect or edit a past intervention
 1. User opens History (global or per-equipment).
 2. Scrolls/filters to find the entry.
-3. Taps the row → details expand, or opens the full form for edit.
-4. On save, next-due dates are recomputed. A higher hours value raises the equipment's reading; a lower one never lowers it, and may ask whether to keep or correct it (see [interventions.md](./interventions.md#reading-in-doubt-after-a-delete-or-an-edit)).
+3. Taps **Edit** on the row → the full form opens.
+4. On save, next-due dates are recomputed. A higher hours value, read on the counter in use now, raises the equipment's reading; a lower one never lowers it, and may ask whether to keep or correct it (see [interventions.md](./interventions.md#reading-in-doubt-after-a-delete-or-an-edit)).
 
 ### Flow: Backdated intervention
 1. User taps **"+ Log intervention"** in the History screen.
@@ -77,10 +77,10 @@ The per-equipment History tab has the equipment filter implicit (pinned).
 +----------------------------------------------------------------+
 |  Equipment: [ All ▾ ]   Date: [ — to — ]                       |
 +----------------------------------------------------------------+
-|  Date         Task          Details                            |
+|  Date         Equipment / Task   Details                       |
 |----------------------------------------------------------------|
-|  12 Apr 2026  Oil change     1245 h · Marina X       [Edit][×] |
-|  25 Jan 2026  Filter check   1180 h                  [Edit][×] |
+|  2026-04-12   Oil change         1245 h · Marina X   [Edit][×] |
+|  2026-01-25   Filter check       1180 h              [Edit][×] |
 +----------------------------------------------------------------+
 ```
 
@@ -91,11 +91,11 @@ The per-equipment History tab has the equipment filter implicit (pinned).
 |  History            [+ Log intervention] |
 +------------------------------------------+
 |  Oil change                   [Edit] [×] |
-|  12 Apr 2026                             |
+|  2026-04-12                              |
 |  1245 h · Marina X                       |
 |  ----------------------------------------|
 |  Filter check                 [Edit] [×] |
-|  25 Jan 2026                             |
+|  2026-01-25                              |
 |  1180 h                                  |
 +------------------------------------------+
 ```

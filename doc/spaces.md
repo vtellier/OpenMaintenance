@@ -24,7 +24,7 @@ How several people or households share one instance, each seeing only their own 
   - Unique across the instance.
 - **It is made from the name when the space is created**:
   - lower case, accents dropped ("Été" → `ete`), every run of other characters turned into one `-`, cut to 40 characters;
-  - `space` when nothing is left, as for a name of emoji only;
+  - `space` when nothing or a single character is left, as for a name of emoji only, or "B";
   - when it is taken, `-2` is added, or `-3`, and so on.
 - **Owners can change it.** One that breaks the rules is refused with `400` and the reason; a taken one with `409` and "This address is taken."
   - Renaming the space does not change its slug.
@@ -73,9 +73,9 @@ The routes that name a row by id (27 with the task photos of #26) keep their pat
 - **The check is the row's space**:
   - for an equipment or a group, its own;
   - for a task or an intervention, its equipment's;
-  - for a document or a photo, its equipment's, its task's or its intervention's. Document download and delete must check it, though they do not load the equipment today.
+  - for a document or a photo, its equipment's, its task's or its intervention's.
 - **A row in another of the caller's spaces works**: the [current space](../CONTEXT.md) in the app plays no part here. An equipment or a group carries its space's slug as `space`, so the app can switch to it.
-- **`GET /api/equipments/{id}/tasks` and `GET /api/tasks/{id}/interventions`** answer `404` when their equipment or task does not exist or is outside the caller's spaces. Today they answer an empty list.
+- **`GET /api/equipments/{id}/tasks` and `GET /api/tasks/{id}/interventions`** answer `404` when their equipment or task does not exist or is outside the caller's spaces.
 
 ### References between rows
 
@@ -84,7 +84,7 @@ A body that names another row must name one in the same space. A row in another 
 | Field | Routes | Must be in | Refused with |
 |---|---|---|---|
 | An equipment's `group_id` | create, update | the equipment's space | "Group not found" |
-| A task's `equipment_id` | create; update, which moves the task | on create, the space in the path; on update, the task's space | "equipment not found" |
+| A task's `equipment_id` | create, update | on create, the space in the path; on update, it must stay the task's own equipment | "equipment not found"; on update, another equipment of the space is refused with "a task cannot move to another equipment" ([data-model.md](./data-model.md#task)) |
 | An intervention's `task_id` | create, update | on create, the space in the path; on update, the intervention's space | "task not found" |
 | An exceptional intervention's `equipment_id` | create, update | on create, the space in the path; on update, the intervention's space | "equipment not found" |
 

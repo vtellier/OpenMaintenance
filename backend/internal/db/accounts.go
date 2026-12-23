@@ -231,10 +231,12 @@ func SetAccountAdmin(db *sql.DB, username string, admin bool) error {
 var ErrLastOwnerOfSpace = errors.New("This account is the last owner of a space.")
 
 // DeleteAccount removes an account, with its sessions, its set-password
-// link and its memberships (foreign keys are not enforced, so the code does it). The invites it
-// created stay valid. It returns ErrAccountNotFound for an unknown username,
-// ErrLastAdmin when the removal would leave no admin and ErrLastOwnerOfSpace
-// when it would leave a space with no owner, in which cases nothing changes.
+// link and its memberships (foreign keys are not enforced, so the code does
+// it). The admin's invites it created stay valid; its invites into a space
+// stop working, since their creator owns it no more. It returns
+// ErrAccountNotFound for an unknown username, ErrLastAdmin when the removal
+// would leave no admin and ErrLastOwnerOfSpace when it would leave a space with
+// no owner, in which cases nothing changes.
 func DeleteAccount(db *sql.DB, username string) error {
 	name, err := accounts.NormalizeUsername(username)
 	if err != nil {

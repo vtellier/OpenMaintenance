@@ -16,13 +16,15 @@ Playwright's `webServer` (see `frontend/playwright.config.ts`) starts the
 backend (`go run .`, :3001) and the Vite dev server (`pnpm dev`, :5173) itself.
 If both are already running (e.g. `make dev`), they are reused as-is.
 
-> **Warning: this deletes your data.** When Playwright starts the backend
-> itself, that backend uses `backend/maintenance.db` — the same database as
-> `make dev`. The global setup (`frontend/tests/global-setup.ts`) then deletes
-> every equipment in it via the REST API (cascading to tasks and
-> interventions). Running the suite against already-running dev servers did
-> exactly the same. Back up `backend/maintenance.db` first if it holds data
-> you want to keep.
+`go run .` and `make dev` keep `config.yaml` and the database in a throwaway
+directory of the Go toolchain, not in `backend/`: count on an empty database
+at each start. A built binary uses `backend/bin/maintenance.db`.
+
+> **Warning: this deletes your data.** The global setup
+> (`frontend/tests/global-setup.ts`) deletes every equipment and group of the
+> backend it uses, via the REST API (tasks and interventions go with their
+> equipment). If a backend already listens on :3001 (`make dev`, or the built
+> binary with real data), that one is wiped: stop it first.
 
 ### Projects
 
@@ -53,7 +55,7 @@ suite, both projects, against the binary:
 2. It copies the binary into a fresh directory, `/tmp/om-test-prod.XXXXXX`,
    with its own `config.yaml`: port 3201 (set `OM_PROD_PORT` for another), its
    own database and files, no backups. The binary reads `config.yaml` from its
-   own directory, so the run never touches `backend/maintenance.db`, and it can
+   own directory, so the run never touches `backend/bin/maintenance.db`, and it can
    run next to `make dev` (:3001, :5173).
 3. It refuses to start when something already listens on that port, and checks
    that `/api/version` answers with the version just built, so the suite never
@@ -237,6 +239,7 @@ Requests to the app itself are not touched.
 | `tests/sign-in/set-password.spec.ts` | Flow, not a bug, own instance: a link from `account add` chooses a password and signs the browser in; the browser's match and length checks; a server rule shows its reason and the link stays valid; a used, cancelled, unknown or missing link shows only the expired message (issue #45) | — |
 | `tests/sign-in/invite.spec.ts` | Flow, not a bug, own instance: an admin creates an invite in Settings and a second browser uses it (capitals accepted, signed in as a member on the Dashboard, the token in no request URL), then the used link shows only the expired message; a taken username and a refused password keep the link valid; the browser's username and password checks; an unknown or missing token; a signed-in browser is offered Sign out first (issue #226) | — |
 | `tests/sign-in/settings-account.spec.ts` | Flow, not a bug, own instance: Settings → Account names the account (and "· admin"); Sign out; Change password (success signs the other devices out, wrong current password, a rule's reason, the match check, Back, no session redirects and returns) (issue #45) | — |
+| `tests/sign-in/second-factor.spec.ts` | Flow, not a bug, own instance: turning the second factor on (QR code, recovery codes, Copy and Download), new codes, turning it off, the sign-in code step with an app code or a recovery code, a set-password link after which the code is asked, and the admin's list (issue #236) | — |
 | `tests/sign-in/instance-section.spec.ts` | Flow, not a bug, own instance: Settings → Instance is for admins only (a member sees no Instance section, no Backup and no update status); Accounts (the own row marked, last seen, password not chosen yet; Make admin and Reset password and Remove ask first, with the password link and Copy; Remove admin at once; the last-admin line); Invites (Create invite with its link and Copy, pending list, Cancel with no confirmation, none pending, a removed creator); the section fits the screen (issue #226) | — |
 | `theme-set-before-render.spec.ts` | Flow, not a bug: a stored light or dark theme is on `<html>` before the body is parsed and before React renders, set by the external `/theme.js` (served as JavaScript), not an inline script (the app's bundle is stubbed empty) (issue #230) | — |
 | `csp-holds-in-the-app.spec.ts` | Flow, not a bug, binary only (skipped on the Vite dev server, which sends no policy): the Content-Security-Policy holds in the app. The headers are on the page, no `securitypolicyviolation` fires, and the emoji picker opens and an emoji is chosen (issue #230) | — |
@@ -288,7 +291,9 @@ is the bug.
 | Banner: rows oldest first | Uncovered here: the order is a rule in `src/lib/hourMeterFreshness.ts`, checked by its Vitest test; a spec would need several fixed timestamps |
 | Banner: Same hours, and none without a reading | `freshness-reminder-dismiss-immediate.spec.ts`, `dashboard-no-same-hours-without-reading.spec.ts` |
 | Flow: Update an hour-meter from the banner | `equipment-update-hours.spec.ts` |
-| Upcoming tasks grouped by equipment, overdue and due soon only, in urgency order | `tasks-ordered-by-urgency.spec.ts`, `dashboard-refreshes-with-other-due-tasks.spec.ts` |
+| Incomplete: the tasks and what each lacks, the banner row with Enter reading | `incomplete-equipment.spec.ts` |
+| The due status counts from the device's date | `due-status-uses-local-today.spec.ts` |
+| Upcoming tasks grouped by equipment, overdue, incomplete and due soon only, in urgency order | `tasks-ordered-by-urgency.spec.ts`, `dashboard-refreshes-with-other-due-tasks.spec.ts` |
 | Timing text | `overdue-hours-shows-hours-not-future-date.spec.ts`, `equipments-overdue-hours-shows-hours-not-today.spec.ts`, `expiry-task-happy-path.spec.ts`, `equipment-list-and-detail.spec.ts` ("never done") |
 | Flow: Log an intervention from the dashboard (Done) | `done-opens-full-form-prefilled.spec.ts`, `dashboard-done-defaults-to-local-date.spec.ts`, `dashboard-done-error-shows-reason.spec.ts`, `dashboard-refreshes-with-other-due-tasks.spec.ts`, `mark-done-modal-stays-open.spec.ts` |
 | Flow: Jump to an equipment | `equipment-list-and-detail.spec.ts` |
@@ -304,6 +309,7 @@ is the bug.
 | Section header: "All equipments in this group are decommissioned." | Uncovered: a corner of the decommissioned filter, whose main path `decommissioned-equipment.spec.ts` covers |
 | Card content: description, hour-meter, last intervention, next due | `equipment-list-and-detail.spec.ts`, `equipments-most-urgent-task-across-triggers.spec.ts`, `equipments-overdue-hours-shows-hours-not-today.spec.ts` |
 | Clicking a card opens the detail on the Tasks tab | `equipment-list-and-detail.spec.ts` |
+| Incomplete equipment: the badge, No reading yet on the card and the header, Set date on the Info tab | `incomplete-equipment.spec.ts` |
 | Show decommissioned, dimmed cards | `decommissioned-equipment.spec.ts` |
 | Show decommissioned remembered per browser | Uncovered: the same per-browser storage as collapsed sections, which `equipment-groups.spec.ts` checks after a reload |
 | "+ Add equipment" in the header on desktop, no floating button there | `equipment-create-and-decommission.spec.ts`, `equipment-groups.spec.ts` |
@@ -339,6 +345,7 @@ is the bug.
 |---|---|
 | Row: name, trigger summary, urgency, last intervention | `interval-display-deduplication.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Urgency order | `tasks-ordered-by-urgency.spec.ts` |
+| Incomplete task: what is missing, Set expiry date and Enter reading on the row, its own color, selected by the Export dialog | `incomplete-equipment.spec.ts` |
 | Decommissioned equipment: no urgency indicator | `equipment-create-and-decommission.spec.ts` |
 | Decommissioned equipment: Done, Edit and Delete stay | `equipment-create-and-decommission.spec.ts` |
 | Decommissioned equipment: tasks in name order | Uncovered: the order is `byUrgency` in `src/lib/urgency.ts`, checked by its Vitest test |
@@ -367,7 +374,6 @@ is the bug.
 | Validation: no rule against the decommissioning date | `equipment-create-and-decommission.spec.ts` |
 | Validation: lower hours allowed, equipment not lowered | `intervention-photos-and-hours.spec.ts` |
 | Validation: lower hours show an inline warning | `intervention-photos-and-hours.spec.ts` |
-| Validation: warning when older than 5 years | Uncovered: optional in the doc, not built |
 | Side effects: standard re-computes the task, exceptional does not | `done-opens-full-form-prefilled.spec.ts`, `history-log-and-layout.spec.ts` |
 | Editing and deleting, from either History | `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `date-shifts-back-east-of-utc.spec.ts` |
 | Reading in doubt after a delete or an edit | `delete-intervention-asks-about-reading.spec.ts`, `edit-intervention-asks-about-reading.spec.ts` |
@@ -408,7 +414,7 @@ is the bug.
 | Backup: status, directory, retention, files | `settings.spec.ts`; a long directory on a phone: `mobile-settings-long-backup-path.spec.ts` |
 | Account: signed in (name, admin, Sign out), open instance note | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
 | Change password page | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
-| Second factor page | `tests/sign-in/second-factor.spec.ts`; back to Settings on an open instance: `account-open-instance.spec.ts` |
+| Second factor: the Account line, turn on (QR code, recovery codes), new codes, turn off; the admin's accounts list says who has it on | `tests/sign-in/second-factor.spec.ts`; back to Settings on an open instance: `account-open-instance.spec.ts` |
 
 ### Spaces (`doc/gui/spaces.md`)
 
@@ -432,28 +438,4 @@ is the bug.
 | Set-password page: link, checks, expired link | `tests/sign-in/set-password.spec.ts` |
 | Invite page: link, username and password checks, taken username, refused password, used or unknown invite, signed-in browser | `tests/sign-in/invite.spec.ts` |
 | Signed out from elsewhere (another device changed the password) | `tests/sign-in/settings-account.spec.ts` |
-| Code step: expired, wrong code, the field on phones, on the sign-in and invite pages | `tests/sign-in/second-factor.spec.ts`, `tests/sign-in/code-step.spec.ts` |
-
-### Where the app and the doc word things differently
-
-Not bugs: the meaning is the same. The specs use the app's words, so a port
-that keeps the app's texts keeps them passing; a change to one of these texts
-must change the specs that use it.
-
-- The Dashboard banner's button reads **Update**, not "Update hours".
-- Relative times are short: **updated 10d ago**, not "updated 3 days ago".
-- An equipment card with every task OK reads **OK · All clear!**, not "All tasks OK".
-- Deleting a document asks **Delete *name*? This cannot be undone.**, not "Delete this file?".
-- Deleting an equipment is a page (`/equipments/:id/delete`), not a modal.
-- The Equipments empty state's call is a link, **Add your first equipment**, not a "+ Add your first equipment" button.
-- The global History table's column reads **Equipment / Task**.
-
-### Where the doc is wrong
-
-Not bugs in the app, so no spec pins the doc's version. They are for the
-maintainer to fix in `doc/gui/`.
-
-- `equipments.md`, "Flow: Toggle hour-meter on an existing equipment", step 1
-  says the user goes to the Info tab. The toggle is on the edit form
-  (`/equipments/:id/edit`); the Info tab only shows it, as the same file's
-  "Tabs" section says.
+| Code step: app code, recovery code, after a set-password link, expired, wrong code, the field on phones, on the sign-in and invite pages | `tests/sign-in/second-factor.spec.ts`, `tests/sign-in/code-step.spec.ts` |

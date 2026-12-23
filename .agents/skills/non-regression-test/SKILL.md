@@ -31,7 +31,9 @@ Unless `OM_TEST_BASE_URL` is set (see `frontend/tests/target.ts`), Playwright's 
 - backend on `http://localhost:3001` (`go run .` from `backend/`)
 - frontend on `http://localhost:5173` (`pnpm dev` from `frontend/`)
 
-**Warning:** when Playwright starts the backend itself, it uses `backend/maintenance.db` (the same DB as `make dev`), and the global setup deletes every equipment in it. Running the suite against already-running dev servers does the same. Back up the DB first if it holds data you want to keep.
+`go run .` and `make dev` keep config.yaml and the database in a throwaway directory of the Go toolchain, not in `backend/`: count on an empty database at each start. A built binary uses `backend/bin/maintenance.db`.
+
+**Warning:** the global setup deletes every equipment and group of the backend it uses. If a backend already listens on :3001 (`make dev`, or the built binary with real data), that one is wiped: stop it first.
 
 ## Workflow when fixing a frontend bug
 
@@ -58,7 +60,7 @@ import { expect, test } from '../fixtures'
  * Fixed in: <commit-sha or "open">
  */
 test('<short scenario>', async ({ page }) => {
-  // Arrange — create data via UI or API as needed (DB starts empty).
+  // Arrange — create data via UI or API as needed (the run starts empty; use unique names).
   await page.goto('/equipments')
   // ... actions
 
@@ -79,8 +81,9 @@ import { apiPost, expect, test } from '../fixtures'
  */
 test('<the user-visible behaviour>', async ({ page }) => {
   // Set data up through the API: apiPost fails the test when the backend refuses it.
-  const eq = await apiPost(page, '/equipments', { name: '<Unique Name>' })
-  await page.goto(`/equipments/${eq.id}`)
+  // Creates and lists name the space; an open instance has one, `my-space`.
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: '<Unique Name>' })
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   // ... act, assert
 })
 ```
@@ -171,8 +174,8 @@ Translate it as follows:
 
 ## Database state
 
-- Global setup deletes every equipment via `DELETE /api/equipments/:id`. Cascade handles tasks and interventions.
-- Each test starts with an empty DB.
+- Global setup deletes every equipment (tasks and interventions go with it), then every group.
+- The run starts with an empty DB; what a test creates stays until the run ends (Gotcha 6).
 - Specs may share the run, but **must not depend on each other**. Each spec creates whatever data it needs.
 - `playwright.config.ts` runs with `workers: 1` and `fullyParallel: false` — do not change without rewriting global setup to scope per-worker.
 

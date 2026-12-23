@@ -21,9 +21,10 @@ The backend serves the frontend as embedded static files. The frontend TypeScrip
 ### Starting a new feature
 1. Read [`doc/overview.md`](./doc/overview.md) — product vision and principles
 2. Read [`doc/data-model.md`](./doc/data-model.md) — Equipment, Task, Intervention, hour-meter rules
-3. Read the relevant GUI spec in [`doc/gui/`](./doc/gui/) — navigation, dashboard, equipments, tasks, interventions, history, settings
-4. Read `backend/api/openapi.yaml` — API contract
-5. Load the React skill: `.agents/skills/react/SKILL.md`
+3. Read [`CONTEXT.md`](./CONTEXT.md) for the terms, and the ADRs in [`doc/adr/`](./doc/adr/) that touch the area
+4. Read the specs of the area: its page in [`doc/gui/`](./doc/gui/), and the topic docs that [`doc/README.md`](./doc/README.md) lists (accounts, spaces, attachments, server, security)
+5. Read `backend/api/openapi.yaml` — API contract
+6. Load the React skill: `.agents/skills/react/SKILL.md`
 
 **Spec first, code second**: before writing any implementation, update the relevant files in `doc/` to reflect the new behaviour. Present the spec to the user and wait for approval before touching any code.
 
@@ -57,11 +58,13 @@ The backend serves the frontend as embedded static files. The frontend TypeScrip
 | Lint frontend (React hooks rules, fails on any warning) | `pnpm lint` | `frontend/` |
 | Typecheck frontend | `pnpm run typecheck` | `frontend/` |
 | Run frontend unit tests (Vitest, `src/**/*.test.{ts,tsx}`, plus build tests in `*.test.ts` at the frontend root) | `pnpm test:unit` | `frontend/` |
-| Run frontend tests | `pnpm test` | `frontend/` |
+| Run frontend tests. **Deletes every equipment and group of the backend on :3001**, one you started included | `pnpm test` | `frontend/` |
+| Run the same tests on the production build (its own binary, port 3201 and database) | `pnpm test:prod` | `frontend/` |
 | Run the sign-in specs (`tests/sign-in/`, their own instance and database) | `pnpm test:sign-in` | `frontend/` |
 | Run backend tests | `go test ./...` | `backend/` |
 | Check the backend dependencies for vulnerabilities (waivers in `.github/vulnerability-waivers.txt`) | `make vulncheck` | repo root |
 | Check the frontend dependencies for vulnerabilities | `make audit-frontend` | repo root |
+| Check the links, anchors and commands named in the Markdown files | `make check-docs` | repo root |
 
 Servers run on:
 - Backend: `http://localhost:3001`
@@ -76,6 +79,7 @@ Servers run on:
 | Bug fix | `.agents/skills/bug-fix/SKILL.md` | Entry point for every bug fix — classifies the bug by layer |
 | React | `.agents/skills/react/SKILL.md` | Any frontend code change |
 | Go tests | `.agents/skills/go-test/SKILL.md` | Backend branch: table-driven logic tests and `httptest` handler tests (called by bug-fix skill) |
+| Run the app | `.claude/skills/run-openmaintenance/SKILL.md` | Build, run, seed and drive the app |
 | Non-regression tests | `.agents/skills/non-regression-test/SKILL.md` | Frontend branch: Playwright test mechanics (called by bug-fix skill) |
 
 ## Agent skills
@@ -92,12 +96,17 @@ Uses the five default label strings: `needs-triage`, `needs-info`, `ready-for-ag
 
 Single-context: one root `CONTEXT.md` plus ADRs in `doc/adr/`. See `doc/agents/domain.md`.
 
+### AFK runs
+
+When the maintainer hands over an issue and leaves: `doc/agents/afk-workflow.md` for one issue, `doc/agents/afk-night.md` for a release branch of several.
+
 ## Rules
 
 ### Code quality
 - After every frontend change: `pnpm run build` in `frontend/`
 - After every backend change: `go build` in `backend/`
-- Before modifying React or Go/Echo code: re-read the **Gotchas / Pitfalls** section in the relevant skill file
+- After every documentation change: `make check-docs`
+- Before modifying React code: re-read the **Gotchas / Pitfalls** section of the React skill. Before writing Go tests: the one of the Go tests skill
 - Use `curl` to test backend changes; use Chrome DevTools MCP for frontend
 
 ### Bug fixes
@@ -108,15 +117,16 @@ Single-context: one root `CONTEXT.md` plus ADRs in `doc/adr/`. See `doc/agents/d
 ### GitHub workflow
 - **Features and bug fixes** must be linked to a GitHub issue — create or confirm one exists before starting work
 - Branch name: `type/issue-N-short-slug` (e.g. `fix/issue-9-confirm-loop`, `feat/issue-12-add-equipment`)
-- Open a PR once the work is ready; the PR description must reference the issue (`Closes #N`)
+- Open a PR once the work is ready; the PR description must reference the issue (`Closes #N`, or `Part of #N` when the base is a release branch)
 - **Small chores** (docs, typos, minor formatting) may be committed directly to `main` without an issue or PR
 - You may run `gh` commands, create branches, and push them without asking first
 - **Never push to `main`** without asking first
-- When I ask you to monitor a PR, use the command `gh --watch` to wait for the jobs to finish
+- When I ask you to monitor a PR, use `gh pr checks <PR> --watch` to wait for the jobs to finish
 
 ### Git and documentation
-- Update `README.md` after every change (keep it short, no code examples)
-- Append a session summary to `STATUS.md` before ending a session
+- A change of behaviour updates its spec in `doc/` in the same pull request, and `CONTEXT.md` when it brings a new term
+- Update `README.md` when a feature, the installation or the configuration changes (keep it short)
+- Append a session summary to `STATUS.md` before ending a session, in 10 lines at most: what landed, what was decided and why, what is next. When a new month starts, move the older months to `doc/status-archive.md`
 - Update `ROADMAP.md` after completing work (`/update-roadmap` command or manual)
 - One commit per logical change; ask for confirmation before committing
 

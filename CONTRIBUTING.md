@@ -12,10 +12,21 @@ The backend embeds the compiled frontend and serves it as static files. The Type
 
 ## Prerequisites
 
-- Go 1.26.11 or later (the `go` line of `backend/go.mod`; a `go` of 1.21 or later downloads it on first use, unless `GOTOOLCHAIN=local` is set; an older one needs Go installed from go.dev/dl)
+- Go: the version on the `go` line of `backend/go.mod` (a `go` of 1.21 or later downloads it on first use, unless `GOTOOLCHAIN=local` is set; an older one needs Go installed from go.dev/dl)
 - Node.js 22.12+ (required by Vitest) + pnpm
 - A C compiler (`gcc`): the SQLite driver needs cgo. Cross-building the Windows binary also needs `x86_64-w64-mingw32-gcc` (Debian/Ubuntu: `gcc-mingw-w64-x86-64`)
-- `oapi-codegen` (`go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest`)
+- A Java runtime (`pnpm run generate:api` runs openapi-generator)
+- `oapi-codegen` v1.16.3: `make generate-openapi` installs it when `$(go env GOPATH)/bin/oapi-codegen` is missing. It does not check the version: if you have another one there, delete it first.
+
+## First time after cloning
+
+Git does not hold the generated code, the dependencies or `backend/static`. From the repo root:
+
+```bash
+make generate-openapi     # Go server stubs
+make static-placeholder   # a stand-in page in backend/static, which the binary embeds
+(cd frontend && pnpm install --frozen-lockfile && pnpm run generate:api)
+```
 
 ## Running locally
 
@@ -79,17 +90,24 @@ Put each test next to the module it covers, named `<module>.test.ts` (e.g. `src/
 OpenMaintenance/
 ├── backend/
 │   ├── api/                  # OpenAPI spec (source of truth)
+│   ├── cmd/                  # seed (demo data), vulncheck (dependency check)
 │   ├── internal/
 │   │   ├── accounts/         # Account rules: username, password, hashing, guess limiter
-│   │   ├── cli/              # Server commands: `account add`, `account reset-password`
+│   │   ├── attachments/      # Documents and photos: rows and files
+│   │   ├── cli/              # Server commands: `account …`
 │   │   ├── clientip/         # Client IP and HTTPS, through trusted proxies only
 │   │   ├── config/           # Deployment config loader
 │   │   ├── db/               # SQLite init and queries
+│   │   ├── filestore/        # Where the database and files/ live
 │   │   ├── generated/        # Auto-generated — do not edit
 │   │   ├── handlers/         # Echo route handlers
 │   │   ├── hostcheck/        # Host header check: 421 for names that are not listed
+│   │   ├── hourmeter/        # Hour-meter readings
 │   │   ├── logic/            # Business logic (due status, etc.)
-│   │   └── models/           # Go data models
+│   │   ├── models/           # Go data models
+│   │   ├── spa/              # Serves the embedded web UI
+│   │   ├── spaces/           # Space rules
+│   │   └── updater/          # Update check
 │   ├── static/               # Auto-generated — do not edit
 │   ├── tests/                # Black-box HTTP tests (package tests)
 │   └── main.go
@@ -99,6 +117,7 @@ OpenMaintenance/
 │   ├── tests/non-regression/ # Playwright non-regression specs
 │   └── tests/sign-in/        # Sign-in specs, run on their own instance (pnpm test:sign-in)
 ├── doc/                      # Product specs (source of truth for behaviour)
+│   ├── README.md             # Index of the specs
 │   ├── overview.md
 │   ├── data-model.md
 │   ├── configuration.md
@@ -147,7 +166,7 @@ All existing tests must still pass before you commit.
 
 - One commit per logical change
 - Update `ROADMAP.md` when completing a milestone item
-- Append a summary to `STATUS.md` at the end of a working session
+- Append a short summary to `STATUS.md` at the end of a working session; older months move to `doc/status-archive.md`
 
 ### Schema migrations
 
@@ -157,7 +176,7 @@ The SQLite database carries its own `schema_version` in a `meta` table. When you
 
 CI checks the dependencies against known vulnerabilities on every pull request (#232). A finding fails the build. Run the same checks locally from the repo root:
 
-- **Backend**: `make vulncheck` runs `govulncheck` (pinned) through `backend/cmd/vulncheck`. It reports only vulnerabilities in code the binary can reach, the Go standard library included. The usual fix is a dependency bump, or a newer Go version in the `go` line of `backend/go.mod` (now 1.26.11): CI's `actions/setup-go` installs exactly that version (it ignores a `toolchain` line), and the pinned `govulncheck` itself needs Go 1.26 or later.
+- **Backend**: `make vulncheck` runs `govulncheck` (pinned) through `backend/cmd/vulncheck`. It reports only vulnerabilities in code the binary can reach, the Go standard library included. The usual fix is a dependency bump, or a newer Go version in the `go` line of `backend/go.mod`: CI's `actions/setup-go` installs exactly that version (it ignores a `toolchain` line), and the pinned `govulncheck` itself needs Go 1.26 or later.
 - **Frontend**: `make audit-frontend` runs `pnpm audit --prod` through `frontend/scripts/audit-check.mjs`. It checks the shipped dependencies only (React, the emoji picker), at high severity or above.
 
 A finding that has no fixed version yet can be waived: add one line to `.github/vulnerability-waivers.txt`, `<advisory ID> <YYYY-MM-DD> <reason>`, for example `GO-2026-1234 2026-12-08 no fixed version yet`. The ID is `GO-…` or `GHSA-…`, the date is the day of the waiver, and the reason runs to the end of the line. A malformed line fails the check. Remove the line once a fix ships: CI enforces it, because a waived advisory that has a fixed version fails the check until you update the dependency and delete the waiver.
@@ -170,13 +189,15 @@ Dependabot proposes updates every week for `gomod` (`backend/`), `npm` (`fronten
 
 Versions follow [Semantic Versioning](https://semver.org/) with a `v` prefix (`v1.2.3`). The version is derived at build time from the latest release tag (`v` and a digit) via `git describe --tags --match 'v[0-9]*' --always --dirty` (the `Makefile`'s `VERSION` and `getVersion()` in `frontend/vite.config.ts`) — no `VERSION` file to maintain. Tags of any other name, such as `pre-react`, never name a build.
 
-To cut a release:
+A release that gathers several issues uses a branch `release/vX.Y.Z`. Each issue's pull request targets it, says `Part of #N` and is squash-merged. One release pull request into `main` then carries the `Closes #N` lines, and is merged with a merge commit, so `main` keeps one commit per issue.
+
+To cut a release, from `main`:
 ```bash
 git tag v1.2.3
 git push origin v1.2.3
 ```
 
-CI/CD picks up the tag and produces versioned release binaries named `openmaintenance-vX.Y.Z` (Linux) and `openmaintenance-vX.Y.Z.exe` (Windows). Between releases, local builds show `v1.2.3-N-gSHA` (N commits after the tag) in the filename. Uncommitted changes append `-dirty`.
+CI/CD picks up the tag and produces versioned release binaries named `openmaintenance-vX.Y.Z` (Linux x86-64), `openmaintenance-vX.Y.Z-linux-arm64`, `openmaintenance-vX.Y.Z-darwin-arm64` and `openmaintenance-vX.Y.Z.exe` (Windows). Between releases, local builds show `v1.2.3-N-gSHA` (N commits after the tag) in the filename. Uncommitted changes append `-dirty`.
 
 ## Coding agents
 

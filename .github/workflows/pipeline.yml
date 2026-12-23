@@ -36,6 +36,11 @@ jobs:
         with:
           node-version: 22
 
+      # Links, anchors and commands named in the Markdown files (#301). Needs
+      # neither the dependencies nor the generated code, so it runs first.
+      - name: Check the docs
+        run: make check-docs
+
       - name: Install oapi-codegen
         run: go install github.com/deepmap/oapi-codegen/cmd/oapi-codegen@v1.16.3
 

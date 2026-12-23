@@ -17,7 +17,7 @@ In the long run there will be three native clients: web, Android (Jetpack Compos
 
 The web UI is **plain React**. It is the most used UI framework (41.5% of developers in the Stack Overflow 2026 survey) and the one agents know best. Since February 2026 it has been governed by the React Foundation, under the Linux Foundation.
 
-At runtime that means `react` and `react-dom`, written in TSX and built by Vite, and nothing else:
+At runtime that means `react` and `react-dom`, written in TSX and built by Vite. The only other runtime dependency is the emoji picker the app already had (`emoji-picker-element` and its data, a web component behind `IconPicker`):
 
 - **No router.** Pages stay full page loads.
 - **No state library, no component kit, no meta-framework** (Next.js and the like). The Go binary keeps serving a static build.
