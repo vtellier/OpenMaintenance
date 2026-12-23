@@ -11,7 +11,7 @@
 // Run `make check-docs` from the repo root. Node's standard library only.
 // `--root <dir>` checks another repository.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,8 +22,11 @@ const pnpmBuiltins = new Set(['install', 'i', 'add', 'remove', 'update', 'audit'
 function trackedMarkdown(root) {
   const r = spawnSync('git', ['ls-files', '-z', '--', '*.md'], { cwd: root, encoding: 'utf8' })
   if (r.status !== 0) throw new Error(`git ls-files: ${r.error?.message ?? r.stderr}`)
-  // A deleted but not yet committed file is still listed.
-  return r.stdout.split('\0').filter(f => f !== '' && existsSync(path.join(root, f)))
+  // A deleted but not yet committed file is still listed. A symlink (CLAUDE.md)
+  // is skipped: its target is checked where it is.
+  return r.stdout
+    .split('\0')
+    .filter(f => f !== '' && existsSync(path.join(root, f)) && !lstatSync(path.join(root, f)).isSymbolicLink())
 }
 
 // Splits a document into its prose lines and its code, both with line numbers.
