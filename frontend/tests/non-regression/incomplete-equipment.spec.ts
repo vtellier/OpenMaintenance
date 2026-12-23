@@ -51,6 +51,7 @@ test('an equipment added without a reading is incomplete until each value is fil
   // 1. The expiry date, from the task's row.
   await row(page, 'Incomplete Cartridge').getByRole('button', { name: 'Set expiry date' }).click()
   await expect(page.getByLabel('Current expiry date')).toBeFocused()
+  await expect(page.locator('.modal').getByText("Leave empty if you don't know it yet. The task will show as incomplete until you enter it.")).toBeVisible()
   await page.getByLabel('Current expiry date').fill('2099-01-31')
   await page.locator('.modal').getByRole('button', { name: 'Save' }).click()
   await expect(row(page, 'Incomplete Cartridge').locator('.due-indicator')).toHaveText('OK')
