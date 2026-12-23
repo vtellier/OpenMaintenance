@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -33,13 +34,19 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	// Checked before the equipment is stored so that a rejected reading
+	// Checked before the equipment is stored so that a rejected request
 	// creates nothing.
+	if err := requireName(&input.Name); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
 	}
 	if refused, err := h.checkEquipmentGroup(ctx, space.ID, input.GroupID); refused {
 		return err
+	}
+	if err := checkCommissioning(input); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -82,11 +89,17 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 		return err
 	}
 
+	if err := requireName(&input.Name); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
 	}
 	if refused, err := h.checkEquipmentGroup(ctx, existing.SpaceID, input.GroupID); refused {
 		return err
+	}
+	if err := checkCommissioning(input); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -117,18 +130,22 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 // is refreshed even when the value is unchanged, so the user can dismiss the
 // Dashboard freshness reminder when the equipment simply has not run.
 func (h *Handler) UpdateEquipmentHours(ctx echo.Context, id int) error {
+	// A pointer, so that a body without hours is refused instead of read as 0.
 	var input struct {
-		Hours float64 `json:"hours"`
+		Hours *float64 `json:"hours"`
 	}
 	if err := ctx.Bind(&input); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	if input.Hours == nil {
+		return ctx.JSON(400, map[string]string{"error": "hours is required"})
 	}
 
 	existing, ok, err := h.loadEquipment(ctx, id)
 	if !ok {
 		return err
 	}
-	if err := hourmeter.Confirm(h.DB, existing, input.Hours); err != nil {
+	if err := hourmeter.Confirm(h.DB, existing, *input.Hours); err != nil {
 		return hourMeterError(ctx, err)
 	}
 
@@ -221,11 +238,33 @@ func latestAcceptedDate(now time.Time) time.Time {
 	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
 }
 
+// requireName trims the name of an equipment or a task and refuses an empty
+// one (doc/data-model.md).
+func requireName(name *string) error {
+	*name = strings.TrimSpace(*name)
+	if *name == "" {
+		return refusal("Name is required")
+	}
+	return nil
+}
+
+// checkCommissioning checks a create or edit request's commissioning date. An
+// empty one is none: it is cleared. Otherwise it must be a YYYY-MM-DD date.
+func checkCommissioning(in *models.Equipment) error {
+	if in.CommissionedAt != nil && *in.CommissionedAt == "" {
+		in.CommissionedAt = nil
+	}
+	if in.CommissionedAt != nil && !isCalendarDate(*in.CommissionedAt) {
+		return errors.New("commissioned_at must be a YYYY-MM-DD date")
+	}
+	return nil
+}
+
 // checkDecommissioning checks a create or edit request's decommissioning
 // date (doc/data-model.md, "Decommissioning"). An empty one is none: it is
 // cleared, so the equipment is in service. Otherwise it must be a YYYY-MM-DD
-// date, not in the future, and not before the commissioning date when that
-// is a valid date (a malformed commissioning date is unset).
+// date, not in the future, and not before the commissioning date when there
+// is one. checkCommissioning has checked that one.
 func checkDecommissioning(in *models.Equipment, now time.Time) error {
 	if in.DecommissionedAt != nil && *in.DecommissionedAt == "" {
 		in.DecommissionedAt = nil

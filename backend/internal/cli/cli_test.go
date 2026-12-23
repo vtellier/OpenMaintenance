@@ -33,6 +33,15 @@ func TestParse(t *testing.T) {
 		{"the username is kept as typed", []string{"account", "add", "Alice"}, Command{Kind: AddAccount, Username: "Alice"}, nil},
 		{"account remove-second-factor", []string{"account", "remove-second-factor", "alice"}, Command{Kind: RemoveSecondFactor, Username: "alice"}, nil},
 
+		// Issue #304: a username may start with "-" (doc/accounts.md), and
+		// these two commands take no flag.
+		{"reset-password, a username starting with -", []string{"account", "reset-password", "-bob"}, Command{Kind: ResetPassword, Username: "-bob"}, nil},
+		{"remove-second-factor, a username starting with -", []string{"account", "remove-second-factor", "-bob"}, Command{Kind: RemoveSecondFactor, Username: "-bob"}, nil},
+		{"reset-password -h", []string{"account", "reset-password", "-h"}, Command{}, ErrUsage},
+		{"reset-password --help", []string{"account", "reset-password", "--help"}, Command{}, ErrUsage},
+		{"remove-second-factor -h", []string{"account", "remove-second-factor", "-h"}, Command{}, ErrUsage},
+		{"remove-second-factor --help", []string{"account", "remove-second-factor", "--help"}, Command{}, ErrUsage},
+
 		{"--version", []string{"--version"}, Command{}, ErrUsage},
 		{"--help", []string{"--help"}, Command{}, ErrUsage},
 		{"a typo", []string{"acount", "add", "alice"}, Command{}, ErrUsage},

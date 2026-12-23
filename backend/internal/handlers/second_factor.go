@@ -190,7 +190,7 @@ func (h *Handler) ConfirmSecondFactor(ctx echo.Context) error {
 	}
 	okCode, step := accounts.VerifyTOTP(sf.Secret, in.Code, -1, h.now())
 	if !okCode {
-		h.guessFailed(g)
+		h.guessFailedAt(g, "code")
 		code := wrongCodeCode
 		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
 			Error: wrongCodeMessage, Code: &code,

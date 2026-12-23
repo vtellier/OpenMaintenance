@@ -120,8 +120,8 @@ func TestDecommissionedEquipment_DateRules(t *testing.T) {
 			http.StatusOK, "", "2020-05-01"},
 		{"a commissioning date moved after it", map[string]any{"commissioned_at": "2024-01-01", "decommissioned_at": "2023-12-31"},
 			http.StatusBadRequest, "Decommissioning date cannot be before the commissioning date", nil},
-		{"a malformed commissioning date is unset", map[string]any{"commissioned_at": "not-a-date", "decommissioned_at": "2019-01-01"},
-			http.StatusOK, "", "2019-01-01"},
+		{"a malformed commissioning date", map[string]any{"commissioned_at": "not-a-date", "decommissioned_at": "2019-01-01"},
+			http.StatusBadRequest, "commissioned_at must be a YYYY-MM-DD date", nil},
 		{"an empty date is none", map[string]any{"decommissioned_at": ""},
 			http.StatusOK, "", nil},
 	}
@@ -145,6 +145,9 @@ func TestDecommissionedEquipment_DateRules(t *testing.T) {
 			after := expectJSON(t, send(t, e, http.MethodGet, path, nil), http.StatusOK, "get equipment")
 			if after["decommissioned_at"] != tt.wantDate {
 				t.Errorf("decommissioned_at = %v, want %v", after["decommissioned_at"], tt.wantDate)
+			}
+			if tt.wantStatus == http.StatusBadRequest && after["commissioned_at"] != nil {
+				t.Errorf("a refused edit stored commissioned_at = %v", after["commissioned_at"])
 			}
 		})
 	}

@@ -97,6 +97,9 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 		return answerRefusedSave(ctx, err)
 	}
 
+	// A new intervention has no photo, whatever the body says.
+	intervention.PhotoCount = 0
+
 	return ctx.JSON(201, intervention)
 }
 
@@ -149,6 +152,14 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
 		}
 		return answerRefusedSave(ctx, err)
+	}
+
+	// The answer is bound from the body: what the body does not set is filled
+	// as a GET answers it.
+	intervention.CreatedAt = before.CreatedAt
+	intervention.PhotoCount = 0
+	if n, err := h.attachments().Count(attachments.Photo, id); err == nil {
+		intervention.PhotoCount = n
 	}
 
 	return ctx.JSON(200, intervention)
@@ -204,11 +215,19 @@ func validateIntervention(intervention *models.Intervention, now time.Time) erro
 			return err
 		}
 	}
+	// An empty label is none. With a task_id there must be none: the two are
+	// mutually exclusive.
+	if intervention.ExceptionalLabel != nil && *intervention.ExceptionalLabel == "" {
+		intervention.ExceptionalLabel = nil
+	}
+	if intervention.TaskID != nil && intervention.ExceptionalLabel != nil {
+		return fmt.Errorf("exceptional_label is only for exceptional interventions")
+	}
 	if intervention.TaskID == nil {
 		if intervention.EquipmentID == nil {
 			return fmt.Errorf("equipment_id is required for exceptional interventions")
 		}
-		if intervention.ExceptionalLabel == nil || *intervention.ExceptionalLabel == "" {
+		if intervention.ExceptionalLabel == nil {
 			return fmt.Errorf("exceptional_label is required for exceptional interventions")
 		}
 	}

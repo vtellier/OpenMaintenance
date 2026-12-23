@@ -112,3 +112,31 @@ func TestUpdateEquipmentHours_NotFound(t *testing.T) {
 		t.Fatalf("missing equipment: expected 404, got %d (%s)", rec.Code, rec.Body.String())
 	}
 }
+
+// Issue #302: a body without hours is refused, never read as a reading of 0
+// (doc/data-model.md: no value is ever invented).
+func TestUpdateEquipmentHours_MissingHoursRejected(t *testing.T) {
+	for name, body := range map[string]map[string]any{
+		"empty body": {},
+		"null hours": {"hours": nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e, h, _ := newTestServer(t)
+			id := seedEquipmentWith(t, h, &models.Equipment{Name: "Engine", TracksHours: true})
+
+			got := expectJSON(t, send(t, e, http.MethodPut, "/api/equipments/"+itoa(id)+"/hours", body),
+				http.StatusBadRequest, "update without hours")
+			if got["error"] != "hours is required" {
+				t.Errorf("error = %v, want %q", got["error"], "hours is required")
+			}
+
+			after, err := db.GetEquipment(h.DB, id)
+			if err != nil {
+				t.Fatalf("GetEquipment: %v", err)
+			}
+			if after.Hours != nil || after.HoursUpdatedAt != nil {
+				t.Errorf("reading = %v, updated %v; want none", after.Hours, after.HoursUpdatedAt)
+			}
+		})
+	}
+}

@@ -54,7 +54,7 @@ func TestCrossOrigin_RefusesUnsafeRequestsFromOtherSites(t *testing.T) {
 		"GET, cross-site is safe":         {http.MethodGet, "/api/spaces/my-space/equipments", map[string]string{"Sec-Fetch-Site": "cross-site"}, http.StatusOK},
 		"POST, user-initiated navigation": {http.MethodPost, "/api/spaces/my-space/equipments", map[string]string{"Sec-Fetch-Site": "none"}, http.StatusCreated},
 	} {
-		rec := sendWith(e, tc.method, tc.path, "", tc.headers)
+		rec := sendWith(e, tc.method, tc.path, `{"name":"Winch"}`, tc.headers)
 		if rec.Code != tc.want {
 			t.Errorf("%s: got %d (%s), want %d", name, rec.Code, rec.Body.String(), tc.want)
 		}

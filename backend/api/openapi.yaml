@@ -157,7 +157,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Equipment'
         '400':
-          description: Invalid input (e.g. negative hours, even with tracks_hours false, or a decommissioned_at that is malformed, in the future or before commissioned_at)
+          description: Invalid input (e.g. negative hours, even with tracks_hours false, or a commissioned_at that is not a YYYY-MM-DD date, or a decommissioned_at that is malformed, in the future or before commissioned_at)
         '404':
           description: The space is not one of the caller's (`Space not found`)
           content:
@@ -222,7 +222,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Equipment'
         '400':
-          description: Invalid input (e.g. negative hours, even when not turning tracks_hours on, or turning tracks_hours on with hours below the reading kept from an earlier tracking period, or a decommissioned_at that is malformed, in the future or before commissioned_at)
+          description: Invalid input (e.g. negative hours, even when not turning tracks_hours on, or turning tracks_hours on with hours below the reading kept from an earlier tracking period, or a commissioned_at that is not a YYYY-MM-DD date, or a decommissioned_at that is malformed, in the future or before commissioned_at)
         '404':
           description: Equipment not found
     delete:
@@ -275,7 +275,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Equipment'
         '400':
-          description: Invalid input (equipment does not track hours, negative value, or value below current)
+          description: Invalid input (missing hours, equipment does not track hours, negative value, or value below current)
         '404':
           description: Equipment not found
   /equipments/{id}/hours/correction:
@@ -310,7 +310,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Equipment'
         '400':
-          description: Invalid input (equipment does not track hours, or negative value)
+          description: Invalid input (missing hours, equipment does not track hours, or negative value)
         '404':
           description: Equipment not found
   /equipments/{equipment_id}/files:
@@ -2880,14 +2880,17 @@ components:
       properties:
         name:
           type: string
-          description: Name of the equipment
+          description: Name of the equipment. Trimmed; must not be empty.
         description:
           type: string
           description: Detailed description of the equipment
         commissioned_at:
           type: string
           format: date
-          description: Date the equipment was put into service (YYYY-MM-DD). Optional.
+          description: >
+            Date the equipment was put into service (YYYY-MM-DD). Optional:
+            omitted or "" is none. Any other value that is not a YYYY-MM-DD
+            date is rejected (400, "commissioned_at must be a YYYY-MM-DD date").
         decommissioned_at:
           type: string
           format: date
@@ -2898,7 +2901,7 @@ components:
             client that edits one field sends the current decommissioned_at
             back. Rejected (400) when it is not a YYYY-MM-DD date ("Decommissioning
             date must be a YYYY-MM-DD date"), after today in UTC+14
-            ("Decommissioning date cannot be in the future") or before a valid
+            ("Decommissioning date cannot be in the future") or before
             commissioned_at ("Decommissioning date cannot be before the
             commissioning date").
         icon:
@@ -3125,7 +3128,7 @@ components:
           description: ID of the associated equipment
         name:
           type: string
-          description: Name of the task
+          description: Name of the task. Trimmed; must not be empty.
         description:
           type: string
           description: Detailed description of the task
@@ -3387,7 +3390,7 @@ components:
           description: ID of the equipment. Required for exceptional interventions; auto-populated from task for standard ones.
         exceptional_label:
           type: string
-          description: Short description of the exceptional operation. Required when task_id is absent.
+          description: Short description of the exceptional operation. Required when task_id is absent. Rejected with a task_id.
         date:
           type: string
           format: date
