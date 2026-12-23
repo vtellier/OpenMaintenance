@@ -43,10 +43,10 @@ A small piece that only one component renders stays in that component's file, as
 ## Routes and the shell
 
 - Each route in `page.tsx` matches the pathname, parses what it needs and passes it as plain typed props: `<EquipmentHoursPage slug={slug} equipmentId={page.id} />`. A space's pages live under `/s/<slug>/`: `parseSpaceAddress` splits the slug from the path inside the space, and `spacePage` (both in `lib/spaceAddress.ts`) reads that path into a typed page (`SpacePageKind`). The page gets the slug as a prop and builds its links and calls with it (`spacePath(slug, '/equipments')`). `/` and the addresses from before v2.1.0 open the same page under a space's address: the route's `replaceUrl` makes `entry-client.tsx` replace the address before rendering. Settings and the sign-in pages belong to no space and keep their own paths. A page reads the query string itself, once, through the lib: `useState(() => prefilledReading(window.location.search))`.
-- The view is the page inside the shell, `<App currentPath={pathname}><SettingsPage /></App>`; `NavBar` highlights the section from `currentPath` (`isActiveSection` in `lib/navigation.ts`).
+- The view is the page inside the shell, `<App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SettingsPage /></App>`; `NavBar` highlights the section from `currentPath` (`isActiveSection` in `lib/navigation.ts`).
 - Each route gives the page's title and description. `entry-client.tsx` sets `document.title` from the route before rendering; a page leaves the title alone (a `<title>` rendered by a component would sit next to `index.html`'s).
 - Every route that shows the navigation awaits `listSpaces` in `routeToPage`, outside React, for the switcher and the current space (`null` when the list cannot be read: the page then says what is wrong). A slug that is none of the account's spaces shows Space not found, in `AppShell`. An equipment route also awaits `getEquipment` there: its name gives the title and description (`Equipment #<id>` when it fails), and its space decides the page's space. The page still loads its own data in its effect.
-- Not Found is the one page that brings its own `<main>`: `<AppShell currentPath={pathname}><NotFound path={pathname} /></AppShell>`. `main.not-found` sets its own width and padding, so inside the padded `main.app-content` it would sit 16px off-centre on a phone.
+- Not Found and Space not found (`SpaceNotFound`) bring their own `<main>`, inside `AppShell`: `<AppShell currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><NotFound path={pathname} /></AppShell>`. `main.not-found` sets its own width and padding, so inside the padded `main.app-content` it would sit 16px off-centre on a phone.
 
 ## Components and props
 
@@ -76,7 +76,7 @@ From `EquipmentHoursPage.tsx` (its `lastUpdated` left out):
 
 ```tsx
 const [name, setName] = useState('')
-const [form, setForm] = useState<HoursUpdateValues>({ currentHours: 0, newHours: 0 })
+const [form, setForm] = useState<HoursUpdateValues>({ currentHours: null, newHours: null })
 const [loaded, setLoaded] = useState(false)
 const [error, setError] = useState<string | null>(null)
 
@@ -89,9 +89,9 @@ useEffect(() => {
       if (signal.aborted) return
       setName(eq.name ?? '')
       setForm(hoursUpdateFormOf(eq))
-    } catch {
+    } catch (err: unknown) {
       if (signal.aborted) return
-      setError('Failed to load equipment')
+      setError(equipmentLoadError(err))
     }
     setLoaded(true)
   }
@@ -140,9 +140,9 @@ const reload = useCallback(async (signal?: AbortSignal) => {
     setName(eq.name ?? '')
     setForm(hoursUpdateFormOf(eq))
     setError(null)
-  } catch {
+  } catch (err: unknown) {
     if (signal?.aborted) return
-    setError('Failed to load equipment')
+    setError(equipmentLoadError(err))
   }
   setLoaded(true)
 }, [equipmentId])
@@ -154,7 +154,7 @@ useEffect(() => {
 }, [reload])
 
 async function onSave() {
-  if (saving || !canSave) return
+  if (saving || !canUpdateHours(form)) return
   setSaving(true)
   setError(null)
   const failure = await saveHoursUpdate(form, equipmentId, equipmentApi)
@@ -168,7 +168,7 @@ async function onSave() {
 - The effect passes its signal; a handler calls `reload()` with none, so its request is not cancelled by the effect's cleanup.
 - Under `<StrictMode>` in `pnpm dev`, the effect runs, its cleanup aborts the first request, and it runs again. The generated client aborts that first request before it is sent, so the network shows one GET, as in the production build; if one were sent, the `signal?.aborted` checks would keep its result from any setter.
 - List in `useCallback`'s array every prop or state value the function reads; setters are stable and need not be listed. `exhaustive-deps` checks that array too.
-- When the handler needs the fresh data after the reload, the reload resolves to it, since the state the handler reads is its render's: History's `reload` resolves to the equipments it loaded (null on failure), and the reading question is checked against them, or against the ones held when the reload failed: `setDoubt(stillInDoubt(before, (await reload()) ?? equipments))`.
+- When the handler needs the fresh data after the reload, the reload resolves to it, since the state the handler reads is its render's: History's `reload` resolves to the equipments it loaded (null on failure), and the reading question is checked against them, or against the ones held when the reload failed: `const fresh = await reload()`, then `setQuestion(stillAsked(before, fresh ?? equipments))`.
 - Two reloads overlap when a second change is saved before the first one's reload has landed, and the older response can land last. Equipment detail, History, the intervention photos, the Dashboard and the Equipments list count their reloads in a `useRef` (`const call = ++reloads.current`) and sets state only while `call === reloads.current`; its effect's cleanup bumps the count too, so nothing is set once the page is gone (#196, #214). An overtaken reload still resolves to what it loaded, for the handler that awaits it.
 - Two reload behaviours look odd and are the app's behaviour all the same, so a refactor keeps them (changing one is its own issue): the Equipments list shows "Loading equipments..." in place of the list on every reload, and the Dashboard, History and Equipment detail never clear a load error once set.
 
@@ -211,7 +211,7 @@ A change that also lives outside React is made in the handler that sets the stat
 
 Equipment detail's tabs are URLs (`/equipments/:id`, then `/history`, `/documents` and `/info`), and each tab link is a full page load. The tab lives in the URL and nowhere else: no state, no storage.
 
-- The route parses the segment into a typed prop (`tab: DetailTab`, `lib/equipmentDetail.ts`); the lib builds the links (`detailTabs(id, tab)`: label, `href`, and `className` with `active`).
+- The route parses the segment into a typed prop (`tab: DetailTab`, `lib/equipmentDetail.ts`); the lib builds the links (`detailTabs(slug, equipmentId, tab)`: label, `href`, and `className` with `active`).
 - The page renders `{tab === 'history' && <HistoryTab … />}` for each tab: one module-level component per tab, in the page's file. The page holds the data and the handlers, and loads everything on every tab (the documents too).
 
 ## Files
@@ -224,17 +224,17 @@ Equipment detail's tabs are URLs (`/equipments/:id`, then `/history`, `/document
 
 Every field is controlled: `value` (or `checked`) from state, `onChange` back into it. React's `onChange` fires on every keystroke, like the native `input` event.
 
-From `EquipmentHoursPage.tsx`, where `const canSave = canUpdateHours(form)` is computed during render:
+From `EquipmentHoursPage.tsx`:
 
 ```tsx
 <input
   type="number"
   aria-label="New hours"
-  min={String(form.currentHours)}
-  value={String(form.newHours)}
-  onChange={e => setForm({ ...form, newHours: hoursFromInput(e.target.value) })}
+  min={String(form.currentHours ?? 0)}
+  value={form.newHours == null ? '' : String(form.newHours)}
+  onChange={e => setForm({ ...form, newHours: readingFromInput(e.target.value) })}
 />
-<button className="btn btn--accent" onClick={onSubmit} disabled={saving || !canSave}>
+<button className="btn btn--accent" onClick={onSubmit} disabled={saving || !canUpdateHours(form)}>
   {saving ? 'Saving...' : 'Update hours'}
 </button>
 ```
@@ -250,11 +250,11 @@ From `EquipmentHoursPage.tsx`, where `const canSave = canUpdateHours(form)` is c
 
 `IconPicker` and `GroupPicker` (`src/components/`) are the fields that several forms share: the equipment forms, the detail header and a group's menu.
 
-- A picker takes the value itself and a callback: `<IconPicker current={form.icon} onSelect={icon => set({ icon })} />`, `<GroupPicker groups={groups} current={form.groupId} onSelect={…} onCreated={…} />`. The form's state stays in the page; what only the picker shows (the popover open or not, the "+ New group" form) is the picker's own state.
+- A picker takes the value itself and a callback: `<IconPicker current={form.icon} onSelect={icon => set({ icon })} />`, `<GroupPicker slug={slug} groups={groups} current={form.groupId} onSelect={…} onCreated={…} />`. The form's state stays in the page; what only the picker shows (the popover open or not, the "+ New group" form) is the picker's own state.
 - `IconPicker`'s `variant` picks the trigger (`'button'` in forms, `'avatar'` in the detail header, `'menuitem'` in a group's menu) and `defaultIcon` what Reset restores (`DEFAULT_GROUP_ICON` for a group).
 - A `<select>` is controlled by its `value`, computed during render; never `selected` on an `<option>` (Gotcha 1).
 - `GroupPicker`'s select shows "+ New group" while the inline form is open, and the `current` group otherwise: Cancel only closes the form, so the picker shows the group the form will save (#175).
-- `GroupPicker` creates the group through `saveNewGroup(form, groupApi)` (`lib/groupForm.ts`), then calls `onCreated(group)` and `onSelect(group.id)`; the page adds the group to its list.
+- `GroupPicker` creates the group through `saveNewGroup(form, slug, groupApi)` (`lib/groupForm.ts`), then calls `onCreated(group)` and `onSelect(group.id)`; the page adds the group to its list.
 
 ## Custom elements
 
@@ -268,16 +268,16 @@ From `EquipmentHoursPage.tsx`, where `const canSave = canUpdateHours(form)` is c
 
 ## Modals
 
-A modal is rendered only while open: `{doubt && <ReadingDoubtModal doubt={doubt} onKeep={() => setDoubt(null)} />}`. Its state (open or not, and what it is about) belongs to the page that opens it.
+A modal is rendered only while open: `{question && !isCounterQuestion(question) && <ReadingDoubtModal slug={slug} doubt={question} onKeep={() => setQuestion(null)} />}`. Its state (open or not, and what it is about) belongs to the page that opens it.
 
 - A modal that only one page opens stays in that page's file, as a module-level component (`ConfirmTracksModal` in `EquipmentEditPage.tsx`, the group modals in `EquipmentsPage.tsx`); one that several pages open goes in `src/components/` (`ReadingDoubtModal`, `FullInterventionModal`, `DeleteInterventionModal`).
-- A modal opened from a list row holds what it is about in the page, the row or a source: `{deleteTarget && <DeleteInterventionModal intervention={deleteTarget} … />}`, `{formSource && <FullInterventionModal source={formSource} … />}`. A shared modal that saves owns its busy and error state, calls the lib's flow itself and resolves through a callback with what the page needs next: `onSaved(doubt)`, `onDeleted(doubt)`. The page then closes it, reloads, and asks the reading question. Equipment detail passes `equipmentIdFixed` to `FullInterventionModal` and its one equipment as the equipments (`equipments={[eq]}`).
-- The markup: `div.modal-overlay` > `div.modal`, a `h2.modal__title`, and `div.modal__actions`. `ReadingDoubtModal`, `LinkModal` and `AccountsPanel`'s `ConfirmModal` have `role="dialog"` and `aria-modal="true"` (keep them); the others have neither.
+- A modal opened from a list row holds what it is about in the page, the row or a source: `{deleteTarget && <DeleteInterventionModal intervention={deleteTarget} … />}`, `{formSource && <FullInterventionModal source={formSource} … />}`. A shared modal that saves owns its busy and error state, calls the lib's flow itself and resolves through a callback with what the page needs next: `onSaved(question)` (a `ReadingQuestion | null`: the reading in doubt, or which counter it is on), `onDeleted(doubt)`. The page then closes it, reloads, and asks the reading question. Equipment detail passes `equipmentIdFixed` to `FullInterventionModal` and its one equipment as the equipments (`equipments={[eq]}`).
+- The markup: `div.modal-overlay` > `div.modal`, a `h2.modal__title`, and `div.modal__actions`. Give a new modal `role="dialog"`, `aria-modal="true"` and an `aria-label`; some older ones have none, do not copy them. Keep them where they are.
 - Most overlays close on a click on the overlay itself: `onClick={e => { if (e.target === e.currentTarget) onClose() }}`. The Edit page's "Enable hour-meter tracking?" closes on any click inside it too, the modal's text included, since the click bubbles up to its overlay: `ConfirmTracksModal` keeps that (`onClick={onCancel}` on the overlay). `FullInterventionModal` checks the class (`classList.contains('modal-overlay')`): the photo delete confirmation is an overlay inside it, and a click on that one closes both. Read a modal's overlay handler before changing it: each differs.
 - To focus a default button when it opens, use `autoFocus` on it.
 - Where a modal's form state lives decides what reopening shows: state inside the modal component is dropped when it closes (it unmounts), state in the page stays. Choose by what the modal must show when it opens again: the Add equipment form keeps what was typed before Cancel, so its state is in `EquipmentsPage`.
 - A page-only modal that saves may own its form, busy and error state too, like the shared ones, when they reset on each open: Equipment detail's `TaskFormModal` (Add task and Edit task, prefilled in `useState`'s initializer), `DeleteTaskModal` and `DeleteDocumentModal` save through the lib and call `onSaved()` / `onDeleted()`. The Equipments page keeps its group modals' state in the page.
-- A page that opens several modals renders each as a sibling after its content, each behind its own state (`addingTask`, `editTarget`, `deleteTaskTarget`, `formSource`, `doubt`, …). Equipment detail renders them inside the loaded branch, so a reload that fails hides them with the page.
+- A page that opens several modals renders each as a sibling after its content, each behind its own state (`addingTask`, `editTarget`, `deleteTaskTarget`, `formSource`, `question`, …). Equipment detail renders them inside the loaded branch, so a reload that fails hides them with the page.
 
 ## The contract with `style.css` and the tests
 
@@ -320,7 +320,7 @@ A component's body runs on every render (twice per render in development), so a 
 
 ### 7. A controlled field shows the state, not what was typed
 
-Where a lib rule turns the text into a number (`hoursFromInput('')` is `0`), the field jumps to the parsed value as soon as it is cleared. Check what the field must show while typing and clearing; when that differs from the parsed value, keep the text as typed in state and parse it with the lib rule where the rule is applied.
+A number field's state is `number | null`: an empty field is `null` in state and `''` on screen (`value={v == null ? '' : String(v)}`, `readingFromInput`), never `0`. When the parsed value differs from what is typed (the task form's intervals), keep the text as typed in state and parse it with the lib rule where the rule is applied.
 
 ### 8. `{count && …}` renders `0`
 
