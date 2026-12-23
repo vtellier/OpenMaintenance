@@ -3,6 +3,7 @@ import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { downloadMarkdownFile } from '@/download'
+import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryList } from '@/components/HistoryList'
@@ -20,8 +21,9 @@ import { COMMISSIONED_AT_HASH, fillIns, hasNoReading, isIncomplete, lacksCommiss
 import { statusBadge } from '@/lib/equipmentGroups'
 import type { InterventionFormSource } from '@/lib/interventionForm'
 import { equipmentInterventions, interventionTaskLabel, lastInterventionOfTask, newestFirst } from '@/lib/interventions'
-import { stillInDoubt } from '@/lib/readingDoubt'
-import type { ReadingDoubt } from '@/lib/readingDoubt'
+import { isReplacement, replacedEquipmentIds } from '@/lib/meterReplacement'
+import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
+import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, FileRow, InterventionRow, TaskRow } from '@/lib/rows'
 import {
@@ -68,8 +70,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
   const [deleteInterventionTarget, setDeleteInterventionTarget] = useState<InterventionRow | null>(null)
-  // The question about the reading a delete or an edit may have set.
-  const [doubt, setDoubt] = useState<ReadingDoubt | null>(null)
+  // The question about the reading a delete, an edit or an hour-meter
+  // replacement leaves.
+  const [question, setQuestion] = useState<ReadingQuestion | null>(null)
 
   const [documents, setDocuments] = useState<FileRow[]>([])
   const [documentsLoaded, setDocumentsLoaded] = useState(false)
@@ -199,19 +202,24 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // Once a change is saved: reload, then ask about the reading it may have
   // left in doubt, against the reloaded equipment (the one held before, if
   // the reload failed).
-  async function reloadAndAsk(before: ReadingDoubt | null) {
+  async function reloadAndAsk(before: ReadingQuestion | null) {
     const fresh = (await reload()) ?? equipment
-    setDoubt(stillInDoubt(before, fresh ? [fresh] : []))
+    setQuestion(stillAsked(before, fresh ? [fresh] : []))
   }
 
-  async function onFormSaved(before: ReadingDoubt | null) {
+  async function onFormSaved(before: ReadingQuestion | null) {
     setFormSource(null)
     await reloadAndAsk(before)
   }
 
-  async function onInterventionDeleted(before: ReadingDoubt | null) {
+  async function onInterventionDeleted(before: ReadingQuestion | null) {
     setDeleteInterventionTarget(null)
     await reloadAndAsk(before)
+  }
+
+  async function onReadingSet() {
+    setQuestion(null)
+    await reload()
   }
 
   // ── Icon ──
@@ -276,6 +284,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <div className="detail-header__actions">
               {eq.tracksHours && <a href={hoursHref} className={noReading ? 'btn btn--accent' : 'btn'}>{noReading ? 'Enter reading' : 'Update hours'}</a>}
               {eq.tracksHours && !noReading && <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit/hours/correct')} className="btn">Correct reading</a>}
+              {eq.tracksHours && <button className="btn" onClick={() => setFormSource({ replacement: { equipmentId } })}>Hour-meter replaced</button>}
               <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit')} className="btn">Edit</a>
               <a href={spacePath(slug, '/equipments/' + equipmentId + '/delete')} className="btn">Delete</a>
             </div>
@@ -287,6 +296,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                 : (
                   <>
                     <span>{formatHours(eq.hours)}</span>
+                    {interventions.some(isReplacement) && <span>• total {formatHours(eq.hoursTotal)}</span>}
                     <span className={detailHoursClassName(eq)}>• updated {relativeTime(eq.hoursUpdatedAt)}</span>
                   </>
                 )}
@@ -394,7 +404,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             onSaved={onFormSaved}
           />
         )}
-        {doubt && <ReadingDoubtModal slug={slug} doubt={doubt} onKeep={() => setDoubt(null)} />}
+        {question && (isCounterQuestion(question)
+          ? <CounterQuestionModal question={question} onKeep={() => setQuestion(null)} onSet={onReadingSet} />
+          : <ReadingDoubtModal slug={slug} doubt={question} onKeep={() => setQuestion(null)} />)}
         {deleteInterventionTarget && (
           <DeleteInterventionModal
             intervention={deleteInterventionTarget}
@@ -513,6 +525,7 @@ function HistoryTab({ interventions, allTasks, onLog, onEdit, onDelete }: Histor
         ? <p className="page__empty">No history yet for this equipment.</p>
         : (
           <HistoryList
+            replacedEquipments={replacedEquipmentIds(interventions)}
             interventions={sorted}
             taskHeading="Task"
             labelOf={inv => interventionTaskLabel(inv, allTasks)}

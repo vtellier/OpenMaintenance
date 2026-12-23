@@ -27,7 +27,9 @@ export function ReadingDoubtModal({ slug, doubt, onKeep }: ReadingDoubtModalProp
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onKeep() }}>
       <div className="modal" role="dialog" aria-modal="true">
         <h2 className="modal__title">Keep the hour-meter reading?</h2>
-        <p className="confirm-text">This intervention recorded {formatHours(doubt.reading)}, the current reading of <strong>{doubt.equipmentName}</strong>. The reading may have come from it.</p>
+        {doubt.replacement
+          ? <p className="confirm-text">This replacement started the counter <strong>{doubt.equipmentName}</strong>&apos;s reading, {formatHours(doubt.reading)}, was read on.</p>
+          : <p className="confirm-text">This intervention recorded {formatHours(doubt.reading)}, the current reading of <strong>{doubt.equipmentName}</strong>. The reading may have come from it.</p>}
         <div className="modal__actions">
           <button className="btn" onClick={onCorrect}>Correct the reading</button>
           {/* Keep is the default: focused when the modal opens. */}

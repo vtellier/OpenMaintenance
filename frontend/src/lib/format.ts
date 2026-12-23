@@ -1,8 +1,20 @@
 import { Intervention } from '@generated/api/models/Intervention'
 
-export function buildInterventionMeta(inv: Pick<Intervention, 'hoursAt' | 'location' | 'performedBy' | 'comments' | 'photoCount'>): string {
+/**
+ * A row's details: hours, location, who, comments and photos. The hours of an
+ * hour-meter replacement are its two readings, "1 434 h → 0 h". `withTotal`
+ * adds the total hours, for an equipment with a replacement
+ * (doc/gui/history.md).
+ */
+export function buildInterventionMeta(
+  inv: Pick<Intervention, 'hoursAt' | 'meterStart' | 'hoursTotal' | 'location' | 'performedBy' | 'comments' | 'photoCount'>,
+  withTotal = false,
+): string {
   const parts: string[] = []
-  if (inv.hoursAt != null) parts.push(formatHours(inv.hoursAt))
+  if (inv.hoursAt != null) {
+    const readings = [inv.hoursAt, inv.meterStart].filter(h => h != null).map(formatHours).join(' → ')
+    parts.push(withTotal && inv.hoursTotal != null ? `${readings} (total ${formatHours(inv.hoursTotal)})` : readings)
+  }
   if (inv.location) parts.push(inv.location)
   if (inv.performedBy) parts.push(inv.performedBy)
   if (inv.comments) parts.push(inv.comments)
