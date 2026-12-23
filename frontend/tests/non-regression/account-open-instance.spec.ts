@@ -3,10 +3,11 @@ import { expect, test } from '../fixtures'
 /**
  * Flow, not a bug: on an open instance (no account) Settings shows the note
  * that says how to turn sign-in on, the sign-in page goes straight to `next`,
- * and Change password goes back to Settings (doc/gui/settings.md, "Account";
- * doc/gui/sign-in.md, "Not needed"). The signed-in side runs against its own
+ * and Change password and Second factor go back to Settings
+ * (doc/gui/settings.md, "Account" and "Second factor page"; doc/gui/sign-in.md,
+ * "Not needed"). The signed-in side runs against its own
  * instance: tests/sign-in/.
- * Issue: #45 (the Instance section: #226)
+ * Issue: #45 (the Instance section: #226; the Second factor page: #306)
  */
 
 test('Settings tells an open instance how to require sign-in', async ({ page }) => {
@@ -32,6 +33,12 @@ test('the sign-in page of an open instance refuses a next on another site', asyn
 
 test('Change password goes back to Settings on an open instance', async ({ page }) => {
   await page.goto('/settings/password')
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+})
+
+test('the Second factor page goes back to Settings on an open instance', async ({ page }) => {
+  await page.goto('/settings/second-factor')
   await expect(page).toHaveURL(/\/settings$/)
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
 })
