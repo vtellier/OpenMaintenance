@@ -72,20 +72,31 @@ Requests are capped at 1 MB, except uploads: 50 MB for a document, 10 MB for a p
 
 **1. Install build dependencies**
 
+The build needs git, make, a C compiler (`gcc`), Go, Node.js 22.12 or later with npm, pnpm, and a Java runtime (it runs the API client generator). On Ubuntu:
+
 ```bash
-sudo apt install golang-go nodejs
+sudo apt install git gcc golang-go default-jre-headless make
+```
+
+Then install Node.js 22.12 or later from [nodejs.org](https://nodejs.org/) or [NodeSource](https://github.com/nodesource/distributions) (Ubuntu's own `nodejs` package may be older), and pnpm:
+
+```bash
 sudo npm install -g pnpm
 ```
 
-The build needs Go 1.26.11. Ubuntu 24.04 or later downloads it on first use (Go 1.21 and later fetch the toolchain `backend/go.mod` asks for, unless `GOTOOLCHAIN=local` is set). On an older Ubuntu, install Go from [go.dev/dl](https://go.dev/dl/) instead of `golang-go`.
+The build needs the Go version on the `go` line of `backend/go.mod`. Ubuntu 24.04 or later downloads it on first use (Go 1.21 and later fetch the toolchain `backend/go.mod` asks for, unless `GOTOOLCHAIN=local` is set). On an older Ubuntu, install Go from [go.dev/dl](https://go.dev/dl/) instead of `golang-go`.
 
 **2. Build**
 
 ```bash
 git clone https://github.com/vtellier/OpenMaintenance.git
 cd OpenMaintenance
+make generate-openapi
+(cd frontend && pnpm install --frozen-lockfile && pnpm run generate:api)
 make build
 ```
+
+Git does not hold the generated code or the dependencies: the two lines before `make build` create them.
 
 **3. Install**
 
