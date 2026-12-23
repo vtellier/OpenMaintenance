@@ -330,7 +330,7 @@ For each Task we compute a status used in the UI:
 
 - **Overdue** — the time-based or hour-based interval is used up since the baseline (see below), or, for an expiry task, the expiry date is reached. A task is overdue from the due date itself (`due_in_days` 0).
 - **Incomplete** — a value only the user can give is missing, so the app cannot say whether the task is due: no expiry date, no starting point for a months interval, no hour-meter reading for an hours interval. The task is not late and not on time, it is unknown. See [Incomplete](#incomplete).
-- **Due soon** — within a configurable window before the next trigger (default: 30 days; for hour-based, an equivalent margin). An expiry task is due soon from 30 days before its expiry date.
+- **Due soon** — in the last part of the interval before the next trigger: its last 20%, and never more than 30 days or 10 h (see [Due-soon window](#due-soon-window)). An expiry task is due soon from 30 days before its expiry date.
 - **OK** — not due soon.
 
 If a task defines both intervals, the **worst** of the two statuses wins, from worst to best: overdue, incomplete, due soon, OK. So a task is incomplete only when none of its rules is overdue: a task overdue by hours stays overdue when its months rule has no starting point. An expiry task has a single rule, the [expiry rule](#expiry-rule).
@@ -407,9 +407,31 @@ The sign of the driving amount always agrees with the status: an **overdue** tas
 
 **Calendar days, not 24-hour periods.** `due_in_days` subtracts two calendar dates: the `next_due_date` and today's date. Both are plain dates, so no timezone shifts them. A task due on the 15th is "in 5 days" all day on the 10th, and `0` all day on the 15th.
 
-**Status from the days.** A months rule or an expiry rule that has a due date takes its status from its `due_in_days`. The status is **overdue** when it is `0` or less (a task is overdue from the first moment of its due date, as the Dashboard already shows it), **due soon** from `1` to `30`, **OK** from `31`. There is no time of day in the rule. A rule with no due date has no days to count: it is [incomplete](#incomplete), and these boundaries never apply to it.
+**Status from the days.** A months rule or an expiry rule that has a due date takes its status from its `due_in_days`. The status is **overdue** when it is `0` or less (a task is overdue from the first moment of its due date, as the Dashboard already shows it), **due soon** from `1` to the end of its [due-soon window](#due-soon-window) (at most `30`), **OK** beyond it. There is no time of day in the rule. A rule with no due date has no days to count: it is [incomplete](#incomplete), and these boundaries never apply to it.
 
-**Today.** The server takes "today" as the current date in UTC. Today in the user's own timezone is a separate decision (see [ADR 0009](./adr/0009-calendar-dates-are-plain-dates.md)): until it is made, a user west of UTC sees a task turn overdue on the evening before its due date, and one east of UTC sees it turn overdue some hours after their midnight.
+**Today** is the user's own date (#279, [ADR 0013](./adr/0013-the-client-sends-its-today.md)). The client sends it as `today=YYYY-MM-DD`, a query parameter of every route that answers tasks: the two task lists, and a task's create, read and update. The server computes `due_status`, `due_in_days` and `urgency` for that date.
+
+- **Without `today`** (a script, an older client), the server takes the current date in UTC, as before.
+- **A `today` that is not a `YYYY-MM-DD` date** is refused with `400`: "today must be a YYYY-MM-DD date".
+- **A `today` more than one day from the current UTC date** is ignored, and the UTC date is used. No timezone is further away than that, so the device's clock is wrong, and a wrong clock must not hide what is due.
+- The web UI sends the date of the device with every such request. A page left open past midnight keeps its statuses until it loads its tasks again.
+- Nothing is stored: two members of a space in different timezones can see a different status for some hours, each right for their own day.
+
+### Due-soon window
+
+A rule is due soon in the **last 20% of its interval**, with a maximum (#82). A fixed window of 30 days or 10 h made a monthly task due soon almost as soon as it was done.
+
+| Rule   | Due soon when | Maximum reached from |
+|--------|---------------|----------------------|
+| months | `due_in_days` is `1` or more, and at most the smaller of **30 days** and 20% of the interval's days, rounded down | about 5 months |
+| hours  | `due_in_hours` is above `0`, and at most the smaller of **10 h** and 20% of `hours_interval`, not rounded | 50 h |
+| expiry | `due_in_days` is from `1` to `30` | always 30 days |
+
+- The interval's days are counted from the date baseline to `next_due_date`, as for [urgency](#urgency).
+- Examples: every month (31 days), the last 6 days; every 3 months (91 days), the last 18 days; every 12 months, the last 30 days. Every 10 h, the last 2 h; every 100 h, the last 10 h.
+- **An expiry task keeps 30 days.** It has no interval that repeats, and the time is for buying the new part.
+- **The due point itself is overdue** for every rule: `due_in_days` `0`, or `due_in_hours` `0`.
+- The window is not configurable today.
 
 ### Expiry rule
 
@@ -461,7 +483,7 @@ Every place that orders tasks, or picks the most urgent one, uses this order, mo
 2. **`urgency`**, highest first. A task without `urgency` comes after those with one, within the same status. This is where most incomplete tasks land: an expiry task with no date, a months task with no starting point.
 3. **`name`**, alphabetically, then **`id`**, ascending. Two tasks never tie, so the order is total and the same on every load.
 
-The status comes first so the order always agrees with it: an overdue task ranks above every incomplete task, an incomplete task above every due-soon task, and a due-soon task above every OK task, whatever their fractions. The fraction alone would not guarantee this, because the due-soon margins (30 days, 10 h) do not scale with the interval. A task due soon by hours on a 100 h interval can be at `0.92` while an OK task on a 10-year interval is at `0.99`.
+The status comes first so the order always agrees with it: an overdue task ranks above every incomplete task, an incomplete task above every due-soon task, and a due-soon task above every OK task, whatever their fractions. The fraction alone would not guarantee this, because the [due-soon window](#due-soon-window) has a maximum. A task due soon by hours on a 100 h interval can be at `0.92` while an OK task on a 10-year interval is at `0.99`.
 
 Where it applies:
 
