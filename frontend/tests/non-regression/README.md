@@ -16,13 +16,15 @@ Playwright's `webServer` (see `frontend/playwright.config.ts`) starts the
 backend (`go run .`, :3001) and the Vite dev server (`pnpm dev`, :5173) itself.
 If both are already running (e.g. `make dev`), they are reused as-is.
 
-> **Warning: this deletes your data.** When Playwright starts the backend
-> itself, that backend uses `backend/maintenance.db` — the same database as
-> `make dev`. The global setup (`frontend/tests/global-setup.ts`) then deletes
-> every equipment in it via the REST API (cascading to tasks and
-> interventions). Running the suite against already-running dev servers did
-> exactly the same. Back up `backend/maintenance.db` first if it holds data
-> you want to keep.
+`go run .` and `make dev` keep `config.yaml` and the database in a throwaway
+directory of the Go toolchain, not in `backend/`: count on an empty database
+at each start. A built binary uses `backend/bin/maintenance.db`.
+
+> **Warning: this deletes your data.** The global setup
+> (`frontend/tests/global-setup.ts`) deletes every equipment and group of the
+> backend it uses, via the REST API (tasks and interventions go with their
+> equipment). If a backend already listens on :3001 (`make dev`, or the built
+> binary with real data), that one is wiped: stop it first.
 
 ### Projects
 
@@ -53,7 +55,7 @@ suite, both projects, against the binary:
 2. It copies the binary into a fresh directory, `/tmp/om-test-prod.XXXXXX`,
    with its own `config.yaml`: port 3201 (set `OM_PROD_PORT` for another), its
    own database and files, no backups. The binary reads `config.yaml` from its
-   own directory, so the run never touches `backend/maintenance.db`, and it can
+   own directory, so the run never touches `backend/bin/maintenance.db`, and it can
    run next to `make dev` (:3001, :5173).
 3. It refuses to start when something already listens on that port, and checks
    that `/api/version` answers with the version just built, so the suite never

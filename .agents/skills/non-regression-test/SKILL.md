@@ -31,7 +31,9 @@ Unless `OM_TEST_BASE_URL` is set (see `frontend/tests/target.ts`), Playwright's 
 - backend on `http://localhost:3001` (`go run .` from `backend/`)
 - frontend on `http://localhost:5173` (`pnpm dev` from `frontend/`)
 
-**Warning:** when Playwright starts the backend itself, it uses `backend/maintenance.db` (the same DB as `make dev`), and the global setup deletes every equipment in it. Running the suite against already-running dev servers does the same. Back up the DB first if it holds data you want to keep.
+`go run .` and `make dev` keep config.yaml and the database in a throwaway directory of the Go toolchain, not in `backend/`: count on an empty database at each start. A built binary uses `backend/bin/maintenance.db`.
+
+**Warning:** the global setup deletes every equipment and group of the backend it uses. If a backend already listens on :3001 (`make dev`, or the built binary with real data), that one is wiped: stop it first.
 
 ## Workflow when fixing a frontend bug
 

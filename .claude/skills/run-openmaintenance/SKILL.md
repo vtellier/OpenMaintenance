@@ -9,7 +9,7 @@ All paths below are relative to the repo root.
 
 ## Prerequisites
 
-Go and pnpm must be installed (already present in this repo's dev environment). No additional `apt-get` needed.
+Go, Node.js, pnpm and a Java runtime (for the API client generator) must be installed (already present in this repo's dev environment). No additional `apt-get` needed.
 
 ## Build
 
@@ -17,7 +17,7 @@ Go and pnpm must be installed (already present in this repo's dev environment). 
 make build
 ```
 
-This compiles the frontend (Vite), copies the dist into `backend/static/`, and builds the Go binary at `backend/bin/openmaintenance`.
+This compiles the frontend (Vite), copies the dist into `backend/static/`, and builds the Go binary at `backend/bin/openmaintenance`. On a fresh clone or worktree, first run the steps of [First time after cloning](../../../CONTRIBUTING.md#first-time-after-cloning).
 
 ## Run (agent path)
 
@@ -30,13 +30,11 @@ turns and lets you read its logs at any time with `BashOutput`.
 Bash  command="cd backend && ./bin/openmaintenance"  run_in_background=true
 ```
 
-Wait until it answers, then seed a realistic dataset and print the LAN URL so
-the app can be opened from a phone on the same network:
+Wait until it answers, then seed a realistic dataset:
 
 ```bash
 timeout 30 bash -c 'until curl -sf http://localhost:3001/api/version >/dev/null; do sleep 1; done'
-make seed                                   # demo data: overdue / due-soon / OK (empty DB only)
-echo "Phone: http://$(hostname -I | awk '{print $1}'):3001"
+make seed                                   # demo data: overdue / incomplete / due-soon / OK (empty DB only)
 ```
 
 The built binary listens on `127.0.0.1` only (`server.host` in
@@ -47,6 +45,13 @@ instance has no account, #228), then restart. Or serve the phone with
 A `backend/bin/config.yaml` written by an older version has no `server.host`
 key, so the binary listens on every interface and refuses to start with no
 account: add `host: 127.0.0.1` under `server:`.
+
+Once `pnpm dev --host` runs, print the URL for the phone:
+
+```bash
+echo "Phone: http://$(hostname -I | awk '{print $1}'):5173"
+```
+
 Check logs any time with `BashOutput` against the background task id.
 
 Then drive via Chrome DevTools MCP:
@@ -75,13 +80,7 @@ Stop when done by killing the background task (use the task id from the
 make dev   # starts backend on :3001 and frontend dev server on :5173
 ```
 
-Open `http://localhost:3001` in a browser. Ctrl-C to stop.
-
-For frontend hot-reload during development:
-
-```bash
-cd frontend && pnpm dev --host   # serve on :5173, accessible from other devices
-```
+Open `http://localhost:5173` (`:3001` serves the last `make build`, not your changes). Vite listens on every interface, so a phone on the same network can open `http://<LAN IP>:5173`. Ctrl-C to stop.
 
 ## Test
 
@@ -89,13 +88,13 @@ cd frontend && pnpm dev --host   # serve on :5173, accessible from other devices
 cd frontend && pnpm test
 ```
 
-Playwright non-regression tests run against a live backend. Start the backend first (see above).
+`pnpm test` starts the backend (:3001) and Vite (:5173) itself, or reuses what already listens there. **Warning: it deletes every equipment and group of the backend it uses.** Stop your own server on :3001 first, or run `pnpm test:prod`, which builds the binary and runs it on port 3201 with its own database.
 
 ## Gotchas
 
 - **`make dev` vs `make build`**: `make dev` runs the frontend dev server separately and does not embed it in the binary. For verifying a production build, always use `make build` then run `backend/bin/openmaintenance`.
-- **DB is persisted**: The backend uses `backend/maintenance.db`. Tests use a separate DB. The dev DB contains real fixture data from previous sessions — don't be surprised by existing equipment entries.
+- **Where the data is**: `go run .` and `make dev` keep config.yaml and the database in a throwaway directory of the Go toolchain, not in `backend/`: count on an empty database at each start. A built binary uses `backend/bin/maintenance.db`, which keeps its data from one run to the next.
 - **Backup on startup**: The backend creates a timestamped DB backup in `backend/bin/backups/` each run. These accumulate; clean them up manually if needed.
 - **Port conflicts**: If port 3001 is busy, find the PID with `lsof -ti:3001` and kill it — don't switch ports.
 - **Readiness probe**: there is no `/api/health` endpoint. Use `GET /api/version` (returns 200 + JSON) to confirm the server is up before seeding or navigating.
-- **Seeding**: `make seed` POSTs a demo dataset (1 group, 6 equipments, 11 tasks, 16 interventions) into the **running** backend via the REST API, with dates relative to today so the Dashboard always shows a real Overdue / Due-soon / OK spread. It needs an **empty database**: if the backend already holds an equipment or a group, it creates nothing and exits non-zero with the counts it found. To start again, stop the server, delete `backend/maintenance.db` (or `backend/bin/maintenance.db` for a built binary), restart, then seed. Source: `backend/cmd/seed/main.go`.
+- **Seeding**: `make seed` POSTs a demo dataset (every status: Overdue, Incomplete, Due soon, OK, and one decommissioned equipment; the command prints the counts) into the **running** backend via the REST API, with dates relative to today. It needs an **empty database**: if the backend already holds an equipment or a group, it creates nothing and exits non-zero with the counts it found. To start again, stop the server, delete `backend/bin/maintenance.db` (built binary; with `go run .` a restart is enough), restart, then seed. Source: `backend/cmd/seed/main.go`.
