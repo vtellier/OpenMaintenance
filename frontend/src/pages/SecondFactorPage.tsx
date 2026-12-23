@@ -65,6 +65,7 @@ export function SecondFactorPage() {
     const result = await startSetup(password, accountsApi)
     if (result.kind === 'failed') {
       setError(result.message)
+      if (result.clearPassword) setPassword('')
       setBusy(false)
       return
     }
@@ -111,6 +112,7 @@ export function SecondFactorPage() {
       return
     }
     setError(result.message)
+    if (result.clearPassword) setPassword('')
     setBusy(false)
   }
 
@@ -126,6 +128,7 @@ export function SecondFactorPage() {
     }
     setError(result.message)
     if (result.clearCode) setCode('')
+    if (result.clearPassword) setPassword('')
     setBusy(false)
   }
 
