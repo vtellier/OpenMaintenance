@@ -174,7 +174,7 @@ test('signing in asks the code, and the right code opens the app', async ({ page
   expectErrors(failedRequest('/api/session/second-factor', 400))
   await page.getByLabel('Code').fill('000000')
   await page.getByRole('button', { name: 'Verify' }).click()
-  await expect(page.getByText('Wrong code.')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveText('Wrong code. If you just used a code, wait for the next one.')
   await expect(page.getByLabel('Code')).toHaveValue('')
 
   // The code the app shows opens the app: the step after the confirm's, since
