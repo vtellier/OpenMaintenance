@@ -69,12 +69,12 @@ describe('startSetup', () => {
     expect(result).toEqual({ kind: 'setup', setup: setupAnswer })
   })
 
-  it('shows the answer of a wrong current password', async () => {
+  it('shows the answer of a wrong current password, and clears the field', async () => {
     const api: SecondFactorSetupStarter = {
       setupSecondFactor: async () => { throw answer(400, { error: 'The current password is wrong.', code: 'wrong_current_password' }) },
     }
     const result = await startSetup('wrong', api)
-    expect(result).toEqual({ kind: 'failed', message: 'The current password is wrong.' })
+    expect(result).toEqual({ kind: 'failed', message: 'The current password is wrong.', clearPassword: true })
   })
 
   it('shows the answer when it is already on', async () => {
@@ -82,7 +82,7 @@ describe('startSetup', () => {
       setupSecondFactor: async () => { throw answer(409, { error: 'The second factor is already on.' }) },
     }
     expect(await startSetup('correct horse battery', api))
-      .toEqual({ kind: 'failed', message: 'The second factor is already on.' })
+      .toEqual({ kind: 'failed', message: 'The second factor is already on.', clearPassword: false })
   })
 
   it('says how long to wait when the attempts are counted', async () => {
@@ -90,7 +90,7 @@ describe('startSetup', () => {
       setupSecondFactor: async () => { throw answer(429, { error: 'Too many failed attempts.' }, { 'Retry-After': '120' }) },
     }
     expect(await startSetup('correct horse battery', api))
-      .toEqual({ kind: 'failed', message: 'Too many attempts. Try again in 2 minutes.' })
+      .toEqual({ kind: 'failed', message: 'Too many attempts. Try again in 2 minutes.', clearPassword: false })
   })
 })
 
@@ -150,12 +150,12 @@ describe('makeRecoveryCodes', () => {
       .toEqual({ kind: 'codes', codes: ['k7qm2-x9cfd'] })
   })
 
-  it('shows the answer of a wrong current password', async () => {
+  it('shows the answer of a wrong current password, and clears the field', async () => {
     const api: RecoveryCodesMaker = {
       regenerateSecondFactorRecoveryCodes: async () => { throw answer(400, { error: 'The current password is wrong.', code: 'wrong_current_password' }) },
     }
     expect(await makeRecoveryCodes('wrong', api))
-      .toEqual({ kind: 'failed', message: 'The current password is wrong.' })
+      .toEqual({ kind: 'failed', message: 'The current password is wrong.', clearPassword: true })
   })
 
   it('says the second factor is off', async () => {
@@ -163,7 +163,7 @@ describe('makeRecoveryCodes', () => {
       regenerateSecondFactorRecoveryCodes: async () => { throw answer(404, { error: 'The second factor is off.' }) },
     }
     expect(await makeRecoveryCodes('correct horse battery', api))
-      .toEqual({ kind: 'failed', message: 'The second factor is off.' })
+      .toEqual({ kind: 'failed', message: 'The second factor is off.', clearPassword: false })
   })
 })
 
@@ -179,20 +179,20 @@ describe('disableSecondFactor', () => {
     expect(calls).toEqual([{ currentPassword: 'correct horse battery', code: 'k7qm2-x9cfd' }])
   })
 
-  it('shows the answer of a wrong current password', async () => {
+  it('shows the answer of a wrong current password, and clears that field', async () => {
     const api: SecondFactorDisabler = {
       disableSecondFactor: async () => { throw answer(400, { error: 'The current password is wrong.', code: 'wrong_current_password' }) },
     }
     expect(await disableSecondFactor('wrong', '000000', api))
-      .toEqual({ kind: 'failed', message: 'The current password is wrong.', clearCode: false })
+      .toEqual({ kind: 'failed', message: 'The current password is wrong.', clearCode: false, clearPassword: true })
   })
 
-  it('shows the same answer for a wrong code, and clears the field', async () => {
+  it('says what a wrong code says when turning it on, and clears the code field', async () => {
     const api: SecondFactorDisabler = {
       disableSecondFactor: async () => { throw answer(400, { error: 'Wrong code.', code: 'wrong_code' }) },
     }
     expect(await disableSecondFactor('correct horse battery', '000000', api))
-      .toEqual({ kind: 'failed', message: 'Wrong code.', clearCode: true })
+      .toEqual({ kind: 'failed', message: 'Wrong code. Check that the app shows OpenMaintenance, and that your phone\'s clock is right.', clearCode: true, clearPassword: false })
   })
 
   it('says how long to wait when the attempts are counted', async () => {
@@ -200,7 +200,7 @@ describe('disableSecondFactor', () => {
       disableSecondFactor: async () => { throw answer(429, undefined, { 'Retry-After': '60' }) },
     }
     expect(await disableSecondFactor('correct horse battery', '000000', api))
-      .toEqual({ kind: 'failed', message: 'Too many attempts. Try again in 1 minute.', clearCode: false })
+      .toEqual({ kind: 'failed', message: 'Too many attempts. Try again in 1 minute.', clearCode: false, clearPassword: false })
   })
 })
 

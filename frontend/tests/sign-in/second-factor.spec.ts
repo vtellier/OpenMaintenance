@@ -150,6 +150,7 @@ test('a wrong current password is refused, and stays on the page', async ({ page
   await page.getByLabel('Current password').fill('not the password')
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByText('The current password is wrong.')).toBeVisible()
+  await expect(page.getByLabel('Current password')).toHaveValue('')
   await expect(page).toHaveURL(/\/settings\/second-factor$/)
 })
 
@@ -251,6 +252,42 @@ test('turning it off asks for the password and a code, and keeps the session', a
   await expect(page.getByText('Second factor turned off.')).toBeVisible()
   await expect(page.getByText('Second factor: Off')).toBeVisible()
   await expect(page.getByText(`Signed in as ${username}`, { exact: false })).toBeVisible()
+})
+
+test('a wrong password or code is refused when turning it off or making new codes', async ({ page, expectErrors }) => {
+  const username = uniqueUsername('factor-refused')
+  await createAccount(username)
+  expectErrors(
+    failedRequest('/api/session', 401),
+    failedRequest('/api/account/second-factor/recovery-codes', 400),
+    failedRequest('/api/account/second-factor/disable', 400),
+  )
+  await signedIn(page, username)
+  await turnOnForCodes(page)
+  const password = page.getByLabel('Current password')
+
+  await page.goto('/settings/second-factor')
+  await page.getByRole('button', { name: 'New recovery codes' }).click()
+  await password.fill('not the password')
+  await page.getByRole('button', { name: 'Make new codes' }).click()
+  await expect(page.getByRole('alert')).toHaveText('The current password is wrong.')
+  await expect(password).toHaveValue('')
+
+  await page.goto('/settings/second-factor')
+  await page.getByRole('button', { name: 'Turn off' }).click()
+  const code = page.getByLabel('Code from your app, or a recovery code')
+  await password.fill('not the password')
+  await code.fill('000000')
+  await page.getByRole('button', { name: 'Turn off', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('The current password is wrong.')
+  await expect(password).toHaveValue('')
+
+  await password.fill(PASSWORD)
+  await code.fill('000000')
+  await page.getByRole('button', { name: 'Turn off', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText("Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right.")
+  await expect(code).toHaveValue('')
+  await expect(password).toHaveValue(PASSWORD)
 })
 
 test("the admin's accounts list says who has it on", async ({ page, expectErrors }) => {
