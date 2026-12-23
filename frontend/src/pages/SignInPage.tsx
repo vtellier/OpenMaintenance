@@ -4,7 +4,7 @@ import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { AuthPage } from '@/components/AuthPage'
 import { PasswordField } from '@/components/PasswordField'
-import { nextOf, prefilledUsername, signIn, verifySessionCode } from '@/lib/signIn'
+import { codeStepExpiredMessage, nextOf, prefilledUsername, signIn, verifySessionCode } from '@/lib/signIn'
 import type { SignInRequest } from '@generated/api/models/SignInRequest'
 
 const accountsApi = new AccountsApi(apiConfig)
@@ -78,6 +78,7 @@ export function SignInPage() {
       // The pending session is gone: back to the password, as a reload does.
       setAskingCode(false)
       setForm(f => ({ ...f, password: '' }))
+      setError(codeStepExpiredMessage)
       setSigningIn(false)
       return
     }

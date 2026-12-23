@@ -9,6 +9,7 @@ import {
 } from '@/lib/inviteForm'
 import type { InviteForm, InviteLookupResult, JoinResult } from '@/lib/inviteForm'
 import { passwordHint, signOut, tokenOfHash } from '@/lib/passwordForm'
+import { codeStepExpiredMessage } from '@/lib/signIn'
 import { spacePath } from '@/lib/spaceAddress'
 
 const invitesApi = new InvitesApi(apiConfig)
@@ -138,6 +139,7 @@ export function InvitePage() {
       // The pending session is gone: the credentials form starts again.
       setAskingCode(false)
       setForm(f => ({ ...f, password: '' }))
+      setError(codeStepExpiredMessage)
       setSaving(false)
       return
     }

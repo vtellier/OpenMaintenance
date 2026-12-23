@@ -109,6 +109,9 @@ export interface SessionCodeChecker {
   secondFactorCode(req: { secondFactorCodeRequest: SecondFactorCodeRequest }): Promise<unknown>
 }
 
+/** What the password step says after a code step that is gone. */
+export const codeStepExpiredMessage = 'The code step expired. Sign in again.'
+
 export type VerifyCodeResult =
   | { kind: 'signed-in' }
   | { kind: 'restart' }
