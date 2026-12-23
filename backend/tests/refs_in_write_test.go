@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"testing"
-	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/models"
@@ -18,7 +17,7 @@ func TestWrites_RefuseAReferenceToAnotherSpaceAndStoreNothing(t *testing.T) {
 	w := newCrossWorld(t)
 	a := openSpace(t, w.h.DB)
 	groupOfB, eqOfB, taskOfB := w.b.group, w.b.eq, w.b.task
-	past := time.Now().Add(-time.Hour)
+	past := today()
 	label := "Repair"
 
 	for _, tc := range []struct {

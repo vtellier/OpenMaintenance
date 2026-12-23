@@ -1,7 +1,8 @@
 // Package attachments owns the files users add to an equipment (documents)
-// and to an intervention (photos): their rows in the attachment tables and
-// their bytes under the files/ directory next to the database. No other
-// package reads or writes either; see doc/file-storage.md and ADR 0004.
+// and the photos of a task and of an intervention: their rows in the
+// attachment tables and their bytes under the files/ directory next to the
+// database. No other package reads or writes either; see doc/file-storage.md
+// and ADR 0004.
 //
 // It sits below package db and imports neither db nor the handlers; where the
 // database and its files/ directory are is package filestore's to say. Anything
@@ -58,6 +59,16 @@ var Document = &Kind{
 	},
 }
 
+// photoTypes are the types of the photos of an intervention and of a task.
+var photoTypes = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
+	"image/gif":  ".gif",
+}
+
+const photoTypeRefusal = "only JPEG, PNG, WebP and GIF images are allowed"
+
 // Photo is an image attached to an intervention, served inline so it can be
 // displayed.
 var Photo = &Kind{
@@ -65,22 +76,32 @@ var Photo = &Kind{
 	ownerColumn:   "intervention_id",
 	ownersInSpace: `SELECT id FROM interventions WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)`,
 	maxSize:       maxPhotoSize,
-	types: map[string]string{
-		"image/jpeg": ".jpg",
-		"image/png":  ".png",
-		"image/webp": ".webp",
-		"image/gif":  ".gif",
-	},
-	typeRefusal: "only JPEG, PNG, WebP and GIF images are allowed",
-	inline:      true,
+	types:         photoTypes,
+	typeRefusal:   photoTypeRefusal,
+	inline:        true,
 	dir: func(equipmentID, interventionID int) string {
 		return equipmentDir(equipmentID) + "/interventions/" + strconv.Itoa(interventionID)
 	},
 }
 
+// TaskPhoto is an image attached to a task (#26): the same cap, types and
+// inline serving as an intervention's photo.
+var TaskPhoto = &Kind{
+	table:         "task_files",
+	ownerColumn:   "task_id",
+	ownersInSpace: `SELECT id FROM tasks WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)`,
+	maxSize:       maxPhotoSize,
+	types:         photoTypes,
+	typeRefusal:   photoTypeRefusal,
+	inline:        true,
+	dir: func(equipmentID, taskID int) string {
+		return equipmentDir(equipmentID) + "/tasks/" + strconv.Itoa(taskID)
+	},
+}
+
 // equipmentDir is the directory, relative to the base directory, holding
 // everything attached under an equipment: its documents and the photos of its
-// interventions.
+// tasks and interventions.
 func equipmentDir(equipmentID int) string {
 	return "files/equipments/" + strconv.Itoa(equipmentID)
 }
@@ -120,6 +141,12 @@ func EquipmentDocuments(equipmentID int) Owner {
 // equipment it belongs to.
 func InterventionPhotos(equipmentID, interventionID int) Owner {
 	return Owner{kind: Photo, id: interventionID, equipmentID: equipmentID}
+}
+
+// TaskPhotos names the photos of a task, kept under the equipment it belongs
+// to. A task never changes equipment, so the directory never moves.
+func TaskPhotos(equipmentID, taskID int) Owner {
+	return Owner{kind: TaskPhoto, id: taskID, equipmentID: equipmentID}
 }
 
 // dir is the directory holding the owner's attachments, relative to the base

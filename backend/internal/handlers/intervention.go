@@ -62,7 +62,7 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	if err := validateIntervention(intervention); err != nil {
+	if err := validateIntervention(intervention, h.now()); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
@@ -112,7 +112,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return err
 	}
 
-	if err := validateIntervention(intervention); err != nil {
+	if err := validateIntervention(intervention, h.now()); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
@@ -173,8 +173,12 @@ func (h *Handler) saveIntervention(spaceID int64, before, inv *models.Interventi
 	)
 }
 
-func validateIntervention(intervention *models.Intervention) error {
-	if intervention.Date.After(time.Now()) {
+func validateIntervention(intervention *models.Intervention, now time.Time) error {
+	date, err := time.Parse(time.DateOnly, intervention.Date)
+	if err != nil {
+		return fmt.Errorf("date must be a YYYY-MM-DD date")
+	}
+	if date.After(latestAcceptedDate(now)) {
 		return fmt.Errorf("intervention date cannot be in the future")
 	}
 	if intervention.HoursAt != nil {

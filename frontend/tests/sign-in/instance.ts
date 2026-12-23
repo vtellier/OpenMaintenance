@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createHmac } from 'node:crypto'
 import path from 'node:path'
 import { API } from '../target'
 
@@ -128,4 +129,38 @@ export async function cancelSpaceInvites(slug: string, ownerUsername: string): P
     const res = await fetch(`${API}/invites/${invite.id}`, { method: 'DELETE', headers: { Cookie: cookie } })
     if (res.status !== 204) throw new Error(`DELETE /invites/${invite.id}: ${res.status} ${await res.text()}`)
   }
+}
+
+const base32Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+
+/** Decodes the base32 setup key an app reads (RFC 4648, no padding). */
+function base32Decode(input: string): Buffer {
+  const out: number[] = []
+  let bits = 0
+  let value = 0
+  for (const char of input.replace(/=+$/, '').toUpperCase()) {
+    const index = base32Alphabet.indexOf(char)
+    if (index === -1) throw new Error(`Not a base32 character: ${char}`)
+    value = (value << 5) | index
+    bits += 5
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 0xff)
+      bits -= 8
+    }
+  }
+  return Buffer.from(out)
+}
+
+/**
+ * The 6-digit code an authenticator app shows for the base32 setup key
+ * (RFC 6238: HMAC-SHA-1, 30 seconds, 6 digits) — what the second-factor
+ * specs type where a person reads their phone.
+ */
+export function totpCode(key: string, when = Date.now()): string {
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(when / 1000 / 30)))
+  const sum = createHmac('sha1', base32Decode(key)).update(counter).digest()
+  const offset = sum[sum.length - 1] & 0x0f
+  const binary = ((sum[offset] & 0x7f) << 24) | (sum[offset + 1] << 16) | (sum[offset + 2] << 8) | sum[offset + 3]
+  return String(binary % 1_000_000).padStart(6, '0')
 }

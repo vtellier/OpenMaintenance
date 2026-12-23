@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/db"
@@ -62,8 +61,8 @@ func TestSpaceRoutes_ListsAndCreatesWorkOnOneSpace(t *testing.T) {
 	}
 	taskA := asCreate(t, e, alice, mine+"/tasks", map[string]any{"equipment_id": eqA["id"], "name": "Oil", "months_interval": 6})
 	asCreate(t, e, bob, his+"/tasks", map[string]any{"equipment_id": eqB["id"], "name": "Prop", "months_interval": 12})
-	invA := asCreate(t, e, alice, mine+"/interventions", map[string]any{"task_id": taskA["id"], "date": time.Now().Add(-time.Hour).Format(time.RFC3339)})
-	asCreate(t, e, bob, his+"/interventions", map[string]any{"equipment_id": eqB["id"], "exceptional_label": "Repair", "date": time.Now().Add(-time.Hour).Format(time.RFC3339)})
+	invA := asCreate(t, e, alice, mine+"/interventions", map[string]any{"task_id": taskA["id"], "date": today()})
+	asCreate(t, e, bob, his+"/interventions", map[string]any{"equipment_id": eqB["id"], "exceptional_label": "Repair", "date": today()})
 
 	for _, tc := range []struct {
 		kind    string
@@ -209,7 +208,7 @@ func TestSpaceRoutes_CreatesRefuseRowsOfAnotherSpace(t *testing.T) {
 	eq := asCreate(t, e, alice, mine+"/equipments", map[string]any{"name": "Engine"})
 	gr := asCreate(t, e, alice, mine+"/groups", map[string]any{"name": "Winches"})
 	task := asCreate(t, e, alice, mine+"/tasks", map[string]any{"equipment_id": eq["id"], "name": "Oil", "months_interval": 6})
-	when := time.Now().Add(-time.Hour).Format(time.RFC3339)
+	when := today()
 
 	for _, tc := range []struct {
 		name, path string

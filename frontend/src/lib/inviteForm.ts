@@ -7,8 +7,8 @@ import type { UseInviteRequest } from '@generated/api/models/UseInviteRequest'
 import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
 import { responseOf } from '@/lib/format'
 import { accountViewOf, passwordFormProblem } from '@/lib/passwordForm'
-import { signIn } from '@/lib/signIn'
-import type { SessionCreator } from '@/lib/signIn'
+import { signIn, verifySessionCode } from '@/lib/signIn'
+import type { SessionCodeChecker, SessionCreator } from '@/lib/signIn'
 
 // The invite page (doc/gui/sign-in.md, "Invite page"; the rules are in
 // doc/accounts.md, "Invite links").
@@ -175,6 +175,8 @@ export async function joinInvite(token: string, api: InviteJoiner): Promise<Join
 export type SignInAndJoinResult =
   /** The account could not sign in: nothing was joined. */
   | { kind: 'sign-in-failed', message: string, clearPassword: boolean }
+  /** The password was right and the account asks a code; the join waits for it. */
+  | { kind: 'code' }
   /** Signed in: the join's answer. */
   | JoinResult
 
@@ -182,5 +184,22 @@ export type SignInAndJoinResult =
 export async function signInAndJoin(token: string, credentials: SignInRequest, sessions: SessionCreator, api: InviteJoiner): Promise<SignInAndJoinResult> {
   const signedIn = await signIn(credentials, sessions)
   if (signedIn.kind === 'failed') return { kind: 'sign-in-failed', message: signedIn.message, clearPassword: signedIn.clearPassword }
+  if (signedIn.kind === 'code') return { kind: 'code' }
   return joinInvite(token, api)
+}
+
+export type VerifyAndJoinResult =
+  /** The code was wrong: the field is cleared when it holds one from the app. */
+  | { kind: 'code-failed', message: string, clearCode: boolean }
+  /** The pending session is gone: the credentials form starts again. */
+  | { kind: 'restart' }
+  /** Signed in: the join's answer. */
+  | JoinResult
+
+/** The code step of the invite's sign-in, then the join the sign-in promised. */
+export async function verifyAndJoin(token: string, code: string, sessions: SessionCodeChecker, api: InviteJoiner): Promise<VerifyAndJoinResult> {
+  const verified = await verifySessionCode(code, sessions)
+  if (verified.kind === 'signed-in') return joinInvite(token, api)
+  if (verified.kind === 'restart') return { kind: 'restart' }
+  return { kind: 'code-failed', message: verified.message, clearCode: verified.clearCode }
 }

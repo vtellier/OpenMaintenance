@@ -29,6 +29,11 @@ type Handler struct {
 	// (config.yaml: server.trusted_proxies). The zero value trusts none.
 	TrustedProxies clientip.Trusted
 
+	// Hostnames are the names the instance answers to
+	// (config.yaml: server.hostnames). The first one tells the second
+	// factor's issuer, so two instances look different in an app.
+	Hostnames []string
+
 	guessOnce sync.Once
 	guesses   *accounts.GuessLimiter
 

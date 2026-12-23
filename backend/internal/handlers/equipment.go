@@ -213,6 +213,14 @@ func (h *Handler) checkEquipmentGroup(ctx echo.Context, spaceID int64, groupID *
 // there: the user's today is never refused.
 var earliestZone = time.FixedZone("UTC+14", 14*60*60)
 
+// latestAcceptedDate is the latest date a request may carry: today in the
+// earliest timezone, as midnight UTC so it compares with a parsed YYYY-MM-DD
+// date.
+func latestAcceptedDate(now time.Time) time.Time {
+	n := now.In(earliestZone)
+	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
+}
+
 // checkDecommissioning checks a create or edit request's decommissioning
 // date (doc/data-model.md, "Decommissioning"). An empty one is none: it is
 // cleared, so the equipment is in service. Otherwise it must be a YYYY-MM-DD
@@ -229,8 +237,7 @@ func checkDecommissioning(in *models.Equipment, now time.Time) error {
 	if err != nil {
 		return errors.New("Decommissioning date must be a YYYY-MM-DD date")
 	}
-	n := now.In(earliestZone)
-	if today := time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC); decommissioned.After(today) {
+	if decommissioned.After(latestAcceptedDate(now)) {
 		return errors.New("Decommissioning date cannot be in the future")
 	}
 	if in.CommissionedAt != nil {

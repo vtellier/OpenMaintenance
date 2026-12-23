@@ -31,6 +31,7 @@ func TestParse(t *testing.T) {
 		{"account add, --admin first", []string{"account", "add", "--admin", "alice"}, Command{Kind: AddAccount, Username: "alice", Admin: true}, nil},
 		{"account reset-password", []string{"account", "reset-password", "alice"}, Command{Kind: ResetPassword, Username: "alice"}, nil},
 		{"the username is kept as typed", []string{"account", "add", "Alice"}, Command{Kind: AddAccount, Username: "Alice"}, nil},
+		{"account remove-second-factor", []string{"account", "remove-second-factor", "alice"}, Command{Kind: RemoveSecondFactor, Username: "alice"}, nil},
 
 		{"--version", []string{"--version"}, Command{}, ErrUsage},
 		{"--help", []string{"--help"}, Command{}, ErrUsage},
@@ -47,6 +48,8 @@ func TestParse(t *testing.T) {
 		{"account reset-password without a username", []string{"account", "reset-password"}, Command{}, ErrUsage},
 		{"account reset-password with --admin", []string{"account", "reset-password", "alice", "--admin"}, Command{}, ErrUsage},
 		{"account reset-password with two usernames", []string{"account", "reset-password", "alice", "bob"}, Command{}, ErrUsage},
+		{"account remove-second-factor without a username", []string{"account", "remove-second-factor"}, Command{}, ErrUsage},
+		{"account remove-second-factor with two usernames", []string{"account", "remove-second-factor", "alice", "bob"}, Command{}, ErrUsage},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -231,5 +234,61 @@ func TestExecute_LinkUsesTheFirstHostname(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// Issue #236: `account remove-second-factor` is for a lost phone: it removes
+// the account's second factor, ends every session, and says so. An account
+// without one changes nothing and says so (doc/accounts.md, "Server
+// commands").
+func TestExecute_RemoveSecondFactor(t *testing.T) {
+	database := testDB(t)
+	acc, _, err := db.AddAccount(database, "Alice", false, time.Now())
+	if err != nil {
+		t.Fatalf("AddAccount: %v", err)
+	}
+	secret, err := accounts.NewTOTPSecret()
+	if err != nil {
+		t.Fatalf("NewTOTPSecret: %v", err)
+	}
+	now := time.Now()
+	if err := db.StartSecondFactorSetup(database, acc.ID, secret, now); err != nil {
+		t.Fatalf("StartSecondFactorSetup: %v", err)
+	}
+	if err := db.ConfirmSecondFactor(database, acc.ID, 0, 1, now, []string{accounts.HashRecoveryCode("k7qm2-x9cfd")}); err != nil {
+		t.Fatalf("ConfirmSecondFactor: %v", err)
+	}
+	if _, _, err := db.CreateSession(database, acc.ID, now); err != nil {
+		t.Fatalf("CreateSession: %v", err)
+	}
+
+	var out bytes.Buffer
+	if err := Execute(Command{Kind: RemoveSecondFactor, Username: "alice"}, database, 3001, nil, time.Now(), &out); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	want := `Second factor removed for "alice". All its sessions have ended.
+alice signs in with the password alone, and can turn it on again in Settings.
+`
+	if out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+	var sessions int
+	if err := database.QueryRow(`SELECT COUNT(*) FROM sessions`).Scan(&sessions); err != nil || sessions != 0 {
+		t.Errorf("sessions after the removal = %d (err %v), want 0", sessions, err)
+	}
+
+	// An account without one: nothing changes, and it says so with no error.
+	var again bytes.Buffer
+	if err := Execute(Command{Kind: RemoveSecondFactor, Username: "alice"}, database, 3001, nil, time.Now(), &again); err != nil {
+		t.Fatalf("Execute again: %v", err)
+	}
+	if want, got := "alice has no second factor.\n", again.String(); got != want {
+		t.Errorf("output:\n%s\nwant:\n%s", got, want)
+	}
+
+	// An unknown account is an error, as the other commands'.
+	var unknown bytes.Buffer
+	if err := Execute(Command{Kind: RemoveSecondFactor, Username: "nobody"}, database, 3001, nil, time.Now(), &unknown); err == nil {
+		t.Error("an unknown account gave no error")
 	}
 }

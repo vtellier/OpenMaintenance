@@ -405,7 +405,7 @@ function EquipmentCard({ slug, eq, tasks, interventions }: EquipmentCardProps) {
           <span className={cardHoursClassName(eq)}>{'• ' + relativeTime(eq.hoursUpdatedAt)}</span>
         </div>
       )}
-      <div className="equipment-card__meta">{lastInterventionText(latestEquipmentIntervention(interventions, tasks), tasks)}</div>
+      <div className="equipment-card__meta">{lastInterventionText(latestEquipmentIntervention(interventions, eq.id!, tasks), tasks)}</div>
       {isDecommissioned(eq) && (
         <div className="equipment-card__due">
           <span className="due-indicator due-indicator--decommissioned">Decommissioned</span> {formatCalendarDate(eq.decommissionedAt)}

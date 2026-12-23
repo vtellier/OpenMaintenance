@@ -655,8 +655,10 @@ paths:
       operationId: updateTask
       summary: Update a task
       description: >-
-        Update an existing task. An `equipment_id` that matches no equipment
-        is refused with `400` and `{"error": "equipment not found"}`. While the task's equipment does not track
+        Update an existing task. A task stays on its equipment: an `equipment_id`
+        that differs from the task's current one is refused with `400` and
+        `{"error": "a task cannot move to another equipment"}`, and nothing is
+        stored. While the task's equipment does not track
         hours, a request that sends no `hours_interval` keeps the stored one
         (it does not count toward the one interval an interval task needs);
         sending one is rejected.
@@ -704,6 +706,124 @@ paths:
           description: Task deleted
         '404':
           description: Task not found
+  /tasks/{id}/files:
+    get:
+      operationId: listTaskFiles
+      summary: List photos attached to a task
+      description: Retrieve all photos attached to a task.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+      responses:
+        '200':
+          description: A list of attached photos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileInfo'
+        '404':
+          description: Task not found
+    post:
+      operationId: uploadTaskFile
+      summary: Upload a photo to a task
+      description: Attach a new photo to a task. Only image files are accepted (JPEG, PNG, WebP, GIF), up to 10 MB.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The photo to upload
+      responses:
+        '201':
+          description: Photo uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileInfo'
+        '404':
+          description: Task not found
+        '413':
+          description: File exceeds the maximum allowed size
+        '415':
+          description: Unsupported media type
+  /tasks/{id}/files/{filename}:
+    get:
+      operationId: getTaskFile
+      summary: Serve an attached photo
+      description: Serve the raw bytes of an attached photo inline so it can be displayed.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+        - in: path
+          name: filename
+          schema:
+            type: string
+          required: true
+          description: Stored filename of the photo (the FileInfo.name value)
+      responses:
+        '200':
+          description: The photo bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Photo not found
+    delete:
+      operationId: deleteTaskFile
+      summary: Delete an attached photo
+      description: Remove an attached photo from the task.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+        - in: path
+          name: filename
+          schema:
+            type: string
+          required: true
+          description: Stored filename of the photo (the FileInfo.name value)
+      responses:
+        '204':
+          description: Photo deleted
+        '404':
+          description: Photo not found
   /tasks/{task_id}/interventions:
     get:
       operationId: listInterventionsByTask
@@ -1018,7 +1138,10 @@ paths:
         Public. Username in any case, and password. Sets the `om_session`
         cookie (HttpOnly, SameSite=Strict, Path=/, Secure over HTTPS). Every
         failure gets the same answer: a wrong username, a wrong password, an
-        account with no password chosen yet.
+        account with no password chosen yet. When the password is right and
+        the account has a second factor, the answer is 200 with
+        `second_factor` and the cookie holds a pending session, 5 minutes,
+        which opens only the code step.
       tags:
         - Accounts
       requestBody:
@@ -1030,6 +1153,12 @@ paths:
       responses:
         '204':
           description: Signed in; the session cookie is set
+        '200':
+          description: The password is right and the account has a second factor; the pending session's cookie is set, 5 minutes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorRequired'
         '400':
           description: Malformed body
           content:
@@ -1071,6 +1200,54 @@ paths:
       responses:
         '204':
           description: Signed out; the session cookie is cleared
+  /session/second-factor:
+    post:
+      operationId: secondFactorCode
+      security: []
+      summary: The sign-in code step
+      description: >
+        Public. The code from the account's authenticator app, or a recovery
+        code, typed in one field: 6 digits are a code from the app, anything
+        else is tried as a recovery code. A right code ends the pending
+        session and opens an ordinary one, with a new cookie. A wrong code
+        counts in the same guessing counters as a wrong password, and the
+        pending session ends after 5 of them.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorCodeRequest'
+      responses:
+        '204':
+          description: Signed in; the new session's cookie is set
+        '400':
+          description: >
+            The code is wrong, used, or not one of the account's recovery
+            codes (`code` is `wrong_code`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: No pending session, or it expired or reached 5 wrong codes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts; the attempt is refused before its code is checked. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /account/password:
     put:
       operationId: changePassword
@@ -1106,6 +1283,233 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
           description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts, or too many password checks waiting for a slot; the attempt is refused before its password is checked and, in the second case, not counted. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/second-factor/setup:
+    post:
+      operationId: setupSecondFactor
+      summary: Start turning the second factor on
+      description: >
+        Asks for the current password, then stores a fresh secret for the
+        account to confirm with a first code. Starting again replaces a
+        previous setup. Answers 409 when the second factor is already on.
+        The secret in clear is in the QR code and the setup key: the account
+        confirms it with `/account/second-factor/confirm` within 15 minutes,
+        or the setup expires.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorSetupRequest'
+      responses:
+        '200':
+          description: The setup key, the otpauth:// link and the QR code as a base64 PNG
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorSetupResponse'
+        '400':
+          description: The current password is wrong (`code` is `wrong_current_password`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in (an open instance has no account to protect)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The second factor is already on
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts, or too many password checks waiting for a slot; the attempt is refused before its password is checked and, in the second case, not counted. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/second-factor/confirm:
+    post:
+      operationId: confirmSecondFactor
+      summary: Confirm the second factor with a first code
+      description: >
+        Turns the second factor on: the step of the accepted code is recorded
+        (so the same code cannot sign in), ten recovery codes are made and
+        shown once, and the account's other sessions end — they were opened
+        without a code.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorConfirmRequest'
+      responses:
+        '200':
+          description: The second factor is on; the ten recovery codes, shown once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodesResponse'
+        '400':
+          description: The code is wrong (`code` is `wrong_code`); the answer is the same for a used code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No setup is open (none, or past 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts; the attempt is refused before its code is checked. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/second-factor/recovery-codes:
+    post:
+      operationId: regenerateSecondFactorRecoveryCodes
+      summary: Make new recovery codes
+      description: >
+        Asks for the current password, then replaces every recovery code of
+        the account with ten new ones, shown once. The old ones stop working.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorSetupRequest'
+      responses:
+        '200':
+          description: The ten new recovery codes, shown once; they replace the old ones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecoveryCodesResponse'
+        '400':
+          description: The current password is wrong (`code` is `wrong_current_password`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The second factor is off
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts, or too many password checks waiting for a slot; the attempt is refused before its password is checked and, in the second case, not counted. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/second-factor/disable:
+    post:
+      operationId: disableSecondFactor
+      summary: Turn the second factor off
+      description: >
+        Asks for the current password and a code — from the app or a
+        recovery code, the last use of one before it is lost. On success the
+        secret and the recovery codes are deleted; no session ends.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecondFactorDisableRequest'
+      responses:
+        '204':
+          description: The second factor is off
+        '400':
+          description: >
+            The current password is wrong (`code` is
+            `wrong_current_password`), or the code is (`wrong_code`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The second factor is off
           content:
             application/json:
               schema:
@@ -1166,7 +1570,10 @@ paths:
       summary: Choose a password with a set-password link
       description: >
         Public. Sets the password, uses up the link, ends every session of the
-        account and signs this browser in (sets the session cookie).
+        account and signs this browser in (sets the session cookie). For an
+        account with a second factor it does not sign in: the password is
+        saved, no cookie is set, and the answer says to sign in, so an
+        intercepted link still needs the phone.
       tags:
         - Accounts
       requestBody:
@@ -1178,6 +1585,12 @@ paths:
       responses:
         '204':
           description: Password set and signed in
+        '200':
+          description: "Password set, but the account has a second factor: no session, sign in with the code step"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecondFactorRequired'
         '400':
           description: The password breaks a rule; the reason is in `error`. The link stays valid
           content:
@@ -2018,19 +2431,104 @@ components:
           type: string
           description: >
             A machine-readable reason, for the few errors a client acts on.
-            Absent otherwise. Known codes: `wrong_current_password`, `username_taken`,
+            Absent otherwise. Known codes: `wrong_current_password`, `wrong_code`, `username_taken`,
             `already_member`.
     AccountInfo:
       type: object
       required:
         - username
         - admin
+        - second_factor
       properties:
         username:
           type: string
           example: alice
         admin:
           type: boolean
+        second_factor:
+          type: boolean
+          description: True when the account signs in with a code from an authenticator app after its password
+        recovery_codes_left:
+          type: integer
+          nullable: true
+          description: How many one-time recovery codes remain; null without a second factor
+    SecondFactorSetupRequest:
+      type: object
+      required:
+        - current_password
+      properties:
+        current_password:
+          type: string
+          format: password
+    SecondFactorSetupResponse:
+      type: object
+      required:
+        - key
+        - uri
+        - qr_png
+      properties:
+        key:
+          type: string
+          description: The setup key, 32 base32 characters, also typed by hand
+          example: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+        uri:
+          type: string
+          description: The otpauth:// link the QR code carries, and that opens the app on a phone
+        qr_png:
+          type: string
+          description: The QR code of the otpauth:// link as base64 PNG bytes, ready to show as a data image
+    SecondFactorConfirmRequest:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: The 6-digit code the app shows now
+          example: "123456"
+    SecondFactorRequired:
+      type: object
+      required:
+        - second_factor
+      properties:
+        second_factor:
+          type: boolean
+          description: The password was right; the account's code is asked next (a pending session, or no session for a set-password link)
+    SecondFactorCodeRequest:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: The 6-digit code from the app, or a recovery code
+          example: "123456"
+    SecondFactorDisableRequest:
+      type: object
+      required:
+        - current_password
+        - code
+      properties:
+        current_password:
+          type: string
+          format: password
+        code:
+          type: string
+          description: The code from the app, or a recovery code
+          example: "123456"
+    RecoveryCodesResponse:
+      type: object
+      required:
+        - recovery_codes
+      properties:
+        recovery_codes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items:
+            type: string
+            description: A one-time recovery code, k7qm2-x9cfd, shown once
+            example: k7qm2-x9cfd
     SessionInfo:
       type: object
       required:
@@ -2072,6 +2570,7 @@ components:
         - created_at
         - last_seen_at
         - password_set
+        - second_factor
       properties:
         username:
           type: string
@@ -2089,6 +2588,9 @@ components:
         password_set:
           type: boolean
           description: False until the person has chosen a password
+        second_factor:
+          type: boolean
+          description: True when the account signs in with a code from an authenticator app after its password
     SetAccountAdminRequest:
       type: object
       required:
@@ -2485,6 +2987,10 @@ components:
           type: string
           format: date-time
           description: When the task was last updated
+        photo_count:
+          type: integer
+          description: Number of photos attached to the task
+          readOnly: true
     TaskInput:
       type: object
       required:
@@ -2543,8 +3049,12 @@ components:
           description: Short description of the exceptional operation. Present only for exceptional interventions.
         date:
           type: string
-          format: date-time
-          description: Date of the intervention
+          format: date
+          description: >
+            Calendar date of the intervention (YYYY-MM-DD), the day it was
+            done in the user's timezone. Rejected (400) when it is not a
+            YYYY-MM-DD date ("date must be a YYYY-MM-DD date") or after today
+            in UTC+14 ("intervention date cannot be in the future").
         location:
           type: string
           description: Location where the intervention was performed
@@ -2735,8 +3245,12 @@ components:
           description: Short description of the exceptional operation. Required when task_id is absent.
         date:
           type: string
-          format: date-time
-          description: Date of the intervention
+          format: date
+          description: >
+            Calendar date of the intervention (YYYY-MM-DD), the day it was
+            done in the user's timezone. Rejected (400) when it is not a
+            YYYY-MM-DD date ("date must be a YYYY-MM-DD date") or after today
+            in UTC+14 ("intervention date cannot be in the future").
         location:
           type: string
           description: Location where the intervention was performed

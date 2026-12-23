@@ -33,6 +33,14 @@ func newTestStore(t *testing.T) *Store {
 	)`); err != nil {
 		t.Fatalf("create table: %v", err)
 	}
+	if _, err := database.Exec(`CREATE TABLE task_files (
+		task_id INTEGER NOT NULL,
+		file_path TEXT PRIMARY KEY,
+		original_name TEXT NOT NULL,
+		uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+	)`); err != nil {
+		t.Fatalf("create table: %v", err)
+	}
 	return New(database, dir)
 }
 

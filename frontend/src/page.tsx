@@ -18,6 +18,7 @@ import { EquipmentDetailPage } from '@/pages/EquipmentDetailPage'
 import { EquipmentEditPage } from '@/pages/EquipmentEditPage'
 import { EquipmentHoursPage } from '@/pages/EquipmentHoursPage'
 import { EquipmentReportPage } from '@/pages/EquipmentReportPage'
+import { SecondFactorPage } from '@/pages/SecondFactorPage'
 import { EquipmentsPage } from '@/pages/EquipmentsPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { InvitePage } from '@/pages/InvitePage'
@@ -274,6 +275,15 @@ export async function routeToPage(url: string): Promise<Page> {
       description: 'Change your password',
       title: 'Change password | OpenMaintenance',
       view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><ChangePasswordPage /></App>,
+    }
+  }
+
+  if (pathname === '/settings/second-factor') {
+    const spaces = await loadSpaces()
+    return {
+      description: 'Turn the second factor on, or make new recovery codes',
+      title: 'Second factor | OpenMaintenance',
+      view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SecondFactorPage /></App>,
     }
   }
 

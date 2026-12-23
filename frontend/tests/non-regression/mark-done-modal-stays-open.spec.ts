@@ -24,7 +24,7 @@ async function createEquipmentWithOverdueTask(
 
   // Log an old intervention so next_due_date is in the past (overdue)
   await page.request.post(`${API}/spaces/my-space/interventions`, {
-    data: { task_id: task.id, date: '2025-01-01T00:00:00Z' },
+    data: { task_id: task.id, date: '2025-01-01' },
   })
 
   return { eq, task, taskName }

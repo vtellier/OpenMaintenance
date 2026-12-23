@@ -126,7 +126,7 @@ An owner only: a member who opens it gets the space page instead.
 +------------------------------------------------------+
 ```
 
-- **The counts** come from the space's lists: equipments (decommissioned included), tasks, interventions, and the sum of the interventions' photo counts. A count of zero is left out; a space with no equipment reads "The space is empty."
+- **The counts** come from the space's lists: equipments (decommissioned included), tasks, interventions, and the photos: the sum of the tasks' photo counts and of the interventions' photo counts. A count of zero is left out; a space with no equipment reads "The space is empty."
 - **Delete space** is in the danger style. It is enabled once the field holds the space's name exactly, ignoring spaces at either end.
 - **While it runs**, the button is disabled and reads "Deleting…": a space with many files can take a while.
 - **`204`**: `/` opens: another space, or [Create your first space](#create-your-first-space).

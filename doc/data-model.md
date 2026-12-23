@@ -16,12 +16,13 @@ A component of the maintained system (e.g. "Main Engine", "Family Car", "House H
 | `commissioned_at` | date      | no       | Date the equipment was put into service (`YYYY-MM-DD`). Used as the date baseline for tasks that have never been performed — see [Derived: "due" status](#derived-due-status). |
 | `decommissioned_at` | date    | no       | Date the equipment left service (`YYYY-MM-DD`), the counterpart of `commissioned_at`. Absent (null) while it is in service. See [Decommissioning](#decommissioning). |
 | `tracks_hours`    | boolean   | yes      | Whether this equipment uses an hour-meter (default: false) |
-| `hours`           | number    | no       | Current hour-meter value: the reading of the counter in use now, as read (see [Hour-meter replacement](#hour-meter-replacement)). Only relevant if `tracks_hours` is true. |
+| `hours`           | number    | no       | Current hour-meter value: the reading of the counter in use now, as read (see [Hour-meter replacement](#hour-meter-replacement)). Only relevant if `tracks_hours` is true. Absent while no reading has been entered: the app never invents one, and the equipment is [incomplete](#incomplete). |
 | `hours_total`     | number    | no       | Computed, read-only: the [total hours](#total-hours) at `hours`. Present whenever `hours` is; equal to it when the equipment has no hour-meter replacement. |
 | `hours_updated_at`| timestamp | no       | Timestamp of the last hour-meter update. Only relevant if `tracks_hours` is true. |
 | `icon`            | string    | yes      | A single emoji used as the equipment's marker. Defaults to `🔧`; always has a value. |
 | `group_id`        | int       | no       | FK to [Group](#group). The group the equipment belongs to; absent (null) when it belongs to none. |
 | `space_id`        | int       | yes      | FK to the [space](./spaces.md) the equipment belongs to. Set at creation from the route's path; never changes. The API shows the space's slug instead, as `space`. |
+| `missing`         | list      | computed | The values only the user can give that the equipment lacks: `hours_reading`, or empty. Never stored. See [Incomplete](#incomplete). |
 | `created_at`      | timestamp | yes      | Auto                                                    |
 | `updated_at`      | timestamp | yes      | Auto                                                    |
 
@@ -45,7 +46,7 @@ An equipment leaves service (sold, removed, replaced) by being **decommissioned*
 
 - `decommissioned_at` is set from the equipment's create and edit requests, like the other metadata. An edit replaces it: an edit that sends no `decommissioned_at` (or `null`, or `""`) puts the equipment **back in service**. A client that changes one field (e.g. the detail-header icon picker) sends the current `decommissioned_at` back.
 - A decommissioned equipment **keeps everything**: its tasks, interventions, documents, photos, hour-meter reading and [group](#group-membership). Decommissioning or putting it back in service changes none of them.
-- Its tasks are **never due** (see [Derived: "due" status](#derived-due-status)). Putting it back in service brings their due status back, computed from the history as usual.
+- Its tasks are **never due**, and it is never [incomplete](#incomplete) (see [Derived: "due" status](#derived-due-status)). Putting it back in service brings their due status back, computed from the history as usual.
 - Interventions can still be logged and edited on it, at any date: there is **no rule on the intervention date** against `decommissioned_at`.
 
 Rules on the date, checked on create and edit; a refused request stores nothing:
@@ -66,6 +67,7 @@ Rules on the date, checked on create and edit; a refused request stores nothing:
 - It can be updated:
   - When logging an intervention (current hours captured at that moment).
   - Independently, from the equipment detail screen.
+- **It starts empty when the user does not give a value.** The create form and the form that turns the hour-meter on prefill no `0`: an equipment that tracks hours with no reading is [incomplete](#incomplete) until the user enters one. `0` is a reading like any other, and the user must type it.
 - If `tracks_hours` is false, hour-based task intervals cannot be set on this equipment's tasks. A task that had one when tracking was turned off keeps it, hidden (see the [Task](#task) rules).
 - Its counter can be replaced or reset, which is recorded as an [hour-meter replacement](#hour-meter-replacement).
 
@@ -260,6 +262,7 @@ A maintenance checkpoint tied to one Equipment. Defines the maintenance program.
 | `hours_interval`  | int   | no       | Trigger every N hours of usage. Only allowed if equipment tracks hours. Interval tasks only. |
 | `months_interval` | int   | no       | Trigger every N months. Interval tasks only.                        |
 | `current_expiry_date` | date | no  | Expiry tasks only: the expiry date of the part already fitted when the task is created (`YYYY-MM-DD`). Used only while the task has no intervention; cleared once a replacement is logged. |
+| `photo_count`   | int     | read-only | Number of photos attached to the task (#26), computed when the task is read, not stored. `0` when there is none. |
 
 ### Task kinds
 
@@ -272,6 +275,7 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 
 ### Rules
 
+- A task stays on its equipment: an update whose `equipment_id` differs from the task's current one is rejected with "a task cannot move to another equipment", and nothing is stored, because its interventions and their photos, and its own photos, stay with the equipment (#85).
 - `equipment_id` must name an existing equipment of the task's space: a create or an update that sends another is rejected with "equipment not found", whatever the task's kind and intervals, and nothing is stored (#239, [spaces.md](./spaces.md#references-between-rows)).
 - An interval task **must** define at least one of: `hours_interval` or `months_interval`.
 - If both are defined, the task is due whenever **either** condition is met first.
@@ -279,7 +283,7 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 - A task **keeps** its `hours_interval` when its equipment's hour-meter is turned off. It has no effect while tracking is off (the hours rule needs an equipment that tracks hours) and applies again once it is turned on. An update that sends no `hours_interval` for a task of an equipment that does not track hours keeps the stored one; the intervals it sends must still include at least one, the kept one does not count.
 - An interval task has no `current_expiry_date`.
 - An expiry task has **no** `hours_interval` and **no** `months_interval`. Its `current_expiry_date` is optional. The task form shows it only while the task has no intervention; once one exists the date comes from the interventions.
-- Saving an intervention with an `expiry_date` on an expiry task (a new one, or an edit that moves it onto that task) **clears** the task's `current_expiry_date`: that date belonged to a part that has since been replaced. Deleting every intervention later leaves the task with no expiry date, so the task form asks for it again.
+- Saving an intervention with an `expiry_date` on an expiry task (a new one, or an edit that moves it onto that task) **clears** the task's `current_expiry_date`: that date belonged to a part that has since been replaced. Deleting every intervention later leaves the task with no expiry date, so the task form asks for it again. A task with no expiry date is [incomplete](#incomplete).
 
 ## Intervention
 
@@ -324,17 +328,55 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 
 For each Task we compute a status used in the UI:
 
-- **Overdue** — the time-based or hour-based interval has been exceeded since the baseline (see below), or, for an expiry task, the expiry date has passed.
+- **Overdue** — the time-based or hour-based interval is used up since the baseline (see below), or, for an expiry task, the expiry date is reached. A task is overdue from the due date itself (`due_in_days` 0).
+- **Incomplete** — a value only the user can give is missing, so the app cannot say whether the task is due: no expiry date, no starting point for a months interval, no hour-meter reading for an hours interval. The task is not late and not on time, it is unknown. See [Incomplete](#incomplete).
 - **Due soon** — within a configurable window before the next trigger (default: 30 days; for hour-based, an equivalent margin). An expiry task is due soon from 30 days before its expiry date.
 - **OK** — not due soon.
 
-If a task defines both intervals, the **worst** of the two statuses wins. An expiry task has a single rule, the [expiry rule](#expiry-rule).
+If a task defines both intervals, the **worst** of the two statuses wins, from worst to best: overdue, incomplete, due soon, OK. So a task is incomplete only when none of its rules is overdue: a task overdue by hours stays overdue when its months rule has no starting point. An expiry task has a single rule, the [expiry rule](#expiry-rule).
+
+### Incomplete
+
+Some values can only come from the user, and they are often not at hand when an equipment or a task is created. **The app never invents them**: it never fills in a `0` reading, a date from `created_at` or a date from today. A task whose status depends on a missing value is **incomplete**, instead of overdue, and the equipment it belongs to shows it too, so the user knows to come back and fill the value in. Creating an incomplete equipment is a normal use. See [ADR 0010](./adr/0010-incomplete-status.md).
+
+Three values can be missing, each named in the API by a `missing` code:
+
+| `missing` code | The value | When it is missing | How the user fills it |
+|----------------|-----------|--------------------|-----------------------|
+| `expiry_date` | The expiry date of the part | An expiry task with no [expiry date](#expiry-rule): no intervention yet and no `current_expiry_date`, at creation or after every intervention was deleted | The task's `current_expiry_date`, or logging the intervention that fits the part |
+| `date_baseline` | The starting point of a months interval | A task with a `months_interval` and no [date baseline](#date-baseline-precedence): never performed, and the equipment has no `commissioned_at` | The equipment's `commissioned_at`, or logging a first intervention |
+| `hours_reading` | The hour-meter reading | A task with an `hours_interval` on an equipment that tracks hours and has no reading. The equipment itself lacks it too, whether or not any task has an hours interval | "Update hours", or an intervention with `hours_at` |
+
+A task of an equipment in service gets two computed fields:
+
+- `due_status` is `incomplete` when one of its rules lacks a value and none of its rules is overdue.
+- `missing` is the list of the codes its rules lack, in the order of the table, whenever `due_status` is `incomplete`. It is absent otherwise, an overdue task included: the status says what matters, and the value comes back into the status once filled.
+
+An **equipment** in service has `missing` too, but only for what it lacks by itself: `hours_reading` when it tracks hours and has no reading (independent of its tasks). It is **incomplete** when its own `missing` is not empty, or when any of its tasks is incomplete. Its [status](#equipment-status) on the cards and section headers follows from that.
+
+- **The hours rule with no reading** used to give no status, so a task with only an `hours_interval` read "OK" on an equipment with no reading. It is now incomplete.
+- **Hours baseline.** A task performed only without a reading has no hours baseline: that is a value the user could give, but it is not one of the three cases and the task keeps its current behaviour (no hours status). See [Hours baseline](#hours-baseline).
+- A [decommissioned](#decommissioning) equipment is never incomplete, and neither are its tasks: there is nothing left to fill in. Putting it back in service brings it back if a value is still missing.
+- Filling the value is the only way out: the task has no snooze or "ignore". A task whose equipment the user does not want to track can be edited or deleted.
+- There is nothing to migrate: `incomplete` and `missing` are computed on every read, like the other due fields.
+
+**API (planned).** In `backend/api/openapi.yaml`, both are additions, nothing is renamed or removed:
+
+- `Task.due_status` gains the value `incomplete`;
+- `Task.missing`: an array of `expiry_date`, `date_baseline` or `hours_reading`, present only while `due_status` is `incomplete`;
+- `Equipment.missing`: an array of `hours_reading` (empty or absent when nothing is missing, absent for a decommissioned equipment).
+
+The descriptions of `due_trigger`, `due_in_days`, `due_in_hours` and `urgency` change where they said *overdue with no date baseline*.
+
+### Equipment status
+
+The status of an equipment, for its card and for the section header of its group, is the worst of: the statuses of its tasks, and `incomplete` when its own `missing` is not empty. From worst to best: **overdue, incomplete, due soon, OK**. An equipment with no task and nothing missing has none. A decommissioned equipment has none.
 
 ### Decommissioned equipment: never due
 
-A task of a [decommissioned](#decommissioning) equipment is **never due**. It has **none** of the computed fields: no `due_status`, `next_due_date`, `next_due_hours`, `due_trigger`, `due_in_days`, `due_in_hours` or `urgency`, whatever its kind and history. Every rule below applies only to tasks of equipments in service.
+A task of a [decommissioned](#decommissioning) equipment is **never due**. It has **none** of the computed fields: no `due_status`, `next_due_date`, `next_due_hours`, `due_trigger`, `due_in_days`, `due_in_hours`, `urgency` or `missing`, whatever its kind and history. Every rule below applies only to tasks of equipments in service.
 
-So such a task is never on the Dashboard, and it gives no status to its equipment's card or its group's section header.
+So such a task is never on the Dashboard, and it gives no status to its equipment's card or its group's section header. The equipment itself has no `missing` and is never incomplete.
 
 ### Driving trigger and amount
 
@@ -348,24 +390,24 @@ Alongside the status, the API says **which trigger drives it** and **by how much
 
 A rule **applies** when it can give a status:
 
-- the **months** rule, when the task has a `months_interval`. Without a [date baseline](#date-baseline-precedence) it is **overdue with no amount**: no `next_due_date` and no `due_in_days`, since there is nothing to count from;
-- the **hours** rule, when the task has an `hours_interval`, the equipment tracks hours, the equipment has a current reading (`hours`), and the task has an [hours baseline](#hours-baseline). Without a current reading, `next_due_hours` is still returned, but there is nothing to compare it with: no status and no `due_in_hours`. Without an hours baseline (performed, but never with a reading), there is no `next_due_hours` either.
+- the **months** rule, when the task has a `months_interval`. Without a [date baseline](#date-baseline-precedence) it is **incomplete** (`date_baseline`) and has no amount: no `next_due_date` and no `due_in_days`, since there is nothing to count from;
+- the **hours** rule, when the task has an `hours_interval`, the equipment tracks hours, and the task has an [hours baseline](#hours-baseline). Without a current reading (`hours`) it is **incomplete** (`hours_reading`) and has no amount: `next_due_hours` is still returned, but there is nothing to compare it with, so no `due_in_hours`. Without an hours baseline (performed, but never with a reading), there is no `next_due_hours` either, and the rule gives no status.
 
 Which trigger drives:
 
 1. Only one rule applies: that one.
-2. Both apply: the one with the **worse** status, the one that sets `due_status`.
+2. Both apply: the one with the **worse** status (overdue, incomplete, due soon, OK), the one that sets `due_status`. When both are incomplete, **months** drives.
 3. Both give the same status (both overdue, both due soon, or both OK): the one with the **greater fraction of its interval elapsed** (see [Urgency](#urgency)), so the timing text shows the amount that makes the task urgent. Equal fractions: **months**, whose amount is always current, while the hours amount is only as fresh as the last hour-meter reading.
 
-One exception to rule 3: a months rule with no date baseline has no amount to show and no fraction (see [Urgency](#urgency)), so when the hours rule is **overdue** too, **hours** drives, since it has a concrete amount (`due_in_hours`). If the hours rule is only due soon or OK, the months rule is the worse status and still drives, with no `due_in_days`.
+An incomplete rule has no amount and no fraction (see [Urgency](#urgency)). It drives only when it is the worst status: an overdue rule on the other side always drives, and when the other rule is due soon or OK the incomplete one drives, with no amount. The timing text of an incomplete task does not use the driving trigger: it lists everything the task lacks, from `missing` (see [gui/dashboard.md](./gui/dashboard.md#timing-text)).
 
 `due_trigger` is also set when the task is OK. Both amounts are returned when both rules apply; the timing text shown to the user uses the driving one (see [gui/dashboard.md](./gui/dashboard.md#timing-text)).
 
-The sign of the driving amount always agrees with the status: an **overdue** task has a driving amount `≤ 0`, a **due soon** or **OK** task has one `≥ 0`. The only tasks without a driving amount are the months-driven overdue task with no date baseline and the expiry task with no expiry date.
+The sign of the driving amount always agrees with the status: an **overdue** task has a driving amount `≤ 0`, a **due soon** or **OK** task has one `≥ 0`. The only tasks without a driving amount are the **incomplete** ones (a months rule with no date baseline, an hours rule with no reading, an expiry task with no expiry date). An incomplete task can still carry the other rule's amount, e.g. `due_in_days` when its hours rule lacks the reading; clients do not show it as the task's timing.
 
 **Calendar days, not 24-hour periods.** `due_in_days` subtracts two calendar dates: the `next_due_date` and today's date. Both are plain dates, so no timezone shifts them. A task due on the 15th is "in 5 days" all day on the 10th, and `0` all day on the 15th.
 
-**Status from the days.** The status of a months rule or an expiry rule follows from its `due_in_days`: **overdue** when it is `0` or less (a task is overdue from the first moment of its due date, as the Dashboard already shows it), **due soon** from `1` to `30`, **OK** from `31`. There is no time of day in the rule.
+**Status from the days.** A months rule or an expiry rule that has a due date takes its status from its `due_in_days`. The status is **overdue** when it is `0` or less (a task is overdue from the first moment of its due date, as the Dashboard already shows it), **due soon** from `1` to `30`, **OK** from `31`. There is no time of day in the rule. A rule with no due date has no days to count: it is [incomplete](#incomplete), and these boundaries never apply to it.
 
 **Today.** The server takes "today" as the current date in UTC. Today in the user's own timezone is a separate decision (see [ADR 0009](./adr/0009-calendar-dates-are-plain-dates.md)): until it is made, a user west of UTC sees a task turn overdue on the evening before its due date, and one east of UTC sees it turn overdue some hours after their midnight.
 
@@ -376,7 +418,7 @@ An expiry task's `next_due_date` is its **current expiry date**, resolved in thi
 1. **The latest intervention's `expiry_date`** (latest by date, then the later logged): the part fitted then.
 2. **The task's `current_expiry_date`**, while the task has no intervention. It is cleared when the first replacement is logged, so it never comes back once that intervention is deleted.
 
-If neither exists, the task is **overdue with no date**, like an interval task with no date baseline: no `next_due_date`, no `due_in_days`, no `urgency`. `due_trigger` is still `expiry`.
+If neither exists, the task is **incomplete** (`expiry_date`), like an interval task with no date baseline: no `next_due_date`, no `due_in_days`, no `urgency`. `due_trigger` is still `expiry`. It is not overdue: whether the part has expired is unknown, not known to be late. An expiry task with an intervention always has an expiry date (the intervention requires one), so this is a task with no intervention.
 
 With a date, the rule works like the months rule, with the expiry date as the due date:
 
@@ -397,13 +439,15 @@ With a date, the rule works like the months rule, with the expiry date as the du
 For an expiry task:
 
 - Only the **current expiry date** (no intervention yet): there is no date fitted, so **no urgency**. The task ranks after the tasks with the same status that have one.
+- No expiry date at all: the task is incomplete and has **no urgency**.
 - A part **fitted already expired** (expiry date on or before the date fitted) has no shelf life to divide by. Its urgency is the **largest number the API can carry** (`1.7976931348623157e308`, the largest double), so it ranks at the top of the overdue tasks. Such a task is always overdue.
 
 - Both rules apply: the **greater** of the two fractions. The task is due when either interval is reached first, so it is as far through its cycle as its furthest rule. This is usually the driving trigger's fraction, but not always: a task due soon by hours whose months rule is still OK, yet further through its interval, takes its urgency from months.
 - One rule applies: its fraction.
 - No rule applies (see [Driving trigger and amount](#driving-trigger-and-amount)): `urgency` is absent.
 - A rule whose interval is not positive (the task form does not allow it) gives no fraction.
-- A months rule with **no date baseline** (never performed, equipment without a `commissioned_at`) gives no fraction either: there is nothing to measure elapsed time from. The urgency then comes from the hours rule if it applies, and is absent otherwise. The task is still overdue, and in the ranking it comes after the overdue tasks that have an urgency, then by name.
+- A months rule with **no date baseline** (never performed, equipment without a `commissioned_at`) gives no fraction either: there is nothing to measure elapsed time from. The urgency then comes from the hours rule if it applies and has a fraction, and is absent otherwise. The task is incomplete (or overdue, if its hours rule is), and in the ranking it comes after the tasks of its status that have an urgency, then by name.
+- An hours rule with **no reading** gives no fraction: the urgency then comes from the months rule if it has one, so an incomplete task can have one.
 
 The fraction is not rounded or clamped: it is negative when the baseline is ahead of now, e.g. a `commissioned_at` in the future, or a current reading below the hours baseline after a meter correction. Such a task simply ranks lower.
 
@@ -413,17 +457,17 @@ It is computed once, with the rest of the Due status. Clients rank tasks with it
 
 Every place that orders tasks, or picks the most urgent one, uses this order, most urgent first:
 
-1. **`due_status`**: overdue, then due soon, then OK, then none (the tasks of a [decommissioned](#decommissioned-equipment-never-due) equipment, which are therefore in name order).
-2. **`urgency`**, highest first. A task without `urgency` comes after those with one, within the same status. This is where a task overdue only because it has no date baseline lands.
+1. **`due_status`**: overdue, then **incomplete**, then due soon, then OK, then none (the tasks of a [decommissioned](#decommissioned-equipment-never-due) equipment, which are therefore in name order). Incomplete comes after every overdue task and before every due-soon task: a value is missing, not late, yet it needs the user before a due-soon task does.
+2. **`urgency`**, highest first. A task without `urgency` comes after those with one, within the same status. This is where most incomplete tasks land: an expiry task with no date, a months task with no starting point.
 3. **`name`**, alphabetically, then **`id`**, ascending. Two tasks never tie, so the order is total and the same on every load.
 
-The status comes first so the order always agrees with it: an overdue task ranks above every due-soon task, and a due-soon task above every OK task, whatever their fractions. The fraction alone would not guarantee this, because the due-soon margins (30 days, 10 h) do not scale with the interval. A task due soon by hours on a 100 h interval can be at `0.92` while an OK task on a 10-year interval is at `0.99`. On the due date, a task due soon by months and an overdue one can both be at `1`.
+The status comes first so the order always agrees with it: an overdue task ranks above every incomplete task, an incomplete task above every due-soon task, and a due-soon task above every OK task, whatever their fractions. The fraction alone would not guarantee this, because the due-soon margins (30 days, 10 h) do not scale with the interval. A task due soon by hours on a 100 h interval can be at `0.92` while an OK task on a 10-year interval is at `0.99`.
 
 Where it applies:
 
 - **Dashboard**: the tasks of each equipment block, and the blocks themselves, ordered by their most urgent task (see [gui/dashboard.md](./gui/dashboard.md)).
 - **Equipment detail**, Tasks tab: every task (see [gui/tasks.md](./gui/tasks.md)).
-- **Equipments list**: the task each card summarises is the first in this order (see [gui/equipments.md](./gui/equipments.md)).
+- **Equipments list**: the task each card summarises is the first in this order (see [gui/equipments.md](./gui/equipments.md)). The card's badge is the [equipment status](#equipment-status).
 
 ### Date baseline precedence
 
@@ -432,7 +476,7 @@ The date a time-based interval is counted from — and therefore the "next due" 
 1. **The most recent intervention's `date`** on that task — the task was actually performed then.
 2. **The equipment's `commissioned_at`**, when it is set and is a valid `YYYY-MM-DD` date — the equipment has been in service (and therefore accumulating wear) since then, even though nothing has been logged yet.
 
-If neither exists, there is **no date baseline**: there is no way to know when the task is due, so it is reported **Overdue** and has no "next due" date. The app never invents one.
+If neither exists, there is **no date baseline**: there is no way to know when the task is due, so it is reported **Incomplete** (`date_baseline`) and has no "next due" date. The app never invents one. It was reported Overdue before ADR 0010.
 
 The equipment's `created_at` is **never** used as a baseline. It is only the moment the record was entered into this app, which says nothing about when the equipment entered service or when the task was last done.
 
@@ -447,7 +491,7 @@ The hour-meter baseline is the [total hours](#total-hours) at the `hours_at` of 
 **The hours rule counts in total hours**, so a baseline taken on an old counter compares with a reading on the new one. `next_due_hours` is the hours baseline plus `hours_interval`, in total hours; `due_in_hours` is `next_due_hours` minus the equipment's current total hours. A task done at 1380 h on the old counter of the [example](#total-hours), every 100 h, is due at 1480 h total, which is 46 h on the new counter. Checked at 16 h on the new counter (1450 h total), it is 70 h old and due in 30 h. Without a replacement, total hours equal readings and nothing changes.
 
 - Never performed: `0`.
-- Performed, but no intervention has a reading: there is **no hours baseline**. The hours rule then gives no `next_due_hours`, no status, no `due_in_hours` and no urgency. The task's status comes from the months rule if it has one, and is OK otherwise, until a reading is logged.
+- Performed, but no intervention has a reading: there is **no hours baseline**. The hours rule then gives no `next_due_hours`, no status, no `due_in_hours` and no urgency. The task's status comes from the months rule if it has one, and is OK otherwise, until a reading is logged. This stays as it is: it is not one of the [incomplete](#incomplete) cases. It is the one place where a missing value still gives no status, and it is left for a later decision.
 
 `commissioned_at` plays no part here — an hour-meter reading, not a date, is what an hour-based interval is measured against.
 
@@ -467,12 +511,13 @@ Documents (manuals, invoices, warranties) attached to an equipment.
 
 ### `task_files`
 
-Photos attached to a task.
+Photos attached to a task (#26). Added by the schema 15 migration; an empty table, so the upgrade changes no row and is forward-only like every other.
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
 | `task_id` | int | yes | FK → tasks.id |
 | `file_path` | string | yes | PK. Relative path to the file (e.g. `files/equipments/12/tasks/7/abc123.jpg`) |
+| `original_name` | string | yes | The name the file was uploaded under |
 | `uploaded_at` | timestamp | yes | |
 
 ### `intervention_files`
@@ -500,25 +545,27 @@ Fields typed `date` in the tables above are **calendar dates**. Fields typed `ti
 - **"Today"**, the default date of a new intervention (including one opened from Done), is today in the user's timezone, not in UTC. The edit form refuses an intervention date after that day.
 - **The API refuses an intervention date in the future** only when it is in the future everywhere: after today in UTC+14, like the [decommissioning date](#decommissioning). It never refuses the user's today. The message stays "intervention date cannot be in the future".
 - A **timestamp** is shown in the user's timezone: a file uploaded at 00:30 local time on 14 May shows as uploaded on 14 May.
-- The frontend handles calendar dates in one module, `frontend/src/lib/calendar-date.ts`: today's default, form value, request value and display. Timestamps have their own helpers in `frontend/src/lib/timestamp.ts`. Once the API carries every calendar date as a `YYYY-MM-DD` string, the module has no timestamp handling left for them.
+- The frontend handles calendar dates in one module, `frontend/src/lib/calendar-date.ts`: today's default, form value, request value and display. Timestamps have their own helpers in `frontend/src/lib/timestamp.ts`. Every calendar date of the API is `format: date`, so the module has no timestamp handling in it.
 - Every page and component reads the equipments, tasks, interventions, groups, files and backups it loads through one module, `frontend/src/lib/rows.ts`: it turns each of them into a display row whose calendar dates are `YYYY-MM-DD` days and whose timestamps are ISO strings, so a field reads the same way on every screen.
 
 ### Upgrade (schema 14): intervention dates become plain dates
 
 Before schema 14 the intervention `date` was stored as a timestamp: the browser sent the **local midnight of the picked day**, as a UTC instant. Someone in France (UTC+2) who picked 25 June stored `2026-06-24T22:00:00Z`; someone in New York (UTC−4) stored `2026-06-25T04:00:00Z`. The other calendar dates (`commissioned_at`, `decommissioned_at`, `expiry_date`, `current_expiry_date`) were already stored as `YYYY-MM-DD` text and are **not touched** (a value that is somehow longer than ten characters is cut to its first ten).
 
-The upgrade turns each stored intervention timestamp into a date by **rounding it to the nearest UTC midnight**: add 12 hours to the instant, then take its UTC date.
+The upgrade turns each stored intervention timestamp into a date by **rounding it to the nearest UTC midnight, with a timestamp at exactly noon UTC keeping its own UTC date**: add 11 hours 59 minutes to the instant, then take its UTC date (SQLite: `date(date, '+11 hours', '+59 minutes')`).
 
-| Picked in | Stored instant | + 12 h | Date after the upgrade |
-|-----------|----------------|--------|------------------------|
-| UTC+2, picked 25 June | 2026-06-24 22:00Z | 2026-06-25 10:00Z | 2026-06-25 |
-| UTC, picked 25 June | 2026-06-25 00:00Z | 2026-06-25 12:00Z | 2026-06-25 |
-| UTC−5, picked 25 June | 2026-06-25 05:00Z | 2026-06-25 17:00Z | 2026-06-25 |
-| UTC+12, picked 25 June | 2026-06-24 12:00Z | 2026-06-25 00:00Z | 2026-06-25 |
-| UTC−11, picked 25 June | 2026-06-25 11:00Z | 2026-06-25 23:00Z | 2026-06-25 |
+| Picked in | Stored instant | + 11 h 59 min | Date after the upgrade |
+|-----------|----------------|---------------|------------------------|
+| UTC+2, picked 25 June | 2026-06-24 22:00Z | 2026-06-25 09:59Z | 2026-06-25 |
+| UTC, picked 25 June | 2026-06-25 00:00Z | 2026-06-25 11:59Z | 2026-06-25 |
+| UTC−5, picked 25 June | 2026-06-25 05:00Z | 2026-06-25 16:59Z | 2026-06-25 |
+| UTC−11, picked 25 June | 2026-06-25 11:00Z | 2026-06-25 22:59Z | 2026-06-25 |
+| noon UTC, 13 September | 2023-09-13 12:00Z | 2023-09-13 23:59Z | 2023-09-13 |
+| UTC+12, picked 25 June (accepted limit) | 2026-06-24 12:00Z | 2026-06-24 23:59Z | 2026-06-24 |
 
-- **The date the user currently sees does not change**, for every timezone from UTC−11 to UTC+12. The old frontend showed the local day of the stored instant, which is the day that was picked, and the rounding gives that day back.
-- **Edge cases outside that range.** UTC+13 and UTC+14 (Samoa, Tonga, Kiribati's Line Islands) pick local midnight at 11:00Z or 10:00Z the day before, which rounds to the day before the one picked: their intervention dates move one day early. UTC−12 (uninhabited) would move one day late. No rule can serve all 27 offsets, because the stored instants of UTC+14 and UTC−11 are 25 hours apart.
+- **Why not plain "+12 hours".** Older versions and an import stored dates at **12:00:00Z**, and the old frontend showed the UTC date of those. In the maintainer's real data 331 of 357 interventions are stored that way. "+12 hours" would have moved each of them one day later, so the rule stops one minute short of the next midnight: a timestamp at noon UTC keeps its day, every other time goes to the nearest UTC midnight.
+- **The date the user currently sees does not change**, for every timezone from UTC−12 to UTC+11, and for the rows stored at noon UTC. The old frontend showed the local day of the stored instant, which is the day that was picked, and the rounding gives that day back.
+- **Edge cases outside that range.** UTC+12 (Auckland and Fiji in their standard time, Kamchatka) picks local midnight at 12:00Z the day before, the very instant of a noon-UTC row, which cannot be told apart from it: its intervention dates move one day early. UTC+13 and UTC+14 (Samoa, Tonga, Kiribati's Line Islands) pick local midnight at 11:00Z or 10:00Z the day before, which rounds to the day before the one picked: one day early too. No rule can serve all 27 offsets, because the stored instants of UTC+14 and UTC−11 are 25 hours apart, and the real data decided which limit to accept.
 - **A row that was not stored at local midnight** (a client of the API, a script, the seed data, which sent "now minus N months") becomes the date of the nearest UTC midnight to its instant, which can be the day after its UTC date: 14:00Z rounds to the next day. Such data has no picked day to preserve; the seed is changed to send plain dates.
 - **No timezone is needed**, so the upgrade works on a database moved between machines, and it is the same whatever the timezone of the server.
 - The upgrade is one transaction, and the startup backup is taken before it like for every migration. It is forward-only: an older binary refuses a schema 14 database.

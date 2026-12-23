@@ -125,24 +125,28 @@ describe('latestEquipmentIntervention', () => {
       { id: 1, taskId: 10, date: '2026-03-01' },
       { id: 2, taskId: 20, date: '2026-09-01' },
       { id: 3, taskId: 11, date: '2026-04-01' },
-    ], engineTasks)?.id).toBe(3)
+    ], 1, engineTasks)?.id).toBe(3)
   })
 
-  // Today's rule, which #179 questions: an exceptional intervention never
-  // counts, even when it is the most recent one, or the only one.
-  it('does not count exceptional interventions (#179)', () => {
+  it('counts exceptional interventions of the equipment (#179)', () => {
     expect(latestEquipmentIntervention([
       { id: 1, taskId: 10, equipmentId: 1, date: '2026-03-01' },
       { id: 2, equipmentId: 1, exceptionalLabel: 'Broken belt', date: '2026-08-01' },
-    ], engineTasks)?.id).toBe(1)
+    ], 1, engineTasks)?.id).toBe(2)
     expect(latestEquipmentIntervention([
       { id: 2, equipmentId: 1, exceptionalLabel: 'Broken belt', date: '2026-08-01' },
-    ], [])).toBeNull()
+    ], 1, [])?.id).toBe(2)
   })
 
-  it('is none for an equipment with no task or no intervention', () => {
-    expect(latestEquipmentIntervention([{ id: 1, taskId: 10, date: '2026-03-01' }], [])).toBeNull()
-    expect(latestEquipmentIntervention([], engineTasks)).toBeNull()
+  it("ignores another equipment's exceptional interventions", () => {
+    expect(latestEquipmentIntervention([
+      { id: 2, equipmentId: 2, exceptionalLabel: 'Hull repaint', date: '2026-08-01' },
+    ], 1, engineTasks)).toBeNull()
+  })
+
+  it('is none for an equipment with no intervention', () => {
+    expect(latestEquipmentIntervention([{ id: 1, taskId: 10, date: '2026-03-01' }], 1, [])).toBeNull()
+    expect(latestEquipmentIntervention([], 1, engineTasks)).toBeNull()
   })
 })
 

@@ -5,7 +5,8 @@ A guide for the person who runs the server: what the app protects, what it does 
 ## What is protected
 
 - **Accounts.** Once one account exists, every `/api` route needs a signed-in session, except the public ones: sign-in, set-password, invite and version ([accounts.md](./accounts.md#api)). Passwords are hashed with argon2id, and the session cookie is `HttpOnly` and `SameSite=Strict` ([accounts.md](./accounts.md#sessions)).
-- **Guessing.** Repeated wrong passwords make that address and that username wait, up to 15 minutes. Nobody is ever locked out ([accounts.md](./accounts.md#guessing-protection)).
+- **An optional second factor.** Each account may add a 6-digit code from an authenticator app, asked after the password, with 10 recovery codes for a lost phone ([accounts.md](./accounts.md#second-factor-236)). A leaked or reused password is then not enough on its own.
+- **Guessing.** Repeated wrong passwords and wrong codes make that address and that username wait, up to 15 minutes. Nobody is ever locked out ([accounts.md](./accounts.md#guessing-protection)).
 - **Passwords are not accepted in the clear from the internet.** Sign-in over plain HTTP from a public address is refused (unless `auth.allow_insecure_sign_in` is set, which you should not do). Behind a reverse proxy with HTTPS, the session cookie also gets `Secure` ([accounts.md](./accounts.md#plain-http)).
 - **Fail-safe defaults.** A new install listens on `127.0.0.1` only, and refuses to start on a reachable address while it has no account ([server.md](./server.md#refuse-to-start-228)). It answers only to the host names you list ([server.md](./server.md#host-names-227)).
 - **Browser headers.** Every response carries a strict `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Cross-Origin-Opener-Policy`. Fonts ship with the app, so a page load reaches no other site ([server.md](./server.md#security-headers-230)). A request from another site that would change data is refused ([accounts.md](./accounts.md#requests-from-other-sites)).
@@ -14,7 +15,9 @@ A guide for the person who runs the server: what the app protects, what it does 
 
 ## What is not protected
 
-- **No second factor.** A password is the only proof of identity (#236).
+- **The second factor is optional**, and an admin cannot require it. An account without one has its password as the only proof of identity.
+- **The second factor's secrets are in clear** in the database and the backups: the server needs them to compute the codes. Whoever reads a backup can make the codes of every account. Treat backups like the server (below).
+- **No protection from a fake site or a live relay.** A page that imitates your instance can ask for the password and the code and use them at once. Check the address before you sign in. Passkeys would cover this; they are not in the app.
 - **No audit log.** Failed sign-ins are logged, one line each. Nothing records who changed what.
 - **Data is not encrypted on disk.** The database, the attached files and the backups are plain files. Anyone who can read the server's disk can read them: the passwords are hashes, the rest is not hidden. Use an encrypted disk if that matters to you.
 - **The admin cannot see into spaces, but the operator can.** An account sees only the spaces it is a member of, admins included ([spaces.md](./spaces.md)). The database and the backups hold every space, so whoever runs the server can read them all.
@@ -257,6 +260,22 @@ sudo -u openmaintenance /opt/openmaintenance/openmaintenance account reset-passw
   - It works while the service runs. No restart is needed.
 - **If you lost every admin password**, run `account reset-password` for an admin: it is the only way back in, and needs only the shell.
 - An admin can also reset another account's password, and invite people, in Settings, Instance. For one's own password, there is Change password.
+
+### A lost phone
+
+When someone loses the phone with their authenticator app and has no recovery code left:
+
+```bash
+sudo -u openmaintenance /opt/openmaintenance/openmaintenance account remove-second-factor alice
+```
+
+- It removes the second factor and the recovery codes of the account and ends all its sessions. The password stays, and the person can sign in with it alone, then turn the second factor on again with the new phone.
+- **Check who is asking** before you run it, by a channel you trust: this is exactly what someone who has only the password would ask for.
+- An admin cannot do this in Settings: only a shell on the server can.
+
+## The server clock
+
+The codes of the second factor depend on the time. If the server's clock drifts by more than about 30 seconds, every code is refused. Keep the clock synchronised: Ubuntu does it with `systemd-timesyncd`, on by default (`timedatectl` shows "System clock synchronized: yes").
 
 ## Keep a copy of the backups off the server
 

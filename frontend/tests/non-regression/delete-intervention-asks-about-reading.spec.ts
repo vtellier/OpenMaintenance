@@ -11,7 +11,7 @@ import { API, expect, test, type Page } from '../fixtures'
  * Fixed in: issue #70
  */
 
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
 
 /** An equipment at 500 h, set by its latest intervention; an older one recorded 300 h. */
 async function seed(page: Page, name: string) {

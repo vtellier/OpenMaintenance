@@ -116,7 +116,7 @@ describe('saveNewSpace', () => {
 
 describe('showSpacesSection', () => {
   it('is for a signed-in account only', () => {
-    expect(showSpacesSection({ kind: 'signed-in', username: 'alice', admin: false })).toBe(true)
+    expect(showSpacesSection({ kind: 'signed-in', username: 'alice', admin: false, secondFactor: false, recoveryCodesLeft: null })).toBe(true)
     expect(showSpacesSection({ kind: 'open' })).toBe(false)
     expect(showSpacesSection(null)).toBe(false)
   })

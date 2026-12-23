@@ -22,6 +22,7 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 
 - "Signed in as **alice**", followed by " · admin" for an admin.
 - **Change password**: opens the [Change password page](#change-password-page).
+- **Second factor**: "Off", or "On · N recovery codes left" ("On · no recovery codes left" in the warning style, and the count in the warning style from 3 down). It opens the [Second factor page](#second-factor-page).
 - **Sign out**: ends this session (`DELETE /api/session`) and loads the sign-in page. No confirmation.
 
 **Open instance:**
@@ -85,6 +86,7 @@ Shown to admins, and to everyone on an open instance ([accounts.md — Admins](.
 Signed in as an admin only.
 
 - **A list of every account**, by username: " · admin" for an admin, "Created YYYY-MM-DD" (the day it was created, as the invites' "created YYYY-MM-DD"), "Last seen today", "yesterday" or "N days ago" (or "Never"), and "Password not chosen yet" when it is empty. The admin's own row reads "(you)" and has no actions.
+- **" · second factor"** after the username when the account has one on. There is no action on it: removing it is a server command ([accounts.md](../accounts.md#server-commands)).
 - **Actions on another account**, in a menu (⋯) on its row:
   - **Make admin**: a confirmation, "Make bob an admin? An admin manages every account, invites people and sees the backups."
   - **Remove admin**: applied at once, no confirmation.
@@ -132,6 +134,83 @@ Path `/settings/password`. Shown only when signed in. Without a session, the sig
   | A rule fails (`400`) | Its reason, under the fields. |
   | Plain HTTP from a public address (`403`) | "Use HTTPS: your password would cross the network unencrypted." |
 
+## Second factor page
+
+Path `/settings/second-factor`. Shown only when signed in, like the Change password page; on an open instance, the page goes back to Settings. The rules are in [accounts.md](../accounts.md#second-factor-236).
+
+- **← Back** returns to Settings, at any step. Leaving during the setup turns nothing on.
+- **A short explanation** at the top: "After your password, sign-in will also ask for a 6-digit code from an authenticator app on your phone (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Someone who learns your password still cannot sign in."
+
+### When it is off
+
+**Turn on**, then three steps on the same page.
+
+1. **Password**: **Current password** (`autocomplete="current-password"`) and **Continue** (`POST /api/account/second-factor/setup`). Its errors are those of [Change password](#change-password-page).
+2. **Scan and confirm**:
+
+   ```
+   +--------------------------------------+
+   |  1. Scan this QR code with your      |
+   |     authenticator app.               |
+   |                                      |
+   |          ██▀▀▀▀██  ▄▄ ██▀▀▀▀██       |
+   |          ██ ██ ██ ▀▄▀ ██ ██ ██       |
+   |          ██▄▄▄▄██ █ ▄ ██▄▄▄▄██       |
+   |          ▄▄ ▀▄ ▄▄▀█▀▄ ▄  ▀▄▄▀        |
+   |                                      |
+   |  Can't scan it? Enter this key:      |
+   |  JBSW Y3DP EHPK 3PXP ...   [ Copy ]  |
+   |                                      |
+   |  2. Enter the code the app shows.    |
+   |  Code  [ 123456       ]              |
+   |                                      |
+   |           [ Turn on ]                |
+   +--------------------------------------+
+   ```
+
+   - **The QR code** is the `qr_png` image, about 200 pixels wide, on white with its margin, whatever the theme, so phones read it in dark mode.
+   - **On a phone**, the QR code cannot be scanned by the same phone, so the link "Open in your authenticator app" (the `otpauth://` link) is shown under it as well. Not every app opens it: the key is the fallback.
+   - **The key** is in a monospace font, in groups of 4, with **Copy** (which copies it without spaces).
+   - **Code**: `autocomplete="one-time-code"`, `inputmode="numeric"`, 6 digits.
+   - **Turn on** sends `POST /api/account/second-factor/confirm`.
+
+     | Answer | What happens |
+     |---|---|
+     | `200` | Step 3. |
+     | `400`, `code: "wrong_code"` | "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right." The field is cleared. |
+     | `404` | "The setup expired. Start again." and back to step 1. |
+     | `429` | "Too many attempts. Try again in N minutes." |
+
+3. **Recovery codes**:
+
+   ```
+   +--------------------------------------+
+   |  The second factor is on.            |
+   |  Your other devices are signed out.  |
+   |                                      |
+   |  Save these recovery codes. Each one |
+   |  signs you in once if you lose your  |
+   |  phone. They are shown only now.     |
+   |                                      |
+   |    k7qm2-x9cfd      3hr8w-pq4za      |
+   |    ...                               |
+   |                                      |
+   |  [ Copy ]  [ Download ]              |
+   |                                      |
+   |  [ I have saved them ]               |
+   +--------------------------------------+
+   ```
+
+   - The 10 codes in two columns, in a monospace font.
+   - **Copy** copies them one per line. **Download** saves `openmaintenance-recovery-codes.txt`: a line naming the instance and the account, then the codes, one per line.
+   - **I have saved them** returns to Settings. Leaving any other way also keeps the second factor on: the codes are lost, and **New recovery codes** makes others.
+
+### When it is on
+
+- "On since YYYY-MM-DD." and "N recovery codes left.", with "Make new ones before you run out." from 3 down.
+- **New recovery codes**: asks for the current password (`POST /api/account/second-factor/recovery-codes`), then shows the codes as in step 3 of the setup, with "Your old recovery codes no longer work."
+- **Turn off**, in the danger style: asks for the current password and a code ("Code from your app, or a recovery code", `autocomplete="one-time-code"`), and **Turn off** (`POST /api/account/second-factor/disable`). On success, back to Settings with "Second factor turned off." Wrong password and wrong code give the messages above; `429` as above.
+
 ## Future settings (out of scope for v1)
 
 - "Due soon" window (currently fixed at 30 days for time-based tasks).
@@ -153,6 +232,7 @@ Path `/settings/password`. Shown only when signed in. Without a session, the sig
 |                                                      |
 |  Account                                             |
 |    Signed in as alice · admin                        |
+|    Second factor   On · 8 recovery codes left     >  |
 |    [ Change password ]  [ Sign out ]                 |
 |                                                      |
 |  Appearance                                          |
@@ -168,7 +248,7 @@ Path `/settings/password`. Shown only when signed in. Without a session, the sig
 |  Instance                       (admins only)        |
 |    Accounts                                          |
 |      alice · admin (you)        Last seen today      |
-|      bob                    Last seen 3 days ago  ⋯  |
+|      bob · second factor    Last seen 3 days ago  ⋯  |
 |      carol  Password not chosen yet   Never       ⋯  |
 |                                                      |
 |    Invites                      [ Create invite ]    |

@@ -41,7 +41,7 @@ func TestUpdateIntervention_MissingIntervention_Is404AndChangesNothing(t *testin
 		}
 
 		rec := send(t, e, http.MethodPut, "/api/interventions/"+itoa(missingID), map[string]any{
-			"task_id": task.ID, "date": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339), "expiry_date": day(365),
+			"task_id": task.ID, "date": today(), "expiry_date": day(365),
 		})
 		if rec.Code != http.StatusNotFound {
 			t.Fatalf("expected 404, got %d (%s)", rec.Code, rec.Body.String())

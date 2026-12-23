@@ -1775,7 +1775,7 @@ code {
   background: #dc2626;
 }
 
-/* ── Intervention photos ── */
+/* ── Photos of an intervention or a task ── */
 
 .photo-section {
   margin-top: 8px;
@@ -2498,6 +2498,51 @@ a.space-row:hover {
   .report-preview {
     flex: 1;
   }
+}
+
+/* ── Second factor ── */
+
+/* A hint paragraph between the fields of the turn-on steps. */
+.page__hint {
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+}
+
+/* The QR code reads best on white, whatever the theme (doc/gui/settings.md). */
+.qr-code {
+  display: inline-block;
+  background: #fff;
+  padding: 8px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.recovery-key {
+  margin-bottom: 16px;
+}
+
+.recovery-key__value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.95rem;
+}
+
+/* The ten recovery codes, in two columns. */
+.recovery-codes {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+
+.recovery-codes__code {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.second-factor-warning {
+  color: #d97706;
+  font-weight: 600;
 }
 
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──

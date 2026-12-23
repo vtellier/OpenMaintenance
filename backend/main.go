@@ -204,6 +204,7 @@ func main() {
 
 		AllowInsecureSignIn: cfg.Auth.AllowInsecureSignIn,
 		TrustedProxies:      cfg.Server.TrustedProxySet,
+		Hostnames:           cfg.Server.Hostnames,
 	}
 	handlers.Register(e, h, apiBaseURL)
 

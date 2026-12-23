@@ -270,8 +270,8 @@ func TestTaskDueStatus_InterventionWithoutReadingKeepsLatestReading(t *testing.T
 	taskID := int(task["id"].(float64))
 
 	now := time.Now().UTC()
-	logInterventionJSON(t, e, map[string]any{"task_id": taskID, "date": now.AddDate(0, 0, -10).Format(time.RFC3339), "hours_at": 1450})
-	logInterventionJSON(t, e, map[string]any{"task_id": taskID, "date": now.Format(time.RFC3339)})
+	logInterventionJSON(t, e, map[string]any{"task_id": taskID, "date": now.AddDate(0, 0, -10).Format(time.DateOnly), "hours_at": 1450})
+	logInterventionJSON(t, e, map[string]any{"task_id": taskID, "date": now.Format(time.DateOnly)})
 
 	rec := httptest.NewRecorder()
 	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/tasks/"+itoa(taskID), nil))

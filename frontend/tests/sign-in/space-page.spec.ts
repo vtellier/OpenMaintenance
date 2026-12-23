@@ -263,7 +263,7 @@ test('Delete counts what goes, asks for the name, then deletes the space and ope
   const { name, slug } = await ownedSpace(page, 'delete')
   const eq = await apiPost(page, `/spaces/${slug}/equipments`, { name: 'Delete Winch' })
   const task = await apiPost(page, `/spaces/${slug}/tasks`, { equipment_id: eq.id, name: 'Grease', months_interval: 6 })
-  await apiPost(page, `/spaces/${slug}/interventions`, { task_id: task.id, date: '2026-01-15T00:00:00Z' })
+  await apiPost(page, `/spaces/${slug}/interventions`, { task_id: task.id, date: '2026-01-15' })
 
   await page.goto(`/s/${slug}/space`)
   await page.getByRole('link', { name: `Delete ${name}` }).click()

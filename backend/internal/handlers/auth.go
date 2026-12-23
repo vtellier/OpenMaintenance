@@ -44,14 +44,15 @@ func crossOriginProtection() echo.MiddlewareFunc {
 // /api/version stays public: Playwright, the seed command and test-prod use
 // it to know the server is up.
 var publicRoutes = map[string]bool{
-	"GET /version":              true,
-	"GET /session":              true,
-	"POST /session":             true,
-	"DELETE /session":           true,
-	"POST /set-password/lookup": true,
-	"POST /set-password":        true,
-	"POST /invite/lookup":       true,
-	"POST /invite":              true,
+	"GET /version":                true,
+	"GET /session":                true,
+	"POST /session":               true,
+	"POST /session/second-factor": true,
+	"DELETE /session":             true,
+	"POST /set-password/lookup":   true,
+	"POST /set-password":          true,
+	"POST /invite/lookup":         true,
+	"POST /invite":                true,
 }
 
 // gate answers 401 to every request under baseURL that has no valid session,
@@ -77,11 +78,20 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 					return h.gateFailed(ctx, baseURL, next, err)
 				}
 				if ok {
-					ctx.Set(signedInKey, use)
-					if use.Renewed {
-						ctx.SetCookie(h.sessionCookie(ctx, c.Value, use.ExpiresAt, h.now()))
+					if use.Pending {
+						// A pending session opens nothing but the code step
+						// (doc/accounts.md, "Signing in with a second
+						// factor"): it goes to the public-routes check
+						// below, like a request with no session. Sign-out
+						// still ends it.
+						ctx.Set(pendingSessionKey, use)
+					} else {
+						ctx.Set(signedInKey, use)
+						if use.Renewed {
+							ctx.SetCookie(h.sessionCookie(ctx, c.Value, use.ExpiresAt, h.now()))
+						}
+						return next(ctx)
 					}
-					return next(ctx)
 				}
 			}
 			if publicRoutes[ctx.Request().Method+" "+strings.TrimPrefix(path, baseURL)] {
@@ -139,6 +149,7 @@ func (h *Handler) gateFailed(ctx echo.Context, baseURL string, next echo.Handler
 const (
 	sessionCookieName = "om_session"
 	signedInKey       = "signed-in"
+	pendingSessionKey = "pending-session"
 	wrongCredentials  = "Wrong username or password"
 	linkInvalid       = "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
 )
@@ -190,9 +201,24 @@ func (h *Handler) GetSession(ctx echo.Context) error {
 	if !ok {
 		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 	}
-	return ctx.JSON(http.StatusOK, generated.SessionInfo{
-		Account: &generated.AccountInfo{Username: use.Account.Username, Admin: use.Account.Admin},
-	})
+	info := generated.AccountInfo{
+		Username: use.Account.Username, Admin: use.Account.Admin, SecondFactor: false,
+	}
+	// The account's second factor, and how many recovery codes it has left,
+	// read on every session answer so Settings and the sign-in UI know.
+	sf, on, err := db.GetSecondFactor(h.DB, use.Account.ID)
+	if err != nil {
+		return err
+	}
+	if on && sf.ConfirmedAt != nil {
+		info.SecondFactor = true
+		left, err := db.CountRecoveryCodes(h.DB, use.Account.ID)
+		if err != nil {
+			return err
+		}
+		info.RecoveryCodesLeft = &left
+	}
+	return ctx.JSON(http.StatusOK, generated.SessionInfo{Account: &info})
 }
 func (h *Handler) CreateSession(ctx echo.Context) error {
 	if refused, err := h.refusePlainHTTP(ctx); refused {
@@ -236,6 +262,21 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 		}
 	}
 	now := h.now()
+	// A confirmed second factor turns the sign-in into two steps: the
+	// password is right, a pending session waits for the code (doc/accounts.md,
+	// "Signing in with a second factor").
+	sf, on, err := db.GetSecondFactor(h.DB, acc.ID)
+	if err != nil {
+		return err
+	}
+	if on && sf.ConfirmedAt != nil {
+		pendingToken, expiresAt, err := db.CreatePendingSession(h.DB, acc.ID, now)
+		if err != nil {
+			return err
+		}
+		ctx.SetCookie(h.sessionCookie(ctx, pendingToken, expiresAt, now))
+		return ctx.JSON(http.StatusOK, generated.SecondFactorRequired{SecondFactor: true})
+	}
 	token, expiresAt, err := db.CreateSession(h.DB, acc.ID, now)
 	if err != nil {
 		return err
@@ -244,9 +285,16 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	return ctx.NoContent(http.StatusNoContent)
 }
 func (h *Handler) DeleteSession(ctx echo.Context) error {
+	// Signing out ends an ordinary session, and a pending one too: the
+	// person may sign out instead of typing the code (doc/accounts.md).
 	if use, ok := ctx.Get(signedInKey).(db.SessionUse); ok {
 		if err := db.DeleteSession(h.DB, use.ID); err != nil {
 			// The cookie is cleared all the same: the session expires on its own.
+			req := ctx.Request()
+			log.Printf("%s %s: %v", req.Method, req.URL.EscapedPath(), err)
+		}
+	} else if pending, ok := ctx.Get(pendingSessionKey).(db.SessionUse); ok {
+		if err := db.DeleteSession(h.DB, pending.ID); err != nil {
 			req := ctx.Request()
 			log.Printf("%s %s: %v", req.Method, req.URL.EscapedPath(), err)
 		}
@@ -358,7 +406,7 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 	if err != nil {
 		return err
 	}
-	token, expiresAt, err := db.UsePasswordLink(h.DB, link, hash, now)
+	token, expiresAt, secondFactor, err := db.UsePasswordLink(h.DB, link, hash, now)
 	if errors.Is(err, db.ErrLinkInvalid) {
 		// Used up since it was looked up: the token was not valid after all.
 		h.linkFailed(ctx, now)
@@ -366,6 +414,12 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 	}
 	if err != nil {
 		return err
+	}
+	if secondFactor {
+		// The password is saved, but the account asks a code: no session, so
+		// an intercepted link still needs the phone (doc/accounts.md,
+		// "Set-password links and resets").
+		return ctx.JSON(http.StatusOK, generated.SecondFactorRequired{SecondFactor: true})
 	}
 	ctx.SetCookie(h.sessionCookie(ctx, token, expiresAt, now))
 	return ctx.NoContent(http.StatusNoContent)

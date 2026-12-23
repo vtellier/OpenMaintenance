@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/logic"
 	"github.com/vtellier/OpenMaintenance/internal/models"
@@ -33,7 +34,7 @@ func (h *Handler) enrichTask(task *models.Task) {
 		return
 	}
 
-	due := logic.ComputeDueStatus(*task, *equipment, interventions, time.Now())
+	due := logic.ComputeDueStatus(*task, *equipment, interventions, h.now())
 	task.DueStatus = due.Status
 	task.NextDueDate = due.NextDueDate
 	task.NextDueHours = due.NextDueHours
@@ -41,6 +42,31 @@ func (h *Handler) enrichTask(task *models.Task) {
 	task.DueInDays = due.DueInDays
 	task.DueInHours = due.DueInHours
 	task.Urgency = due.Urgency
+}
+
+// attachTaskPhotoCounts fills the PhotoCount of each task, all in the space
+// spaceID, from a single grouped query over that space's photos, leaving
+// counts at zero if the lookup fails.
+func (h *Handler) attachTaskPhotoCounts(spaceID int64, tasks []models.Task) {
+	counts, err := h.attachments().CountByOwner(attachments.TaskPhoto, spaceID)
+	if err != nil {
+		log.Printf("count the photos of the tasks of space %d: %v", spaceID, err)
+		return
+	}
+	for i := range tasks {
+		tasks[i].PhotoCount = counts[tasks[i].ID]
+	}
+}
+
+// attachTaskPhotoCount fills the PhotoCount of one task, leaving it at zero
+// if the lookup fails.
+func (h *Handler) attachTaskPhotoCount(task *models.Task) {
+	n, err := h.attachments().Count(attachments.TaskPhoto, task.ID)
+	if err != nil {
+		log.Printf("count the photos of task %d: %v", task.ID, err)
+		return
+	}
+	task.PhotoCount = n
 }
 
 func (h *Handler) ListTasks(ctx echo.Context, slug string) error {
@@ -56,12 +82,14 @@ func (h *Handler) ListTasks(ctx echo.Context, slug string) error {
 	for i := range tasks {
 		h.enrichTask(&tasks[i])
 	}
+	h.attachTaskPhotoCounts(space.ID, tasks)
 
 	return ctx.JSON(200, tasks)
 }
 
 func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int) error {
-	if _, ok, err := h.loadEquipment(ctx, equipmentId); !ok {
+	equipment, ok, err := h.loadEquipment(ctx, equipmentId)
+	if !ok {
 		return err
 	}
 	tasks, err := dbpackage.ListTasksByEquipment(h.DB, equipmentId)
@@ -72,6 +100,7 @@ func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int) error 
 	for i := range tasks {
 		h.enrichTask(&tasks[i])
 	}
+	h.attachTaskPhotoCounts(equipment.SpaceID, tasks)
 
 	return ctx.JSON(200, tasks)
 }
@@ -102,6 +131,7 @@ func (h *Handler) CreateTask(ctx echo.Context, slug string) error {
 	}
 
 	h.enrichTask(task)
+	h.attachTaskPhotoCount(task)
 
 	return ctx.JSON(201, task)
 }
@@ -113,6 +143,7 @@ func (h *Handler) GetTask(ctx echo.Context, id int) error {
 	}
 
 	h.enrichTask(task)
+	h.attachTaskPhotoCount(task)
 
 	return ctx.JSON(200, task)
 }
@@ -140,6 +171,12 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		return answerInvalidTask(ctx, err)
 	}
 
+	// A task stays on its equipment: its interventions and their photos do.
+	// An equipment that does not exist in the space is refused above.
+	if task.EquipmentID != existing.EquipmentID {
+		return ctx.JSON(400, map[string]string{"error": "a task cannot move to another equipment"})
+	}
+
 	// While the equipment does not track hours, the task's hours interval
 	// cannot be set and the edit form hides it: an update that sends none
 	// keeps the stored one (doc/data-model.md, Task rules; #181). It is
@@ -156,6 +193,7 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 	}
 
 	h.enrichTask(task)
+	h.attachTaskPhotoCount(task)
 
 	return ctx.JSON(200, task)
 }

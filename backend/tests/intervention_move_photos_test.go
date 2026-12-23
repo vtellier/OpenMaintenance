@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
@@ -71,7 +70,7 @@ var moveScenarios = []moveScenario{
 		body: func(_, task2 int) map[string]any {
 			return map[string]any{
 				"task_id": task2,
-				"date":    time.Now().Add(-time.Hour).Format(time.RFC3339),
+				"date":    today(),
 			}
 		},
 	},
@@ -81,7 +80,7 @@ var moveScenarios = []moveScenario{
 			return map[string]any{
 				"equipment_id":      eq2,
 				"exceptional_label": "Replaced broken part",
-				"date":              time.Now().Add(-time.Hour).Format(time.RFC3339),
+				"date":              today(),
 			}
 		},
 	},
@@ -243,7 +242,7 @@ func TestInterventionFile_EditOnSameEquipmentLeavesPhotos(t *testing.T) {
 
 	rec := putIntervention(t, m.e, m.invID, map[string]any{
 		"task_id":  m.task1,
-		"date":     time.Now().Add(-time.Hour).Format(time.RFC3339),
+		"date":     today(),
 		"comments": "edited",
 	})
 	if rec.Code != http.StatusOK {

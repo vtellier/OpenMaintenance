@@ -56,12 +56,20 @@ _Avoid_: Real hours, engine hours, absolute hours, adjusted reading
 A printable document about one equipment, made of the tasks chosen as work to do and, optionally, chosen past intervention days, to hand to a professional.
 _Avoid_: Export (the Markdown copy of the Tasks tab), work order
 
+**Incomplete**:
+The state of a task, or of an equipment, that lacks a value only the user can give (an expiry date, the starting point of a months interval, an hour-meter reading). It is not late and not on time: it is unknown, and the app never invents the value. It ranks after overdue and before due soon.
+_Avoid_: Overdue (for a missing value), unknown, invalid, pending
+
+**Date baseline**:
+The date a months interval is counted from: the task's last intervention, else the equipment's date of commissioning. A task with neither is incomplete.
+_Avoid_: Start date, anchor
+
 **Calendar date**:
 A day on the calendar (`YYYY-MM-DD`) with no time of day and no timezone: an intervention date, a commissioning or decommissioning date, an expiry date, a next due date. Opposed to a timestamp, a moment in time (when something was created or uploaded).
 _Avoid_: Timestamp (for these), datetime
 
 **Attachment**:
-A file the user adds to an equipment (a document, e.g. a manual or an invoice) or to an intervention (a photo).
+A file the user adds to an equipment (a document, e.g. a manual or an invoice) or a photo to a task or to an intervention.
 _Avoid_: Upload, blob, file
 
 ### Access
@@ -85,6 +93,18 @@ _Avoid_: superuser, root, owner (owners belong to spaces)
 **Set-password link**:
 A one-time link, valid for a day, where the person behind an account chooses its password: when the account is created, or when the operator or an admin resets a forgotten one.
 _Avoid_: reset link, activation link, magic link
+
+**Second factor**:
+An optional proof, after the password, that the person holds their phone: a 6-digit code from an authenticator app, which changes every 30 seconds. Each account turns its own on or off.
+_Avoid_: 2FA, MFA, OTP, TOTP (in the UI), two-step verification
+
+**Recovery code**:
+A one-time code, made in a set of 10 when the second factor is turned on, that replaces a code from the app when the phone is lost.
+_Avoid_: backup code (backups are the instance's archives), scratch code
+
+**Pending session**:
+The state between a right password and a right code, for an account with a second factor: a session that opens nothing but the code step, for 5 minutes.
+_Avoid_: half session, partial sign-in
 
 **Invite**:
 A one-time link, valid for a week: whoever opens it chooses a username and a password, and gets an account. An admin's invite gives an account in no space. An owner's invite is into their space, and someone who already has an account joins with it.
