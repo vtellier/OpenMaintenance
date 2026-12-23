@@ -234,6 +234,8 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int, params generated.UpdateTa
 	if err := dbpackage.UpdateTask(h.DB, spaceID, task); err != nil {
 		return answerStaleReference(ctx, err)
 	}
+	// The body does not set it.
+	task.CreatedAt = existing.CreatedAt
 
 	h.enrichTask(task, today)
 	h.attachTaskPhotoCount(task)

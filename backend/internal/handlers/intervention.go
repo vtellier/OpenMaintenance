@@ -151,6 +151,14 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return answerRefusedSave(ctx, err)
 	}
 
+	// The answer is bound from the body: what the body does not set is filled
+	// as a GET answers it.
+	intervention.CreatedAt = before.CreatedAt
+	intervention.PhotoCount = 0
+	if n, err := h.attachments().Count(attachments.Photo, id); err == nil {
+		intervention.PhotoCount = n
+	}
+
 	return ctx.JSON(200, intervention)
 }
 
