@@ -73,17 +73,20 @@ func Parse(args []string) (Command, error) {
 		}
 		return cmd, nil
 	case "reset-password":
-		if len(rest) != 1 || rest[0] == "" || rest[0][0] == '-' {
-			return Command{}, ErrUsage
-		}
-		return Command{Kind: ResetPassword, Username: rest[0]}, nil
+		return usernameCommand(ResetPassword, rest)
 	case "remove-second-factor":
-		if len(rest) != 1 || rest[0] == "" || rest[0][0] == '-' {
-			return Command{}, ErrUsage
-		}
-		return Command{Kind: RemoveSecondFactor, Username: rest[0]}, nil
+		return usernameCommand(RemoveSecondFactor, rest)
 	}
 	return Command{}, ErrUsage
+}
+
+// usernameCommand reads the arguments of a command that takes a username and
+// no flag, so a username may start with "-". Asking for help gives the usage.
+func usernameCommand(kind Kind, args []string) (Command, error) {
+	if len(args) != 1 || args[0] == "" || args[0] == "-h" || args[0] == "--help" {
+		return Command{}, ErrUsage
+	}
+	return Command{Kind: kind, Username: args[0]}, nil
 }
 
 // Execute runs an account command against the database and prints its result
