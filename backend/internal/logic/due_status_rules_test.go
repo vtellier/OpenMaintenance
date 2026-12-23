@@ -3,6 +3,7 @@ package logic
 import (
 	"fmt"
 	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -99,6 +100,7 @@ type dueStatusWant struct {
 	trigger      string   // "" when no rule applies
 	dueInDays    *int     // nil when the months rule does not apply or has no baseline
 	dueInHours   *float64 // nil when the hours rule does not apply
+	missing      []string // the values an incomplete task lacks
 	urgency      *float64 // nil when no rule gives a fraction (months without a baseline gives none)
 }
 
@@ -139,6 +141,9 @@ func runDueStatusCases(t *testing.T, cases []dueStatusCase) {
 			}
 			if got.NextDueDate != tc.want.nextDueDate {
 				t.Errorf("nextDueDate = %q, want %q", got.NextDueDate, tc.want.nextDueDate)
+			}
+			if !slices.Equal(got.Missing, tc.want.missing) {
+				t.Errorf("missing = %v, want %v", got.Missing, tc.want.missing)
 			}
 			checkOptionalFloat(t, "nextDueHours", got.NextDueHours, tc.want.nextDueHours)
 			if got.Trigger != tc.want.trigger {
@@ -253,14 +258,14 @@ func TestComputeDueStatusHoursOnly(t *testing.T) {
 		},
 		{
 			// No reading on the equipment yet: the next due reading is known,
-			// but there is nothing to compare it with, so the hours rule does
-			// not apply: no trigger and no hours to go.
-			name:      "no current reading gives next due hours but no status",
+			// but there is nothing to compare it with, so the task is
+			// incomplete (#103), with no hours to go.
+			name:      "no current reading gives next due hours, incomplete",
 			now:       testNow,
 			task:      hoursTask(100),
 			equipment: models.Equipment{TracksHours: true, CreatedAt: equipmentCreatedAt},
 			last:      doneAt(midnight(2026, time.March, 1), 500),
-			want:      dueStatusWant{status: "ok", nextDueHours: floatPtr(600)},
+			want:      dueStatusWant{status: "incomplete", missing: []string{MissingHoursReading}, nextDueHours: floatPtr(600), trigger: TriggerHours},
 		},
 	})
 }
@@ -394,14 +399,14 @@ func TestComputeDueStatusBothIntervals(t *testing.T) {
 			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-07-20", nextDueHours: floatPtr(600), trigger: TriggerHours, dueInDays: intPtr(35), dueInHours: floatPtr(5), urgency: frac(3617, 3652)},
 		},
 		{
-			// Without a reading the hours rule does not apply, so months drive
-			// even though it is only ok.
-			name:      "no current reading, months drive alone",
+			// Without a reading the hours rule is incomplete (#103), which is
+			// worse than months ok.
+			name:      "no current reading, months ok: hours drives, incomplete",
 			now:       testNow,
 			task:      bothTask(6, 100),
 			equipment: models.Equipment{TracksHours: true, CreatedAt: equipmentCreatedAt},
 			last:      doneAt(midnight(2026, time.March, 1), 500),
-			want:      dueStatusWant{status: "ok", nextDueDate: "2026-09-01", nextDueHours: floatPtr(600), trigger: TriggerMonths, dueInDays: intPtr(78), urgency: frac(106, 184)},
+			want:      dueStatusWant{status: "incomplete", missing: []string{MissingHoursReading}, nextDueDate: "2026-09-01", nextDueHours: floatPtr(600), trigger: TriggerHours, dueInDays: intPtr(78), urgency: frac(106, 184)},
 		},
 	})
 }
@@ -424,14 +429,15 @@ func TestComputeDueStatusNoInterventionYet(t *testing.T) {
 		{
 			// Per #62: equipment.created_at is never a baseline, however recent.
 			// With no intervention and no commissioned_at there is nothing to
-			// count from, so the task is overdue and no next due date is given.
-			name: "no commissioned_at: overdue, no next due date, created_at ignored",
+			// count from, so the task is incomplete (#103) and no next due date
+			// is given.
+			name: "no commissioned_at: incomplete, no next due date, created_at ignored",
 			now:  testNow,
 			task: monthsTask(6),
 			equipment: models.Equipment{
 				CreatedAt: at(2026, time.June, 1, 10, 0),
 			},
-			want: dueStatusWant{status: "overdue", trigger: TriggerMonths},
+			want: dueStatusWant{status: "incomplete", missing: []string{MissingDateBaseline}, trigger: TriggerMonths},
 		},
 		{
 			name: "malformed commissioned_at is no baseline either",
@@ -441,14 +447,14 @@ func TestComputeDueStatusNoInterventionYet(t *testing.T) {
 				CommissionedAt: strPtr("15/01/2026"),
 				CreatedAt:      at(2026, time.June, 1, 10, 0),
 			},
-			want: dueStatusWant{status: "overdue", trigger: TriggerMonths},
+			want: dueStatusWant{status: "incomplete", missing: []string{MissingDateBaseline}, trigger: TriggerMonths},
 		},
 		{
 			// The missing date baseline only affects the months rule: the hours
 			// rule still reports its next due hours, its amount and its
-			// fraction, which is then the task's urgency. The task is overdue
-			// because of the months rule (the hours rule is ok).
-			name: "both intervals, no date baseline, hours ok: months drives, overdue, no amount",
+			// fraction, which is then the task's urgency. The task is
+			// incomplete because of the months rule (the hours rule is ok).
+			name: "both intervals, no date baseline, hours ok: months drives, incomplete, no amount",
 			now:  testNow,
 			task: bothTask(6, 100),
 			equipment: models.Equipment{
@@ -456,12 +462,11 @@ func TestComputeDueStatusNoInterventionYet(t *testing.T) {
 				Hours:       floatPtr(10),
 				CreatedAt:   at(2026, time.June, 1, 10, 0),
 			},
-			want: dueStatusWant{status: "overdue", nextDueHours: floatPtr(100), trigger: TriggerMonths, dueInHours: floatPtr(90), urgency: frac(10, 100)},
+			want: dueStatusWant{status: "incomplete", missing: []string{MissingDateBaseline}, nextDueHours: floatPtr(100), trigger: TriggerMonths, dueInHours: floatPtr(90), urgency: frac(10, 100)},
 		},
 		{
-			// An overdue hours rule has a concrete amount and a fraction, so it
-			// drives rather than the months rule that is overdue with nothing
-			// to count.
+			// An overdue hours rule is worse than the incomplete months rule:
+			// the task is overdue, and says nothing about what is missing.
 			name: "both intervals, no date baseline, hours overdue: hours drives",
 			now:  testNow,
 			task: bothTask(6, 100),
@@ -473,7 +478,7 @@ func TestComputeDueStatusNoInterventionYet(t *testing.T) {
 			want: dueStatusWant{status: "overdue", nextDueHours: floatPtr(100), trigger: TriggerHours, dueInHours: floatPtr(-30), urgency: frac(130, 100)},
 		},
 		{
-			// Hours only due soon is a better status than the months overdue.
+			// Hours only due soon is a better status than the months incomplete.
 			name: "both intervals, no date baseline, hours due soon: months drives",
 			now:  testNow,
 			task: bothTask(6, 100),
@@ -482,11 +487,11 @@ func TestComputeDueStatusNoInterventionYet(t *testing.T) {
 				Hours:       floatPtr(95),
 				CreatedAt:   at(2026, time.June, 1, 10, 0),
 			},
-			want: dueStatusWant{status: "overdue", nextDueHours: floatPtr(100), trigger: TriggerMonths, dueInHours: floatPtr(5), urgency: frac(95, 100)},
+			want: dueStatusWant{status: "incomplete", missing: []string{MissingDateBaseline}, nextDueHours: floatPtr(100), trigger: TriggerMonths, dueInHours: floatPtr(5), urgency: frac(95, 100)},
 		},
 		{
-			// The hours rule has no reading to compare, so it has no status:
-			// the months rule is the only one that applies.
+			// The hours rule has no reading to compare, so both rules are
+			// incomplete: months drives, and both values are named.
 			name: "both intervals, no date baseline, no hours reading: months drives",
 			now:  testNow,
 			task: bothTask(6, 100),
@@ -494,7 +499,7 @@ func TestComputeDueStatusNoInterventionYet(t *testing.T) {
 				TracksHours: true,
 				CreatedAt:   at(2026, time.June, 1, 10, 0),
 			},
-			want: dueStatusWant{status: "overdue", nextDueHours: floatPtr(100), trigger: TriggerMonths},
+			want: dueStatusWant{status: "incomplete", missing: []string{MissingDateBaseline, MissingHoursReading}, nextDueHours: floatPtr(100), trigger: TriggerMonths},
 		},
 		{
 			name:      "hours counted from zero",

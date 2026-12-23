@@ -25,7 +25,7 @@ func daysAgo(days int) time.Time {
 //  1. the last intervention's date
 //  2. equipment.CommissionedAt when set and parseable
 //  3. otherwise there is no date baseline: nobody knows when the task is due,
-//     so it is reported "overdue" with no next due date.
+//     so it is reported "incomplete" with no next due date.
 //
 // equipment.CreatedAt is never used as a baseline: it is only when the row was
 // inserted into the app.
@@ -58,14 +58,14 @@ func TestComputeDueStatusDateBaseline(t *testing.T) {
 			wantNextDueSet: true,
 		},
 		{
-			name: "no intervention and no commissioned_at is overdue with no next due date",
+			name: "no intervention and no commissioned_at is incomplete with no next due date",
 			task: models.Task{MonthsInterval: intPtr(6)},
 			equipment: models.Equipment{
 				CommissionedAt: nil,
 				CreatedAt:      testNow,
 			},
 			last:           nil,
-			wantStatus:     "overdue",
+			wantStatus:     "incomplete",
 			wantNextDue:    "",
 			wantNextDueSet: true,
 		},
@@ -77,7 +77,7 @@ func TestComputeDueStatusDateBaseline(t *testing.T) {
 				CreatedAt:      testNow,
 			},
 			last:           nil,
-			wantStatus:     "overdue",
+			wantStatus:     "incomplete",
 			wantNextDue:    "",
 			wantNextDueSet: true,
 		},
@@ -111,7 +111,7 @@ func TestComputeDueStatusDateBaseline(t *testing.T) {
 				CreatedAt:      daysAgo(400),
 			},
 			last:           nil,
-			wantStatus:     "overdue",
+			wantStatus:     "incomplete",
 			wantNextDue:    "",
 			wantNextDueSet: true,
 		},
@@ -123,7 +123,7 @@ func TestComputeDueStatusDateBaseline(t *testing.T) {
 				CreatedAt:      daysAgo(400),
 			},
 			last:           nil,
-			wantStatus:     "overdue",
+			wantStatus:     "incomplete",
 			wantNextDue:    "",
 			wantNextDueSet: true,
 		},
@@ -135,7 +135,7 @@ func TestComputeDueStatusDateBaseline(t *testing.T) {
 				CreatedAt:      testNow,
 			},
 			last:           nil,
-			wantStatus:     "overdue",
+			wantStatus:     "incomplete",
 			wantNextDue:    "",
 			wantNextDueSet: true,
 		},
