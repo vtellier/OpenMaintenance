@@ -12,7 +12,7 @@ A group is a named set of equipments with no tasks, interventions or status of i
 
 Its other rules:
 
-- A group has a name and an icon (an emoji, like an equipment's). Names are unique, ignoring case.
+- A group has a name and an icon (an emoji, like an equipment's). Names are unique, ignoring case (since v2.1.0, within their space: [data-model.md](../data-model.md#group)).
 - A group can exist before it has any equipment.
 - Deleting a group ungroups its equipments and never deletes them.
 

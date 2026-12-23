@@ -25,6 +25,6 @@ The intervention date was a moment in time in the API and in storage, although i
 
 - Schema 14 recreates the `interventions` table to change the column type, and an older binary refuses a schema 14 database. The startup backup is the way back.
 - Users on UTC+12, UTC+13 and UTC+14 get their old intervention dates one day early once, at the upgrade.
-- The Due status no longer depends on the time of day in the instant it compares, but it still depends on the server's "today" (UTC): west of UTC a task turns overdue on the evening before its date. Fixing that needs the user's today and is left open.
+- The Due status no longer depends on the time of day in the instant it compares, but it still depends on the server's "today" (UTC): west of UTC a task turns overdue on the evening before its date. Fixing that needs the user's today and is left open. (Fixed since: [ADR 0013](./0013-the-client-sends-its-today.md).)
 - The fixed-clock tests of the Due status that pinned the instant-based behaviour (#66) change with it, on purpose.
 - API clients that sent a timestamp for an intervention date (a script, the seed) must send a date.

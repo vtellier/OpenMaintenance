@@ -8,6 +8,8 @@
 // database and its files/ directory are is package filestore's to say. Anything
 // that needs another table — whether an owner exists, which equipment an
 // intervention belongs to — is the caller's to settle before naming an Owner.
+// The one exception is CountByOwner, which finds the owners of a space itself
+// (Kind.ownersInSpace).
 package attachments
 
 import (
