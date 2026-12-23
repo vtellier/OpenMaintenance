@@ -166,7 +166,7 @@ All existing tests must still pass before you commit.
 
 - One commit per logical change
 - Update `ROADMAP.md` when completing a milestone item
-- Append a summary to `STATUS.md` at the end of a working session
+- Append a short summary to `STATUS.md` at the end of a working session; older months move to `doc/status-archive.md`
 
 ### Schema migrations
 
@@ -189,7 +189,9 @@ Dependabot proposes updates every week for `gomod` (`backend/`), `npm` (`fronten
 
 Versions follow [Semantic Versioning](https://semver.org/) with a `v` prefix (`v1.2.3`). The version is derived at build time from the latest release tag (`v` and a digit) via `git describe --tags --match 'v[0-9]*' --always --dirty` (the `Makefile`'s `VERSION` and `getVersion()` in `frontend/vite.config.ts`) — no `VERSION` file to maintain. Tags of any other name, such as `pre-react`, never name a build.
 
-To cut a release:
+A release that gathers several issues uses a branch `release/vX.Y.Z`. Each issue's pull request targets it, says `Part of #N` and is squash-merged. One release pull request into `main` then carries the `Closes #N` lines, and is merged with a merge commit, so `main` keeps one commit per issue.
+
+To cut a release, from `main`:
 ```bash
 git tag v1.2.3
 git push origin v1.2.3
