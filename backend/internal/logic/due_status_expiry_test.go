@@ -73,7 +73,7 @@ func TestComputeDueStatusExpiry(t *testing.T) {
 			now:       testNow,
 			task:      expiryTask(""),
 			equipment: noMeter(),
-			want:      dueStatusWant{status: "overdue", trigger: TriggerExpiry},
+			want:      dueStatusWant{status: "incomplete", missing: []string{MissingExpiryDate}, trigger: TriggerExpiry},
 		},
 		{
 			// 10 days to go, inside the 30-day window. Fitted 2025-06-25:

@@ -1,32 +1,34 @@
 import { Equipment } from '@generated/api/models/Equipment'
 import { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
+import { lacksReading } from '@/lib/incomplete'
 import { isHoursStale, isHoursVeryStale } from '@/lib/timestamp'
 
 // The Dashboard's hour-meter freshness banner (doc/gui/dashboard.md,
 // "Hour-meter freshness banner"). Pages hold hoursUpdatedAt as an ISO string,
 // though some still type it as the API's Date.
-type FreshnessEquipment = Pick<Equipment, 'tracksHours'> & DecommissionableEquipment & { hoursUpdatedAt?: Date | string | null }
+type FreshnessEquipment = Pick<Equipment, 'tracksHours' | 'missing'> & DecommissionableEquipment & { hoursUpdatedAt?: Date | string | null }
 
 // freshnessBannerEquipments lists the equipments the banner reminds about:
-// every hour-tracked equipment in service, never updated first, then oldest
-// update first. A decommissioned equipment is left out: its tasks are never
+// every hour-tracked equipment in service, those with no reading first, then
+// never updated, then oldest update first. A decommissioned equipment is left out: its tasks are never
 // due, so its hour-meter no longer matters.
 export function freshnessBannerEquipments<E extends FreshnessEquipment>(equipments: E[]): E[] {
   return equipments
     .filter(eq => eq.tracksHours && !isDecommissioned(eq))
-    .sort((a, b) => updatedTime(a) - updatedTime(b))
+    .sort((a, b) => Number(lacksReading(b)) - Number(lacksReading(a)) || updatedTime(a) - updatedTime(b))
 }
 
 // freshnessBanner splits the banner's equipments into the stale ones, listed
 // at once, and the fresh ones, folded under "N fresh". Both keep the banner's
 // order. The banner shows when either has an equipment. An equipment never
-// updated is stale.
+// updated is stale, and one with no reading is never folded away.
 export function freshnessBanner<E extends FreshnessEquipment>(equipments: E[]): { stale: E[]; fresh: E[] } {
   const listed = freshnessBannerEquipments(equipments)
+  const isStale = (eq: E) => lacksReading(eq) || isHoursStale(eq.hoursUpdatedAt)
   return {
-    stale: listed.filter(eq => isHoursStale(eq.hoursUpdatedAt)),
-    fresh: listed.filter(eq => !isHoursStale(eq.hoursUpdatedAt)),
+    stale: listed.filter(isStale),
+    fresh: listed.filter(eq => !isStale(eq)),
   }
 }
 

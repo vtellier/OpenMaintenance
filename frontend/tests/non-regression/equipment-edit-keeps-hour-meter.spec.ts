@@ -44,7 +44,7 @@ test('turning the hour-meter on asks for the initial reading', async ({ page }) 
 
   await page.getByRole('checkbox', { name: 'This equipment has an hour-meter' }).check()
   const hours = page.getByLabel('Current hours')
-  await expect(hours).toHaveValue('0')
+  await expect(hours).toHaveValue('')
   await hours.fill('42')
   await page.getByRole('button', { name: 'Save' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)

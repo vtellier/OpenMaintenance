@@ -66,25 +66,41 @@ describe('equipmentList', () => {
 // equipment (doc/gui/equipments.md, "Section header").
 describe('equipmentStatus', () => {
   it('is the worst status of the equipment\'s tasks, and none without a task', () => {
-    expect(equipmentStatus([{ dueStatus: 'ok' }, { dueStatus: 'overdue' }, { dueStatus: 'due_soon' }])).toBe('overdue')
-    expect(equipmentStatus([{ dueStatus: 'ok' }, { dueStatus: 'due_soon' }])).toBe('due_soon')
-    expect(equipmentStatus([{ dueStatus: 'ok' }])).toBe('ok')
-    expect(equipmentStatus([])).toBeNull()
+    expect(equipmentStatus([{ dueStatus: 'ok' }, { dueStatus: 'overdue' }, { dueStatus: 'due_soon' }], {})).toBe('overdue')
+    expect(equipmentStatus([{ dueStatus: 'ok' }, { dueStatus: 'due_soon' }], {})).toBe('due_soon')
+    expect(equipmentStatus([{ dueStatus: 'ok' }], {})).toBe('ok')
+    expect(equipmentStatus([], {})).toBeNull()
+  })
+})
+
+describe('equipmentStatus of an incomplete equipment (#103)', () => {
+  const noReading = { missing: ['hours_reading' as const] }
+
+  it('an incomplete task ranks between overdue and due soon', () => {
+    expect(equipmentStatus([{ dueStatus: 'due_soon' }, { dueStatus: 'incomplete' }], {})).toBe('incomplete')
+    expect(equipmentStatus([{ dueStatus: 'overdue' }, { dueStatus: 'incomplete' }], {})).toBe('overdue')
+  })
+
+  it('its own missing reading counts, with no task at all', () => {
+    expect(equipmentStatus([], noReading)).toBe('incomplete')
+    expect(equipmentStatus([{ dueStatus: 'due_soon' }], noReading)).toBe('incomplete')
+    expect(equipmentStatus([{ dueStatus: 'overdue' }], noReading)).toBe('overdue')
   })
 })
 
 describe('groupStatus', () => {
   it('is the worst status among its equipments', () => {
-    expect(groupStatus([[{ dueStatus: 'ok' }], [{ dueStatus: 'overdue' }], [{ dueStatus: 'due_soon' }]])).toBe('overdue')
-    expect(groupStatus([[{ dueStatus: 'ok' }], [{ dueStatus: 'due_soon' }]])).toBe('due_soon')
+    expect(groupStatus(['ok', 'overdue', 'incomplete', 'due_soon'])).toBe('overdue')
+    expect(groupStatus(['ok', 'incomplete', 'due_soon'])).toBe('incomplete')
+    expect(groupStatus(['ok', 'due_soon'])).toBe('due_soon')
   })
 
   it('ignores equipments with no task', () => {
-    expect(groupStatus([[], [{ dueStatus: 'ok' }]])).toBe('ok')
+    expect(groupStatus([null, 'ok'])).toBe('ok')
   })
 
   it('is none when no equipment has a task, or the group is empty', () => {
-    expect(groupStatus([[], []])).toBeNull()
+    expect(groupStatus([null, null])).toBeNull()
     expect(groupStatus([])).toBeNull()
   })
 })
@@ -174,12 +190,12 @@ describe('equipmentList with decommissioned equipments', () => {
 // (doc/gui/equipments.md, "Section header").
 describe('statuses of a decommissioned equipment', () => {
   it('gives no card badge when no task has a due status', () => {
-    expect(equipmentStatus([{}, { dueStatus: undefined }])).toBeNull()
+    expect(equipmentStatus([{}, { dueStatus: undefined }], {})).toBeNull()
   })
 
   it('adds nothing to its group\'s badge', () => {
-    expect(groupStatus([[{}, {}], [{ dueStatus: 'due_soon' }]])).toBe('due_soon')
-    expect(groupStatus([[{}, {}]])).toBeNull()
+    expect(groupStatus([null, 'due_soon'])).toBe('due_soon')
+    expect(groupStatus([null])).toBeNull()
   })
 })
 
@@ -231,6 +247,7 @@ describe('emptyGroupText', () => {
 describe('statusBadge', () => {
   it('labels and colors each status', () => {
     expect(statusBadge('overdue')).toEqual({ label: 'Overdue', className: 'due-indicator due-indicator--overdue' })
+    expect(statusBadge('incomplete')).toEqual({ label: 'Incomplete', className: 'due-indicator due-indicator--incomplete' })
     expect(statusBadge('due_soon')).toEqual({ label: 'Due soon', className: 'due-indicator due-indicator--due-soon' })
     expect(statusBadge('ok')).toEqual({ label: 'OK', className: 'due-indicator due-indicator--ok' })
   })

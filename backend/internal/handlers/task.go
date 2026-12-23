@@ -58,6 +58,7 @@ func (h *Handler) enrichTask(task *models.Task, today time.Time) {
 
 	due := logic.ComputeDueStatus(*task, *equipment, interventions, today)
 	task.DueStatus = due.Status
+	task.Missing = due.Missing
 	task.NextDueDate = due.NextDueDate
 	task.NextDueHours = due.NextDueHours
 	task.DueTrigger = due.Trigger

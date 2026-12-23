@@ -43,10 +43,12 @@ const en = {
   dueToday: 'today',
   dueNow: 'now',
   noExpiryDate: 'no expiry date',
+  readingUnknown: 'Reading unknown',
   noTaskSelected: 'No task selected.',
   noteOverdue: 'Overdue: days (or hours) past the task\'s due date.',
   noteHours: 'Hour-meter: reading at the task\'s last intervention.',
   noteUnknown: 'Date unknown: no intervention logged for the task.',
+  noteReading: 'Reading unknown: the hour-meter has no reading yet.',
   noteLocation: 'Location: where the last intervention was done.',
 }
 
@@ -78,10 +80,12 @@ const fr: Record<ReportKey, string> = {
   dueToday: 'aujourd\'hui',
   dueNow: 'maintenant',
   noExpiryDate: 'pas de date d\'expiration',
+  readingUnknown: 'Relevé inconnu',
   noTaskSelected: 'Aucune tâche sélectionnée.',
   noteOverdue: `Retard${NB}: jours (ou heures) écoulés depuis l'échéance de la tâche.`,
   noteHours: `Compteur${NB}: relevé à la dernière intervention de la tâche.`,
   noteUnknown: `Date inconnue${NB}: aucune intervention enregistrée pour la tâche.`,
+  noteReading: `Relevé inconnu${NB}: le compteur n'a pas encore de relevé.`,
   noteLocation: `Lieu${NB}: endroit de la dernière intervention.`,
 }
 
@@ -110,10 +114,12 @@ const es: Record<ReportKey, string> = {
   dueToday: 'hoy',
   dueNow: 'ahora',
   noExpiryDate: 'sin fecha de caducidad',
+  readingUnknown: 'Lectura desconocida',
   noTaskSelected: 'Ninguna tarea seleccionada.',
   noteOverdue: 'Retraso: días (u horas) transcurridos desde el vencimiento de la tarea.',
   noteHours: 'Horómetro: lectura en la última intervención de la tarea.',
   noteUnknown: 'Fecha desconocida: ninguna intervención registrada para la tarea.',
+  noteReading: 'Lectura desconocida: el horómetro aún no tiene lectura.',
   noteLocation: 'Lugar: donde se hizo la última intervención.',
 }
 
@@ -142,10 +148,12 @@ const de: Record<ReportKey, string> = {
   dueToday: 'heute',
   dueNow: 'jetzt',
   noExpiryDate: 'kein Ablaufdatum',
+  readingUnknown: 'Stand unbekannt',
   noTaskSelected: 'Keine Aufgabe ausgewählt.',
   noteOverdue: 'Überfällig: Tage (oder Stunden) seit der Fälligkeit der Aufgabe.',
   noteHours: 'Zählerstand: Stand bei der letzten Arbeit an der Aufgabe.',
   noteUnknown: 'Datum unbekannt: keine Arbeit für die Aufgabe erfasst.',
+  noteReading: 'Stand unbekannt: der Zähler hat noch keinen Stand.',
   noteLocation: 'Ort: wo die letzte Arbeit ausgeführt wurde.',
 }
 

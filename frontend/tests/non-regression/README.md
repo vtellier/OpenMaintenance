@@ -179,6 +179,7 @@ Requests to the app itself are not touched.
 | `freshness-reminder-dismiss-immediate.spec.ts` | "Same hours" dismissal kept stale row visible until page reload — static Arrow.js expressions not reactive (issue #34) | — |
 | `update-status-not-shown-when-check-pending.spec.ts` | Settings page showed "✓ Up to date" when GitHub check hadn't completed (empty latestVersion treated as confirmed up-to-date) (issue #49) | — |
 | `intervention-date-uses-local-timezone.spec.ts` | Intervention form pre-fills the next UTC day instead of the local date in negative-UTC-offset timezones (issue #51) | — |
+| `incomplete-equipment.spec.ts` | A missing reading, commissioning date or expiry date is Incomplete, not overdue, and each screen offers the way to fill it in (issue #103) | — |
 | `due-status-uses-local-today.spec.ts` | The due status counted from the UTC date, so a task turned overdue on the evening before its due date west of UTC (issue #279) | — |
 | `intervention-save-error-shows-reason.spec.ts` | Saving intervention with future date showed generic error instead of backend reason (issue #51) | — |
 | `overdue-hours-shows-hours-not-future-date.spec.ts` | Overdue task with a future calendar nextDueDate showed "in Xd" instead of hours-based info (issue #52) | — |

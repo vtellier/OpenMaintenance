@@ -97,16 +97,16 @@ func TestTaskDueStatus_MonthsOnlyHasNoHourAmount(t *testing.T) {
 	}
 }
 
-// Never performed and no commissioning date: the months rule is overdue but
+// Never performed and no commissioning date: the months rule is incomplete and
 // has no amount, so due_in_days (and next_due_date) are absent, not zero.
-func TestTaskDueStatus_MonthsNoBaselineIsOverdueWithoutAmount(t *testing.T) {
+func TestTaskDueStatus_MonthsNoBaselineIsIncompleteWithoutAmount(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	id := seedEquipmentWith(t, h, &models.Equipment{Name: "Car"})
 
 	task := createTaskJSON(t, e, map[string]any{"equipment_id": id, "name": "Service", "months_interval": 6})
 
-	if task["due_status"] != "overdue" {
-		t.Errorf("due_status = %v, want overdue", task["due_status"])
+	if task["due_status"] != "incomplete" {
+		t.Errorf("due_status = %v, want incomplete", task["due_status"])
 	}
 	if task["due_trigger"] != "months" {
 		t.Errorf("due_trigger = %v, want months", task["due_trigger"])
@@ -211,15 +211,16 @@ func TestTaskDueStatus_ZeroUrgencyIsKept(t *testing.T) {
 	}
 }
 
-// No rule applies (the meter has no reading yet): no urgency.
-func TestTaskDueStatus_NoRuleNoUrgency(t *testing.T) {
+// The meter has no reading yet: the hours rule is incomplete (#103), so it
+// drives, with no amount and no urgency.
+func TestTaskDueStatus_NoReadingNoUrgency(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	id := seedEquipmentWith(t, h, &models.Equipment{Name: "Pump", TracksHours: true})
 
 	task := createTaskJSON(t, e, map[string]any{"equipment_id": id, "name": "Seal check", "hours_interval": 100})
 
-	if _, present := task["due_trigger"]; present {
-		t.Errorf("due_trigger = %v, want absent", task["due_trigger"])
+	if task["due_status"] != "incomplete" || task["due_trigger"] != "hours" {
+		t.Errorf("due_status = %v, due_trigger = %v, want incomplete, hours", task["due_status"], task["due_trigger"])
 	}
 	if _, present := task["urgency"]; present {
 		t.Errorf("urgency = %v, want absent", task["urgency"])
@@ -234,8 +235,8 @@ func TestTaskDueStatus_MonthsNoBaselineHasNoUrgency(t *testing.T) {
 	id := seedEquipmentWith(t, h, &models.Equipment{Name: "Engine", TracksHours: true, Hours: &hours})
 
 	monthsOnly := createTaskJSON(t, e, map[string]any{"equipment_id": id, "name": "Inspection", "months_interval": 12})
-	if monthsOnly["due_status"] != "overdue" {
-		t.Errorf("due_status = %v, want overdue", monthsOnly["due_status"])
+	if monthsOnly["due_status"] != "incomplete" {
+		t.Errorf("due_status = %v, want incomplete", monthsOnly["due_status"])
 	}
 	if v, present := monthsOnly["urgency"]; present {
 		t.Errorf("months-only urgency = %v, want absent", v)

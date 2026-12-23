@@ -22,6 +22,7 @@ import {
   writeReportPrefs,
 } from '@/lib/report'
 import type { ReportPrefs } from '@/lib/report'
+import { reportText } from '@/lib/reportStrings'
 import type { PrefsStorage } from '@/lib/browserStorage'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import type { ReportKey } from '@/lib/reportStrings'
@@ -77,6 +78,11 @@ describe('defaultReportPrefs', () => {
 
     expect(prefs.selected).toEqual([1, 2])
     expect(prefs.order).toEqual([1, 2, 4, 3])
+  })
+
+  it('selects an incomplete task too, before the due soon ones (#103)', () => {
+    const unknown = task(9, 'Cartridge', { kind: 'expiry', dueStatus: 'incomplete', missing: ['expiry_date'] })
+    expect(defaultReportPrefs(equipment, [...sortedTasks, unknown], 'en').selected).toEqual([1, 9, 2])
   })
 
   it('takes the language from the browser, and starts with the default title, no subtitle, no day, no comments', () => {
@@ -685,13 +691,25 @@ describe('the Overdue cell', () => {
     expect(overdueOf(task(1, 'Oil', { ...base, dueInHours: 8 }), { interventions: logged })).toEqual({ text: 'in 8\u00A0h', bold: false })
   })
 
+  // Issue #103: an unknown is never printed as late, nor as "incomplete".
+  it('says the reading is unknown, in each language, and explains it', () => {
+    const t = task(1, 'Oil', { hoursInterval: 100, dueStatus: 'incomplete', dueTrigger: 'hours', missing: ['hours_reading'], dueInDays: 78 })
+    const logged = [interventionOn(1, 1, '2025-05-26', { hoursAt: 2773, performedBy: 'Yard', location: 'Marina X' })]
+    const expected = { en: 'Reading unknown', fr: 'Relevé inconnu', es: 'Lectura desconocida', de: 'Stand unbekannt' }
+    for (const lang of ['en', 'fr', 'es', 'de'] as const) {
+      const doc = documentOf([t], { interventions: logged, prefs: { lang } })
+      expect(doc.rows[0].overdue).toMatchObject({ text: expected[lang], bold: true })
+      expect(doc.note).toBe([reportText(lang, 'noteHours'), reportText(lang, 'noteReading'), reportText(lang, 'noteLocation')].join(' '))
+    }
+  })
+
   it('counts the days of an expiry task, and says when it has no expiry date', () => {
     const expiry = (extra: Partial<TaskRow>) => task(1, 'CO2 cartridge', { kind: 'expiry', monthsInterval: undefined, dueTrigger: 'expiry', ...extra })
 
     expect(overdueOf(expiry({ dueStatus: 'overdue', dueInDays: -3 }))).toEqual({ text: '3\u00A0d', bold: true })
     expect(overdueOf(expiry({ dueStatus: 'due_soon', dueInDays: 20 }))).toEqual({ text: 'in 20\u00A0d', bold: false })
-    expect(overdueOf(expiry({ dueStatus: 'overdue' }))).toEqual({ text: 'no expiry date', bold: true })
-    expect(overdueOf(expiry({ dueStatus: 'overdue' }), { prefs: { lang: 'fr' } })).toEqual({ text: 'pas de date d\'expiration', bold: true })
+    expect(overdueOf(expiry({ dueStatus: 'incomplete', missing: ['expiry_date'] }))).toEqual({ text: 'no expiry date', bold: true })
+    expect(overdueOf(expiry({ dueStatus: 'incomplete', missing: ['expiry_date'] }), { prefs: { lang: 'fr' } })).toEqual({ text: 'pas de date d\'expiration', bold: true })
   })
 
   it('reads a dash when no rule applies', () => {
@@ -848,6 +866,13 @@ describe('reportShortcutDisabled', () => {
     expect(reportShortcutDisabled('overdue', nothingDueSoon, false)).toBe(false)
     expect(reportShortcutDisabled('overdue', nothingOverdue, false)).toBe(true)
     expect(reportShortcutDisabled('due_soon', nothingOverdue, false)).toBe(false)
+  })
+
+  it('disables Incomplete the same way (#103)', () => {
+    const unknown = task(9, 'Cartridge', { dueStatus: 'incomplete' })
+    expect(reportShortcutDisabled('incomplete', [overdueTask, okTask], false)).toBe(true)
+    expect(reportShortcutDisabled('incomplete', [unknown], false)).toBe(false)
+    expect(reportShortcutDisabled('incomplete', [unknown], true)).toBe(true)
   })
 
   it('keeps All and None enabled whatever the list holds', () => {

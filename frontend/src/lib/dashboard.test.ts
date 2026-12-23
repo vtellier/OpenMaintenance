@@ -62,6 +62,14 @@ describe('dueTaskBlocks', () => {
     ])).toEqual(['1: Oil change'])
   })
 
+  it('lists an incomplete task between the overdue and the due soon ones (#103)', () => {
+    expect(blocks([
+      { id: 1, name: 'Soon', equipmentId: 1, dueStatus: 'due_soon', urgency: 0.99 },
+      { id: 2, name: 'Unknown', equipmentId: 1, dueStatus: 'incomplete' },
+      { id: 3, name: 'Late', equipmentId: 1, dueStatus: 'overdue', urgency: 1.1 },
+    ])).toEqual(['1: Late, Unknown, Soon'])
+  })
+
   it('has no block when nothing is due', () => {
     expect(dueTaskBlocks([])).toEqual([])
     expect(dueTaskBlocks([{ id: 1, name: 'Oil change', equipmentId: 1, dueStatus: 'ok', urgency: 0.2 }])).toEqual([])
@@ -88,7 +96,8 @@ describe('dueLine', () => {
       .toEqual({ className: 'due-indicator due-indicator--due-soon', text: 'Due soon — in 80 h' })
   })
 
-  it('never leaves the status label dangling: a task never done reads "never done"', () => {
-    expect(dueLine({ dueStatus: 'overdue', dueTrigger: 'months' }).text).toBe('Overdue — never done')
+  it('an incomplete task is not red, and names what it lacks (#103)', () => {
+    expect(dueLine({ dueStatus: 'incomplete', dueTrigger: 'expiry', missing: ['expiry_date'] }))
+      .toEqual({ className: 'due-indicator due-indicator--incomplete', text: 'Incomplete — no expiry date' })
   })
 })

@@ -16,6 +16,8 @@ import type { DetailTab } from '@/lib/equipmentDetail'
 import { deleteDocument, documentMetaClassName, documentMetaText, uploadDocument } from '@/lib/equipmentDocuments'
 import { iconChanged, saveIcon, shownIcon } from '@/lib/equipmentForm'
 import { formatHours } from '@/lib/format'
+import { COMMISSIONED_AT_HASH, fillIns, hasNoReading, isIncomplete, lacksCommissioningDate, lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
+import { statusBadge } from '@/lib/equipmentGroups'
 import type { InterventionFormSource } from '@/lib/interventionForm'
 import { equipmentInterventions, interventionTaskLabel, lastInterventionOfTask, newestFirst } from '@/lib/interventions'
 import { stillInDoubt } from '@/lib/readingDoubt'
@@ -57,7 +59,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   const [iconError, setIconError] = useState<string | null>(null)
 
   const [addingTask, setAddingTask] = useState(false)
-  const [editTarget, setEditTarget] = useState<{ task: TaskRow; hasIntervention: boolean } | null>(null)
+  const [editTarget, setEditTarget] = useState<{ task: TaskRow; hasIntervention: boolean; atExpiryDate: boolean } | null>(null)
   const [deleteTaskTarget, setDeleteTaskTarget] = useState<TaskRow | null>(null)
   const [exporting, setExporting] = useState(false)
   // What the last export said: "Copied 2 tasks to the clipboard".
@@ -152,10 +154,11 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   // ── Tasks ──
 
-  function openEditTask(task: TaskRow) {
+  // atExpiryDate: opened by "Set expiry date", at that field.
+  function openEditTask(task: TaskRow, atExpiryDate = false) {
     if (task.id == null) return
     // Asked once, when the form opens.
-    setEditTarget({ task, hasIntervention: lastInterventionOfTask(interventions, task.id) != null })
+    setEditTarget({ task, hasIntervention: lastInterventionOfTask(interventions, task.id) != null, atExpiryDate })
   }
 
   async function onTaskSaved() {
@@ -256,6 +259,10 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   else {
     const eq = equipment
     const sortedTasks = [...tasks].sort(byUrgency)
+    const incompleteBadge = isIncomplete(eq, tasks) ? statusBadge('incomplete') : null
+    const noReading = hasNoReading(eq)
+    const hoursHref = spacePath(slug, '/equipments/' + equipmentId + '/edit/hours')
+    const commissioningHref = spacePath(slug, '/equipments/' + equipmentId + '/edit') + COMMISSIONED_AT_HASH
     content = (
       <>
         <div className="detail-header">
@@ -264,18 +271,25 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               <IconPicker current={eq.icon ?? ''} onSelect={changeIcon} variant="avatar" />
               <h1>{eq.name}</h1>
               {isDecommissioned(eq) && <span className="due-indicator due-indicator--decommissioned">Decommissioned</span>}
+              {incompleteBadge && <span className={incompleteBadge.className}>{incompleteBadge.label}</span>}
             </div>
             <div className="detail-header__actions">
-              {eq.tracksHours && <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit/hours')} className="btn">Update hours</a>}
-              {eq.tracksHours && <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit/hours/correct')} className="btn">Correct reading</a>}
+              {eq.tracksHours && <a href={hoursHref} className={noReading ? 'btn btn--accent' : 'btn'}>{noReading ? 'Enter reading' : 'Update hours'}</a>}
+              {eq.tracksHours && !noReading && <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit/hours/correct')} className="btn">Correct reading</a>}
               <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit')} className="btn">Edit</a>
               <a href={spacePath(slug, '/equipments/' + equipmentId + '/delete')} className="btn">Delete</a>
             </div>
           </div>
           {eq.tracksHours && (
             <div className="detail-header__hours">
-              <span>{formatHours(eq.hours)}</span>
-              <span className={detailHoursClassName(eq)}>• updated {relativeTime(eq.hoursUpdatedAt)}</span>
+              {noReading
+                ? <span className={lacksReading(eq) ? 'no-reading' : undefined}>{NO_READING_TEXT}</span>
+                : (
+                  <>
+                    <span>{formatHours(eq.hours)}</span>
+                    <span className={detailHoursClassName(eq)}>• updated {relativeTime(eq.hoursUpdatedAt)}</span>
+                  </>
+                )}
             </div>
           )}
           {eq.commissionedAt ? <div className="detail-header__meta">Commissioned {formatCalendarDate(eq.commissionedAt)}</div> : null}
@@ -291,12 +305,15 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
           {tab === '' && (
             <TasksTab
               reportHref={spacePath(slug, '/equipments/' + equipmentId + '/report')}
+              hoursHref={hoursHref}
+              commissioningHref={commissioningHref}
               tasks={sortedTasks}
               interventions={interventions}
               onAdd={() => setAddingTask(true)}
               onExport={openExport}
               onDone={openDone}
-              onEdit={openEditTask}
+              onEdit={task => openEditTask(task)}
+              onSetExpiryDate={task => openEditTask(task, true)}
               onDelete={setDeleteTaskTarget}
             />
           )}
@@ -320,7 +337,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               onDelete={setDeleteDocTarget}
             />
           )}
-          {tab === 'info' && <InfoTab equipment={eq} />}
+          {tab === 'info' && <InfoTab equipment={eq} setDateHref={lacksCommissioningDate(tasks) ? commissioningHref : null} />}
         </div>
 
         {addingTask && (
@@ -339,6 +356,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             equipmentId={equipmentId}
             task={editTarget.task}
             hasIntervention={editTarget.hasIntervention}
+            atExpiryDate={editTarget.atExpiryDate}
             tracksHours={eq.tracksHours ?? false}
             onClose={onEditClosed}
             onSaved={onTaskSaved}
@@ -402,6 +420,10 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 interface TasksTabProps {
   /** The address of the equipment's Report page. */
   reportHref: string
+  /** The Update hours form's address, for "Enter reading". */
+  hoursHref: string
+  /** The edit form's address at the date of commissioning, for "Set commissioning date". */
+  commissioningHref: string
   /** The equipment's tasks, already in urgency order (byUrgency). */
   tasks: TaskRow[]
   /** The equipment's interventions, for each task's "Last:". */
@@ -410,11 +432,13 @@ interface TasksTabProps {
   onExport: () => void
   onDone: (task: TaskRow) => void
   onEdit: (task: TaskRow) => void
+  /** Opens Edit task at Current expiry date. */
+  onSetExpiryDate: (task: TaskRow) => void
   onDelete: (task: TaskRow) => void
 }
 
-/** The Tasks tab: "Export", "Report" and "+ Add task", then each task with its urgency, trigger and last intervention (doc/gui/tasks.md). */
-function TasksTab({ reportHref, tasks, interventions, onAdd, onExport, onDone, onEdit, onDelete }: TasksTabProps) {
+/** The Tasks tab: "Export", "Report" and "+ Add task", then each task with its urgency, what fills it in when it is incomplete, trigger and last intervention (doc/gui/tasks.md). */
+function TasksTab({ reportHref, hoursHref, commissioningHref, tasks, interventions, onAdd, onExport, onDone, onEdit, onSetExpiryDate, onDelete }: TasksTabProps) {
   return (
     <>
       <div className="tab-toolbar">
@@ -434,11 +458,21 @@ function TasksTab({ reportHref, tasks, interventions, onAdd, onExport, onDone, o
             {tasks.map(t => {
               const indicator = dueIndicator(t)
               const photos = photoCountText(t.photoCount)
+              const missing = fillIns(t)
               return (
                 <div key={t.id} className="task-row">
                   <div className="task-row__info">
                     <p className="task-row__name">{t.name}</p>
                     {indicator && <p className="task-row__meta"><span className={indicator.className}>{indicator.text}</span></p>}
+                    {missing.length > 0 && (
+                      <div className="task-row__fill-ins">
+                        {missing.map(m => (
+                          m.missing === 'expiry_date'
+                            ? <button key={m.missing} className="btn btn--small" onClick={() => onSetExpiryDate(t)}>{m.label}</button>
+                            : <a key={m.missing} className="btn btn--small" href={m.missing === 'hours_reading' ? hoursHref : commissioningHref}>{m.label}</a>
+                        ))}
+                      </div>
+                    )}
                     <p className="task-row__interval">{triggerText(t)}</p>
                     <p className="task-row__meta">Last: {lastDoneText(lastInterventionOfTask(interventions, t.id))}{photos && <> · {photos}</>}</p>
                   </div>
@@ -549,8 +583,15 @@ function DocumentsTab({ documents, loaded, error, uploading, uploadError, onUplo
   )
 }
 
+interface InfoTabProps {
+  equipment: EquipmentRow
+  /** Where the date of commissioning is set, while a months task lacks it as its starting point; null otherwise. */
+  setDateHref: string | null
+}
+
 /** The Info tab: the equipment's metadata, read-only; the edit form changes it. */
-function InfoTab({ equipment: eq }: { equipment: EquipmentRow }) {
+function InfoTab({ equipment: eq, setDateHref }: InfoTabProps) {
+  const incomplete = statusBadge('incomplete')
   return (
     <div className="info-tab">
       <div className="form-field">
@@ -570,7 +611,12 @@ function InfoTab({ equipment: eq }: { equipment: EquipmentRow }) {
           <label className="form-field__label">Date of commissioning</label>
           <p>{formatCalendarDate(eq.commissionedAt)}</p>
         </div>
-      ) : null}
+      ) : setDateHref && (
+        <div className="form-field">
+          <label className="form-field__label">Date of commissioning</label>
+          <p>Not set <span className={incomplete.className}>{incomplete.label}</span>{' '}<a className="btn btn--small" href={setDateHref}>Set date</a></p>
+        </div>
+      )}
       {isDecommissioned(eq) && (
         <div className="form-field">
           <label className="form-field__label">Date of decommissioning</label>
@@ -584,7 +630,7 @@ function InfoTab({ equipment: eq }: { equipment: EquipmentRow }) {
       {eq.tracksHours && (
         <div className="form-field">
           <label className="form-field__label">Current hours</label>
-          <p>{formatHours(eq.hours)}</p>
+          <p>{hasNoReading(eq) ? NO_READING_TEXT : formatHours(eq.hours)}</p>
         </div>
       )}
       <div className="form-field">
@@ -604,6 +650,8 @@ interface TaskFormModalProps {
   task?: TaskRow
   /** Whether the task has an intervention: an expiry task's form then no longer asks for its current expiry date. */
   hasIntervention: boolean
+  /** Opens with the focus on Current expiry date ("Set expiry date"). */
+  atExpiryDate?: boolean
   /** The hours interval shows only on an equipment that tracks hours. */
   tracksHours: boolean
   onClose: () => void | Promise<void>
@@ -618,7 +666,7 @@ interface TaskFormModalProps {
  * its own, dropped when it closes. It saves through saveTask, and stays open
  * with the reason when the save fails.
  */
-function TaskFormModal({ slug, equipmentId, task, hasIntervention, tracksHours, onClose, onSaved }: TaskFormModalProps) {
+function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpiryDate = false, tracksHours, onClose, onSaved }: TaskFormModalProps) {
   const isNew = task == null
   const [form, setForm] = useState<TaskFormValues>(() => (task ? taskFormOf(task) : newTaskForm()))
   const [saving, setSaving] = useState(false)
@@ -670,7 +718,7 @@ function TaskFormModal({ slug, equipmentId, task, hasIntervention, tracksHours, 
         {asksCurrentExpiryDate(form, hasIntervention) && (
           <div className="form-field">
             <label className="form-field__label">Current expiry date</label>
-            <input type="date" aria-label="Current expiry date" value={form.currentExpiryDate} onChange={e => set({ currentExpiryDate: e.target.value })} />
+            <input type="date" aria-label="Current expiry date" autoFocus={atExpiryDate} value={form.currentExpiryDate} onChange={e => set({ currentExpiryDate: e.target.value })} />
             <p className="form-field__hint">The date printed on the part fitted now. Leave empty if unknown.</p>
           </div>
         )}

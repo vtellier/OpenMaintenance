@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { TaskRow, InterventionRow } from '@/lib/rows'
 
 // Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks").
@@ -169,9 +169,28 @@ describe('selectionFor', () => {
   })
 })
 
+describe('the Incomplete shortcut (#103)', () => {
+  it('sits between Overdue and Due soon, and selects exactly the incomplete tasks', () => {
+    expect(exportShortcuts.map(s => s.label)).toEqual(['All', 'Overdue', 'Incomplete', 'Due soon', 'None'])
+    const tasks = (['overdue', 'incomplete', 'due_soon', 'ok'] as const).map((dueStatus, id) => ({ id, dueStatus }))
+    expect(selectionFor('incomplete', tasks)).toEqual([1])
+    expect(selectionFor('overdue', tasks)).toEqual([0])
+  })
+
+  it('prints what is missing as the status of the task', () => {
+    const table = buildTasksMarkdown({
+      equipment, exportedOn, interventions: [],
+      tasks: [{ id: 1, name: 'Cartridge', kind: 'expiry', dueStatus: 'incomplete', dueTrigger: 'expiry', missing: ['expiry_date'] }],
+    })
+    expect(table).toContain('| Incomplete — no expiry date |')
+    expect(table).not.toContain('Next due')
+  })
+})
+
 describe('shortcutDisabled', () => {
-  it('disables Overdue and Due soon on a decommissioned equipment, and only those', () => {
+  it('disables Overdue, Incomplete and Due soon on a decommissioned equipment, and only those', () => {
     expect(shortcutDisabled('overdue', true)).toBe(true)
+    expect(shortcutDisabled('incomplete', true)).toBe(true)
     expect(shortcutDisabled('due_soon', true)).toBe(true)
     expect(shortcutDisabled('all', true)).toBe(false)
     expect(shortcutDisabled('none', true)).toBe(false)

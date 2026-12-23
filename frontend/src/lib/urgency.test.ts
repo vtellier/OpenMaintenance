@@ -23,7 +23,7 @@ describe('byUrgency', () => {
   it('puts a task without urgency last within its status', () => {
     // Overdue only because it has no date baseline: no urgency fraction.
     expect(sorted([
-      { id: 1, name: 'Aardvark never done', dueStatus: 'overdue', urgency: undefined },
+      { id: 1, name: 'Aardvark never done', dueStatus: 'incomplete', urgency: undefined },
       { id: 2, name: 'Zebra', dueStatus: 'overdue', urgency: 1.01 },
       { id: 3, name: 'Soon', dueStatus: 'due_soon', urgency: undefined },
     ])).toEqual(['Zebra', 'Aardvark never done', 'Soon'])

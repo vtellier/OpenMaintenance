@@ -3,8 +3,7 @@ import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
-import { formatHours } from '@/lib/format'
-import { canUpdateHours, hoursFromInput, hoursUpdateFormOf, saveHoursUpdate } from '@/lib/hoursForm'
+import { canUpdateHours, currentReadingText, hoursUpdateFormOf, readingFromInput, saveHoursUpdate } from '@/lib/hoursForm'
 import type { HoursUpdateValues } from '@/lib/hoursForm'
 import { toEquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -20,7 +19,7 @@ const equipmentApi = new EquipmentApi(apiConfig)
 export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
   const backHref = spacePath(slug, '/equipments/' + equipmentId)
   const [name, setName] = useState('')
-  const [form, setForm] = useState<HoursUpdateValues>({ currentHours: 0, newHours: 0 })
+  const [form, setForm] = useState<HoursUpdateValues>({ currentHours: null, newHours: null })
   const [lastUpdated, setLastUpdated] = useState<IsoTimestamp | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -46,10 +45,8 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
     return () => controller.abort()
   }, [equipmentId])
 
-  const canSave = canUpdateHours(form)
-
   async function onSubmit() {
-    if (saving || !canSave) return
+    if (saving || !canUpdateHours(form)) return
     setSaving(true)
     setError(null)
     const failure = await saveHoursUpdate(form, equipmentId, equipmentApi)
@@ -76,7 +73,7 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
 
           <div className="form-field">
             <label className="form-field__label">Current hours</label>
-            <p>{formatHours(form.currentHours)}</p>
+            <p>{currentReadingText(form.currentHours)}</p>
           </div>
 
           {lastUpdated && (
@@ -91,15 +88,15 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
             <input
               type="number"
               aria-label="New hours"
-              min={String(form.currentHours)}
-              value={String(form.newHours)}
-              onChange={e => setForm({ ...form, newHours: hoursFromInput(e.target.value) })}
+              min={String(form.currentHours ?? 0)}
+              value={form.newHours == null ? '' : String(form.newHours)}
+              onChange={e => setForm({ ...form, newHours: readingFromInput(e.target.value) })}
             />
           </div>
 
           <div className="form__actions">
             <a href={backHref} className="btn">Cancel</a>
-            <button className="btn btn--accent" onClick={onSubmit} disabled={saving || !canSave}>
+            <button className="btn btn--accent" onClick={onSubmit} disabled={saving || !canUpdateHours(form)}>
               {saving ? 'Saving...' : 'Update hours'}
             </button>
           </div>

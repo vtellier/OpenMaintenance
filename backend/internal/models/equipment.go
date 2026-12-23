@@ -1,6 +1,13 @@
 package models
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
+
+// MissingHoursReading is the code of an hour-meter reading the user has not
+// given yet (doc/data-model.md, "Incomplete").
+const MissingHoursReading = "hours_reading"
 
 type Equipment struct {
 	ID   int    `db:"id" json:"id"`
@@ -27,4 +34,24 @@ type Equipment struct {
 // decommissioning date. An empty one is none.
 func (e Equipment) IsDecommissioned() bool {
 	return e.DecommissionedAt != nil && *e.DecommissionedAt != ""
+}
+
+// Missing names what the equipment lacks by itself, whatever its tasks: its
+// hour-meter reading when it tracks hours and has none. A decommissioned
+// equipment lacks nothing (doc/data-model.md, "Incomplete").
+func (e Equipment) Missing() []string {
+	if e.TracksHours && e.Hours == nil && !e.IsDecommissioned() {
+		return []string{MissingHoursReading}
+	}
+	return nil
+}
+
+// MarshalJSON adds the computed missing to the stored fields, so every answer
+// that holds an equipment has it.
+func (e Equipment) MarshalJSON() ([]byte, error) {
+	type stored Equipment
+	return json.Marshal(struct {
+		stored
+		Missing []string `json:"missing,omitempty"`
+	}{stored(e), e.Missing()})
 }
