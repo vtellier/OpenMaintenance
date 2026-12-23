@@ -52,7 +52,7 @@ A **"Report"** link-button on the equipment's Tasks tab, between **Export** and 
 Load what `EquipmentDetailPage`'s reload loads, in an effect with an `AbortController` (React skill, "Loading data"):
 
 - `equipmentApi.getEquipment({ id })`, then `toEquipmentRow`;
-- `taskApi.listTasksByEquipment({ equipmentId })`, then `toTaskRow`, sorted with `byUrgency` (`lib/urgency.ts`);
+- `taskApi.listTasksByEquipment({ equipmentId, today: apiToday() })` (the user's own date, [ADR 0013](../adr/0013-the-client-sends-its-today.md)), then `toTaskRow`, sorted with `byUrgency` (`lib/urgency.ts`);
 - `interventionApi.listInterventions({ slug })`, then `toInterventionRow`, filtered with `equipmentInterventions(…, equipmentId, equipmentTasks)` (`lib/interventions.ts`).
 
 A task's **last intervention** is `lastInterventionOfTask(interventions, task.id)`, the same one as "Last:" on the Tasks tab.
@@ -171,7 +171,7 @@ When none applies — the `noTaskSelected` document, for instance — there is n
 - **Hours and day counts**: `new Intl.NumberFormat(lang, { maximumFractionDigits: 0 })`, then U+00A0 and the unit. Examples: fr `2 773 h`, with a narrow no-break space from `Intl`; en `2,773 h`. A value and its unit never break across lines.
 - **French text** puts a no-break space (U+00A0) before `:` and inside `« »`.
 
-**Strings** (`{date}`, `{hours}`, `{n}` are placeholders):
+**Strings** (`{date}`, `{hours}`, `{n}`, `{total}`, `{old}`, `{new}` are placeholders):
 
 | Key | en | fr | es | de |
 |---|---|---|---|---|
@@ -179,12 +179,15 @@ When none applies — the `noTaskSelected` document, for instance — there is n
 | `lastInterventions` | Last interventions | Dernières interventions | Últimas intervenciones | Letzte Arbeiten |
 | `asOf` | As of {date} | État au {date} | Situación al {date} | Stand: {date} |
 | `hourMeter` | Hour-meter {hours} | Compteur {hours} | Horómetro {hours} | Betriebsstunden {hours} |
+| `hourMeterTotal` | Hour-meter {hours} · total {total} | Compteur {hours} · total {total} | Horómetro {hours} · total {total} | Betriebsstunden {hours} · gesamt {total} |
+| `meterReplaced` | Hour-meter replaced on {date} ({old} → {new}) | Compteur remplacé le {date} ({old} → {new}) | Horómetro reemplazado el {date} ({old} → {new}) | Stundenzähler ersetzt am {date} ({old} → {new}) |
 | `decommissionedOn` | Decommissioned on {date} | Hors service depuis le {date} | Fuera de servicio desde el {date} | Außer Betrieb seit {date} |
 | `colNumber` | No. | N° | N.º | Nr. |
 | `colTask` | Task | Tâche | Tarea | Aufgabe |
 | `colOverdue` | Overdue | Retard | Retraso | Überfällig |
 | `colOverdueSub` | and last known date | et dernière date connue | y última fecha conocida | und letztes bekanntes Datum |
 | `colHours` | Hour-meter | Compteur | Horómetro | Zählerstand |
+| `colTotalHours` | Total hours | Heures totales | Horas totales | Gesamtstunden |
 | `colHoursSub` | at last intervention | à la dernière intervention | en la última intervención | bei der letzten Arbeit |
 | `colDoneBy` | Done by | Travaux faits par | Realizado por | Ausgeführt von |
 | `colLocation` | Location | Lieu | Lugar | Ort |
@@ -203,6 +206,7 @@ When none applies — the `noTaskSelected` document, for instance — there is n
 | `noTaskSelected` | No task selected. | Aucune tâche sélectionnée. | Ninguna tarea seleccionada. | Keine Aufgabe ausgewählt. |
 | `noteOverdue` | Overdue: days (or hours) past the task's due date. | Retard : jours (ou heures) écoulés depuis l'échéance de la tâche. | Retraso: días (u horas) transcurridos desde el vencimiento de la tarea. | Überfällig: Tage (oder Stunden) seit der Fälligkeit der Aufgabe. |
 | `noteHours` | Hour-meter: reading at the task's last intervention. | Compteur : relevé à la dernière intervention de la tâche. | Horómetro: lectura en la última intervención de la tarea. | Zählerstand: Stand bei der letzten Arbeit an der Aufgabe. |
+| `noteTotalHours` | Total hours: at the task's last intervention, across every hour-meter. | Heures totales : à la dernière intervention de la tâche, tous compteurs confondus. | Horas totales: en la última intervención de la tarea, sumando todos los horómetros. | Gesamtstunden: bei der letzten Arbeit an der Aufgabe, über alle Stundenzähler. |
 | `noteUnknown` | Date unknown: no intervention logged for the task. | Date inconnue : aucune intervention enregistrée pour la tâche. | Fecha desconocida: ninguna intervención registrada para la tarea. | Datum unbekannt: keine Arbeit für die Aufgabe erfasst. |
 | `noteReading` | Reading unknown: the hour-meter has no reading yet. | Relevé inconnu : le compteur n'a pas encore de relevé. | Lectura desconocida: el horómetro aún no tiene lectura. | Stand unbekannt: der Zähler hat noch keinen Stand. |
 | `noteLocation` | Location: where the last intervention was done. | Lieu : endroit de la dernière intervention. | Lugar: donde se hizo la última intervención. | Ort: wo die letzte Arbeit ausgeführt wurde. |
@@ -230,7 +234,7 @@ All in `frontend/src/style.css`, in one `@media print` block:
 - `@page { margin: 10mm; }`. Do **not** force `size`: the user's printer may use A4 or Letter.
 - **Print only the document:** hide the navigation (`.navbar-desktop`, `.navbar-mobile`), the toolbar and `.report-controls`. Remove the shell's padding (`main.app-content`, and the space left for the tab bar), and the sheet's border, shadow and width limit.
 - **Colours:** force the light colours whatever the theme. The stylesheet's dark tokens sit on `:root, [data-theme="dark"]`, so override the tokens for `:root`, `[data-theme="dark"]` and `[data-theme="light"]` alike, with `color-scheme: light`. Text is black on white. Emphasis is bold, italics and borders, never a background colour.
-- **Fonts:** the app's system font stack, no web font. No printed text under 10 px.
+- **Fonts:** the app's own font (Inter, shipped with the app, the system font as fallback); the report adds none. No printed text under 10 px.
 - **Table:**
   - `thead { display: table-header-group }`, so the header repeats on each page.
   - `tr { break-inside: avoid }`, so a row never splits.
@@ -257,7 +261,7 @@ Every hour value of the document goes through one lib function, e.g. `reportHour
 - the Work to do column header is `colTotalHours` (*"Total hours"*) instead of `colHours`, and its note is `noteTotalHours` instead of `noteHours`;
 - the meta block gets one line per replacement, oldest first: `Hour-meter replaced on May 27, 2014 (1,434 h → 0 h)` (`meterReplaced`).
 
-The four new strings are added in the four languages. The report never computes a total itself.
+The four strings are in the [table above](#language-and-formats). The report never computes a total itself.
 
 ### Out of scope
 
