@@ -204,11 +204,19 @@ func validateIntervention(intervention *models.Intervention, now time.Time) erro
 			return err
 		}
 	}
+	// An empty label is none. With a task_id there must be none: the two are
+	// mutually exclusive.
+	if intervention.ExceptionalLabel != nil && *intervention.ExceptionalLabel == "" {
+		intervention.ExceptionalLabel = nil
+	}
+	if intervention.TaskID != nil && intervention.ExceptionalLabel != nil {
+		return fmt.Errorf("exceptional_label is only for exceptional interventions")
+	}
 	if intervention.TaskID == nil {
 		if intervention.EquipmentID == nil {
 			return fmt.Errorf("equipment_id is required for exceptional interventions")
 		}
-		if intervention.ExceptionalLabel == nil || *intervention.ExceptionalLabel == "" {
+		if intervention.ExceptionalLabel == nil {
 			return fmt.Errorf("exceptional_label is required for exceptional interventions")
 		}
 	}

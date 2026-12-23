@@ -3352,7 +3352,7 @@ components:
           description: ID of the equipment. Required for exceptional interventions; auto-populated from task for standard ones.
         exceptional_label:
           type: string
-          description: Short description of the exceptional operation. Required when task_id is absent.
+          description: Short description of the exceptional operation. Required when task_id is absent. Rejected with a task_id.
         date:
           type: string
           format: date
