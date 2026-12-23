@@ -232,7 +232,7 @@ In the fr column, the space before `:` is U+00A0.
 All in `frontend/src/style.css`, in one `@media print` block:
 
 - `@page { margin: 10mm; }`. Do **not** force `size`: the user's printer may use A4 or Letter.
-- **Print only the document:** hide the navigation (`.navbar-desktop`, `.navbar-mobile`), the toolbar and `.report-controls`. Remove the shell's padding (`main.app-content`, and the space left for the tab bar), and the sheet's border, shadow and width limit.
+- **Print only the document:** hide the navigation (`.navbar-desktop`, `.navbar-mobile`, and `.spacebar-mobile`, the space switcher's bar), the toolbar and `.report-controls`. Remove the shell's padding (`main.app-content`, and the space left for the tab bar), and the sheet's border, shadow and width limit.
 - **Colours:** force the light colours whatever the theme. The stylesheet's dark tokens sit on `:root, [data-theme="dark"]`, so override the tokens for `:root`, `[data-theme="dark"]` and `[data-theme="light"]` alike, with `color-scheme: light`. Text is black on white. Emphasis is bold, italics and borders, never a background colour.
 - **Fonts:** the app's own font (Inter, shipped with the app, the system font as fallback); the report adds none. No printed text under 10 px.
 - **Table:**

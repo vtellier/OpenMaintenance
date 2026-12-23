@@ -6,10 +6,11 @@ import type { Task } from '@generated/api/models/Task'
 import { apiConfig } from '@/api/config'
 import { ExpiryDateField } from '@/components/ExpiryDateField'
 import { Photos } from '@/components/Photos'
+import { today } from '@/lib/calendar-date'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { readingFromInput } from '@/lib/hoursForm'
 import {
-  canSave, equipmentChoices, formTitle, hoursWarning, isExpiryTask, prefill, questionAfterSave, save, selectEquipment, showsHours, taskChoices, withExceptional,
+  canSave, dateAfterToday, equipmentChoices, formTitle, hoursWarning, isExpiryTask, prefill, questionAfterSave, save, selectEquipment, showsHours, taskChoices, withExceptional,
 } from '@/lib/interventionForm'
 import type { InterventionFormSource, InterventionFormValues } from '@/lib/interventionForm'
 import { counterHint } from '@/lib/meterReplacement'
@@ -128,7 +129,8 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
         <div className="form-field">
           <label className="form-field__label">Date *</label>
-          <input type="date" aria-label="Date" value={form.date} onChange={e => set({ date: e.target.value })} />
+          <input type="date" aria-label="Date" max={today()} value={form.date} onChange={e => set({ date: e.target.value })} />
+          {dateAfterToday(form) && <p className="form-field__error">Cannot be after today.</p>}
         </div>
 
         {showsHours(form, ctx) && (

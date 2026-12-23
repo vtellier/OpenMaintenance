@@ -187,13 +187,22 @@ export function isExpiryTask(form: InterventionFormValues, ctx: InterventionForm
 }
 
 /**
- * Date always; a task for a standard intervention, and the part's expiry date
+ * Whether the date entered is after the user's today: the form refuses it
+ * (doc/gui/interventions.md, "Validation rules"). The API alone accepts it up
+ * to today in UTC+14.
+ */
+export function dateAfterToday(form: Pick<InterventionFormValues, 'date'>): boolean {
+  return form.date > today()
+}
+
+/**
+ * Date always, today at the latest; a task for a standard intervention, and the part's expiry date
  * when it is an expiry task (any date, past included); an equipment and a
  * label for an exceptional one, and both readings for an hour-meter
  * replacement.
  */
 export function canSave(form: InterventionFormValues, ctx: InterventionFormContext): boolean {
-  if (!form.date) return false
+  if (!form.date || dateAfterToday(form)) return false
   if (form.replacement && (form.hours == null || form.replacement.meterStart == null || form.replacement.meterStart < 0)) return false
   if (form.isExceptional) return form.equipmentId != null && form.exceptionalLabel.trim() !== ''
   if (form.taskId == null) return false

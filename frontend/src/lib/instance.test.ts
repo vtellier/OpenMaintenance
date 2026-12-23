@@ -233,7 +233,7 @@ describe('cancelInvite', () => {
 })
 
 describe('adminInviteNote', () => {
-  it('says how long the link lasts, that it works once, and what it makes', () => {
-    expect(adminInviteNote).toBe('Valid for 7 days, once. Anyone with this link can create an account.')
+  it('says how long the link lasts, that it works once, what it makes, and that it joins no space', () => {
+    expect(adminInviteNote).toBe("Valid for 7 days, once. Anyone with this link can create an account. It joins no space: to share a space, invite from the space's page.")
   })
 })

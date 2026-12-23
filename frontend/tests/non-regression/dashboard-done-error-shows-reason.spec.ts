@@ -7,6 +7,9 @@ import { API, expect, failedRequest, test } from '../fixtures'
  * a refused save still keeps it open with the reason.
  * Issue: #74, #107
  * Fixed in: open
+ *
+ * The form refuses a date after the browser's today (#307), so the browser's
+ * clock is moved ahead: it takes a date that the server still refuses.
  */
 test("a refused save from Dashboard Done keeps the form open and shows the backend's reason", async ({ page, expectErrors }) => {
   expectErrors(failedRequest('/api/spaces/my-space/interventions', 400))
@@ -24,6 +27,7 @@ test("a refused save from Dashboard Done keeps the form open and shows the backe
     data: { task_id: task.id, date: '2025-01-01' },
   })
 
+  await page.clock.setFixedTime('2100-01-01T12:00:00Z')
   await page.goto('/')
   await page.locator('.task-row', { hasText: taskName }).getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('.modal').getByRole('heading', { name: 'Log intervention' })).toBeVisible()

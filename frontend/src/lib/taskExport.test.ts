@@ -57,7 +57,7 @@ describe('buildTasksMarkdown', () => {
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
       '| Oil change | 15W40 | Every 100h or 6mo | Overdue — 3d ago | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
-      '| Zinc anodes |  | 12mo | OK | 2027-01-10 | never |  |  |  |  |',
+      '| Zinc anodes |  | Every 12mo | OK | 2027-01-10 | never |  |  |  |  |',
     ])
   })
 
@@ -69,7 +69,7 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Last done |',
       '|---|---|---|',
-      '| Wash | 1mo | never |',
+      '| Wash | Every 1mo | never |',
     ])
   })
 
@@ -103,7 +103,7 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Last done |',
       '|---|---|---|',
-      '| Antifreeze | 24mo | 2025-03-01 |',
+      '| Antifreeze | Every 24mo | 2025-03-01 |',
     ])
   })
 

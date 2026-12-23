@@ -732,7 +732,7 @@ function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpiryDate 
           <div className="form-field">
             <label className="form-field__label">Current expiry date</label>
             <input type="date" aria-label="Current expiry date" autoFocus={atExpiryDate} value={form.currentExpiryDate} onChange={e => set({ currentExpiryDate: e.target.value })} />
-            <p className="form-field__hint">The date printed on the part fitted now. Leave empty if unknown.</p>
+            <p className="form-field__hint">Leave empty if you don't know it yet. The task will show as incomplete until you enter it.</p>
           </div>
         )}
         {form.kind !== 'expiry' && (

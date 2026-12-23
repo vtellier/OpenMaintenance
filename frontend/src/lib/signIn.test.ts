@@ -159,10 +159,10 @@ describe('verifySessionCode', () => {
     expect(calls).toEqual([{ code: 'k7qm2-x9cfd' }])
   })
 
-  it('shows the same answer for a wrong or used code, and clears the field', async () => {
+  it('shows the same answer for a wrong or used code, says to wait for the next one, and clears the field', async () => {
     const { api } = fakeCodeApi(answer(400, { error: 'Wrong code.', code: 'wrong_code' }))
     expect(await verifySessionCode('123456', api)).toEqual({
-      kind: 'failed', message: 'Wrong code.', clearCode: true,
+      kind: 'failed', message: 'Wrong code. If you just used a code, wait for the next one.', clearCode: true,
     })
   })
 

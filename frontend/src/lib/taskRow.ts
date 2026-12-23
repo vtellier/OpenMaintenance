@@ -9,16 +9,16 @@ import { formatHours } from '@/lib/format'
 // intervention. Pages only render it.
 
 /**
- * The trigger summary: "Every 100h or 6mo", "Every 250h", or the months
- * alone with no "Every", "24mo". An expiry task reads
- * "On expiry date". Empty for an interval task with no interval.
+ * The trigger summary: "Every 100h or 6mo", "Every 250h", "Every 24mo", with
+ * one "Every" whatever the intervals. An expiry task reads "On expiry date".
+ * Empty for an interval task with no interval.
  */
 export function triggerText(task: Pick<Task, 'kind' | 'hoursInterval' | 'monthsInterval'>): string {
   if (task.kind === 'expiry') return 'On expiry date'
   const parts: string[] = []
-  if (task.hoursInterval) parts.push('Every ' + task.hoursInterval + 'h')
+  if (task.hoursInterval) parts.push(task.hoursInterval + 'h')
   if (task.monthsInterval) parts.push(task.monthsInterval + 'mo')
-  return parts.join(' or ')
+  return parts.length ? 'Every ' + parts.join(' or ') : ''
 }
 
 /**

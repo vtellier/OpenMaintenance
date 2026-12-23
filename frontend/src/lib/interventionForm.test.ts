@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  canSave, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, save,
+  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, save,
   selectEquipment, showsHours, taskChoices, toRequest, withExceptional,
 } from '@/lib/interventionForm'
 
@@ -126,6 +126,33 @@ describe('canSave', () => {
     ['Done on an expiry task before the expiry date is entered', prefill({ done: { taskId: 12 } }, ctx), false],
   ])('%s', (_name, form, expected) => {
     expect(canSave(form, ctx)).toBe(expected)
+  })
+
+  it('refuses a date after the user\'s today, and takes today (#307)', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-06-22T12:00:00')) // local noon
+      expect(canSave({ ...standard, date: '2026-06-23' }, ctx)).toBe(false)
+      expect(canSave({ ...exceptional, date: '2026-06-23' }, ctx)).toBe(false)
+      expect(canSave({ ...standard, date: '2026-06-22' }, ctx)).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('dateAfterToday', () => {
+  it('is true from tomorrow on, and false for today, the past and an empty field', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-06-22T12:00:00')) // local noon
+      expect(dateAfterToday({ date: '2026-06-23' })).toBe(true)
+      expect(dateAfterToday({ date: '2026-06-22' })).toBe(false)
+      expect(dateAfterToday({ date: '2025-12-31' })).toBe(false)
+      expect(dateAfterToday({ date: '' })).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

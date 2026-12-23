@@ -150,7 +150,7 @@ When a control has no accessible name, give it one in the app, with no visible c
 
 The only tag a spec may name is the document's own `body` (`smoke.spec.ts`), which no framework renders. For `<html>`, use `:root`.
 
-Two `git grep -E` patterns over every file under `frontend/tests` (specs and README alike, as the migration progress page counts them) must stay at zero. In prose, describe a bad selector in words rather than writing it as a `locator(...)` call:
+Two `git grep -E` patterns over every file under `frontend/tests` (specs and README alike) must stay at zero. In prose, describe a bad selector in words rather than writing it as a `locator(...)` call:
 - `locator\(['"](input|select|img|option|textarea|button|label|li|ul|span|div|p|a|table|tr|td|th|form|h[1-6])(['":. #>[]|$)`
 - `locator\('[^']* [^']*'\)|locator\("[^"]* [^"]*"\)`
 

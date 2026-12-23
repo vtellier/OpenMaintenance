@@ -9,6 +9,7 @@ import {
 } from '@/lib/inviteForm'
 import type { InviteForm, InviteLookupResult, JoinResult } from '@/lib/inviteForm'
 import { passwordHint, signOut, tokenOfHash } from '@/lib/passwordForm'
+import { codeStepExpiredMessage } from '@/lib/signIn'
 import { spacePath } from '@/lib/spaceAddress'
 
 const invitesApi = new InvitesApi(apiConfig)
@@ -138,6 +139,7 @@ export function InvitePage() {
       // The pending session is gone: the credentials form starts again.
       setAskingCode(false)
       setForm(f => ({ ...f, password: '' }))
+      setError(codeStepExpiredMessage)
       setSaving(false)
       return
     }
@@ -198,6 +200,9 @@ export function InvitePage() {
               value={code}
               onChange={e => setCode(e.target.value)}
               autoComplete="one-time-code"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
               autoFocus
             />
           </div>
@@ -206,6 +211,7 @@ export function InvitePage() {
             {saving ? 'Checking…' : 'Verify'}
           </button>
         </form>
+        <p className="auth-card__note">Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance.</p>
         <button type="button" className="link-button" onClick={() => { setAskingCode(false); setError(null) }}>Back to the password</button>
       </AuthPage>
     )

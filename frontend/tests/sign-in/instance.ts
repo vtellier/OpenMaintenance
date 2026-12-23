@@ -131,6 +131,22 @@ export async function cancelSpaceInvites(slug: string, ownerUsername: string): P
   }
 }
 
+/** Turns an account's second factor on through the API, so no browser is signed in. */
+export async function turnOnSecondFactor(username: string): Promise<void> {
+  const Cookie = await sessionCookie(username)
+  const post = async (path: string, body: unknown) => {
+    const res = await fetch(`${API}/account/second-factor/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) throw new Error(`POST /account/second-factor/${path}: ${res.status} ${await res.text()}`)
+    return res.json()
+  }
+  const { key } = await post('setup', { current_password: PASSWORD })
+  await post('confirm', { code: totpCode(key) })
+}
+
 const base32Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
 /** Decodes the base32 setup key an app reads (RFC 4648, no padding). */

@@ -191,7 +191,8 @@ test('a space that is gone under the page says Space not found, and the page doe
   })
   await page.goto(`/s/${slug}/space`)
   await expect(page.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
-  await page.waitForTimeout(1000)
+  // A page that reloads again and again never goes quiet, and reads the list again.
+  await page.waitForLoadState('networkidle')
   expect(lists).toBe(2)
 
   // The same when the members answer 404.

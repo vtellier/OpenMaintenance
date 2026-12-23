@@ -233,7 +233,7 @@ Requests to the app itself are not touched.
 | `task-export.spec.ts` | Flow, not a bug: Export on the Tasks tab, hidden with no tasks; the dialog's shortcuts and count; Copy writes the Markdown table to the clipboard, or downloads it when the write fails; Overdue and Due soon disabled on a decommissioned equipment (issue #221) | — |
 | `equipment-report.spec.ts` | Flow, not a bug: the Report page of an equipment (link hidden with no tasks, route and title, defaults, shortcuts — Overdue and Due soon disabled when they would select no task, sorts, language, Move buttons and pointer drag, Last interventions and comments, preferences kept in storage and Reset, Print, the print view in black on white, one page for 20 tasks on A4 and Letter, the wide layout from 1024 px); the document's content is pinned by the Vitest tests of `src/lib/report.ts` (issue #223) | — |
 | `mobile-equipment-report.spec.ts` | Flow, not a bug, phone only: the Report page does not scroll sideways at 375 px, the controls stack above the preview, and the shortcut and sort buttons are at least 32 px tall (issue #223) | — |
-| `account-open-instance.spec.ts` | Flow, not a bug: on an open instance Settings → Account shows the note that says how to require sign-in, the sign-in page goes straight to `next` (an off-site `next` goes to `/`), and Change password goes back to Settings; the Instance section holds only Backup and About keeps the update check (issues #45, #226) | — |
+| `account-open-instance.spec.ts` | Flow, not a bug: on an open instance Settings → Account shows the note that says how to require sign-in, the sign-in page goes straight to `next` (an off-site `next` goes to `/`), and Change password and Second factor go back to Settings; the Instance section holds only Backup and About keeps the update check (issues #45, #226, #306) | — |
 | `tests/sign-in/sign-in.spec.ts` | Flow, not a bug, **own instance** (`pnpm test:sign-in`): an API call that answers 401 loads `/sign-in?next=…` and signing in returns to the page (the username in any case); wrong credentials say so and clear the password; Enter submits and the password shows and hides; an off-site `next` goes to the Dashboard; a signed-in browser skips the page; the forgotten-password line (issue #45) | — |
 | `tests/sign-in/sign-in-failures.spec.ts` | Flow, not a bug, own instance: the 429 (wait rounded up to minutes), 403 (HTTPS) and no-answer messages, and the busy "Signing in…" button; the refusals are stubbed (issue #45) | — |
 | `tests/sign-in/set-password.spec.ts` | Flow, not a bug, own instance: a link from `account add` chooses a password and signs the browser in; the browser's match and length checks; a server rule shows its reason and the link stays valid; a used, cancelled, unknown or missing link shows only the expired message (issue #45) | — |
@@ -253,6 +253,9 @@ Requests to the app itself are not touched.
 | `tests/sign-in/space-isolation.spec.ts` | Flow, not a bug, own instance, both projects: two accounts that each own a space with an equipment, a task and an intervention see only their own rows on the Dashboard, Equipments and History, and the other's addresses (space pages, delete page, an equipment's pages) show Space not found or Equipment not found, never a row (issue #234) | — |
 | `intervention-date-same-in-every-timezone.spec.ts` | Flow, not a bug: an intervention logged for 25 June shows 25 June in History and on the task row after a reload, keeps it after an edit saved untouched, and a 12-month task is next due 2027-06-25, under Europe/Paris and America/New_York (issue #72) | — |
 | `task-photos.spec.ts` | Flow, not a bug: a photo added to a task in its form shows in the grid and as "📷 1 photo" on the row, survives a reload and goes when deleted; a new task says to save first; the delete modal says the photos go too (issue #26) | — |
+| `tests/sign-in/report-print.spec.ts` | For an account in two or more spaces, the space switcher's bar printed at the top of the equipment report: in print media, at a portrait page's width, it is hidden (own instance, both projects) (issue #305) | — |
+| `detail-header-stale-reading.spec.ts` | The equipment page's header did not emphasize a reading more than 30 days old, as the card does (issue #308) | — |
+| `tests/sign-in/code-step.spec.ts` | The code step, on the sign-in and invite pages (own instance, both projects): an expired one went back to the password with no message; the field let a phone capitalise and correct a recovery code, and the invite's step said nothing of recovery codes (issue #306) | — |
 
 ## Flow map
 
@@ -313,7 +316,7 @@ is the bug.
 | Floating action button on mobile, above the tab bar; no header button there; room below the last card | `mobile-layout.spec.ts` (issue #168) |
 | Empty state: no equipment and no group | `empty-states.spec.ts` |
 | Empty state: every equipment decommissioned: "No equipments in service.", with Show decommissioned | `empty-states.spec.ts` |
-| Detail header: icon picker, Decommissioned badge, Edit / Delete, hours with Update hours and Correct reading | `equipment-groups.spec.ts`, `decommissioned-equipment.spec.ts`, `equipment-update-hours.spec.ts`, `equipment-correct-reading.spec.ts`, `equipment-delete.spec.ts` |
+| Detail header: icon picker, Decommissioned badge, Edit / Delete, hours with Update hours and Correct reading | `equipment-groups.spec.ts`, `decommissioned-equipment.spec.ts`, `equipment-update-hours.spec.ts`, `equipment-correct-reading.spec.ts`, `equipment-delete.spec.ts`; an old reading emphasized: `detail-header-stale-reading.spec.ts` |
 | Tabs: Tasks (default), History, Documents, Info | `equipment-list-and-detail.spec.ts` |
 | Documents tab: list, upload, download, delete | `equipment-documents.spec.ts` |
 | Documents tab: refused upload, missing file | `equipment-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
@@ -353,7 +356,7 @@ is the bug.
 | Flow: Delete a task | `task-edit-delete.spec.ts` |
 | Flow: Mark a task as done | `done-opens-full-form-prefilled.spec.ts`, `equipment-task-refresh.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts` |
 | Flow: Export tasks | `task-export.spec.ts` (the Markdown: Vitest tests of `src/lib/taskExport.ts`) |
-| Flow: Equipment report | `equipment-report.spec.ts`, `mobile-equipment-report.spec.ts` (the document: Vitest tests of `src/lib/report.ts`) |
+| Flow: Equipment report | `equipment-report.spec.ts`, `mobile-equipment-report.spec.ts`; the print of an account in two spaces: `tests/sign-in/report-print.spec.ts` (the document: Vitest tests of `src/lib/report.ts`) |
 | Photos on tasks: add, count on the row, reload, delete; save-first hint; delete modal wording | `task-photos.spec.ts` (refused upload and missing photo: the section is the intervention form's, pinned by `photo-upload-error-shows-reason.spec.ts` and `missing-file-says-so.spec.ts`) |
 
 ### Interventions (`doc/gui/interventions.md`)
@@ -411,7 +414,7 @@ is the bug.
 | Backup: status, directory, retention, files | `settings.spec.ts`; a long directory on a phone: `mobile-settings-long-backup-path.spec.ts` |
 | Account: signed in (name, admin, Sign out), open instance note | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
 | Change password page | `tests/sign-in/settings-account.spec.ts`, `account-open-instance.spec.ts` |
-| Second factor: the Account line, turn on (QR code, recovery codes), new codes, turn off; the admin's accounts list says who has it on | `tests/sign-in/second-factor.spec.ts` |
+| Second factor: the Account line, turn on (QR code, recovery codes), new codes, turn off; the admin's accounts list says who has it on | `tests/sign-in/second-factor.spec.ts`; back to Settings on an open instance: `account-open-instance.spec.ts` |
 
 ### Spaces (`doc/gui/spaces.md`)
 
@@ -435,4 +438,4 @@ is the bug.
 | Set-password page: link, checks, expired link | `tests/sign-in/set-password.spec.ts` |
 | Invite page: link, username and password checks, taken username, refused password, used or unknown invite, signed-in browser | `tests/sign-in/invite.spec.ts` |
 | Signed out from elsewhere (another device changed the password) | `tests/sign-in/settings-account.spec.ts` |
-| The code step: app code, recovery code, after a set-password link | `tests/sign-in/second-factor.spec.ts` |
+| Code step: app code, recovery code, after a set-password link, expired, wrong code, the field on phones, on the sign-in and invite pages | `tests/sign-in/second-factor.spec.ts`, `tests/sign-in/code-step.spec.ts` |

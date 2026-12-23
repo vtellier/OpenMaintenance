@@ -113,7 +113,7 @@ test('the switcher opens the same section in the other space, or its Dashboard f
   const switcher = page.getByRole('button', { name: 'Switch Alpha' })
   if (test.info().project.name === 'sign-in-mobile') {
     await expect(page.locator('.spacebar-mobile').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
-    await expect(page.locator('.navbar-mobile .space-switcher')).toHaveCount(0)
+    await expect(page.locator('.navbar-mobile').locator('.space-switcher')).toHaveCount(0)
     const bar = (await page.locator('.spacebar-mobile').boundingBox())!
     const tabs = (await page.locator('.navbar-mobile').boundingBox())!
     expect(bar.y).toBeLessThan(tabs.y)

@@ -19,9 +19,8 @@ type NewCodesStep = 'idle' | 'password' | 'codes'
 
 /** The account's own second factor: turn it on, see the codes left, make new ones (doc/gui/settings.md, "Second factor page"). */
 export function SecondFactorPage() {
-  // The session's account: null until it has loaded; 'none' on an open
-  // instance, which has no account to protect.
-  const [view, setView] = useState<AccountView | 'none' | null>(null)
+  // The session's account: null until it has loaded.
+  const [view, setView] = useState<AccountView | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [turnOnStep, setTurnOnStep] = useState<TurnOnStep>('password')
   const [newCodesStep, setNewCodesStep] = useState<NewCodesStep>('idle')
@@ -44,7 +43,7 @@ export function SecondFactorPage() {
       try {
         const loaded = accountViewOf(await accountsApi.getSession({ signal }))
         if (signal.aborted) return
-        if (loaded === null || loaded.kind === 'open') setView('none')
+        if (loaded === null || loaded.kind === 'open') window.location.replace('/settings')
         else setView(loaded)
       } catch {
         if (signal.aborted) return
@@ -56,7 +55,7 @@ export function SecondFactorPage() {
   }, [])
 
   const instanceName = () => window.location.host || 'OpenMaintenance'
-  const signedIn = view !== null && view !== 'none' && view.kind === 'signed-in' ? view : null
+  const signedIn = view?.kind === 'signed-in' ? view : null
 
   async function onStart(e: FormEvent) {
     e.preventDefault()
@@ -66,6 +65,7 @@ export function SecondFactorPage() {
     const result = await startSetup(password, accountsApi)
     if (result.kind === 'failed') {
       setError(result.message)
+      if (result.clearPassword) setPassword('')
       setBusy(false)
       return
     }
@@ -112,6 +112,7 @@ export function SecondFactorPage() {
       return
     }
     setError(result.message)
+    if (result.clearPassword) setPassword('')
     setBusy(false)
   }
 
@@ -127,6 +128,7 @@ export function SecondFactorPage() {
     }
     setError(result.message)
     if (result.clearCode) setCode('')
+    if (result.clearPassword) setPassword('')
     setBusy(false)
   }
 
@@ -191,8 +193,6 @@ export function SecondFactorPage() {
     )
   } else if (loadError) {
     content = <div className="flash flash--error" role="alert">{loadError}</div>
-  } else if (view === 'none') {
-    content = <p className="page__empty">This OpenMaintenance has no account to protect.</p>
   } else {
     content = <p className="page__empty">Loading...</p>
   }

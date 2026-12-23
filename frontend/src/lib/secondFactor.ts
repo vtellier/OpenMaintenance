@@ -14,6 +14,12 @@ const httpsMessage = httpsRefusedMessage()
 /** The `code` the backend gives a wrong code with. */
 const wrongCodeCode = 'wrong_code'
 
+/** The `code` the backend gives a wrong current password with: the page empties that field. */
+const wrongPasswordCode = 'wrong_current_password'
+
+/** What a wrong code says, turning the second factor on as turning it off. */
+const wrongCodeMessage = "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
+
 /** The status line of Settings → Account: Off, or On with the codes left. */
 export function secondFactorLine(view: Extract<AccountView, { kind: 'signed-in' }>): { text: string, warning: boolean } {
   if (!view.secondFactor) return { text: 'Off', warning: false }
@@ -85,7 +91,7 @@ export interface SecondFactorSetupStarter {
 
 export type StartSetupResult =
   | { kind: 'setup', setup: SecondFactorSetupResponse }
-  | { kind: 'failed', message: string }
+  | { kind: 'failed', message: string, clearPassword: boolean }
 
 /** Asks for the current password and brings the setup key, the otpauth link and the QR code. */
 export async function startSetup(currentPassword: string, api: SecondFactorSetupStarter): Promise<StartSetupResult> {
@@ -94,7 +100,7 @@ export async function startSetup(currentPassword: string, api: SecondFactorSetup
     return { kind: 'setup', setup }
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: 'Could not start the setup. Try again.', https: httpsMessage })
-    return { kind: 'failed', message: failure.message }
+    return { kind: 'failed', message: failure.message, clearPassword: failure.code === wrongPasswordCode }
   }
 }
 
@@ -120,7 +126,7 @@ export async function confirmSetup(code: string, api: SecondFactorConfirmer): Pr
     if (failure.code === wrongCodeCode) {
       return {
         kind: 'failed',
-        message: "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right.",
+        message: wrongCodeMessage,
         clearCode: true,
         restart: false,
       }
@@ -136,7 +142,7 @@ export interface RecoveryCodesMaker {
 
 export type MakeRecoveryCodesResult =
   | { kind: 'codes', codes: string[] }
-  | { kind: 'failed', message: string }
+  | { kind: 'failed', message: string, clearPassword: boolean }
 
 /** Asks for the current password and brings ten new codes; the old ones stop working. */
 export async function makeRecoveryCodes(currentPassword: string, api: RecoveryCodesMaker): Promise<MakeRecoveryCodesResult> {
@@ -145,7 +151,7 @@ export async function makeRecoveryCodes(currentPassword: string, api: RecoveryCo
     return { kind: 'codes', codes: answer.recoveryCodes }
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: 'Could not make new codes. Try again.', https: httpsMessage })
-    return { kind: 'failed', message: failure.message }
+    return { kind: 'failed', message: failure.message, clearPassword: failure.code === wrongPasswordCode }
   }
 }
 
@@ -156,7 +162,7 @@ export interface SecondFactorDisabler {
 
 export type DisableResult =
   | { kind: 'off' }
-  | { kind: 'failed', message: string, clearCode: boolean }
+  | { kind: 'failed', message: string, clearCode: boolean, clearPassword: boolean }
 
 /**
  * Turns the second factor off: the current password and a code, from the app
@@ -169,7 +175,13 @@ export async function disableSecondFactor(currentPassword: string, code: string,
     return { kind: 'off' }
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: 'Could not turn it off. Try again.', https: httpsMessage })
-    return { kind: 'failed', message: failure.message, clearCode: failure.code === wrongCodeCode }
+    const wrongCode = failure.code === wrongCodeCode
+    return {
+      kind: 'failed',
+      message: wrongCode ? wrongCodeMessage : failure.message,
+      clearCode: wrongCode,
+      clearPassword: failure.code === wrongPasswordCode,
+    }
   }
 }
 

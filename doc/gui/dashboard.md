@@ -23,7 +23,7 @@ Banner content:
   - An **"Update"** button → opens the hours update form (see [equipments.md](../gui/equipments.md)).
   - A **"Same hours"** button → confirms, in place, that the hour-meter has not changed since the last reading. It refreshes `hours_updated_at` to "now" without changing the value, so the row drops out of the stale list. Used when the equipment simply has not run.
   - An equipment with **no reading yet** is [incomplete](../data-model.md#incomplete). Its row shows an **Incomplete** badge and *"No reading yet"* in place of the value and the relative time. It is not offered **"Same hours"**: there is no reading to confirm, and a reading is never invented. Its row stays, with only the **"Update"** button (labelled **"Enter reading"** on this row), is **never folded away** with the fresh ones, and comes first in the rows.
-- Equipments whose `hours_updated_at` is older than the **staleness threshold** (7 days, fixed for now; see [Future settings](./settings.md#future-settings-out-of-scope-for-v1)) are visually emphasized (e.g. amber/red highlight, bold relative time).
+- Equipments whose `hours_updated_at` is older than the **staleness threshold** (7 days, fixed for now; see [Future settings](./settings.md#future-settings-out-of-scope-for-v1)) are visually emphasized (e.g. amber/red highlight, bold relative time), and more strongly after 30 days.
 - Rows are sorted by `hours_updated_at` ascending (oldest first), the equipments with no reading first.
 
 The banner is collapsible. Equipments with fresh hour-meters can be folded away while stale ones remain expanded.

@@ -44,9 +44,9 @@ describe('detailHoursClassName', () => {
     expect(detailHoursClassName({})).toBe('very-stale')
   })
 
-  it('emphasizes it on a decommissioned equipment too', () => {
+  it('leaves it plain on a decommissioned equipment, as on its card', () => {
     const decommissioned = { hoursUpdatedAt: daysAgo(90), decommissionedAt: '2026-09-27' }
-    expect(detailHoursClassName(decommissioned)).toBe('very-stale')
+    expect(detailHoursClassName(decommissioned)).toBe('')
   })
 })
 

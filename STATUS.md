@@ -205,3 +205,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Spec corrected**: `doc/gui/settings.md` no longer says "On since": no API carries that date (approved by the maintainer).
 - **Local clean-up**: the merged branches, the old worktrees and the 7 stashes are deleted.
 - **Next:** the maintainer merges the release PR with a merge commit, tags v2.3.0 and upgrades the server. Milestone 11 (translation) has no issue.
+
+## 2026-12-23 — Quality check of the docs against the application (#301)
+
+- **Method**: six auditors compared every spec, ADR, skill and guide with the code, and a second reader tried to refute each finding: 99 of 100 confirmed, about 80 in the docs and 20 in the code.
+- **Docs** (PR #309): corrected, with the build steps for a fresh clone; entries before December moved to `doc/status-archive.md`; `make check-docs` now runs in CI.
+- **Code**: seven bug issues, #302 to #308, each fixed test-first.
+- **Decided while the maintainer was away**: an equipment or a task needs a name in the API too, as in the forms; the header does not emphasize an old reading on a decommissioned equipment, as on its card; `README.md` changes only with a feature, the installation or the configuration.
+- **Next:** these fixes are on `main`, not in a release: v2.3.1 is the maintainer's to tag.
