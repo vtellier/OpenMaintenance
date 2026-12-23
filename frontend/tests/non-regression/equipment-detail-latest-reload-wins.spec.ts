@@ -24,7 +24,7 @@ test('a task deleted while an older reload is still loading does not come back w
   await expect(beta).toBeVisible()
 
   // Edit Alpha: the reload after the save gets Alpha2 and Beta, held back.
-  const hold = await holdNextGet(page, `**${tasksPath}`)
+  const hold = await holdNextGet(page, `**${tasksPath}*`)
   await alpha.getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')
   await modal.getByPlaceholder('e.g. Oil change').fill('Latest Reload Alpha2')

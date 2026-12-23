@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
+import { apiToday } from '@/lib/calendar-date'
 import {
   asksCurrentExpiryDate, canSaveTask, deleteTask, intervalError, intervalOf, kindFields, newTaskForm, saveTask, TaskDeleter,
   TaskFormValues, taskFormOf, taskKindText, TaskSaver, toTaskInput,
@@ -174,7 +175,7 @@ describe('saveTask', () => {
     const { api, created, updated } = fakeApi()
 
     expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', api)).toBeNull()
-    expect(created).toEqual([{ slug: 'our-boat', taskInput: toTaskInput(oilChange, 7, true) }])
+    expect(created).toEqual([{ slug: 'our-boat', today: apiToday(), taskInput: toTaskInput(oilChange, 7, true) }])
     expect(updated).toEqual([])
   })
 
@@ -182,7 +183,7 @@ describe('saveTask', () => {
     const { api, created, updated } = fakeApi()
 
     expect(await saveTask(flare, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', api)).toBeNull()
-    expect(updated).toEqual([{ id: 12, taskInput: toTaskInput(flare, 7, true) }])
+    expect(updated).toEqual([{ id: 12, today: apiToday(), taskInput: toTaskInput(flare, 7, true) }])
     expect(created).toEqual([])
   })
 
@@ -191,7 +192,7 @@ describe('saveTask', () => {
     const kept = { ...oilChange, hoursInterval: '-3', monthsInterval: '6' }
 
     expect(await saveTask(kept, { equipmentId: 7, taskId: 12, tracksHours: false }, 'our-boat', api)).toBeNull()
-    expect(updated).toEqual([{ id: 12, taskInput: { equipmentId: 7, name: 'Oil change', description: undefined, kind: 'interval', hoursInterval: undefined, monthsInterval: 6 } }])
+    expect(updated).toEqual([{ id: 12, today: apiToday(), taskInput: { equipmentId: 7, name: 'Oil change', description: undefined, kind: 'interval', hoursInterval: undefined, monthsInterval: 6 } }])
   })
 
   it('resolves to a fixed message on failure, never the backend reason', async () => {

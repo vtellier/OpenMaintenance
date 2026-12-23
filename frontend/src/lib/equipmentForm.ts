@@ -1,6 +1,6 @@
 import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
-import { CalendarDate, optionalApiDate } from '@/lib/calendar-date'
+import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { decommissioningDateAllowed } from '@/lib/decommissioning'
 import { extractErrorMessage } from '@/lib/format'
 import { EquipmentRow, toTaskRow } from '@/lib/rows'
@@ -186,7 +186,7 @@ export function hasHoursInterval(tasks: Task[]): boolean {
 /** The parts of the generated EquipmentApi and TaskApi the edit form saves through. */
 export interface EquipmentEditApi {
   equipments: { updateEquipment(req: { id: number, equipmentInput: EquipmentInput }): Promise<unknown> }
-  tasks: { listTasksByEquipment(req: { equipmentId: number }): Promise<Task[]> }
+  tasks: { listTasksByEquipment(req: { equipmentId: number, today: Date }): Promise<Task[]> }
 }
 
 /**
@@ -206,7 +206,7 @@ export type EquipmentEditResult = { saved: true } | { needsConfirmation: true } 
 export async function saveEdit(form: EquipmentEditValues, equipmentId: number, api: EquipmentEditApi, confirmed: boolean): Promise<EquipmentEditResult> {
   if ((turningOn(form) || turningOff(form)) && !confirmed) {
     try {
-      if (hasHoursInterval(await api.tasks.listTasksByEquipment({ equipmentId }))) return { needsConfirmation: true }
+      if (hasHoursInterval(await api.tasks.listTasksByEquipment({ equipmentId, today: apiToday() }))) return { needsConfirmation: true }
     } catch {
       // Go ahead without asking.
     }

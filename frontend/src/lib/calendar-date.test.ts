@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  apiToday,
   compareCalendarDates,
   formatCalendarDate,
   fromApiDate,
@@ -80,6 +81,7 @@ describe('today', () => {
     for (const instant of [LATE_UTC, MORNING_UTC, '2026-03-29T00:30:00Z', '2026-12-31T23:59:59Z']) {
       vi.useFakeTimers({ now: new Date(instant) })
       expect(wire.date(toApiDate(today()))).toBe(localDayByIntl(new Date(instant)))
+      expect(wire.date(apiToday())).toBe(localDayByIntl(new Date(instant)))
     }
   })
 })

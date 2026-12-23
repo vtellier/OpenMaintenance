@@ -313,7 +313,7 @@ An optional authenticator-app code after the password, per account. Spec in [doc
 Built on the integration branch `release/v2.3.0`.
 
 - [x] **Due-soon window** (issue #82): the last 20% of the interval, 30 days or 10 h at most, so a short interval is not due soon as soon as it is done
-- [ ] **"Today" in the user's timezone** (issue #279): the client sends its date
+- [x] **"Today" in the user's timezone** (issue #279): the client sends its date with every request that answers tasks
 - [ ] **Incomplete equipment** (issue #103)
 - [ ] **Hour-meter replacement** (issue #118)
 

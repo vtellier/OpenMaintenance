@@ -3,7 +3,7 @@ import type { KeyboardEvent, PointerEvent } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { browserStorage } from '@/lib/browserStorage'
-import { formatCalendarDate, today } from '@/lib/calendar-date'
+import { apiToday, formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { equipmentInterventions } from '@/lib/interventions'
 import { buildReport, clearReportPrefs, defaultReportPrefs, defaultReportTitle, interventionCountText, interventionDays, moveTask, moveTaskBefore, readReportPrefs, reportLoadError, reportSelectionText, reportShortcutDisabled, sortedOrder, storedTitle, writeReportPrefs } from '@/lib/report'
@@ -52,7 +52,7 @@ export function EquipmentReportPage({ slug, equipmentId }: { slug: string; equip
       try {
         const [eq, ts, invs] = await Promise.all([
           equipmentApi.getEquipment({ id: equipmentId }, { signal }),
-          taskApi.listTasksByEquipment({ equipmentId }, { signal }),
+          taskApi.listTasksByEquipment({ equipmentId, today: apiToday() }, { signal }),
           interventionApi.listInterventions({ slug }, { signal }),
         ])
         if (signal.aborted) return

@@ -6,6 +6,7 @@ import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryList } from '@/components/HistoryList'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
+import { apiToday } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { equipmentLabel } from '@/lib/decommissioning'
 import { byName, groupOptionLabel } from '@/lib/equipmentGroups'
@@ -62,7 +63,7 @@ export function HistoryPage({ slug }: { slug: string }) {
     try {
       const [eqs, ts, invs, gs] = await Promise.all([
         equipmentApi.listEquipments({ slug }, { signal }),
-        taskApi.listTasks({ slug }, { signal }),
+        taskApi.listTasks({ slug, today: apiToday() }, { signal }),
         interventionApi.listInterventions({ slug }, { signal }),
         groupApi.listGroups({ slug }, { signal }),
       ])

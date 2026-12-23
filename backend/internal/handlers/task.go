@@ -9,6 +9,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/logic"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
@@ -20,7 +21,28 @@ const (
 	errTaskNotFound = "task not found"
 )
 
-func (h *Handler) enrichTask(task *models.Task) {
+// clientToday is the date the due status of a request's tasks counts from: the
+// client's own, or the UTC date when it sends none ("Today" in
+// doc/data-model.md). A date more than a day from the UTC date is in no
+// timezone, so it comes from a wrong clock and is ignored.
+func (h *Handler) clientToday(sent *string) (time.Time, error) {
+	now := h.now().UTC()
+	utc := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	if sent == nil {
+		return utc, nil
+	}
+	today, err := time.Parse("2006-01-02", *sent)
+	if err != nil {
+		return time.Time{}, refusal("today must be a YYYY-MM-DD date")
+	}
+	if today.Before(utc.AddDate(0, 0, -1)) || today.After(utc.AddDate(0, 0, 1)) {
+		return utc, nil
+	}
+	return today, nil
+}
+
+// enrichTask fills a task's computed due fields, as of today.
+func (h *Handler) enrichTask(task *models.Task, today time.Time) {
 	equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
 	if err != nil {
 		return
@@ -34,7 +56,7 @@ func (h *Handler) enrichTask(task *models.Task) {
 		return
 	}
 
-	due := logic.ComputeDueStatus(*task, *equipment, interventions, h.now())
+	due := logic.ComputeDueStatus(*task, *equipment, interventions, today)
 	task.DueStatus = due.Status
 	task.NextDueDate = due.NextDueDate
 	task.NextDueHours = due.NextDueHours
@@ -69,7 +91,11 @@ func (h *Handler) attachTaskPhotoCount(task *models.Task) {
 	task.PhotoCount = n
 }
 
-func (h *Handler) ListTasks(ctx echo.Context, slug string) error {
+func (h *Handler) ListTasks(ctx echo.Context, slug string, params generated.ListTasksParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
 	space, ok, err := h.pathSpace(ctx, slug)
 	if !ok {
 		return err
@@ -80,14 +106,18 @@ func (h *Handler) ListTasks(ctx echo.Context, slug string) error {
 	}
 
 	for i := range tasks {
-		h.enrichTask(&tasks[i])
+		h.enrichTask(&tasks[i], today)
 	}
 	h.attachTaskPhotoCounts(space.ID, tasks)
 
 	return ctx.JSON(200, tasks)
 }
 
-func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int) error {
+func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int, params generated.ListTasksByEquipmentParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
 	equipment, ok, err := h.loadEquipment(ctx, equipmentId)
 	if !ok {
 		return err
@@ -98,14 +128,18 @@ func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int) error 
 	}
 
 	for i := range tasks {
-		h.enrichTask(&tasks[i])
+		h.enrichTask(&tasks[i], today)
 	}
 	h.attachTaskPhotoCounts(equipment.SpaceID, tasks)
 
 	return ctx.JSON(200, tasks)
 }
 
-func (h *Handler) CreateTask(ctx echo.Context, slug string) error {
+func (h *Handler) CreateTask(ctx echo.Context, slug string, params generated.CreateTaskParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
 	space, ok, err := h.pathSpace(ctx, slug)
 	if !ok {
 		return err
@@ -130,25 +164,33 @@ func (h *Handler) CreateTask(ctx echo.Context, slug string) error {
 		return answerStaleReference(ctx, err)
 	}
 
-	h.enrichTask(task)
+	h.enrichTask(task, today)
 	h.attachTaskPhotoCount(task)
 
 	return ctx.JSON(201, task)
 }
 
-func (h *Handler) GetTask(ctx echo.Context, id int) error {
+func (h *Handler) GetTask(ctx echo.Context, id int, params generated.GetTaskParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
 	task, _, ok, err := h.loadTask(ctx, id)
 	if !ok {
 		return err
 	}
 
-	h.enrichTask(task)
+	h.enrichTask(task, today)
 	h.attachTaskPhotoCount(task)
 
 	return ctx.JSON(200, task)
 }
 
-func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
+func (h *Handler) UpdateTask(ctx echo.Context, id int, params generated.UpdateTaskParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
 	task := new(models.Task)
 	if err := ctx.Bind(task); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -192,7 +234,7 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int) error {
 		return answerStaleReference(ctx, err)
 	}
 
-	h.enrichTask(task)
+	h.enrichTask(task, today)
 	h.attachTaskPhotoCount(task)
 
 	return ctx.JSON(200, task)

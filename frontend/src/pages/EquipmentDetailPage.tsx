@@ -9,7 +9,7 @@ import { HistoryList } from '@/components/HistoryList'
 import { IconPicker } from '@/components/IconPicker'
 import { Photos } from '@/components/Photos'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
-import { formatCalendarDate, today } from '@/lib/calendar-date'
+import { apiToday, formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { descriptionText, detailHoursClassName, detailTabs, equipmentLoadError, hourMeterText } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
@@ -95,9 +95,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     try {
       const [eq, ts, invs, allTs] = await Promise.all([
         equipmentApi.getEquipment({ id: equipmentId }, { signal }),
-        taskApi.listTasksByEquipment({ equipmentId }, { signal }),
+        taskApi.listTasksByEquipment({ equipmentId, today: apiToday() }, { signal }),
         interventionApi.listInterventions({ slug }, { signal }),
-        taskApi.listTasks({ slug }, { signal }),
+        taskApi.listTasks({ slug, today: apiToday() }, { signal }),
       ])
       if (signal?.aborted) return null
       fresh = toEquipmentRow(eq)
