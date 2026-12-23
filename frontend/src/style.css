@@ -2613,6 +2613,7 @@ a.space-row:hover {
 
   .navbar-desktop,
   .navbar-mobile,
+  .spacebar-mobile,
   .report-toolbar,
   .report-controls {
     display: none !important;
