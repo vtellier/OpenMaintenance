@@ -22,7 +22,7 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 
 - "Signed in as **alice**", followed by " · admin" for an admin.
 - **Change password**: opens the [Change password page](#change-password-page).
-- **Second factor**: "Off", or "On · N recovery codes left" ("On · no recovery codes left" in the warning style, and the count in the warning style from 3 down). It opens the [Second factor page](#second-factor-page).
+- **Second factor**: "Off", or "On · N recovery codes left" ("On · no recovery codes left" in the warning style, and the count in the warning style from 3 down). A button opens the [Second factor page](#second-factor-page): **Turn on second factor** when it is off, **Recovery codes** when it is on.
 - **Sign out**: ends this session (`DELETE /api/session`) and loads the sign-in page. No confirmation.
 
 **Open instance:**
@@ -34,7 +34,7 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 
 ### Localisation
 
-> Planned, not built yet: the Settings screen has no Localisation section today.
+**Not built yet.** The app is in English, dates are YYYY-MM-DD and numbers follow the browser; only the [report](./report.md) has a language picker. The section will hold:
 
 All locale settings are independent — changing the language does not change the date format, and vice versa. See [localisation.md](../localisation.md) for detection logic, persistence keys, and the full list of translatable strings.
 
@@ -145,7 +145,7 @@ Path `/settings/second-factor`. Shown only when signed in, like the Change passw
 
 ### When it is off
 
-**Turn on**, then three steps on the same page.
+The page opens on the first of three steps, all on the same page.
 
 1. **Password**: **Current password** (`autocomplete="current-password"`) and **Continue** (`POST /api/account/second-factor/setup`). Its errors are those of [Change password](#change-password-page).
 2. **Scan and confirm**:
@@ -234,13 +234,13 @@ Path `/settings/second-factor`. Shown only when signed in, like the Change passw
 |                                                      |
 |  Account                                             |
 |    Signed in as alice · admin                        |
-|    Second factor   On · 8 recovery codes left     >  |
-|    [ Change password ]  [ Sign out ]                 |
+|    Second factor   On · 8 recovery codes left        |
+|    [ Change password ] [ Recovery codes ] [ Sign out]|
 |                                                      |
 |  Appearance                                          |
 |    Theme   ( ) Auto   ( ) Light   ( ) Dark           |
 |                                                      |
-|  Localisation                                        |
+|  Localisation (not built yet)                        |
 |    Language        [ English        v ]              |
 |    Date format     [ DD/MM/YYYY     v ]              |
 |    Time format     ( ) 24-hour   ( ) 12-hour         |

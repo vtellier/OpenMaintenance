@@ -19,7 +19,7 @@ A list of tasks for this equipment, each row showing:
 - **Trigger summary**: e.g. *"Every 100 h or 6 months"*, *"Every 12 months"*. An expiry task reads *"On expiry date"*.
 - **Urgency indicator**: color + status label + timing text, same as the dashboard (see [dashboard.md](./dashboard.md#timing-text)). An OK task shows *"OK"* only. An [incomplete](../data-model.md#incomplete) task reads *"Incomplete — "* followed by what it lacks, e.g. *"Incomplete — no expiry date"*.
 - **Fill-in links** (incomplete tasks only), one per missing value, right under the indicator, as in [Incomplete equipment](./equipments.md#incomplete-equipment): **"Set expiry date"** (opens the task's edit form), **"Set commissioning date"** (opens the equipment's edit form at the date of commissioning), **"Enter reading"** (opens the [Update hours](./equipments.md#flow-update-hour-meter) form). **Done** is a way to fill the first two as well: the intervention carries the expiry date, or is the first one.
-- **Last intervention**: date (or *"never"*).
+- **Last intervention**: its date, then its reading when it has one (*"2026-03-27 • 380 h"*), or *"never"*.
 - **Photo count**, when the task has photos: *"📷 2 photos"* (*"📷 1 photo"*), on the line of the last intervention. Nothing when there are none. It is text, not a control: the photos are opened from **Edit**.
 - Quick actions:
   - **"Done"** → opens the intervention form prefilled to mark the task done: the task selected, today's date, the equipment's current reading (see [interventions.md](./interventions.md#opened-from-done-marking-a-task-done)). Once saved, the list refreshes with the task's new status and last date.
@@ -56,7 +56,7 @@ At the bottom of the form, after the fields, the task's [photos](#photos-issue-2
 
 When an equipment has no tasks yet:
 - Message: *"No maintenance tasks yet for this equipment."*
-- CTA: **"+ Add the first task"**.
+- CTA: a link **Add the first task**.
 
 ## User flows
 
@@ -126,11 +126,11 @@ The button opens a dialog titled *"Export tasks"*:
 A heading, a blank line, then one table row per selected task, in the dialog's order:
 
 ```
-## 🔧 Main Engine — maintenance tasks (29/11/2026)
+## 🔧 Main Engine — maintenance tasks (2026-11-29)
 
 | Task | Description | Trigger | Status | Next due | Last done | Hours at last | Expiry date fitted | Location | Performed by | Comments |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Oil change | 15W40 | Every 100h or 6mo | Overdue — 3d ago | 26/11/2026 • 1 300 h | 26/05/2026 | 1 200 h |  | Marina X | Self | Filter changed too |
+| Oil change | 15W40 | Every 100h or 6mo | Overdue — 3d ago | 2026-11-26 • 1 300 h | 2026-05-26 | 1 200 h |  | Marina X | Self | Filter changed too |
 ```
 
 | Column | Content |
@@ -147,7 +147,7 @@ A heading, a blank line, then one table row per selected task, in the dialog's o
 
 - The heading carries the equipment's icon and name, and the day of the export.
 - **A column that is empty in every exported row is left out**, e.g. the hours columns on an equipment without an hour-meter, or Status on a decommissioned one. Task and Last done are always present.
-- Dates are written `YYYY-MM-DD` and hours in the browser's own number format, as everywhere else in the app.
+- Dates are written YYYY-MM-DD and hours in the browser's number format, as everywhere else in the app (the display settings of [localisation.md](../localisation.md) are not built yet).
 - Cell text is made table-safe: `\` and `|` are escaped (`\\`, `\|`), and line breaks become `<br>`.
 - Photos are not exported.
 
@@ -168,7 +168,7 @@ Desktop and tablet (≥ 640 px):
 |                                          [+ Add task]|
 |  Oil change                         [Done][Edit][Del]|
 |  🔴 Overdue — 3d ago                                 |
-|  Every 100h or 6mo  · Last: 12 Apr 2026              |
+|  Every 100h or 6mo  · Last: 2026-04-12               |
 |                                                      |
 |  Brake check                        [Done][Edit][Del]|
 |  🔷 Incomplete — never done, no commissioning date   |
@@ -177,7 +177,7 @@ Desktop and tablet (≥ 640 px):
 |                                                      |
 |  Filter check                       [Done][Edit][Del]|
 |  🟡 Due soon — in 12d                                |
-|  Every 12 months    · Last: 25 Jan 2026              |
+|  Every 12 months    · Last: 2026-01-25               |
 +------------------------------------------------------+
 ```
 
@@ -187,7 +187,7 @@ Mobile (< 640 px) — actions wrap below the task info:
 |  Oil change                 |
 |  🔴 Overdue — 3d ago        |
 |  Every 100h or 6mo          |
-|  Last: 12 Apr 2026          |
+|  Last: 2026-04-12           |
 |            [Done] [Edit][Del]|
 +-----------------------------+
 ```

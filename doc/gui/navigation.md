@@ -28,7 +28,7 @@ The navigation adapts to the device:
 
 The switch is on the viewport's width: **1024 px and wider** shows the top navbar, narrower viewports (phones, tablets in portrait) the tab bar.
 
-Dashboard, Equipments and History link to the current space's pages. On a page of no space (Settings, Change password), the current space is the last one used on this device while it is still the account's, otherwise the first listed ([Default landing](#default-landing)).
+Dashboard, Equipments and History link to the current space's pages. On a page of no space (Settings, Change password, Second factor), the current space is the last one used on this device while it is still the account's, otherwise the first listed ([Default landing](#default-landing)).
 
 ## The space switcher
 
@@ -82,6 +82,7 @@ A space's pages live under `/s/<slug>/` ([spaces.md — Web addresses](../spaces
 | `/s/:slug/space/delete`                     | [Delete the space](./spaces.md#delete-page-sslugspacedelete) |
 | `/settings`                                 | Settings                               |
 | `/settings/password`                        | Change password                        |
+| `/settings/second-factor`                   | [Second factor](./settings.md#second-factor-page) |
 | `/sign-in`                                  | Sign-in (no navbar or tab bar)         |
 | `/set-password#<token>`                     | Set-password (no navbar or tab bar)    |
 | `/invite#<token>`                           | Invite (no navbar or tab bar)          |

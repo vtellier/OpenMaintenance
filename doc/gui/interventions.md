@@ -44,7 +44,7 @@ Save is disabled until all required fields are filled: date is always required; 
 
 ## Validation rules
 
-- Date cannot be in the future (after today in the user's timezone). (Optional warning if older than 5 years: not built.)
+- Date cannot be in the future (after today in the user's timezone).
 - There is no rule on the date against the equipment's decommissioning date: work logged after it is accepted.
 - If `hours` is provided, it must be ≥ the equipment's current `hours`. If the user enters a lower value, show an inline warning but allow it (the equipment hours will not be lowered). The warning applies only when the date is in the current [counter period](../data-model.md#counter-periods): an older reading is compared with no current value.
 - On an equipment with hour-meter replacements, a reading outside its counter period's range (below the new counter's first reading, or above the old counter's last reading at the next replacement) is refused by the backend; the form shows the reason (see [data-model.md](../data-model.md#readings-within-a-counter-period)).
@@ -84,7 +84,7 @@ After saving a replacement (new or edited) that is the equipment's latest, when 
 - Past interventions are editable and deletable from:
   - The equipment's **History** tab.
   - The global **History** screen.
-- Editing opens the full form prefilled, from every entry point, with the intervention's equipment: the task's equipment for a standard intervention, the intervention's own for an exceptional one. Saving an edit applies the same hour-meter rule as logging: a higher hours value raises the equipment's reading, an equal or lower one leaves it unchanged.
+- Editing opens the full form prefilled, from every entry point, with the intervention's equipment: the task's equipment for a standard intervention, the intervention's own for an exceptional one. Saving an edit applies the same hour-meter rule as logging: a higher hours value, read on the counter in use now, raises the equipment's reading, an equal or lower one leaves it unchanged.
 - Deleting requires a confirmation: *"Are you sure you want to delete this intervention? Task due dates will be recomputed from the remaining history. The equipment's hour-meter reading is not lowered."* Next-due dates are recomputed from the remaining history; the equipment's reading is kept.
 
 ### Reading in doubt (after a delete or an edit)

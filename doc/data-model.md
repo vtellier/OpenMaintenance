@@ -22,7 +22,7 @@ A component of the maintained system (e.g. "Main Engine", "Family Car", "House H
 | `icon`            | string    | yes      | A single emoji used as the equipment's marker. Defaults to `🔧`; always has a value. |
 | `group_id`        | int       | no       | FK to [Group](#group). The group the equipment belongs to; absent (null) when it belongs to none. |
 | `space_id`        | int       | yes      | FK to the [space](./spaces.md) the equipment belongs to. Set at creation from the route's path; never changes. The API shows the space's slug instead, as `space`. |
-| `missing`         | list      | computed | The values only the user can give that the equipment lacks: `hours_reading`, or empty. Never stored. See [Incomplete](#incomplete). |
+| `missing`         | list      | computed | The values only the user can give that the equipment lacks: `hours_reading`; absent when it lacks nothing. Never stored. See [Incomplete](#incomplete). |
 | `created_at`      | timestamp | yes      | Auto                                                    |
 | `updated_at`      | timestamp | yes      | Auto                                                    |
 
@@ -221,9 +221,9 @@ Deleting or editing a replacement otherwise recomputes everything derived from t
 
 A replacement belongs to its equipment's space like any intervention. Every check above reads only the interventions of that equipment, so none crosses spaces ([spaces.md](./spaces.md#references-between-rows)).
 
-#### Upgrade (the next schema version): `meter_start`
+#### Upgrade (schema 17): `meter_start`
 
-The next schema version adds a nullable `meter_start` column (`REAL`) to `interventions`. No existing row gets a value, so no intervention becomes a replacement and every total equals its reading. The migration only adds the column, and is a no-op when it already exists. Like every migration, it runs after the startup backup, and an older binary refuses the upgraded database.
+Schema 17 (v2.3.0) adds a nullable `meter_start` column (`REAL`) to `interventions`. No existing row gets a value, so no intervention becomes a replacement and every total equals its reading. Like every migration, it runs once, after the startup backup, and an older binary refuses the upgraded database.
 
 ## Group
 
@@ -263,6 +263,8 @@ A maintenance checkpoint tied to one Equipment. Defines the maintenance program.
 | `months_interval` | int   | no       | Trigger every N months. Interval tasks only.                        |
 | `current_expiry_date` | date | no  | Expiry tasks only: the expiry date of the part already fitted when the task is created (`YYYY-MM-DD`). Used only while the task has no intervention; cleared once a replacement is logged. |
 | `photo_count`   | int     | read-only | Number of photos attached to the task (#26), computed when the task is read, not stored. `0` when there is none. |
+| `created_at`    | timestamp | yes   | Auto                                                                |
+| `updated_at`    | timestamp | yes   | Auto                                                                |
 
 ### Task kinds
 
@@ -279,6 +281,7 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 - `equipment_id` must name an existing equipment of the task's space: a create or an update that sends another is rejected with "equipment not found", whatever the task's kind and intervals, and nothing is stored (#239, [spaces.md](./spaces.md#references-between-rows)).
 - An interval task **must** define at least one of: `hours_interval` or `months_interval`.
 - If both are defined, the task is due whenever **either** condition is met first.
+- An interval is `1` or more: a lower one is rejected with "months_interval must be at least 1" or "hours_interval must be at least 1" (#203).
 - `hours_interval` requires the parent equipment to have `tracks_hours = true`: a create or an update that sends one for an equipment that does not track hours is rejected.
 - A task **keeps** its `hours_interval` when its equipment's hour-meter is turned off. It has no effect while tracking is off (the hours rule needs an equipment that tracks hours) and applies again once it is turned on. An update that sends no `hours_interval` for a task of an equipment that does not track hours keeps the stored one; the intervals it sends must still include at least one, the kept one does not count.
 - An interval task has no `current_expiry_date`.
@@ -311,6 +314,7 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 | `location`          | string    | no       | e.g. "Marina X", "Home garage"                                   |
 | `performed_by`      | string    | no       | Person or company who did the work (e.g. "Self", "Garage du Port") |
 | `comments`          | string    | no       | Free-form notes                                                  |
+| `photo_count`       | int       | read-only | Number of photos attached to the intervention, computed when it is read, not stored. `0` when there is none. |
 | `created_at`        | timestamp | yes      |                                                                  |
 | `updated_at`        | timestamp | yes      |                                                                  |
 
@@ -362,9 +366,9 @@ An **equipment** in service has `missing` too, but only for what it lacks by its
 
 **API.** In `backend/api/openapi.yaml`:
 
-- `Task.due_status` can be `incomplete`;
+- `Task.due_status` has the value `incomplete`;
 - `Task.missing`: an array of `expiry_date`, `date_baseline` or `hours_reading`, present only while `due_status` is `incomplete`;
-- `Equipment.missing`: an array of `hours_reading` (empty or absent when nothing is missing, absent for a decommissioned equipment).
+- `Equipment.missing`: an array of `hours_reading`, absent when nothing is missing and for a decommissioned equipment.
 
 ### Equipment status
 
@@ -384,7 +388,7 @@ Alongside the status, the API says **which trigger drives it** and **by how much
 |----------------|----------------------|---------|
 | `due_trigger`  | `months` \| `hours` \| `expiry` | The rule that drives `due_status`. Always `expiry` for an expiry task. Absent when no rule applies. |
 | `due_in_days`  | integer              | Whole calendar days from today to `next_due_date`. Positive while the date is ahead (`12` = in 12 days), `0` on the due date itself, negative once it is past (`-3` = due 3 days ago). Present whenever the months rule applies **and has a date baseline**, and for an expiry task that has an expiry date. Absent (null) when there is no baseline, see below. |
-| `due_in_hours` | number               | `next_due_hours` minus the equipment's current [total hours](#total-hours). Positive while the reading is below it (`8` = in 8 h), negative once it is reached or passed (`-120` = due 120 h ago). Not rounded. Present whenever the hours rule applies. |
+| `due_in_hours` | number               | `next_due_hours` minus the equipment's current [total hours](#total-hours). Positive while the reading is below it (`8` = in 8 h), negative once it is reached or passed (`-120` = due 120 h ago). Not rounded. Present whenever the hours rule applies **and the equipment has a reading**. |
 
 A rule **applies** when it can give a status:
 
@@ -465,7 +469,7 @@ For an expiry task:
 - Both rules apply: the **greater** of the two fractions. The task is due when either interval is reached first, so it is as far through its cycle as its furthest rule. This is usually the driving trigger's fraction, but not always: a task due soon by hours whose months rule is still OK, yet further through its interval, takes its urgency from months.
 - One rule applies: its fraction.
 - No rule applies (see [Driving trigger and amount](#driving-trigger-and-amount)): `urgency` is absent.
-- A rule whose interval is not positive (the task form does not allow it) gives no fraction.
+- A rule whose interval is not positive (the API refuses it, but a task saved before #203 can have one) gives no fraction.
 - A months rule with **no date baseline** (never performed, equipment without a `commissioned_at`) gives no fraction either: there is nothing to measure elapsed time from. The urgency then comes from the hours rule if it applies and has a fraction, and is absent otherwise. The task is incomplete (or overdue, if its hours rule is), and in the ranking it comes after the tasks of its status that have an urgency, then by name.
 - An hours rule with **no reading** gives no fraction: the urgency then comes from the months rule if it has one, so an incomplete task can have one.
 
@@ -527,6 +531,7 @@ Documents (manuals, invoices, warranties) attached to an equipment.
 |-------|------|----------|-------|
 | `equipment_id` | int | yes | FK → equipment.id |
 | `file_path` | string | yes | PK. Relative path to the file (e.g. `files/equipments/12/files/abc123.pdf`) |
+| `original_name` | string | yes | The name the file was uploaded under |
 | `uploaded_at` | timestamp | yes | |
 
 ### `task_files`
@@ -548,6 +553,7 @@ Photos attached to an intervention.
 |-------|------|----------|-------|
 | `intervention_id` | int | yes | FK → interventions.id |
 | `file_path` | string | yes | PK. Relative path to the file (e.g. `files/equipments/12/interventions/42/abc123.jpg`) |
+| `original_name` | string | yes | The name the file was uploaded under |
 | `uploaded_at` | timestamp | yes | |
 
 ## Calendar dates and timestamps

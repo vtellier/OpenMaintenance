@@ -371,7 +371,6 @@ is the bug.
 | Validation: no rule against the decommissioning date | `equipment-create-and-decommission.spec.ts` |
 | Validation: lower hours allowed, equipment not lowered | `intervention-photos-and-hours.spec.ts` |
 | Validation: lower hours show an inline warning | `intervention-photos-and-hours.spec.ts` |
-| Validation: warning when older than 5 years | Uncovered: optional in the doc, not built |
 | Side effects: standard re-computes the task, exceptional does not | `done-opens-full-form-prefilled.spec.ts`, `history-log-and-layout.spec.ts` |
 | Editing and deleting, from either History | `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `date-shifts-back-east-of-utc.spec.ts` |
 | Reading in doubt after a delete or an edit | `delete-intervention-asks-about-reading.spec.ts`, `edit-intervention-asks-about-reading.spec.ts` |
@@ -437,18 +436,3 @@ is the bug.
 | Invite page: link, username and password checks, taken username, refused password, used or unknown invite, signed-in browser | `tests/sign-in/invite.spec.ts` |
 | Signed out from elsewhere (another device changed the password) | `tests/sign-in/settings-account.spec.ts` |
 | The code step: app code, recovery code, after a set-password link | `tests/sign-in/second-factor.spec.ts` |
-
-### Where the app and the doc word things differently
-
-Not bugs: the meaning is the same. The specs use the app's words, so a port
-that keeps the app's texts keeps them passing; a change to one of these texts
-must change the specs that use it.
-
-- The Dashboard banner's button reads **Update**, not "Update hours".
-- Relative times are short: **updated 10d ago**, not "updated 3 days ago".
-- An equipment card with every task OK reads **OK · All clear!**, not "All tasks OK".
-- A task's trigger reads **Every 100h or 6mo**, not "Every 100 h or 6 months".
-- Deleting a document asks **Delete *name*? This cannot be undone.**, not "Delete this file?".
-- Deleting an equipment is a page (`/equipments/:id/delete`), not a modal.
-- The Equipments empty state's call is a link, **Add your first equipment**, not a "+ Add your first equipment" button.
-- The global History table's column reads **Equipment / Task**.

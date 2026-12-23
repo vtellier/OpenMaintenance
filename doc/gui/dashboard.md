@@ -19,11 +19,11 @@ Banner content:
 - For each hour-tracked equipment in service, a row showing:
   - Equipment name (clickable → equipment detail).
   - Current hours value: the reading of the counter in use now, never the total hours, since it is what the user compares with the counter.
-  - Relative time since `hours_updated_at` (e.g. *"updated 3 days ago"*, *"updated 2 months ago"*, *"never updated"*).
-  - A **"Update hours"** button → opens the hours update form (see [equipments.md](../gui/equipments.md)).
+  - Relative time since `hours_updated_at` (e.g. *"updated 3d ago"*, *"updated 2mo ago"*, *"updated never"*).
+  - An **"Update"** button → opens the hours update form (see [equipments.md](../gui/equipments.md)).
   - A **"Same hours"** button → confirms, in place, that the hour-meter has not changed since the last reading. It refreshes `hours_updated_at` to "now" without changing the value, so the row drops out of the stale list. Used when the equipment simply has not run.
-  - An equipment with **no reading yet** is [incomplete](../data-model.md#incomplete). Its row shows an **Incomplete** badge and *"No reading yet"* in place of the value and the relative time. It is not offered **"Same hours"**: there is no reading to confirm, and a reading is never invented. Its row stays, with only **"Update hours"** (labelled **"Enter reading"** on this row), is **never folded away** with the fresh ones, and comes first in the rows.
-- Equipments whose `hours_updated_at` is older than the **staleness threshold** (default: 7 days, configurable in Settings) are visually emphasized (e.g. amber/red highlight, bold relative time).
+  - An equipment with **no reading yet** is [incomplete](../data-model.md#incomplete). Its row shows an **Incomplete** badge and *"No reading yet"* in place of the value and the relative time. It is not offered **"Same hours"**: there is no reading to confirm, and a reading is never invented. Its row stays, with only the **"Update"** button (labelled **"Enter reading"** on this row), is **never folded away** with the fresh ones, and comes first in the rows.
+- Equipments whose `hours_updated_at` is older than the **staleness threshold** (7 days, fixed for now; see [Future settings](./settings.md#future-settings-out-of-scope-for-v1)) are visually emphasized (e.g. amber/red highlight, bold relative time).
 - Rows are sorted by `hours_updated_at` ascending (oldest first), the equipments with no reading first.
 
 The banner is collapsible. Equipments with fresh hour-meters can be folded away while stale ones remain expanded.
@@ -99,14 +99,14 @@ Note: the hour-meter freshness banner is independent of the tasks empty state. I
 
 ### Flow: Update an hour-meter from the dashboard banner
 1. User sees the freshness banner at the top of the dashboard, with a stale equipment highlighted.
-2. User taps **"Update hours"** on the equipment row.
+2. User taps **"Update"** on the equipment row.
 3. The hours update form opens (same form as the equipment detail screen).
 4. User enters the new value and saves.
 5. The equipment's `hours` and `hours_updated_at` are updated. Any hour-based task statuses are recomputed.
 6. The banner row visually returns to a "fresh" state (or moves to the bottom of the banner).
 
 ### Flow: Dismiss the reminder when hours have not changed
-1. User sees a stale equipment in the freshness banner but the equipment has not run since the last reading. (An equipment with no reading yet has no **"Same hours"**: its first reading goes through **"Update hours"**.)
+1. User sees a stale equipment in the freshness banner but the equipment has not run since the last reading. (An equipment with no reading yet has no **"Same hours"**: its first reading goes through **"Enter reading"**.)
 2. User taps **"Same hours"** on the equipment row.
 3. The app refreshes `hours_updated_at` to "now", keeping the same `hours` value (no form, no navigation).
 4. The row immediately returns to a "fresh" state and folds into the "fresh" group.
@@ -119,8 +119,8 @@ Note: the hour-meter freshness banner is independent of the tasks empty state. I
 +------------------------------------------------------+
 |  ⏱  Keep your hour-meters fresh                      |
 |    Outboard   🔷 No reading yet        [Enter reading]|  <- incomplete, first
-|    Main Engine    1245 h   updated 2 mo ago [Update] |  <- stale, emphasized
-|    Tractor        842 h    updated 3 days ago [Upd.] |
+|    Main Engine    1245 h   updated 2mo ago  [Update] |  <- stale, emphasized
+|    Tractor        842 h    updated 3d ago   [Update] |
 +------------------------------------------------------+
 |                                                      |
 |  ● Main Engine                       (1245 h)        |
