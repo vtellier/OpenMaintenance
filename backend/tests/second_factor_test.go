@@ -286,3 +286,23 @@ func TestGetSession_WithoutSecondFactor(t *testing.T) {
 		t.Errorf("session answer must show a null recovery-code count while off: %s", rec.Body.String())
 	}
 }
+
+// Issue #304: a wrong first code is logged as a wrong code, not as a wrong
+// password (doc/accounts.md: "with the step at the end").
+func TestConfirmSecondFactor_WrongCodeIsLoggedAsTheCodeStep(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	acc := seedAccount(t, h, "alice", goodPassword, false)
+	cookie := signIn(t, e, "alice", goodPassword)
+	setupSecondFactor(t, e, h, cookie, acc)
+	logged := captureLog(t)
+
+	rec := do(e, http.MethodPost, "/api/account/second-factor/confirm", map[string]string{"code": "000000"}, cookie)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("wrong code: expected 400, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	line := strings.TrimSpace(logged.String())
+	if !strings.Contains(line, `sign-in failed: username="alice" ip=`) || !strings.HasSuffix(line, " step=code") {
+		t.Errorf("logged %q, want a sign-in failed line ending in step=code", line)
+	}
+}
