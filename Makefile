@@ -94,7 +94,7 @@ fmt-check-backend:
 	fi
 
 # Populate a *running* backend with a realistic demo dataset (overdue /
-# due-soon / OK statuses). Start the backend first. Override the target with
+# incomplete / due-soon / OK statuses). Start the backend first. Override the target with
 # OM_BASE_URL=http://host:port for a remote instance.
 seed:
 	cd backend && go run ./cmd/seed

@@ -183,7 +183,7 @@ make fmt-check-backend
 make vet-backend
 ```
 
-Run the Playwright non-regression suite (it starts the backend and the dev server itself, or reuses them if they are already running). Warning: it deletes every equipment of the backend it uses, so a running `make dev` loses its data:
+Run the Playwright non-regression suite (it starts the backend and the dev server itself, or reuses them if they are already running). Warning: it deletes every equipment and group of the backend it uses, so a running `make dev` loses its data:
 
 ```bash
 cd frontend && pnpm test

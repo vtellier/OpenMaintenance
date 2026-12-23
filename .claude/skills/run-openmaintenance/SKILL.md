@@ -94,7 +94,7 @@ cd frontend && pnpm test
 
 - **`make dev` vs `make build`**: `make dev` runs the frontend dev server separately and does not embed it in the binary. For verifying a production build, always use `make build` then run `backend/bin/openmaintenance`.
 - **Where the data is**: `go run .` and `make dev` keep config.yaml and the database in a throwaway directory of the Go toolchain, not in `backend/`: count on an empty database at each start. A built binary uses `backend/bin/maintenance.db`, which keeps its data from one run to the next.
-- **Backup on startup**: The backend creates a timestamped DB backup in `backend/bin/backups/` each run. These accumulate; clean them up manually if needed.
+- **Backup on startup**: The backend creates a timestamped backup in `backend/bin/backups/` at each start and keeps the newest 7 (`backup.keep` in `backend/bin/config.yaml`).
 - **Port conflicts**: If port 3001 is busy, find the PID with `lsof -ti:3001` and kill it — don't switch ports.
 - **Readiness probe**: there is no `/api/health` endpoint. Use `GET /api/version` (returns 200 + JSON) to confirm the server is up before seeding or navigating.
 - **Seeding**: `make seed` POSTs a demo dataset (every status: Overdue, Incomplete, Due soon, OK, and one decommissioned equipment; the command prints the counts) into the **running** backend via the REST API, with dates relative to today. It needs an **empty database**: if the backend already holds an equipment or a group, it creates nothing and exits non-zero with the counts it found. To start again, stop the server, delete `backend/bin/maintenance.db` (built binary; with `go run .` a restart is enough), restart, then seed. Source: `backend/cmd/seed/main.go`.
