@@ -9,28 +9,29 @@ import { Photos } from '@/components/Photos'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { readingFromInput } from '@/lib/hoursForm'
 import {
-  canSave, doubtLeftByEdit, equipmentChoices, formTitle, hoursWarning, isExpiryTask, prefill, save, selectEquipment, showsHours, taskChoices, withExceptional,
+  canSave, equipmentChoices, formTitle, hoursWarning, isExpiryTask, prefill, questionAfterSave, save, selectEquipment, showsHours, taskChoices, withExceptional,
 } from '@/lib/interventionForm'
 import type { InterventionFormSource, InterventionFormValues } from '@/lib/interventionForm'
-import type { InterventionReading, ReadingDoubt } from '@/lib/readingDoubt'
+import { counterHint } from '@/lib/meterReplacement'
+import type { InterventionReading, ReadingQuestion } from '@/lib/readingDoubt'
 
 const interventionApi = new InterventionApi(apiConfig)
 
 export interface FullInterventionModalProps {
   /** The space the intervention is logged in. */
   slug: string
-  /** What the form opens for: a new log, Done on a task row, or an intervention to edit. */
+  /** What the form opens for: a new log, Done on a task row, an hour-meter replacement, or an intervention to edit. */
   source: InterventionFormSource
   equipments: (Pick<Equipment, 'id' | 'name' | 'tracksHours' | 'hours'> & DecommissionableEquipment)[]
   /** Every task the page has loaded; the Task picker offers the picked equipment's. */
   tasks: Pick<Task, 'id' | 'name' | 'equipmentId' | 'kind'>[]
-  /** The interventions the page has loaded, to tell whether an edit leaves the reading in doubt. */
+  /** The interventions the page has loaded, to tell which counter a reading is on and whether an edit leaves the reading in doubt. */
   interventions: InterventionReading[]
   /** Hides the equipment picker: the form is opened from that equipment's page. */
   equipmentIdFixed?: number
   onClose: () => void
-  /** Called once saved, with the doubt an edit leaves on the equipment's reading, if any. */
-  onSaved: (doubt: ReadingDoubt | null) => void | Promise<void>
+  /** Called once saved, with what to ask about the equipment's reading, if anything. */
+  onSaved: (question: ReadingQuestion | null) => void | Promise<void>
 }
 
 /**
@@ -51,6 +52,8 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
   // The reading entered can be lower than the equipment's current one: the
   // save stays allowed, the warning under Hours just says what it does.
   const warning = hoursWarning(form, ctx)
+  const { replacement } = form
+  const hint = replacement ? null : counterHint(interventions, form.equipmentId, form.date)
 
   function chooseEquipment(value: string) {
     const next = { ...form }
@@ -63,11 +66,11 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
     setSaving(true)
     setError(null)
     // From the reading and the interventions as they are before the save.
-    const doubt = doubtLeftByEdit(source, form, ctx)
+    const question = questionAfterSave(source, form, ctx)
     const failure = await save(form, ctx, slug, interventionApi)
     setSaving(false)
     if (failure) setError(failure)
-    else await onSaved(doubt)
+    else await onSaved(question)
   }
 
   // Any overlay closes the form, the photo delete confirmation's included: a
@@ -85,7 +88,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
         {equipmentIdFixed == null && (
           <div className="form-field">
             <label className="form-field__label">Equipment *</label>
-            <select aria-label="Equipment" value={form.equipmentId != null ? String(form.equipmentId) : ''} onChange={e => chooseEquipment(e.target.value)}>
+            <select aria-label="Equipment" value={form.equipmentId != null ? String(form.equipmentId) : ''} onChange={e => chooseEquipment(e.target.value)} disabled={replacement != null}>
               <option value="">-- Select equipment --</option>
               {equipmentChoices(equipments).map(eq => (
                 <option key={eq.id} value={String(eq.id)}>{eq.label}</option>
@@ -96,7 +99,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
         <div className="form-field form-field--inline">
           <label className="form-field__checkbox-label">
-            <input type="checkbox" checked={form.isExceptional} onChange={e => setForm(withExceptional(form, e.target.checked))} /> Exceptional intervention
+            <input type="checkbox" checked={form.isExceptional} disabled={replacement != null} onChange={e => setForm(withExceptional(form, e.target.checked))} /> Exceptional intervention
           </label>
           <span className="info-icon" data-tooltip="Exceptional interventions are one-off operations not part of your maintenance plan (e.g. replacing a broken part). They appear in the history but do not affect task due dates.">ⓘ</span>
         </div>
@@ -130,15 +133,30 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
         {showsHours(form, ctx) && (
           <div className="form-field">
-            <label className="form-field__label">Hours</label>
+            <label className="form-field__label">{replacement ? 'Old counter\'s last reading *' : 'Hours'}</label>
             <input
               type="number"
               min="0"
-              aria-label="Hours"
+              aria-label={replacement ? 'Old counter\'s last reading' : 'Hours'}
               value={form.hours == null ? '' : String(form.hours)}
               onChange={e => set({ hours: readingFromInput(e.target.value) })}
             />
+            {hint && <p className="form-field__hint">{hint}</p>}
             {warning && <p className="form-field__warning" role="alert">{warning}</p>}
+          </div>
+        )}
+
+        {replacement && (
+          <div className="form-field">
+            <label className="form-field__label">New counter&apos;s first reading *</label>
+            <input
+              type="number"
+              min="0"
+              aria-label="New counter's first reading"
+              value={replacement.meterStart == null ? '' : String(replacement.meterStart)}
+              onChange={e => set({ replacement: { meterStart: readingFromInput(e.target.value) } })}
+            />
+            <p className="form-field__hint">What the new or reset counter showed when it started, usually 0.</p>
           </div>
         )}
 

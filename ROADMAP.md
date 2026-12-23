@@ -315,7 +315,7 @@ Built on the integration branch `release/v2.3.0`.
 - [x] **Due-soon window** (issue #82): the last 20% of the interval, 30 days or 10 h at most, so a short interval is not due soon as soon as it is done
 - [x] **"Today" in the user's timezone** (issue #279): the client sends its date with every request that answers tasks
 - [x] **Incomplete equipment** (issue #103)
-- [ ] **Hour-meter replacement** (issue #118)
+- [x] **Hour-meter replacement** (issue #118)
 
 ## V1 — Released
 
@@ -335,6 +335,5 @@ Built on the integration branch `release/v2.3.0`.
 - Mobile app (native)
 - Open sign-up: closed as not needed now (#235)
 - Optional second factor, authenticator app codes (#236) — done in Milestone 30
-- Hour-meter replacement (#118): spec approved, to build for v2.3.0
 
 > See [`doc/overview.md`](./doc/overview.md) for the product vision and [`doc/data-model.md`](./doc/data-model.md) for data model details.

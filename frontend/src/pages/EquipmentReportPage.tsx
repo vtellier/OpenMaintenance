@@ -369,6 +369,7 @@ function ReportSheet({ doc }: { doc: ReportDocument }) {
         <h1>{doc.title}</h1>
         {doc.subtitle && <p className="report-doc__subtitle">{doc.subtitle}</p>}
         <p className="report-doc__meta">{doc.meta}</p>
+        {doc.replacements.map(line => <p key={line} className="report-doc__meta">{line}</p>)}
       </header>
       {doc.history && (
         <section className="report-doc__history">

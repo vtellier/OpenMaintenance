@@ -66,11 +66,19 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
+	if err := validateReplacement(intervention); err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+
 	if err := validateForTask(h.DB, space.ID, intervention); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
 	if err := h.checkInterventionEquipment(space.ID, intervention); err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+
+	if err := h.checkReplacedMeter(intervention); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -80,10 +88,13 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 		if err := dbpackage.CreateInterventionTx(tx, space.ID, intervention); err != nil {
 			return err
 		}
+		if err := hourmeter.CheckCounterPeriods(tx, nil, intervention); err != nil {
+			return err
+		}
 		return hourmeter.RecordIntervention(tx, intervention)
 	})
 	if err != nil {
-		return answerStaleReference(ctx, err)
+		return answerRefusedSave(ctx, err)
 	}
 
 	return ctx.JSON(201, intervention)
@@ -116,6 +127,10 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
+	if err := validateReplacementEdit(before, intervention); err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+
 	if err := validateForTask(h.DB, spaceID, intervention); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
@@ -133,7 +148,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 			// Deleted since the lookup above.
 			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
 		}
-		return answerStaleReference(ctx, err)
+		return answerRefusedSave(ctx, err)
 	}
 
 	return ctx.JSON(200, intervention)
@@ -159,6 +174,9 @@ func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
 func (h *Handler) saveIntervention(spaceID int64, before, inv *models.Intervention) error {
 	save := func(tx *sql.Tx) error {
 		if err := dbpackage.UpdateInterventionTx(tx, spaceID, inv); err != nil {
+			return err
+		}
+		if err := hourmeter.CheckCounterPeriods(tx, before, inv); err != nil {
 			return err
 		}
 		return hourmeter.RecordIntervention(tx, inv)
@@ -193,6 +211,64 @@ func validateIntervention(intervention *models.Intervention, now time.Time) erro
 		if intervention.ExceptionalLabel == nil || *intervention.ExceptionalLabel == "" {
 			return fmt.Errorf("exceptional_label is required for exceptional interventions")
 		}
+	}
+	return nil
+}
+
+// answerRefusedSave answers the error of a save: the 400 of a reading outside
+// its counter period, else as answerStaleReference.
+func answerRefusedSave(ctx echo.Context, err error) error {
+	var outside hourmeter.PeriodError
+	if errors.As(err, &outside) {
+		return ctx.JSON(400, map[string]string{"error": outside.Error()})
+	}
+	return answerStaleReference(ctx, err)
+}
+
+// validateReplacement checks the fields of an hour-meter replacement, an
+// intervention with a meter_start (doc/data-model.md, "Hour-meter
+// replacement"). Any other intervention passes.
+func validateReplacement(intervention *models.Intervention) error {
+	switch {
+	case intervention.MeterStart == nil:
+		return nil
+	case intervention.TaskID != nil:
+		return refusal("An hour-meter replacement cannot be for a task")
+	case intervention.HoursAt == nil:
+		return refusal("An hour-meter replacement needs the old counter's last reading (hours_at)")
+	case hourmeter.CheckReading(*intervention.MeterStart) != nil:
+		return refusal(hourmeter.ErrNegative.Error())
+	}
+	return nil
+}
+
+// validateReplacementEdit checks an edit against the stored intervention: a
+// replacement stays one, on its equipment, and no other intervention becomes
+// one.
+func validateReplacementEdit(before, intervention *models.Intervention) error {
+	switch {
+	case before.MeterStart == nil && intervention.MeterStart != nil:
+		return refusal("Only an hour-meter replacement has a meter_start")
+	case before.MeterStart != nil && intervention.MeterStart == nil:
+		return refusal("meter_start is required for an hour-meter replacement")
+	case before.MeterStart != nil && intervention.TaskID == nil && *intervention.EquipmentID != *before.EquipmentID:
+		return refusal("An hour-meter replacement cannot be moved to another equipment")
+	}
+	return validateReplacement(intervention)
+}
+
+// checkReplacedMeter refuses a new hour-meter replacement on an equipment that
+// does not track hours. The equipment is known to exist.
+func (h *Handler) checkReplacedMeter(intervention *models.Intervention) error {
+	if intervention.MeterStart == nil {
+		return nil
+	}
+	equipment, err := dbpackage.GetEquipment(h.DB, *intervention.EquipmentID)
+	if err != nil {
+		return err
+	}
+	if !equipment.TracksHours {
+		return refusal("An hour-meter replacement needs an equipment that tracks hours")
 	}
 	return nil
 }

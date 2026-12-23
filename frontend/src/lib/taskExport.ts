@@ -3,6 +3,7 @@ import type { CalendarDate } from '@/lib/calendar-date'
 import { shownIcon } from '@/lib/equipmentForm'
 import { formatHours } from '@/lib/format'
 import { lastInterventionOfTask } from '@/lib/interventions'
+import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionRow, TaskRow } from '@/lib/rows'
 import { dueIndicator, triggerText } from '@/lib/taskRow'
 
@@ -37,7 +38,8 @@ const COLUMNS: { title: string; alwaysShown?: boolean }[] = [
 /** The heading, a blank line, then the table of the tasks (doc/gui/tasks.md, "The Markdown"). */
 export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn }: TasksExport): string {
   const heading = `## ${shownIcon(equipment.icon)} ${equipment.name ?? ''} — maintenance tasks (${formatCalendarDate(exportedOn)})`
-  const rows = tasks.map(task => cells(task, lastInterventionOfTask(interventions, task.id)))
+  const inTotal = interventions.some(isReplacement)
+  const rows = tasks.map(task => cells(task, lastInterventionOfTask(interventions, task.id), inTotal))
   const kept = COLUMNS.map((column, i) => column.alwaysShown === true || rows.some(r => r[i] !== ''))
   const keep = (values: string[]) => values.filter((_, i) => kept[i])
   const titles = keep(COLUMNS.map(c => c.title))
@@ -50,13 +52,15 @@ export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn
   ].join('\n')
 }
 
-function cells(task: TaskRow, last: InterventionRow | null): string[] {
+/** `inTotal`: the equipment has an hour-meter replacement, so the next due hours are no counter's reading and say "total". */
+function cells(task: TaskRow, last: InterventionRow | null, inTotal: boolean): string[] {
+  const nextDueHours = formatHours(task.nextDueHours)
   return [
     task.name ?? '',
     task.description ?? '',
     triggerText(task),
     dueIndicator(task)?.text ?? '',
-    [formatCalendarDate(task.nextDueDate), formatHours(task.nextDueHours)].filter(Boolean).join(' • '),
+    [formatCalendarDate(task.nextDueDate), nextDueHours && inTotal ? nextDueHours + ' total' : nextDueHours].filter(Boolean).join(' • '),
     last ? formatCalendarDate(last.date) : 'never',
     formatHours(last?.hoursAt),
     formatCalendarDate(last?.expiryDate),

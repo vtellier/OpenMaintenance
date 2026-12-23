@@ -374,10 +374,40 @@ describe('formats', () => {
     expect(formatReportNumber(187, 'de')).toBe('187')
   })
 
-  it('reads the hours as they are stored, until total hours (#118)', () => {
-    expect(reportHours(1492, equipment)).toBe(1492)
-    expect(reportHours(undefined, equipment)).toBeUndefined()
-    expect(reportHours(null, equipment)).toBeUndefined()
+  it('takes the total hours of the API, else the reading (#118)', () => {
+    expect(reportHours(2, 1436)).toBe(1436)
+    expect(reportHours(1492, undefined)).toBe(1492)
+    expect(reportHours(undefined, undefined)).toBeUndefined()
+    expect(reportHours(null, undefined)).toBeUndefined()
+  })
+
+  it('prints total hours, and one line per replacement, once the equipment has one (#118)', () => {
+    const replacement = (id: number, date: string, hoursAt: number, meterStart: number, hoursTotal: number) =>
+      ({ id, equipmentId: equipment.id, date, exceptionalLabel: 'Hour-meter replaced', hoursAt, meterStart, hoursTotal }) as InterventionRow
+    const task = { id: 1, name: 'Oil change', kind: 'interval' } as TaskRow
+    const interventions = [
+      replacement(8, '2016-02-01', 50, 0, 1484),
+      { id: 9, taskId: 1, date: '2014-05-27', hoursAt: 2, hoursTotal: 1436 } as InterventionRow,
+      replacement(7, '2014-05-27', 1434, 0, 1434),
+    ]
+    const prefs = { lang: 'en' as const, title: null, subtitle: '', order: [1], selected: [1], days: ['2014-05-27'], comments: false }
+    const input = { equipment: { ...equipment, tracksHours: true, hours: 1491, hoursTotal: 2975 }, tasks: [task], interventions, prefs, today: '2026-12-23' }
+    const doc = buildReport(input)
+
+    expect(doc.meta).toContain('Hour-meter 1,491\u00A0h · total 2,975\u00A0h')
+    expect(doc.replacements).toEqual([
+      'Hour-meter replaced on May 27, 2014 (1,434\u00A0h → 0\u00A0h)',
+      'Hour-meter replaced on Feb 1, 2016 (50\u00A0h → 0\u00A0h)',
+    ])
+    expect(doc.columns.find(c => c.key === 'hours')?.label).toBe('Total hours')
+    expect(doc.rows[0].hours.text).toBe('1,436\u00A0h')
+    expect(doc.history?.lines[0].hours).toBe('1,436\u00A0h')
+    expect(doc.note).toContain('Total hours:')
+
+    const without = buildReport({ ...input, interventions: [interventions[1]] })
+    expect(without.replacements).toEqual([])
+    expect(without.meta).not.toContain('total')
+    expect(without.columns.find(c => c.key === 'hours')?.label).toBe('Hour-meter')
   })
 })
 

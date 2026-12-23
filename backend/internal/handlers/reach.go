@@ -149,9 +149,5 @@ func answerStaleReference(ctx echo.Context, err error) error {
 // equipmentSpace is the id of the space of an equipment, sql.ErrNoRows when
 // there is no such equipment.
 func equipmentSpace(conn *sql.DB, equipmentID int) (int64, error) {
-	equipment, err := db.GetEquipment(conn, equipmentID)
-	if err != nil {
-		return 0, err
-	}
-	return equipment.SpaceID, nil
+	return db.EquipmentSpaceID(conn, equipmentID)
 }

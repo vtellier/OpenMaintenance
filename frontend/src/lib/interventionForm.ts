@@ -4,7 +4,8 @@ import { Task } from '@generated/api/models/Task'
 import { extractErrorMessage, formatHours } from '@/lib/format'
 import { CalendarDate, today, toApiDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
-import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt } from '@/lib/readingDoubt'
+import { isReplacement, replacementAfter } from '@/lib/meterReplacement'
+import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import { InterventionRow } from '@/lib/rows'
 
 // The intervention form (to log, to mark a task done, and to edit): its
@@ -26,20 +27,31 @@ export interface InterventionFormValues {
   location: string
   performedBy: string
   comments: string
+  /**
+   * Set when the form records an hour-meter replacement: `hours` is then the
+   * old counter's last reading, and this holds the new one's first, null while
+   * empty. An intervention is a replacement for its whole life, so the form
+   * never turns it on or off.
+   */
+  replacement?: { meterStart: number | null }
 }
 
 export interface InterventionFormContext {
   equipments: Pick<Equipment, 'id' | 'tracksHours' | 'hours'>[]
   tasks: Pick<Task, 'id' | 'equipmentId' | 'kind'>[]
+  /** The interventions loaded, for the equipment's hour-meter replacements. */
+  interventions?: InterventionReading[]
 }
 
 /**
  * What the form opens for: a new log on an equipment, Done on a task row
- * (its equipment and task selected), or an existing intervention to edit.
+ * (its equipment and task selected), an hour-meter replacement on an
+ * equipment, or an existing intervention to edit.
  */
 export type InterventionFormSource =
   | { new: { equipmentId: number | null } }
   | { done: { taskId: number } }
+  | { replacement: { equipmentId: number } }
   | { edit: InterventionRow }
 
 /**
@@ -78,6 +90,14 @@ export function prefill(source: InterventionFormSource, ctx: InterventionFormCon
     const { taskId } = source.done
     return newLog(equipmentOfTask(taskId, ctx), taskId, ctx)
   }
+  if ('replacement' in source) {
+    return {
+      ...newLog(source.replacement.equipmentId, null, ctx),
+      isExceptional: true,
+      exceptionalLabel: 'Hour-meter replaced',
+      replacement: { meterStart: 0 },
+    }
+  }
   const inv = source.edit
   return {
     editId: inv.id ?? null,
@@ -91,6 +111,7 @@ export function prefill(source: InterventionFormSource, ctx: InterventionFormCon
     location: inv.location ?? '',
     performedBy: inv.performedBy ?? '',
     comments: inv.comments ?? '',
+    ...(isReplacement(inv) && { replacement: { meterStart: inv.meterStart ?? null } }),
   }
 }
 
@@ -105,8 +126,9 @@ export function equipmentChoices(equipments: (Pick<Equipment, 'id' | 'name'> & D
   return [...inService, ...decommissioned].map(eq => ({ id: eq.id, label: equipmentLabel(eq) }))
 }
 
-/** The form's title: editing an intervention, or logging one. */
-export function formTitle(form: Pick<InterventionFormValues, 'editId'>): string {
+/** The form's title: editing an intervention or an hour-meter replacement, or logging one. */
+export function formTitle(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): string {
+  if (form.replacement) return form.editId != null ? 'Edit hour-meter replacement' : 'Hour-meter replaced'
   return form.editId != null ? 'Edit intervention' : 'Log intervention'
 }
 
@@ -116,8 +138,9 @@ export function taskChoices<T extends { equipmentId?: number }>(form: Pick<Inter
   return tasks.filter(t => t.equipmentId === form.equipmentId)
 }
 
-/** Whether the form asks for a reading: the equipment picked tracks hours. */
-export function showsHours(form: Pick<InterventionFormValues, 'equipmentId'>, ctx: InterventionFormContext): boolean {
+/** Whether the form asks for a reading: the equipment picked tracks hours, or the form records a replacement. */
+export function showsHours(form: Pick<InterventionFormValues, 'equipmentId' | 'replacement'>, ctx: InterventionFormContext): boolean {
+  if (form.replacement) return true
   if (form.equipmentId == null) return false
   return ctx.equipments.find(e => e.id === form.equipmentId)?.tracksHours ?? false
 }
@@ -127,9 +150,10 @@ export function showsHours(form: Pick<InterventionFormValues, 'equipmentId'>, ct
  * equipment's current one: the save stays allowed, and the equipment's hours
  * are not lowered (doc/gui/interventions.md, "Validation rules"). Null when
  * there is nothing to warn about: no reading entered, or no current one to
- * compare with.
+ * compare with, or a reading of an hour-meter replaced since.
  */
-export function hoursWarning(form: Pick<InterventionFormValues, 'equipmentId' | 'hours'>, ctx: InterventionFormContext): string | null {
+export function hoursWarning(form: Pick<InterventionFormValues, 'equipmentId' | 'hours' | 'replacement'> & { date?: InterventionFormValues['date'] }, ctx: InterventionFormContext): string | null {
+  if (form.replacement || replacementAfter(ctx.interventions ?? [], form.equipmentId, form.date)) return null
   const current = startingReading(form.equipmentId, ctx)
   if (form.hours == null || current == null || form.hours >= current) return null
   return `Lower than the equipment's current reading of ${formatHours(current)}. The equipment's hours will not be lowered.`
@@ -165,10 +189,12 @@ export function isExpiryTask(form: InterventionFormValues, ctx: InterventionForm
 /**
  * Date always; a task for a standard intervention, and the part's expiry date
  * when it is an expiry task (any date, past included); an equipment and a
- * label for an exceptional one.
+ * label for an exceptional one, and both readings for an hour-meter
+ * replacement.
  */
 export function canSave(form: InterventionFormValues, ctx: InterventionFormContext): boolean {
   if (!form.date) return false
+  if (form.replacement && (form.hours == null || form.replacement.meterStart == null || form.replacement.meterStart < 0)) return false
   if (form.isExceptional) return form.equipmentId != null && form.exceptionalLabel.trim() !== ''
   if (form.taskId == null) return false
   return !isExpiryTask(form, ctx) || form.expiryDate !== ''
@@ -182,20 +208,20 @@ export interface InterventionRequest {
 
 /**
  * The request the form saves. The reading is sent whenever the equipment
- * tracks hours and one is entered, 0 included. The expiry date is sent only
+ * tracks hours and one is entered, 0 included, and always for a replacement. The expiry date is sent only
  * for an expiry task. Call only when canSave.
  */
 export function toRequest(form: InterventionFormValues, ctx: InterventionFormContext): InterventionRequest {
   const tracksHours = ctx.equipments.find(e => e.id === form.equipmentId)?.tracksHours ?? false
   const common = {
     date: toApiDate(form.date as CalendarDate),
-    hoursAt: tracksHours && form.hours != null ? form.hours : undefined,
+    hoursAt: (tracksHours || form.replacement) && form.hours != null ? form.hours : undefined,
     location: form.location.trim() || undefined,
     performedBy: form.performedBy.trim() || undefined,
     comments: form.comments.trim() || undefined,
   }
   const interventionInput: InterventionInput = form.isExceptional
-    ? { equipmentId: form.equipmentId ?? undefined, exceptionalLabel: form.exceptionalLabel.trim(), ...common }
+    ? { equipmentId: form.equipmentId ?? undefined, exceptionalLabel: form.exceptionalLabel.trim(), ...common, ...(form.replacement && { meterStart: form.replacement.meterStart ?? undefined }) }
     : isExpiryTask(form, ctx)
       ? { taskId: form.taskId ?? undefined, ...common, expiryDate: toApiDate(form.expiryDate as CalendarDate) }
       : { taskId: form.taskId ?? undefined, ...common }
@@ -233,7 +259,28 @@ export function doubtLeftByEdit(
 ): ReadingDoubt | null {
   if (!('edit' in source)) return null
   const after = toRequest(form, ctx).interventionInput
-  return readingDoubt({ edited: source.edit, to: { equipmentId: form.equipmentId, hoursAt: after.hoursAt } }, ctx)
+  return readingDoubt({ edited: source.edit, to: { equipmentId: form.equipmentId, hoursAt: after.hoursAt, date: form.date || undefined } }, ctx)
+}
+
+/**
+ * What to ask about the reading once the form is saved: which counter it is
+ * on, when the form saved the equipment's latest hour-meter replacement; else
+ * the doubt an edit leaves (doubtLeftByEdit). Computed before saving; the page
+ * checks it against the equipments it reloads (stillAsked).
+ */
+export function questionAfterSave(
+  source: InterventionFormSource,
+  form: InterventionFormValues,
+  ctx: InterventionFormContext & ReadingDoubtContext,
+): ReadingQuestion | null {
+  const meterStart = form.replacement?.meterStart
+  if (meterStart == null || !form.date) return doubtLeftByEdit(source, form, ctx)
+  const others = ctx.interventions.filter(inv => inv.id !== form.editId)
+  if (replacementAfter(others, form.equipmentId, form.date)) return doubtLeftByEdit(source, form, ctx)
+  const { equipments }: ReadingDoubtContext = ctx
+  const eq = equipments.find(e => e.id === form.equipmentId)
+  if (eq?.id == null) return null
+  return { equipmentId: eq.id, equipmentName: eq.name ?? '', reading: eq.hours ?? null, meterStart, date: form.date }
 }
 
 // ── Delete an intervention ──

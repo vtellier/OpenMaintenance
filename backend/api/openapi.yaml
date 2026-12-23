@@ -2808,6 +2808,15 @@ components:
           type: string
           format: date-time
           description: When the hour-meter was last updated. Only relevant if tracks_hours is true
+        hours_total:
+          type: number
+          readOnly: true
+          description: >-
+            Computed. The equipment's running time across every hour-meter it
+            had: hours plus what the earlier counters ran up to their
+            replacement. Equal to hours without an hour-meter replacement.
+            Absent when there is no reading. See doc/data-model.md, "Total
+            hours".
         missing:
           type: array
           description: >-
@@ -3007,7 +3016,7 @@ components:
             task, the current expiry date for an expiry task.
         next_due_hours:
           type: number
-          description: Next hour-meter threshold based on hours_interval
+          description: Next hour-meter threshold based on hours_interval, in total hours (hours_total)
         due_trigger:
           type: string
           description: >-
@@ -3033,7 +3042,7 @@ components:
         due_in_hours:
           type: number
           description: >-
-            Computed. next_due_hours minus the equipment's current hours:
+            Computed. next_due_hours minus the equipment's current hours_total:
             positive while below, negative once reached or passed (-120 = due
             120 h ago). Present whenever the hours interval applies (equipment
             tracks hours and has a current reading).
@@ -3144,7 +3153,28 @@ components:
         hours_at:
           type: number
           minimum: 0
-          description: Equipment hour-meter reading at the time of intervention, 0 or more (a negative value is rejected). Only relevant if the equipment tracks hours
+          description: >-
+            Hour-meter reading at the time of the intervention, 0 or more (a
+            negative value is rejected), as read on the counter in use on its
+            date. Only relevant if the equipment tracks hours. Rejected when
+            outside the readings its counter period can have. On an hour-meter
+            replacement: the old counter's last reading, required. See
+            doc/data-model.md, "Counter periods".
+        meter_start:
+          type: number
+          minimum: 0
+          description: >-
+            Hour-meter replacements only: the new counter's first reading, 0 or
+            more. An intervention is an hour-meter replacement exactly when it
+            has one: set on create, on an exceptional intervention of an
+            equipment that tracks hours; an edit can change its value, not add
+            or remove it.
+        hours_total:
+          type: number
+          readOnly: true
+          description: >-
+            Computed. The equipment's total hours at hours_at, across every
+            hour-meter it had. Present whenever hours_at is.
         expiry_date:
           type: string
           format: date
@@ -3340,7 +3370,22 @@ components:
         hours_at:
           type: number
           minimum: 0
-          description: Equipment hour-meter reading at the time of intervention, 0 or more (a negative value is rejected). Only relevant if the equipment tracks hours
+          description: >-
+            Hour-meter reading at the time of the intervention, 0 or more (a
+            negative value is rejected), as read on the counter in use on its
+            date. Only relevant if the equipment tracks hours. Rejected when
+            outside the readings its counter period can have. On an hour-meter
+            replacement: the old counter's last reading, required. See
+            doc/data-model.md, "Counter periods".
+        meter_start:
+          type: number
+          minimum: 0
+          description: >-
+            Hour-meter replacements only: the new counter's first reading, 0 or
+            more. An intervention is an hour-meter replacement exactly when it
+            has one: set on create, on an exceptional intervention of an
+            equipment that tracks hours; an edit can change its value, not add
+            or remove it.
         expiry_date:
           type: string
           format: date

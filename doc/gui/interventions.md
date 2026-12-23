@@ -33,7 +33,7 @@ The user picks the equipment and the task, unless they are pre-selected (opened 
 - **Exceptional intervention label** (text field, visible and mandatory only when the checkbox is checked; placeholder: "e.g. Replaced broken impeller")
 - **Date** (required, defaults to today in the user's timezone)
 - **Hours** (if equipment tracks hours, pre-filled with current value; empty when the equipment has no reading yet, so saving it untouched sends no reading). Whenever the selected equipment tracks hours, the value entered is sent as the intervention's reading, `0` included; an empty field, or an equipment that does not track hours, sends no reading. Editing an intervention logged without a reading shows the field empty.
-  - The reading is the one shown by the counter **in use on the intervention's date** ([counter periods](../data-model.md#counter-periods)). When the equipment has an [hour-meter replacement](../data-model.md#hour-meter-replacement) dated after the chosen date, a hint under the field says so: *"Reading of the hour-meter in use on that date, replaced on 27 May 2014 at 1 434 h."* It follows the date as the user changes it.
+  - The reading is the one shown by the counter **in use on the intervention's date** ([counter periods](../data-model.md#counter-periods)). When the equipment has an [hour-meter replacement](../data-model.md#hour-meter-replacement) dated after the chosen date, a hint under the field says so: *"Reading of the hour-meter in use on that date, replaced on 2014-05-27 at 1 434 h."* It follows the date as the user changes it.
 - **Expiry date** (shown and required only when the selected task is an [expiry task](../data-model.md#task-kinds)): the date printed on the part fitted; when several identical parts are replaced together, the earliest one. Any date is accepted, past included (an expired part sometimes has to be fitted). Empty on a new log; editing prefills the intervention's. Sent only for an expiry task.
 - **Location** (optional, free text)
 - **Done by** (optional, free text, placeholder "e.g. Self, Garage du Port")
@@ -68,8 +68,8 @@ The form's title is *"Hour-meter replaced"* (new) or *"Edit hour-meter replaceme
 After saving a replacement (new or edited) that is the equipment's latest, when its reading is not the new counter's first reading, a modal asks (see [data-model.md](../data-model.md#which-counter-the-reading-is-on)):
 
 - Title: *"Which counter is the reading on?"*
-- Text: *"Main Engine reads 1 491 h. Was that read on the new hour-meter, fitted on 27 May 2014?"* With no reading: *"Main Engine has no reading yet."*
-- **Keep the reading** (primary, focused: the default): *"Yes, keep 1 491 h"*. Nothing changes. Closing the modal any other way also keeps it. Not offered when there is no reading.
+- Text: *"Main Engine reads 1 491 h. Was that read on the new hour-meter, fitted on 2014-05-27?"* With no reading: *"Main Engine has no reading yet."*
+- **Keep the reading** (primary, focused: the default): *"Yes, keep 1 491 h"*. Nothing changes. Closing the modal any other way also keeps it. When there is no reading, the button reads *"Not now"*.
 - **Set it to 0 h**: the reading becomes the new counter's first reading, through `PUT /equipments/{id}/hours/correction`, and its freshness becomes "now". Used when the counter was changed today and the reading is still the old one's.
 
 ## Side effects on save

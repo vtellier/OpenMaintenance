@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { InterventionApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { deleteIntervention } from '@/lib/interventionForm'
+import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionReading, ReadingDoubt, ReadingDoubtContext } from '@/lib/readingDoubt'
 
 const interventionApi = new InterventionApi(apiConfig)
@@ -44,7 +45,9 @@ export function DeleteInterventionModal({ intervention, context, onCancel, onDel
       <div className="modal">
         <h2 className="modal__title">Delete intervention</h2>
         {error && <div className="flash flash--error">{error}</div>}
-        <p className="confirm-text">Are you sure you want to delete this intervention? Task due dates will be recomputed from the remaining history. The equipment's hour-meter reading is not lowered.</p>
+        <p className="confirm-text">{isReplacement(intervention)
+          ? "Are you sure you want to delete this hour-meter replacement? Total hours and task due dates will be recomputed from the remaining history. The equipment's reading is not changed."
+          : "Are you sure you want to delete this intervention? Task due dates will be recomputed from the remaining history. The equipment's hour-meter reading is not lowered."}</p>
         <div className="modal__actions">
           <button className="btn" onClick={onCancel}>Cancel</button>
           <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>

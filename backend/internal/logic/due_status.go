@@ -73,7 +73,8 @@ type DueStatus struct {
 	// NextDueDate is the months rule's due date or, for an expiry task, the
 	// current expiry date. "" when neither rule gives a date.
 	NextDueDate string
-	// NextDueHours is nil when the task has no hours rule on this equipment.
+	// NextDueHours is in total hours ("Total hours" in doc/data-model.md). Nil
+	// when the task has no hours rule on this equipment.
 	NextDueHours *float64
 	// Trigger is the rule that drives Status (TriggerMonths, TriggerHours
 	// or, for an expiry task, always TriggerExpiry), or "" when no rule
@@ -82,7 +83,7 @@ type DueStatus struct {
 	// DueInDays is the whole calendar days to NextDueDate, negative once
 	// past. Nil when NextDueDate is "".
 	DueInDays *int
-	// DueInHours is NextDueHours minus the current reading, negative once
+	// DueInHours is NextDueHours minus the current total hours, negative once
 	// reached or passed. Nil when the hours rule does not apply.
 	DueInHours *float64
 	// Urgency is the fraction of the interval elapsed since the baseline,
@@ -121,7 +122,7 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 	today := utcDate(now)
 	lastIntervention := latest(interventions)
 	baselineDate, hasBaselineDate := dateBaseline(equipment, lastIntervention)
-	baselineHours, hasBaselineHours := hoursBaseline(interventions)
+	baselineHours, hasBaselineHours := hoursBaseline(equipment.Replacements, interventions)
 
 	due := DueStatus{Status: "ok"}
 	// "" while a rule does not apply.
@@ -165,7 +166,7 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 			hoursStatus = "incomplete"
 			missing = append(missing, MissingHoursReading)
 		} else {
-			currentHours := *equipment.Hours
+			currentHours := *equipment.HoursTotal()
 			inHours := nextHours - currentHours
 			due.DueInHours = &inHours
 			if *task.HoursInterval > 0 {
@@ -277,13 +278,13 @@ func dateRuleStatus(daysToGo, window int) string {
 	return "ok"
 }
 
-// hoursBaseline returns the reading a task's hour-based interval is counted
+// hoursBaseline returns the total hours a task's hour-based interval is counted
 // from, and false when there is none.
 //
-// It is the hours_at of the most recent intervention that has one;
+// It is the total hours at the hours_at of the most recent intervention that has one;
 // interventions logged without a reading are skipped. A task never performed
 // counts from 0. A task performed, but never with a reading, has no baseline.
-func hoursBaseline(interventions []models.Intervention) (float64, bool) {
+func hoursBaseline(replacements models.Replacements, interventions []models.Intervention) (float64, bool) {
 	if len(interventions) == 0 {
 		return 0, true
 	}
@@ -294,7 +295,7 @@ func hoursBaseline(interventions []models.Intervention) (float64, bool) {
 		}
 	}
 	if last := latest(withReading); last != nil {
-		return *last.HoursAt, true
+		return *replacements.TotalAt(*last), true
 	}
 	return 0, false
 }

@@ -254,10 +254,10 @@ Every hour value of the document goes through one lib function, e.g. `reportHour
 
 - every hour value (the Last interventions' Hours, the Work to do column) is the API's [total hours](../data-model.md#total-hours), `hours_total`; the day's highest is the highest total;
 - the meta line reads `Hour-meter 1,491 h · total 2,925 h` (`hourMeterTotal`);
-- the Work to do column header is `colTotalHours` (*"Total hours"*) instead of `colHours`;
-- the meta block gets one line per replacement, oldest first: `Hour-meter replaced on 27/05/2014 (1,434 h → 0 h)` (`meterReplaced`).
+- the Work to do column header is `colTotalHours` (*"Total hours"*) instead of `colHours`, and its note is `noteTotalHours` instead of `noteHours`;
+- the meta block gets one line per replacement, oldest first: `Hour-meter replaced on May 27, 2014 (1,434 h → 0 h)` (`meterReplaced`).
 
-The three new strings are added in the four languages. The report never computes a total itself.
+The four new strings are added in the four languages. The report never computes a total itself.
 
 ### Out of scope
 
