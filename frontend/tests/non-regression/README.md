@@ -251,6 +251,7 @@ Requests to the app itself are not touched.
 | `intervention-date-same-in-every-timezone.spec.ts` | Flow, not a bug: an intervention logged for 25 June shows 25 June in History and on the task row after a reload, keeps it after an edit saved untouched, and a 12-month task is next due 2027-06-25, under Europe/Paris and America/New_York (issue #72) | — |
 | `task-photos.spec.ts` | Flow, not a bug: a photo added to a task in its form shows in the grid and as "📷 1 photo" on the row, survives a reload and goes when deleted; a new task says to save first; the delete modal says the photos go too (issue #26) | — |
 | `tests/sign-in/report-print.spec.ts` | For an account in two or more spaces, the space switcher's bar printed at the top of the equipment report: in print media, at a portrait page's width, it is hidden (own instance, both projects) (issue #305) | — |
+| `detail-header-stale-reading.spec.ts` | The equipment page's header did not emphasize a reading more than 30 days old, as the card does (issue #308) | — |
 
 ## Flow map
 
@@ -308,7 +309,7 @@ is the bug.
 | Floating action button on mobile, above the tab bar; no header button there; room below the last card | `mobile-layout.spec.ts` (issue #168) |
 | Empty state: no equipment and no group | `empty-states.spec.ts` |
 | Empty state: every equipment decommissioned: "No equipments in service.", with Show decommissioned | `empty-states.spec.ts` |
-| Detail header: icon picker, Decommissioned badge, Edit / Delete, hours with Update hours and Correct reading | `equipment-groups.spec.ts`, `decommissioned-equipment.spec.ts`, `equipment-update-hours.spec.ts`, `equipment-correct-reading.spec.ts`, `equipment-delete.spec.ts` |
+| Detail header: icon picker, Decommissioned badge, Edit / Delete, hours with Update hours and Correct reading | `equipment-groups.spec.ts`, `decommissioned-equipment.spec.ts`, `equipment-update-hours.spec.ts`, `equipment-correct-reading.spec.ts`, `equipment-delete.spec.ts`; an old reading emphasized: `detail-header-stale-reading.spec.ts` |
 | Tabs: Tasks (default), History, Documents, Info | `equipment-list-and-detail.spec.ts` |
 | Documents tab: list, upload, download, delete | `equipment-documents.spec.ts` |
 | Documents tab: refused upload, missing file | `equipment-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
