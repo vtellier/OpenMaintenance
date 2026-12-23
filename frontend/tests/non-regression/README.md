@@ -252,7 +252,7 @@ Requests to the app itself are not touched.
 | `task-photos.spec.ts` | Flow, not a bug: a photo added to a task in its form shows in the grid and as "📷 1 photo" on the row, survives a reload and goes when deleted; a new task says to save first; the delete modal says the photos go too (issue #26) | — |
 | `tests/sign-in/report-print.spec.ts` | For an account in two or more spaces, the space switcher's bar printed at the top of the equipment report: in print media, at a portrait page's width, it is hidden (own instance, both projects) (issue #305) | — |
 | `detail-header-stale-reading.spec.ts` | The equipment page's header did not emphasize a reading more than 30 days old, as the card does (issue #308) | — |
-| `tests/sign-in/code-step.spec.ts` | The code step, on the sign-in and invite pages (own instance, both projects): an expired one went back to the password with no message (issue #306) | — |
+| `tests/sign-in/code-step.spec.ts` | The code step, on the sign-in and invite pages (own instance, both projects): an expired one went back to the password with no message; the field let a phone capitalise and correct a recovery code, and the invite's step said nothing of recovery codes (issue #306) | — |
 
 ## Flow map
 

@@ -62,3 +62,18 @@ for (const [where, reach] of [['sign-in', atSignInCodeStep], ['invite', atInvite
     await expect(page.getByLabel('Password', { exact: true })).toHaveValue('')
   })
 }
+
+for (const [where, reach] of [['sign-in', atSignInCodeStep], ['invite', atInviteCodeStep]] as const) {
+  test(`the code step on the ${where} page takes a recovery code on a phone, and says so`, async ({ page, expectErrors }) => {
+    expectErrors(failedRequest('/api/session', 401))
+    await reach(page)
+
+    // A recovery code has letters: the phone must not capitalise or correct them.
+    const code = page.getByLabel('Code')
+    await expect(code).toHaveAttribute('autocomplete', 'one-time-code')
+    await expect(code).toHaveAttribute('autocapitalize', 'off')
+    await expect(code).toHaveAttribute('autocorrect', 'off')
+    await expect(code).toHaveAttribute('spellcheck', 'false')
+    await expect(page.getByText('Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance.')).toBeVisible()
+  })
+}
