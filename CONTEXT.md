@@ -52,9 +52,18 @@ _Avoid_: Meter era, segment
 The equipment's running time at a reading, across every hour-meter it had: the reading plus what the earlier counters ran up to their replacement. With no replacement, it equals the reading.
 _Avoid_: Real hours, engine hours, absolute hours, adjusted reading
 
+**Reading**:
+The number shown by an hour-meter, as read, never adjusted. The equipment keeps the current one, of the hour-meter in use.
+
+**Reading in doubt**:
+The current reading, when the intervention it may have come from was deleted or lowered. The user keeps it or corrects it; the app never lowers it by itself.
+
 **Report**:
 A printable document about one equipment, made of the tasks chosen as work to do and, optionally, chosen past intervention days, to hand to a professional.
 _Avoid_: Export (the Markdown copy of the Tasks tab), work order
+
+**Due status**:
+How a task stands today, worst first: overdue, incomplete, due soon, OK. Computed on each read, never stored; the tasks of a decommissioned equipment have none.
 
 **Incomplete**:
 The state of a task, or of an equipment, that lacks a value only the user can give (an expiry date, the starting point of a months interval, an hour-meter reading). It is not late and not on time: it is unknown, and the app never invents the value. It ranks after overdue and before due soon.
@@ -63,6 +72,9 @@ _Avoid_: Overdue (for a missing value), unknown, invalid, pending
 **Date baseline**:
 The date a months interval is counted from: the task's last intervention, else the equipment's date of commissioning. A task with neither is incomplete.
 _Avoid_: Start date, anchor
+
+**Hours baseline**:
+The total hours an hours interval is counted from: those of the task's latest intervention that has a reading, or 0 for a task never done. A task done only without a reading has none.
 
 **Calendar date**:
 A day on the calendar (`YYYY-MM-DD`) with no time of day and no timezone: an intervention date, a commissioning or decommissioning date, an expiry date, a next due date. Opposed to a timestamp, a moment in time (when something was created or uploaded).

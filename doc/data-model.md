@@ -360,13 +360,11 @@ An **equipment** in service has `missing` too, but only for what it lacks by its
 - Filling the value is the only way out: the task has no snooze or "ignore". A task whose equipment the user does not want to track can be edited or deleted.
 - There is nothing to migrate: `incomplete` and `missing` are computed on every read, like the other due fields.
 
-**API (planned).** In `backend/api/openapi.yaml`, both are additions, nothing is renamed or removed:
+**API.** In `backend/api/openapi.yaml`:
 
-- `Task.due_status` gains the value `incomplete`;
+- `Task.due_status` can be `incomplete`;
 - `Task.missing`: an array of `expiry_date`, `date_baseline` or `hours_reading`, present only while `due_status` is `incomplete`;
 - `Equipment.missing`: an array of `hours_reading` (empty or absent when nothing is missing, absent for a decommissioned equipment).
-
-The descriptions of `due_trigger`, `due_in_days`, `due_in_hours` and `urgency` change where they said *overdue with no date baseline*.
 
 ### Equipment status
 

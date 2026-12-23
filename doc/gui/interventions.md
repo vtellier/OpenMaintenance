@@ -44,7 +44,7 @@ Save is disabled until all required fields are filled: date is always required; 
 
 ## Validation rules
 
-- Date cannot be in the future (after today in the user's timezone). (Optional warning if older than 5 years.)
+- Date cannot be in the future (after today in the user's timezone). (Optional warning if older than 5 years: not built.)
 - There is no rule on the date against the equipment's decommissioning date: work logged after it is accepted.
 - If `hours` is provided, it must be ≥ the equipment's current `hours`. If the user enters a lower value, show an inline warning but allow it (the equipment hours will not be lowered). The warning applies only when the date is in the current [counter period](../data-model.md#counter-periods): an older reading is compared with no current value.
 - On an equipment with hour-meter replacements, a reading outside its counter period's range (below the new counter's first reading, or above the old counter's last reading at the next replacement) is refused by the backend; the form shows the reason (see [data-model.md](../data-model.md#readings-within-a-counter-period)).

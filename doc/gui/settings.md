@@ -34,6 +34,8 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 
 ### Localisation
 
+> Planned, not built yet: the Settings screen has no Localisation section today.
+
 All locale settings are independent — changing the language does not change the date format, and vice versa. See [localisation.md](../localisation.md) for detection logic, persistence keys, and the full list of translatable strings.
 
 - **Language**: English / French / Spanish / German. Seeded from browser locale on first launch.
