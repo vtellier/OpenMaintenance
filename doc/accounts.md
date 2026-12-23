@@ -182,7 +182,7 @@ When the phone is lost and no recovery code is left, the person asks the operato
    - it opens no route: every `/api` route answers `401` to it, as without a session, except the code step;
    - it lasts **5 minutes** from the password step, and the cookie's `Max-Age` says so;
    - it ends after **5 wrong codes**: the person starts again from the password;
-   - signing in again replaces it. Signing out ends it. It is kept in the database with the sessions, and deleted at startup when it is past its end.
+   - signing in again replaces the cookie, and the earlier pending session is left to expire. Signing out ends it. It is kept in the database with the sessions, and deleted at startup when it is past its end.
 3. **The code step** takes a code from the app or a recovery code, in one field: 6 digits are a code from the app; anything else is tried as a recovery code.
    - **Right**: the pending session ends and a **new** session starts, with a new token in the cookie. It is an ordinary session (90 days, [Sessions](#sessions)). "Last seen" is written now, not at the password step.
    - **Wrong, used, or a recovery code that does not exist**: the same answer, "Wrong code.", in the same time.
@@ -244,7 +244,7 @@ openmaintenance account remove-second-factor <username>
 
   The old password stops working even if the account was compromised. The [second factor](#second-factor-236) stays.
 - **`account remove-second-factor`** is for a lost phone with no recovery code left. At once, it:
-  - deletes the account's second factor, its setup in progress if any, and its recovery codes;
+  - deletes the account's second factor and its recovery codes;
   - ends all its sessions, a pending session included: the lost phone may hold one.
 
   The password stays. It prints:
@@ -254,7 +254,7 @@ openmaintenance account remove-second-factor <username>
   alice signs in with the password alone, and can turn it on again in Settings.
   ```
 
-  An account without a second factor gets "alice has no second factor." and nothing changes, with exit status 0. Check who is asking before running it: it lowers the account to a password alone.
+  An account without a second factor gets "alice has no second factor." and nothing changes, with exit status 0. A setup in progress is left to expire (15 minutes). Check who is asking before running it: it lowers the account to a password alone.
 - **The printed link**:
   - uses the first name in `server.hostnames` when there is one ([server.md](./server.md#host-names-227)), and is then printed whole, with no placeholder or example;
   - otherwise it is the path, with a `localhost` example to adapt:
@@ -301,7 +301,7 @@ The admin sees every account, by username: admin or not, created at, last seen, 
 - **Reset the password.** It does what `account reset-password` does: it clears the password, ends every session of the account and creates a set-password link (24 hours, once). The admin copies the link and sends it on. For one's own password, Change password is the way.
 - **Remove the account**. It ends its sessions and its memberships, and deletes its set-password link. The spaces and their data stay with their other members. It is refused with `409` while the account is the last owner of a space ([spaces.md](./spaces.md#removing-an-account)). The admin's invites the account created stay valid; its invites into a space stop working.
 
-An admin acts on their own account only through Change password and Sign out: never removing it or dropping the flag in the app.
+An admin acts on their own account only through Change password, the [second factor](#second-factor-236) and Sign out: never removing it or dropping the flag in the app.
 
 **The instance always keeps an admin.** A change that would leave none (two admins removing each other at the same moment) is refused with `409` and "The instance needs at least one admin." The check runs in the same transaction as the change.
 
@@ -333,8 +333,8 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 | `GET /api/invites` | admin | `200` with the admin's pending invites, not those into a space: `id`, `created_by` (a username, or null once that account is removed), `created_at`, `expires_at`. |
 | `POST /api/invites` | admin | `201 {"id", "token", "expires_at"}`. |
 | `DELETE /api/invites/{id}` | admin, or an owner | Cancels it: `204`, or `404`. An admin cancels the admin's invites; an account that is not an admin gets `404` for them, not `403`. Owners cancel invites into their space here too ([spaces.md](./spaces.md#invites-into-a-space)). |
-| `POST /api/invite/lookup` | yes | `{token}`: `200 {}`, or `200 {"space_name"}` for an invite into a space; `404` when the invite is expired, used or cancelled. |
-| `POST /api/invite` | yes | `{token, username, password}`: creates the account and signs this browser in: `204`. An invite into a space also makes the account a member of it. Errors: `400` with the reason (username rules, taken username with `"code": "username_taken"`, password rules); `404` when the invite is not valid; `403` for plain HTTP from a public address. |
+| `POST /api/invite/lookup` | yes | `{token}`: `200 {}`, or `200 {"space_name"}` for an invite into a space; `404` when the invite is expired, used or cancelled; `429` while the client IP waits after invalid tokens (`Retry-After`). |
+| `POST /api/invite` | yes | `{token, username, password}`: creates the account and signs this browser in: `204`. An invite into a space also makes the account a member of it. Errors: `400` with the reason (username rules, taken username with `"code": "username_taken"`, password rules); `404` when the invite is not valid; `429` while the client IP waits after invalid tokens, or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
 
 Unknown usernames on the admin routes answer `404`. "admin" routes answer `403` to an account that is not an admin, except `DELETE /api/invites/{id}`, which owners use too. On an open instance they answer `401`, like Change password: there is no account to act as, and the UI never calls them there.
 
