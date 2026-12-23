@@ -53,3 +53,15 @@ func TestUpdateIntervention_AnswersTheStoredCreatedAtAndPhotoCount(t *testing.T)
 		}
 	}
 }
+
+// A new intervention has no photo, whatever the request body says.
+func TestCreateIntervention_AnswersNoPhoto(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eq := seedEquipment(t, h)
+	body := map[string]any{"equipment_id": eq, "exceptional_label": "Repair", "date": "2020-01-01", "photo_count": 7}
+	got := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", body),
+		http.StatusCreated, "log")
+	if got["photo_count"] != 0.0 {
+		t.Errorf("photo_count = %v, want 0", got["photo_count"])
+	}
+}
