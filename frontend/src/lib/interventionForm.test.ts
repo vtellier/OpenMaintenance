@@ -127,6 +127,18 @@ describe('canSave', () => {
   ])('%s', (_name, form, expected) => {
     expect(canSave(form, ctx)).toBe(expected)
   })
+
+  it('refuses a date after the user\'s today, and takes today (#307)', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2026-06-22T12:00:00')) // local noon
+      expect(canSave({ ...standard, date: '2026-06-23' }, ctx)).toBe(false)
+      expect(canSave({ ...exceptional, date: '2026-06-23' }, ctx)).toBe(false)
+      expect(canSave({ ...standard, date: '2026-06-22' }, ctx)).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('isExpiryTask', () => {
