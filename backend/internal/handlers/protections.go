@@ -25,10 +25,10 @@ func isPrivateAddr(addr netip.Addr) bool {
 	return addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() || sharedAddressSpace.Contains(addr)
 }
 
-// refusePlainHTTP answers 403 to a request that carries a password over plain
-// HTTP from a public address, unless config.yaml allows it. It reports
-// whether it answered. A request counts as HTTPS when it arrived over TLS or a
-// trusted proxy says so (clientip.Trusted.IsHTTPS).
+// refusePlainHTTP answers 403 to a request that carries a password or a
+// second-factor code over plain HTTP from a public address, unless config.yaml
+// allows it. It reports whether it answered. A request counts as HTTPS when it
+// arrived over TLS or a trusted proxy says so (clientip.Trusted.IsHTTPS).
 func (h *Handler) refusePlainHTTP(ctx echo.Context) (bool, error) {
 	r := ctx.Request()
 	if h.AllowInsecureSignIn || h.TrustedProxies.IsHTTPS(r) {

@@ -135,7 +135,7 @@ The usual settings, which every authenticator app reads (Google Authenticator, A
 - **Computed with Go's standard library** (`crypto/hmac`, `crypto/sha1`, `encoding/base32`). No library for the codes.
 - **Time-step window**: a code is accepted for the current 30-second step, the one before and the one after. A phone clock 30 seconds off, or a code typed just as it changes, still works. Beyond that, the code is wrong.
 - **The server's clock must be right**, to within a few seconds: keep NTP on ([security.md](./security.md#the-server-clock)).
-- **A code works once.** The account keeps the last time step it accepted, and a code is accepted only for a later step. So a code seen over someone's shoulder, or replayed, fails, even within its 90 seconds. Two sign-ins in the same 30 seconds need two codes: the second waits for the next one.
+- **A code works once.** The account keeps the last time step it accepted, and a code is accepted only for a later step. So a code seen over someone's shoulder, or replayed, fails, even within its 90 seconds. Two sign-ins in the same 30 seconds need two codes: the second waits for the next one. The same holds for two requests at the same time (#293): recording the step is what accepts the code, so only one of them passes.
 - **Codes are compared in constant time.**
 
 ### Turning it on
@@ -209,7 +209,7 @@ What it buys: someone who has the password gets 4 free codes, then about one eve
 
 ## Plain HTTP
 
-A request that carries a password (signing in, a set-password link, an invite, Change password, the [second factor](#second-factor-236)'s turn on, turn off and new recovery codes) over plain HTTP is accepted only from a private address:
+A request that carries a password or a second-factor code (signing in, a set-password link, an invite, Change password, the [second factor](#second-factor-236)'s code step, turn on, first code, turn off and new recovery codes) over plain HTTP is accepted only from a private address:
 
 - loopback: `127.0.0.0/8`, `::1`;
 - private IPv4: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`;
@@ -318,9 +318,9 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 | `GET /api/session` | yes | Open instance: `200 {"open": true}`. Signed in: `200 {"open": false, "account": {"username": "alice", "admin": true, "second_factor": true, "recovery_codes_left": 7}}` (`recovery_codes_left` is null without a second factor). Otherwise `401`, a pending session included. |
 | `POST /api/session` | yes | Sign in with `{username, password}`. `204` and the cookie on success; `200 {"second_factor": true}` and a pending session's cookie when the account has a second factor. Errors: `401` for wrong credentials, `429` while waiting or when too many password checks are queued (`Retry-After`), `403` for plain HTTP from a public address. |
 | `DELETE /api/session` | yes | Sign out: ends this session, if any, and clears the cookie. Always `204`. |
-| `POST /api/session/second-factor` | pending session | The code step: `{code}`, a code from the app or a recovery code. `204` and a new session's cookie. Errors: `400` "Wrong code." with `"code": "wrong_code"`; `401` without a pending session, or when it expired or reached 5 wrong codes; `429` while waiting (`Retry-After`). |
+| `POST /api/session/second-factor` | pending session | The code step: `{code}`, a code from the app or a recovery code. `204` and a new session's cookie. Errors: `400` "Wrong code." with `"code": "wrong_code"`; `401` without a pending session, or when it expired or reached 5 wrong codes; `429` while waiting (`Retry-After`); `403` for plain HTTP from a public address. |
 | `POST /api/account/second-factor/setup` | no | `{current_password}`: starts a setup, or starts it again. `200 {"key", "uri", "qr_png"}`: the setup key, the `otpauth://` link, and the QR code as a base64 PNG. Errors: `400` with `"code": "wrong_current_password"`; `409` when the second factor is already on; `429`; `403` for plain HTTP from a public address. |
-| `POST /api/account/second-factor/confirm` | no | `{code}`, a code from the app: turns the second factor on and ends the account's other sessions. `200 {"recovery_codes": [10 codes]}`. Errors: `400` with `"code": "wrong_code"`; `404` when no setup is open (none, or past 15 minutes); `429`. |
+| `POST /api/account/second-factor/confirm` | no | `{code}`, a code from the app: turns the second factor on and ends the account's other sessions. `200 {"recovery_codes": [10 codes]}`. Errors: `400` with `"code": "wrong_code"`; `404` when no setup is open (none, already confirmed, or past 15 minutes); `429`; `403` for plain HTTP from a public address. |
 | `POST /api/account/second-factor/disable` | no | `{current_password, code}`, the code from the app or a recovery code: `204`. Errors: `400` with `"code": "wrong_current_password"` or `"wrong_code"`; `404` when it is off; `429`; `403` for plain HTTP from a public address. |
 | `POST /api/account/second-factor/recovery-codes` | no | `{current_password}`: `200 {"recovery_codes": [10 codes]}`, which replace the old ones. Errors: `400` with `"code": "wrong_current_password"`; `404` when the second factor is off; `429`; `403` for plain HTTP from a public address. |
 | `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions. Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which would send the UI to the sign-in page): that one carries `"code": "wrong_current_password"` beside `error`, and the UI checks the code, not the text; `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |

@@ -1228,3 +1228,9 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
 - **The "instance-section flake" was no flake**: the page-wide `getByLabel('Link')` after the invite dialog matches by substring, and the Accounts list holds an "Actions for factor-link-…" button once this branch's second-factor suite has created that account in the shared sign-in database — the desktop project creates it before the mobile project's instance-section runs, so every full two-project run failed while single-project runs passed. The two page-wide assertions (instance-section.spec.ts, space-invites.spec.ts) now use `getByLabel('Link', { exact: true })`; the suite passes 162/162.
 - **Next**: watch CI on PR #291, then the two-axis review round the lane calls for.
 
+## 2026-12-23 — Second factor corrections (#293) and the backlog
+
+- **#293**: the review findings of PR #291 were merged without their corrections. Each write now refuses what another request did at the same time: `RecordAcceptedStep` accepts only a later step, `ConfirmSecondFactor` only an open setup, `StartSecondFactorSetup` never replaces a second factor that is on. The code step and the confirmation call `refusePlainHTTP`.
+- **Tests**: `internal/db/secondfactor_once_test.go`, and `tests/second_factor_race_test.go`, which runs the competing request inside a clock read, so the order is the same on every run.
+- **Approved by the maintainer**: the specs of #103 (PR #284) and #118 (PR #285); for #279, the browser sends its own date; for #82, "due soon" is the last 20% of the interval, 30 days or 10 h at most. #235 closed as not needed now. Dependabot #292 merged.
+- **Next:** short specs for #279 and #82, then #103, #118, #279 and #82 on `release/v2.3.0`.

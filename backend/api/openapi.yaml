@@ -1237,6 +1237,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A code over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '429':
           description: Too many failed attempts; the attempt is refused before its code is checked. `Retry-After` is the wait, in seconds
           headers:
@@ -1395,8 +1401,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A code over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: No setup is open (none, or past 15 minutes)
+          description: No setup is open (none, already confirmed, or past 15 minutes)
           content:
             application/json:
               schema:
