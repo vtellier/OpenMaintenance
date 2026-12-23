@@ -97,6 +97,9 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 		return answerRefusedSave(ctx, err)
 	}
 
+	// A new intervention has no photo, whatever the body says.
+	intervention.PhotoCount = 0
+
 	return ctx.JSON(201, intervention)
 }
 
