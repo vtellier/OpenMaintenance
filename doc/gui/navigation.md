@@ -4,7 +4,7 @@
 
 The app has four top-level sections. The first three show the data of the [current space](../../CONTEXT.md#spaces) ([spaces.md](../spaces.md)):
 
-1. **Dashboard** — Landing page. Upcoming and overdue tasks grouped by equipment.
+1. **Dashboard** — Landing page. Upcoming, incomplete and overdue tasks grouped by equipment.
 2. **Equipments** — List of the space's equipments; entry point to manage each one.
 3. **History** — Intervention history across the space's equipments.
 4. **Settings** — App-wide settings (spaces, account, theme, etc.).

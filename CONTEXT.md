@@ -44,6 +44,14 @@ _Avoid_: Log entry, job
 A printable document about one equipment, made of the tasks chosen as work to do and, optionally, chosen past intervention days, to hand to a professional.
 _Avoid_: Export (the Markdown copy of the Tasks tab), work order
 
+**Incomplete**:
+The state of a task, or of an equipment, that lacks a value only the user can give (an expiry date, the starting point of a months interval, an hour-meter reading). It is not late and not on time: it is unknown, and the app never invents the value. It ranks after overdue and before due soon.
+_Avoid_: Overdue (for a missing value), unknown, invalid, pending
+
+**Date baseline**:
+The date a months interval is counted from: the task's last intervention, else the equipment's date of commissioning. A task with neither is incomplete.
+_Avoid_: Start date, anchor
+
 **Calendar date**:
 A day on the calendar (`YYYY-MM-DD`) with no time of day and no timezone: an intervention date, a commissioning or decommissioning date, an expiry date, a next due date. Opposed to a timestamp, a moment in time (when something was created or uploaded).
 _Avoid_: Timestamp (for these), datetime
