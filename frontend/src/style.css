@@ -891,7 +891,8 @@ code {
   font-weight: 600;
 }
 
-.equipment-card__hours .very-stale {
+.equipment-card__hours .very-stale,
+.detail-header__hours .very-stale {
   color: #ef4444;
   font-weight: 600;
 }
