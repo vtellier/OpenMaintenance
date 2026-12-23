@@ -21,7 +21,7 @@ test('a card shows its description, hour-meter, last intervention and most urgen
     name: 'Card Detail Mower', description: 'Card Detail ride-on mower', tracks_hours: true, hours: 250,
   })
   const done = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Blade check', months_interval: 12 })
-  // Never done, no commissioning date: overdue.
+  // Never done, no commissioning date: incomplete (#103).
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Belt', months_interval: 12 })
   const day = await yesterday(page)
   await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: day })
@@ -33,8 +33,8 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   await expect(card).toContainText('250 h')
   await expect(card).toContainText('just now')
   await expect(card).toContainText(`Last: Card Detail Blade check, ${day}`)
-  await expect(card).toContainText('Overdue')
-  await expect(card).toContainText('Card Detail Belt — never done')
+  await expect(card).toContainText('Incomplete')
+  await expect(card).toContainText('Card Detail Belt — never done, no commissioning date')
 
   const bare = page.locator('.equipment-card').filter({ hasText: 'Card Detail Bare Trailer' })
   await expect(bare).toContainText('No intervention yet')
@@ -46,7 +46,7 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   await expect(page.getByRole('heading', { name: 'Card Detail Mower', level: 1 })).toBeVisible()
   await expect(page.locator('.sub-tabs').getByRole('link', { name: 'Tasks' })).toHaveClass(/(^|\s)active(\s|$)/)
   await expect(page.getByRole('heading', { name: 'Tasks', level: 2 })).toBeVisible()
-  await expect(page.locator('.task-row').filter({ hasText: 'Card Detail Belt' })).toContainText('Overdue')
+  await expect(page.locator('.task-row').filter({ hasText: 'Card Detail Belt' })).toContainText('Incomplete')
 })
 
 test('the History, Documents and Info tabs show the equipment\'s history, files and metadata', async ({ page }) => {
@@ -103,7 +103,7 @@ test('the equipment name on a Dashboard hour-meter banner row opens its Tasks ta
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Jump Banner Oil service', hours_interval: 200 })
 
   await page.goto('/')
-  const bannerRow = page.locator('.hours-banner__row--stale').filter({ hasText: 'Jump Banner Genset' })
+  const bannerRow = page.locator('.hours-banner__row').filter({ hasText: 'Jump Banner Genset' })
   await bannerRow.getByRole('link', { name: 'Jump Banner Genset' }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)

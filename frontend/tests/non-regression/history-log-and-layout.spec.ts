@@ -51,7 +51,7 @@ test('the ⓘ next to Exceptional intervention explains it on hover', async ({ p
 
 test('an exceptional intervention needs its label instead of a task, and leaves the task as due as before', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Exceptional Log Pump' })
-  // Never done, no commissioning date: overdue.
+  // Never done, no commissioning date: incomplete (#103).
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Exceptional Log Service', months_interval: 12 })
 
   await page.goto('/s/my-space/history')
@@ -72,7 +72,7 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row').filter({ hasText: 'Exceptional Log Service' })
-  await expect(row).toContainText('Overdue')
+  await expect(row).toContainText('Incomplete')
   await expect(row).toContainText('Last: never')
 })
 
