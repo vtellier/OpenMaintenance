@@ -34,7 +34,7 @@ On every backend startup, after opening the SQLite file:
 1. **Ensure `meta` exists.** Create the table if missing.
 2. **Bootstrap `schema_version`.** If `schema_version` is absent:
    - If the legacy domain tables (`equipments`, `tasks`, `interventions`) already exist → assume the DB is at version 1 (existing install pre-dating this mechanism).
-   - Otherwise (fresh install) → create the current schema directly and set `schema_version` to the binary's target version.
+   - Otherwise (fresh install) → create the version 1 schema and set `schema_version` to 1. Step 3 then runs every migration, so a new database and an upgraded one go through the same path.
 3. **Apply pending migrations.** For each known migration with number > current `schema_version`, run it in a transaction and update `schema_version` to that number on success.
 4. **Detect future DBs.** If current `schema_version` > the binary's target version, log the mismatch and refuse to start — running an older binary against a newer DB risks data corruption.
 5. **Record `app_version`.** Write the running binary's version string into `meta.app_version`.
@@ -46,11 +46,11 @@ Steps 2–4 happen before any handler is registered, so a failure is fatal and v
 When a schema change is required:
 
 1. Bump the target version constant in `backend/internal/db/` (the value the running binary expects).
-2. Append a migration entry: `{Version: N, SQL: "ALTER TABLE …"}`.
+2. Append a migration entry: `{Version: N, SQL: []string{"ALTER TABLE …"}}`.
 3. Update `data-model.md` if the domain shape changed.
 4. Test the upgrade path by running the new binary against a copy of a pre-migration DB.
 
-Migrations must be idempotent enough to survive a crash between the SQL executing and the `schema_version` update — prefer `IF NOT EXISTS` / `IF EXISTS` clauses where SQLite supports them, or write the migration so re-running it is a no-op.
+A migration's statements and the `schema_version` update commit in one transaction, so a crash leaves the previous version whole and the migration runs again at the next start. It need not be idempotent, but it must not contain a statement that SQLite refuses inside a transaction (e.g. `VACUUM`).
 
 ## What does **not** trigger a migration
 

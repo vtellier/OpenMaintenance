@@ -216,7 +216,7 @@ export type { Browser, Page } from '@playwright/test'
 export { API, BACKEND_URL }
 
 /**
- * POSTs `data` to the API path (e.g. `/equipments`) and returns the JSON
+ * POSTs `data` to the API path (e.g. `/spaces/my-space/equipments`) and returns the JSON
  * answer. A refused setup fails the test here, with the backend's reason,
  * rather than later with a confusing error.
  */

@@ -10,9 +10,9 @@ The rules for attachments (equipment documents, intervention photos) were spread
 
 ## Decision
 
-`internal/attachments` sits **below** `db`: it imports neither `db` nor `handlers`. It owns the SQL of `equipment_files` and `intervention_files` and the bytes under `files/`. Their migrations stay in `db` with the others.
+`internal/attachments` sits **below** `db`: it imports neither `db` nor `handlers`. It owns the SQL of `equipment_files`, `intervention_files` and, since #26, `task_files`, and the bytes under `files/`. Their migrations stay in `db` with the others.
 
-`db` calls into it from its startup check, its backup, and its equipment, task and intervention delete functions. Anything that needs another table is handed in by the caller: whether the owner exists, which equipment an intervention belongs to, and the save of the intervention during a move.
+`db` calls into it from its startup check, its backup, and its equipment, task and intervention delete functions. Anything that needs another table is handed in by the caller: whether the owner exists, which equipment an intervention belongs to, and the save of the intervention during a move. (Since #233, one exception: counting a space's attachments reads `equipments`, `tasks` and `interventions` to find the owners in that space.)
 
 ## Alternatives considered
 

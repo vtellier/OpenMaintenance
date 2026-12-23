@@ -1,5 +1,7 @@
 # Localisation
 
+> **Status: planned, not built** (ROADMAP, Milestone 11). Only the [report language](#report-language) exists. Today the app is in English, dates show as `YYYY-MM-DD`, and hour values use the browser's own number format.
+
 How OpenMaintenance adapts its language and display formats to the user's region and preferences.
 
 ## Overview
@@ -150,12 +152,12 @@ The following categories of text are translated into all supported languages:
 
 ### Status and relative-time strings
 - Relative time: "just now", "Xm ago", "Xh ago", "Xd ago", "Xmo ago", "Xy ago", "never"
-- Due status: "Overdue", "Incomplete", "Due soon", "OK", and the timing text "Xd ago", "today", "in Xd", "X h ago", "now", "in X h", and what an incomplete task lacks: "no expiry date", "never done, no commissioning date", "no hour-meter reading" (see [gui/dashboard.md](./gui/dashboard.md#timing-text))
+- Due status: "Overdue", "Incomplete", "Due soon", "OK", and the timing text "Xd ago", "today", "in Xd", "X h ago", "now", "in X h", "Expires today", "Expires in X days", "Expired X days ago", and what an incomplete task lacks: "no expiry date", "never done, no commissioning date", "no hour-meter reading" (see [gui/dashboard.md](./gui/dashboard.md#timing-text))
 
 ### Empty states
-- "No equipments yet. Add your first one."
+- "No equipments yet. Add your first equipment."
 - "You're all caught up. Nothing due right now."
-- "No interventions recorded yet."
+- "No interventions logged yet. Once you mark tasks as done, they'll appear here."
 
 ### Confirmation and error messages
 - Delete confirmations, cascade warnings

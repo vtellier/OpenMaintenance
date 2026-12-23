@@ -101,8 +101,8 @@ Older releases stored each backup as a plain copy of the database, `<db-stem>.<Y
 There is no restore button; restoring is a manual operator task:
 
 1. Stop OpenMaintenance.
-2. Move the current database file and `files/` directory aside.
-3. Extract the archive into the database directory, e.g. `tar -xzf backups/maintenance.20260101-120000.tar.gz -C /path/to/db-dir`.
+2. Move the current database file, its `-journal` file if there is one (e.g. `maintenance.db-journal`), and the `files/` directory aside.
+3. Extract the archive into the database directory, e.g. `tar -xzf backups/maintenance.20260101-120000.tar.gz -C /path/to/db-dir`. Extract as the user the service runs as, or it cannot read the files. With the install of [security.md](./security.md): `sudo -u openmaintenance tar -xzf /var/lib/openmaintenance/backups/maintenance.20260101-120000.tar.gz -C /var/lib/openmaintenance`.
 4. Start OpenMaintenance. Migrations bring an older database up to date.
 
-A legacy `.bak` file is restored by copying it to the database path (e.g. `maintenance.db`); it holds no attached files.
+A legacy `.bak` file holds only the database. Stop OpenMaintenance, move the current database file and its `-journal` file aside, but leave `files/` in place, since the restored database still refers to the files in it. Then copy the `.bak` to the database path (e.g. `maintenance.db`) as that same user, and start OpenMaintenance.

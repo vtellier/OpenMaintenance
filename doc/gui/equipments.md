@@ -33,17 +33,17 @@ Browse, find, and create equipments. Get an at-a-glance status of each.
 - **Equipment icon** (emoji, defaults to 🔧) shown as a small avatar in the top-left corner of the card.
 - **Equipment name** (large, primary).
 - **Description** (optional, truncated to 1–2 lines).
-- **Hour-meter** value (only if the equipment tracks hours, e.g. *"1 245 h"*) + the **last hour-meter update** as relative time (e.g. *"updated 3 days ago"*, *"never updated"*). Stale updates (older than the configured threshold) are visually emphasized. With **no reading yet**, the value reads *"No reading yet"*, emphasized, and there is no update time.
-- **Last intervention**: the latest of any kind, date + what it was for: the task name, or the label of an exceptional intervention (logged with no task) (e.g. *"Last: Oil change, 12 Apr 2026"*, *"Last: Hull repaint, 12 Apr 2026"*). If none, show *"No intervention yet"*.
-- **Next due**: the most urgent upcoming task, the first in [urgency order](../data-model.md#ranking-tasks-by-urgency), with its urgency indicator (color + status label), its name and its timing text, the same timing text as the dashboard (see [dashboard.md](./dashboard.md#timing-text)), e.g. *"[Overdue] Oil change — 120 h ago"*. When several tasks have that status, their count replaces the name, followed by the most urgent one's timing text, e.g. *"[Overdue] 3 tasks — most urgent 120 h ago"*. If none, show *"All tasks OK"*.
+- **Hour-meter** value (only if the equipment tracks hours, e.g. *"1 245 h"*) + the **last hour-meter update** as relative time (e.g. *"updated 3d ago"*, *"updated never"*). Stale updates (older than the configured threshold) are visually emphasized. With **no reading yet**, the value reads *"No reading yet"*, emphasized, and there is no update time.
+- **Last intervention**: the latest of any kind, date + what it was for: the task name, or the label of an exceptional intervention (logged with no task) (e.g. *"Last: Oil change, 2026-04-12"*, *"Last: Hull repaint, 2026-04-12"*). If none, show *"No intervention yet"*.
+- **Next due**: the most urgent upcoming task, the first in [urgency order](../data-model.md#ranking-tasks-by-urgency), with its urgency indicator (color + status label), its name and its timing text, the same timing text as the dashboard (see [dashboard.md](./dashboard.md#timing-text)), e.g. *"[Overdue] Oil change — 120 h ago"*. When several tasks have that status, their count replaces the name, followed by the most urgent one's timing text, e.g. *"[Overdue] 3 tasks — most urgent 120 h ago"*. When every task is OK, the line reads *"[OK] All clear!"*. An equipment with no task and nothing missing has no status line.
   - **The badge is the [equipment status](../data-model.md#equipment-status)**: Overdue, then Incomplete, then Due soon, then OK. When Incomplete is the worst, the line names what is missing instead of an amount: one incomplete task reads *"[Incomplete] Replace CO2 cartridge — no expiry date"*, several read *"[Incomplete] 3 tasks"* with no amount. An equipment that tracks hours with no reading, and no incomplete task, reads *"[Incomplete] No hour-meter reading"*.
   - The equipment's own missing reading also shows in the hour-meter spot above, whatever the badge, so an overdue badge never hides it.
 - Clicking a card → navigates to the equipment detail screen.
 
-A **decommissioned** equipment's card (shown only with **Show decommissioned** checked) is **dimmed**. Its **Next due** line is replaced by a **"Decommissioned"** badge and the date, e.g. *"[Decommissioned] 3 Mar 2024"*: its tasks have no due status. Its hour-meter update is never emphasized as stale. The rest of the card is unchanged.
+A **decommissioned** equipment's card (shown only with **Show decommissioned** checked) is **dimmed**. Its **Next due** line is replaced by a **"Decommissioned"** badge and the date, e.g. *"[Decommissioned] 2024-03-03"*: its tasks have no due status. Its hour-meter update is never emphasized as stale. The rest of the card is unchanged.
 
 ### Empty state
-When there is no equipment and no group: friendly message *"No equipments yet."* + a prominent **"+ Add your first equipment"** button. Empty groups alone are listed as sections.
+When there is no equipment and no group: friendly message *"No equipments yet."* + a link **Add your first equipment**. Empty groups alone are listed as sections.
 
 When every equipment is decommissioned and hidden, and there is no group: *"No equipments in service."*, with the **Show decommissioned** checkbox.
 
@@ -53,8 +53,8 @@ When every equipment is decommissioned and hidden, and there is no group: *"No e
 - **Equipment icon** (emoji, defaults to 🔧) shown on the left side, before the name. Clicking it opens the emoji picker; the change is saved immediately.
 - Equipment name, followed by a **"Decommissioned"** badge when the equipment is [decommissioned](../data-model.md#decommissioning), or an **"Incomplete"** badge when it is [incomplete](#incomplete-equipment).
 - Edit / delete actions.
-- Hour-meter value + last update relative time (e.g. *"1 245 h • updated 3 days ago"*) + **"Update hours"**, **"Correct reading"** and **"Hour-meter replaced"** actions. Only if the equipment tracks hours. Stale values are emphasized. With no reading yet it reads *"No reading yet"*, emphasized, with a primary **"Enter reading"** button in place of **"Update hours"** (the same form) and no **"Correct reading"**: there is nothing to correct. **"Hour-meter replaced"** stays.
-- Once the equipment has an [hour-meter replacement](../data-model.md#hour-meter-replacement), the value is followed by its [total hours](../data-model.md#total-hours) (`hours_total`), e.g. *"1 491 h • total 2 925 h • updated 3 days ago"*. Without a replacement the total is not shown: it equals the reading.
+- Hour-meter value + last update relative time (e.g. *"1 245 h • updated 3d ago"*) + **"Update hours"**, **"Correct reading"** and **"Hour-meter replaced"** actions. Only if the equipment tracks hours. Stale values are emphasized. With no reading yet it reads *"No reading yet"*, emphasized, with a primary **"Enter reading"** button in place of **"Update hours"** (the same form) and no **"Correct reading"**: there is nothing to correct. **"Hour-meter replaced"** stays.
+- Once the equipment has an [hour-meter replacement](../data-model.md#hour-meter-replacement), the value is followed by its [total hours](../data-model.md#total-hours) (`hours_total`), e.g. *"1 491 h • total 2 925 h • updated 3d ago"*. Without a replacement the total is not shown: it equals the reading.
 
 ### Tabs
 
@@ -63,7 +63,7 @@ The detail screen has four tabs:
 1. **Tasks** — The maintenance program of this equipment; **Done** on a row opens the intervention form prefilled for that task. See [tasks.md](./tasks.md).
 2. **History** — All interventions performed on this equipment, most recent first.
 3. **Documents** — Files attached to this equipment (manuals, invoices, warranties). See below.
-4. **Info** — Equipment metadata: name, description, date of commissioning, **date of decommissioning** (right after it, only when the equipment is decommissioned), **icon emoji**, `tracks_hours` toggle. Both dates are set from the edit form. The group is not shown here; it is set from the edit form too. The hour-meter reading is not metadata: editing the equipment never changes it or its freshness (see [data-model.md](../data-model.md#what-changes-the-reading)). When the **date of commissioning** is empty and a months task needs it, the row shows *"Not set"* with an **Incomplete** badge and a **"Set date"** link to the edit form (see [Incomplete equipment](#incomplete-equipment)).
+4. **Info** — Equipment metadata: name, description, date of commissioning, **date of decommissioning** (right after it, only when the equipment is decommissioned), **icon emoji**, hour-meter tracking (*Enabled* / *Disabled*), the **current hours** when it tracks hours (*"No reading yet"* without one), and the day the equipment was **created**. All of it is read-only. Both dates are set from the edit form. The group is not shown here; it is set from the edit form too. The hour-meter reading is not metadata: editing the equipment never changes it or its freshness (see [data-model.md](../data-model.md#what-changes-the-reading)). When the **date of commissioning** is empty and a months task needs it, the row shows *"Not set"* with an **Incomplete** badge and a **"Set date"** link to the edit form (see [Incomplete equipment](#incomplete-equipment)).
 
 The Tasks tab is the default when opening an equipment.
 
@@ -170,8 +170,8 @@ Several replacements can be recorded over the equipment's life, at different dat
 
 ### Flow: Toggle hour-meter on an existing equipment
 1. User opens the edit form (`/equipments/{id}/edit`).
-2. Turning `tracks_hours` on: a hours field appears, user sets initial value. It is prefilled with the last known reading (kept from an earlier tracking period), or empty if there is none (never `0`), and cannot be lower than that reading. On save, a value becomes the reading and `hours_updated_at` is set to "now"; an empty field leaves the equipment with no reading, [incomplete](#incomplete-equipment).
-3. Turning `tracks_hours` off: the app warns that any task using `hours_interval` will be affected. Confirmation required. The last reading and its freshness are kept (hidden), so turning the hour-meter back on cannot lower it.
+2. Turning `tracks_hours` on: a hours field appears, user sets initial value. It is prefilled with the last known reading (kept from an earlier tracking period), or empty if there is none (never `0`), and cannot be lower than that reading. On save, a value becomes the reading and `hours_updated_at` is set to "now"; an empty field leaves the equipment with no reading, [incomplete](#incomplete-equipment). When a task has an hours interval, saving first opens a modal: *"Enable hour-meter tracking?"*
+3. Turning `tracks_hours` off: when a task has an hours interval, a modal (*"Turn off hour-meter tracking?"*) warns that those intervals stop counting until it is turned back on, and asks to confirm; otherwise it saves at once. The last reading and its freshness are kept (hidden), so turning the hour-meter back on cannot lower it.
 
 The hours field only appears while turning the hour-meter on. When editing an equipment that already tracks hours, the form has no hours field: the reading changes only through **"Update hours"** (or the Dashboard's **"Same hours"**), **"Correct reading"** and interventions.
 
@@ -191,7 +191,7 @@ The new icon then appears wherever the equipment is referenced (list cards, dash
 
 ### Flow: Delete a document
 1. User taps the **Delete** action on a document row.
-2. Confirmation: *"Delete this file?"*
+2. Confirmation: *"Delete <name>? This cannot be undone."*
 3. On confirm, file is removed from disk and the row disappears.
 
 ### Flow: Delete an equipment
@@ -219,7 +219,7 @@ Groups are created from [the Group picker](#the-group-picker) of the equipment f
 |  +----------------+  +----------------+              |
 |  |[🔧] Main Engine|  |[🚤] Outboard   |              |
 |  | 1 245 h        |  | No reading yet |              |
-|  | upd. 2 mo ago  |  |                |              |
+|  | upd. 2mo ago   |  |                |              |
 |  | Last: Oil ch.  |  | Last: —        |              |
 |  | 🔴 Oil overdue |  | 🔷 Incomplete  |              |
 |  +----------------+  +----------------+              |
@@ -238,7 +238,7 @@ Groups are created from [the Group picker](#the-group-picker) of the equipment f
 ```
 +------------------------------------------------------+
 |  ← [🔧] Main Engine         [Update hours] [⋯ Edit] |
-|       1 245 h • updated 3 days ago                   |
+|       1 245 h • updated 3d ago                       |
 +------------------------------------------------------+
 |  [ Tasks ]  [ History ]  [ Documents ]  [ Info ]     |
 +------------------------------------------------------+
@@ -256,7 +256,7 @@ Groups are created from [the Group picker](#the-group-picker) of the equipment f
 |  Tasks  History  [ Documents ]  Info                 |
 +------------------------------------------------------+
 |                               [+ Upload document]    |
-|  abc123.pdf     1.2 MB   12 Apr 2026  [↓] [Delete]  |
-|  def456.pdf     4.7 MB   03 Jan 2026  [↓] [Delete]  |
+|  abc123.pdf     1.2 MB • 2026-04-12  [↓] [Delete]   |
+|  def456.pdf     4.7 MB • 2026-01-03  [↓] [Delete]   |
 +------------------------------------------------------+
 ```

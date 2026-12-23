@@ -17,7 +17,8 @@ import (
 )
 
 // logInterval is the least time between two logged refusals, so that a
-// scanner cannot flood the log.
+// scanner cannot flood the log with them. The request log still has its own
+// line for each request.
 const logInterval = time.Minute
 
 // maxShownName cuts a long name short in the body and the log.
