@@ -371,6 +371,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FileInfo'
+        '400':
+          description: The form could not be read or has no `file` part (`missing file`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Equipment not found
         '413':
@@ -609,6 +615,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       operationId: createTask
       parameters:
@@ -787,6 +799,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FileInfo'
+        '400':
+          description: The form could not be read or has no `file` part (`missing file`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Task not found
         '413':
@@ -897,6 +915,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Intervention'
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       operationId: createIntervention
       parameters:
@@ -959,7 +983,9 @@ paths:
       summary: Update an intervention
       description: >
         Update an existing intervention. A higher hours_at raises the
-        equipment's reading; a lower one, or none, never lowers it (see
+        equipment's reading when it was read on the counter in use now (see
+        doc/data-model.md, "Counter periods"); a lower one, or none, never
+        lowers it (see
         PUT /equipments/{id}/hours/correction). An exceptional intervention
         whose `equipment_id` matches no equipment is refused with `400` and
         `{"error": "equipment not found"}`.
@@ -1068,6 +1094,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FileInfo'
+        '400':
+          description: The form could not be read or has no `file` part (`missing file`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Intervention not found
         '413':
@@ -1796,9 +1828,10 @@ paths:
       summary: Remove an account
       description: >
         Admins only. Ends the account's sessions and deletes its set-password
-        link and its memberships. Invites it created stay valid. The checks that
-        the instance keeps an admin, and that no space loses its last owner,
-        run in the same transaction as the removal.
+        link and its memberships. The admin's invites it created stay valid;
+        its invites into a space stop working. The checks that the instance
+        keeps an admin, and that no space loses its last owner, run in the same
+        transaction as the removal.
       tags:
         - Accounts
       parameters:
@@ -2094,8 +2127,10 @@ paths:
       summary: List the caller's spaces
       description: >
         The spaces the signed-in account is a member of, by name. On an open
-        instance, the one space, with `role: null`. This is the only space route
-        that answers on an open instance.
+        instance, the one space, with `role: null`. On an open instance, the
+        other routes that manage spaces, members and invites answer `401`; the
+        lists and creates under `/spaces/{slug}/` (equipments, groups, tasks,
+        interventions) work with its one space's slug.
       tags:
         - Spaces
       responses:
@@ -2803,11 +2838,13 @@ components:
           default: false
         hours:
           type: number
-          description: Current hour-meter value. Only relevant if tracks_hours is true
+          nullable: true
+          description: Current hour-meter value, null when there is no reading. Only relevant if tracks_hours is true
         hours_updated_at:
           type: string
           format: date-time
-          description: When the hour-meter was last updated. Only relevant if tracks_hours is true
+          nullable: true
+          description: When the hour-meter was last updated, null when there is no reading. Only relevant if tracks_hours is true
         hours_total:
           type: number
           readOnly: true
@@ -3047,8 +3084,9 @@ components:
           description: >-
             Computed. next_due_hours minus the equipment's current hours_total:
             positive while below, negative once reached or passed (-120 = due
-            120 h ago). Present whenever the hours interval applies (equipment
-            tracks hours and has a current reading).
+            120 h ago). Present when the task has an hours interval, the
+            equipment tracks hours and has a reading, and the task was never
+            performed or has an intervention with a reading.
         urgency:
           type: number
           format: double
@@ -3061,13 +3099,12 @@ components:
             soon by hours, ok by months but further through its interval).
             Not clamped: negative when the baseline is ahead of today or the
             reading. Clients rank tasks by due_status, then urgency (highest
-            first, none last), then name and id. Absent when no interval
-            applies, and when only a months interval applies and the task has
-            no date baseline (it is then incomplete, with nothing to measure
-            from). Expiry task: (today - date fitted) / (expiry date - date
-            fitted); absent with only a current_expiry_date; the largest
-            double when the part was fitted already expired. See
-            doc/data-model.md, "Urgency".
+            first, none last), then name and id. Absent when no rule gives a
+            fraction: none applies, or those that apply are incomplete (no
+            date baseline, no hour-meter reading). Expiry task: (today - date
+            fitted) / (expiry date - date fitted); absent with only a
+            current_expiry_date; the largest double when the part was fitted
+            already expired. See doc/data-model.md, "Urgency".
         created_at:
           type: string
           format: date-time
@@ -3156,13 +3193,14 @@ components:
         hours_at:
           type: number
           minimum: 0
+          nullable: true
           description: >-
             Hour-meter reading at the time of the intervention, 0 or more (a
             negative value is rejected), as read on the counter in use on its
-            date. Only relevant if the equipment tracks hours. Rejected when
-            outside the readings its counter period can have. On an hour-meter
-            replacement: the old counter's last reading, required. See
-            doc/data-model.md, "Counter periods".
+            date; null when there is no reading. Only relevant if the equipment
+            tracks hours. Rejected when outside the readings its counter period
+            can have. On an hour-meter replacement: the old counter's last
+            reading, required. See doc/data-model.md, "Counter periods".
         meter_start:
           type: number
           minimum: 0

@@ -13,7 +13,7 @@
 #    overrides it), its own
 #    database and files, no backups. The binary reads config.yaml from its own
 #    directory and resolves database.path against it, so the run never touches
-#    backend/maintenance.db, and it can run next to `make dev` (:3001, :5173).
+#    backend/bin/maintenance.db, and it can run next to `make dev` (:3001, :5173).
 #    A fresh directory keeps each run isolated.
 # 3. Starts it, refusing a port something already listens on and checking that
 #    /api/version answers with the version just built, so the suite can never

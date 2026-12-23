@@ -253,7 +253,7 @@ The bugs the migration's specs found (`test.fixme`) or the ports kept on purpose
 - [x] **History, photos, Dashboard and Equipments show only their latest reload** (issue #214, PR #217): the #196 counter guards each page's reload, so an older response that lands last is ignored
 - [x] **An unknown `/api` path answers 404** (issue #206, PR #218): a `GET` on `/api` or under it that no route matches gets Echo's JSON 404, not `index.html`; other paths, `/apiary` included, still get the web UI
 - [x] **Editing a task never fails on its hidden hours interval** (issue #181, PR #219): with the hour-meter off, the task keeps its hours interval, hidden; the form neither checks nor sends it, and `PUT` keeps the stored value when it is left out
-- [x] **The migration follow-ups and the fixes found along the way are done** (issues #171, #172, #174, #187, #199, #210, #211): the bottom tab bar reaches portrait tablets (#174), turning the hour-meter off asks first when tasks count hours (#171) and the intervention form warns when a reading would be lower than the equipment's (#172), the navigation specs' heading checks can no longer pass on the Not Found page (#187), the group picker closes its inline "+ New group" form when a group is picked (#210), CI-built artifacts show a version instead of a bare SHA (#199), and the web UI's hashed assets answer a year of `Cache-Control` while `index.html` revalidates (#211, PRs #270 and #271 merged); #179 was settled in v2.2.0 (Milestone 29)
+- [x] **The migration follow-ups and the fixes found along the way are done** (issues #171, #172, #174, #187, #199, #210, #211): the bottom tab bar reaches portrait tablets (#174), turning the hour-meter off asks first when tasks count hours (#171) and the intervention form warns when a reading would be lower than the equipment's (#172), the navigation specs' heading checks can no longer pass on the Not Found page (#187), the group picker closes its inline "+ New group" form when a group is picked (#210), CI-built artifacts show a version instead of a bare SHA (#199), and the web UI's hashed assets answer a year of `Cache-Control` while `index.html` revalidates (#211, PRs #270 and #271 merged); #179 was settled in v2.2.0 (Milestone 31)
 
 ## Milestone 27 — Task Export (issue #221)
 
@@ -280,13 +280,13 @@ Several owners on one instance, each space's data kept apart. After Milestone 28
 - [x] Spaces in the data model and the API (#233) (#264)
 - [x] Space switcher and membership screens (#234) (#265)
 
-## Milestone 28 — Equipment report (issue #223)
+## Milestone 30 — Equipment report (issue #223)
 
 - [x] **Print an equipment report** (issue #223): a Report page per equipment (`/s/<slug>/equipments/<id>/report`) to hand to a professional; pick and order the work to do, optionally past intervention days, choose the document's language (EN, FR, ES, DE), and print on A4 or Letter
 
-## Milestone 29 — Release v2.2.0 (2026-12-11)
+## Milestone 31 — Release v2.2.0 (2026-12-11)
 
-Built on the integration branch `release/v2.2.0`; the release PR into `main` waits for the maintainer.
+Released 2026-12-11 from the integration branch `release/v2.2.0` (PR #289).
 
 - [x] **Task photos** (issue #26): photos on a task, with a badge on the task row; files follow the task's deletion (PR #288)
 - [x] **Calendar dates are plain dates** (issue #72): the migration to schema 14 turns stored timestamps into dates with `'+11 hours','+59 minutes'`, not the specced `+12 hours`, which would have moved 331 of 357 real dates (PR #287)
@@ -297,7 +297,7 @@ Built on the integration branch `release/v2.2.0`; the release PR into `main` wai
 - [x] Self-update (issue #11) closed: the update notice is enough
 - [x] Specs approved (2026-12-23), to build for v2.3.0: #103 (PR #284), #118 (PR #285)
 
-## Milestone 30 — Optional Second Factor (issue #236)
+## Milestone 32 — Optional Second Factor (issue #236)
 
 An optional authenticator-app code after the password, per account. Spec in [doc/accounts.md](./doc/accounts.md), decision in [ADR 0012](./doc/adr/0012-second-factor-is-authenticator-app-codes.md).
 
@@ -308,19 +308,23 @@ An optional authenticator-app code after the password, per account. Spec in [doc
 - [x] README line, security.md's lost-phone and clock sections checked against the code
 - [x] **Requests at the same time** (issue #293): a code works once, a setup is confirmed once and never replaces a second factor that is on; the code step and the confirmation refuse plain HTTP from a public address
 
-## Milestone 31 — Release v2.3.0
+## Milestone 33 — Release v2.3.0
 
-Built on the integration branch `release/v2.3.0`; the release PR into `main` waits for the maintainer.
+Released 2026-12-23 from the integration branch `release/v2.3.0` (PR #300).
 
 - [x] **Due-soon window** (issue #82): the last 20% of the interval, 30 days or 10 h at most, so a short interval is not due soon as soon as it is done
 - [x] **"Today" in the user's timezone** (issue #279): the client sends its date with every request that answers tasks
 - [x] **Incomplete equipment** (issue #103)
 - [x] **Hour-meter replacement** (issue #118)
 
-## V1 — Released
+## Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0
 - [x] **v1.1.0 released** (2026-11-29): the task export (#221); frontend only, no schema change since v1.0.0
+- [x] **v2.0.0 released** (2026-12-08): safe on a public server (Milestone 28)
+- [x] **v2.1.0 released** (2026-12-08): shared spaces (Milestone 29)
+- [x] **v2.2.0 released** (2026-12-11): the equipment report (Milestone 30), task photos and more (Milestone 31)
+- [x] **v2.3.0 released** (2026-12-23): the optional second factor (Milestone 32), incomplete equipment, hour-meter replacement and more (Milestone 33)
 
 ## Future (post-V1)
 
@@ -331,9 +335,8 @@ Built on the integration branch `release/v2.3.0`; the release PR into `main` wai
 - Email/push notifications
 - File attachments — equipment documents (#3) and intervention photos (#25) done; task photos (#26) done in v2.2.0
 - Equipment icon (#2) done; equipment picture dropped from scope
-- Backup of attached files (#27)
 - Mobile app (native)
 - Open sign-up: closed as not needed now (#235)
-- Optional second factor, authenticator app codes (#236) — done in Milestone 30
+- Optional second factor, authenticator app codes (#236) — done in Milestone 32
 
 > See [`doc/overview.md`](./doc/overview.md) for the product vision and [`doc/data-model.md`](./doc/data-model.md) for data model details.

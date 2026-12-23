@@ -1,1 +1,1 @@
-@../../.agents/skills/bug-fix/SKILL.md
+../../.agents/skills/bug-fix/SKILL.md
