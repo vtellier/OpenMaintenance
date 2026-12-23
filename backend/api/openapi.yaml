@@ -275,7 +275,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Equipment'
         '400':
-          description: Invalid input (equipment does not track hours, negative value, or value below current)
+          description: Invalid input (missing hours, equipment does not track hours, negative value, or value below current)
         '404':
           description: Equipment not found
   /equipments/{id}/hours/correction:
@@ -310,7 +310,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Equipment'
         '400':
-          description: Invalid input (equipment does not track hours, or negative value)
+          description: Invalid input (missing hours, equipment does not track hours, or negative value)
         '404':
           description: Equipment not found
   /equipments/{equipment_id}/files:

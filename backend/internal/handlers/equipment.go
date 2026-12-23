@@ -123,18 +123,22 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 // is refreshed even when the value is unchanged, so the user can dismiss the
 // Dashboard freshness reminder when the equipment simply has not run.
 func (h *Handler) UpdateEquipmentHours(ctx echo.Context, id int) error {
+	// A pointer, so that a body without hours is refused instead of read as 0.
 	var input struct {
-		Hours float64 `json:"hours"`
+		Hours *float64 `json:"hours"`
 	}
 	if err := ctx.Bind(&input); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	if input.Hours == nil {
+		return ctx.JSON(400, map[string]string{"error": "hours is required"})
 	}
 
 	existing, ok, err := h.loadEquipment(ctx, id)
 	if !ok {
 		return err
 	}
-	if err := hourmeter.Confirm(h.DB, existing, input.Hours); err != nil {
+	if err := hourmeter.Confirm(h.DB, existing, *input.Hours); err != nil {
 		return hourMeterError(ctx, err)
 	}
 
