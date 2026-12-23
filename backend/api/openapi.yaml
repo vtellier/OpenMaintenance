@@ -2926,7 +2926,9 @@ components:
         due_status:
           type: string
           description: >-
-            Computed due status (overdue, due_soon, ok). Absent, like every
+            Computed due status (overdue, due_soon, ok). A task is due_soon in
+            the last 20% of its interval, 30 days or 10 h at most; an expiry
+            task, in the 30 days before its expiry date. Absent, like every
             other computed due field, for a task of a decommissioned equipment:
             it is never due.
           enum:
