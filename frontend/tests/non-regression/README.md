@@ -364,7 +364,6 @@ is the bug.
 | Validation: no rule against the decommissioning date | `equipment-create-and-decommission.spec.ts` |
 | Validation: lower hours allowed, equipment not lowered | `intervention-photos-and-hours.spec.ts` |
 | Validation: lower hours show an inline warning | `intervention-photos-and-hours.spec.ts` |
-| Validation: warning when older than 5 years | Uncovered: optional in the doc, not built |
 | Side effects: standard re-computes the task, exceptional does not | `done-opens-full-form-prefilled.spec.ts`, `history-log-and-layout.spec.ts` |
 | Editing and deleting, from either History | `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `date-shifts-back-east-of-utc.spec.ts` |
 | Reading in doubt after a delete or an edit | `delete-intervention-asks-about-reading.spec.ts`, `edit-intervention-asks-about-reading.spec.ts` |
