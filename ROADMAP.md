@@ -317,6 +317,14 @@ Released 2026-12-23 from the integration branch `release/v2.3.0` (PR #300).
 - [x] **Incomplete equipment** (issue #103)
 - [x] **Hour-meter replacement** (issue #118)
 
+## Milestone 34 — Quality check of the docs against the application (tracking issue #301)
+
+- [x] Docs, glossary, ADRs, skills and agent guide corrected where they no longer matched the code (PR #309)
+- [x] `make check-docs` in CI: links, anchors and commands named in the docs
+- [x] API: invalid `commissioned_at`, hours, names and labels are refused (#302); updates answer the stored values (#303)
+- [x] Server: a wrong first code is logged as the code step, and the account commands accept a username that starts with `-` (#304)
+- [x] Screens: the report prints without the space switcher (#305), second factor messages (#306), no intervention date after today (#307), four texts and styles (#308)
+
 ## Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0
