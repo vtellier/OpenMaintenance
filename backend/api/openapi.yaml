@@ -157,7 +157,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Equipment'
         '400':
-          description: Invalid input (e.g. negative hours, even with tracks_hours false, or a decommissioned_at that is malformed, in the future or before commissioned_at)
+          description: Invalid input (e.g. negative hours, even with tracks_hours false, or a commissioned_at that is not a YYYY-MM-DD date, or a decommissioned_at that is malformed, in the future or before commissioned_at)
         '404':
           description: The space is not one of the caller's (`Space not found`)
           content:
@@ -222,7 +222,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Equipment'
         '400':
-          description: Invalid input (e.g. negative hours, even when not turning tracks_hours on, or turning tracks_hours on with hours below the reading kept from an earlier tracking period, or a decommissioned_at that is malformed, in the future or before commissioned_at)
+          description: Invalid input (e.g. negative hours, even when not turning tracks_hours on, or turning tracks_hours on with hours below the reading kept from an earlier tracking period, or a commissioned_at that is not a YYYY-MM-DD date, or a decommissioned_at that is malformed, in the future or before commissioned_at)
         '404':
           description: Equipment not found
     delete:
@@ -2850,7 +2850,10 @@ components:
         commissioned_at:
           type: string
           format: date
-          description: Date the equipment was put into service (YYYY-MM-DD). Optional.
+          description: >
+            Date the equipment was put into service (YYYY-MM-DD). Optional:
+            omitted or "" is none. Any other value that is not a YYYY-MM-DD
+            date is rejected (400, "commissioned_at must be a YYYY-MM-DD date").
         decommissioned_at:
           type: string
           format: date
@@ -2861,7 +2864,7 @@ components:
             client that edits one field sends the current decommissioned_at
             back. Rejected (400) when it is not a YYYY-MM-DD date ("Decommissioning
             date must be a YYYY-MM-DD date"), after today in UTC+14
-            ("Decommissioning date cannot be in the future") or before a valid
+            ("Decommissioning date cannot be in the future") or before
             commissioned_at ("Decommissioning date cannot be before the
             commissioning date").
         icon:

@@ -41,6 +41,9 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 	if refused, err := h.checkEquipmentGroup(ctx, space.ID, input.GroupID); refused {
 		return err
 	}
+	if err := checkCommissioning(input); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
@@ -87,6 +90,9 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 	}
 	if refused, err := h.checkEquipmentGroup(ctx, existing.SpaceID, input.GroupID); refused {
 		return err
+	}
+	if err := checkCommissioning(input); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -221,11 +227,23 @@ func latestAcceptedDate(now time.Time) time.Time {
 	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
 }
 
+// checkCommissioning checks a create or edit request's commissioning date. An
+// empty one is none: it is cleared. Otherwise it must be a YYYY-MM-DD date.
+func checkCommissioning(in *models.Equipment) error {
+	if in.CommissionedAt != nil && *in.CommissionedAt == "" {
+		in.CommissionedAt = nil
+	}
+	if in.CommissionedAt != nil && !isCalendarDate(*in.CommissionedAt) {
+		return errors.New("commissioned_at must be a YYYY-MM-DD date")
+	}
+	return nil
+}
+
 // checkDecommissioning checks a create or edit request's decommissioning
 // date (doc/data-model.md, "Decommissioning"). An empty one is none: it is
 // cleared, so the equipment is in service. Otherwise it must be a YYYY-MM-DD
-// date, not in the future, and not before the commissioning date when that
-// is a valid date (a malformed commissioning date is unset).
+// date, not in the future, and not before the commissioning date when there
+// is one. checkCommissioning has checked that one.
 func checkDecommissioning(in *models.Equipment, now time.Time) error {
 	if in.DecommissionedAt != nil && *in.DecommissionedAt == "" {
 		in.DecommissionedAt = nil

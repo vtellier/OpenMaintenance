@@ -55,7 +55,7 @@ Rules on the date, checked on create and edit; a refused request stores nothing:
 |-----------|--------|
 | is not a `YYYY-MM-DD` date | "Decommissioning date must be a YYYY-MM-DD date" |
 | is in the future | "Decommissioning date cannot be in the future" |
-| is before `commissioned_at`, when that is a valid date | "Decommissioning date cannot be before the commissioning date" |
+| is before `commissioned_at`, when there is one | "Decommissioning date cannot be before the commissioning date" |
 
 - **The future** is after today in the **earliest timezone on Earth (UTC+14)**. The API does not know the user's timezone, so it only refuses a date that is in the future everywhere; it never refuses the user's today. The edit form also refuses a date after today in the user's timezone.
 - The **same day** as `commissioned_at` is allowed. The rule also applies when an edit changes `commissioned_at` to a date after the `decommissioned_at` it sends.
