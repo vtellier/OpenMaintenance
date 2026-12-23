@@ -207,7 +207,7 @@ Path `/settings/second-factor`. Shown only when signed in, like the Change passw
 
 ### When it is on
 
-- "On since YYYY-MM-DD." and "N recovery codes left.", with "Make new ones before you run out." from 3 down.
+- "N recovery codes left.", with "Make new ones before you run out." from 3 down.
 - **New recovery codes**: asks for the current password (`POST /api/account/second-factor/recovery-codes`), then shows the codes as in step 3 of the setup, with "Your old recovery codes no longer work."
 - **Turn off**, in the danger style: asks for the current password and a code ("Code from your app, or a recovery code", `autocomplete="one-time-code"`), and **Turn off** (`POST /api/account/second-factor/disable`). On success, back to Settings with "Second factor turned off." Wrong password and wrong code give the messages above; `429` as above.
 

@@ -1234,3 +1234,12 @@ Deployed to the local install (`openmaintenance.service`, `/opt/openmaintenance`
 - **Tests**: `internal/db/secondfactor_once_test.go`, and `tests/second_factor_race_test.go`, which runs the competing request inside a clock read, so the order is the same on every run.
 - **Approved by the maintainer**: the specs of #103 (PR #284) and #118 (PR #285); for #279, the browser sends its own date; for #82, "due soon" is the last 20% of the interval, 30 days or 10 h at most. #235 closed as not needed now. Dependabot #292 merged.
 - **Next:** short specs for #279 and #82, then #103, #118, #279 and #82 on `release/v2.3.0`.
+
+## 2026-12-23 — Release v2.3.0: the four due-status and hour-meter issues
+
+- **Landed on `release/v2.3.0`** (each squash-merged from a "Part of #N" PR with green CI): #296 (#82, the due-soon window is the last 20% of the interval, 30 days or 10 h at most), #297 (#279, the client sends its own "today"), #298 (#103, missing values are Incomplete, never invented), #299 (#118, hour-meter replacement and total hours, schema 17). The second factor (#236, #293, schema 16) was already on `main` and is released here for the first time.
+- **#118**: `models.Replacements` holds the counter periods and the totals; `db` reads them with every equipment, so `ComputeDueStatus` and `hours_total` use the same sums. `hourmeter.CheckCounterPeriods` checks a save in its own transaction. Small differences from the spec: a "Not now" button when there is no reading, a report note for the "Total hours" column, header actions that wrap on a phone.
+- **Upgrade rehearsal** on a copy of the former local database (357 interventions): schema 13 → 15 with the published v2.2.0, then → 17 with this branch. Every row of the compared tables is unchanged between 15 and 17, no intervention became a replacement, each start made a backup, and v2.2.0 refuses the upgraded database.
+- **Spec corrected**: `doc/gui/settings.md` no longer says "On since": no API carries that date (approved by the maintainer).
+- **Local clean-up**: the merged branches, the old worktrees and the 7 stashes are deleted.
+- **Next:** the maintainer merges the release PR with a merge commit, tags v2.3.0 and upgrades the server. Milestone 11 (translation) has no issue.
