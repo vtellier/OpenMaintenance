@@ -1,4 +1,5 @@
 import { Equipment } from '@generated/api/models/Equipment'
+import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { responseOf } from '@/lib/format'
 import { spacePath } from '@/lib/spaceAddress'
 import { isHoursVeryStale, Timestamp } from '@/lib/timestamp'
@@ -32,11 +33,10 @@ export function detailTabs(slug: string, equipmentId: number, current: DetailTab
 
 /**
  * The class of the header's "• updated …" text: emphasized once the reading
- * is very stale. Unlike the list's card, the header emphasizes it on a
- * decommissioned equipment too.
+ * is very stale, never on a decommissioned equipment, as on the list's card.
  */
-export function detailHoursClassName(eq: { hoursUpdatedAt?: Timestamp }): string {
-  return isHoursVeryStale(eq.hoursUpdatedAt) ? 'very-stale' : ''
+export function detailHoursClassName(eq: DecommissionableEquipment & { hoursUpdatedAt?: Timestamp }): string {
+  return !isDecommissioned(eq) && isHoursVeryStale(eq.hoursUpdatedAt) ? 'very-stale' : ''
 }
 
 /** The Info tab's description: "None" when there is none. */
