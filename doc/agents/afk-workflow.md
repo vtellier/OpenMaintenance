@@ -4,7 +4,7 @@ For an orchestrating session that implements one `ready-for-agent` issue while t
 
 The maintainer starts the run with: "Run `doc/agents/afk-workflow.md` on issue #N."
 
-**The base** is `main`, unless the run names another branch: [afk-night.md](./afk-night.md) runs this lane once per issue on `release/v2.0.0`. Branch from the base, review against it and open the PR into it.
+**The base** is `main`, unless the run names another branch: [afk-night.md](./afk-night.md) runs this lane once per issue on a release branch. Branch from the base, review against it and open the PR into it.
 
 ## Roles
 
@@ -66,7 +66,7 @@ Implement slice <k> of <n> of issue #<N> on branch <branch>, test-first: load th
 Slice: <the slice's text from the issue>.
 Spec: <the files the issue links>. Read what this slice needs.
 Already in place: <one line per earlier slice>.
-Commit each green step, with #<N> in the message. Leave pushing to the orchestrator.
+Commit each green step, with #<N> in the message (the maintainer approved commits on this branch by starting the run). Leave pushing to the orchestrator.
 Tests: your own, red then green; at the end, `go test ./...` for backend work, and one `pnpm test` for frontend work. CI runs the full suites.
 Where the spec is silent, take the most conservative choice, and list it.
 Report in 15 lines at most: commits, tests run and their result, choices made where the spec was silent, anything left undone.
@@ -79,7 +79,7 @@ Report in 15 lines at most: commits, tests run and their result, choices made wh
   - Before the PR exists, the state is the issue's slice list plus `git log --oneline <base>..`. Once it exists, keep a progress checklist in the PR body.
   - Auto-compaction is allowed during the run; the maintainer approved it in advance.
   - After a compaction, read this doc, the issue and the PR body again.
-- **Gates from `CLAUDE.md`.** Push only the issue branch, never `main`. Leave merging to the maintainer.
+- **Gates from `CLAUDE.md`.** Starting the run with this doc is the confirmation `CLAUDE.md` asks for before committing, for the issue branch only. Push only the issue branch, never `main`. Leave merging to the maintainer.
 - **Waiting.** Wait for agent notifications and `gh pr checks --watch`. Waiting with `until ! pgrep -f '<pattern>'` never ends: the loop matches its own command line.
 
 ## Stop
