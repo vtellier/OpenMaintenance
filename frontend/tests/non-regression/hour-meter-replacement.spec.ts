@@ -42,7 +42,7 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   await page.getByLabel('Date', { exact: true }).fill('2014-05-27')
   await page.getByLabel('Old counter\'s last reading').fill('1300')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.locator('.modal .flash--error')).toContainText('outside the counter period')
+  await expect(page.locator('.modal').locator('.flash--error')).toContainText('outside the counter period')
   await page.getByLabel('Old counter\'s last reading').fill('1434')
   await page.getByRole('button', { name: 'Save' }).click()
 
@@ -123,7 +123,7 @@ test('on a phone, every action of the header fits the screen', async ({ page }) 
   await page.setViewportSize({ width: 390, height: 844 })
   const id = await seedEngine(page, 'Replaced Meter Phone', 1491)
   await page.goto(`/s/my-space/equipments/${id}`)
-  const actions = page.locator('.detail-header__actions > *')
+  const actions = page.locator('.detail-header__actions').locator('.btn')
   await expect(actions).toHaveCount(5)
   for (const box of await actions.evaluateAll(all => all.map(el => el.getBoundingClientRect().right))) {
     expect(box).toBeLessThanOrEqual(390)

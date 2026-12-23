@@ -71,7 +71,7 @@ test('an equipment added without a reading is incomplete until each value is fil
 
   // 3. The date of commissioning, from the Info tab.
   await page.goto(`/s/my-space/equipments/${eq.id}/info`)
-  const commissioning = page.locator('.info-tab .form-field').filter({ hasText: 'Date of commissioning' })
+  const commissioning = page.locator('.info-tab').locator('.form-field').filter({ hasText: 'Date of commissioning' })
   await expect(commissioning).toContainText('Not set')
   await commissioning.getByRole('link', { name: 'Set date' }).click()
   await expect(page.getByLabel('Date of commissioning')).toBeFocused()
