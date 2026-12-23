@@ -2843,7 +2843,7 @@ components:
       properties:
         name:
           type: string
-          description: Name of the equipment
+          description: Name of the equipment. Trimmed; must not be empty.
         description:
           type: string
           description: Detailed description of the equipment
@@ -3091,7 +3091,7 @@ components:
           description: ID of the associated equipment
         name:
           type: string
-          description: Name of the task
+          description: Name of the task. Trimmed; must not be empty.
         description:
           type: string
           description: Detailed description of the task

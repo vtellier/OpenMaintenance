@@ -11,7 +11,7 @@ A component of the maintained system (e.g. "Main Engine", "Family Car", "House H
 | Field             | Type      | Required | Notes                                                   |
 |-------------------|-----------|----------|---------------------------------------------------------|
 | `id`              | int       | yes      | Auto-generated                                          |
-| `name`            | string    | yes      | e.g. "Main Engine"                                      |
+| `name`            | string    | yes      | e.g. "Main Engine". Trimmed; an empty one is rejected with "Name is required". |
 | `description`     | string    | no       | Optional free text                                      |
 | `commissioned_at` | date      | no       | Date the equipment was put into service (`YYYY-MM-DD`). Used as the date baseline for tasks that have never been performed — see [Derived: "due" status](#derived-due-status). |
 | `decommissioned_at` | date    | no       | Date the equipment left service (`YYYY-MM-DD`), the counterpart of `commissioned_at`. Absent (null) while it is in service. See [Decommissioning](#decommissioning). |
@@ -256,7 +256,7 @@ A maintenance checkpoint tied to one Equipment. Defines the maintenance program.
 |-----------------|---------|----------|---------------------------------------------------------------------|
 | `id`            | int     | yes      |                                                                     |
 | `equipment_id`  | int     | yes      | FK to Equipment, of the task's space. The task belongs to that equipment's space. |
-| `name`          | string  | yes      | e.g. "Oil change"                                                   |
+| `name`          | string  | yes      | e.g. "Oil change". Trimmed; an empty one is rejected with "Name is required". |
 | `description`   | string  | no       | Optional details                                                    |
 | `kind`          | enum    | yes      | `interval` (default) or `expiry`. Chosen at creation, never changed. See [Task kinds](#task-kinds). |
 | `hours_interval`  | int   | no       | Trigger every N hours of usage. Only allowed if equipment tracks hours. Interval tasks only. |

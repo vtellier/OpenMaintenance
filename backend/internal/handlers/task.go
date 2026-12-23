@@ -278,8 +278,12 @@ func validateTask(db *sql.DB, spaceID int64, task *models.Task) (*models.Equipme
 	return equipment, nil
 }
 
-// validateTaskFields checks what a task's kind allows in its fields.
+// validateTaskFields checks the task's name, which it trims, and what its
+// kind allows in its fields.
 func validateTaskFields(task *models.Task) error {
+	if err := requireName(&task.Name); err != nil {
+		return err
+	}
 	if task.CurrentExpiryDate != nil && *task.CurrentExpiryDate == "" {
 		task.CurrentExpiryDate = nil
 	}

@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -33,8 +34,11 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	// Checked before the equipment is stored so that a rejected reading
+	// Checked before the equipment is stored so that a rejected request
 	// creates nothing.
+	if err := requireName(&input.Name); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
 	}
@@ -85,6 +89,9 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 		return err
 	}
 
+	if err := requireName(&input.Name); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
 	}
@@ -229,6 +236,16 @@ var earliestZone = time.FixedZone("UTC+14", 14*60*60)
 func latestAcceptedDate(now time.Time) time.Time {
 	n := now.In(earliestZone)
 	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+// requireName trims the name of an equipment or a task and refuses an empty
+// one (doc/data-model.md).
+func requireName(name *string) error {
+	*name = strings.TrimSpace(*name)
+	if *name == "" {
+		return refusal("Name is required")
+	}
+	return nil
 }
 
 // checkCommissioning checks a create or edit request's commissioning date. An
