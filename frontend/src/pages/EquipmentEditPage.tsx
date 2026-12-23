@@ -7,9 +7,10 @@ import { IconPicker } from '@/components/IconPicker'
 import { today } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
-import { canSaveEdit, decommissioningInvalid, editFormOf, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
+import { canSaveEdit, decommissioningInvalid, editFormOf, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
-import { hoursFromInput } from '@/lib/hoursForm'
+import { readingFromInput } from '@/lib/hoursForm'
+import { COMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import { toEquipmentRow, toGroupRow } from '@/lib/rows'
 import type { GroupRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -163,7 +164,8 @@ function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGro
       </div>
       <div className="form-field">
         <label className="form-field__label" htmlFor="commissioned-at">Date of commissioning</label>
-        <input id="commissioned-at" type="date" value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
+        {/* "Set date" opens the form here. The form shows once loaded, too late for the browser to follow the hash itself. */}
+        <input id="commissioned-at" type="date" autoFocus={window.location.hash === COMMISSIONED_AT_HASH} value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
       </div>
       <div className="form-field">
         <label className="form-field__label" htmlFor="decommissioned-at">Decommissioned on</label>
@@ -196,11 +198,12 @@ function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGro
           <input
             type="number"
             aria-label="Current hours"
-            min={String(form.minHours)}
-            value={String(form.hours)}
-            onChange={e => set({ hours: hoursFromInput(e.target.value) })}
+            min={String(form.minHours ?? 0)}
+            value={form.hours == null ? '' : String(form.hours)}
+            onChange={e => set({ hours: readingFromInput(e.target.value) })}
           />
           {hint && <p className="form-field__hint">{hint}</p>}
+          {form.minHours == null && <p className="form-field__hint">{EMPTY_READING_HINT}</p>}
         </div>
       )}
       <div className="form__actions">

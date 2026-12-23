@@ -31,7 +31,7 @@ describe('Add equipment', () => {
 
   it('opens empty, with the default icon, no group and no hour-meter', () => {
     expect(newEquipmentForm()).toEqual({
-      name: '', description: '', icon: '🔧', groupId: null, commissionedAt: '', tracksHours: false, hours: 0,
+      name: '', description: '', icon: '🔧', groupId: null, commissionedAt: '', tracksHours: false, hours: null,
     })
   })
 
@@ -54,6 +54,10 @@ describe('Add equipment', () => {
       name: 'Dinghy', description: undefined, icon: undefined, groupId: null,
       commissionedAt: undefined, tracksHours: false, hours: undefined,
     })
+  })
+
+  it('sends no reading when the field is left empty: the equipment is then incomplete (#103)', () => {
+    expect(toNewEquipmentInput({ ...engine, hours: null }).hours).toBeUndefined()
   })
 
   it('sends an initial reading of 0 with the hour-meter on', () => {
@@ -119,10 +123,10 @@ describe('editFormOf', () => {
     })
   })
 
-  it('starts an equipment without values at none, the default icon and a reading of 0', () => {
+  it('starts an equipment without values at none, the default icon and an empty reading', () => {
     expect(editFormOf({ id: 1, name: 'Dinghy' })).toEqual({
       name: 'Dinghy', description: '', icon: '🔧', groupId: null, commissionedAt: '', decommissionedAt: '',
-      tracksHours: false, originalTracksHours: false, hours: 0, minHours: 0,
+      tracksHours: false, originalTracksHours: false, hours: null, minHours: null,
     })
   })
 
@@ -163,6 +167,7 @@ describe('lastReadingHint', () => {
 
   it('gives no hint when no reading is kept', () => {
     expect(lastReadingHint({ minHours: 0 })).toBeNull()
+    expect(lastReadingHint({ minHours: null })).toBeNull()
   })
 })
 
@@ -171,7 +176,9 @@ describe('hoursTooLow', () => {
     ['turning on below the reading kept', { ...turnedOn, hours: 79 }, true],
     ['turning on at the reading kept', turnedOn, false],
     ['turning on above the reading kept', { ...turnedOn, hours: 200 }, false],
-    ['turning on with no reading kept, at 0', { ...turnedOn, hours: 0, minHours: 0 }, false],
+    ['turning on with no reading kept, at 0', { ...turnedOn, hours: 0, minHours: null }, false],
+    ['turning on with no reading kept, left empty', { ...turnedOn, hours: null, minHours: null }, false],
+    ['turning on with the reading kept emptied', { ...turnedOn, hours: null }, true],
     ['already tracking: the form has no reading', { ...tracking, hours: 0 }, false],
     ['the hour-meter left off', { ...offWithReading, hours: 0 }, false],
   ])('%s', (_name, form, expected) => {
@@ -226,6 +233,7 @@ describe('toEquipmentEditInput', () => {
   it('sends the reading when turning the hour-meter on, 0 included', () => {
     expect(toEquipmentEditInput({ ...turnedOn, hours: 95 })).toMatchObject({ tracksHours: true, hours: 95 })
     expect(toEquipmentEditInput({ ...turnedOn, hours: 0, minHours: 0 }).hours).toBe(0)
+    expect(toEquipmentEditInput({ ...turnedOn, hours: null, minHours: null }).hours).toBeUndefined()
   })
 
   it('sends no reading when the hour-meter was already on, nor when it stays off', () => {

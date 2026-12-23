@@ -1,6 +1,6 @@
 import { Task } from '@generated/api/models/Task'
 import { CalendarDate, formatCalendarDate } from '@/lib/calendar-date'
-import { dueLine } from '@/lib/dashboard'
+import { dueLine, isDue } from '@/lib/dashboard'
 import { statusBadge } from '@/lib/equipmentGroups'
 import { formatHours } from '@/lib/format'
 
@@ -23,13 +23,13 @@ export function triggerText(task: Pick<Task, 'kind' | 'hoursInterval' | 'monthsI
 
 /**
  * The urgency indicator under the task's name: its class and its text, the
- * status label and, when the task is due, the timing text, as on the
- * Dashboard ("Overdue — 3d ago", "Due soon — in 80 h"). An OK task reads
+ * status label and, when the task is due or incomplete, the timing text, as on
+ * the Dashboard ("Overdue — 3d ago", "Incomplete — no expiry date"). An OK task reads
  * "OK" alone. None when the task has no due status: its equipment is
  * decommissioned, and its tasks are never due.
  */
-export function dueIndicator(task: Pick<Task, 'dueStatus' | 'dueTrigger' | 'dueInDays' | 'dueInHours'>): { className: string; text: string } | null {
-  if (task.dueStatus === 'overdue' || task.dueStatus === 'due_soon') return dueLine(task)
+export function dueIndicator(task: Pick<Task, 'dueStatus' | 'missing' | 'dueTrigger' | 'dueInDays' | 'dueInHours'>): { className: string; text: string } | null {
+  if (isDue(task)) return dueLine(task)
   if (task.dueStatus === 'ok') {
     const badge = statusBadge('ok')
     return { className: badge.className, text: badge.label }

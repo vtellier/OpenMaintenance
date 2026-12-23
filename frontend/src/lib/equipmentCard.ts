@@ -1,3 +1,4 @@
+import { Equipment } from '@generated/api/models/Equipment'
 import { Task } from '@generated/api/models/Task'
 import { CalendarDate, formatCalendarDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
@@ -10,7 +11,7 @@ import { byUrgency } from '@/lib/urgency'
 // What an equipment's card on the Equipments list says (doc/gui/equipments.md,
 // "Card content"). Pages only render it.
 
-type CardTask = Pick<Task, 'id' | 'name' | 'dueStatus' | 'urgency' | 'dueTrigger' | 'dueInDays' | 'dueInHours'>
+type CardTask = Pick<Task, 'id' | 'name' | 'dueStatus' | 'missing' | 'urgency' | 'dueTrigger' | 'dueInDays' | 'dueInHours'>
 
 /** The card's class: a decommissioned equipment's card is dimmed. */
 export function cardClassName(eq: DecommissionableEquipment): string {
@@ -74,18 +75,22 @@ export interface CardStatusLine {
  * the one task with that status, its name cropped and its timing text
  * ("Oil change — 120 h ago"), or, when several have it, their count and the
  * most urgent one's timing text ("3 tasks — most urgent 120 h ago"). OK:
- * "All clear!". None when no task has a due status: the equipment has no
- * task, or it is decommissioned. The timing text is left out when it is empty.
+ * "All clear!". Incomplete: the one incomplete task and what it lacks, or
+ * their count alone, or, with no incomplete task, the equipment's own missing
+ * reading. None when the equipment has no status (equipmentStatus). The timing
+ * text is left out when it is empty.
  */
-export function cardStatusLine(tasks: CardTask[]): CardStatusLine | null {
-  const status = equipmentStatus(tasks)
+export function cardStatusLine(tasks: CardTask[], equipment: Pick<Equipment, 'missing'>): CardStatusLine | null {
+  const status = equipmentStatus(tasks, equipment)
   if (status == null) return null
   if (status === 'ok') return { status, text: 'All clear!' }
   const due = tasks.filter(t => t.dueStatus === status)
+  if (due.length === 0) return { status, text: 'No hour-meter reading' }
   if (due.length === 1) {
     const timing = dueTimingText(due[0])
     return { status, text: cropText(due[0].name || '') + (timing ? ' — ' + timing : '') }
   }
+  if (status === 'incomplete') return { status, text: due.length + ' tasks' }
   const timing = dueTimingText([...due].sort(byUrgency)[0])
   return { status, text: due.length + ' tasks' + (timing ? ' — most urgent ' + timing : '') }
 }

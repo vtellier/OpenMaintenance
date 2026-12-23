@@ -78,12 +78,13 @@ function tableSafe(text: string): string {
 // ── The dialog ──
 
 /** A shortcut of the dialog's bar. Each one replaces the selection. */
-export type ExportShortcut = 'all' | 'overdue' | 'due_soon' | 'none'
+export type ExportShortcut = 'all' | 'overdue' | 'incomplete' | 'due_soon' | 'none'
 
 /** The shortcut buttons, in order, with their labels. */
 export const exportShortcuts: { shortcut: ExportShortcut; label: string }[] = [
   { shortcut: 'all', label: 'All' },
   { shortcut: 'overdue', label: 'Overdue' },
+  { shortcut: 'incomplete', label: 'Incomplete' },
   { shortcut: 'due_soon', label: 'Due soon' },
   { shortcut: 'none', label: 'None' },
 ]
@@ -107,9 +108,14 @@ export function exportedTasks(sortedTasks: TaskRow[], selectedIds: number[]): Ta
   return sortedTasks.filter(t => t.id != null && selectedIds.includes(t.id))
 }
 
-/** Overdue and Due soon are disabled on a decommissioned equipment: its tasks have no due status. */
+/** Whether a shortcut selects the tasks of one due status. */
+export function isStatusShortcut(shortcut: ExportShortcut): boolean {
+  return shortcut !== 'all' && shortcut !== 'none'
+}
+
+/** Overdue, Incomplete and Due soon are disabled on a decommissioned equipment: its tasks have no due status. */
 export function shortcutDisabled(shortcut: ExportShortcut, decommissioned: boolean): boolean {
-  return decommissioned && (shortcut === 'overdue' || shortcut === 'due_soon')
+  return decommissioned && isStatusShortcut(shortcut)
 }
 
 /** The footer's count, "2 selected". */

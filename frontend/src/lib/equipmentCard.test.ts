@@ -73,12 +73,12 @@ describe('cardStatusLine', () => {
   const ok = (id: number, name: string) => ({ id, name, dueStatus: 'ok' as const, urgency: 0.2, dueTrigger: 'months' as const, dueInDays: 120 })
 
   it('names the one overdue task and its timing text', () => {
-    expect(cardStatusLine([overdue(1, 'Oil change', 1.2, -120), ok(2, 'Impeller')]))
+    expect(cardStatusLine([overdue(1, 'Oil change', 1.2, -120), ok(2, 'Impeller')], {}))
       .toEqual({ status: 'overdue', text: 'Oil change — 120 h ago' })
   })
 
   it('crops the name of the one task to 30 characters', () => {
-    expect(cardStatusLine([dueSoon(1, 'Replace the raw water pump impeller and gasket', 0.9, 12)]))
+    expect(cardStatusLine([dueSoon(1, 'Replace the raw water pump impeller and gasket', 0.9, 12)], {}))
       .toEqual({ status: 'due_soon', text: 'Replace the raw water pump imp… — in 12d' })
   })
 
@@ -88,11 +88,11 @@ describe('cardStatusLine', () => {
       dueSoon(2, 'Belt', 0.95, 3),
       overdue(3, 'Impeller', 1.8, -150),
       overdue(4, 'Anodes', 1.3, -40),
-    ])).toEqual({ status: 'overdue', text: '3 tasks — most urgent 150 h ago' })
+    ], {})).toEqual({ status: 'overdue', text: '3 tasks — most urgent 150 h ago' })
   })
 
   it('counts only the due soon tasks when none is overdue', () => {
-    expect(cardStatusLine([dueSoon(1, 'Belt', 0.9, 10), dueSoon(2, 'Filter', 0.97, 2), ok(3, 'Impeller')]))
+    expect(cardStatusLine([dueSoon(1, 'Belt', 0.9, 10), dueSoon(2, 'Filter', 0.97, 2), ok(3, 'Impeller')], {}))
       .toEqual({ status: 'due_soon', text: '2 tasks — most urgent in 2d' })
   })
 
@@ -100,26 +100,47 @@ describe('cardStatusLine', () => {
     expect(cardStatusLine([
       { id: 2, name: 'Oil change', dueStatus: 'overdue', urgency: 1.5, dueTrigger: 'months', dueInDays: -3 },
       { id: 1, name: 'Belt', dueStatus: 'overdue', urgency: 1.5, dueTrigger: 'months', dueInDays: -9 },
-    ])).toEqual({ status: 'overdue', text: '2 tasks — most urgent 9d ago' })
+    ], {})).toEqual({ status: 'overdue', text: '2 tasks — most urgent 9d ago' })
   })
 
   it('leaves the timing text out when it is empty', () => {
-    expect(cardStatusLine([{ id: 1, name: 'Oil change', dueStatus: 'overdue', urgency: 1 }]))
+    expect(cardStatusLine([{ id: 1, name: 'Oil change', dueStatus: 'overdue', urgency: 1 }], {}))
       .toEqual({ status: 'overdue', text: 'Oil change' })
     expect(cardStatusLine([
       { id: 1, name: 'Oil change', dueStatus: 'overdue', urgency: 1 },
       { id: 2, name: 'Belt', dueStatus: 'overdue', urgency: 2 },
-    ])).toEqual({ status: 'overdue', text: '2 tasks' })
+    ], {})).toEqual({ status: 'overdue', text: '2 tasks' })
   })
 
   it('reads All clear! when every task is OK', () => {
-    expect(cardStatusLine([ok(1, 'Oil change'), ok(2, 'Impeller')])).toEqual({ status: 'ok', text: 'All clear!' })
+    expect(cardStatusLine([ok(1, 'Oil change'), ok(2, 'Impeller')], {})).toEqual({ status: 'ok', text: 'All clear!' })
   })
 
   it('has no line for an equipment with no task, or a decommissioned one', () => {
-    expect(cardStatusLine([])).toBeNull()
+    expect(cardStatusLine([], {})).toBeNull()
     // A decommissioned equipment's tasks have no due status.
-    expect(cardStatusLine([{ id: 1, name: 'Oil change' }])).toBeNull()
+    expect(cardStatusLine([{ id: 1, name: 'Oil change' }], {})).toBeNull()
+  })
+
+  // Issue #103.
+  const incomplete = (id: number, name: string) =>
+    ({ id, name, dueStatus: 'incomplete' as const, dueTrigger: 'expiry' as const, missing: ['expiry_date' as const] })
+
+  it('names the one incomplete task and what it lacks', () => {
+    expect(cardStatusLine([incomplete(1, 'Replace CO2 cartridge'), dueSoon(2, 'Belt', 0.9, 10)], {}))
+      .toEqual({ status: 'incomplete', text: 'Replace CO2 cartridge — no expiry date' })
+  })
+
+  it('counts several incomplete tasks, with no amount', () => {
+    expect(cardStatusLine([incomplete(1, 'Cartridge'), incomplete(2, 'Flares'), incomplete(3, 'Raft')], {}))
+      .toEqual({ status: 'incomplete', text: '3 tasks' })
+  })
+
+  it('says the reading is missing when no task is incomplete, and an overdue task still wins', () => {
+    const noReading = { missing: ['hours_reading' as const] }
+    expect(cardStatusLine([], noReading)).toEqual({ status: 'incomplete', text: 'No hour-meter reading' })
+    expect(cardStatusLine([overdue(1, 'Oil change', 1.2, -120)], noReading))
+      .toEqual({ status: 'overdue', text: 'Oil change — 120 h ago' })
   })
 })
 

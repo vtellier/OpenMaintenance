@@ -2,6 +2,7 @@ import { Equipment } from '@generated/api/models/Equipment'
 import { Group } from '@generated/api/models/Group'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { shownIcon } from '@/lib/equipmentForm'
+import { lacksReading } from '@/lib/incomplete'
 import { belongsTo, interventionOwner } from '@/lib/interventions'
 
 // Groups organise the Equipments list (doc/data-model.md, "Group";
@@ -112,14 +113,15 @@ function compareNames(a: string | undefined, b: string | undefined): number {
   return (a ?? '').localeCompare(b ?? '', undefined, { sensitivity: 'accent' })
 }
 
-export type EquipmentStatus = 'overdue' | 'due_soon' | 'ok'
+export type EquipmentStatus = 'overdue' | 'incomplete' | 'due_soon' | 'ok'
 
 type StatusTask = { dueStatus?: string | null }
 
-const WORST_FIRST: EquipmentStatus[] = ['overdue', 'due_soon', 'ok']
+const WORST_FIRST: EquipmentStatus[] = ['overdue', 'incomplete', 'due_soon', 'ok']
 
 const STATUS_BADGES: Record<EquipmentStatus, { label: string; className: string }> = {
   overdue: { label: 'Overdue', className: 'due-indicator due-indicator--overdue' },
+  incomplete: { label: 'Incomplete', className: 'due-indicator due-indicator--incomplete' },
   due_soon: { label: 'Due soon', className: 'due-indicator due-indicator--due-soon' },
   ok: { label: 'OK', className: 'due-indicator due-indicator--ok' },
 }
@@ -129,18 +131,18 @@ export function statusBadge(status: EquipmentStatus): { label: string; className
   return STATUS_BADGES[status]
 }
 
-// equipmentStatus is the badge of an equipment's card: Overdue when any of its
-// tasks is overdue, otherwise Due soon when any is due soon, otherwise OK.
-// None when no task has a due status: the equipment has no task, or it is
-// decommissioned and its tasks are never due.
-export function equipmentStatus(tasks: StatusTask[]): EquipmentStatus | null {
-  return WORST_FIRST.find(s => tasks.some(t => t.dueStatus === s)) ?? null
+// equipmentStatus is the badge of an equipment's card: the worst of its tasks'
+// statuses, and of Incomplete when the equipment itself lacks its reading.
+// None when no task has a due status and nothing is missing: the equipment has
+// no task, or it is decommissioned and its tasks are never due.
+export function equipmentStatus(tasks: StatusTask[], equipment: Pick<Equipment, 'missing'>): EquipmentStatus | null {
+  const incomplete = lacksReading(equipment)
+  return WORST_FIRST.find(s => (s === 'incomplete' && incomplete) || tasks.some(t => t.dueStatus === s)) ?? null
 }
 
 // groupStatus is the badge of a section header: the worst of its equipments'
-// badges, given each equipment's tasks. None when none of them has a task.
-export function groupStatus(tasksByEquipment: StatusTask[][]): EquipmentStatus | null {
-  const statuses = tasksByEquipment.map(equipmentStatus)
+// badges (equipmentStatus). None when none of them has one.
+export function groupStatus(statuses: (EquipmentStatus | null)[]): EquipmentStatus | null {
   return WORST_FIRST.find(s => statuses.includes(s)) ?? null
 }
 

@@ -93,6 +93,19 @@ describe('sameHoursReading', () => {
 
 // A stale row is emphasized, its "updated …" text more once very stale
 // (doc/gui/dashboard.md, "Hour-meter freshness banner").
+// Issue #103: no reading at all needs the user first.
+describe('an hour-meter with no reading', () => {
+  it('comes first and is never folded away, whatever its last update', () => {
+    const { stale, fresh } = freshnessBanner([
+      { name: 'Never updated', tracksHours: true },
+      { name: 'Fresh', tracksHours: true, hoursUpdatedAt: new Date().toISOString() },
+      { name: 'No reading', tracksHours: true, missing: ['hours_reading' as const], hoursUpdatedAt: new Date().toISOString() },
+    ])
+    expect(stale.map(eq => eq.name)).toEqual(['No reading', 'Never updated'])
+    expect(fresh.map(eq => eq.name)).toEqual(['Fresh'])
+  })
+})
+
 describe('bannerRowClasses', () => {
   const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
 

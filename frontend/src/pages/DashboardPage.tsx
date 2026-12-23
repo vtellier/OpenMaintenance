@@ -8,7 +8,9 @@ import { apiToday } from '@/lib/calendar-date'
 import { dueLine, dueTaskBlocks } from '@/lib/dashboard'
 import type { DueTaskBlock } from '@/lib/dashboard'
 import { formatHours } from '@/lib/format'
+import { statusBadge } from '@/lib/equipmentGroups'
 import { bannerRowClasses, freshnessBanner, sameHoursReading, saveSameHours } from '@/lib/hourMeterFreshness'
+import { lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { relativeTime } from '@/lib/timestamp'
@@ -19,8 +21,8 @@ const taskApi = new TaskApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
 
 /**
- * The Dashboard: the hour-meter freshness banner, then the overdue and due
- * soon tasks grouped by equipment, each with Done (doc/gui/dashboard.md).
+ * The Dashboard: the hour-meter freshness banner, then the overdue, incomplete
+ * and due soon tasks grouped by equipment, each with Done (doc/gui/dashboard.md).
  */
 export function DashboardPage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
@@ -162,8 +164,20 @@ interface BannerRowProps {
   onSameHours: (eq: EquipmentRow) => void
 }
 
-/** One equipment of the freshness banner, stale or fresh. */
+/** One equipment of the freshness banner, stale or fresh, or with no reading yet: Incomplete, with Enter reading alone. */
 function BannerRow({ slug, eq, savingId, onSameHours }: BannerRowProps) {
+  const hoursHref = spacePath(slug, '/equipments/' + eq.id + '/edit/hours')
+  if (lacksReading(eq)) {
+    const badge = statusBadge('incomplete')
+    return (
+      <div className="hours-banner__row hours-banner__row--no-reading">
+        <a href={spacePath(slug, '/equipments/' + eq.id)} className="hours-banner__eq-name">{eq.name}</a>
+        <span className={badge.className}>{badge.label}</span>
+        <span className="no-reading">{NO_READING_TEXT}</span>
+        <a href={hoursHref} className="btn btn--small">Enter reading</a>
+      </div>
+    )
+  }
   const classes = bannerRowClasses(eq)
   const saving = savingId === eq.id
   return (
@@ -175,7 +189,7 @@ function BannerRow({ slug, eq, savingId, onSameHours }: BannerRowProps) {
       {sameHoursReading(eq) != null && (
         <button className="btn btn--small btn--ghost" onClick={() => onSameHours(eq)} disabled={saving}>{saving ? '...' : 'Same hours'}</button>
       )}
-      <a href={spacePath(slug, '/equipments/' + eq.id + '/edit/hours')} className="btn btn--small">Update</a>
+      <a href={hoursHref} className="btn btn--small">Update</a>
     </div>
   )
 }

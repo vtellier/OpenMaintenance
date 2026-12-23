@@ -6,7 +6,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 
 ## Features
 
-- **Dashboard** — see all upcoming and overdue tasks at a glance
+- **Dashboard** — see all upcoming and overdue tasks at a glance, and the ones that still lack a value (a reading, an expiry or commissioning date)
 - **Multiple equipments** — manage any number of devices in one place, each with a custom emoji icon
 - **Equipment groups** — gather equipments into collapsible groups (e.g. "Winches") to keep a long list readable; a collapsed group still shows its worst status, and History can filter by group; the inline "+ New group" form closes when a group is picked
 - **Decommissioned equipment** — mark gear that left service (sold, removed, replaced) with its date: its tasks are never due and it leaves the Dashboard, while its history stays and past work can still be logged
@@ -188,7 +188,7 @@ cd frontend && pnpm test:prod
 
 The sign-in specs need an instance with accounts, so `pnpm test:sign-in` runs them against their own binary, port and database.
 
-Populate a running instance with a demo dataset (overdue / due-soon / OK statuses). It only runs on an empty database, and creates nothing on one that already holds data:
+Populate a running instance with a demo dataset (overdue / incomplete / due-soon / OK statuses). It only runs on an empty database, and creates nothing on one that already holds data:
 
 ```bash
 make seed

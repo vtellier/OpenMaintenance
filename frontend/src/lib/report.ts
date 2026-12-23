@@ -8,7 +8,8 @@ import { interventionTaskLabel, lastInterventionOfTask } from '@/lib/interventio
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { REPORT_LANGS, reportText } from '@/lib/reportStrings'
 import type { ReportKey, ReportLang } from '@/lib/reportStrings'
-import { selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { isDue } from '@/lib/dashboard'
+import { isStatusShortcut, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { ExportShortcut } from '@/lib/taskExport'
 import { byUrgency } from '@/lib/urgency'
 
@@ -51,8 +52,8 @@ export function reportLangOf(navigatorLanguage: string | null | undefined): Repo
 }
 
 /**
- * The preferences before the user changes anything: the overdue and due soon
- * tasks selected, in urgency order. On a decommissioned equipment, whose
+ * The preferences before the user changes anything: the overdue,
+ * incomplete and due soon tasks selected, in urgency order. On a decommissioned equipment, whose
  * tasks are never due, every task is selected, in name order.
  */
 export function defaultReportPrefs(
@@ -63,7 +64,7 @@ export function defaultReportPrefs(
   const decommissioned = isDecommissioned(equipment)
   const tasks = [...sortedTasks].sort(decommissioned ? byName : byUrgency)
   const order = ids(tasks)
-  const selected = decommissioned ? order : ids(tasks.filter(t => t.dueStatus === 'overdue' || t.dueStatus === 'due_soon'))
+  const selected = decommissioned ? order : ids(tasks.filter(isDue))
   return {
     lang: reportLangOf(navigatorLanguage),
     title: null,
@@ -192,8 +193,8 @@ export function reportSelectionText(selected: number, total: number): string {
 
 /**
  * Whether a shortcut of the report's Tasks bar is disabled: the shared
- * decommissioned rule, and, on the report page, Overdue and Due soon when
- * they would select no task — clicking one would only swap the document for
+ * decommissioned rule, and, on the report page, Overdue, Incomplete and Due
+ * soon when they would select no task — clicking one would only swap the document for
  * noTaskSelected. All and None stay enabled whatever the list holds
  * (doc/gui/report.md, "The page on screen", Tasks); the Export dialog keeps
  * shortcutDisabled alone.
@@ -204,7 +205,7 @@ export function reportShortcutDisabled(
   decommissioned: boolean,
 ): boolean {
   if (shortcutDisabled(shortcut, decommissioned)) return true
-  return (shortcut === 'overdue' || shortcut === 'due_soon') && selectionFor(shortcut, tasks).length === 0
+  return isStatusShortcut(shortcut) && selectionFor(shortcut, tasks).length === 0
 }
 
 // ── Order ──
@@ -457,6 +458,7 @@ function noteOf(lang: ReportLang, hoursPrinted: boolean, rows: ReportRow[]): str
   if (rows.some(r => r.overdue.key !== null && OVERDUE_TIMING.includes(r.overdue.key))) notes.push(reportText(lang, 'noteOverdue'))
   if (hoursPrinted) notes.push(reportText(lang, 'noteHours'))
   if (rows.some(r => r.overdue.key === 'dateUnknown' || (hoursPrinted && r.hours.unknown) || r.doneBy.unknown || r.location.unknown)) notes.push(reportText(lang, 'noteUnknown'))
+  if (rows.some(r => r.overdue.key === 'readingUnknown')) notes.push(reportText(lang, 'noteReading'))
   notes.push(reportText(lang, 'noteLocation'))
   return notes.join(' ')
 }
@@ -499,6 +501,7 @@ function overdueCell(task: TaskRow, hasIntervention: boolean, equipment: Equipme
   if (isDecommissioned(equipment)) return none
   if (task.kind !== 'expiry' && !hasIntervention) return say('dateUnknown', true)
   if (task.kind === 'expiry' && task.dueInDays == null) return say('noExpiryDate', true)
+  if (task.dueStatus === 'incomplete' && task.missing?.includes('hours_reading')) return say('readingUnknown', true)
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     const days = task.dueInDays
     if (days == null) return none
