@@ -71,7 +71,7 @@ test('an interval that is not a whole number of 1 or more is refused, never roun
   await months.pressSequentially('05')
   await expect(refused).toHaveCount(0)
   await expect(save).toBeEnabled()
-  const request = page.waitForRequest(r => r.url().endsWith('/api/spaces/my-space/tasks') && r.method() === 'POST')
+  const request = page.waitForRequest(r => new URL(r.url()).pathname === '/api/spaces/my-space/tasks' && r.method() === 'POST')
   await save.click()
   expect((await request).postDataJSON()).toMatchObject({ hours_interval: 7, months_interval: 5 })
   await expect(page.locator('.task-row__interval')).toHaveText('Every 7h or 5mo')

@@ -5,7 +5,7 @@ import { apiConfig } from '@/api/config'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
 import { decommissionedCount, isDecommissioned } from '@/lib/decommissioning'
 import { cardClassName, cardHoursClassName, cardStatusLine, lastInterventionText, tasksByEquipment } from '@/lib/equipmentCard'
 import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon } from '@/lib/equipmentForm'
@@ -80,7 +80,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
     try {
       const [eqs, ts, invs, gs] = await Promise.all([
         equipmentApi.listEquipments({ slug }, { signal }),
-        taskApi.listTasks({ slug }, { signal }),
+        taskApi.listTasks({ slug, today: apiToday() }, { signal }),
         interventionApi.listInterventions({ slug }, { signal }),
         groupApi.listGroups({ slug }, { signal }),
       ])

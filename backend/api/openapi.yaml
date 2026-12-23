@@ -560,6 +560,7 @@ paths:
             type: integer
           required: true
           description: ID of the equipment
+        - $ref: '#/components/parameters/Today'
       responses:
         '200':
           description: A list of tasks
@@ -569,6 +570,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Task'
+        '400':
+          description: "`today` is not a `YYYY-MM-DD` date"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: No such equipment, or one outside the caller's spaces (`Equipment not found`, the same for both)
           content:
@@ -580,6 +587,7 @@ paths:
       operationId: listTasks
       parameters:
         - $ref: '#/components/parameters/SpaceSlug'
+        - $ref: '#/components/parameters/Today'
       summary: List the tasks of a space
       description: >
         The tasks of the equipments of the space with this slug. A slug that
@@ -595,10 +603,17 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Task'
+        '400':
+          description: "`today` is not a `YYYY-MM-DD` date"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       operationId: createTask
       parameters:
         - $ref: '#/components/parameters/SpaceSlug'
+        - $ref: '#/components/parameters/Today'
       summary: Create a new task
       description: >-
         Add a new task to the space with this slug. An `equipment_id` that
@@ -642,6 +657,7 @@ paths:
             type: integer
           required: true
           description: ID of the task
+        - $ref: '#/components/parameters/Today'
       responses:
         '200':
           description: Task details
@@ -649,6 +665,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Task'
+        '400':
+          description: "`today` is not a `YYYY-MM-DD` date"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Task not found
     put:
@@ -671,6 +693,7 @@ paths:
             type: integer
           required: true
           description: ID of the task
+        - $ref: '#/components/parameters/Today'
       requestBody:
         required: true
         content:
@@ -2415,6 +2438,19 @@ components:
         type: string
       required: true
       description: The space's slug
+    Today:
+      in: query
+      name: today
+      schema:
+        type: string
+        format: date
+        x-go-type: string
+      required: false
+      description: >
+        The client's own date. The computed due fields of the tasks count from
+        it. Without it, or when it is more than one day from the current UTC
+        date (no timezone is that far, so the client's clock is wrong), they
+        count from the UTC date.
     SpaceMemberUsername:
       in: path
       name: username

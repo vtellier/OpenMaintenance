@@ -4,6 +4,7 @@ import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
+import { apiToday } from '@/lib/calendar-date'
 import { dueLine, dueTaskBlocks } from '@/lib/dashboard'
 import type { DueTaskBlock } from '@/lib/dashboard'
 import { formatHours } from '@/lib/format'
@@ -45,7 +46,7 @@ export function DashboardPage({ slug }: { slug: string }) {
     try {
       const [eqs, ts, invs] = await Promise.all([
         equipmentApi.listEquipments({ slug }, { signal }),
-        taskApi.listTasks({ slug }, { signal }),
+        taskApi.listTasks({ slug, today: apiToday() }, { signal }),
         interventionApi.listInterventions({ slug }, { signal }),
       ])
       if (signal?.aborted || call !== reloads.current) return

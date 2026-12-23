@@ -111,7 +111,7 @@ test('Dashboard: a task done while an older reload is still loading does not com
   await expect(beta).toBeVisible()
 
   // Done on Alpha: the reload after the save lacks Alpha but has Beta, held back.
-  const hold = await holdNextGet(page, '**/api/spaces/my-space/tasks')
+  const hold = await holdNextGet(page, '**/api/spaces/my-space/tasks*')
   const modal = page.locator('.modal')
   await alpha.getByRole('button', { name: 'Done' }).click()
   await modal.getByRole('button', { name: 'Save' }).click()
