@@ -53,11 +53,23 @@ const (
 	TriggerExpiry = "expiry"
 )
 
+// The values only the user can give, named when a rule lacks one ("Incomplete"
+// in doc/data-model.md).
+const (
+	MissingExpiryDate   = "expiry_date"
+	MissingDateBaseline = "date_baseline"
+	MissingHoursReading = models.MissingHoursReading
+)
+
 // DueStatus is a task's derived due status. See "Derived: due status" in
 // doc/data-model.md.
 type DueStatus struct {
-	// Status is "overdue", "due_soon" or "ok".
+	// Status is "overdue", "incomplete", "due_soon" or "ok".
 	Status string
+	// Missing names what the rules lack while Status is "incomplete", nil
+	// otherwise: MissingExpiryDate, or MissingDateBaseline then
+	// MissingHoursReading.
+	Missing []string
 	// NextDueDate is the months rule's due date or, for an expiry task, the
 	// current expiry date. "" when neither rule gives a date.
 	NextDueDate string
@@ -91,10 +103,10 @@ type DueStatus struct {
 // status, the one with the greater fraction; months if equal. Its status is
 // the task's, and the greater fraction is its urgency.
 //
-// A months rule without any baseline date (never performed, no commissioning
-// date) is overdue but has no amount and no fraction: on the same status as an
-// overdue hours rule the hours rule drives, because it has a concrete amount
-// to show, and the urgency comes from the hours rule alone, or is absent.
+// A rule that lacks a value only the user can give is incomplete: a months rule
+// without any baseline date (never performed, no commissioning date), an hours
+// rule on an equipment with no reading. It has no amount and no fraction. The
+// task is then incomplete unless its other rule is overdue.
 //
 // A task of a decommissioned equipment is never due: it gets the zero
 // DueStatus, with none of the fields.
@@ -117,16 +129,14 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 	// nil while a rule does not apply or has no fraction: its interval is not
 	// positive, or it has no baseline date.
 	var monthsFraction, hoursFraction *float64
-	monthsHasAmount := true
+	var missing []string
 
 	if task.MonthsInterval != nil {
 		if !hasBaselineDate {
 			// Never performed and no commissioning date: there is no way to
-			// know when the task is due, so it is reported overdue, with no
-			// next due date, no amount and no fraction, rather than
-			// inventing one.
-			monthsStatus = "overdue"
-			monthsHasAmount = false
+			// know when the task is due, and the app never invents a date.
+			monthsStatus = "incomplete"
+			missing = append(missing, MissingDateBaseline)
 		} else {
 			nextDate := addMonths(baselineDate, *task.MonthsInterval)
 			due.NextDueDate = nextDate.Format("2006-01-02")
@@ -151,7 +161,10 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 		nextHours := baselineHours + float64(*task.HoursInterval)
 		due.NextDueHours = &nextHours
 
-		if equipment.Hours != nil {
+		if equipment.Hours == nil {
+			hoursStatus = "incomplete"
+			missing = append(missing, MissingHoursReading)
+		} else {
 			currentHours := *equipment.Hours
 			inHours := nextHours - currentHours
 			due.DueInHours = &inHours
@@ -170,10 +183,13 @@ func ComputeDueStatus(task models.Task, equipment models.Equipment, intervention
 	}
 
 	switch {
-	case monthsStatus != "" && monthsDrive(monthsStatus, hoursStatus, monthsHasAmount, monthsFraction, hoursFraction):
+	case monthsStatus != "" && monthsDrive(monthsStatus, hoursStatus, monthsFraction, hoursFraction):
 		due.Trigger, due.Status = TriggerMonths, monthsStatus
 	case hoursStatus != "":
 		due.Trigger, due.Status = TriggerHours, hoursStatus
+	}
+	if due.Status == "incomplete" {
+		due.Missing = missing
 	}
 	due.Urgency = greater(monthsFraction, hoursFraction)
 
@@ -192,10 +208,9 @@ func expiryDueStatus(task models.Task, interventions []models.Intervention, toda
 	last := latest(interventions)
 	expiry, ok := currentExpiryDate(task, last)
 	if !ok {
-		// No part with a known expiry date: there is no way to know when the
-		// task is due, so it is reported overdue with no date, rather than
-		// inventing one.
-		due.Status = "overdue"
+		// No part with a known expiry date: whether it has expired is unknown.
+		due.Status = "incomplete"
+		due.Missing = []string{MissingExpiryDate}
 		return due
 	}
 
@@ -309,14 +324,11 @@ func latest(interventions []models.Intervention) *models.Intervention {
 
 // monthsDrive reports whether the months rule, which applies, drives rather
 // than the hours rule: hours does not apply, or months has the worse status,
-// or the same status and a fraction elapsed at least as great. A months rule
-// with no amount (no date baseline) yields to an hours rule on the same status.
-func monthsDrive(monthsStatus, hoursStatus string, monthsHasAmount bool, monthsFraction, hoursFraction *float64) bool {
+// or the same status and a fraction elapsed at least as great. When both are
+// incomplete neither has a fraction, and months drives.
+func monthsDrive(monthsStatus, hoursStatus string, monthsFraction, hoursFraction *float64) bool {
 	if statusRank(monthsStatus) != statusRank(hoursStatus) {
 		return statusRank(monthsStatus) > statusRank(hoursStatus)
-	}
-	if !monthsHasAmount {
-		return false
 	}
 	return greater(monthsFraction, hoursFraction) == monthsFraction
 }
@@ -355,8 +367,10 @@ func statusRank(status string) int {
 		return 1
 	case "due_soon":
 		return 2
-	case "overdue":
+	case "incomplete":
 		return 3
+	case "overdue":
+		return 4
 	}
 	return 0
 }
