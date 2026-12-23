@@ -16,7 +16,7 @@ The Tasks tab inside an **equipment detail** screen. There is no global tasks vi
 A list of tasks for this equipment, each row showing:
 
 - **Name** of the task.
-- **Trigger summary**: e.g. *"Every 100 h or 6 months"*, *"Every 12 months"*. An expiry task reads *"On expiry date"*.
+- **Trigger summary**: e.g. *"Every 100h or 6mo"*, *"Every 12mo"*. An expiry task reads *"On expiry date"*.
 - **Urgency indicator**: color + status label + timing text, same as the dashboard (see [dashboard.md](./dashboard.md#timing-text)). An OK task shows *"OK"* only. An [incomplete](../data-model.md#incomplete) task reads *"Incomplete — "* followed by what it lacks, e.g. *"Incomplete — no expiry date"*.
 - **Fill-in links** (incomplete tasks only), one per missing value, right under the indicator, as in [Incomplete equipment](./equipments.md#incomplete-equipment): **"Set expiry date"** (opens the task's edit form), **"Set commissioning date"** (opens the equipment's edit form at the date of commissioning), **"Enter reading"** (opens the [Update hours](./equipments.md#flow-update-hour-meter) form). **Done** is a way to fill the first two as well: the intervention carries the expiry date, or is the first one.
 - **Last intervention**: date (or *"never"*).
@@ -173,11 +173,11 @@ Desktop and tablet (≥ 640 px):
 |  Brake check                        [Done][Edit][Del]|
 |  🔷 Incomplete — never done, no commissioning date   |
 |  [Set commissioning date]                            |
-|  Every 12 months    · Last: never                    |
+|  Every 12mo         · Last: never                    |
 |                                                      |
 |  Filter check                       [Done][Edit][Del]|
 |  🟡 Due soon — in 12d                                |
-|  Every 12 months    · Last: 25 Jan 2026              |
+|  Every 12mo         · Last: 25 Jan 2026              |
 +------------------------------------------------------+
 ```
 
