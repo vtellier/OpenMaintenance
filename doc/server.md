@@ -21,7 +21,7 @@ A reverse proxy (Caddy, nginx) passes the client's address and the scheme it use
   - Otherwise, it is the connection's address, and `X-Forwarded-For` is ignored.
   - `X-Real-IP` is always ignored.
   - Echo's `IPExtractor` is set explicitly. Neither Echo's fallback nor its trust of private networks applies.
-- **HTTPS**: a request counts as HTTPS when it arrived over TLS, or when a trusted proxy sends `X-Forwarded-Proto: https`. Echo's `c.Scheme()` believes that header from any client, so nothing uses it.
+- **HTTPS**: a request counts as HTTPS when it arrived over TLS, or when a trusted proxy sends `X-Forwarded-Proto: https`. Echo's `c.Scheme()` believes that header from any loopback, link-local or private address, not from the configured list, so nothing uses it.
 - **What uses them**:
   - the request log;
   - the guessing protection;
@@ -37,18 +37,20 @@ The server answers only to the names it is meant to have. This stops a malicious
   - an IP address;
   - `localhost`;
   - a name in `server.hostnames`.
-- **Any other name gets `421`**, with a plain-text body. Refusals are logged with the name, at most one line a minute, so a scanner cannot flood the log:
+- **Any other name gets `421`**, with a plain-text body:
 
   ```
   This OpenMaintenance does not answer to the name "boat.local".
   If it should, add it to server.hostnames in config.yaml, then restart.
   ```
 
+  Refusals are logged with the name, at most one line a minute. The request log still has its own line for each request, refused ones included.
+
   With no name listed, only IP addresses and `localhost` are served. An install reached by name before v2.0.0 needs that name added (release notes).
 - **`server.check_host: false`** turns the check off.
 - The check applies to every path, the web UI's files included.
 - **The link printed by `account add` and `account reset-password`** uses the first listed name:
-  - `http://<name>:<port>` for a local name: no dot, or ending in `.local`, `.lan`, `.internal` or `.home.arpa`;
+  - `http://<name>:<port>` for a local name: an IP address, a name with no dot, or one ending in `.local`, `.lan`, `.internal` or `.home.arpa`;
   - `https://<name>` otherwise, since a public name sits behind a proxy with HTTPS.
 
   With no name listed, it prints the path and a `localhost` example ([accounts.md](./accounts.md#server-commands)).
@@ -88,10 +90,10 @@ The first line names the address when it is a single one: "it listens on 192.168
 |---|---|---|
 | Read header | 10 s | A client that sends its headers a byte at a time is cut off. |
 | Read (whole request) | 1 min | Enough for any JSON body. |
-| Read, on the two upload routes | 10 min | A 50 MB document over a slow mobile link (about 1 Mbit/s) fits. |
+| Read, on the upload routes | 10 min | A 50 MB document over a slow mobile link (about 1 Mbit/s) fits. |
 | Write (whole response) | 2 min | Covers a sign-in waiting for a password check, or the update check waiting for GitHub. |
-| Write, on the two file download routes | 10 min | The same 50 MB document, downloaded. |
-| Write, on the two upload routes | 10 min | The response of an upload that took long to arrive can still be written (the write deadline runs from the headers). |
+| Write, on the file download routes | 10 min | The same 50 MB document, downloaded. |
+| Write, on the upload routes | 10 min | The response of an upload that took long to arrive can still be written (the write deadline runs from the headers). |
 | Idle (keep-alive) | 2 min | |
 
 The server sets the short values. The upload handlers extend both the read and the write deadline, the download handlers the write deadline, first thing, with `http.ResponseController` (Echo's response supports it). A slow client therefore holds a connection for long only where a large file justifies it.

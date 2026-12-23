@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release gets security fixes (v2.0.x once v2.0.0 is out). A fix ships as a new release: update to it.
+Only the latest release gets security fixes. A fix ships as a new release: update to it.
 
 v1.x has no accounts, so anyone who can reach the server can read and change everything, and it gets no fixes. Do not run it on a network you do not trust.
 
