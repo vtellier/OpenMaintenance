@@ -33,6 +33,7 @@ The user picks the equipment and the task, unless they are pre-selected (opened 
 - **Exceptional intervention label** (text field, visible and mandatory only when the checkbox is checked; placeholder: "e.g. Replaced broken impeller")
 - **Date** (required, defaults to today in the user's timezone)
 - **Hours** (if equipment tracks hours, pre-filled with current value; empty when the equipment has no reading yet, so saving it untouched sends no reading). Whenever the selected equipment tracks hours, the value entered is sent as the intervention's reading, `0` included; an empty field, or an equipment that does not track hours, sends no reading. Editing an intervention logged without a reading shows the field empty.
+  - The reading is the one shown by the counter **in use on the intervention's date** ([counter periods](../data-model.md#counter-periods)). When the equipment has an [hour-meter replacement](../data-model.md#hour-meter-replacement) dated after the chosen date, a hint under the field says so: *"Reading of the hour-meter in use on that date, replaced on 27 May 2014 at 1 434 h."* It follows the date as the user changes it.
 - **Expiry date** (shown and required only when the selected task is an [expiry task](../data-model.md#task-kinds)): the date printed on the part fitted; when several identical parts are replaced together, the earliest one. Any date is accepted, past included (an expired part sometimes has to be fitted). Empty on a new log; editing prefills the intervention's. Sent only for an expiry task.
 - **Location** (optional, free text)
 - **Done by** (optional, free text, placeholder "e.g. Self, Garage du Port")
@@ -45,7 +46,31 @@ Save is disabled until all required fields are filled: date is always required; 
 
 - Date cannot be in the future (after today in the user's timezone). (Optional warning if older than 5 years.)
 - There is no rule on the date against the equipment's decommissioning date: work logged after it is accepted.
-- If `hours` is provided, it must be ≥ the equipment's current `hours`. If the user enters a lower value, show an inline warning but allow it (the equipment hours will not be lowered).
+- If `hours` is provided, it must be ≥ the equipment's current `hours`. If the user enters a lower value, show an inline warning but allow it (the equipment hours will not be lowered). The warning applies only when the date is in the current [counter period](../data-model.md#counter-periods): an older reading is compared with no current value.
+- On an equipment with hour-meter replacements, a reading outside its counter period's range (below the new counter's first reading, or above the old counter's last reading at the next replacement) is refused by the backend; the form shows the reason (see [data-model.md](../data-model.md#readings-within-a-counter-period)).
+
+## Hour-meter replacement mode
+
+The form records an [hour-meter replacement](../data-model.md#hour-meter-replacement) when opened from the equipment detail header's **"Hour-meter replaced"**, or when editing a replacement from a History list. In this mode:
+
+- **Equipment** is fixed (hidden on Equipment detail, disabled elsewhere): a replacement cannot move.
+- **Exceptional intervention** is checked and disabled; **Task** is disabled.
+- **Exceptional intervention label** is prefilled *"Hour-meter replaced"* on a new one, and editable.
+- **Hours** is labelled **Old counter's last reading**, required; prefilled with the equipment's current reading on a new one.
+- **New counter's first reading** (required, `0` or more, defaults to `0`) comes right after it, with the hint *"What the new or reset counter showed when it started, usually 0."*
+- Date, Location, Done by, Comments and photos are as on any intervention.
+- Save is disabled until the date, the label and both readings are filled.
+
+The form's title is *"Hour-meter replaced"* (new) or *"Edit hour-meter replacement"*. "+ Log intervention" never offers this mode.
+
+### Which counter is the reading on?
+
+After saving a replacement (new or edited) that is the equipment's latest, when its reading is not the new counter's first reading, a modal asks (see [data-model.md](../data-model.md#which-counter-the-reading-is-on)):
+
+- Title: *"Which counter is the reading on?"*
+- Text: *"Main Engine reads 1 491 h. Was that read on the new hour-meter, fitted on 27 May 2014?"* With no reading: *"Main Engine has no reading yet."*
+- **Keep the reading** (primary, focused: the default): *"Yes, keep 1 491 h"*. Nothing changes. Closing the modal any other way also keeps it. Not offered when there is no reading.
+- **Set it to 0 h**: the reading becomes the new counter's first reading, through `PUT /equipments/{id}/hours/correction`, and its freshness becomes "now". Used when the counter was changed today and the reading is still the old one's.
 
 ## Side effects on save
 
@@ -72,6 +97,10 @@ When the deleted intervention, or the edited one whose reading was lowered, clea
 - **Correct the reading**: opens [Correct reading](./equipments.md#flow-correct-the-reading) for that equipment, prefilled with the highest reading left on its interventions, or empty if there is none.
 
 When the current reading is higher than the intervention's, nothing is asked: the reading is kept.
+
+On an equipment with hour-meter replacements, only interventions of the current counter period put the reading in doubt; moving one's date before the latest replacement counts as no longer recording the reading. The correction is then prefilled with the highest reading left in the current period, or the latest replacement's new counter's first reading.
+
+Deleting the equipment's **latest** hour-meter replacement (or moving its date before another one) puts the counter before it back in use. The same modal asks, with the text *"This replacement started the counter Main Engine's reading, 1 491 h, was read on."*; **Correct the reading** is prefilled with the replacement's old counter's last reading. The delete confirmation of a replacement reads: *"Are you sure you want to delete this hour-meter replacement? Total hours and task due dates will be recomputed from the remaining history. The equipment's reading is not changed."*
 
 Nothing is asked either when another intervention left on the equipment still recorded the current reading (the reading is still backed by the history), or when the equipment's reading, reloaded once the change is saved, no longer equals the one in doubt (it changed meanwhile, e.g. in another tab).
 

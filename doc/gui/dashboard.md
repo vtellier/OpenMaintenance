@@ -18,7 +18,7 @@ Banner content:
 - Title: *"Keep your hour-meters fresh"* (or similar).
 - For each hour-tracked equipment in service, a row showing:
   - Equipment name (clickable → equipment detail).
-  - Current hours value.
+  - Current hours value: the reading of the counter in use now, never the total hours, since it is what the user compares with the counter.
   - Relative time since `hours_updated_at` (e.g. *"updated 3 days ago"*, *"updated 2 months ago"*, *"never updated"*).
   - A **"Update hours"** button → opens the hours update form (see [equipments.md](../gui/equipments.md)).
   - A **"Same hours"** button → confirms, in place, that the hour-meter has not changed since the last reading. It refreshes `hours_updated_at` to "now" without changing the value, so the row drops out of the stale list. Used when the equipment simply has not run.
