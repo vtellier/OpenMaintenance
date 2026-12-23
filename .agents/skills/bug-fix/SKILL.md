@@ -73,22 +73,15 @@ Run it:
 cd backend && go test ./internal/logic/... -run TestComputeDueStatus -v
 ```
 
-> Note: `make test-backend` currently runs only `go test ./tests/...`, so in-package tests are not picked up by it yet (tracked in issue #61). Until that lands, run `cd backend && go test ./...` yourself.
-
 ### Branch B — API / handler (Go, black-box HTTP)
 
 Load the Go test skill: [`.agents/skills/go-test/SKILL.md`](../go-test/SKILL.md)
 
-Add a test to `backend/tests/` (`package tests`) using the existing harness — do not build a new one:
-
-```go
-func newTestServer(t *testing.T) (*echo.Echo, *handlers.Handler, string)
-```
-defined at `backend/tests/equipment_file_test.go:23`. It creates a fresh temp-dir SQLite DB via `db.InitDB(dbPath, "test", db.BackupConfig{Enabled: false})`, registers the generated routes at `/api`, and registers `t.Cleanup`. Package-level helpers `seedEquipment`, `seedHourEquipment` and `itoa` already exist — reuse them.
+Add a test to `backend/tests/` (`package tests`) with the existing `newTestServer(t)` harness and its seed helpers (see the go-test skill); do not build a new one.
 
 Run it:
 ```sh
-make test-backend          # go test ./tests/...
+make test-backend          # go test ./...
 ```
 
 ### Branch C — frontend (Playwright)
@@ -112,7 +105,7 @@ Run the suite for the layer you touched, plus the full build:
 | Layer | Verify with |
 |---|---|
 | Business logic | `cd backend && go test ./...` |
-| API / handler | `make test-backend` (and `cd backend && go test ./...` if you also added an in-package test) |
+| API / handler | `make test-backend` |
 | Frontend | `pnpm test` from `frontend/` |
 
 Your new test must pass. **All existing tests must still pass** — a backend fix does not exempt you from `pnpm test` if it can change what the UI receives, and vice versa. When in doubt, run both suites.
@@ -121,5 +114,5 @@ Run `make build` from the repo root to confirm no build regressions.
 
 ## Step 7 — Commit and PR
 
-- One commit for the failing test, one commit for the fix (or a single combined commit if they are trivial — ask the user). This is unchanged for every branch above, Go tests included.
+- Two commits: the failing test, then the fix. Never combine them. This holds for every branch above, Go tests included.
 - Open a PR referencing the issue (`Closes #N`).

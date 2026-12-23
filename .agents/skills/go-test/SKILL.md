@@ -41,10 +41,8 @@ Use this skill whenever the bug reproduces without a browser.
 cd backend && go test ./...                      # everything, in-package tests included
 cd backend && go test ./internal/logic/... -v    # one package
 cd backend && go test ./... -run TestComputeDueStatus -v
-make test-backend                                # repo root — currently ./tests/... only
+make test-backend                                # repo root: go test ./...
 ```
-
-> `make test-backend` still runs `go test ./tests/...`, so it does **not** pick up in-package tests. Widening it to `go test ./...` is tracked in issue #61. Until that lands, run `cd backend && go test ./...` before you commit.
 
 ## Branch A — in-package, table-driven
 
@@ -55,7 +53,6 @@ package logic
 
 import (
 	"testing"
-	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
@@ -63,17 +60,16 @@ import (
 // Issue #N: <one-line bug description>
 func TestComputeDueStatus_NoIntervention(t *testing.T) {
 	tests := []struct {
-		name       string
-		task       models.Task
-		equipment  models.Equipment
-		last       *models.Intervention
-		wantStatus string
+		name          string
+		task          models.Task
+		equipment     models.Equipment
+		interventions []models.Intervention
+		wantStatus    string
 	}{
 		{
-			name:       "never done, interval elapsed since creation → overdue",
+			name:       "never done, interval elapsed since commissioning → overdue",
 			task:       models.Task{MonthsInterval: intPtr(3)},
-			equipment:  models.Equipment{CreatedAt: time.Now().AddDate(0, -6, 0)},
-			last:       nil,
+			equipment:  models.Equipment{CommissionedAt: strPtr("2025-12-15")},
 			wantStatus: "overdue",
 		},
 		// one row per edge case
@@ -81,9 +77,9 @@ func TestComputeDueStatus_NoIntervention(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, _, _ := ComputeDueStatus(tt.task, tt.equipment, tt.last)
-			if got != tt.wantStatus {
-				t.Errorf("status = %q, want %q", got, tt.wantStatus)
+			got := ComputeDueStatus(tt.task, tt.equipment, tt.interventions, testNow)
+			if got.Status != tt.wantStatus {
+				t.Errorf("status = %q, want %q", got.Status, tt.wantStatus)
 			}
 		})
 	}
@@ -102,10 +98,10 @@ Conventions:
 ```go
 func newTestServer(t *testing.T) (*echo.Echo, *handlers.Handler, string)
 ```
-Defined at `backend/tests/equipment_file_test.go:23`. It:
+Defined in `backend/tests/equipment_file_test.go`. It:
 - creates a fresh SQLite DB in `t.TempDir()` via `db.InitDB(dbPath, "test", db.BackupConfig{Enabled: false})` — backups disabled,
 - builds `&handlers.Handler{DB: database, Version: "test", BaseDir: dir}`,
-- registers the generated routes with `generated.RegisterHandlersWithBaseURL(e, h, "/api")`,
+- sets the error handler and `Recover`, and registers the routes with `handlers.Register(e, h, "/api")`,
 - registers `t.Cleanup` to close the DB,
 - returns the Echo server, the handler (for direct DB seeding) and the base dir (the `files/` tree lives alongside the DB).
 
@@ -113,9 +109,10 @@ Existing package-level helpers — reuse them rather than duplicating:
 
 | Helper | File | Purpose |
 |---|---|---|
-| `seedEquipment(t, h) int` | `backend/tests/equipment_file_test.go:40` | creates a plain equipment, returns its ID |
-| `seedHourEquipment(t, h, hours, staleFor) int` | `backend/tests/equipment_hours_test.go:19` | hour-tracked equipment with a back-dated `HoursUpdatedAt` |
-| `itoa(i) string` | `backend/tests/equipment_file_test.go:68` | `strconv.Itoa`, for building URLs |
+| `seedEquipment(t, h) int` | `backend/tests/equipment_file_test.go` | creates a plain equipment, returns its ID |
+| `seedHourEquipment(t, h, hours, staleFor) int` | `backend/tests/equipment_hours_test.go` | hour-tracked equipment with a back-dated `HoursUpdatedAt` |
+| `itoa(i) string` | `backend/tests/equipment_file_test.go` | `strconv.Itoa`, for building URLs |
+| `openSpace(t, h.DB) db.Space` | `backend/tests/space_routes_test.go` | the open instance's space, which `db.CreateEquipment` needs |
 
 Shape of a request test:
 
@@ -164,7 +161,7 @@ It is `go test ./...` (in-package tests included), so a test you add under `back
 
 ### 4. Time-dependent tests must be relative
 
-A test asserting "overdue" against a date literal will start failing on some future day. Always derive fixtures from `time.Now()`. If a function reads the clock internally and that makes it untestable, that is a finding — raise it rather than testing around it with sleeps.
+A date literal compared with the real clock starts failing on some future day. When the function takes the time as a parameter (`ComputeDueStatus`), pass the fixed `testNow` (`due_status_rules_test.go`) and use dates relative to it. When the code reads the clock (HTTP tests), derive the fixtures from `time.Now()`, or set `h.Now` on the handler. Never sleep.
 
 ### 5. Never share state between tests
 
@@ -176,7 +173,7 @@ A test asserting "overdue" against a date literal will start failing on some fut
 
 ### 7. Pointer fields in models
 
-Several model fields are pointers (`Task.MonthsInterval *int`, `Task.HoursInterval *int`, `Equipment.Hours *float64`, `Equipment.HoursUpdatedAt *time.Time`, `Intervention.HoursAt *float64`), and `lastIntervention` itself may be `nil`. `nil` is a meaningful state — usually the very edge case a bug lives in. Add a small local `intPtr`/`f64Ptr` helper in the test file and cover both `nil` and set.
+Several model fields are pointers (`Task.MonthsInterval *int`, `Task.HoursInterval *int`, `Equipment.Hours *float64`, `Equipment.HoursUpdatedAt *time.Time`, `Intervention.HoursAt *float64`), and the interventions slice may be empty (a task never done). `nil` is a meaningful state — usually the very edge case a bug lives in. Reuse `intPtr`, `floatPtr` and `strPtr` from `due_status_test.go`, and cover both `nil` and set.
 
 ### 8. A backend fix can still break the frontend
 
