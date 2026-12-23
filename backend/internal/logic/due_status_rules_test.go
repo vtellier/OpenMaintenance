@@ -380,8 +380,8 @@ func TestComputeDueStatusBothIntervals(t *testing.T) {
 			want:      dueStatusWant{status: "ok", nextDueDate: "2026-09-01", nextDueHours: floatPtr(600), trigger: TriggerMonths, dueInDays: intPtr(92), dueInHours: floatPtr(50), urgency: frac(1, 2)},
 		},
 		{
-			// Current behaviour: the due-soon margins (30 days, 10 h) do not
-			// scale with the interval. Hours is due soon at 95/100 h and
+			// The due-soon window has a maximum (30 days, 10 h), whatever the
+			// length of the interval. Hours is due soon at 95/100 h and
 			// drives; months, on a 10-year interval, is still ok at 3617/3652
 			// days but further through it. The urgency is the greater
 			// fraction, so it comes from the rule that does not drive. The
@@ -718,15 +718,15 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want:      dueStatusWant{status: "ok", nextDueDate: "2026-08-10", trigger: TriggerMonths, dueInDays: intPtr(31), urgency: frac(150, 181)},
 		},
 		{
-			// Current behaviour: a 1-month interval is at most 31 days, so the
-			// 30-day window opens within a day of the task being done. After
-			// a February baseline (28 days) it is due soon straight away.
-			name:      "1-month task due soon right after being done in February",
+			// Issue #82: the window is 20% of the interval, so a short one is
+			// not due soon as soon as it is done, even after a February
+			// baseline (28 days).
+			name:      "1-month task ok right after being done in February",
 			now:       at(2026, time.February, 1, 12, 0),
 			task:      monthsTask(1),
 			equipment: noMeter(),
 			last:      done(midnight(2026, time.February, 1)),
-			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-03-01", trigger: TriggerMonths, dueInDays: intPtr(28), urgency: frac(0, 28)},
+			want:      dueStatusWant{status: "ok", nextDueDate: "2026-03-01", trigger: TriggerMonths, dueInDays: intPtr(28), urgency: frac(0, 28)},
 		},
 		{
 			name:      "1-month task ok on the day it is done in a 31-day month",
@@ -737,12 +737,12 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 			want:      dueStatusWant{status: "ok", nextDueDate: "2026-02-01", trigger: TriggerMonths, dueInDays: intPtr(31), urgency: frac(0, 31)},
 		},
 		{
-			name:      "1-month task due soon the day after it is done in a 31-day month",
+			name:      "1-month task ok the day after it is done in a 31-day month",
 			now:       at(2026, time.January, 2, 12, 0),
 			task:      monthsTask(1),
 			equipment: noMeter(),
 			last:      done(midnight(2026, time.January, 1)),
-			want:      dueStatusWant{status: "due_soon", nextDueDate: "2026-02-01", trigger: TriggerMonths, dueInDays: intPtr(30), urgency: frac(1, 31)},
+			want:      dueStatusWant{status: "ok", nextDueDate: "2026-02-01", trigger: TriggerMonths, dueInDays: intPtr(30), urgency: frac(1, 31)},
 		},
 		{
 			// commissioned_at is a plain calendar date, like an intervention's
@@ -804,7 +804,8 @@ func TestComputeDueStatusMonthsBoundaries(t *testing.T) {
 }
 
 // The status follows due_in_days, for the months rule and the expiry rule
-// alike: overdue at 0 or less, due soon from 1 to 30, ok from 31. Today is
+// alike: overdue at 0 or less, due soon from 1 to 30, ok from 31, for a yearly
+// interval (due_soon_window_test.go has the shorter windows of #82). Today is
 // 2026-06-15; the due date is today plus the days to go.
 func TestComputeDueStatusFollowsDueInDays(t *testing.T) {
 	rules := []struct {
@@ -813,9 +814,9 @@ func TestComputeDueStatusFollowsDueInDays(t *testing.T) {
 		build func(dueDate string) (models.Task, models.Equipment, *models.Intervention)
 	}{
 		{"months rule", func(dueDate string) (models.Task, models.Equipment, *models.Intervention) {
-			// Commissioned a month before the due date, every month.
+			// Commissioned a year before the due date, every year.
 			due, _ := time.Parse(calendarDateLayout, dueDate)
-			return monthsTask(1), models.Equipment{CommissionedAt: strPtr(day(due.AddDate(0, -1, 0))), CreatedAt: equipmentCreatedAt}, nil
+			return monthsTask(12), models.Equipment{CommissionedAt: strPtr(day(due.AddDate(-1, 0, 0))), CreatedAt: equipmentCreatedAt}, nil
 		}},
 		{"expiry rule", func(dueDate string) (models.Task, models.Equipment, *models.Intervention) {
 			return expiryTask(dueDate), noMeter(), nil
@@ -1037,15 +1038,13 @@ func TestComputeDueStatusHoursBoundaries(t *testing.T) {
 			want:      dueStatusWant{status: "overdue", nextDueHours: floatPtr(600), trigger: TriggerHours, dueInHours: floatPtr(-0.01), urgency: frac(100.01, 100)},
 		},
 		{
-			// Current behaviour: the margin is a fixed 10 h whatever the
-			// interval, so an interval of 10 h or less is due soon as soon as
-			// it is done.
-			name:      "10 h interval is due soon right after being done",
+			// Issue #82: the window is 20% of the interval, 2 h here.
+			name:      "10 h interval is ok right after being done",
 			now:       testNow,
 			task:      hoursTask(10),
 			equipment: meter(500),
 			last:      last,
-			want:      dueStatusWant{status: "due_soon", nextDueHours: floatPtr(510), trigger: TriggerHours, dueInHours: floatPtr(10), urgency: frac(0, 10)},
+			want:      dueStatusWant{status: "ok", nextDueHours: floatPtr(510), trigger: TriggerHours, dueInHours: floatPtr(10), urgency: frac(0, 10)},
 		},
 		{
 			name:      "11 h interval is ok right after being done",
