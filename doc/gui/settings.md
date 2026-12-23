@@ -213,7 +213,7 @@ Path `/settings/second-factor`. Shown only when signed in, like the Change passw
 
 ## Future settings (out of scope for v1)
 
-- "Due soon" window (currently fixed at 30 days for time-based tasks).
+- "Due soon" window (currently fixed: the last 20% of the interval, 30 days or 10 h at most).
 - Hour-meter **staleness threshold** (default: 7 days). Equipments whose `hours_updated_at` is older than this threshold are emphasized in the Dashboard freshness banner.
 - CSV export.
 - Notification settings.
