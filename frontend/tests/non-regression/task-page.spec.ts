@@ -1,0 +1,143 @@
+import { apiPost, expect, failedRequest, test } from '../fixtures'
+
+/**
+ * Flow, not a bug: the task page (doc/gui/tasks.md, "Task page";
+ * doc/gui/dashboard.md, "Timing text"; doc/gui/navigation.md, "Pages below a
+ * section" and "Addresses that name another space"). The page a task opens to
+ * be read: its name and timing, what to do, photos, the facts, the
+ * equipment's documents and its logged jobs, Back, Edit, and ⋯ with Delete;
+ * a task gone, and a task address that names another space.
+ * Issue: #321
+ */
+
+test('a task page shows its timing, what to do, the facts and its logged jobs, and Back leads to the equipment', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Read Boat', tracks_hours: true, hours: 500 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: eq.id,
+    name: 'TP Engine oil',
+    description: 'Drain the oil warm.\nSee https://example.com/manual for the procedure.',
+    hours_interval: 100,
+  })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-12-01', hours_at: 100, comments: 'Oil changed' })
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+
+  // The name, then the timing in its long form: 500 h now, due at 200 h.
+  await expect(page.getByRole('heading', { name: 'TP Engine oil', level: 1 })).toBeVisible()
+  await expect(page.getByText('300 h over. It was due at 200 h.')).toBeVisible()
+
+  // What to do, with its line breaks and its web addresses as links.
+  await expect(page.getByRole('heading', { name: 'What to do' })).toBeVisible()
+  await expect(page.getByText('Drain the oil warm.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'https://example.com/manual' })).toHaveAttribute('href', 'https://example.com/manual')
+
+  // The facts: the maintenance program and the next hours, each only when known.
+  await expect(page.locator('.facts__row').filter({ hasText: 'Maintenance program' })).toContainText('Every 100 h')
+  await expect(page.locator('.facts__row').filter({ hasText: 'Next by hours' })).toContainText('200 h')
+  await expect(page.locator('.facts__row').filter({ hasText: 'Next by date' })).toHaveCount(0)
+
+  // Done once: the logged job, with its date, its reading and its comment.
+  await expect(page.getByRole('heading', { name: 'Done once' })).toBeVisible()
+  await expect(page.locator('.done-row').filter({ hasText: 'Oil changed' })).toContainText('1 Dec')
+  await expect(page.locator('.done-row').filter({ hasText: 'Oil changed' })).toContainText('100 h')
+
+  // Log work stays on the page.
+  await expect(page.getByRole('button', { name: 'Log work' })).toBeVisible()
+
+  // Opened from outside the app, Back leads to the equipment.
+  const back = page.getByRole('link', { name: 'TP Read Boat' })
+  await expect(back).toHaveAttribute('href', `/s/my-space/equipments/${eq.id}`)
+  await back.click()
+  await expect(page).toHaveURL(`/s/my-space/equipments/${eq.id}`)
+})
+
+test('an incomplete task says what it lacks, and an expiry task its interval text', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Incomplete Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Life raft', kind: 'expiry' })
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+
+  await expect(page.getByText("It may have expired: the app doesn't know its expiry date.")).toBeVisible()
+  await expect(page.locator('.facts__row').filter({ hasText: 'Maintenance program' })).toContainText('Replace before its expiry date')
+  // No expiry date is known, so no "Expires on" fact.
+  await expect(page.locator('.facts__row').filter({ hasText: 'Expires on' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Never logged' })).toBeVisible()
+  await expect(page.getByText('No description yet.')).toBeVisible()
+})
+
+test('a task of an out-of-service equipment says it is no longer due, and Log work stays', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', {
+    name: 'TP Old Boat', commissioned_at: '2020-01-01', decommissioned_at: '2026-01-01',
+  })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Hull check', months_interval: 12 })
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+
+  await expect(page.getByText('TP Old Boat is out of service: this task is no longer due.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Log work' })).toBeVisible()
+  // Never due: no timing text, no next date.
+  await expect(page.locator('.facts__row').filter({ hasText: 'Next by date' })).toHaveCount(0)
+})
+
+test('Edit opens the task form, and saving shows the new name', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Edit Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Impeller', months_interval: 12 })
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: 'Edit task' })).toBeVisible()
+  await dialog.getByPlaceholder('e.g. Oil change').fill('TP Impeller and seals')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  await expect(page.getByRole('heading', { name: 'TP Impeller and seals', level: 1 })).toBeVisible()
+  await expect(dialog).toHaveCount(0)
+})
+
+test('⋯ holds Edit and Delete task; Delete removes the task and the equipment page says so', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Delete Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Anode', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-11-01' })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-12-01' })
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+  await page.getByRole('button', { name: 'More actions for TP Anode' }).click()
+
+  const menu = page.getByRole('menu')
+  await expect(menu.getByRole('menuitem', { name: 'Edit' })).toBeVisible()
+  await menu.getByRole('menuitem', { name: 'Delete task' }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText("Delete this task? Its 2 logged jobs and all photos go with it. This can't be undone.")
+  await dialog.getByRole('button', { name: 'Delete' }).click()
+
+  // The equipment page opens, saying the task is deleted, and the task is gone from its program.
+  await expect(page).toHaveURL(`/s/my-space/equipments/${eq.id}#task-deleted`)
+  await expect(page.locator('.flash--success')).toContainText('Task deleted.')
+  await expect(page.locator('.task-row').filter({ hasText: 'TP Anode' })).toHaveCount(0)
+})
+
+test('a task that is gone says Not here any more, with Go to Home', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/tasks/999999', 404))
+  await page.goto('/s/my-space/tasks/999999')
+
+  await expect(page.getByRole('heading', { name: 'Not here any more' })).toBeVisible()
+  await page.getByRole('link', { name: 'Go to Home' }).click()
+  await expect(page).toHaveURL('/s/my-space/')
+})
+
+test('a task address of a space the account is not in says Space not found', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/tasks/5', 404))
+  await page.goto('/s/no-such-space/tasks/5')
+  await expect(page.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
+})
+
+test('a task address with an old slug moves to the task\'s space, replacing the address', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Slug Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Belt', months_interval: 6 })
+
+  await page.goto(`/s/some-old-slug/tasks/${task.id}`)
+  await expect(page).toHaveURL(`/s/my-space/tasks/${task.id}`)
+  await expect(page.getByRole('heading', { name: 'TP Belt', level: 1 })).toBeVisible()
+})
