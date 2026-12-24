@@ -45,17 +45,46 @@ export function taskPhotos(taskId: number, api: TaskPhotoApi): PhotoOwner {
 }
 
 /**
- * Uploads the photos picked, one after the other, stopping at the first one
- * refused. Resolves to null once all are saved, or to the reason the first
- * refusal gives, as the backend gives it (#129).
+ * Uploads the photos picked, one after another, without stopping at a
+ * refusal: the others of the same choice are still added (doc/gui/photos.md,
+ * "Photo grid"). Resolves to the reason of each refused photo, in the order
+ * they were picked, as the backend gives it, or "Could not add the photo"
+ * when it gives none. onProgress runs after each saved photo, with how many
+ * are saved and how many were picked.
  */
-export async function uploadPhotos(files: Blob[], owner: PhotoOwner): Promise<string | null> {
-  try {
-    for (const file of files) await owner.upload(file)
-    return null
-  } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to upload photo')
+export async function uploadPhotos(
+  files: Blob[],
+  owner: PhotoOwner,
+  onProgress?: (saved: number, total: number) => void,
+): Promise<string[]> {
+  const refusals: string[] = []
+  let saved = 0
+  for (const file of files) {
+    try {
+      await owner.upload(file)
+      saved += 1
+      onProgress?.(saved, files.length)
+    } catch (err: unknown) {
+      refusals.push(await extractErrorMessage(err, 'Could not add the photo'))
+    }
   }
+  return refusals
+}
+
+/**
+ * The address of the small copy of a photo, the thumbnail a grid shows
+ * (doc/file-storage.md, "Small copies of photos"). The viewer and the
+ * download keep the original address.
+ */
+export function photoThumbnailUrl(url: string): string {
+  return `${url}${url.includes('?') ? '&' : '?'}size=small`
+}
+
+/** What the Add a photo control says while the chosen photos upload: the photo in flight, among the several chosen. */
+export function addingText(adding: { saved: number; total: number }): string {
+  return adding.total > 1
+    ? `Adding ${Math.min(adding.saved + 1, adding.total)} of ${adding.total}...`
+    : 'Adding...'
 }
 
 /**
