@@ -131,6 +131,16 @@
   font: 16px/1.6 'Figtree', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Type scale and shapes of the new look (doc/gui/design.md, "Type, shape
+     and pictures"), theme-independent. look.test.ts pins them. */
+  --text-page-title: 30px;
+  --text-section-title: 21px;
+  --text-card-title: 16px;
+  --text-body: 16px;
+  --text-secondary: 14px;
+  --radius-card: 22px;
+  --radius-button: 999px;
+  --radius-picture: 14px;
 }
 
 * { box-sizing: border-box; }

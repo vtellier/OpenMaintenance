@@ -121,3 +121,36 @@ describe('the color tokens of the look', () => {
     }
   })
 })
+
+// doc/gui/design.md, "Type, shape and pictures": the type scale and the
+// rounded shapes, as tokens the parts of the new shell name. They sit in the
+// standalone :root block, theme-independent.
+const root = tokensOf(':root {')
+
+describe('the type scale and shapes of the look', () => {
+  test('the base text is Figtree at 16px, the text size of the spec', () => {
+    expect(blockOf(':root {')).toMatch(/font:\s*16px\/[\d.]+\s+'Figtree'/)
+  })
+
+  test('the type scale matches the spec', () => {
+    expect(root['--text-page-title']).toBe('30px')
+    expect(root['--text-section-title']).toBe('21px')
+    expect(root['--text-card-title']).toBe('16px')
+    expect(root['--text-body']).toBe('16px')
+    expect(root['--text-secondary']).toBe('14px')
+  })
+
+  test('no text token is smaller than 12px', () => {
+    for (const [name, value] of Object.entries(root)) {
+      if (!name.startsWith('--text-')) continue
+      expect(parseFloat(value), name).toBeGreaterThanOrEqual(12)
+    }
+  })
+
+  test('the shapes match the spec', () => {
+    expect(root['--radius-card']).toBe('22px')
+    // Fully round: 999px clamps to half the button's height, whatever it is.
+    expect(root['--radius-button']).toBe('999px')
+    expect(root['--radius-picture']).toBe('14px')
+  })
+})
