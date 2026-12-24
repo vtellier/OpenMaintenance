@@ -244,6 +244,21 @@ export async function deleteEquipment(equipmentId: number, api: EquipmentDeleter
   }
 }
 
+/**
+ * The question the delete page asks (doc/gui/equipments.md, "Flow: Delete an
+ * equipment"): what goes with the equipment, that it cannot be undone, and
+ * the way to keep its history instead. The tasks are left out when the
+ * equipment has none.
+ */
+export function deleteEquipmentQuestion(name: string, taskCount: number): string {
+  const goes = taskCount === 0
+    ? 'All its past work, its photos and its documents go with it.'
+    : taskCount === 1
+      ? 'Its 1 task, all its past work, its photos and its documents go with it.'
+      : `Its ${taskCount} tasks, all its past work, its photos and its documents go with it.`
+  return `Delete ${name}? ${goes} This can't be undone. To keep its history, set it out of service instead.`
+}
+
 // ── Icon from the detail header ──
 
 /**

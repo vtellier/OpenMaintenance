@@ -194,6 +194,43 @@ export function aboutRows(
 
 // ── The page itself ──
 
+/** An action of the equipment page's ⋯ menu. */
+export type EquipmentPageMenuAction = 'edit' | 'report' | 'export' | 'correct' | 'replacement' | 'delete'
+
+/** One entry of the ⋯ menu: the action the page takes, and its label. */
+export interface EquipmentPageMenuEntry {
+  action: EquipmentPageMenuAction
+  label: string
+}
+
+const MENU_LABELS: Record<EquipmentPageMenuAction, string> = {
+  edit: 'Edit',
+  report: 'Report',
+  export: 'Export tasks',
+  correct: 'Correct the reading',
+  replacement: 'Hour meter replaced',
+  delete: 'Delete equipment',
+}
+
+/**
+ * The entries of the equipment page's ⋯ menu, in their order
+ * (doc/gui/equipments.md, "Equipment page"): Edit; Report and Export tasks,
+ * only while the equipment has tasks (doc/gui/tasks.md, "Export tasks":
+ * neither is shown when it has none); Correct the reading, only when it
+ * tracks hours and has a reading, and Hour meter replaced, only when it
+ * tracks hours; Delete equipment last.
+ */
+export function equipmentPageMenu(eq: Pick<Equipment, 'tracksHours' | 'hours'>, hasTasks: boolean): EquipmentPageMenuEntry[] {
+  const actions: EquipmentPageMenuAction[] = ['edit']
+  if (hasTasks) actions.push('report', 'export')
+  if (eq.tracksHours === true) {
+    if (!hasNoReading(eq)) actions.push('correct')
+    actions.push('replacement')
+  }
+  actions.push('delete')
+  return actions.map(action => ({ action, label: MENU_LABELS[action] }))
+}
+
 /**
  * What an equipment page says when the equipment could not be read: it does
  * not exist or is not in one of the account's spaces (the server answers 404
