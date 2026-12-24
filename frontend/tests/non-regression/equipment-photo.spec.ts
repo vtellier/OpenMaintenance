@@ -1,0 +1,190 @@
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
+import type { Page } from '../fixtures'
+
+/**
+ * Flow, not a bug: the photo of an equipment (doc/gui/photos.md, "Equipment
+ * photo"; doc/gui/equipments.md, "Equipment page" part 1 and "Flow: Add or
+ * edit an equipment") — the emoji without one; Add its photo on the page and
+ * in the edit form; Change and Remove in the edit form, each saved at once;
+ * Use as the equipment's photo and Delete photo in the viewer of the page's
+ * Photos part. The card's photo or emoji is pinned by
+ * equipment-card-lines.spec.ts, the viewer itself by photo-viewer.spec.ts.
+ * Issue: #322
+ */
+
+// A 1×1 PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+/** The Photos part of the equipment page, scoped by its heading. */
+function photosPart(page: Page) {
+  return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Photos', level: 2 }) })
+}
+
+test('the page shows the emoji without a photo, and Add its photo sets one, saved at once', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Page Engine', icon: '⛵' })
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+
+  const picture = page.locator('.equipment-picture')
+  await expect(picture).toContainText('⛵')
+  await expect(picture.getByRole('img')).toHaveCount(0)
+
+  await page.getByLabel('Add its photo', { exact: true })
+    .setInputFiles({ name: 'page-photo.png', mimeType: 'image/png', buffer: PNG })
+  await expect(picture.getByRole('img', { name: 'Photo Page Engine' })).toBeVisible()
+  await expect(picture).not.toContainText('⛵')
+  await expect(page.getByLabel('Add its photo', { exact: true })).toHaveCount(0)
+
+  // Saved at once: a reload keeps it, and the API carries it.
+  await page.reload()
+  await expect(picture.getByRole('img', { name: 'Photo Page Engine' })).toBeVisible()
+  const equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(equipment.photo?.original_name).toBe('page-photo.png')
+})
+
+test('a refused Add its photo shows the server\'s reason, and the emoji stands', async ({ page, expectErrors }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Refused Engine', icon: '⛵' })
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+
+  expectErrors(failedRequest(`/api/equipments/${eq.id}/photo`, 415))
+  await page.getByLabel('Add its photo', { exact: true })
+    .setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') })
+
+  await expect(page.locator('.equipment-main').locator('.flash--error'))
+    .toHaveText('only JPEG, PNG, WebP and GIF images are allowed')
+  await expect(page.locator('.equipment-picture')).toContainText('⛵')
+  await expect(page.locator('.equipment-picture').getByRole('img')).toHaveCount(0)
+})
+
+test('the edit form adds, changes and removes the photo, each saved at once', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Edit Engine', icon: '⛵' })
+  const editUrl = `/s/my-space/equipments/${eq.id}/edit`
+  const field = page.locator('.form-field').filter({ has: page.getByText('Photo', { exact: true }) })
+  await page.goto(editUrl)
+
+  // No photo: Add its photo.
+  await expect(field.getByLabel('Add its photo', { exact: true })).toBeVisible()
+  await field.getByLabel('Add its photo', { exact: true })
+    .setInputFiles({ name: 'edit-photo-1.png', mimeType: 'image/png', buffer: PNG })
+  await expect(field.getByRole('img', { name: 'edit-photo-1.png' })).toBeVisible()
+  await expect(field.getByRole('button', { name: 'Remove' })).toBeVisible()
+
+  // Saved at once: Cancel leaves the photo in place.
+  await page.getByRole('link', { name: 'Cancel' }).click()
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
+  let equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(equipment.photo?.original_name).toBe('edit-photo-1.png')
+
+  // Change replaces it, saved at once too.
+  await page.goto(editUrl)
+  await field.getByLabel('Change', { exact: true })
+    .setInputFiles({ name: 'edit-photo-2.png', mimeType: 'image/png', buffer: PNG })
+  await expect(field.getByRole('img', { name: 'edit-photo-2.png' })).toBeVisible()
+  equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(equipment.photo?.original_name).toBe('edit-photo-2.png')
+
+  // Remove takes it away, and the page falls back to the emoji.
+  await field.getByRole('button', { name: 'Remove' }).click()
+  await expect(field.getByLabel('Add its photo', { exact: true })).toBeVisible()
+  await expect(field.getByRole('img')).toHaveCount(0)
+  equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(equipment.photo).toBeFalsy()
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await expect(page.locator('.equipment-picture')).toContainText('⛵')
+  await expect(page.getByLabel('Add its photo', { exact: true })).toBeVisible()
+})
+
+test('the viewer copies one of the equipment\'s photos as its photo, and deleting the original changes nothing', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Viewer Engine', icon: '⛵' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Viewer Oil', months_interval: 6 })
+  const upload = await page.request.post(`${API}/tasks/${task.id}/files`, {
+    multipart: { file: { name: 'viewer-task.png', mimeType: 'image/png', buffer: PNG } },
+  })
+  expect(upload.ok(), await upload.text()).toBeTruthy()
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await photosPart(page).getByRole('img', { name: 'viewer-task.png' }).click()
+
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for viewer-task.png' }).click()
+  const menu = viewer.getByRole('menu')
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'Use as the equipment\'s photo',
+    'Download',
+    'Delete photo',
+  ])
+  await menu.getByRole('menuitem', { name: 'Use as the equipment\'s photo' }).click()
+
+  // Scoped to main: the navigation always renders an empty status of its own.
+  await expect(page.getByRole('main').getByRole('status')).toContainText('Used as the equipment\'s photo.')
+  let equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(equipment.photo).toBeTruthy()
+
+  // The copy is the equipment's own photo now: the picture shows it.
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+  await expect(page.locator('.equipment-picture').getByRole('img', { name: 'Photo Viewer Engine' })).toBeVisible()
+
+  // Deleting the original later changes nothing: the copy stays.
+  const files = await (await page.request.get(`${API}/tasks/${task.id}/files`)).json()
+  const stored = files.find((f: { original_name: string }) => f.original_name === 'viewer-task.png').name
+  const del = await page.request.delete(`${API}/tasks/${task.id}/files/${stored}`)
+  expect(del.ok(), await del.text()).toBeTruthy()
+  await page.reload()
+  await expect(page.locator('.equipment-picture').getByRole('img', { name: 'Photo Viewer Engine' })).toBeVisible()
+  equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(equipment.photo).toBeTruthy()
+})
+
+test('the viewer\'s Delete photo removes the photo from where it comes from, after the confirmation', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Delete Engine', icon: '⛵' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Delete Oil', months_interval: 6 })
+  for (const name of ['delete-task-a.png', 'delete-task-b.png']) {
+    const up = await page.request.post(`${API}/tasks/${task.id}/files`, {
+      multipart: { file: { name, mimeType: 'image/png', buffer: PNG } },
+    })
+    expect(up.ok(), await up.text()).toBeTruthy()
+  }
+  const put = await page.request.put(`${API}/equipments/${eq.id}/photo`, {
+    multipart: { file: { name: 'delete-own.png', mimeType: 'image/png', buffer: PNG } },
+  })
+  expect(put.ok(), await put.text()).toBeTruthy()
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const photos = photosPart(page)
+  await expect(photos.locator('.photo-thumb')).toHaveCount(3)
+
+  // The equipment's own photo offers no Use as the equipment's photo: it already is it.
+  await photos.getByRole('img', { name: 'delete-own.png' }).click()
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for delete-own.png' }).click()
+  await expect(viewer.getByRole('menu').getByRole('menuitem')).toHaveText(['Download', 'Delete photo'])
+  await viewer.getByRole('button', { name: 'Close' }).click()
+  await expect(viewer).toHaveCount(0)
+
+  // Delete photo on a task's photo: the confirmation, then it goes from the task.
+  await photos.getByRole('img', { name: 'delete-task-a.png' }).click()
+  await viewer.getByRole('button', { name: 'More actions for delete-task-a.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+  const confirm = page.locator('.photo-confirm')
+  await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
+  await confirm.getByRole('button', { name: 'Delete' }).click()
+  await expect(viewer).toHaveCount(0)
+  await expect(photos.getByRole('img', { name: 'delete-task-a.png' })).toHaveCount(0)
+  await expect(photos.locator('.photo-thumb')).toHaveCount(2)
+  const files = await (await page.request.get(`${API}/tasks/${task.id}/files`)).json()
+  expect(files.map((f: { original_name: string }) => f.original_name)).toEqual(['delete-task-b.png'])
+
+  // Delete photo on the equipment's own photo removes it: the emoji returns.
+  await photos.getByRole('img', { name: 'delete-own.png' }).click()
+  await viewer.getByRole('button', { name: 'More actions for delete-own.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+  await page.locator('.photo-confirm').getByRole('button', { name: 'Delete' }).click()
+  await expect(viewer).toHaveCount(0)
+  const equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(equipment.photo).toBeFalsy()
+  await expect(page.locator('.equipment-picture')).toContainText('⛵')
+  await expect(page.getByLabel('Add its photo', { exact: true })).toBeVisible()
+})
