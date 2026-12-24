@@ -1464,6 +1464,19 @@ code {
   gap: 8px;
 }
 
+/* A choice fieldset (SetAsideFormModal): one choice per line, so nothing is
+   cut off on a narrow screen, and no browser-default border around it. */
+.form-field--choices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border: none;
+  padding: 0;
+  margin-inline: 0;
+  min-inline-size: 0;
+}
+
 .task-kind {
   border: none;
   padding: 0;

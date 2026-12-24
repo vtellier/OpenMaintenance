@@ -60,7 +60,7 @@ export function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalP
         <h2 className="modal__title">Set aside</h2>
         <p className="form-field__hint">{setAsideLead(task.name ?? '')}</p>
         {error && <div className="flash flash--error">{error}</div>}
-        <fieldset className="form-field form-field--inline">
+        <fieldset className="form-field form-field--choices">
           <legend className="form-field__label">What does it need first?</legend>
           {SET_ASIDE_REASONS.map(reason => (
             <label key={reason} className="form-field__checkbox-label">

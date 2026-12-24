@@ -126,6 +126,34 @@ test('Something else needs who or what before the form saves', async ({ page }) 
   await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled()
 })
 
+test('at 360 px the reasons sit one per line, within the screen, without a browser-default border', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  const { task } = await makeTask(page, 'SA Narrow Boat', 'SA Narrow Task')
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+  await page.getByRole('main').getByRole('button', { name: 'Set aside' }).click()
+
+  const dialog = page.getByRole('dialog')
+  const reasons = dialog.locator('fieldset').filter({ hasText: 'What does it need first?' })
+  const labels = reasons.locator('label')
+  await expect(labels).toHaveCount(4)
+
+  // One choice per line: each label starts below the one before it.
+  const boxes = await labels.evaluateAll(els =>
+    els.map(el => {
+      const r = el.getBoundingClientRect()
+      return { x: r.x, y: r.y, right: r.right }
+    }),
+  )
+  for (let i = 1; i < boxes.length; i++) {
+    expect(boxes[i].y, `choice ${i + 1} sits below choice ${i}`).toBeGreaterThan(boxes[i - 1].y)
+  }
+  // Nothing is cut off (doc/gui/design.md, "Layout": from 360 px wide, nothing scrolls sideways).
+  for (const box of boxes) expect(box.x >= 0 && box.right <= 360).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= 360)).toBe(true)
+  // No browser-default border around the choices.
+  expect(await reasons.evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('0px')
+})
+
 test('a task of an out-of-service equipment has no Set aside, and Log work stays', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'SA Old Boat', decommissioned_at: day(-1) })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'SA Hull check', months_interval: 12 })
