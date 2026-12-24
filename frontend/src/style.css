@@ -2968,6 +2968,13 @@ a.space-row:hover {
   }
 }
 
+/* While the photo viewer is open, the message sits above its Previous and
+   Next instead of covering them: the nav is 70px high (10 + 44 + 16 of
+   padding and button), and the message keeps its usual 16px below it. */
+.photo-viewer ~ [role="status"] .message {
+  bottom: calc(70px + 16px);
+}
+
 /* List row: picture or icon, title, one line under it, a value on the
    right; the whole row is the link (the component is ListRow.tsx). */
 .list-row {
