@@ -74,7 +74,8 @@ func CreateTask(db *sql.DB, spaceID int64, task *models.Task) error {
 	return nil
 }
 
-func GetTask(db *sql.DB, id int) (*models.Task, error) {
+// GetTask reads a task, on its own or inside the caller's transaction.
+func GetTask(db rowQuerier, id int) (*models.Task, error) {
 	row := db.QueryRow("SELECT "+taskColumns+" FROM tasks WHERE id = ?", id)
 
 	task := &models.Task{}

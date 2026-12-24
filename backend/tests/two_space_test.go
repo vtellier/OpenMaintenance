@@ -101,6 +101,17 @@ var crossCases = map[string][]crossCase{
 			return map[string]any{"equipment_id": t.eq, "exceptional_label": "x", "date": pastDate()}
 		}},
 	},
+	"POST /spaces/{slug}/interventions/batch": {
+		{method: "POST", path: "/spaces/{slug}/interventions/batch", body: func(t, mine target) any {
+			return map[string]any{"interventions": []map[string]any{{"task_id": t.task, "date": pastDate()}}}
+		}},
+		{method: "POST", path: "/spaces/{my_slug}/interventions/batch", ref: true, wantError: "task not found", body: func(t, mine target) any {
+			return map[string]any{"interventions": []map[string]any{{"task_id": t.task, "date": pastDate()}}}
+		}},
+		{method: "POST", path: "/spaces/{my_slug}/interventions/batch", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
+			return map[string]any{"interventions": []map[string]any{{"equipment_id": t.eq, "exceptional_label": "x", "date": pastDate()}}}
+		}},
+	},
 
 	"GET /equipments/{id}":    {{method: "GET", path: "/equipments/{eq}"}},
 	"DELETE /equipments/{id}": {{method: "DELETE", path: "/equipments/{eq}"}},
@@ -181,6 +192,7 @@ var referenceRoutes = []string{
 	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}",
 	"POST /spaces/{slug}/tasks", "PUT /tasks/{id}",
 	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}",
+	"POST /spaces/{slug}/interventions/batch",
 }
 
 // Routes that are not data routes. A route of openapi.yaml in none of these

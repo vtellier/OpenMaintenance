@@ -74,7 +74,7 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 		return answerInvalidTask(ctx, err)
 	}
 
-	if err := h.checkInterventionEquipment(space.ID, intervention); err != nil {
+	if err := checkInterventionEquipment(h.DB, space.ID, intervention); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -101,6 +101,112 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 	intervention.PhotoCount = 0
 
 	return ctx.JSON(201, intervention)
+}
+
+// maxBatchJobs is the most jobs one batch logs (doc/data-model.md, "Logging
+// several jobs").
+const maxBatchJobs = 50
+
+// batchJobRefusal is a job of a batch refused at index: the batch answers 400
+// with the reason and the job's place in the list, from 0, and stores nothing.
+type batchJobRefusal struct {
+	index  int
+	reason string
+}
+
+func (e *batchJobRefusal) Error() string { return e.reason }
+
+// refuseBatchJob wraps the error of the job at index as the batch's refusal:
+// the client mistakes the single route answers 400 for keep their reason and
+// gain the job's index; any other error stays a server failure, answered as
+// the single route answers it.
+func refuseBatchJob(index int, err error) error {
+	var r refusal
+	var outside hourmeter.PeriodError
+	switch {
+	case errors.As(err, &r):
+		return &batchJobRefusal{index, r.Error()}
+	case errors.As(err, &outside):
+		return &batchJobRefusal{index, outside.Error()}
+	case errors.Is(err, dbpackage.ErrTaskNotInSpace):
+		return &batchJobRefusal{index, errTaskNotFound}
+	case errors.Is(err, dbpackage.ErrEquipmentNotInSpace):
+		return &batchJobRefusal{index, errEquipmentNotFound}
+	case errors.Is(err, dbpackage.ErrGroupNotInSpace):
+		return &batchJobRefusal{index, errGroupNotFound}
+	}
+	return err
+}
+
+// CreateInterventionBatch logs a day's work in one request, all or nothing
+// (doc/data-model.md, "Logging several jobs"): each job is checked by the
+// rules of the single route, in the list's order, and all are stored in one
+// transaction, with their effects on readings, expiry dates and set-aside. An
+// hour-meter replacement is refused: it is logged on its own, through the
+// single route.
+func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
+	space, ok, err := h.pathSpace(ctx, slug)
+	if !ok {
+		return err
+	}
+	var in struct {
+		Interventions []models.Intervention `json:"interventions"`
+	}
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	if len(in.Interventions) < 1 || len(in.Interventions) > maxBatchJobs {
+		return ctx.JSON(400, map[string]string{"error": "interventions must list 1 to 50 jobs"})
+	}
+
+	// Each job is checked and stored in the list's order, inside the one
+	// transaction: the first refusal rolls back every job, and the answer
+	// names the refused one.
+	err = dbpackage.InTx(h.DB, func(tx *sql.Tx) error {
+		for i := range in.Interventions {
+			job := &in.Interventions[i]
+			if err := validateIntervention(job, h.now()); err != nil {
+				return &batchJobRefusal{i, err.Error()}
+			}
+			if job.MeterStart != nil {
+				return &batchJobRefusal{i, "Log an hour-meter replacement on its own"}
+			}
+			if err := validateForTask(tx, space.ID, job); err != nil {
+				return refuseBatchJob(i, err)
+			}
+			if err := checkInterventionEquipment(tx, space.ID, job); err != nil {
+				return refuseBatchJob(i, err)
+			}
+			if err := dbpackage.CreateInterventionTx(tx, space.ID, job); err != nil {
+				return refuseBatchJob(i, err)
+			}
+			if err := hourmeter.CheckCounterPeriods(tx, nil, job); err != nil {
+				return refuseBatchJob(i, err)
+			}
+			if err := hourmeter.RecordIntervention(tx, job); err != nil {
+				return refuseBatchJob(i, err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		var refused *batchJobRefusal
+		if errors.As(err, &refused) {
+			return ctx.JSON(400, map[string]any{"error": refused.reason, "index": refused.index})
+		}
+		if errors.Is(err, dbpackage.ErrSpaceNotFound) {
+			return notFound(ctx, spaceNotFound)
+		}
+		return err
+	}
+
+	// A new intervention has no photo, whatever the body says.
+	for i := range in.Interventions {
+		in.Interventions[i].PhotoCount = 0
+	}
+	return ctx.JSON(201, struct {
+		Interventions []models.Intervention `json:"interventions"`
+	}{Interventions: in.Interventions})
 }
 
 func (h *Handler) GetIntervention(ctx echo.Context, id int) error {
@@ -138,7 +244,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 		return answerInvalidTask(ctx, err)
 	}
 
-	if err := h.checkInterventionEquipment(spaceID, intervention); err != nil {
+	if err := checkInterventionEquipment(h.DB, spaceID, intervention); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -296,12 +402,13 @@ func (h *Handler) checkReplacedMeter(intervention *models.Intervention) error {
 // equipment_id matches no equipment. A standard intervention takes its
 // equipment from its task, which validateForTask has checked. Like
 // validateTask, it returns a refusal for the client's mistake, any other error
-// being a failure of the server.
-func (h *Handler) checkInterventionEquipment(spaceID int64, intervention *models.Intervention) error {
+// being a failure of the server. It reads on its own or inside the caller's
+// transaction, as a batch log's checks do.
+func checkInterventionEquipment(db dbReader, spaceID int64, intervention *models.Intervention) error {
 	if intervention.TaskID != nil || intervention.EquipmentID == nil {
 		return nil
 	}
-	equipment, err := dbpackage.GetEquipment(h.DB, *intervention.EquipmentID)
+	equipment, err := dbpackage.GetEquipment(db, *intervention.EquipmentID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && equipment.SpaceID != spaceID) {
 		return refusal(errEquipmentNotFound)
 	}
@@ -313,8 +420,9 @@ func (h *Handler) checkInterventionEquipment(spaceID int64, intervention *models
 // the equipment from it for a standard intervention. A standard intervention
 // on an expiry task requires the expiry date of the part fitted, any date,
 // past included; no other intervention has one. An empty expiry_date reads as
-// none.
-func validateForTask(db *sql.DB, spaceID int64, intervention *models.Intervention) error {
+// none. It reads on its own or inside the caller's transaction, as a batch
+// log's checks do.
+func validateForTask(db dbReader, spaceID int64, intervention *models.Intervention) error {
 	if intervention.ExpiryDate != nil && *intervention.ExpiryDate == "" {
 		intervention.ExpiryDate = nil
 	}

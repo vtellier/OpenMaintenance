@@ -1040,6 +1040,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/interventions/batch:
+    post:
+      operationId: createInterventionBatch
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      summary: Log several interventions in one request
+      description: >-
+        Log a day's work, all or nothing (doc/data-model.md, "Logging several
+        jobs"): `interventions` lists 1 to 50 of what POST
+        /spaces/{slug}/interventions takes. Each job is checked by the same
+        rules, in the list's order, and all are stored in one transaction,
+        with their effects on readings, expiry dates and set-aside. When one
+        is refused, nothing is stored: the answer carries the reason and
+        `index`, the refused job's place in the list, from 0. An hour-meter
+        replacement is refused ("Log an hour-meter replacement on its own"):
+        it is logged on its own, through the single route.
+      tags:
+        - Intervention
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterventionBatchInput'
+      responses:
+        '201':
+          description: The jobs logged, in the same order as the request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterventionBatchResult'
+        '400':
+          description: A job is refused, or the list itself is (not 1 to 50 jobs); nothing is stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterventionBatchRefusal'
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /interventions/{id}:
     get:
       operationId: getIntervention
@@ -3595,6 +3638,47 @@ components:
             The expiry date of the part fitted. Required for a standard
             intervention on an expiry task, rejected otherwise. Any date is
             accepted, past included.
+    InterventionBatchInput:
+      type: object
+      required:
+        - interventions
+      description: >-
+        A day's work, logged all or nothing (doc/data-model.md, "Logging
+        several jobs"). Each item is what POST /spaces/{slug}/interventions
+        takes; an hour-meter replacement (meter_start) is refused.
+      properties:
+        interventions:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/InterventionInput'
+    InterventionBatchResult:
+      type: object
+      required:
+        - interventions
+      description: The answer of a batch log, the jobs in the same order as the request.
+      properties:
+        interventions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Intervention'
+    InterventionBatchRefusal:
+      type: object
+      required:
+        - error
+      description: >-
+        The answer of a refused batch: nothing is stored. `index` is present
+        when one job of the list is refused.
+      properties:
+        error:
+          type: string
+          description: The reason the batch is refused.
+        index:
+          type: integer
+          description: >-
+            The refused job's place in the list, from 0. Absent when the list
+            itself is refused (not 1 to 50 jobs, unreadable body).
     SpaceDrawing:
       type: string
       enum:

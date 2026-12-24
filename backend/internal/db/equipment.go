@@ -57,13 +57,18 @@ func CreateEquipment(db *sql.DB, space Space, equipment *models.Equipment) error
 	return nil
 }
 
-func GetEquipment(db *sql.DB, id int) (*models.Equipment, error) {
+// GetEquipment reads an equipment with its replacements, on its own or inside
+// the caller's transaction.
+func GetEquipment(db interface {
+	rowQuerier
+	querier
+}, id int) (*models.Equipment, error) {
 	return getEquipment(db, id)
 }
 
 // EquipmentSpaceID is the id of an equipment's space, sql.ErrNoRows when there
-// is no such equipment.
-func EquipmentSpaceID(db *sql.DB, id int) (int64, error) {
+// is no such equipment. It reads on its own or inside the caller's transaction.
+func EquipmentSpaceID(db rowQuerier, id int) (int64, error) {
 	var spaceID int64
 	err := db.QueryRow(`SELECT space_id FROM equipments WHERE id = ?`, id).Scan(&spaceID)
 	return spaceID, err
