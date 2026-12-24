@@ -148,6 +148,30 @@ func TestPassageCutsAroundTheFirstMatch(t *testing.T) {
 	}
 }
 
+// Issue #318, review: a word cut by the edge of the passage marks its
+// visible part, not nothing.
+func TestPassageMarksTheVisiblePartOfACutWord(t *testing.T) {
+	// 151 characters, the first match at 40: the window is [0, 100). The
+	// second "oil" starts at 98 and runs past the window's end: its visible
+	// part, "oi", is marked.
+	text := strings.Repeat("a", 40) + "oil" + strings.Repeat("b", 55) + "oil" + strings.Repeat("c", 50)
+	got := Passage("oil", text)
+	want := []models.SearchPiece{
+		{Text: strings.Repeat("a", 40), Match: false},
+		{Text: "oil", Match: true},
+		{Text: strings.Repeat("b", 55), Match: false},
+		{Text: "oi", Match: true},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Passage = %v, want %v", got, want)
+	}
+	for i := range got {
+		if got[i] != want[i] {
+			t.Errorf("piece %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+}
+
 func TestPassageNilWhenNothingMatches(t *testing.T) {
 	if got := Passage("gearbox", "Oil change", "Replace the filter"); got != nil {
 		t.Errorf("Passage = %v, want nil", got)
