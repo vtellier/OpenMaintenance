@@ -1,0 +1,43 @@
+import { useEffect, useState, type RefObject } from 'react'
+import { tabTarget } from '@/lib/dialogFocus'
+
+const DIALOGS = '[role="dialog"], [role="alertdialog"]'
+const CONTROLS = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+
+// Where the focus was before the dialog opened, read at the first render,
+// before an autoFocus moves it. Null without a document (a server render):
+// there is no focus to give back.
+function focusBeforeOpen(): HTMLElement | null {
+  if (typeof document === 'undefined') return null
+  return document.activeElement instanceof HTMLElement ? document.activeElement : null
+}
+
+/**
+ * The focus of a dialog (FormDialog, ConfirmDialog): Tab goes round its
+ * controls, and closing it gives the focus back. `overlayRef` is the element
+ * around the dialog; a question nested in it, the last one, takes the keys.
+ * The dialog itself needs a tabIndex of -1.
+ */
+export function useDialogFocus(overlayRef: RefObject<HTMLElement | null>): void {
+  const [previousFocus] = useState(focusBeforeOpen)
+
+  useEffect(() => {
+    const overlay = overlayRef.current
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Tab' || !overlay) return
+      const dialog = Array.from(overlay.querySelectorAll<HTMLElement>(DIALOGS)).pop()
+      if (!dialog) return
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>(CONTROLS)).filter(el => el.getClientRects().length > 0)
+      const target = tabTarget(controls.length, controls.indexOf(document.activeElement as HTMLElement), e.shiftKey)
+      if (target === null) return
+      e.preventDefault()
+      ;(target < 0 ? dialog : controls[target]).focus()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      // Still in the page: StrictMode's rehearsal, not a close.
+      if (!overlay?.isConnected) previousFocus?.focus()
+    }
+  }, [overlayRef, previousFocus])
+}

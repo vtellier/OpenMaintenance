@@ -14,11 +14,14 @@ export interface MessageClock {
   now(): number
 }
 
+/** What holds a message: the pointer on it, or the focus in it. */
+export type MessageHold = 'pointer' | 'focus'
+
 export interface MessageTimer {
   /** Stops the countdown: the time while paused does not count. */
-  pause(): void
-  /** Continues the countdown with the time that was left. */
-  resume(): void
+  pause(hold: MessageHold): void
+  /** Lets one hold go; with none left, continues with the time that was left. */
+  resume(hold: MessageHold): void
   /** Stops the countdown for good: the message never expires. */
   cancel(): void
 }
@@ -37,6 +40,7 @@ export function startMessageTimer(
   let handle: unknown = null
   let running = false
   let done = false
+  const holds = new Set<MessageHold>()
 
   function schedule() {
     startedAt = clock.now()
@@ -51,14 +55,16 @@ export function startMessageTimer(
   schedule()
 
   return {
-    pause() {
+    pause(hold) {
+      holds.add(hold)
       if (!running || done) return
       clock.clearTimeout(handle)
       remaining = Math.max(0, remaining - (clock.now() - startedAt))
       running = false
     },
-    resume() {
-      if (running || done) return
+    resume(hold) {
+      holds.delete(hold)
+      if (holds.size > 0 || running || done) return
       schedule()
     },
     cancel() {

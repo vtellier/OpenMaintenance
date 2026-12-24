@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
+import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { isDirty } from '@/lib/formDialog'
 
-interface FormDialogProps {
+interface FormDialogProps<T> {
   title: string
   /** The values the form opened with, and its current values: closing with changes asks first. */
-  initialValues: unknown
-  values: unknown
+  initialValues: T
+  values: T
   /** The fields of the form. */
   children: ReactNode
   /** The label of the save button, always in view in the actions. */
@@ -16,21 +17,14 @@ interface FormDialogProps {
   onClose: () => void
 }
 
-// Where the focus was before the dialog opened, read at the first render.
-// Null without a document (a server render): there is no focus to give back.
-function focusBeforeOpen(): HTMLElement | null {
-  if (typeof document === 'undefined') return null
-  return document.activeElement instanceof HTMLElement ? document.activeElement : null
-}
-
 /**
  * The form of the new look (doc/gui/design.md, "Common parts"): a dialog on
  * a computer, a full-screen sheet on a phone (the dialog--sheet classes),
  * with Save always in view — the body scrolls, the actions do not. Closing
  * it with changes asks first: "Leave without saving?". The dialog takes the
- * focus, closes with Escape and gives the focus back.
+ * focus and keeps it inside, closes with Escape and gives the focus back.
  */
-export function FormDialog({
+export function FormDialog<T>({
   title,
   initialValues,
   values,
@@ -39,10 +33,11 @@ export function FormDialog({
   onSave,
   saving = false,
   onClose,
-}: FormDialogProps) {
+}: FormDialogProps<T>) {
   const [confirmingLeave, setConfirmingLeave] = useState(false)
-  const [previousFocus] = useState(focusBeforeOpen)
+  const overlayRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(overlayRef)
 
   function requestClose() {
     if (isDirty(initialValues, values)) setConfirmingLeave(true)
@@ -64,15 +59,15 @@ export function FormDialog({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [confirmingLeave])
 
-  // The dialog takes the focus, takes it back when the leave question
-  // closes, and gives it back when the dialog closes.
+  // The dialog takes the focus, and takes it back when the leave question
+  // closes.
   useEffect(() => {
     if (!confirmingLeave) panelRef.current?.focus()
   }, [confirmingLeave])
-  useEffect(() => () => previousFocus?.focus(), [previousFocus])
 
   return (
     <div
+      ref={overlayRef}
       className="dialog-overlay dialog-overlay--sheet"
       onClick={e => { if (e.target === e.currentTarget) requestClose() }}
     >

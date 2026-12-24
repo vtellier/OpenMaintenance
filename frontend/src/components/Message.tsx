@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { browserClock, startMessageTimer, type MessageTimer } from '@/lib/message'
 
 interface MessageProps {
-  /** The text to show; null shows nothing. */
+  /** The text to show; null shows nothing, the status region staying. */
   text: string | null
   /** When given, an Undo button shows and calls it. */
   onUndo?: () => void
@@ -36,22 +36,25 @@ export function Message({ text, onUndo, onExpire }: MessageProps) {
     }
   }, [text])
 
-  if (text === null) return null
-
+  // The status region stays in the page, so a screen reader hears the text
+  // that comes into it.
   return (
-    <div
-      className="message"
-      role="status"
-      onPointerEnter={() => timerRef.current?.pause()}
-      onPointerLeave={() => timerRef.current?.resume()}
-      onFocus={() => timerRef.current?.pause()}
-      onBlur={() => timerRef.current?.resume()}
-    >
-      <span className="message__text">{text}</span>
-      {onUndo !== undefined && (
-        <button type="button" className="message__undo" onClick={onUndo}>
-          Undo
-        </button>
+    <div role="status">
+      {text !== null && (
+        <div
+          className="message"
+          onPointerEnter={() => timerRef.current?.pause('pointer')}
+          onPointerLeave={() => timerRef.current?.resume('pointer')}
+          onFocus={() => timerRef.current?.pause('focus')}
+          onBlur={() => timerRef.current?.resume('focus')}
+        >
+          <span className="message__text">{text}</span>
+          {onUndo !== undefined && (
+            <button type="button" className="message__undo" onClick={onUndo}>
+              Undo
+            </button>
+          )}
+        </div>
       )}
     </div>
   )
