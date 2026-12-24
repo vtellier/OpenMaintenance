@@ -1,0 +1,71 @@
+package logic
+
+import (
+	"strings"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
+)
+
+// Normalize folds s to its search form: lower case, accents dropped
+// (doc/gui/search.md, "What it searches"): "helice" finds "Hélice". One rune
+// in, one rune out, so a position in the result is the same position in s:
+// the passage cuts the original text where the match was found.
+func Normalize(s string) string {
+	runes := make([]rune, 0, len(s))
+	for _, r := range s {
+		runes = append(runes, normalizeRune(r))
+	}
+	return string(runes)
+}
+
+// normalizeRune returns the search form of one rune: the first letter of its
+// canonical decomposition, lower case, the accents NFD splits off dropped.
+func normalizeRune(r rune) rune {
+	for _, d := range norm.NFD.String(string(r)) {
+		if !unicode.Is(unicode.Mn, d) {
+			return unicode.ToLower(d)
+		}
+	}
+	return unicode.ToLower(r)
+}
+
+// Words splits a query into the words to look for, normalized.
+func Words(query string) []string {
+	return strings.Fields(Normalize(query))
+}
+
+// Match reports whether a row matches the query: every word of it appears in
+// at least one of the row's texts — the name or one of the other fields — as
+// part of a longer word too, in any order (doc/gui/search.md, "What it
+// searches"). nameMatch reports whether every word appears in the name
+// itself: the rows whose name matches come first in the results.
+func Match(query string, name string, fields ...string) (matched, nameMatch bool) {
+	words := Words(query)
+	if len(words) == 0 {
+		return false, false
+	}
+	texts := make([]string, 0, len(fields)+1)
+	texts = append(texts, Normalize(name))
+	for _, f := range fields {
+		texts = append(texts, Normalize(f))
+	}
+	nameMatch = true
+	for _, w := range words {
+		inName := strings.Contains(texts[0], w)
+		if !inName {
+			nameMatch = false
+		}
+		found := inName
+		for _, text := range texts[1:] {
+			if strings.Contains(text, w) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false, false
+		}
+	}
+	return true, nameMatch
+}
