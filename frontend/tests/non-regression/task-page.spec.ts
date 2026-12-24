@@ -128,8 +128,10 @@ test('a task that is gone says Not here any more, with Go to Home', async ({ pag
 })
 
 test('a task address of a space the account is not in says Space not found', async ({ page, expectErrors }) => {
-  expectErrors(failedRequest('/api/tasks/5', 404))
-  await page.goto('/s/no-such-space/tasks/5')
+  // An id no task can have: the address names a space the account is not in,
+  // whatever task ids the specs that ran before created.
+  expectErrors(failedRequest('/api/tasks/999999', 404))
+  await page.goto('/s/no-such-space/tasks/999999')
   await expect(page.getByRole('heading', { name: 'Space not found.' })).toBeVisible()
 })
 
