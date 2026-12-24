@@ -110,6 +110,19 @@ export function viewerPositionText(index: number, total: number): string | null 
   return total > 1 ? `${index + 1} of ${total}` : null
 }
 
+/**
+ * What a one-finger drag on the viewer's photo means (doc/gui/photos.md,
+ * "Viewer"): a horizontal drag of more than 50 px goes to the next photo
+ * (dragged left) or the previous one (dragged right). A shorter or mostly
+ * vertical drag stays on the same photo, and so does any drag while the
+ * photo is zoomed: it pans the photo instead. Resolves to the step to add
+ * to the viewed index: 1, -1, or 0.
+ */
+export function swipeStep(dx: number, dy: number, zoomed = false): number {
+  if (zoomed) return 0
+  return Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : 0
+}
+
 /** The answer of copying a photo as the equipment's photo. */
 export type CopyPhotoResult = { kind: 'ok' } | { kind: 'error', message: string } | { kind: 'sign-in' }
 

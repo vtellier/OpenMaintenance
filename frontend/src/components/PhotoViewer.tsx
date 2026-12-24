@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
 import { Icon } from '@/components/icons'
 import { MoreMenu } from '@/components/MoreMenu'
-import { viewerPositionText } from '@/lib/photos'
+import { swipeStep, viewerPositionText } from '@/lib/photos'
 import type { MenuItem } from '@/lib/menuItems'
 
 /** One photo the viewer shows full screen: the original, not a small copy. */
@@ -93,12 +93,12 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
     const start = touchStart.current
     touchStart.current = null
     if (!start || suspended) return
-    const dx = e.changedTouches[0].clientX - start.x
-    const dy = e.changedTouches[0].clientY - start.y
-    // A horizontal swipe goes to the next or the previous photo.
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+    // A horizontal swipe goes to the next or the previous photo; while the
+    // photo is zoomed the drag pans it instead (lib/photos' swipeStep).
+    const step = swipeStep(e.changedTouches[0].clientX - start.x, e.changedTouches[0].clientY - start.y, zoomed)
+    if (step !== 0) {
       swipedAt.current = Date.now()
-      go(index + (dx < 0 ? 1 : -1))
+      go(index + step)
     }
   }
 
