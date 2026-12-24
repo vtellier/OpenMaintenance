@@ -241,5 +241,16 @@ func (s *Store) makeCopy(relPath, cacheAbs string, target int) error {
 	if beforeCopyRename != nil {
 		beforeCopyRename()
 	}
-	return os.Rename(tmpName, cacheAbs)
+	if err := os.Rename(tmpName, cacheAbs); err != nil {
+		return err
+	}
+	// The photo may have been deleted, replaced or moved while this copy
+	// was being made: its copies are removed with it, but that removal can
+	// have run before this rename. The original is always removed before
+	// its copies, so if it is gone now, this copy must not outlive it.
+	if _, err := os.Stat(s.abs(relPath)); err != nil {
+		os.Remove(cacheAbs)
+		return err
+	}
+	return nil
 }
