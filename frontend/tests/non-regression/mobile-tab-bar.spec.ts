@@ -1,34 +1,40 @@
 import { apiPost, expect, test } from '../fixtures'
 
 /**
- * Flow, not a bug: on a phone, a bottom tab bar replaces the top navbar
+ * Flow, not a bug: on a phone, bottom tabs replace the top bar
  * (doc/gui/navigation.md, "Navigation pattern (responsive)").
- * The width where it switches is pinned too: a portrait tablet gets the tab
- * bar, a landscape tablet the top navbar.
- * Issue: #150, #174
+ * The width where it switches is pinned too: a portrait tablet gets the
+ * tab bar, a landscape tablet the top bar.
+ * Issue: #150, #174, #319
  *
  * Runs only in the `mobile` project (playwright.config.ts).
  */
 
 const tabs = [
-  { name: 'Dashboard', icon: '📊', path: '/s/my-space/' },
-  { name: 'Equipments', icon: '📦', path: '/s/my-space/equipments' },
-  { name: 'History', icon: '🕘', path: '/s/my-space/history' },
-  { name: 'Settings', icon: '⚙️', path: '/settings' },
+  { name: 'Home', path: '/s/my-space/' },
+  { name: 'Equipment', path: '/s/my-space/equipments' },
+  { name: 'History', path: '/s/my-space/history' },
 ]
 
-test('the tab bar replaces the top navbar, with an icon and a label for each of the four sections', async ({ page }) => {
+test('the bottom tabs replace the top bar: Home, Equipment, Log work in the middle, History', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.locator('.navbar-desktop')).toBeHidden()
   const tabBar = page.locator('.navbar-mobile')
   await expect(tabBar).toBeVisible()
-  await expect(tabBar.getByRole('link')).toHaveCount(tabs.length)
+  // The tabs in order, each with an icon and a label; Log work is the
+  // middle tab, highlighted, and opens the present form (a button, not a
+  // link). Settings is not a tab (the gear on Home reaches it) and
+  // Search is left out until its screen exists.
+  await expect(tabBar).toHaveText(/Home\s+Equipment\s+Log work\s+History/)
   for (const t of tabs) {
     const tab = tabBar.getByRole('link', { name: t.name })
-    await expect(tab).toContainText(t.icon)
-    await expect(tab).toContainText(t.name)
+    await expect(tab).toBeVisible()
+    await expect(tab.locator('.tabbar__icon')).toBeVisible()
   }
+  await expect(tabBar.getByRole('button', { name: 'Log work' })).toBeVisible()
+  await expect(tabBar.getByRole('link', { name: 'Settings' })).toHaveCount(0)
+  await expect(tabBar.getByRole('link', { name: 'Search' })).toHaveCount(0)
 })
 
 test('tapping a tab opens its section and highlights that tab', async ({ page }) => {
@@ -38,7 +44,6 @@ test('tapping a tab opens its section and highlights that tab', async ({ page })
   for (const t of [...tabs.slice(1), tabs[0]]) {
     await tabBar.getByRole('link', { name: t.name }).tap()
     await page.waitForURL(t.path)
-    await expect(page.getByRole('heading', { name: t.name, level: 1, exact: true })).toBeVisible()
     await expect(tabBar.getByRole('link', { name: t.name })).toHaveClass(/(^|\s)active(\s|$)/)
     for (const other of tabs.filter(o => o !== t)) {
       await expect(tabBar.getByRole('link', { name: other.name })).not.toHaveClass(/(^|\s)active(\s|$)/)
@@ -47,7 +52,7 @@ test('tapping a tab opens its section and highlights that tab', async ({ page })
 })
 
 test('the tab bar stays at the bottom of the screen while the page scrolls', async ({ page }) => {
-  // Enough cards for the Equipments list to be taller than the screen.
+  // Enough cards for the Equipment list to be taller than the screen.
   for (let i = 1; i <= 8; i++) {
     await apiPost(page, '/spaces/my-space/equipments', { name: `Mobile Tab Bar Scroll ${i}`, description: 'Long enough to need scrolling' })
   }
@@ -66,7 +71,22 @@ test('the tab bar stays at the bottom of the screen while the page scrolls', asy
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   await expect.poll(bottomOf).toBe(screenHeight)
-  await expect(tabBar.getByRole('link', { name: 'Settings' })).toBeInViewport()
+  await expect(tabBar.getByRole('button', { name: 'Log work' })).toBeInViewport()
+})
+
+test('Settings is the gear at the top right of Home, whose header names the space', async ({ page }) => {
+  await page.goto('/s/my-space/')
+
+  // The open instance has one space, so the header shows its name (with
+  // two or more it would be the space switcher) and today's date.
+  const header = page.locator('.home-header')
+  await expect(header).toContainText('My space')
+  await expect(header).toContainText(/\d{1,2} [A-Z][a-z]+/)
+
+  const gear = page.getByRole('link', { name: 'Settings', exact: true })
+  await expect(gear).toBeVisible()
+  await gear.tap()
+  await page.waitForURL('/settings')
 })
 
 test.describe('on a portrait tablet', () => {
@@ -75,9 +95,9 @@ test.describe('on a portrait tablet', () => {
   // The tab bar shows in every viewport narrower than 1024 px: on a phone and
   // on a portrait tablet alike (doc/gui/navigation.md).
   // Issue: https://github.com/vtellier/OpenMaintenance/issues/174
-  test('the tab bar replaces the top navbar', async ({ page }) => {
+  test('the tab bar replaces the top bar', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.locator('.navbar-desktop')).toBeHidden()
     await expect(page.locator('.navbar-mobile')).toBeVisible()
   })
@@ -86,11 +106,11 @@ test.describe('on a portrait tablet', () => {
 test.describe('on a landscape tablet', () => {
   test.use({ viewport: { width: 1024, height: 768 } })
 
-  // 1024 px is the boundary: from that width up, the top navbar shows.
+  // 1024 px is the boundary: from that width up, the top bar shows.
   // Issue: https://github.com/vtellier/OpenMaintenance/issues/174
-  test('the top navbar stays, with no tab bar', async ({ page }) => {
+  test('the top bar stays, with no tab bar', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.locator('.navbar-desktop')).toBeVisible()
     await expect(page.locator('.navbar-mobile')).toBeHidden()
   })

@@ -4,6 +4,7 @@ import {
   compareCalendarDates,
   formatCalendarDate,
   fromApiDate,
+  longDateText,
   optionalApiDate,
   today,
   toApiDate,
@@ -141,6 +142,19 @@ describe('formatCalendarDate', () => {
     expect(formatCalendarDate(null)).toBe('')
     expect(formatCalendarDate('2026-02-30')).toBe('')
     expect(formatCalendarDate('not a date')).toBe('')
+  })
+})
+
+describe('longDateText', () => {
+  it('reads the weekday, the day and the month: "Thursday 24 December"', () => {
+    expect(longDateText('2026-12-24')).toBe('Thursday 24 December')
+    expect(longDateText('2027-01-01')).toBe('Friday 1 January')
+    expect(longDateText('2026-05-13')).toBe('Wednesday 13 May')
+  })
+
+  it('reads the same day in every timezone: a calendar date has no timezone', () => {
+    // 2026-12-24 is a Thursday in every zone; the text must not shift with one.
+    expect(longDateText('2026-12-24')).toBe('Thursday 24 December')
   })
 })
 
