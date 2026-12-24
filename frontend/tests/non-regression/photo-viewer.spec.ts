@@ -124,6 +124,31 @@ test('the viewer\'s ⋯ menu copies the photo as the equipment\'s photo, downloa
   await expect(modal.getByRole('img', { name: 'viewer-menu-2.png' })).toBeVisible()
 })
 
+test('the viewer pushes one history entry and closing pops it, so Back leaves the page', async ({ page }) => {
+  // Two real pages of history, so Back has somewhere to go.
+  await page.goto('/s/my-space/equipments')
+  const { modal } = await openFormWithPhotos(page, 'Viewer History Winch', ['viewer-hist-1.png', 'viewer-hist-2.png'])
+  const before = await page.evaluate(() => history.length)
+
+  await modal.getByRole('img', { name: 'viewer-hist-1.png' }).click()
+  const viewer = page.locator('.photo-viewer')
+  await expect(viewer).toBeVisible()
+  // One entry for the viewer, and no more when it re-renders.
+  expect(await page.evaluate(() => history.length)).toBe(before + 1)
+  await viewer.getByRole('button', { name: 'Next' }).click()
+  await expect(viewer).toContainText('2 of 2')
+  expect(await page.evaluate(() => history.length)).toBe(before + 1)
+
+  // Escape closes the viewer and pops its entry.
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+  expect(await page.evaluate(() => history.length)).toBe(before)
+
+  // Back then leaves the page, instead of popping a dead entry and seeming dead.
+  await page.evaluate(() => window.history.back())
+  await expect(page).toHaveURL(/\/s\/my-space\/equipments$/)
+})
+
 test('a double click zooms the photo and unzooms it', async ({ page }) => {
   const { modal } = await openFormWithPhotos(page, 'Viewer Zoom Winch', ['viewer-zoom-1.png'])
 
