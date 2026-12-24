@@ -6,8 +6,10 @@ import { Message } from './Message'
 // seconds, with Undo when there is one, and is announced to screen readers.
 // The countdown itself is pinned in lib/message.test.ts; this pins the markup.
 describe('the message of the new look', () => {
-  test('it shows nothing without a text', () => {
-    expect(renderToStaticMarkup(<Message text={null} onExpire={() => {}} />)).toBe('')
+  // A status region that appears with its text already in it is not announced:
+  // it is there before the text.
+  test('without a text it is an empty status region, with no box', () => {
+    expect(renderToStaticMarkup(<Message text={null} onExpire={() => {}} />)).toBe('<div role="status"></div>')
   })
 
   test('it is a status, announced to screen readers, with the text', () => {

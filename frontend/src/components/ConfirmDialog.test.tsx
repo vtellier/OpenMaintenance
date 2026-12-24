@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { useEscapeToClose } from '@/hooks/useEscapeToClose'
 import { ConfirmDialog } from './ConfirmDialog'
+
+// A server render runs no effect: the Escape wiring is read from the hook's call.
+vi.mock('@/hooks/useEscapeToClose', () => ({ useEscapeToClose: vi.fn() }))
 
 // doc/gui/design.md, "Common parts": the confirm says what goes away and
 // that it cannot be undone. Delete in red — the only place a delete button
@@ -34,5 +38,22 @@ describe('the confirm of the new look', () => {
     )
     expect(busy).toMatch(/class="button button--danger" disabled="">Delete</)
     expect(busy).toMatch(/class="button button--secondary" disabled="" autofocus="">Keep it</)
+  })
+
+  describe('Escape', () => {
+    beforeEach(() => vi.mocked(useEscapeToClose).mockClear())
+    const render = (busy: boolean) => renderToStaticMarkup(
+      <ConfirmDialog title="Delete this task?" text="This cannot be undone." busy={busy} onKeep={() => {}} onDelete={() => {}} />,
+    )
+
+    test('keeps the thing', () => {
+      render(false)
+      expect(vi.mocked(useEscapeToClose).mock.lastCall?.[0]).toBe(true)
+    })
+
+    test('does not close a confirm whose delete is running', () => {
+      render(true)
+      expect(vi.mocked(useEscapeToClose).mock.lastCall?.[0]).toBe(false)
+    })
   })
 })

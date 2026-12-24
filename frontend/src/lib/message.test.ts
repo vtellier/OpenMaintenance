@@ -52,11 +52,11 @@ describe('the message of the new look', () => {
     let expired = false
     const timer = startMessageTimer(() => { expired = true }, clock)
     advance(3000)
-    timer.pause()
+    timer.pause('pointer')
     // The pointer or the focus stays on the message: no time passes for it.
     advance(60_000)
     expect(expired).toBe(false)
-    timer.resume()
+    timer.resume('pointer')
     advance(3999)
     expect(expired).toBe(false)
     advance(1)
@@ -69,9 +69,9 @@ describe('the message of the new look', () => {
     const timer = startMessageTimer(() => { expired = true }, clock)
     for (let i = 0; i < 6; i++) {
       advance(1000)
-      timer.pause()
+      timer.pause('pointer')
       advance(5000)
-      timer.resume()
+      timer.resume('pointer')
     }
     expect(expired).toBe(false)
     advance(999)
@@ -85,11 +85,11 @@ describe('the message of the new look', () => {
     let expired = false
     const timer = startMessageTimer(() => { expired = true }, clock)
     advance(3000)
-    timer.pause()
-    timer.pause()
+    timer.pause('pointer')
+    timer.pause('pointer')
     advance(60_000)
     expect(expired).toBe(false)
-    timer.resume()
+    timer.resume('pointer')
     advance(4000)
     expect(expired).toBe(true)
   })
@@ -101,7 +101,7 @@ describe('the message of the new look', () => {
     timer.cancel()
     advance(60_000)
     expect(expired).toBe(false)
-    timer.resume()
+    timer.resume('pointer')
     advance(60_000)
     expect(expired).toBe(false)
   })
@@ -111,8 +111,28 @@ describe('the message of the new look', () => {
     let count = 0
     const timer = startMessageTimer(() => { count++ }, clock)
     advance(7000)
-    timer.resume()
+    timer.resume('pointer')
     advance(7000)
     expect(count).toBe(1)
+  })
+
+  // The pointer and the focus each hold the message: it waits for both.
+  test('with the pointer and the focus on it, it waits until both have left', () => {
+    for (const [first, second] of [['pointer', 'focus'], ['focus', 'pointer']] as const) {
+      const { clock, advance } = fakeClock()
+      let expired = false
+      const timer = startMessageTimer(() => { expired = true }, clock)
+      advance(3000)
+      timer.pause('pointer')
+      timer.pause('focus')
+      timer.resume(first)
+      advance(60_000)
+      expect(expired, `${first} left, ${second} still on it`).toBe(false)
+      timer.resume(second)
+      advance(3999)
+      expect(expired).toBe(false)
+      advance(1)
+      expect(expired).toBe(true)
+    }
   })
 })
