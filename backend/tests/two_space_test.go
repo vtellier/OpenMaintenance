@@ -84,6 +84,7 @@ var crossCases = map[string][]crossCase{
 	"GET /spaces/{slug}/groups":  {{method: "GET", path: "/spaces/{slug}/groups"}},
 	"POST /spaces/{slug}/groups": {{method: "POST", path: "/spaces/{slug}/groups", body: bodyOf(map[string]any{"name": "x"})}},
 	"GET /spaces/{slug}/tasks":   {{method: "GET", path: "/spaces/{slug}/tasks"}},
+	"GET /spaces/{slug}/search":  {{method: "GET", path: "/spaces/{slug}/search?q=oil"}},
 	"POST /spaces/{slug}/tasks": {
 		{method: "POST", path: "/spaces/{slug}/tasks", body: func(t, mine target) any {
 			return map[string]any{"equipment_id": t.eq, "name": "x", "months_interval": 1}
