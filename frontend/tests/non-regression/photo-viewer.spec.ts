@@ -111,6 +111,10 @@ test('the viewer\'s ⋯ menu copies the photo as the equipment\'s photo, downloa
   await menu.getByRole('menuitem', { name: 'Use as the equipment\'s photo' }).click()
   // The nav bar keeps a status region of its own, so the message is found by its class.
   await expect(page.locator('.message')).toContainText('Used as the equipment\'s photo.')
+  // The message stays clear of Previous and Next, which it covered at 1280 px.
+  const messageBox = await page.locator('.message').boundingBox()
+  const navBox = await viewer.locator('.photo-viewer__nav').boundingBox()
+  expect(messageBox!.y + messageBox!.height).toBeLessThanOrEqual(navBox!.y)
   const equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(equipment.photo).toBeTruthy()
 
