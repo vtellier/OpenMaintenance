@@ -161,14 +161,10 @@ func (h *Handler) searchTasks(q string, today time.Time, tasks []models.Task, eq
 			Passage:      logic.Passage(q, t.Name, t.Description),
 		}
 		if eq := equipmentByID[t.EquipmentID]; eq != nil {
-			item.EquipmentID = eq.ID
-			item.EquipmentName = eq.Name
+			enrichItemFromEquipment(&item, eq)
 			// A task's picture is its first photo, or its equipment's.
-			if item.PhotoURL == "" && eq.Photo != nil {
-				item.PhotoURL = eq.Photo.Url
-			}
-			if eq.IsDecommissioned() {
-				item.DecommissionedAt = eq.DecommissionedAt
+			if item.PhotoURL == "" {
+				pictureOfEquipment(&item, eq)
 			}
 		}
 		items = append(items, item)
@@ -217,9 +213,7 @@ func (h *Handler) searchEquipments(q string, equipments []models.Equipment, grou
 			Name:    eq.Name,
 			Passage: logic.Passage(q, eq.Name, eq.Description, r.group),
 		}
-		if eq.Photo != nil {
-			item.PhotoURL = eq.Photo.Url
-		}
+		pictureOfEquipment(&item, eq)
 		if eq.IsDecommissioned() {
 			item.DecommissionedAt = eq.DecommissionedAt
 		}
@@ -269,19 +263,15 @@ func (h *Handler) searchDocuments(q string, equipments []models.Equipment, equip
 	for _, r := range matched {
 		d := r.doc
 		item := models.SearchItem{
-			URL:     documentsURL(d.OwnerID) + d.Name,
-			Name:    d.OriginalName,
-			Passage: logic.Passage(q, d.OriginalName),
+			URL:         documentsURL(d.OwnerID) + d.Name,
+			Name:        d.OriginalName,
+			MimeType:    d.MimeType,
+			FileMissing: d.Missing,
+			Passage:     logic.Passage(q, d.OriginalName),
 		}
 		if eq := equipmentByID[d.OwnerID]; eq != nil {
-			item.EquipmentID = eq.ID
-			item.EquipmentName = eq.Name
-			if eq.Photo != nil {
-				item.PhotoURL = eq.Photo.Url
-			}
-			if eq.IsDecommissioned() {
-				item.DecommissionedAt = eq.DecommissionedAt
-			}
+			enrichItemFromEquipment(&item, eq)
+			pictureOfEquipment(&item, eq)
 		}
 		items = append(items, item)
 	}
@@ -346,15 +336,37 @@ func (h *Handler) searchInterventions(q string, interventions []models.Intervent
 			}
 		}
 		if eq := equipmentByID[eqID]; eq != nil {
-			item.EquipmentID = eq.ID
-			item.EquipmentName = eq.Name
-			if eq.IsDecommissioned() {
-				item.DecommissionedAt = eq.DecommissionedAt
-			}
+			// A past work's picture is its first photo or a check mark,
+			// never its equipment's: only its name and mark come from the
+			// equipment.
+			enrichItemFromEquipment(&item, eq)
 		}
 		items = append(items, item)
 	}
 	return searchSection(items, unlimited)
+}
+
+// enrichItemFromEquipment fills what a row shows of its equipment: its id
+// and name, and the out-of-service mark. The row's picture is the caller's
+// to fill (doc/gui/photos.md, "Where they show").
+func enrichItemFromEquipment(item *models.SearchItem, eq *models.Equipment) {
+	item.EquipmentID = eq.ID
+	item.EquipmentName = eq.Name
+	if eq.IsDecommissioned() {
+		item.DecommissionedAt = eq.DecommissionedAt
+	}
+}
+
+// pictureOfEquipment fills a row's picture from its equipment: the
+// equipment's photo, or its emoji when it has none or its file is gone from
+// the server (doc/gui/photos.md, "Equipment photo"). A photo whose file is
+// missing is never sent as photo_url.
+func pictureOfEquipment(item *models.SearchItem, eq *models.Equipment) {
+	if eq.Photo != nil && !eq.Photo.Missing {
+		item.PhotoURL = eq.Photo.Url
+		return
+	}
+	item.Icon = eq.Icon
 }
 
 // groupNameOf returns the name of an equipment's group, "" when it has none.

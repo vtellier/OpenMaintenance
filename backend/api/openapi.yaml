@@ -3902,8 +3902,34 @@ components:
         photo_url:
           type: string
           description: >
-            The address of the row's picture: the task's or the past work's
-            first photo, else the equipment's photo. Absent when there is none.
+            The address of the row's picture. A task's row: its first photo,
+            else its equipment's. An equipment's row: its own. A document's
+            row: its equipment's. A past work's row: its first photo only —
+            a past work without one shows a check mark, not its equipment's
+            photo. Absent when the row shows no photo: it then shows its
+            equipment's emoji (`icon`). A photo whose file is gone from the
+            server is never sent.
+        icon:
+          type: string
+          description: >
+            The equipment's emoji, what the row shows when it has no picture
+            (doc/gui/photos.md, "Equipment photo"): an equipment's own row, a
+            task's or a document's whose equipment has no photo. Absent when
+            the row shows a photo, and on a past work's row, whose picture is
+            a check mark.
+        mime_type:
+          type: string
+          description: >
+            A document's type, sniffed from its leading bytes, so its row
+            opens it as from its equipment (doc/gui/photos.md, "Documents"):
+            a PDF in the browser, an image in the viewer, any other file
+            downloaded. Present on a document's row only.
+        file_missing:
+          type: boolean
+          description: >
+            A document's file is gone from the server: its row shows "File
+            missing on the server" and does not open. Present on a document's
+            row only.
         due_status:
           type: string
           description: A task's computed due status, as on a task. Absent on the other rows.

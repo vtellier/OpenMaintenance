@@ -28,6 +28,18 @@ type SearchItem struct {
 	EquipmentName string `json:"equipment_name,omitempty"`
 	// PhotoURL is the address of the row's picture, absent when there is none.
 	PhotoURL string `json:"photo_url,omitempty"`
+	// Icon is the equipment's emoji, what the row shows when it has no
+	// picture (doc/gui/photos.md, "Equipment photo"): an equipment's own
+	// row, a task's or a document's whose equipment has no photo. Absent
+	// when the row shows a photo, and on a past work's row, whose picture
+	// is a check mark.
+	Icon string `json:"icon,omitempty"`
+	// MimeType and FileMissing are a document's own, so its row opens it as
+	// from its equipment (doc/gui/photos.md, "Documents"): the type sniffed
+	// from the file's leading bytes, and whether the file is gone from the
+	// server. Absent on the other rows.
+	MimeType    string `json:"mime_type,omitempty"`
+	FileMissing bool   `json:"file_missing,omitempty"`
 	// The task's computed due fields, on a task's row only.
 	DueStatus    string   `json:"due_status,omitempty"`
 	Missing      []string `json:"missing,omitempty"`
