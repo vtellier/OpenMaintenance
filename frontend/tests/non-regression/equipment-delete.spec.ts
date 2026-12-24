@@ -25,7 +25,7 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
   await expect(page.getByRole('heading', { name: 'Delete equipment' })).toBeVisible()
   const warning = page.locator('.confirm-text')
   await expect(warning).toContainText('Delete Eq Dinghy')
-  await expect(warning).toContainText('tasks and interventions')
+  await expect(warning).toContainText('tasks and jobs')
 
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
 

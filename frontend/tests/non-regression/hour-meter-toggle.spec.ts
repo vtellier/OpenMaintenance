@@ -8,7 +8,7 @@ import { API, apiPost, expect, test } from '../fixtures'
  * Issues: #150, #171
  */
 
-const HOUR_METER = 'This equipment has an hour-meter'
+const HOUR_METER = 'This equipment has an hour meter'
 
 /** The warning names the task with an hours interval, or says what is affected. */
 function hoursTasksWarning(taskName: string) {
