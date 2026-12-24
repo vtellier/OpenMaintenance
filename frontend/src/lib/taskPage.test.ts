@@ -84,4 +84,25 @@ describe('descriptionParts', () => {
       { text: 'https://b.example', href: 'https://b.example' },
     ])
   })
+
+  it('leaves the trailing punctuation of the sentence out of the link', () => {
+    expect(descriptionParts('See https://example.com/manual.')).toEqual([
+      { text: 'See ', href: null },
+      { text: 'https://example.com/manual', href: 'https://example.com/manual' },
+      { text: '.', href: null },
+    ])
+    expect(descriptionParts('(see https://example.com/a).')).toEqual([
+      { text: '(see ', href: null },
+      { text: 'https://example.com/a', href: 'https://example.com/a' },
+      { text: ').', href: null },
+    ])
+  })
+
+  it('keeps a balanced closing bracket in the address', () => {
+    expect(descriptionParts('See https://example.com/a_(b).')).toEqual([
+      { text: 'See ', href: null },
+      { text: 'https://example.com/a_(b)', href: 'https://example.com/a_(b)' },
+      { text: '.', href: null },
+    ])
+  })
 })

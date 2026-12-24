@@ -66,11 +66,37 @@ export function wasTaskDeleted(hash: string): boolean {
 
 const WEB_ADDRESS = /https?:\/\/[^\s]+/g
 
+// The punctuation of the sentence around an address, which the address does
+// not hold: the sentence marks always, a closing bracket only when it has no
+// opening one in the address (a balanced one, as in a wiki address, stays).
+const SENTENCE_MARKS = new Set(['.', ',', ';', ':', '!', '?', "'", '"'])
+const CLOSING_BRACKETS: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
+
+/** The address without the trailing punctuation the sentence around it puts there. */
+function addressHref(address: string): string {
+  let href = address
+  while (href.length > 0) {
+    const last = href[href.length - 1]
+    if (SENTENCE_MARKS.has(last)) {
+      href = href.slice(0, -1)
+      continue
+    }
+    const open = CLOSING_BRACKETS[last]
+    if (open !== undefined && href.split(last).length > href.split(open).length) {
+      href = href.slice(0, -1)
+      continue
+    }
+    break
+  }
+  return href
+}
+
 /**
  * A task's description in parts: its web addresses as links, the rest as
  * plain text, the line breaks kept (doc/gui/tasks.md, "Task page": "with its
- * line breaks and its web addresses as links"). The page renders the parts in
- * order, the links as <a>, in a block that keeps the line breaks.
+ * line breaks and its web addresses as links"). The punctuation of the
+ * sentence around an address stays out of the link. The page renders the
+ * parts in order, the links as <a>, in a block that keeps the line breaks.
  */
 export function descriptionParts(description: string | null | undefined): DescriptionPart[] {
   if (!description) return []
@@ -78,9 +104,10 @@ export function descriptionParts(description: string | null | undefined): Descri
   let last = 0
   for (const match of description.matchAll(WEB_ADDRESS)) {
     const index = match.index
+    const href = addressHref(match[0])
     if (index > last) parts.push({ text: description.slice(last, index), href: null })
-    parts.push({ text: match[0], href: match[0] })
-    last = index + match[0].length
+    parts.push({ text: href, href })
+    last = index + href.length
   }
   if (last < description.length) parts.push({ text: description.slice(last), href: null })
   return parts
