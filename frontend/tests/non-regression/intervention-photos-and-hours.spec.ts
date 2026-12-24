@@ -46,7 +46,11 @@ test('a photo added to a past intervention shows in its grid and in the history,
   await expect(row).toContainText('1 photo')
 
   await row.getByRole('button', { name: 'Edit' }).click()
-  await modal.getByTitle('Delete photo').click()
+  // A present photo is deleted from the viewer's ⋯ (doc/gui/photos.md, "Photo grid").
+  await modal.locator('.photo-thumb__button').click()
+  const viewer2 = page.locator('.photo-viewer')
+  await viewer2.getByRole('button', { name: 'More actions for photo-flow-drum.png' }).click()
+  await page.getByRole('menuitem', { name: 'Delete photo' }).click()
   const confirm = page.locator('.photo-confirm')
   await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
   await confirm.getByRole('button', { name: 'Delete' }).click()

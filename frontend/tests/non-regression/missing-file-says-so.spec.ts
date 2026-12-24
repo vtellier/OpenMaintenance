@@ -1,4 +1,4 @@
-import { API, expect, test, type Page } from '../fixtures'
+import { API, expect, test, type Page, type Locator } from '../fixtures'
 
 /**
  * Bug: an attached file whose row exists but whose bytes are gone from the
@@ -65,7 +65,7 @@ test('a missing document says so, does not open, and can be deleted', async ({ p
   await expect(presentRow).toBeVisible()
 })
 
-test('a missing photo shows a placeholder, does not open the viewer, and can be deleted', async ({ page }) => {
+test('a missing photo shows a placeholder, does not open the viewer, and is deleted from its ⋯ menu', async ({ page }) => {
   const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Missing Photo Winch', tracks_hours: false },
   })).json()
@@ -103,7 +103,9 @@ test('a missing photo shows a placeholder, does not open the viewer, and can be 
   await thumb.locator('.photo-thumb__missing').click()
   await expect(page.locator('.photo-viewer')).toHaveCount(0)
 
-  await thumb.getByTitle('Delete photo').click()
+  // A missing photo is deleted from its ⋯ menu (doc/gui/photos.md, "Photo grid").
+  await thumb.getByRole('button', { name: 'More actions for after.jpg' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
   const confirm = page.locator('.photo-confirm')
   await expect(confirm.getByRole('img')).toHaveCount(0)
   await confirm.getByRole('button', { name: 'Delete' }).click()
@@ -154,6 +156,25 @@ async function stubFileList(page: Page, base: string, initial: ReturnType<typeof
     files = files.filter(f => f.name !== name)
     return route.fulfill({ status: 204 })
   })
+}
+
+/** Opens the delete confirmation of a grid photo: from its ⋯ when missing, from the viewer's when present (#320). */
+async function openPhotoDelete(page: Page, thumb: Locator, file: { missing: boolean, original_name: string }) {
+  if (file.missing) {
+    await thumb.getByRole('button', { name: `More actions for ${file.original_name}` }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+  } else {
+    await thumb.locator('.photo-thumb__button').click()
+    const viewer = page.locator('.photo-viewer')
+    await viewer.getByRole('button', { name: `More actions for ${file.original_name}` }).click()
+    await page.getByRole('menuitem', { name: 'Delete photo' }).click()
+  }
+}
+
+/** Closes the viewer if it is open, after a confirmation over it was kept. */
+async function closeViewerIfOpen(page: Page) {
+  const viewer = page.locator('.photo-viewer')
+  if (await viewer.count() > 0) await page.keyboard.press('Escape')
 }
 
 for (const deleteFirst of ['missing', 'present'] as const) {
@@ -209,13 +230,15 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     const thumbs = page.locator('.photo-thumb')
     await expect(thumbs).toHaveCount(2)
     // The confirmation shows the photo it is about, even after another one.
-    await thumbs.nth(1).getByTitle('Delete photo').click()
+    await openPhotoDelete(page, thumbs.nth(1), kept)
     await page.locator('.photo-confirm').getByRole('button', { name: 'Keep it' }).click()
-    await thumbs.nth(0).getByTitle('Delete photo').click()
+    await closeViewerIfOpen(page)
+    await openPhotoDelete(page, thumbs.nth(0), first)
     const confirm = page.locator('.photo-confirm')
     await expect(confirm.getByRole('img')).toHaveCount(first.missing ? 0 : 1)
     await expect(confirm.locator('.photo-confirm__preview--missing')).toHaveCount(first.missing ? 1 : 0)
     await confirm.getByRole('button', { name: 'Delete' }).click()
+    await closeViewerIfOpen(page)
 
     await expect(thumbs).toHaveCount(1)
     await expect(thumbs).not.toContainText('renderTemplate')
@@ -225,7 +248,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     } else {
       await expect(thumbs).not.toContainText('Photo missing on the server')
       await expect(thumbs.getByRole('img')).toHaveAttribute('src', `${kept.url}?size=small`)
-      await thumbs.getByRole('img').click()
+      await thumbs.locator('.photo-thumb__button').click()
       await expect(page.locator('.photo-viewer__img')).toHaveAttribute('src', kept.url)
     }
   })

@@ -45,7 +45,11 @@ test('a photo added to a task shows in its grid and as a count on its row, survi
 
   await row.getByRole('button', { name: 'Edit' }).click()
   await expect(modal.getByRole('img', { name: 'task-photo-drum.png' })).toBeVisible()
-  await modal.getByTitle('Delete photo').click()
+  // A present photo is deleted from the viewer's ⋯ (doc/gui/photos.md, "Photo grid").
+  await modal.locator('.photo-thumb__button').click()
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for task-photo-drum.png' }).click()
+  await page.getByRole('menuitem', { name: 'Delete photo' }).click()
   const confirm = page.locator('.photo-confirm')
   await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
