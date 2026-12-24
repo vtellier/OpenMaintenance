@@ -265,6 +265,7 @@ Requests to the app itself are not touched.
 | `task-set-aside.spec.ts` | Flow, not a bug: Set aside on the task page (doc/gui/tasks.md, "Set aside") — the form and its wording, the note with Bring back and Change, Undo, and the Can't do yet page with its sections and rows (issue #321) | — |
 | `task-give-dates.spec.ts` | Flow, not a bug: Give the missing dates on the task page (doc/gui/tasks.md, "Give the missing dates") — the Give a date / Give the reading button of an incomplete task, the form's fields per what the task lacks, the Starting point intervention, a partial give that leaves the task incomplete, and a refused value that keeps the form open (issue #321); the form opened from Home with all of the space's tasks belongs to the Home issue (#325) | — |
 | `equipment-card-lines.spec.ts` | Flow, not a bug: the Equipment list of the new look (doc/gui/equipments.md, "Card", "Section header", "Out of service") — the one line of a card in every case of the spec's table, the set-aside lines, the worst line of a section header even collapsed, the card's photo or emoji, and Show out of service with its dimmed card, remembered per browser (issue #322) | — |
+| `equipment-page-parts.spec.ts` | Flow, not a bug: the equipment page of the new look (doc/gui/equipments.md, "Equipment page"; doc/gui/tasks.md, "Task row"; doc/gui/photos.md, "Photo grid") — everything about the equipment on one page with no tabs, the nine parts in one column on a phone and two on a computer, the maintenance program and its task rows, the hour-meter block, the photo grid, Done before and About, and the old tab addresses opening the page at their part, the address unchanged (issue #322) | — |
 
 ## Flow map
 
@@ -325,6 +326,7 @@ is the bug.
 | Scrolled to the end, the tab bar leaves the last card uncovered | `mobile-layout.spec.ts` |
 | Empty state: no equipment and no group | `empty-states.spec.ts` |
 | Empty state: every equipment out of service: "No equipment in service.", with Show out of service | `empty-states.spec.ts` |
+| Page: everything on one page, no tabs — the nine parts, one column on a phone, two on a computer; the old tab addresses open the page at their part | `equipment-page-parts.spec.ts` |
 | Detail header: icon picker, Decommissioned badge, Edit / Delete, hours with Update hours and Correct reading | `equipment-groups.spec.ts`, `decommissioned-equipment.spec.ts`, `equipment-update-hours.spec.ts`, `equipment-correct-reading.spec.ts`, `equipment-delete.spec.ts`; an old reading emphasized: `detail-header-stale-reading.spec.ts` |
 | Tabs: Tasks (default), History, Documents, Info | `equipment-list-and-detail.spec.ts` |
 | Documents tab: list, upload, download, delete | `equipment-documents.spec.ts` |

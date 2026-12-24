@@ -24,7 +24,7 @@ async function uploadTaskPhoto(page: Page, taskId: number, name: string) {
 
 /** A part of the page, scoped by its heading. */
 function part(page: Page, heading: string) {
-  return page.locator('section').filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
+  return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
 }
 
 test('the page shows everything about the equipment on one page, with no tabs', async ({ page }) => {
@@ -242,7 +242,7 @@ test('Done before and Documents say so when they are empty', async ({ page }) =>
   await expect(part(page, 'Done before')).toContainText('Nothing logged yet.')
   const documents = part(page, 'Documents')
   await expect(documents).toContainText('No documents yet. Its manual is a good start.')
-  await expect(documents.getByLabel('Add a document')).toBeVisible()
+  await expect(documents.getByText('Add a document')).toBeVisible()
 })
 
 test('About shows Not given with Give the date while a task lacks its starting point', async ({ page }) => {

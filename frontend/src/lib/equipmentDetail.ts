@@ -8,9 +8,8 @@ import { responseOf, formatHours } from '@/lib/format'
 import { hasNoReading, NO_READING_TEXT } from '@/lib/incomplete'
 import { newestFirst } from '@/lib/interventions'
 import { photoThumbnailUrl } from '@/lib/photos'
-import { spacePath } from '@/lib/spaceAddress'
 import { triggerText } from '@/lib/taskRow'
-import { formatTimestampDate, isHoursStale, isHoursVeryStale, relativeTime, Timestamp } from '@/lib/timestamp'
+import { formatTimestampDate, isHoursStale, relativeTime, Timestamp } from '@/lib/timestamp'
 import { byUrgency } from '@/lib/urgency'
 
 // The equipment page (doc/gui/equipments.md, "Equipment page"): everything
@@ -37,46 +36,6 @@ export function partIdOfTab(tab: DetailTab): string | null {
     case 'info': return 'about'
     default: return null
   }
-}
-
-// ── The tabs of before v3.0.0 ──
-// Kept while the present page still renders them; the new page (one page,
-// no tabs) removes them.
-
-const TABS: { tab: DetailTab; label: string }[] = [
-  { tab: '', label: 'Maintenance program' },
-  { tab: 'history', label: 'History' },
-  { tab: 'documents', label: 'Documents' },
-  { tab: 'info', label: 'Info' },
-]
-
-/** The tab links, in order: each one's label, its URL, and its class (`active` on the tab shown). */
-export function detailTabs(slug: string, equipmentId: number, current: DetailTab): { tab: DetailTab; label: string; href: string; className: string }[] {
-  return TABS.map(({ tab, label }) => ({
-    tab,
-    label,
-    href: spacePath(slug, '/equipments/' + equipmentId + (tab ? '/' + tab : '')),
-    className: 'sub-tab' + (current === tab ? ' active' : ''),
-  }))
-}
-
-/**
- * The class of the present header's "• updated …" text: emphasized once the
- * reading is very stale, never on a decommissioned equipment, as on the
- * list's card.
- */
-export function detailHoursClassName(eq: DecommissionableEquipment & { hoursUpdatedAt?: Timestamp }): string {
-  return !isDecommissioned(eq) && isHoursVeryStale(eq.hoursUpdatedAt) ? 'very-stale' : ''
-}
-
-/** The present Info tab's description: "None" when there is none. */
-export function descriptionText(eq: Pick<Equipment, 'description'>): string {
-  return eq.description || 'None'
-}
-
-/** The present Info tab's hour-meter line: "Enabled" or "Disabled". */
-export function hourMeterText(eq: Pick<Equipment, 'tracksHours'>): string {
-  return eq.tracksHours ? 'Enabled' : 'Disabled'
 }
 
 // ── The hour-meter block (part 3) ──
