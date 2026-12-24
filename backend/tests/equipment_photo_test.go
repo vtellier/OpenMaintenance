@@ -135,7 +135,7 @@ func TestEquipmentPhoto_UploadReplacesThePreviousOne(t *testing.T) {
 		t.Fatalf("%d files in the photo directory after two uploads, want 1", n)
 	}
 	if rec := request(e, http.MethodGet, first.Url); rec.Code != http.StatusNotFound {
-		t.Errorf("serving the replaced photo: expected 404, got %d", rec.Code)
+		t.Errorf("serving the replaced photo: expected 404, got %d (%s)", rec.Code, rec.Body.String())
 	}
 	if rec := request(e, http.MethodGet, second.Url); rec.Code != http.StatusOK {
 		t.Errorf("serving the new photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
@@ -263,14 +263,14 @@ func TestEquipmentPhoto_PutFromCopiesATaskPhoto(t *testing.T) {
 	// The copy is the equipment's own: the source is untouched, and serving
 	// the copy answers the same bytes.
 	if rec := request(e, http.MethodGet, source.Url); rec.Code != http.StatusOK {
-		t.Errorf("serving the source after the copy: expected 200, got %d", rec.Code)
+		t.Errorf("serving the source after the copy: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 	if listed := listTaskPhotos(t, e, taskID); len(listed) != 1 {
 		t.Errorf("the task lists %d photos after the copy, want 1", len(listed))
 	}
 	rec := request(e, http.MethodGet, copied.Url)
 	if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), pngBytes) {
-		t.Errorf("serving the copy: got %d, %d bytes, want 200, %d", rec.Code, rec.Body.Len(), len(pngBytes))
+		t.Errorf("serving the copy: got %d (%s), %d bytes, want 200, %d", rec.Code, rec.Body.String(), rec.Body.Len(), len(pngBytes))
 	}
 }
 
@@ -319,7 +319,7 @@ func TestEquipmentPhoto_PutFromReplacesThePreviousOne(t *testing.T) {
 		t.Fatalf("%d files in the photo directory, want 1", n)
 	}
 	if rec := request(e, http.MethodGet, first.Url); rec.Code != http.StatusNotFound {
-		t.Errorf("serving the replaced photo: expected 404, got %d", rec.Code)
+		t.Errorf("serving the replaced photo: expected 404, got %d (%s)", rec.Code, rec.Body.String())
 	}
 }
 
@@ -382,7 +382,7 @@ func TestEquipmentPhoto_PutFromRefusesWhatIsNotAPhotoOfThisEquipment(t *testing.
 	}
 	// The refused copies changed nothing of their sources.
 	if rec := request(e, http.MethodGet, ownPhoto.Url); rec.Code != http.StatusOK {
-		t.Errorf("serving the source after the refusals: expected 200, got %d", rec.Code)
+		t.Errorf("serving the source after the refusals: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 }
 
