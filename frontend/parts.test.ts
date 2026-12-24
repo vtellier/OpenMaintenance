@@ -138,3 +138,12 @@ describe('the list row and the card of the new look', () => {
     expect(block).toContain('background: var(--soft)')
   })
 })
+
+describe('the page top bar of the new look', () => {
+  test('Back is a touch target of 44 px at least', () => {
+    const block = blockOf('.topbar__back {')
+    const minHeight = /min-height:\s*(\d+)px/.exec(block)
+    expect(minHeight, 'min-height').not.toBeNull()
+    expect(Number(minHeight![1])).toBeGreaterThanOrEqual(44)
+  })
+})

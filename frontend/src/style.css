@@ -2874,6 +2874,49 @@ a.space-row:hover {
   outline-offset: 2px;
 }
 
+/* Page top bar, on a page below a section (the component is PageTopBar.ts):
+   Back with the name of where it leads, then the actions on the right. */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-button);
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  text-decoration: none;
+}
+
+.topbar__back:hover {
+  background: var(--mint);
+}
+
+.topbar__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topbar__back:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
+/* The ⋯ menu (MoreMenu.tsx) reuses the app's menu classes; its list anchors
+   to the button. */
+.more-menu {
+  position: relative;
+  display: inline-flex;
+}
+
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
    No `size` on @page: the printer may take A4 or Letter. */
 @media print {
