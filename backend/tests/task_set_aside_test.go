@@ -362,6 +362,44 @@ func TestSetAside_DecommissionedEquipment(t *testing.T) {
 	}
 }
 
+// Issue #315: a wrongly typed set_aside is ignored too, not a bind error:
+// the create and update requests ignore the field whatever its shape.
+func TestSetAside_CreateAndUpdateIgnoreAWronglyTypedOne(t *testing.T) {
+	e, h, eqID, _ := asideServer(t)
+
+	for _, sent := range []any{"x", []int{1}, map[string]any{"reason": 4}} {
+		created := expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/tasks", map[string]any{
+			"equipment_id": eqID, "name": "Engine check", "months_interval": 6,
+			"set_aside": sent,
+		}), http.StatusCreated, "create with a wrongly typed set_aside")
+		if sa := setAsideOf(created); sa != nil {
+			t.Errorf("create answer set_aside = %v, want none (sent %v)", sa, sent)
+		}
+		newID := int(created["id"].(float64))
+		reason, note, until, since := asideColumns(t, h, newID)
+		if reason.Valid || note.Valid || until.Valid || since.Valid {
+			t.Errorf("create stored %q %q %q %q, want nothing (sent %v)", reason.String, note.String, until.String, since.String, sent)
+		}
+
+		expectJSON(t, send(t, e, http.MethodPut, "/api/tasks/"+itoa(newID)+"/set-aside?today="+day(0), map[string]any{
+			"reason": "moment", "since": day(-2),
+		}), http.StatusOK, "set aside")
+
+		updated := expectJSON(t, send(t, e, http.MethodPut, "/api/tasks/"+itoa(newID)+"?today="+day(0), map[string]any{
+			"equipment_id": eqID, "name": "Engine check", "months_interval": 6,
+			"set_aside": sent,
+		}), http.StatusOK, "update with a wrongly typed set_aside")
+		sa := setAsideOf(updated)
+		if sa == nil || sa["reason"] != "moment" || sa["since"] != day(-2) {
+			t.Errorf("update answer set_aside = %v, want the stored moment since %s (sent %v)", sa, day(-2), sent)
+		}
+		reason, _, _, since = asideColumns(t, h, newID)
+		if reason.String != "moment" || since.String != day(-2) {
+			t.Errorf("columns = %q, %q, want the stored set-aside kept (sent %v)", reason.String, since.String, sent)
+		}
+	}
+}
+
 // Issue #315: the task's create and update requests ignore set_aside; an
 // update keeps the stored set-aside and answers it.
 func TestSetAside_CreateAndUpdateIgnoreIt(t *testing.T) {
