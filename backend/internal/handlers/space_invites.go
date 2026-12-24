@@ -80,6 +80,7 @@ func (h *Handler) JoinSpaceByInvite(ctx echo.Context) error {
 	}
 	// The answer of joining is slug, name, role, with no drawing
 	// (doc/spaces.md, the routes table).
-	role := generated.SpaceRole(joined.Role)
-	return ctx.JSON(http.StatusOK, generated.Space{Slug: joined.Slug, Name: joined.Name, Role: &role})
+	body := spaceBody(joined)
+	body.Drawing = nil
+	return ctx.JSON(http.StatusOK, body)
 }
