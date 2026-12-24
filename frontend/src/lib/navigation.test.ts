@@ -49,6 +49,8 @@ describe('topBarEntries', () => {
     expect(active('our-boat', '/s/our-boat/equipments/12')).toEqual(['Equipment'])
     expect(active('our-boat', '/s/our-boat/equipments/12/edit')).toEqual(['Equipment'])
     expect(active('our-boat', '/s/our-boat/equipments/12/report')).toEqual(['Equipment'])
+    // A task page highlights Equipment, the section its equipment belongs to.
+    expect(active('our-boat', '/s/our-boat/tasks/12')).toEqual(['Equipment'])
     expect(active('our-boat', '/s/our-boat/history')).toEqual(['History'])
   })
 
