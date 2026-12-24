@@ -14,5 +14,5 @@
       "@generated/*": ["./generated/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "*.test.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "*.test.ts", "look-helpers.ts"]
 }

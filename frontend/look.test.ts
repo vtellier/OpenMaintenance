@@ -6,26 +6,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
-
-const css = readFileSync(path.join(__dirname, 'src', 'style.css'), 'utf8')
-
-// The block of one selector, up to its closing brace (these blocks hold no
-// nested rules).
-function blockOf(selector: string): string {
-  const start = css.indexOf(selector)
-  expect(start, `selector ${selector}`).toBeGreaterThanOrEqual(0)
-  const open = css.indexOf('{', start)
-  const close = css.indexOf('}', open)
-  return css.slice(open + 1, close)
-}
-
-function tokensOf(selector: string): Record<string, string> {
-  const tokens: Record<string, string> = {}
-  for (const m of blockOf(selector).matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-    tokens[m[1]] = m[2].trim()
-  }
-  return tokens
-}
+import { blockOf, contrast, css, tokensOf } from './look-helpers'
 
 const dark = tokensOf(':root, [data-theme="dark"]')
 const light = tokensOf('[data-theme="light"]')
@@ -49,24 +30,6 @@ const SPEC: Record<string, { light: string; dark: string }> = {
   sky: { light: '#cfe3f3', dark: '#1d3f56' },
   leaf: { light: '#dcebd2', dark: '#2c4527' },
   dot: { light: '#1c7f93', dark: '#6cc7d6' },
-}
-
-function luminance(hex: string): number {
-  const n = parseInt(hex.slice(1), 16)
-  const channel = (v: number) => {
-    const c = v / 255
-    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
-  }
-  const r = channel((n >> 16) & 0xff)
-  const g = channel((n >> 8) & 0xff)
-  const b = channel(n & 0xff)
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
-function contrast(a: string, b: string): number {
-  const la = luminance(a)
-  const lb = luminance(b)
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
 
 describe('the color tokens of the look', () => {
