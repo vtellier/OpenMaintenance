@@ -70,11 +70,21 @@ describe.each(owners)('uploadPhotos, for a %s', which => {
     expect(await uploadPhotos([a], fake[which])).toEqual(['Could not add the photo'])
   })
 
-  it('reports the progress after each saved photo', async () => {
+  it('reports the progress after each finished photo (#320 review)', async () => {
     const fake = fakeOwners()
     const progress: [number, number][] = []
 
-    await uploadPhotos([a, b], fake[which], (saved, total) => { progress.push([saved, total]) })
+    await uploadPhotos([a, b], fake[which], (finished, total) => { progress.push([finished, total]) })
+
+    expect(progress).toEqual([[1, 2], [2, 2]])
+  })
+
+  it('moves the progress past a refusal: it counts the photos finished, not the ones saved (#320 review)', async () => {
+    // The first photo is refused: the progress still moves to the second.
+    const fake = fakeOwners(1, refused('file exceeds the 10 MB limit', 413))
+    const progress: [number, number][] = []
+
+    await uploadPhotos([a, b], fake[which], (finished, total) => { progress.push([finished, total]) })
 
     expect(progress).toEqual([[1, 2], [2, 2]])
   })
