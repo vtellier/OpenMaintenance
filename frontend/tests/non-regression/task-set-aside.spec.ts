@@ -135,3 +135,90 @@ test('a task of an out-of-service equipment has no Set aside, and Log work stays
   await expect(page.getByRole('main').getByRole('button', { name: 'Set aside' })).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('button', { name: 'Log work' })).toBeVisible()
 })
+
+// ── The Can't do yet page ──
+
+test('the Can\'t do yet page lists the set-aside tasks by reason, and a row opens the task page', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'SA Page Boat', tracks_hours: true, hours: 500 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'SA Page Engine oil', hours_interval: 100 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: day(-10), hours_at: 100, comments: 'Oil changed' })
+  await setAsideViaApi(page, task.id, { reason: 'professional', note: 'Rigger', until: day(60) })
+  const other = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'SA Page Windlass', months_interval: 12 })
+  await setAsideViaApi(page, other.id, { reason: 'part' })
+
+  await page.goto('/s/my-space/set-aside')
+
+  await expect(page.getByRole('heading', { name: "Can't do yet", level: 1 })).toBeVisible()
+  await expect(page.getByText(/Each of these needs something first\./)).toBeVisible()
+
+  // One section per reason that has tasks.
+  await expect(page.getByRole('heading', { name: 'Needs a professional' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Needs a part' })).toBeVisible()
+
+  // The row: the name, a link to the task page, then the equipment, who or
+  // what, the return date and the timing text, and Bring back.
+  const row = page.locator('.list-row').filter({ hasText: 'SA Page Engine oil' })
+  await expect(row.getByRole('link', { name: 'SA Page Engine oil' })).toHaveAttribute('href', `/s/my-space/tasks/${task.id}`)
+  await expect(row).toContainText('SA Page Boat')
+  await expect(row).toContainText('Rigger')
+  await expect(row).toContainText(/back on \d{1,2} [A-Z][a-z]{2}/)
+  // 500 h now, due at 200 h.
+  await expect(row).toContainText('300 h over')
+  await expect(row.getByRole('button', { name: 'Bring back' })).toBeVisible()
+
+  // No who or what: the reason says what the task needs.
+  const otherRow = page.locator('.list-row').filter({ hasText: 'SA Page Windlass' })
+  await expect(otherRow).toContainText('A part')
+
+  // The row opens the task page.
+  await row.getByRole('link', { name: 'SA Page Engine oil' }).click()
+  await expect(page).toHaveURL(`/s/my-space/tasks/${task.id}`)
+})
+
+test('Bring back on a row acts at once, and Undo puts the row back', async ({ page }) => {
+  const { task } = await makeTask(page, 'SA Row Boat', 'SA Row Task')
+  await setAsideViaApi(page, task.id, { reason: 'moment', note: 'Spring haul-out', until: day(90) })
+
+  await page.goto('/s/my-space/set-aside')
+  const row = page.locator('.list-row').filter({ hasText: 'SA Row Task' })
+  await expect(row).toBeVisible()
+
+  await row.getByRole('button', { name: 'Bring back' }).click()
+
+  // At once, without a reload.
+  await expect(page).toHaveURL('/s/my-space/set-aside')
+  await expect(page.locator('.list-row').filter({ hasText: 'SA Row Task' })).toHaveCount(0)
+  const message = page.getByRole('status')
+  await expect(message).toContainText('Back with your other tasks.')
+
+  // Undo sends the four values back as they were.
+  await message.getByRole('button', { name: 'Undo' }).click()
+  const back = page.locator('.list-row').filter({ hasText: 'SA Row Task' })
+  await expect(back).toBeVisible()
+  await expect(back).toContainText('Spring haul-out')
+  await expect(back).toContainText(/back on \d{1,2} [A-Z][a-z]{2}/)
+})
+
+test('the Can\'t do yet page\'s Back leads Home', async ({ page }) => {
+  await page.goto('/s/my-space/set-aside')
+
+  const back = page.getByRole('main').getByRole('link', { name: 'Home' })
+  await expect(back).toHaveAttribute('href', '/s/my-space/')
+  await back.click()
+  await expect(page).toHaveURL('/s/my-space/')
+})
+
+test('with no task set aside, the Can\'t do yet page says so', async ({ page }) => {
+  // The run shares one database, wiped once, so earlier tests have left tasks
+  // set aside: the lists the page loads are answered empty instead.
+  await page.route(/\/api\/spaces\/[^/]+\/(tasks|equipments)(\?.*)?$/, route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    return route.fulfill({ json: [] })
+  })
+
+  await page.goto('/s/my-space/set-aside')
+
+  await expect(page.getByRole('heading', { name: "Can't do yet", level: 1 })).toBeVisible()
+  await expect(page.getByText('Nothing is set aside.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Needs a professional' })).toHaveCount(0)
+})

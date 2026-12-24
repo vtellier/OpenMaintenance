@@ -175,6 +175,8 @@ describe('the Can\'t do yet page', () => {
     // No who or what: the reason says what the task needs.
     expect(setAsideRowSubtitle(asideRow({ reason: 'part' }), 'Windlass', now)).toBe('Windlass · A part')
     expect(setAsideRowSubtitle(asideRow({ until: '2027-02-22' }), 'Life raft', now)).toBe('Life raft · A professional · back on 22 Feb')
+    // No equipment name (the list could not name it): the line starts with who or what.
+    expect(setAsideRowSubtitle(asideRow({ note: 'Rigger' }), '', now)).toBe('Rigger')
   })
 })
 

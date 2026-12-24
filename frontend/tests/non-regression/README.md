@@ -354,6 +354,7 @@ is the bug.
 | Row: name, trigger summary, urgency, last intervention | `interval-display-deduplication.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Task page: what it shows, Back, Edit, ⋯ with Delete; a task gone, an address that names another space | `task-page.spec.ts` |
 | Set aside: the form, the note with Bring back and Change, Undo | `task-set-aside.spec.ts` |
+| Can't do yet page: the sections by reason, the rows and Bring back with Undo, Back to Home, the empty state | `task-set-aside.spec.ts` |
 | Urgency order | `tasks-ordered-by-urgency.spec.ts` |
 | Incomplete task: what is missing, Set expiry date and Enter reading on the row, its own color, selected by the Export dialog | `incomplete-equipment.spec.ts` |
 | Decommissioned equipment: no urgency indicator | `equipment-create-and-decommission.spec.ts` |
