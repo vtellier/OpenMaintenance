@@ -1,5 +1,6 @@
 import { extractErrorMessage, formatFileSize } from '@/lib/format'
 import { formatTimestampDate, Timestamp } from '@/lib/timestamp'
+import { withQuery } from '@/lib/url'
 
 // An equipment's Documents (doc/gui/photos.md, "Documents"): what a row says,
 // what tapping it does, and the upload and the delete.
@@ -70,7 +71,7 @@ export function documentOpenKind(file: Pick<DocumentMetaFile, 'missing' | 'mimeT
  * file stays a download, whatever the parameter.
  */
 export function documentViewUrl(url: string): string {
-  return `${url}${url.includes('?') ? '&' : '?'}view=1`
+  return withQuery(url, 'view', '1')
 }
 
 /** The question a document's delete asks, with the file's name (#320). */

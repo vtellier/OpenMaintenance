@@ -1,5 +1,6 @@
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import { extractErrorMessage } from '@/lib/format'
+import { withQuery } from '@/lib/url'
 
 // The photos of an intervention, in the intervention form once it is saved
 // (doc/gui/interventions.md, "Photos"), and of a task, in the task form once
@@ -77,7 +78,7 @@ export async function uploadPhotos(
  * download keep the original address.
  */
 export function photoThumbnailUrl(url: string): string {
-  return `${url}${url.includes('?') ? '&' : '?'}size=small`
+  return withQuery(url, 'size', 'small')
 }
 
 /** What the Add a photo control says while the chosen photos upload: the photo in flight, among the several chosen. */
