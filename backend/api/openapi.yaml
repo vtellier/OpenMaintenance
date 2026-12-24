@@ -553,6 +553,39 @@ paths:
                 format: binary
         '404':
           description: Equipment not found, or no such photo
+  /equipments/{id}/photos:
+    get:
+      operationId: listEquipmentPhotos
+      summary: List all the photos of an equipment
+      description: >
+        Answer the equipment's own photo, its tasks' and its interventions',
+        newest first (doc/file-storage.md, "All the photos of an equipment").
+        Each is a File with its `source`: where the photo comes from. A photo
+        whose file is gone stays in the list, flagged `missing`.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      responses:
+        '200':
+          description: The photos, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EquipmentPhoto'
+        '404':
+          description: Equipment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /spaces/{slug}/groups:
     get:
       operationId: listGroups
@@ -3506,6 +3539,13 @@ components:
           type: integer
           description: Number of photos attached to the task
           readOnly: true
+        photo_url:
+          type: string
+          readOnly: true
+          description: >-
+            Computed. The address of the task's first photo (the oldest one
+            whose file is there), for lists. Absent when there is none. See
+            doc/data-model.md.
     TaskInput:
       type: object
       required:
@@ -3695,6 +3735,54 @@ components:
           type: integer
           description: Number of photos attached to the intervention
           readOnly: true
+        photo_url:
+          type: string
+          readOnly: true
+          description: >-
+            Computed. The address of the intervention's first photo, as on a
+            task (the oldest one whose file is there). Absent when there is
+            none. See doc/data-model.md.
+    EquipmentPhoto:
+      type: object
+      description: >-
+        A photo of an equipment, as GET /equipments/{id}/photos answers it
+        (doc/file-storage.md, "All the photos of an equipment"): a File with
+        the source it comes from.
+      allOf:
+        - $ref: '#/components/schemas/FileInfo'
+        - type: object
+          required:
+            - source
+          properties:
+            source:
+              $ref: '#/components/schemas/PhotoSource'
+    PhotoSource:
+      type: object
+      description: Where a photo of an equipment comes from.
+      required:
+        - type
+        - id
+      properties:
+        type:
+          type: string
+          enum:
+            - equipment
+            - task
+            - intervention
+          description: The kind of owner the photo belongs to.
+        id:
+          type: integer
+          description: The id of that owner.
+        name:
+          type: string
+          description: >-
+            The task's name, the one-off repair's label (an exceptional
+            intervention) or the equipment's name. Absent when the source has
+            none.
+        date:
+          type: string
+          format: date
+          description: The intervention's day. Present on an intervention source only.
     FileInfo:
       type: object
       required:

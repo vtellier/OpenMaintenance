@@ -6,6 +6,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
+	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
 // attachments returns the store for the handler's database and files/ tree.
@@ -17,6 +18,20 @@ func (h *Handler) attachments() *attachments.Store {
 // urlPrefix (the owner's files URL, ending in a slash).
 func fileInfo(urlPrefix string, a attachments.Attachment) generated.FileInfo {
 	return generated.FileInfo{
+		Name:         a.Name,
+		OriginalName: a.OriginalName,
+		Size:         a.Size,
+		MimeType:     a.MimeType,
+		UploadedAt:   a.UploadedAt,
+		Url:          urlPrefix + a.Name,
+		Missing:      a.Missing,
+	}
+}
+
+// modelFile builds the models.File of an attachment served under urlPrefix,
+// for the answers built on models rather than on the generated types.
+func modelFile(urlPrefix string, a attachments.Attachment) models.File {
+	return models.File{
 		Name:         a.Name,
 		OriginalName: a.OriginalName,
 		Size:         a.Size,

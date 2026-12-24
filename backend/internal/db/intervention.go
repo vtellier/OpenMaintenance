@@ -264,6 +264,21 @@ func ListInterventionsByTask(db *sql.DB, taskID int) ([]models.Intervention, err
 	return interventions, nil
 }
 
+// ListInterventionsByEquipment returns the interventions of an equipment,
+// standard and exceptional alike: both carry its equipment_id.
+func ListInterventionsByEquipment(db *sql.DB, equipmentID int) ([]models.Intervention, error) {
+	interventions, err := queryInterventions(db, "equipment_id = ?", equipmentID)
+	if err != nil {
+		return nil, err
+	}
+	replacements, err := loadReplacements(db, "equipment_id = ?", equipmentID)
+	if err != nil {
+		return nil, err
+	}
+	fillTotals(interventions, replacements)
+	return interventions, nil
+}
+
 // queryInterventions reads the interventions matching where, without their
 // total hours.
 func queryInterventions(db querier, where string, args ...any) ([]models.Intervention, error) {

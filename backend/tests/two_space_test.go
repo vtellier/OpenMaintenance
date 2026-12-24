@@ -153,6 +153,7 @@ var crossCases = map[string][]crossCase{
 		{method: "GET", path: "/equipments/{eq}/photo/{eq_photo}"},
 	},
 	"DELETE /equipments/{id}/photo": {{method: "DELETE", path: "/equipments/{eq}/photo"}},
+	"GET /equipments/{id}/photos":   {{method: "GET", path: "/equipments/{eq}/photos"}},
 
 	"PUT /groups/{id}":    {{method: "PUT", path: "/groups/{group}", body: bodyOf(map[string]any{"name": "renamed"})}},
 	"DELETE /groups/{id}": {{method: "DELETE", path: "/groups/{group}"}},

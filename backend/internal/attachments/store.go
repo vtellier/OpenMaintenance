@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -249,6 +250,96 @@ func (s *Store) CountByOwner(k *Kind, spaceID int64) (map[int]int, error) {
 		counts[id] = n
 	}
 	return counts, rows.Err()
+}
+
+// FirstPresentByOwner returns the stored name of the oldest attachment of
+// each owner among ownerIDs whose file is on disk, keyed by owner id: the
+// photo_url a task or an intervention answer carries (doc/data-model.md). An
+// owner with no such attachment is absent. It is one query, oldest upload
+// first as List answers, and one stat per attachment read until each
+// owner's is found.
+func (s *Store) FirstPresentByOwner(k *Kind, ownerIDs []int) (map[int]string, error) {
+	first := make(map[int]string)
+	if len(ownerIDs) == 0 {
+		return first, nil
+	}
+	rows, err := s.db.Query(
+		`SELECT `+k.ownerColumn+`, file_path FROM `+k.table+
+			` WHERE `+k.ownerColumn+` IN (`+placeholders(len(ownerIDs))+`) ORDER BY uploaded_at`,
+		ownerArgs(ownerIDs)...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var id int
+		var relPath string
+		if err := rows.Scan(&id, &relPath); err != nil {
+			return nil, err
+		}
+		if _, done := first[id]; done {
+			continue
+		}
+		// The same test as List's Missing flag: absent only when the file
+		// is gone from disk.
+		if _, missing := statFile(s.abs(relPath)); !missing {
+			first[id] = filepath.Base(relPath)
+		}
+	}
+	return first, rows.Err()
+}
+
+// OwnedAttachment is an attachment with the id of the owner it belongs to.
+type OwnedAttachment struct {
+	OwnerID int
+	Attachment
+}
+
+// ListByOwners returns the attachments of kind k owned by any of ownerIDs,
+// oldest upload first as List answers, each with its owner's id. An
+// attachment whose file is gone from disk is kept and reported Missing. It
+// is one query, whatever the number of owners.
+func (s *Store) ListByOwners(k *Kind, ownerIDs []int) ([]OwnedAttachment, error) {
+	list := make([]OwnedAttachment, 0)
+	if len(ownerIDs) == 0 {
+		return list, nil
+	}
+	rows, err := s.db.Query(
+		`SELECT `+k.ownerColumn+`, file_path, original_name, uploaded_at FROM `+k.table+
+			` WHERE `+k.ownerColumn+` IN (`+placeholders(len(ownerIDs))+`) ORDER BY uploaded_at`,
+		ownerArgs(ownerIDs)...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var id int
+		var relPath, originalName string
+		var uploadedAt time.Time
+		if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, OwnedAttachment{OwnerID: id, Attachment: s.attachment(relPath, originalName, uploadedAt)})
+	}
+	return list, rows.Err()
+}
+
+// placeholders returns n question marks joined by commas, for an IN clause.
+func placeholders(n int) string {
+	return strings.TrimSuffix(strings.Repeat("?,", n), ",")
+}
+
+// ownerArgs turns owner ids into query arguments, one per placeholder.
+func ownerArgs(ownerIDs []int) []any {
+	args := make([]any, len(ownerIDs))
+	for i, id := range ownerIDs {
+		args[i] = id
+	}
+	return args
 }
 
 // originalName looks up the original name of the attachment of o stored at
