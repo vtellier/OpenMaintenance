@@ -77,6 +77,50 @@ describe('the color tokens of the look', () => {
     }
   })
 
+  // The palette the screens were built on before the new look: its variables
+  // stay as aliases of the new tokens, so a present page cannot drift back to
+  // the amber accent or the neutral greys (review of #319).
+  test('the old palette variables are aliases of the new tokens', () => {
+    for (const theme of [light, dark]) {
+      expect(theme['--fg']).toBe('var(--ink)')
+      expect(theme['--border']).toBe('var(--line)')
+      expect(theme['--border-hover']).toBe('var(--muted)')
+      expect(theme['--card']).toBe('var(--soft)')
+      expect(theme['--card-hover']).toBe('var(--mint)')
+      expect(theme['--accent']).toBe('var(--link)')
+      expect(theme['--accent-dim']).toBe('var(--mint)')
+      expect(theme['--accent-hover']).toBe('var(--line)')
+    }
+  })
+
+  // The status colors of the present screens (review of #319): late for what
+  // is overdue, warning for due soon, may be overdue and an old hour meter,
+  // muted for OK — the spec's tokens, never a hardcoded value that can fail
+  // the contrast the spec requires.
+  test('the status colors name the tokens of the spec', () => {
+    const statuses: [string, string][] = [
+      ['.due-indicator--overdue', 'var(--late)'],
+      ['.due-indicator--incomplete', 'var(--warning)'],
+      ['.due-indicator--due-soon', 'var(--warning)'],
+      ['.due-indicator--ok', 'var(--muted)'],
+      ['.due-indicator--decommissioned', 'var(--muted)'],
+      ['.no-reading', 'var(--warning)'],
+      ['.hours-banner__updated.stale', 'var(--warning)'],
+      ['.hours-banner__updated.very-stale', 'var(--late)'],
+      ['.equipment-card__hours .stale', 'var(--warning)'],
+      ['.equipment-card__hours .very-stale', 'var(--late)'],
+      ['.detail-header__hours .very-stale', 'var(--late)'],
+      ['.second-factor-warning', 'var(--warning)'],
+      ['.flash--warning', 'var(--warning)'],
+    ]
+    for (const [selector, token] of statuses) {
+      const block = blockOf(selector)
+      expect(block, selector).toContain(`color: ${token}`)
+      expect(block, selector).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+      expect(block, selector).not.toMatch(/rgba?\(/)
+    }
+  })
+
   // Text pairs the spec's table implies: what each token is "For" sets the
   // background its text sits on. 4.5:1 or more, in both themes.
   const textPairs: [string, string][] = [
@@ -98,6 +142,13 @@ describe('the color tokens of the look', () => {
     ['warning', 'bg'],
     ['warning', 'soft'],
     ['warning', 'peach'],
+    // The pairs the parts actually put on screen (review of #319): the
+    // message's text (the page's color on the ink), the confirm's Delete
+    // (the page's color on the late red), a disabled button's label (the
+    // muted text on the line).
+    ['bg', 'ink'],
+    ['bg', 'late'],
+    ['muted', 'line'],
   ]
 
   test.each(textPairs)('text %s on %s keeps 4.5:1 in both themes', (fg, bg) => {
