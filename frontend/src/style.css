@@ -2625,6 +2625,84 @@ a.space-row:hover {
   font-weight: 600;
 }
 
+/* ── Common parts of the new look (doc/gui/design.md, "Common parts") ──
+   Additive next to the present classes: the slices that adapt the screens
+   switch to these parts, and the present pages keep working meanwhile.
+   parts.test.ts pins the rules the spec states for them. */
+
+/* Button: main (coral), secondary (mint), text only; 44 px high at least,
+   fully round. The delete button is red only in the dialog that confirms
+   the delete (principle 4): it takes the late red, with the page's color
+   on it, which keeps 4.5:1 in both themes. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button--main {
+  background: var(--coral);
+  color: var(--on-coral);
+}
+
+.button--secondary {
+  background: var(--mint);
+  color: var(--link);
+}
+
+.button--text {
+  background: none;
+  padding: 0 10px;
+  color: var(--link);
+}
+
+.button--danger {
+  background: var(--late);
+  color: var(--bg);
+}
+
+.button:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* An icon button: a 44 px square, fully round, named by its aria-label. */
+.icon-button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--mint);
+}
+
+/* The keyboard focus of the new parts: a visible coral outline. */
+.button:focus-visible,
+.icon-button:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
    No `size` on @page: the printer may take A4 or Letter. */
 @media print {
