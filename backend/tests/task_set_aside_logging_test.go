@@ -91,6 +91,33 @@ func TestSetAside_DeletingTheInterventionDoesNotBringItBack(t *testing.T) {
 	}
 }
 
+// Issue #315: editing past work does not end a set-aside: only logging an
+// intervention dated on or after `since` does (doc/data-model.md, "Set
+// aside"). An edit that keeps the intervention before `since` leaves the
+// stored set-aside alone.
+func TestSetAside_EditingPastWorkEndsNothing(t *testing.T) {
+	e, h, _, taskID := asideServer(t)
+	expectJSON(t, send(t, e, http.MethodPut, "/api/tasks/"+itoa(taskID)+"/set-aside?today="+day(0), map[string]any{
+		"reason": "part", "since": day(-2),
+	}), http.StatusOK, "set aside")
+
+	inv := logIntervention(t, e, taskID, day(-3))
+	invID := int(inv["id"].(float64))
+
+	expectJSON(t, send(t, e, http.MethodPut, "/api/interventions/"+itoa(invID), map[string]any{
+		"task_id": taskID, "date": day(-3), "comments": "Backfilled from the log book",
+	}), http.StatusOK, "edit the backfilled intervention")
+
+	task := expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read")
+	if sa := setAsideOf(task); sa == nil || sa["reason"] != "part" || sa["since"] != day(-2) {
+		t.Errorf("set_aside = %v, want the stored one kept", sa)
+	}
+	reason, _, _, since := asideColumns(t, h, taskID)
+	if reason.String != "part" || since.String != day(-2) {
+		t.Errorf("columns = %q, %q, want the set-aside kept stored", reason.String, since.String)
+	}
+}
+
 // Issue #315: an exceptional intervention, on the same equipment, ends no
 // task's set-aside: it is not logged for a task.
 func TestSetAside_ExceptionalInterventionEndsNothing(t *testing.T) {

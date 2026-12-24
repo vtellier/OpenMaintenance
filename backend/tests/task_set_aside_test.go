@@ -237,7 +237,9 @@ func TestSetAside_Refusals(t *testing.T) {
 		{"other with no note", map[string]any{"reason": "other"}, "", "Say what the task needs"},
 		{"other with a blank note", map[string]any{"reason": "other", "note": "  "}, "", "Say what the task needs"},
 		{"a note of 101 characters", map[string]any{"reason": "part", "note": strings.Repeat("x", 101)}, "", "note is longer than 100 characters"},
+		{"a note of 101 accented characters", map[string]any{"reason": "part", "note": strings.Repeat("é", 101)}, "", "note is longer than 100 characters"},
 		{"an until that is not a date", map[string]any{"reason": "part", "until": "01/06/2026"}, "", "until must be a YYYY-MM-DD date"},
+		{"a since that is not a date", map[string]any{"reason": "part", "since": "01/06/2026"}, "", "since must be a YYYY-MM-DD date"},
 		{"an until of today", map[string]any{"reason": "part", "until": day(0)}, "?today=" + day(0), "until must be after today"},
 		{"an until before today", map[string]any{"reason": "part", "until": day(-1)}, "?today=" + day(0), "until must be after today"},
 		{"a since after today", map[string]any{"reason": "part", "since": day(1)}, "?today=" + day(0), "since cannot be after today"},
@@ -281,6 +283,14 @@ func TestSetAside_AcceptsTheBoundaries(t *testing.T) {
 	if sa := setAsideOf(trimmed); sa == nil || sa["note"] != "Rigger" {
 		t.Errorf("set_aside = %v, want the note trimmed", sa)
 	}
+
+	// 100 characters are counted in runes, not bytes: accented ones included.
+	accented := expectJSON(t, send(t, e, http.MethodPut, path, map[string]any{
+		"reason": "other", "note": strings.Repeat("é", 100),
+	}), http.StatusOK, "set aside with a note of 100 accented characters")
+	if sa := setAsideOf(accented); sa == nil || sa["note"] != strings.Repeat("é", 100) {
+		t.Errorf("set_aside = %v, want the 100 accented characters kept", sa)
+	}
 }
 
 // Issue #315: PUT and DELETE answer the task as stored, with the updated_at
@@ -306,6 +316,135 @@ func TestSetAside_AnswersTheNewUpdatedAt(t *testing.T) {
 	broughtBack := expectJSON(t, send(t, e, http.MethodDelete, base+"?today="+day(0), nil), http.StatusOK, "bring back")
 	if stored := read()["updated_at"]; broughtBack["updated_at"] != stored {
 		t.Errorf("DELETE answered updated_at %v, the stored one is %v", broughtBack["updated_at"], stored)
+	}
+}
+
+// Issue #315: setting a task aside changes nothing about when it is due:
+// due_status, next_due_date, due_in_days and the urgency are the same before,
+// in the answer and after (doc/data-model.md, "Set aside"; ADR 0014).
+func TestSetAside_ChangesNothingAboutTheDueFields(t *testing.T) {
+	e, _, _, taskID := asideServer(t)
+	path := "/api/tasks/" + itoa(taskID)
+	dueFields := []string{"due_status", "due_trigger", "next_due_date", "due_in_days", "urgency"}
+
+	before := expectJSON(t, send(t, e, http.MethodGet, path+"?today="+day(0), nil), http.StatusOK, "read before")
+	if before["due_status"] == nil {
+		t.Fatalf("the fixture task has no due_status: %v", before)
+	}
+	answer := expectJSON(t, send(t, e, http.MethodPut, path+"/set-aside?today="+day(0), map[string]any{
+		"reason": "part", "note": "Propeller", "until": day(5), "since": day(-3),
+	}), http.StatusOK, "set aside")
+	after := expectJSON(t, send(t, e, http.MethodGet, path+"?today="+day(0), nil), http.StatusOK, "read after")
+
+	for _, field := range dueFields {
+		if answer[field] != before[field] || after[field] != before[field] {
+			t.Errorf("%s = %v, then %v, then %v, want it unchanged", field, before[field], answer[field], after[field])
+		}
+	}
+}
+
+// Issue #315: a refused PUT keeps the previous set-aside, stored and answered.
+func TestSetAside_ARefusedPutKeepsThePreviousOne(t *testing.T) {
+	e, h, _, taskID := asideServer(t)
+	base := "/api/tasks/" + itoa(taskID) + "/set-aside"
+	expectJSON(t, send(t, e, http.MethodPut, base+"?today="+day(0), map[string]any{
+		"reason": "part", "note": "Propeller", "until": day(5), "since": day(-2),
+	}), http.StatusOK, "set aside")
+
+	rec := send(t, e, http.MethodPut, base+"?today="+day(0), map[string]any{"reason": "wind"})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("got %d (%s), want 400", rec.Code, rec.Body.String())
+	}
+
+	reason, note, until, since := asideColumns(t, h, taskID)
+	if reason.String != "part" || note.String != "Propeller" || until.String != day(5) || since.String != day(-2) {
+		t.Errorf("columns = %q %q %q %q, want the previous set-aside kept", reason.String, note.String, until.String, since.String)
+	}
+	task := expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read")
+	sa := setAsideOf(task)
+	if sa == nil || sa["reason"] != "part" || sa["note"] != "Propeller" || sa["since"] != day(-2) {
+		t.Errorf("set_aside = %v, want the previous one answered", sa)
+	}
+}
+
+// Issue #315: any task of an equipment in service can be set aside, an
+// incomplete one and an expiry one included (doc/data-model.md, "Set aside").
+func TestSetAside_IncompleteAndExpiryTasks(t *testing.T) {
+	t.Run("an incomplete task", func(t *testing.T) {
+		e, h, _ := newTestServer(t)
+		useTestClock(h)
+		eqID := seedEquipment(t, h) // no commissioned_at: no date baseline
+		task := createTaskJSON(t, e, map[string]any{"equipment_id": eqID, "name": "Bilge check", "months_interval": 1})
+		if task["due_status"] != "incomplete" {
+			t.Fatalf("due_status = %v, want incomplete", task["due_status"])
+		}
+		taskID := int(task["id"].(float64))
+
+		answer := expectJSON(t, send(t, e, http.MethodPut, "/api/tasks/"+itoa(taskID)+"/set-aside?today="+day(0), map[string]any{
+			"reason": "moment",
+		}), http.StatusOK, "set aside")
+		sa := setAsideOf(answer)
+		if sa == nil || sa["reason"] != "moment" || sa["since"] != day(0) {
+			t.Errorf("set_aside = %v, want moment since %s", sa, day(0))
+		}
+		if answer["due_status"] != "incomplete" {
+			t.Errorf("due_status = %v, want incomplete still", answer["due_status"])
+		}
+		reason, _, _, since := asideColumns(t, h, taskID)
+		if reason.String != "moment" || since.String != day(0) {
+			t.Errorf("columns = %q, %q, want the set-aside stored", reason.String, since.String)
+		}
+	})
+
+	t.Run("an expiry task", func(t *testing.T) {
+		e, _, eqID, _ := asideServer(t)
+		task := createTaskJSON(t, e, map[string]any{
+			"equipment_id": eqID, "name": "Replace CO2 cartridge", "kind": "expiry", "current_expiry_date": day(12),
+		})
+		taskID := int(task["id"].(float64))
+
+		answer := expectJSON(t, send(t, e, http.MethodPut, "/api/tasks/"+itoa(taskID)+"/set-aside?today="+day(0), map[string]any{
+			"reason": "part", "note": "Cartridge",
+		}), http.StatusOK, "set aside")
+		sa := setAsideOf(answer)
+		if sa == nil || sa["reason"] != "part" || sa["note"] != "Cartridge" || sa["since"] != day(0) {
+			t.Errorf("set_aside = %v, want part, Cartridge, since %s", sa, day(0))
+		}
+		if answer["due_status"] != task["due_status"] || answer["next_due_date"] != task["next_due_date"] {
+			t.Errorf("the due fields changed: before %v, answer %v", task, answer)
+		}
+	})
+}
+
+// Issue #315: DELETE on a decommissioned equipment still clears the stored
+// set-aside: bringing the task back does not wait for the equipment, and
+// nothing comes back with it.
+func TestSetAside_BringBackOnDecommissionedEquipment(t *testing.T) {
+	e, h, eqID, taskID := asideServer(t)
+	base := "/api/tasks/" + itoa(taskID) + "/set-aside"
+	expectJSON(t, send(t, e, http.MethodPut, base+"?today="+day(0), map[string]any{
+		"reason": "part", "since": day(-2),
+	}), http.StatusOK, "set aside")
+
+	eqPath := "/api/equipments/" + itoa(eqID)
+	expectJSON(t, send(t, e, http.MethodPut, eqPath, map[string]any{
+		"name": "Boat", "decommissioned_at": day(-1),
+	}), http.StatusOK, "decommission")
+
+	answer := expectJSON(t, send(t, e, http.MethodDelete, base+"?today="+day(0), nil), http.StatusOK, "bring back")
+	if sa := setAsideOf(answer); sa != nil {
+		t.Errorf("answer set_aside = %v, want none", sa)
+	}
+	reason, note, until, since := asideColumns(t, h, taskID)
+	if reason.Valid || note.Valid || until.Valid || since.Valid {
+		t.Errorf("columns = %q %q %q %q, want all NULL", reason.String, note.String, until.String, since.String)
+	}
+
+	// Back in service, nothing comes back: the set-aside was cleared.
+	expectJSON(t, send(t, e, http.MethodPut, eqPath, map[string]any{"name": "Boat"}), http.StatusOK, "back in service")
+	task := expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read")
+	if sa := setAsideOf(task); sa != nil {
+		t.Errorf("set_aside = %v back in service, want none", sa)
 	}
 }
 
