@@ -2211,8 +2211,9 @@ paths:
       operationId: listSpaces
       summary: List the caller's spaces
       description: >
-        The spaces the signed-in account is a member of, by name. On an open
-        instance, the one space, with `role: null`. On an open instance, the
+        The spaces the signed-in account is a member of, by name, each with
+        its drawing. On an open instance, the one space, with `role: null`
+        and `drawing: none`. On an open instance, the
         other routes that manage spaces, members and invites answer `401`; the
         lists and creates under `/spaces/{slug}/` (equipments, groups, tasks,
         interventions) work with its one space's slug.
@@ -2234,8 +2235,9 @@ paths:
         Any account can. The caller becomes its owner. The slug is made from
         the name: lower case, accents dropped, every run of other characters
         turned into one `-`, cut to 40 characters, `space` when nothing is
-        left, and `-2`, `-3`... added while it is taken. Answers 401 on an
-        open instance: there is no account to act as.
+        left, and `-2`, `-3`... added while it is taken. The drawing is
+        optional, `none` when absent; an unknown one is refused with `400`.
+        Answers 401 on an open instance: there is no account to act as.
       tags:
         - Spaces
       requestBody:
@@ -2252,7 +2254,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Space'
         '400':
-          description: The name is empty (`Name is required`) or longer than 100 characters
+          description: The name is empty (`Name is required`), longer than 100 characters, or the drawing is unknown
           content:
             application/json:
               schema:
@@ -2269,7 +2271,8 @@ paths:
       summary: Rename a space or change its slug
       description: >
         Owners only. Renaming does not change the slug. The old slug then
-        answers 404. Answers 401 on an open instance.
+        answers 404. Without a drawing, the space keeps its own; an unknown
+        one is refused with `400`. Answers 401 on an open instance.
       tags:
         - Spaces
       parameters:
@@ -2288,7 +2291,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Space'
         '400':
-          description: The name or the slug breaks a rule; the reason is in `error`
+          description: The name, the slug or the drawing breaks a rule; the reason is in `error`
           content:
             application/json:
               schema:
@@ -3592,6 +3595,19 @@ components:
             The expiry date of the part fitted. Required for a standard
             intervention on an expiry task, rejected otherwise. Any date is
             accepted, past included.
+    SpaceDrawing:
+      type: string
+      enum:
+        - boat
+        - car
+        - house
+        - none
+      x-enum-varnames:
+        - SpaceDrawingBoat
+        - SpaceDrawingCar
+        - SpaceDrawingHouse
+        - SpaceDrawingNone
+      description: The drawing of a space's header; `none` for a plain one
     SpaceRole:
       type: string
       enum:
@@ -3610,6 +3626,13 @@ components:
         name:
           type: string
           example: Our boat
+        drawing:
+          allOf:
+            - $ref: '#/components/schemas/SpaceDrawing'
+          description: >
+            The drawing of the space's header, `none` for a plain one. Present
+            on the list, create and update answers; always `none` on an open
+            instance. Absent on the answer of joining a space.
         role:
           nullable: true
           allOf:
@@ -3623,6 +3646,10 @@ components:
         name:
           type: string
           description: Trimmed, 1 to 100 characters
+        drawing:
+          allOf:
+            - $ref: '#/components/schemas/SpaceDrawing'
+          description: Optional; `none` when absent. An unknown one is refused with `400`.
     UpdateSpaceRequest:
       type: object
       required:
@@ -3635,6 +3662,10 @@ components:
         slug:
           type: string
           description: 2 to 40 characters, a-z, 0-9 and -, not at the start or the end
+        drawing:
+          allOf:
+            - $ref: '#/components/schemas/SpaceDrawing'
+          description: Optional; without it, the space keeps its own. An unknown one is refused with `400`.
     SpaceMember:
       type: object
       required:
