@@ -221,3 +221,10 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Decided**: read pages with a separate Edit; Home is Do next, tasks that may be overdue, one line for the old hour meters, a timeline, Can't do yet; several jobs logged at once, with undo; one photo per equipment; simpler words on screen only.
 - **Left out**: part numbers, photo captions, importance levels, a whole-space report, the guided start (#312).
 - **Next:** the issues listed in #313, built on `release/v3.0.0` with `doc/agents/afk-night.md`.
+
+## 2026-12-24 — #315 slice 1: schema 18, one migration for the release
+
+- **Landed** on `feat/issue-315-set-aside`: migration 18 adds `tasks.aside_reason/note/until/since` (NULL), `spaces.drawing` (`none`) and the empty `equipment_photos` table; no existing row changes.
+- **Tested** on a schema 17 database with data, test-first; `go test ./...` green, `go build` green, generated code unchanged.
+- **Decided** where the spec was silent: `equipment_photos` is registered as an attachments kind now (the db test fails otherwise, and file-storage.md says the startup check covers it); its directory is `files/equipments/{id}/photo/` per the layout; the meter_start migration test now expects the current schema version instead of the pinned 17.
+- **Next:** slices 2–4 of #315 (set-aside routes, logging ends it, drawing).
