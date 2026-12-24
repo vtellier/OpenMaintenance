@@ -3,6 +3,7 @@ package attachments
 import (
 	"errors"
 	"image"
+	"image/draw"
 	"image/jpeg"
 	"io/fs"
 	"log"
@@ -194,6 +195,10 @@ func (s *Store) makeCopy(relPath, cacheAbs string, target int) error {
 	w := max(1, int(math.Round(float64(cfg.Width)*factor)))
 	h := max(1, int(math.Round(float64(cfg.Height)*factor)))
 	scaled := image.NewRGBA(image.Rect(0, 0, w, h))
+	// A JPEG has no alpha channel: fill the copy with white before scaling,
+	// so a transparent PNG, WebP or GIF gets a white background rather than
+	// black.
+	draw.Draw(scaled, scaled.Bounds(), image.White, image.Point{}, draw.Src)
 	xdraw.CatmullRom.Scale(scaled, scaled.Bounds(), img, img.Bounds(), xdraw.Over, nil)
 	upright := oriented(scaled, orientation)
 
