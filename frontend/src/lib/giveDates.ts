@@ -1,6 +1,7 @@
 import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
 import type { TaskInput } from '@generated/api/models/TaskInput'
+import type { TaskMissingEnum } from '@generated/api/models/Task'
 import { apiToday, toApiDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { extractErrorMessage } from '@/lib/format'
@@ -141,10 +142,16 @@ export type GiveDatesFailure =
   | { kind: 'task'; taskId: number; reason: string }
   | { kind: 'equipment'; equipmentId: number; reason: string }
 
+/** A missing value a save stored: the task it belongs to, and the code it fills. */
+export interface FilledValue {
+  taskId: number
+  code: TaskMissingEnum
+}
+
 /** What a save of the form resolves to. */
 export interface GiveDatesResult {
-  /** How many tasks got at least one of the values they lack. */
-  saved: number
+  /** The values the save stored, each as the task and the missing code it fills. */
+  filled: FilledValue[]
   failures: GiveDatesFailure[]
 }
 
@@ -179,7 +186,9 @@ function expiryDateTaskInput(task: TaskRow, equipmentId: number, expiryDate: Cal
  * the equipment's, once per equipment and before the interventions, so an
  * hours_at cannot raise the reading a reading field has just set below it.
  * A refused one keeps its reason beside it; the others are saved. Resolves
- * to how many tasks got at least one of their values, and the refusals.
+ * to the values stored — a saved intervention with a reading fills
+ * hours_reading too, like any intervention with hours_at (doc/data-model.md,
+ * "What changes the reading") — and the refusals.
  */
 export async function saveGivenDates(
   form: GiveDatesValues,
@@ -189,7 +198,16 @@ export async function saveGivenDates(
   api: GiveDatesApi,
 ): Promise<GiveDatesResult> {
   const failures: GiveDatesFailure[] = []
-  const served = new Set<number>()
+  const filled: FilledValue[] = []
+
+  // Credits the reading a save raised to every task of the equipment that lacks it.
+  const creditReading = (equipmentId: number) => {
+    for (const task of tasks) {
+      if (task.id != null && task.equipmentId === equipmentId && (task.missing ?? []).includes('hours_reading')) {
+        filled.push({ taskId: task.id, code: 'hours_reading' })
+      }
+    }
+  }
 
   // The readings first, once per equipment.
   for (const eq of equipments) {
@@ -198,9 +216,7 @@ export async function saveGivenDates(
     if (hours == null) continue
     try {
       await api.updateEquipmentHours({ id: eq.id, equipmentHoursInput: { hours } })
-      for (const task of tasks) {
-        if (task.id != null && task.equipmentId === eq.id && (task.missing ?? []).includes('hours_reading')) served.add(task.id)
-      }
+      creditReading(eq.id)
     } catch (err: unknown) {
       failures.push({ kind: 'equipment', equipmentId: eq.id, reason: await extractErrorMessage(err, 'Failed to save the reading') })
     }
@@ -225,28 +241,57 @@ export async function saveGivenDates(
             comments: STARTING_POINT_COMMENT,
           },
         })
-        served.add(task.id)
+        filled.push({ taskId: task.id, code: 'date_baseline' })
+        if (hoursAt != null) creditReading(task.equipmentId)
       } catch (err: unknown) {
         failures.push({ kind: 'task', taskId: task.id, reason: await extractErrorMessage(err, 'Failed to save the date') })
       }
     } else if (fields.expiryDate && expiryDate) {
       try {
         await api.updateTask({ id: task.id, today: apiToday(), taskInput: expiryDateTaskInput(task, task.equipmentId, expiryDate) })
-        served.add(task.id)
+        filled.push({ taskId: task.id, code: 'expiry_date' })
       } catch (err: unknown) {
         failures.push({ kind: 'task', taskId: task.id, reason: await extractErrorMessage(err, 'Failed to save the expiry date') })
       }
     }
   }
 
-  return { saved: served.size, failures }
+  return { filled, failures }
 }
 
 // ── The message ──
 
-/** What a save shows once the form closes: how many tasks got their dates (doc/gui/tasks.md, "Give the missing dates"). */
-export function giveDatesMessage(saved: number): string {
-  return saved === 1
+/**
+ * How many of the form's tasks became complete over its saves: every value
+ * each one lacks has been filled (doc/gui/tasks.md, "Give the missing
+ * dates"). A task counts once, however many saves filled its values.
+ */
+export function completedTasks(tasks: readonly TaskRow[], filled: readonly FilledValue[]): number {
+  const filledOf = new Map<number, Set<TaskMissingEnum>>()
+  for (const value of filled) {
+    const codes = filledOf.get(value.taskId) ?? new Set<TaskMissingEnum>()
+    codes.add(value.code)
+    filledOf.set(value.taskId, codes)
+  }
+  let count = 0
+  for (const task of tasks) {
+    if (task.id == null) continue
+    const missing = task.missing ?? []
+    if (missing.length === 0) continue
+    const codes = filledOf.get(task.id)
+    if (codes !== undefined && missing.every(code => codes.has(code))) count += 1
+  }
+  return count
+}
+
+/**
+ * What a save shows once the form closes: how many tasks became complete, so
+ * the app can tell when they are due; "Saved." when what was given left every
+ * task incomplete (doc/gui/tasks.md, "Give the missing dates").
+ */
+export function giveDatesMessage(completed: number): string {
+  if (completed === 0) return 'Saved.'
+  return completed === 1
     ? '1 date saved. The app can now tell when it is due.'
-    : `${saved} dates saved. The app can now tell when they are due.`
+    : `${completed} dates saved. The app can now tell when they are due.`
 }

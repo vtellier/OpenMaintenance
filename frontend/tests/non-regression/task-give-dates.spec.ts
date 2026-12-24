@@ -122,7 +122,8 @@ test('what is given for a task still incomplete is saved, and the task stays on 
   await dialog.getByLabel('Hour meter now', { exact: true }).fill('50')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByText('1 date saved. The app can now tell when it is due.')).toBeVisible()
+  // No task became complete: the message says only that what was given is saved.
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
   const saved = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(saved.hours).toBe(50)
 
@@ -160,4 +161,33 @@ test('a refused value keeps the form open with the reason beside the task', asyn
   const interventions = await (await page.request.get(`${API}/spaces/my-space/interventions`)).json()
   const starting = interventions.find((i: { task_id: number }) => i.task_id === task.id)
   expect(starting.hours_at).toBe(420)
+})
+
+test('a retry after a partly refused save counts each task once', async ({ page, expectErrors }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'GD Retry Boat', tracks_hours: true })
+  const task = await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: eq.id, name: 'GD Sea cock', months_interval: 12, hours_interval: 100,
+  })
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+  await page.getByRole('main').getByRole('button', { name: 'Give a date' }).click()
+  const dialog = page.getByRole('dialog', { name: 'GD Sea cock' })
+
+  // The last done date saves, the negative reading is refused.
+  expectErrors(failedRequest(`/api/equipments/${eq.id}/hours`, 400))
+  await dialog.getByLabel('Last done', { exact: true }).fill(day(-30))
+  await dialog.getByLabel('Hour meter now', { exact: true }).fill('-5')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Hours cannot be negative')).toBeVisible()
+
+  // Corrected, the retry saves the reading: the task became complete over the
+  // two saves, and the message counts it once.
+  await dialog.getByLabel('Hour meter now', { exact: true }).fill('50')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('1 date saved. The app can now tell when it is due.')).toBeVisible()
+  await expect(page.getByText(/may be overdue/)).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('button', { name: 'Give a date' })).toHaveCount(0)
 })

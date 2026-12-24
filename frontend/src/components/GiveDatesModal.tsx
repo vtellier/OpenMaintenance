@@ -3,10 +3,10 @@ import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { today } from '@/lib/calendar-date'
 import {
-  GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, asksMeterNow, canSaveGiveDates, giveDatesTitle,
+  GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, asksMeterNow, canSaveGiveDates, completedTasks, giveDatesTitle,
   neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
 } from '@/lib/giveDates'
-import type { GiveDatesApi, GiveDatesFailure, GiveDatesValues } from '@/lib/giveDates'
+import type { FilledValue, GiveDatesApi, GiveDatesFailure, GiveDatesValues } from '@/lib/giveDates'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 
 const taskApi = new TaskApi(apiConfig)
@@ -27,10 +27,11 @@ interface GiveDatesModalProps {
   equipments: EquipmentRow[]
   onClose: () => void
   /**
-   * Called once every given value is saved, with how many tasks got theirs:
-   * the page closes the form, shows the message and reloads.
+   * Called once every given value is saved, with how many tasks became
+   * complete over the form's saves: the page closes the form, shows the
+   * message and reloads.
    */
-  onSaved: (saved: number) => void | Promise<void>
+  onSaved: (completed: number) => void | Promise<void>
 }
 
 /**
@@ -63,8 +64,8 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
   const [form, setForm] = useState<GiveDatesValues>(newGiveDatesForm)
   const [saving, setSaving] = useState(false)
   const [failures, setFailures] = useState<GiveDatesFailure[]>([])
-  // How many tasks got their values over the form's saves, refused ones included in the count only once saved.
-  const [savedCount, setSavedCount] = useState(0)
+  // The values saved over the form's saves, to count the tasks that became complete.
+  const [filled, setFilled] = useState<FilledValue[]>([])
 
   const now = today()
   const title = giveDatesTitle(tasks)
@@ -84,12 +85,12 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
     if (saving || !canSaveGiveDates(form, tasks, equipments, now)) return
     setSaving(true)
     const result = await saveGivenDates(form, tasks, equipments, slug, giveDatesApi)
-    const total = savedCount + result.saved
+    const all = [...filled, ...result.filled]
     if (result.failures.length === 0) {
-      await onSaved(total)
+      await onSaved(completedTasks(tasks, all))
       return
     }
-    setSavedCount(total)
+    setFilled(all)
     setFailures(result.failures)
     setForm(f => keepOnlyFailed(f, result.failures))
     setSaving(false)

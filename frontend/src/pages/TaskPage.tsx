@@ -432,9 +432,9 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           tasks={[task]}
           equipments={[eq]}
           onClose={() => setGivingDates(false)}
-          onSaved={async saved => {
+          onSaved={async completed => {
             setGivingDates(false)
-            setMessage({ text: giveDatesMessage(saved) })
+            setMessage({ text: giveDatesMessage(completed) })
             await reload()
           }}
         />

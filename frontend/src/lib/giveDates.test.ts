@@ -5,7 +5,7 @@ import type { InterventionInput } from '@generated/api/models/InterventionInput'
 import type { TaskInput } from '@generated/api/models/TaskInput'
 import {
   GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, STARTING_POINT_COMMENT,
-  asksMeterNow, canSaveGiveDates, giveDatesButtonLabel, giveDatesMessage, giveDatesTitle,
+  asksMeterNow, canSaveGiveDates, completedTasks, giveDatesButtonLabel, giveDatesMessage, giveDatesTitle,
   neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
 } from '@/lib/giveDates'
 import type { GiveDatesApi, GiveDatesValues } from '@/lib/giveDates'
@@ -159,7 +159,7 @@ describe('saveGivenDates', () => {
     const { api, calls } = fakeApi()
     const t = task({ missing: ['date_baseline'] })
     const result = await saveGivenDates(form({ lastDone: { 1: '2026-12-01' } }), [t], [equipment()], 'my-space', api)
-    expect(result).toEqual({ saved: 1, failures: [] })
+    expect(result).toEqual({ filled: [{ taskId: 1, code: 'date_baseline' }], failures: [] })
     expect(calls).toEqual([{
       name: 'createIntervention',
       arg: {
@@ -175,15 +175,26 @@ describe('saveGivenDates', () => {
     const t = task({ missing: ['date_baseline'], hoursInterval: 100 })
     const eqs = [equipment({ tracksHours: true })]
     const result = await saveGivenDates(form({ lastDone: { 1: '2026-12-01' }, atHours: { 1: '480' } }), [t], eqs, 'my-space', api)
-    expect(result.saved).toBe(1)
+    expect(result.filled).toEqual([{ taskId: 1, code: 'date_baseline' }])
     expect(calls[0].arg).toMatchObject({ interventionInput: { taskId: 1, hoursAt: 480 } })
+  })
+
+  it('credits the reading an intervention with hours at raises, which fills hours_reading too', async () => {
+    const { api } = fakeApi()
+    const t = task({ missing: ['date_baseline', 'hours_reading'], hoursInterval: 100 })
+    const eqs = [equipment({ tracksHours: true })]
+    const result = await saveGivenDates(form({ lastDone: { 1: '2026-12-01' }, atHours: { 1: '480' } }), [t], eqs, 'my-space', api)
+    expect(result.filled).toEqual([
+      { taskId: 1, code: 'date_baseline' },
+      { taskId: 1, code: 'hours_reading' },
+    ])
   })
 
   it('saves an expiry date as the task current expiry date, with the task own values', async () => {
     const { api, calls } = fakeApi()
     const t = task({ kind: 'expiry', monthsInterval: undefined, description: 'Check the cylinder', missing: ['expiry_date'] })
     const result = await saveGivenDates(form({ expiryDate: { 1: '2027-06-30' } }), [t], [equipment()], 'my-space', api)
-    expect(result).toEqual({ saved: 1, failures: [] })
+    expect(result).toEqual({ filled: [{ taskId: 1, code: 'expiry_date' }], failures: [] })
     expect(calls).toEqual([{
       name: 'updateTask',
       arg: {
@@ -212,17 +223,23 @@ describe('saveGivenDates', () => {
     const result = await saveGivenDates(
       form({ lastDone: { 1: '2026-12-01' }, meterNow: { 10: '500' } }), tasks, eqs, 'my-space', api,
     )
-    // Both tasks got their reading, and the first its date too: two tasks saved.
-    expect(result).toEqual({ saved: 2, failures: [] })
+    // Both tasks got their reading, and the first its date too: two tasks complete.
+    expect(result.filled).toEqual([
+      { taskId: 1, code: 'hours_reading' },
+      { taskId: 2, code: 'hours_reading' },
+      { taskId: 1, code: 'date_baseline' },
+    ])
+    expect(result.failures).toEqual([])
+    expect(completedTasks(tasks, result.filled)).toBe(2)
     expect(calls.map(c => c.name)).toEqual(['updateEquipmentHours', 'createIntervention'])
     expect(calls[0].arg).toEqual({ id: 10, equipmentHoursInput: { hours: 500 } })
   })
 
-  it('saves nothing for a task left empty, and counts only the tasks served', async () => {
+  it('saves nothing for a task left empty, and fills only the tasks served', async () => {
     const { api, calls } = fakeApi()
     const tasks = [task({ missing: ['date_baseline'] }), task({ id: 2, missing: ['date_baseline'] })]
     const result = await saveGivenDates(form({ lastDone: { 1: '2026-12-01' } }), tasks, [equipment()], 'my-space', api)
-    expect(result).toEqual({ saved: 1, failures: [] })
+    expect(result).toEqual({ filled: [{ taskId: 1, code: 'date_baseline' }], failures: [] })
     expect(calls).toHaveLength(1)
   })
 
@@ -235,7 +252,7 @@ describe('saveGivenDates', () => {
       form({ lastDone: { 1: '2026-12-01', 2: '2026-12-02' } }), tasks, [equipment()], 'my-space', api,
     )
     expect(result).toEqual({
-      saved: 1,
+      filled: [{ taskId: 1, code: 'date_baseline' }],
       failures: [{ kind: 'task', taskId: 2, reason: 'Hours cannot be negative' }],
     })
   })
@@ -246,14 +263,42 @@ describe('saveGivenDates', () => {
     const eqs = [equipment({ tracksHours: true })]
     const result = await saveGivenDates(form({ meterNow: { 10: '-5' } }), tasks, eqs, 'my-space', api)
     expect(result).toEqual({
-      saved: 0,
+      filled: [],
       failures: [{ kind: 'equipment', equipmentId: 10, reason: 'Hours cannot be negative' }],
     })
   })
 })
 
+describe('how many tasks became complete', () => {
+  it('counts a task only when every value it lacks is filled', () => {
+    const tasks = [task({ missing: ['date_baseline', 'hours_reading'] }), task({ id: 2, missing: ['hours_reading'] })]
+    expect(completedTasks(tasks, [{ taskId: 1, code: 'hours_reading' }])).toBe(0)
+    expect(completedTasks(tasks, [
+      { taskId: 1, code: 'hours_reading' },
+      { taskId: 2, code: 'hours_reading' },
+    ])).toBe(1)
+    expect(completedTasks(tasks, [
+      { taskId: 1, code: 'hours_reading' },
+      { taskId: 1, code: 'date_baseline' },
+      { taskId: 2, code: 'hours_reading' },
+    ])).toBe(2)
+  })
+
+  it('counts a task once, however many saves filled its values', () => {
+    const tasks = [task({ missing: ['hours_reading'] })]
+    expect(completedTasks(tasks, [
+      { taskId: 1, code: 'hours_reading' },
+      { taskId: 1, code: 'hours_reading' },
+    ])).toBe(1)
+  })
+})
+
 describe('the message after a save', () => {
-  it('says how many tasks got their dates, in the singular and the plural', () => {
+  it('says Saved. when the values given left every task incomplete', () => {
+    expect(giveDatesMessage(0)).toBe('Saved.')
+  })
+
+  it('says how many tasks became complete, in the singular and the plural', () => {
     expect(giveDatesMessage(1)).toBe('1 date saved. The app can now tell when it is due.')
     expect(giveDatesMessage(2)).toBe('2 dates saved. The app can now tell when they are due.')
   })
