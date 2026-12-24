@@ -23,16 +23,32 @@
 export type CalendarDate = string
 
 const PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 /** Today in the user's timezone: the default date of a new intervention. */
 export function today(): CalendarDate {
   return localDay(new Date())
 }
 
-/** Text shown for a calendar date; '' when there is none. */
-export function formatCalendarDate(date: CalendarDate | null | undefined): string {
+const MONTH_ABBREVIATIONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * Text shown for a calendar date: "24 Apr", with its year when it is not this
+ * year's ("24 Apr 2027"). A date in the next 120 days leaves its year out even
+ * across New Year; the days are counted in whole days from the local today, so
+ * the text cannot be misread whatever the reader's country (doc/gui/design.md,
+ * "Dates and numbers"). The names are fixed English: the localisation settings
+ * are not built. '' when there is none.
+ */
+export function formatCalendarDate(date: CalendarDate | null | undefined, now: Date = new Date()): string {
   if (date == null || !isCalendarDate(date)) return ''
-  return date
+  const year = Number(date.slice(0, 4))
+  const month = Number(date.slice(5, 7))
+  const day = Number(date.slice(8, 10))
+  const text = day + ' ' + MONTH_ABBREVIATIONS[month - 1]
+  if (year === now.getFullYear()) return text
+  const gap = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / MS_PER_DAY)
+  return gap > 0 && gap < 120 ? text : text + ' ' + year
 }
 
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']

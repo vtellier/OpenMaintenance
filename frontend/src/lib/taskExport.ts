@@ -1,4 +1,3 @@
-import { formatCalendarDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { shownIcon } from '@/lib/equipmentForm'
 import { formatHours } from '@/lib/format'
@@ -37,7 +36,9 @@ const COLUMNS: { title: string; alwaysShown?: boolean }[] = [
 
 /** The heading, a blank line, then the table of the tasks (doc/gui/tasks.md, "The Markdown"). */
 export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn }: TasksExport): string {
-  const heading = `## ${shownIcon(equipment.icon)} ${equipment.name ?? ''} — maintenance tasks (${formatCalendarDate(exportedOn)})`
+  // The export keeps YYYY-MM-DD: it is pasted elsewhere (doc/gui/design.md,
+  // "Dates and numbers").
+  const heading = `## ${shownIcon(equipment.icon)} ${equipment.name ?? ''} — maintenance tasks (${exportedOn})`
   const inTotal = interventions.some(isReplacement)
   const rows = tasks.map(task => cells(task, lastInterventionOfTask(interventions, task.id), inTotal))
   const kept = COLUMNS.map((column, i) => column.alwaysShown === true || rows.some(r => r[i] !== ''))
@@ -60,10 +61,10 @@ function cells(task: TaskRow, last: InterventionRow | null, inTotal: boolean): s
     task.description ?? '',
     triggerText(task),
     dueIndicator(task)?.text ?? '',
-    [formatCalendarDate(task.nextDueDate), nextDueHours && inTotal ? nextDueHours + ' total' : nextDueHours].filter(Boolean).join(' • '),
-    last ? formatCalendarDate(last.date) : 'never',
+    [task.nextDueDate ?? '', nextDueHours && inTotal ? nextDueHours + ' total' : nextDueHours].filter(Boolean).join(' • '),
+    last ? last.date ?? '' : 'never',
     formatHours(last?.hoursAt),
-    formatCalendarDate(last?.expiryDate),
+    last?.expiryDate ?? '',
     last?.location ?? '',
     last?.performedBy ?? '',
     last?.comments ?? '',
