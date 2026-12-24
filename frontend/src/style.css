@@ -59,9 +59,9 @@
 }
 
 :root, [data-theme="dark"] {
-  --bg: #09090b;
+  --bg: #0c1d24;
   --fg: #fafafa;
-  --muted: #a1a1aa;
+  --muted: #a3bcc3;
   --border: #27272a;
   --card: #18181b;
   --card-hover: #27272a;
@@ -71,6 +71,22 @@
   --accent-hover: rgba(255, 176, 0, 0.2);
   --incomplete: #93a9c9;
   --incomplete-dim: rgba(147, 169, 201, 0.15);
+  /* The look of the new shell (doc/gui/design.md, "Colors"), dark values.
+     look.test.ts pins them and their contrast. */
+  --soft: #152d36;
+  --mint: #1f3f4a;
+  --line: #274550;
+  --ink: #eaf4f5;
+  --link: #8fd3df;
+  --deep: #0a3543;
+  --coral: #ff7a59;
+  --on-coral: #2b0f07;
+  --late: #ffab90;
+  --warning: #ffb877;
+  --peach: #573a20;
+  --sky: #1d3f56;
+  --leaf: #2c4527;
+  --dot: #6cc7d6;
   --navbar-h: 56px;
   --tabbar-h: 64px;
   color-scheme: dark;
@@ -79,7 +95,7 @@
 [data-theme="light"] {
   --bg: #ffffff;
   --fg: #18181b;
-  --muted: #71717a;
+  --muted: #4d6670;
   --border: #e4e4e7;
   --card: #f4f4f5;
   --card-hover: #e4e4e7;
@@ -89,6 +105,21 @@
   --accent-hover: rgba(180, 83, 9, 0.18);
   --incomplete: #47617f;
   --incomplete-dim: rgba(71, 97, 127, 0.12);
+  /* The look of the new shell (doc/gui/design.md, "Colors"), light values. */
+  --soft: #f3f7f7;
+  --mint: #e3f0f0;
+  --line: #dbe6e7;
+  --ink: #12303a;
+  --link: #0d4b5e;
+  --deep: #0d4b5e;
+  --coral: #ff7a59;
+  --on-coral: #2b0f07;
+  --late: #a8330f;
+  --warning: #9a4a08;
+  --peach: #f9d9b8;
+  --sky: #cfe3f3;
+  --leaf: #dcebd2;
+  --dot: #1c7f93;
   --navbar-h: 56px;
   --tabbar-h: 64px;
   color-scheme: light;

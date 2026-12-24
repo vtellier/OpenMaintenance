@@ -1,0 +1,123 @@
+// The look of the new shell (doc/gui/design.md, "Look"): the color tokens in
+// light and dark, and the contrast the spec requires of them. The tokens live
+// in src/style.css, the single source the app is built from; this test reads
+// that file, so a token cannot drift from the spec table or lose its contrast
+// without failing here.
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, test } from 'vitest'
+
+const css = readFileSync(path.join(__dirname, 'src', 'style.css'), 'utf8')
+
+// The block of one selector, up to its closing brace (these blocks hold no
+// nested rules).
+function blockOf(selector: string): string {
+  const start = css.indexOf(selector)
+  expect(start, `selector ${selector}`).toBeGreaterThanOrEqual(0)
+  const open = css.indexOf('{', start)
+  const close = css.indexOf('}', open)
+  return css.slice(open + 1, close)
+}
+
+function tokensOf(selector: string): Record<string, string> {
+  const tokens: Record<string, string> = {}
+  for (const m of blockOf(selector).matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+    tokens[m[1]] = m[2].trim()
+  }
+  return tokens
+}
+
+const dark = tokensOf(':root, [data-theme="dark"]')
+const light = tokensOf('[data-theme="light"]')
+
+// doc/gui/design.md, "Colors": token → light → dark. `on-coral` is the text
+// the spec gives for coral ("Its text is #2b0f07").
+const SPEC: Record<string, { light: string; dark: string }> = {
+  bg: { light: '#ffffff', dark: '#0c1d24' },
+  soft: { light: '#f3f7f7', dark: '#152d36' },
+  mint: { light: '#e3f0f0', dark: '#1f3f4a' },
+  line: { light: '#dbe6e7', dark: '#274550' },
+  ink: { light: '#12303a', dark: '#eaf4f5' },
+  muted: { light: '#4d6670', dark: '#a3bcc3' },
+  link: { light: '#0d4b5e', dark: '#8fd3df' },
+  deep: { light: '#0d4b5e', dark: '#0a3543' },
+  coral: { light: '#ff7a59', dark: '#ff7a59' },
+  'on-coral': { light: '#2b0f07', dark: '#2b0f07' },
+  late: { light: '#a8330f', dark: '#ffab90' },
+  warning: { light: '#9a4a08', dark: '#ffb877' },
+  peach: { light: '#f9d9b8', dark: '#573a20' },
+  sky: { light: '#cfe3f3', dark: '#1d3f56' },
+  leaf: { light: '#dcebd2', dark: '#2c4527' },
+  dot: { light: '#1c7f93', dark: '#6cc7d6' },
+}
+
+function luminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16)
+  const channel = (v: number) => {
+    const c = v / 255
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  }
+  const r = channel((n >> 16) & 0xff)
+  const g = channel((n >> 8) & 0xff)
+  const b = channel(n & 0xff)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a: string, b: string): number {
+  const la = luminance(a)
+  const lb = luminance(b)
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+}
+
+describe('the color tokens of the look', () => {
+  test('every token of the spec table is declared in light and dark, with its value', () => {
+    for (const [name, values] of Object.entries(SPEC)) {
+      expect(light[`--${name}`], `--${name} light`).toBe(values.light)
+      expect(dark[`--${name}`], `--${name} dark`).toBe(values.dark)
+    }
+  })
+
+  // Text pairs the spec's table implies: what each token is "For" sets the
+  // background its text sits on. 4.5:1 or more, in both themes.
+  const textPairs: [string, string][] = [
+    ['ink', 'bg'],
+    ['ink', 'soft'],
+    ['ink', 'mint'],
+    ['ink', 'peach'],
+    ['ink', 'sky'],
+    ['ink', 'leaf'],
+    ['muted', 'bg'],
+    ['muted', 'soft'],
+    ['muted', 'mint'],
+    ['link', 'bg'],
+    ['link', 'soft'],
+    ['link', 'mint'],
+    ['on-coral', 'coral'],
+    ['late', 'bg'],
+    ['late', 'soft'],
+    ['warning', 'bg'],
+    ['warning', 'soft'],
+    ['warning', 'peach'],
+  ]
+
+  test.each(textPairs)('text %s on %s keeps 4.5:1 in both themes', (fg, bg) => {
+    for (const theme of [light, dark]) {
+      const ratio = contrast(theme[`--${fg}`], theme[`--${bg}`])
+      expect(ratio, `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  // Icons and outlines: 3:1. The timeline's dot sits on the timeline (soft)
+  // and on the page (bg).
+  const iconPairs: [string, string][] = [
+    ['dot', 'soft'],
+    ['dot', 'bg'],
+  ]
+
+  test.each(iconPairs)('icon %s on %s keeps 3:1 in both themes', (fg, bg) => {
+    for (const theme of [light, dark]) {
+      const ratio = contrast(theme[`--${fg}`], theme[`--${bg}`])
+      expect(ratio, `${fg} on ${bg}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+})
