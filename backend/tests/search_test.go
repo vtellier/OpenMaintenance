@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -123,6 +124,7 @@ func daysBefore(n int) string { return testClock.AddDate(0, 0, -n).Format(time.D
 // with the passage, the equipment and the picture its row shows.
 func TestSearchSpace_FindsTheFourKinds(t *testing.T) {
 	e, h, dir := newTestServer(t)
+	useTestClock(h)
 
 	group := models.Group{Name: "Winches"}
 	if err := db.CreateGroup(h.DB, openSpace(t, h.DB), &group); err != nil {
@@ -288,6 +290,7 @@ func TestSearchSpace_FindsTheFourKinds(t *testing.T) {
 // that is not the caller's.
 func TestSearchSpace_RefusesBadQueries(t *testing.T) {
 	e, h, _ := newTestServer(t)
+	useTestClock(h)
 	seedSearchEquipment(t, h, "Engine", "", nil, nil)
 
 	if got := searchError(t, e, nil, "my-space", url.Values{"q": {"a"}}, http.StatusBadRequest); got != "Type at least 2 characters" {
@@ -317,6 +320,7 @@ func TestSearchSpace_RefusesBadQueries(t *testing.T) {
 // urgency, equipments by name, past work and documents by date, newest first.
 func TestSearchSpace_OrdersNamesFirstThenTheRest(t *testing.T) {
 	e, h, dir := newTestServer(t)
+	useTestClock(h)
 
 	commissioned := daysBefore(365)
 	eq := seedSearchEquipment(t, h, "Engine", "Diesel", &commissioned, nil)
@@ -351,11 +355,11 @@ func TestSearchSpace_OrdersNamesFirstThenTheRest(t *testing.T) {
 	}
 	// Tasks: the two whose name matches first, the overdue one before the ok
 	// one; then the one that matches only by its description.
-	if want := []string{"Oil change", "Oil check", "Filter replace"}; !equalStrings(names(got.Tasks.Items), want) {
+	if want := []string{"Oil change", "Oil check", "Filter replace"}; !slices.Equal(names(got.Tasks.Items), want) {
 		t.Errorf("tasks order = %v, want %v", names(got.Tasks.Items), want)
 	}
 	// Equipments: the one whose name matches, then the others by name.
-	if want := []string{"Oil pump", "Alpha", "Beta"}; !equalStrings(names(got.Equipments.Items), want) {
+	if want := []string{"Oil pump", "Alpha", "Beta"}; !slices.Equal(names(got.Equipments.Items), want) {
 		t.Errorf("equipments order = %v, want %v", names(got.Equipments.Items), want)
 	}
 	// Past work: newest first.
@@ -368,22 +372,11 @@ func TestSearchSpace_OrdersNamesFirstThenTheRest(t *testing.T) {
 	}
 }
 
-func equalStrings(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 // Each section answers the first 20 of its rows and the total of all of them;
 // a section parameter answers all of the named section's items.
 func TestSearchSpace_LimitsSectionsTo20(t *testing.T) {
 	e, h, _ := newTestServer(t)
+	useTestClock(h)
 	eq := seedSearchEquipment(t, h, "Engine", "", nil, nil)
 	for i := 1; i <= 25; i++ {
 		seedSearchTask(t, h, eq.ID, fmt.Sprintf("Oil change %02d", i), "", 6)
@@ -413,6 +406,7 @@ func TestSearchSpace_LimitsSectionsTo20(t *testing.T) {
 // out of service; its tasks are never due.
 func TestSearchSpace_FindsDecommissionedMarked(t *testing.T) {
 	e, h, _ := newTestServer(t)
+	useTestClock(h)
 	commissioned, decommissioned := daysBefore(365), daysBefore(1)
 	eq := models.Equipment{Name: "Old engine", CommissionedAt: &commissioned, DecommissionedAt: &decommissioned}
 	if err := db.CreateEquipment(h.DB, openSpace(t, h.DB), &eq); err != nil {
@@ -442,7 +436,8 @@ func TestSearchSpace_FindsDecommissionedMarked(t *testing.T) {
 // space holds a text of its own; alice's search for it finds nothing, and bob
 // searching his own space finds it (accents ignored).
 func TestSearchSpace_NothingFromAnotherSpace(t *testing.T) {
-	e, _, alice, bob := twoSpaces(t)
+	e, h, alice, bob := twoSpaces(t)
+	useTestClock(h)
 	asCreate(t, e, bob, "/api/spaces/bobs-boat/equipments", map[string]any{"name": "Hélice"})
 
 	got := search(t, e, alice, "my-space", url.Values{"q": {"helice"}})
