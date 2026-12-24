@@ -69,10 +69,10 @@ describe('the color tokens of the look', () => {
       ['.due-indicator--decommissioned', 'var(--muted)'],
       ['.no-reading', 'var(--warning)'],
       ['.hours-banner__updated.stale', 'var(--warning)'],
-      ['.hours-banner__updated.very-stale', 'var(--late)'],
+      ['.hours-banner__updated.very-stale', 'var(--warning)'],
       ['.equipment-card__hours .stale', 'var(--warning)'],
-      ['.equipment-card__hours .very-stale', 'var(--late)'],
-      ['.detail-header__hours .very-stale', 'var(--late)'],
+      ['.equipment-card__hours .very-stale', 'var(--warning)'],
+      ['.detail-header__hours .very-stale', 'var(--warning)'],
       ['.second-factor-warning', 'var(--warning)'],
       ['.flash--warning', 'var(--warning)'],
     ]
