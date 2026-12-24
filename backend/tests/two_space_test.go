@@ -142,7 +142,13 @@ var crossCases = map[string][]crossCase{
 		{method: "DELETE", path: "/equipments/{eq}/files/{doc}"},
 	},
 	"GET /equipments/{equipment_id}/tasks": {{method: "GET", path: "/equipments/{eq}/tasks"}},
-	"PUT /equipments/{id}/photo":           {{method: "PUT", path: "/equipments/{eq}/photo", upload: "x.png"}},
+	"PUT /equipments/{id}/photo": {
+		{method: "PUT", path: "/equipments/{eq}/photo", upload: "x.png"},
+		// Alice sets her own equipment's photo from one of bob's photos.
+		{method: "PUT", path: "/equipments/{my_eq}/photo", ref: true, wantError: "Photo not found on this equipment", body: func(t, mine target) any {
+			return map[string]any{"from": "/api/tasks/" + itoa(t.task) + "/files/" + t.taskPhoto}
+		}},
+	},
 	"GET /equipments/{id}/photo/{filename}": {
 		{method: "GET", path: "/equipments/{eq}/photo/{eq_photo}"},
 	},
@@ -215,7 +221,7 @@ var crossCases = map[string][]crossCase{
 // a case that names one of the other space ("References between rows" of
 // doc/spaces.md).
 var referenceRoutes = []string{
-	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}",
+	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}", "PUT /equipments/{id}/photo",
 	"POST /spaces/{slug}/tasks", "PUT /tasks/{id}",
 	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}",
 	"POST /spaces/{slug}/interventions/batch",

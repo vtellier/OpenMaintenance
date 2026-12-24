@@ -210,3 +210,178 @@ func TestEquipmentPhoto_MissingFile(t *testing.T) {
 		t.Errorf("equipment_photos has %d rows after the delete, want 0", n)
 	}
 }
+
+func putEquipmentPhotoFrom(t *testing.T, e *echo.Echo, equipmentID int, from string) *httptest.ResponseRecorder {
+	t.Helper()
+	body, _ := json.Marshal(map[string]string{"from": from})
+	req := httptest.NewRequest(http.MethodPut, "/api/equipments/"+itoa(equipmentID)+"/photo", bytes.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	return rec
+}
+
+func mustPutEquipmentPhotoFrom(t *testing.T, e *echo.Echo, equipmentID int, from string) generated.FileInfo {
+	t.Helper()
+	rec := putEquipmentPhotoFrom(t, e, equipmentID, from)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PUT photo from %q: expected 200, got %d (%s)", from, rec.Code, rec.Body.String())
+	}
+	var f generated.FileInfo
+	if err := json.Unmarshal(rec.Body.Bytes(), &f); err != nil {
+		t.Fatalf("decode PUT photo from response: %v", err)
+	}
+	return f
+}
+
+// "Use as the equipment's photo" copies one of the equipment's task or
+// intervention photos: the copy is the equipment's own file, so deleting the
+// original later changes nothing (doc/gui/photos.md, "Equipment photo").
+func TestEquipmentPhoto_PutFromCopiesATaskPhoto(t *testing.T) {
+	e, h, baseDir := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	taskID := seedTask(t, h, eqID)
+	source := mustUploadTaskPhoto(t, e, taskID, "filter.png")
+
+	copied := mustPutEquipmentPhotoFrom(t, e, eqID, source.Url)
+	if copied.OriginalName != "filter.png" || copied.MimeType != "image/png" || copied.Size != int64(len(pngBytes)) || copied.Missing {
+		t.Errorf("copied = %+v, want filter.png, image/png, %d bytes, not missing", copied, len(pngBytes))
+	}
+	if copied.Name == source.Name {
+		t.Errorf("the copy kept the source's stored name %q", copied.Name)
+	}
+	if want := "/api/equipments/" + itoa(eqID) + "/photo/" + copied.Name; copied.Url != want {
+		t.Errorf("url = %q, want %q", copied.Url, want)
+	}
+	if n := equipmentPhotoRows(t, h, eqID); n != 1 {
+		t.Fatalf("equipment_photos has %d rows, want 1", n)
+	}
+	if n := countFiles(t, equipmentPhotoDir(baseDir, eqID)); n != 1 {
+		t.Fatalf("%d files in the photo directory, want 1", n)
+	}
+
+	// The copy is the equipment's own: the source is untouched, and serving
+	// the copy answers the same bytes.
+	if rec := request(e, http.MethodGet, source.Url); rec.Code != http.StatusOK {
+		t.Errorf("serving the source after the copy: expected 200, got %d", rec.Code)
+	}
+	if listed := listTaskPhotos(t, e, taskID); len(listed) != 1 {
+		t.Errorf("the task lists %d photos after the copy, want 1", len(listed))
+	}
+	rec := request(e, http.MethodGet, copied.Url)
+	if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), pngBytes) {
+		t.Errorf("serving the copy: got %d, %d bytes, want 200, %d", rec.Code, rec.Body.Len(), len(pngBytes))
+	}
+}
+
+func TestEquipmentPhoto_PutFromCopiesAnInterventionPhoto(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	taskID := seedTask(t, h, eqID)
+	invID := seedIntervention(t, h, eqID, taskID)
+	rec := uploadPhoto(t, e, invID, "before.png", pngBytes)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload intervention photo: got %d (%s)", rec.Code, rec.Body.String())
+	}
+	var source generated.FileInfo
+	if err := json.Unmarshal(rec.Body.Bytes(), &source); err != nil {
+		t.Fatalf("decode intervention photo: %v", err)
+	}
+
+	copied := mustPutEquipmentPhotoFrom(t, e, eqID, source.Url)
+	if copied.OriginalName != "before.png" {
+		t.Errorf("copied original_name = %q, want before.png", copied.OriginalName)
+	}
+	if want := "/api/equipments/" + itoa(eqID) + "/photo/" + copied.Name; copied.Url != want {
+		t.Errorf("url = %q, want %q", copied.Url, want)
+	}
+	if n := equipmentPhotoRows(t, h, eqID); n != 1 {
+		t.Errorf("equipment_photos has %d rows, want 1", n)
+	}
+}
+
+// A photo set from another one replaces the photo there is, like an upload.
+func TestEquipmentPhoto_PutFromReplacesThePreviousOne(t *testing.T) {
+	e, h, baseDir := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	taskID := seedTask(t, h, eqID)
+	source := mustUploadTaskPhoto(t, e, taskID, "filter.png")
+
+	first := mustPutEquipmentPhoto(t, e, eqID, "old.png")
+	second := mustPutEquipmentPhotoFrom(t, e, eqID, source.Url)
+	if first.Name == second.Name {
+		t.Fatalf("the replaced photo kept its address %q", first.Name)
+	}
+	if n := equipmentPhotoRows(t, h, eqID); n != 1 {
+		t.Fatalf("equipment_photos has %d rows, want 1", n)
+	}
+	if n := countFiles(t, equipmentPhotoDir(baseDir, eqID)); n != 1 {
+		t.Fatalf("%d files in the photo directory, want 1", n)
+	}
+	if rec := request(e, http.MethodGet, first.Url); rec.Code != http.StatusNotFound {
+		t.Errorf("serving the replaced photo: expected 404, got %d", rec.Code)
+	}
+}
+
+// `from` naming anything else than a photo of this equipment answers 400
+// "Photo not found on this equipment", and stores nothing.
+func TestEquipmentPhoto_PutFromRefusesWhatIsNotAPhotoOfThisEquipment(t *testing.T) {
+	e, h, baseDir := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	otherID := seedEquipment(t, h)
+	taskID := seedTask(t, h, eqID)
+	otherTaskID := seedTask(t, h, otherID)
+	otherPhoto := mustUploadTaskPhoto(t, e, otherTaskID, "other.png")
+	ownPhoto := mustUploadTaskPhoto(t, e, taskID, "own.png")
+	doc := decodeFile(t, uploadDoc(t, e, eqID, "manual.pdf", []byte("%PDF-1.4 manual")))
+
+	// A photo of this equipment whose file is gone from disk.
+	goneTaskID := seedTask(t, h, eqID)
+	gonePhoto := mustUploadTaskPhoto(t, e, goneTaskID, "gone.png")
+	if err := os.Remove(filepath.Join(baseDir, "files", "equipments", itoa(eqID), "tasks", itoa(goneTaskID), gonePhoto.Name)); err != nil {
+		t.Fatalf("remove the task photo file: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		from string
+	}{
+		{"a photo of another equipment's task", otherPhoto.Url},
+		{"a document of this equipment", doc.Url},
+		{"a malformed url", "not a url"},
+		{"a task photo name that does not exist", "/api/tasks/" + itoa(taskID) + "/files/0123456789abcdef0123456789abcdef.png"},
+		{"a task that does not exist", "/api/tasks/999/files/0123456789abcdef0123456789abcdef.png"},
+		{"a photo whose file is gone", gonePhoto.Url},
+		{"an empty from", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rec := putEquipmentPhotoFrom(t, e, eqID, c.from)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d (%s)", rec.Code, rec.Body.String())
+			}
+			if !strings.Contains(rec.Body.String(), "Photo not found on this equipment") {
+				t.Errorf("body %q does not say %q", rec.Body.String(), "Photo not found on this equipment")
+			}
+		})
+	}
+
+	// A body that is not JSON, and one without a from.
+	for _, body := range []string{`{"from":`, `{"other": "x"}`} {
+		rec := sendRaw(t, e, http.MethodPut, "/api/equipments/"+itoa(eqID)+"/photo", body)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("body %s: expected 400, got %d (%s)", body, rec.Code, rec.Body.String())
+		}
+	}
+
+	if n := equipmentPhotoRows(t, h, eqID); n != 0 {
+		t.Errorf("equipment_photos has %d rows after the refusals, want 0", n)
+	}
+	if n := countFiles(t, equipmentPhotoDir(baseDir, eqID)); n != 0 {
+		t.Errorf("%d files in the photo directory after the refusals, want 0", n)
+	}
+	// The refused copies changed nothing of their sources.
+	if rec := request(e, http.MethodGet, ownPhoto.Url); rec.Code != http.StatusOK {
+		t.Errorf("serving the source after the refusals: expected 200, got %d", rec.Code)
+	}
+}

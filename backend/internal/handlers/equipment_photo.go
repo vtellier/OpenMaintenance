@@ -1,11 +1,16 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
+	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
+	"github.com/vtellier/OpenMaintenance/internal/db"
 )
 
 // equipmentPhotoURL is the URL an equipment's photo is served under.
@@ -30,8 +35,7 @@ func (h *Handler) PutEquipmentPhoto(ctx echo.Context, id int) error {
 	if strings.HasPrefix(ctx.Request().Header.Get(echo.HeaderContentType), "multipart/form-data") {
 		return h.putEquipmentPhotoUpload(ctx, id)
 	}
-	// A body that is not an upload names no photo to copy yet.
-	return ctx.JSON(400, errorBody(errPhotoNotOnEquipment))
+	return h.putEquipmentPhotoFrom(ctx, id)
 }
 
 // putEquipmentPhotoUpload stores the form's "file" part as the equipment's
@@ -52,6 +56,71 @@ func (h *Handler) putEquipmentPhotoUpload(ctx echo.Context, id int) error {
 		return attachmentError(ctx, err)
 	}
 	return ctx.JSON(200, fileInfo(equipmentPhotoURL(id), a))
+}
+
+// putEquipmentPhotoFrom copies one of the equipment's task or intervention
+// photos, named by the JSON body's "from", as the equipment's photo.
+func (h *Handler) putEquipmentPhotoFrom(ctx echo.Context, id int) error {
+	var in struct {
+		From string `json:"from"`
+	}
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(400, errorBody(errPhotoNotOnEquipment))
+	}
+	source, name, ok := h.photoSourceOf(id, in.From)
+	if !ok {
+		return ctx.JSON(400, errorBody(errPhotoNotOnEquipment))
+	}
+	a, err := h.attachments().PutFrom(source, name, attachments.EquipmentPhotoOwner(id))
+	if errors.Is(err, attachments.ErrNotFound) {
+		return ctx.JSON(400, errorBody(errPhotoNotOnEquipment))
+	}
+	if err != nil {
+		return attachmentError(ctx, err)
+	}
+	return ctx.JSON(200, fileInfo(equipmentPhotoURL(id), a))
+}
+
+// The URLs of a task's and of an intervention's photos, whose File.url a
+// "from" carries. Only the path is read, so a relative or an absolute URL
+// both do; the host is never fetched.
+var (
+	taskPhotoURL         = regexp.MustCompile(`^/api/tasks/(\d+)/files/([^/]+)$`)
+	interventionPhotoURL = regexp.MustCompile(`^/api/interventions/(\d+)/files/([^/]+)$`)
+)
+
+// photoSourceOf resolves the URL of one of the equipment's photos — a task's
+// or an intervention's — to the owner and stored name the attachments module
+// needs. It reports false for anything else: a photo of another equipment, a
+// document, a malformed URL, a row that does not exist.
+func (h *Handler) photoSourceOf(equipmentID int, rawURL string) (attachments.Owner, string, bool) {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return attachments.Owner{}, "", false
+	}
+	if m := taskPhotoURL.FindStringSubmatch(u.Path); m != nil {
+		taskID, err := strconv.Atoi(m[1])
+		if err != nil {
+			return attachments.Owner{}, "", false
+		}
+		task, err := db.GetTask(h.DB, taskID)
+		if err != nil || task.EquipmentID != equipmentID {
+			return attachments.Owner{}, "", false
+		}
+		return attachments.TaskPhotos(equipmentID, taskID), m[2], true
+	}
+	if m := interventionPhotoURL.FindStringSubmatch(u.Path); m != nil {
+		invID, err := strconv.Atoi(m[1])
+		if err != nil {
+			return attachments.Owner{}, "", false
+		}
+		inv, err := db.GetIntervention(h.DB, invID)
+		if err != nil || inv.EquipmentID == nil || *inv.EquipmentID != equipmentID {
+			return attachments.Owner{}, "", false
+		}
+		return attachments.InterventionPhotos(equipmentID, invID), m[2], true
+	}
+	return attachments.Owner{}, "", false
 }
 
 func (h *Handler) GetEquipmentPhoto(ctx echo.Context, id int, filename string) error {

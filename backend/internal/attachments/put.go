@@ -2,10 +2,12 @@ package attachments
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"log"
 	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -28,6 +30,47 @@ func (s *Store) Put(o Owner, originalName string, declaredSize int64, src io.Rea
 	}
 	s.removeFiles(replaced)
 	return s.attachment(st.relPath, originalName, uploadedAt), nil
+}
+
+// PutFrom copies the attachment of source named name as the one attachment
+// of o, replacing the one there is (the equipment's photo set from one of its
+// task or intervention photos, doc/file-storage.md, "Equipment photo"). The
+// copy keeps the source's original name and extension under a fresh stored
+// name, and the source is untouched: each owns its file. It answers
+// ErrNotFound when the source has no such attachment or its file is gone
+// from disk. o must name a kind with one attachment at most; the caller has
+// settled that the source is one o may copy from.
+func (s *Store) PutFrom(source Owner, name string, o Owner) (Attachment, error) {
+	relPath := source.path(name)
+	originalName, err := s.originalName(source, relPath)
+	if err != nil {
+		return Attachment{}, ErrNotFound
+	}
+	src := s.abs(relPath)
+	if _, err := os.Stat(src); err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return Attachment{}, ErrNotFound
+		}
+		return Attachment{}, err
+	}
+
+	newName, err := randomName()
+	if err != nil {
+		return Attachment{}, err
+	}
+	rel := o.path(newName + filepath.Ext(name))
+	abs := s.abs(rel)
+	if err := copyFile(src, abs); err != nil {
+		return Attachment{}, fmt.Errorf("copy the attachment: %w", err)
+	}
+	uploadedAt := time.Now()
+	replaced, err := s.replaceRows(o, rel, originalName, uploadedAt)
+	if err != nil {
+		os.Remove(abs)
+		return Attachment{}, err
+	}
+	s.removeFiles(replaced)
+	return s.attachment(rel, originalName, uploadedAt), nil
 }
 
 // replaceRows swaps the rows of o for the single new row, in one transaction,
