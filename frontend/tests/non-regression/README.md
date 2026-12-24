@@ -266,6 +266,7 @@ Requests to the app itself are not touched.
 | `task-give-dates.spec.ts` | Flow, not a bug: Give the missing dates on the task page (doc/gui/tasks.md, "Give the missing dates") — the Give a date / Give the reading button of an incomplete task, the form's fields per what the task lacks, the Starting point intervention, a partial give that leaves the task incomplete, and a refused value that keeps the form open (issue #321); the form opened from Home with all of the space's tasks belongs to the Home issue (#325) | — |
 | `equipment-card-lines.spec.ts` | Flow, not a bug: the Equipment list of the new look (doc/gui/equipments.md, "Card", "Section header", "Out of service") — the one line of a card in every case of the spec's table, the set-aside lines, the worst line of a section header even collapsed, the card's photo or emoji, and Show out of service with its dimmed card, remembered per browser (issue #322) | — |
 | `equipment-page-parts.spec.ts` | Flow, not a bug: the equipment page of the new look (doc/gui/equipments.md, "Equipment page"; doc/gui/tasks.md, "Task row"; doc/gui/photos.md, "Photo grid") — everything about the equipment on one page with no tabs, the nine parts in one column on a phone and two on a computer, the maintenance program and its task rows, the hour-meter block, the photo grid, Done before and About, and the old tab addresses opening the page at their part, the address unchanged (issue #322) | — |
+| `equipment-photo.spec.ts` | Flow, not a bug: the photo of an equipment (doc/gui/photos.md, "Equipment photo"; doc/gui/equipments.md, "Equipment page" part 1, "Flow: Add or edit an equipment") — the emoji without one, Add its photo on the page and in the edit form, Change and Remove there, each saved at once, and the viewer of the Photos part with Use as the equipment's photo (a copy: deleting the original changes nothing) and Delete photo from where the photo comes from (issue #322) | — |
 
 ## Flow map
 
@@ -332,6 +333,7 @@ is the bug.
 | Documents part: list, upload, download, delete | `equipment-documents.spec.ts` |
 | Documents part: refused upload, missing file | `equipment-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
 | Documents: tapping a row opens a PDF in the browser, an image in the viewer, any other file downloaded | `document-rows.spec.ts` |
+| Equipment photo: the emoji without one; Add its photo on the page and in the edit form; Change and Remove there, each saved at once; Use as the equipment's photo and Delete photo in the viewer of the Photos part | `equipment-photo.spec.ts` |
 | Flow: Add an equipment (with an hour-meter) | `equipment-create-and-decommission.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
 | Picking an emoji in the icon picker | `csp-holds-in-the-app.spec.ts` (binary only); Reset is also covered by `equipment-groups.spec.ts` and `group-rename.spec.ts` |
 | The Group picker: No group, the groups by name, + New group last | `group-picker.spec.ts` |
