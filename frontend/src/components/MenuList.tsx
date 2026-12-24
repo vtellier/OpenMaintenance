@@ -19,7 +19,7 @@ export function MenuList({ label, items, onClose }: MenuListProps) {
     <div className="menu" role="menu" aria-label={label}>
       {orderMenuItems(items).map(item =>
         item.href !== undefined ? (
-          <a key={item.label} className="menu__item" role="menuitem" href={item.href} onClick={onClose}>
+          <a key={item.label} className="menu__item" role="menuitem" href={item.href} download={item.download} onClick={onClose}>
             {item.label}
           </a>
         ) : (

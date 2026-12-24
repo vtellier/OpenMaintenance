@@ -181,7 +181,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
         {/* Photos attach to a saved intervention only: they need its id. */}
         {form.editId != null
-          ? <Photos owner="intervention" ownerId={form.editId} />
+          ? <Photos owner="intervention" ownerId={form.editId} equipmentId={form.equipmentId ?? undefined} />
           : <p className="photo-hint">Save the job to attach photos.</p>}
 
         <div className="modal__actions">

@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { TouchEvent } from 'react'
+import { Icon } from '@/components/icons'
+import { MoreMenu } from '@/components/MoreMenu'
+import { viewerPositionText } from '@/lib/photos'
+import type { MenuItem } from '@/lib/menuItems'
+
+/** One photo the viewer shows full screen: the original, not a small copy. */
+export interface ViewerImage {
+  /** The stored name, which keys the photo in its grid. */
+  name: string
+  /** The address of the original photo. */
+  url: string
+  originalName: string
+}
+
+interface PhotoViewerProps {
+  /** The photos to go through, in their grid's order. */
+  images: ReadonlyArray<ViewerImage>
+  /** The viewed one. */
+  index: number
+  onIndexChange: (index: number) => void
+  /** Called when the viewer closes, however it closes. */
+  onClose: () => void
+  /** The ⋯ menu's items, Delete photo last when there is one. */
+  menuItems?: ReadonlyArray<MenuItem>
+  /** A refusal to show at the top, e.g. a failed copy as the equipment's photo. */
+  error?: string | null
+  /** When true, a dialog of the page is over the viewer: its keys do nothing. */
+  suspended?: boolean
+}
+
+/**
+ * The full-screen viewer (doc/gui/photos.md, "Viewer"): the original photo on
+ * a dark background, Previous and Next, the arrow keys and a swipe to go
+ * through the grid's photos, "2 of 5" for where it is, a double click to zoom
+ * (a phone also pinches, the page's own zoom), and its ⋯ menu. Close, Escape,
+ * a click beside the photo or Back on a phone close it; the page underneath
+ * never moved, so it is at the same place.
+ *
+ * Back on a phone closes the viewer because opening it pushes a history
+ * entry, which Back pops; every other way of closing pops it too, so no dead
+ * entry is left behind.
+ */
+export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, error, suspended = false }: PhotoViewerProps) {
+  const current = images[index]
+  const [zoomed, setZoomed] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeRequested = useRef(false)
+  const swipedAt = useRef(0)
+  const touchStart = useRef<{ x: number, y: number } | null>(null)
+
+  const requestClose = useCallback(() => {
+    if (closeRequested.current) return
+    closeRequested.current = true
+    history.back()
+  }, [])
+
+  useEffect(() => {
+    history.pushState({ photoViewer: true }, '')
+    const onPopState = () => onClose()
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [onClose])
+
+  // A new photo starts unzoomed.
+  useEffect(() => setZoomed(false), [index])
+
+  const go = useCallback((to: number) => {
+    if (to >= 0 && to < images.length) onIndexChange(to)
+  }, [images.length, onIndexChange])
+
+  useEffect(() => {
+    if (suspended) return
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        // The ⋯ menu closes itself on Escape; the viewer stays.
+        if (!menuOpen) requestClose()
+      } else if (e.key === 'ArrowLeft') go(index - 1)
+      else if (e.key === 'ArrowRight') go(index + 1)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [suspended, menuOpen, requestClose, go, index])
+
+  if (!current) return null
+
+  function onTouchStart(e: TouchEvent) {
+    if (e.touches.length === 1) touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+  }
+
+  function onTouchEnd(e: TouchEvent) {
+    const start = touchStart.current
+    touchStart.current = null
+    if (!start || suspended) return
+    const dx = e.changedTouches[0].clientX - start.x
+    const dy = e.changedTouches[0].clientY - start.y
+    // A horizontal swipe goes to the next or the previous photo.
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      swipedAt.current = Date.now()
+      go(index + (dx < 0 ? 1 : -1))
+    }
+  }
+
+  const position = viewerPositionText(index, images.length)
+
+  return (
+    <div className="photo-viewer" role="dialog" aria-label={current.originalName}>
+      <div className="photo-viewer__header">
+        <span className="photo-viewer__position">{position ?? ''}</span>
+        {error && <div className="flash flash--error">{error}</div>}
+        {menuItems != null && menuItems.length > 0 && (
+          <MoreMenu label={`More actions for ${current.originalName}`} items={menuItems} onOpenChange={setMenuOpen} />
+        )}
+        <button type="button" className="icon-button" aria-label="Close" onClick={requestClose}>
+          <Icon name="x" />
+        </button>
+      </div>
+      <div
+        className="photo-viewer__main"
+        onClick={e => {
+          // A click beside the photo closes; the click a swipe leaves behind must not.
+          if (e.target === e.currentTarget && Date.now() - swipedAt.current > 500) requestClose()
+        }}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
+        <img
+          className={zoomed ? 'photo-viewer__img photo-viewer__img--zoomed' : 'photo-viewer__img'}
+          src={current.url}
+          alt={current.originalName}
+          onDoubleClick={() => setZoomed(z => !z)}
+        />
+      </div>
+      {images.length > 1 && (
+        <div className="photo-viewer__nav">
+          <button type="button" className="photo-viewer__nav-button" onClick={() => go(index - 1)} disabled={index === 0}>Previous</button>
+          <button type="button" className="photo-viewer__nav-button" onClick={() => go(index + 1)} disabled={index === images.length - 1}>Next</button>
+        </div>
+      )}
+    </div>
+  )
+}

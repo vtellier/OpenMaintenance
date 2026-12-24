@@ -3,9 +3,14 @@ import type { ChangeEvent, ReactNode } from 'react'
 import { InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { Icon } from '@/components/icons'
-import { addingText, deletePhoto, interventionPhotos, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
+import { Message } from '@/components/Message'
+import { PhotoViewer } from '@/components/PhotoViewer'
+import type { ViewerImage } from '@/components/PhotoViewer'
+import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
+import { signInUrl } from '@/lib/signIn'
 import { toFileRow } from '@/lib/rows'
 import type { FileRow } from '@/lib/rows'
+import type { MenuItem } from '@/lib/menuItems'
 
 const interventionApi = new InterventionApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -15,18 +20,21 @@ interface PhotosProps {
   owner: 'intervention' | 'task'
   /** The id of that intervention or task. */
   ownerId: number
+  /** The equipment the photos belong to: the viewer's ⋯ can then copy one as its photo. */
+  equipmentId?: number
 }
 
 /**
  * The photos of a saved intervention or task, in its form: the grid of
  * thumbnails (the server's small copies), "Add a photo" under it, several
  * chosen at once with their progress, each refusal with its reason under the
- * grid, and a full-screen viewer (doc/gui/photos.md, "Photo grid"). The two
- * owners differ only by the API the photos go through. Each change is saved at
- * once, whatever the form's Save or Cancel, so the section says so. Its state
- * is its own, dropped when the form closes.
+ * grid, and the full-screen viewer with its ⋯ menu (doc/gui/photos.md,
+ * "Photo grid" and "Viewer"). The two owners differ only by the API the
+ * photos go through. Each change is saved at once, whatever the form's Save
+ * or Cancel, so the section says so. Its state is its own, dropped when the
+ * form closes.
  */
-export function Photos({ owner, ownerId }: PhotosProps) {
+export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
   const photoOwner = useMemo(
     () => (owner === 'task' ? taskPhotos(ownerId, taskApi) : interventionPhotos(ownerId, interventionApi)),
     [owner, ownerId],
@@ -42,6 +50,10 @@ export function Photos({ owner, ownerId }: PhotosProps) {
   const [deletingName, setDeletingName] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<FileRow | null>(null)
   const [viewing, setViewing] = useState<FileRow | null>(null)
+  // A refusal in the viewer, e.g. a failed copy as the equipment's photo.
+  const [viewerError, setViewerError] = useState<string | null>(null)
+  // The message at the bottom, e.g. once a photo is copied as the equipment's.
+  const [message, setMessage] = useState<string | null>(null)
 
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state; leaving the section
@@ -101,10 +113,45 @@ export function Photos({ owner, ownerId }: PhotosProps) {
       setError(failure)
       return
     }
-    if (viewing?.name === f.name) setViewing(null)
+    if (viewing?.name === f.name) {
+      // The viewer closes too: pop the history entry it pushed, as its own
+      // close ways do.
+      history.back()
+      setViewing(null)
+      setViewerError(null)
+    }
     setConfirmDelete(null)
     await reload()
   }
+
+  /** The photos the viewer goes through: a missing one has nothing to show. */
+  const viewable = photos.filter(f => !f.missing)
+  const viewerImages: ViewerImage[] = viewable.map(f => ({ name: f.name, url: f.url, originalName: f.originalName }))
+  const viewerIndex = viewing == null ? -1 : viewable.findIndex(f => f.name === viewing.name)
+
+  async function onUseAsEquipmentPhoto() {
+    if (equipmentId == null || viewing == null) return
+    const result = await copyAsEquipmentPhoto(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, viewing.url)
+    if (result.kind === 'sign-in') {
+      // As the API client's own calls answer a 401 (src/api/config.ts).
+      window.location.assign(signInUrl(window.location.pathname, window.location.search))
+      return
+    }
+    if (result.kind === 'error') {
+      setViewerError(result.message)
+      return
+    }
+    setViewerError(null)
+    setMessage('Used as the equipment\'s photo.')
+  }
+
+  // The viewer's ⋯ menu, re-made on every render so Download and Delete photo
+  // follow the photo being viewed.
+  const viewerMenuItems: MenuItem[] | undefined = viewing == null ? undefined : [
+    ...(equipmentId != null ? [{ label: 'Use as the equipment\'s photo', onSelect: onUseAsEquipmentPhoto }] : []),
+    { label: 'Download', href: viewing.url, download: viewing.originalName },
+    { label: 'Delete photo', danger: true, onSelect: () => setConfirmDelete(viewing) },
+  ]
 
   let content: ReactNode
   if (!loaded) content = <p className="photo-empty">Loading...</p>
@@ -146,11 +193,18 @@ export function Photos({ owner, ownerId }: PhotosProps) {
           onDelete={onConfirmDelete}
         />
       )}
-      {viewing && (
-        <div className="photo-viewer" onClick={e => { if (e.target === e.currentTarget) setViewing(null) }}>
-          <img className="photo-viewer__img" src={viewing.url} alt={viewing.originalName} />
-        </div>
+      {viewing != null && viewerIndex >= 0 && (
+        <PhotoViewer
+          images={viewerImages}
+          index={viewerIndex}
+          onIndexChange={i => setViewing(viewable[i] ?? null)}
+          onClose={() => { setViewing(null); setViewerError(null) }}
+          menuItems={viewerMenuItems}
+          error={viewerError}
+          suspended={confirmDelete !== null}
+        />
       )}
+      <Message text={message} onExpire={() => setMessage(null)} />
     </>
   )
 }
@@ -175,7 +229,7 @@ function ConfirmPhotoDelete({ photo, deleting, onCancel, onDelete }: ConfirmPhot
         {photo.missing
           ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
           : <img className="photo-confirm__preview" src={photo.url} alt={photo.originalName} />}
-        <p className="confirm-text">Delete this photo? This cannot be undone.</p>
+        <p className="confirm-text">Delete this photo? This can&apos;t be undone.</p>
         <div className="modal__actions">
           <button className="btn" onClick={onCancel} disabled={deleting}>Cancel</button>
           <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>

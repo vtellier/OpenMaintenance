@@ -8,6 +8,8 @@ interface MoreMenuProps {
   /** The accessible name of the ⋯ button, e.g. "More actions for Main engine". */
   label: string
   items: ReadonlyArray<MenuItem>
+  /** Called when the menu opens or closes, so a parent can suspend its own keys while it is open. */
+  onOpenChange?: (open: boolean) => void
 }
 
 /**
@@ -15,9 +17,12 @@ interface MoreMenuProps {
  * actions behind an icon button that carries its name, Delete last. Escape
  * or a click outside closes it, as the app's other menus do.
  */
-export function MoreMenu({ label, items }: MoreMenuProps) {
+export function MoreMenu({ label, items, onOpenChange }: MoreMenuProps) {
   const [open, setOpen] = useState(false)
-  const close = useCallback(() => setOpen(false), [])
+  const close = useCallback(() => {
+    setOpen(false)
+    onOpenChange?.(false)
+  }, [onOpenChange])
   useEscapeToClose(open, close)
 
   return (
@@ -28,7 +33,10 @@ export function MoreMenu({ label, items }: MoreMenuProps) {
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="menu"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setOpen(!open)
+          onOpenChange?.(!open)
+        }}
       >
         <Icon name="more" />
       </button>

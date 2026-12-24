@@ -7,6 +7,8 @@ export interface MenuItem {
   label: string
   /** A link item opens an address... */
   href?: string
+  /** ...as a download under this file name, when given. */
+  download?: string
   /** ...an action item calls onSelect. */
   onSelect?: () => void
   /** The delete: it comes last. */

@@ -772,7 +772,7 @@ function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpiryDate 
         )}
         {/* Photos attach to a saved task only: they need its id. */}
         {task?.id != null
-          ? <Photos owner="task" ownerId={task.id} />
+          ? <Photos owner="task" ownerId={task.id} equipmentId={equipmentId} />
           : <p className="photo-hint">Save the task to attach photos.</p>}
         <div className="modal__actions">
           <button className="btn" onClick={onClose}>Cancel</button>
