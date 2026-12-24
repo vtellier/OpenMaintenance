@@ -417,3 +417,157 @@ func TestPhotoSize_BackupLeavesTheCacheOut(t *testing.T) {
 		}
 	}
 }
+
+// A copy is removed with its photo (doc/file-storage.md, "Small copies of
+// photos"): deleting the photo takes its copies with it.
+func TestPhotoSize_DeletedPhotoTakesItsCopies(t *testing.T) {
+	e, h, baseDir := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	taskID := seedTask(t, h, eqID)
+	created := decodeFile(t, uploadTaskPhoto(t, e, taskID, "photo.jpg", realJPEG(t, 2000, 1000)))
+	relDir := filepath.Join("equipments", itoa(eqID), "tasks", itoa(taskID))
+	smallCopy := sizedCopyPath(baseDir, "small", relDir, created.Name)
+	mediumCopy := sizedCopyPath(baseDir, "medium", relDir, created.Name)
+	assertCopy(t, e, created.Url, "small", smallCopy, 200, 100)
+	assertCopy(t, e, created.Url, "medium", mediumCopy, 1000, 500)
+
+	rec := request(e, http.MethodDelete, created.Url)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("DELETE photo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	for _, f := range []string{smallCopy, mediumCopy} {
+		if _, err := os.Stat(f); !os.IsNotExist(err) {
+			t.Errorf("copy %s remains after its photo was deleted", f)
+		}
+	}
+}
+
+// Replacing the equipment's photo, and removing it, take the replaced
+// photo's copies with it.
+func TestPhotoSize_EquipmentPhotoReplacedOrRemovedTakesItsCopies(t *testing.T) {
+	e, h, baseDir := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	relDir := filepath.Join("equipments", itoa(eqID), "photo")
+
+	put := func(name string) generated.FileInfo {
+		t.Helper()
+		rec := uploadEquipmentPhoto(t, e, eqID, name, realJPEG(t, 400, 200))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("PUT photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		var f generated.FileInfo
+		if err := json.Unmarshal(rec.Body.Bytes(), &f); err != nil {
+			t.Fatalf("decode PUT photo response: %v", err)
+		}
+		return f
+	}
+
+	first := put("first.jpg")
+	firstCopy := sizedCopyPath(baseDir, "small", relDir, first.Name)
+	assertCopy(t, e, first.Url, "small", firstCopy, 200, 100)
+
+	// A new photo replaces the first: its copy goes with it.
+	second := put("second.jpg")
+	if _, err := os.Stat(firstCopy); !os.IsNotExist(err) {
+		t.Errorf("the replaced photo's copy %s remains", firstCopy)
+	}
+
+	// Removing the photo takes its copy too.
+	secondCopy := sizedCopyPath(baseDir, "small", relDir, second.Name)
+	assertCopy(t, e, second.Url, "small", secondCopy, 200, 100)
+	rec := request(e, http.MethodDelete, "/api/equipments/"+itoa(eqID)+"/photo")
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("DELETE photo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if _, err := os.Stat(secondCopy); !os.IsNotExist(err) {
+		t.Errorf("the removed photo's copy %s remains", secondCopy)
+	}
+}
+
+// Deleting an owner — an equipment, a task, an intervention — takes the
+// copies of its photos with it, like its files.
+func TestPhotoSize_DeletedOwnerTakesTheCopies(t *testing.T) {
+	t.Run("equipment", func(t *testing.T) {
+		e, h, baseDir := newTestServer(t)
+		eqID := seedEquipment(t, h)
+		taskID := seedTask(t, h, eqID)
+		invID := seedIntervention(t, h, eqID, taskID)
+		taskPhoto := decodeFile(t, uploadTaskPhoto(t, e, taskID, "task.jpg", realJPEG(t, 400, 200)))
+		invPhoto := decodeFile(t, uploadPhoto(t, e, invID, "inv.jpg", realJPEG(t, 400, 200)))
+		assertCopy(t, e, taskPhoto.Url, "small", sizedCopyPath(baseDir, "small", filepath.Join("equipments", itoa(eqID), "tasks", itoa(taskID)), taskPhoto.Name), 200, 100)
+		assertCopy(t, e, invPhoto.Url, "small", sizedCopyPath(baseDir, "small", filepath.Join("equipments", itoa(eqID), "interventions", itoa(invID)), invPhoto.Name), 200, 100)
+
+		rec := request(e, http.MethodDelete, "/api/equipments/"+itoa(eqID))
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("DELETE equipment: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		for _, size := range []string{"small", "medium"} {
+			dir := filepath.Join(baseDir, "cache", "photos", size, "equipments", itoa(eqID))
+			if n := countFiles(t, dir); n != 0 {
+				t.Errorf("%d copies remain under %s after the equipment was deleted", n, dir)
+			}
+		}
+	})
+
+	t.Run("task", func(t *testing.T) {
+		e, h, baseDir := newTestServer(t)
+		eqID := seedEquipment(t, h)
+		taskID := seedTask(t, h, eqID)
+		photo := decodeFile(t, uploadTaskPhoto(t, e, taskID, "task.jpg", realJPEG(t, 400, 200)))
+		copy := sizedCopyPath(baseDir, "small", filepath.Join("equipments", itoa(eqID), "tasks", itoa(taskID)), photo.Name)
+		assertCopy(t, e, photo.Url, "small", copy, 200, 100)
+
+		rec := request(e, http.MethodDelete, "/api/tasks/"+itoa(taskID))
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("DELETE task: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		if _, err := os.Stat(copy); !os.IsNotExist(err) {
+			t.Errorf("the task photo's copy %s remains after the task was deleted", copy)
+		}
+	})
+
+	t.Run("intervention", func(t *testing.T) {
+		e, h, baseDir := newTestServer(t)
+		eqID := seedEquipment(t, h)
+		taskID := seedTask(t, h, eqID)
+		invID := seedIntervention(t, h, eqID, taskID)
+		photo := decodeFile(t, uploadPhoto(t, e, invID, "inv.jpg", realJPEG(t, 400, 200)))
+		copy := sizedCopyPath(baseDir, "small", filepath.Join("equipments", itoa(eqID), "interventions", itoa(invID)), photo.Name)
+		assertCopy(t, e, photo.Url, "small", copy, 200, 100)
+
+		rec := request(e, http.MethodDelete, "/api/interventions/"+itoa(invID))
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("DELETE intervention: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		if _, err := os.Stat(copy); !os.IsNotExist(err) {
+			t.Errorf("the intervention photo's copy %s remains after the intervention was deleted", copy)
+		}
+	})
+}
+
+// An intervention moved to another equipment keeps its photos and their
+// addresses; the copies keyed by the old path are removed, and the next
+// request makes them again at the new path.
+func TestPhotoSize_MovedInterventionTakesItsCopies(t *testing.T) {
+	e, h, baseDir := newTestServer(t)
+	eq1 := seedEquipment(t, h)
+	task1 := seedTask(t, h, eq1)
+	invID := seedIntervention(t, h, eq1, task1)
+	photo := decodeFile(t, uploadPhoto(t, e, invID, "inv.jpg", realJPEG(t, 400, 200)))
+	oldCopy := sizedCopyPath(baseDir, "small", filepath.Join("equipments", itoa(eq1), "interventions", itoa(invID)), photo.Name)
+	assertCopy(t, e, photo.Url, "small", oldCopy, 200, 100)
+
+	eq2 := seedEquipment(t, h)
+	task2 := seedTask(t, h, eq2)
+	rec := putIntervention(t, e, invID, map[string]any{"task_id": task2, "date": today()})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("move intervention: expected 200, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if _, err := os.Stat(oldCopy); !os.IsNotExist(err) {
+		t.Errorf("the copy %s keyed by the old equipment remains after the move", oldCopy)
+	}
+
+	// The address is unchanged; the copy is made again at the new path.
+	newCopy := sizedCopyPath(baseDir, "small", filepath.Join("equipments", itoa(eq2), "interventions", itoa(invID)), photo.Name)
+	assertCopy(t, e, photo.Url, "small", newCopy, 200, 100)
+}
