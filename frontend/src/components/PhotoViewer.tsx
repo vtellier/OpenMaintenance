@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
 import { Icon } from '@/components/icons'
 import { MoreMenu } from '@/components/MoreMenu'
+import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { swipeStep, viewerPositionText } from '@/lib/photos'
 import type { MenuItem } from '@/lib/menuItems'
 
@@ -46,9 +47,18 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
   const current = images[index]
   const [zoomed, setZoomed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const overlayRef = useRef<HTMLDivElement>(null)
   const closeRequested = useRef(false)
   const swipedAt = useRef(0)
   const touchStart = useRef<{ x: number, y: number } | null>(null)
+
+  // The dialog takes the focus when it opens, keeps Tab inside it and gives
+  // it back when it closes (doc/gui/design.md, "Accessibility"). While a
+  // dialog of the page is over the viewer, its keys do nothing.
+  useDialogFocus(overlayRef, !suspended)
+  useEffect(() => {
+    overlayRef.current?.focus()
+  }, [])
 
   const requestClose = useCallback(() => {
     if (closeRequested.current) return
@@ -119,7 +129,7 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
   const position = viewerPositionText(index, images.length)
 
   return (
-    <div className="photo-viewer" role="dialog" aria-label={current.originalName}>
+    <div ref={overlayRef} className="photo-viewer" role="dialog" aria-modal="true" aria-label={current.originalName} tabIndex={-1}>
       <div className="photo-viewer__header">
         <span className="photo-viewer__position">{position ?? ''}</span>
         {error && <div className="flash flash--error">{error}</div>}

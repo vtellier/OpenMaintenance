@@ -2131,6 +2131,12 @@ div.doc-row__open {
   flex-direction: column;
 }
 
+/* The viewer takes the focus to hand it to its controls; its own panel
+   shows no outline, as .dialog's does (the global :focus-visible rule). */
+.photo-viewer:focus {
+  outline: none;
+}
+
 .photo-viewer__header {
   display: flex;
   align-items: center;
