@@ -177,3 +177,15 @@ describe('the form dialog and the confirm of the new look', () => {
     expect(blockOf('.dialog__body {')).toContain('overflow-y: auto')
   })
 })
+
+describe('the loading and failed states of the new look', () => {
+  test('the grey shapes of a loading page are soft rounded shapes', () => {
+    const block = blockOf('.skeleton {')
+    expect(block).toContain('background: var(--soft)')
+    expect(block).toContain('border-radius: var(--radius-card)')
+  })
+
+  test('the title of a loading page takes the page title size', () => {
+    expect(blockOf('.page-loading__title {')).toContain('font-size: var(--text-page-title)')
+  })
+})

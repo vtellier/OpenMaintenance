@@ -2985,6 +2985,53 @@ a.space-row:hover {
   }
 }
 
+/* Loading and failed states (PageLoading.tsx, LoadFailed.tsx): while a page
+   loads, its title and grey shapes of its content show, never a blank page;
+   a load that fails says so in place, with Try again. */
+.page-loading__title {
+  margin: 0;
+  font-size: var(--text-page-title);
+  line-height: 1.1;
+}
+
+.page-loading__shapes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.skeleton {
+  border-radius: var(--radius-card);
+  background: var(--soft);
+}
+
+.page-loading__shape {
+  height: 72px;
+}
+
+.page-loading__shape:nth-child(2) {
+  width: 80%;
+}
+
+.page-loading__shape:nth-child(3) {
+  width: 60%;
+}
+
+.load-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--soft);
+}
+
+.load-failed__message {
+  margin: 0;
+}
+
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
    No `size` on @page: the printer may take A4 or Letter. */
 @media print {
