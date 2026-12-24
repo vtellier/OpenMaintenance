@@ -154,6 +154,21 @@ func (s *Store) List(o Owner) ([]Attachment, error) {
 // Open returns what serving the attachment of o named name needs. It answers
 // ErrNotFound when o has no such attachment or its file is gone from disk.
 func (s *Store) Open(o Owner, name string) (Download, error) {
+	return s.open(o, name, "")
+}
+
+// OpenSized returns what serving the attachment of o named name at the
+// requested size needs (doc/file-storage.md, "Small copies of photos"). A
+// photo asked at a size is served as its small copy when one can be made —
+// made on the first request, kept in cache/photos/ — and as the original
+// otherwise: already smaller, over 50 megapixels, undecodable, or the copy
+// cannot be written. Any other kind, and no size, is served as Open serves it.
+func (s *Store) OpenSized(o Owner, name string, size Size) (Download, error) {
+	return s.open(o, name, size)
+}
+
+// open is Open and OpenSized's work; see them.
+func (s *Store) open(o Owner, name string, size Size) (Download, error) {
 	relPath := o.path(name)
 	originalName, err := s.originalName(o, relPath)
 	if err != nil {
@@ -163,11 +178,19 @@ func (s *Store) Open(o Owner, name string) (Download, error) {
 	if _, err := os.Stat(abs); err != nil {
 		return Download{}, ErrNotFound
 	}
-	return Download{
+	d := Download{
 		Path:        abs,
 		MimeType:    detectMime(abs),
 		Disposition: o.kind.disposition(originalName),
-	}, nil
+	}
+	if size == "" || !o.kind.photo {
+		return d, nil
+	}
+	if copy, ok := s.smallCopy(relPath, size); ok {
+		d.Path = copy
+		d.MimeType = "image/jpeg"
+	}
+	return d, nil
 }
 
 // Delete removes the attachment of o named name: its row, then its file. It

@@ -111,11 +111,24 @@ func headerJPEG(t *testing.T, w, h int) []byte {
 		sof.WriteByte(0x11)
 		sof.WriteByte(0)
 	}
+	// The scan header DecodeConfig reads up to, with no scan data after it.
+	sos := new(bytes.Buffer)
+	sos.WriteByte(3) // components in the scan
+	for i := 1; i <= 3; i++ {
+		sos.WriteByte(byte(i))
+		sos.WriteByte(0)
+	}
+	sos.WriteByte(0)  // Ss
+	sos.WriteByte(63) // Se
+	sos.WriteByte(0)  // Ah/Al
 	out := new(bytes.Buffer)
 	out.Write([]byte{0xFF, 0xD8})
 	out.Write([]byte{0xFF, 0xC0})
 	binary.Write(out, binary.BigEndian, uint16(sof.Len()+2))
 	out.Write(sof.Bytes())
+	out.Write([]byte{0xFF, 0xDA})
+	binary.Write(out, binary.BigEndian, uint16(sos.Len()+2))
+	out.Write(sos.Bytes())
 	out.Write([]byte{0xFF, 0xD9})
 	return out.Bytes()
 }

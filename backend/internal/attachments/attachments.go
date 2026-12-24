@@ -43,6 +43,9 @@ type Kind struct {
 	types       map[string]string
 	typeRefusal string // the reason given when the sniffed type is not allowed
 	inline      bool   // served inline rather than downloaded
+	// photo marks a photo kind: the server makes small copies of it
+	// (doc/file-storage.md, "Small copies of photos").
+	photo bool
 	// dir is the directory, relative to the base directory, holding the
 	// attachments of one owner.
 	dir func(equipmentID, ownerID int) string
@@ -81,6 +84,7 @@ var Photo = &Kind{
 	types:         photoTypes,
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
+	photo:         true,
 	dir: func(equipmentID, interventionID int) string {
 		return equipmentDir(equipmentID) + "/interventions/" + strconv.Itoa(interventionID)
 	},
@@ -96,6 +100,7 @@ var TaskPhoto = &Kind{
 	types:         photoTypes,
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
+	photo:         true,
 	dir: func(equipmentID, taskID int) string {
 		return equipmentDir(equipmentID) + "/tasks/" + strconv.Itoa(taskID)
 	},
@@ -112,6 +117,7 @@ var EquipmentPhoto = &Kind{
 	types:         photoTypes,
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
+	photo:         true,
 	dir: func(equipmentID, _ int) string {
 		return equipmentDir(equipmentID) + "/photo"
 	},
