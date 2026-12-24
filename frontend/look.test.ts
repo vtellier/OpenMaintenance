@@ -243,6 +243,18 @@ describe('the viewer\'s colors', () => {
   })
 })
 
+// Review of #320: the grid's tiles and the viewer's buttons take the radius
+// tokens (doc/gui/design.md, "Look"), never a radius of their own.
+describe('the shapes of the photos', () => {
+  test.each([
+    ['.photo-thumb {', 'var(--radius-picture)'],
+    ['.photo-add {', 'var(--radius-picture)'],
+    ['.photo-viewer__nav-button {', 'var(--radius-button)'],
+  ])('%s is rounded by a token', (selector, token) => {
+    expect(blockOf(selector)).toContain(`border-radius: ${token}`)
+  })
+})
+
 // Review of #319, findings 3 and 13: red means late and the Delete of its
 // confirm dialog, nothing else; an icon's flex rule lives in the
 // stylesheet, not in an inline style.
