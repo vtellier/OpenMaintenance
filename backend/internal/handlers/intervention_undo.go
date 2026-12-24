@@ -216,8 +216,11 @@ func (c *undoCapture) token(tx *sql.Tx, jobs []models.Intervention) (undoToken, 
 // longer what the batch left (doc/data-model.md, "Logging several jobs").
 var errUndoMoved = errors.New("Something changed since")
 
-// undoOutside names an id of the token outside the space of the path: the
-// undo answers 404 with the row's not-found message and touches nothing.
+// undoOutside names an equipment or task id of the token outside the space of
+// the path: the undo answers 404 with the row's not-found message and touches
+// nothing. An intervention id outside the space is not named here: it answers
+// 409 like one deleted since, so the answer does not tell whether a foreign id
+// exists (doc/spaces.md, "Rows by id").
 type undoOutside struct{ message string }
 
 func (e *undoOutside) Error() string { return e.message }
@@ -228,7 +231,9 @@ func (e *undoOutside) Error() string { return e.message }
 // named jobs with their photos and puts back what they changed: each
 // equipment's reading and freshness, each task's set-aside and current expiry
 // date. It is refused, with nothing changed, when anything moved since, and it
-// can only touch the space named in the path. A token that names nothing
+// can only touch the space named in the path: an equipment or task id outside
+// it answers 404, an intervention id 409 like one deleted since, so the answer
+// does not tell a foreign id from a deleted one. A token that names nothing
 // changes nothing.
 func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 	space, ok, err := h.pathSpace(ctx, slug)
@@ -298,7 +303,10 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 // transaction that would apply it: every named row is in the space of the
 // path, no job was edited or deleted since, and no reading, set-aside or
 // expiry date moved since the batch left it. A job gone since the batch was
-// deleted: the server keeps nothing, so a missing row is a moved one.
+// deleted: the server keeps nothing, so a missing row is a moved one. A job
+// outside the space is a moved one too, so a foreign intervention id gets the
+// same 409 as a deleted one; an equipment or task id outside gets the 404 of
+// a row that does not exist.
 func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 	for _, want := range token.Interventions {
 		var updatedAt time.Time
@@ -314,7 +322,7 @@ func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 			return err
 		}
 		if !rowSpace.Valid || rowSpace.Int64 != spaceID {
-			return &undoOutside{errInterventionRowNotFound}
+			return errUndoMoved
 		}
 		if !updatedAt.Equal(want.UpdatedAt) {
 			return errUndoMoved

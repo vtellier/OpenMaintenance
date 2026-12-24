@@ -1099,10 +1099,12 @@ paths:
         nothing changed, when anything moved since: one of the interventions
         was edited or deleted, or a reading, a set-aside or an expiry date is
         no longer what the batch left (`409` "Something changed since"). It
-        can only touch the space named in the path: an id outside it answers
-        `404`. The server keeps nothing for it; the values it writes back are
-        checked like the routes that may set them. A token that names nothing
-        changes nothing and answers `204`.
+        can only touch the space named in the path: an equipment or task id
+        outside it answers `404`; an intervention id outside it answers `409`,
+        like one deleted since, so the answer does not tell whether a foreign
+        id exists. The server keeps nothing for it; the values it writes back
+        are checked like the routes that may set them. A token that names
+        nothing changes nothing and answers `204`.
       tags:
         - Intervention
       requestBody:
@@ -1121,13 +1123,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
-          description: The space is not one of the caller's (`Space not found`), or an id of the token is outside it
+          description: The space is not one of the caller's (`Space not found`), or an equipment or task id of the token is outside it
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: Something changed since the batch ("Something changed since"); nothing is changed
+          description: Something changed since the batch ("Something changed since"), or an intervention id of the token is outside the space; nothing is changed
           content:
             application/json:
               schema:
