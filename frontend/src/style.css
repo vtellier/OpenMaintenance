@@ -2093,31 +2093,16 @@ div.doc-row__open {
   background: repeating-linear-gradient(45deg, transparent, transparent 6px, var(--border) 6px, var(--border) 7px);
 }
 
-.photo-thumb__del {
+/* The ⋯ of a missing photo, in the corner the × of a present one held. */
+.photo-thumb .more-menu {
   position: absolute;
   top: 4px;
   right: 4px;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 50%;
+}
+
+.photo-thumb .more-menu button {
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.photo-thumb__del:hover {
-  background: #ef4444;
-}
-
-.photo-thumb__del:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 /* Add a photo, under the grid: the dashed control of the prototype. */

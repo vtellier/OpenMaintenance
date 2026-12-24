@@ -5,6 +5,7 @@ import { apiConfig } from '@/api/config'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Icon } from '@/components/icons'
 import { Message } from '@/components/Message'
+import { MoreMenu } from '@/components/MoreMenu'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
 import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
@@ -166,14 +167,22 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
         {photos.map(f => (
           <div key={f.name} className="photo-thumb">
             {f.missing
-              // A photo missing on the server has nothing to show full-screen (#122).
-              ? <div className="photo-thumb__missing" title={f.originalName}>Photo missing on the server</div>
+              // A photo missing on the server has nothing to show full-screen
+              // (#122); it is deleted from its ⋯ (doc/gui/photos.md, "Photo grid").
+              ? (
+                <>
+                  <div className="photo-thumb__missing" title={f.originalName}>Photo missing on the server</div>
+                  <MoreMenu
+                    label={`More actions for ${f.originalName}`}
+                    items={[{ label: 'Delete', danger: true, onSelect: () => setConfirmDelete(f) }]}
+                  />
+                </>
+              )
               : (
                 <button type="button" className="photo-thumb__button" onClick={() => setViewing(f)}>
                   <img className="photo-thumb__img" src={photoThumbnailUrl(f.url)} alt={f.originalName} />
                 </button>
               )}
-            <button className="photo-thumb__del" title="Delete photo" onClick={() => setConfirmDelete(f)} disabled={deletingName === f.name}>×</button>
           </div>
         ))}
       </div>
