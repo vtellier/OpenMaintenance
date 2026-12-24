@@ -754,8 +754,8 @@ paths:
         stored: "reason must be professional, part, moment or other"; "Say
         what the task needs" (`other` with no note); "note is longer than 100
         characters"; "until must be a YYYY-MM-DD date"; "until must be after
-        today"; "since cannot be after today"; "The equipment is out of
-        service".
+        today"; "since must be a YYYY-MM-DD date"; "since cannot be after
+        today"; "The equipment is out of service".
       tags:
         - Task
       parameters:
