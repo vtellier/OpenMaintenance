@@ -19,6 +19,7 @@ import { EquipmentEditPage } from '@/pages/EquipmentEditPage'
 import { EquipmentHoursPage } from '@/pages/EquipmentHoursPage'
 import { EquipmentReportPage } from '@/pages/EquipmentReportPage'
 import { SecondFactorPage } from '@/pages/SecondFactorPage'
+import { SetAsidePage } from '@/pages/SetAsidePage'
 import { EquipmentsPage } from '@/pages/EquipmentsPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { InvitePage } from '@/pages/InvitePage'
@@ -125,6 +126,8 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
       const label = name ?? `Task #${page.id}`
       return { description: `${label} details`, title: `${label} | OpenMaintenance`, view: shell(<TaskPage slug={slug} taskId={page.id} nameHint={name} />) }
     }
+    case 'set-aside':
+      return { description: 'Tasks set aside', title: "Can't do yet | OpenMaintenance", view: shell(<SetAsidePage slug={slug} />) }
     case 'equipment':
       switch (page.view) {
         case 'detail': {

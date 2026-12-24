@@ -216,10 +216,11 @@ export function setAsideSections(tasks: readonly TaskRow[]): SetAsideSection[] {
 /**
  * The line under a row's title on the Can't do yet page: its equipment, who
  * or what (the reason when there is none), and the return date, each only
- * when there is one (doc/gui/tasks.md, "Can't do yet page").
+ * when there is one (doc/gui/tasks.md, "Can't do yet page"). An equipment
+ * name the list could not give is left out.
  */
 export function setAsideRowSubtitle(aside: SetAsideRow, equipmentName: string, now: Date = new Date()): string {
-  const parts = [equipmentName, aside.note || reasonLabel(aside.reason)]
+  const parts = [equipmentName, aside.note || reasonLabel(aside.reason)].filter(part => part !== '')
   if (aside.until) parts.push('back on ' + formatCalendarDate(aside.until, now))
   return parts.join(' · ')
 }
