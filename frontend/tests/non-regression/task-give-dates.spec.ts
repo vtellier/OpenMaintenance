@@ -118,18 +118,20 @@ test('what is given for a task still incomplete is saved, and the task stays on 
   await expect(dialog.getByLabel('At how many hours', { exact: true })).toBeVisible()
   await expect(dialog.getByLabel('Hour meter now', { exact: true })).toBeVisible()
 
-  // Only the date is given: it is saved all the same.
-  await dialog.getByLabel('Last done', { exact: true }).fill(day(-30))
+  // Only the reading is given, below the hours interval so no rule is overdue:
+  // it is saved all the same, and no date is invented.
+  await dialog.getByLabel('Hour meter now', { exact: true }).fill('50')
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('1 date saved. The app can now tell when it is due.')).toBeVisible()
+  const saved = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(saved.hours).toBe(50)
 
-  // The task stays incomplete: the reading is still missing, and the button
-  // now reads Give the reading.
-  await expect(page.getByText("It may be overdue: the app doesn't know the hour meter's reading.")).toBeVisible()
-  await expect(page.getByRole('main').getByRole('button', { name: 'Give the reading' })).toBeVisible()
+  // The task stays incomplete: the last done date is still missing.
+  await expect(page.getByText("It may be overdue: the app doesn't know when it was last done.")).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Give a date' })).toBeVisible()
   const interventions = await (await page.request.get(`${API}/spaces/my-space/interventions`)).json()
-  expect(interventions.some((i: { task_id: number }) => i.task_id === task.id)).toBe(true)
+  expect(interventions.some((i: { task_id: number }) => i.task_id === task.id)).toBe(false)
 })
 
 test('a refused value keeps the form open with the reason beside the task', async ({ page, expectErrors }) => {

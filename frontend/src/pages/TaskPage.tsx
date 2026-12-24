@@ -5,6 +5,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DocumentRow } from '@/components/DocumentRow'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
+import { GiveDatesModal } from '@/components/GiveDatesModal'
 import { Icon } from '@/components/icons'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Message } from '@/components/Message'
@@ -20,6 +21,7 @@ import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
 import { responseOf, formatHours } from '@/lib/format'
+import { giveDatesButtonLabel, giveDatesMessage } from '@/lib/giveDates'
 import type { InterventionFormSource } from '@/lib/interventionForm'
 import { equipmentInterventions, newestFirst } from '@/lib/interventions'
 import type { MenuItem } from '@/lib/menuItems'
@@ -56,7 +58,8 @@ interface TaskPageProps {
  * a task opens to be read — its name and timing in the long form, what to do,
  * its photos, the facts, the equipment's documents and its logged jobs, Back,
  * Edit, and ⋯ with Delete. Set aside, with its note, Bring back and Undo, is
- * here too; Give a date is its own slice.
+ * here too, and Give the missing dates, the form an incomplete task opens
+ * first (doc/gui/tasks.md, "Give the missing dates").
  * A task that is gone says "Not here any more"; the route has already moved a
  * task of another of the account's spaces to that space's address.
  */
@@ -74,11 +77,12 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
 
   const [editing, setEditing] = useState(false)
   const [settingAside, setSettingAside] = useState(false)
+  const [givingDates, setGivingDates] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-  // The message of the last set-aside change, with what Undo does.
-  const [message, setMessage] = useState<{ text: string, onUndo: () => void } | null>(null)
+  // The message of the last change, with what Undo does when there is one.
+  const [message, setMessage] = useState<{ text: string, onUndo?: () => void } | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
@@ -235,6 +239,8 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   const eq = equipment
   const equipmentId = task.equipmentId
   const outOfService = isDecommissioned(eq)
+  // A task that may be overdue opens Give the missing dates first, as its main button.
+  const mayBeOverdue = !outOfService && task.dueStatus === 'incomplete'
   // The equipment's interventions, and the task's own, newest first.
   const done = newestFirst(interventions.filter(inv => inv.taskId === taskId))
   const totalHours = interventions.some(isReplacement)
@@ -282,7 +288,16 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
             </div>
           )}
           <div className="task-actions">
-            <button type="button" className="button button--main" onClick={() => setFormSource({ done: { taskId } })}>
+            {mayBeOverdue && (
+              <button type="button" className="button button--main" onClick={() => setGivingDates(true)}>
+                {giveDatesButtonLabel([task])}
+              </button>
+            )}
+            <button
+              type="button"
+              className={mayBeOverdue ? 'button button--secondary' : 'button button--main'}
+              onClick={() => setFormSource({ done: { taskId } })}
+            >
               Log work
             </button>
             {!outOfService && task.setAside == null && (
@@ -407,6 +422,20 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           task={task}
           onClose={() => setSettingAside(false)}
           onSaved={(row, previous) => onSetAsideSaved(row, previous)}
+        />
+      )}
+
+      {givingDates && (
+        <GiveDatesModal
+          slug={slug}
+          tasks={[task]}
+          equipments={[eq]}
+          onClose={() => setGivingDates(false)}
+          onSaved={async saved => {
+            setGivingDates(false)
+            setMessage({ text: giveDatesMessage(saved) })
+            await reload()
+          }}
         />
       )}
 
