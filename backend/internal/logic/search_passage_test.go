@@ -75,6 +75,33 @@ func TestPassageMarksTheMatchedWords(t *testing.T) {
 				{Text: "er", Match: false},
 			},
 		},
+		{
+			name:   "a combining accent stays in the marked piece, at its own position",
+			query:  "helice",
+			fields: []string{"He\u0301lice manual.pdf"},
+			want: []models.SearchPiece{
+				{Text: "He\u0301lice", Match: true},
+				{Text: " manual.pdf", Match: false},
+			},
+		},
+		{
+			name:   "a decomposed query marks the precomposed text",
+			query:  "he\u0301lice",
+			fields: []string{"La Hélice"},
+			want: []models.SearchPiece{
+				{Text: "La ", Match: false},
+				{Text: "Hélice", Match: true},
+			},
+		},
+		{
+			name:   "a Hangul syllable marks whole, jamo and all",
+			query:  "한",
+			fields: []string{"한눈"},
+			want: []models.SearchPiece{
+				{Text: "한", Match: true},
+				{Text: "눈", Match: false},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -127,5 +154,9 @@ func TestPassageNilWhenNothingMatches(t *testing.T) {
 	}
 	if got := Passage("   ", "Oil change"); got != nil {
 		t.Errorf("Passage of an empty query = %v, want nil", got)
+	}
+	// Two different Hangul syllables fold to different forms.
+	if got := Passage("하나", "한눈"); got != nil {
+		t.Errorf("Passage of 하나 in 한눈 = %v, want nil", got)
 	}
 }

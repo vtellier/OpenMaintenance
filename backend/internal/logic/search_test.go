@@ -2,7 +2,6 @@ package logic
 
 import (
 	"testing"
-	"unicode/utf8"
 )
 
 // Issue #318: the search of a space matches without capitals or accents,
@@ -31,13 +30,26 @@ func TestNormalizeFoldsCapitalsAndAccents(t *testing.T) {
 	}
 }
 
-// A position in the normalized text is the same position in the original:
-// the passage cuts the original text at the positions the match found.
-func TestNormalizeKeepsOneRunePerRune(t *testing.T) {
-	for _, s := range []string{"Hélice", "ÉLÉPHANT à Noël", "Oil change", "œuf"} {
-		if got, want := utf8.RuneCountInString(Normalize(s)), utf8.RuneCountInString(s); got != want {
-			t.Errorf("Normalize(%q) has %d runes, want %d (one per rune of the original)", s, got, want)
-		}
+// Issue #318, review: an accent written as a combining mark folds like a
+// precomposed one, in the row and in the query, and a Hangul syllable keeps
+// all its jamo — two different syllables never fold to the same form.
+func TestNormalizeFoldsDecomposedAccentsAndHangul(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"He\u0301lice", "helice"},
+		{"he\u0301lice", "helice"},
+		{"Hélice", "helice"},
+		{"하나", "하나"},
+		{"한눈", "한눈"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.in, func(t *testing.T) {
+			if got := Normalize(tt.in); got != tt.want {
+				t.Errorf("Normalize(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -93,6 +105,48 @@ func TestMatch(t *testing.T) {
 			name:          "accents in the query too",
 			query:         "hÉlice",
 			rowName:       "helice",
+			wantMatched:   true,
+			wantNameMatch: true,
+		},
+		{
+			name:          "a combining accent in the row folds away",
+			query:         "helice",
+			rowName:       "He\u0301lice manual.pdf",
+			wantMatched:   true,
+			wantNameMatch: true,
+		},
+		{
+			name:          "a precomposed query finds a decomposed row",
+			query:         "hélice",
+			rowName:       "He\u0301lice",
+			wantMatched:   true,
+			wantNameMatch: true,
+		},
+		{
+			name:          "a decomposed query finds a precomposed row",
+			query:         "he\u0301lice",
+			rowName:       "Hélice",
+			wantMatched:   true,
+			wantNameMatch: true,
+		},
+		{
+			name:          "two different Hangul syllables do not match",
+			query:         "하나",
+			rowName:       "한눈",
+			wantMatched:   false,
+			wantNameMatch: false,
+		},
+		{
+			name:          "a Hangul syllable matches its own text",
+			query:         "한",
+			rowName:       "한눈",
+			wantMatched:   true,
+			wantNameMatch: true,
+		},
+		{
+			name:          "the same Hangul word matches itself",
+			query:         "하나",
+			rowName:       "하나",
 			wantMatched:   true,
 			wantNameMatch: true,
 		},
