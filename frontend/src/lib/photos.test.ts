@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
-import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoThumbnailUrl, taskPhotos, uploadPhotos, viewerPositionText } from '@/lib/photos'
+import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoThumbnailUrl, swipeStep, taskPhotos, uploadPhotos, viewerPositionText } from '@/lib/photos'
 
 // The photos of an intervention (doc/gui/interventions.md, "Photos") and of a
 // task (doc/gui/tasks.md, "Photos"): one section, whose owner is the only
@@ -148,6 +148,29 @@ describe('viewerPositionText', () => {
   it('says nothing for a single photo: there is nowhere to go (#320)', () => {
     expect(viewerPositionText(0, 1)).toBeNull()
     expect(viewerPositionText(0, 0)).toBeNull()
+  })
+})
+
+describe('swipeStep', () => {
+  it('a horizontal drag left goes to the next photo, right to the previous one (#320)', () => {
+    expect(swipeStep(-120, 10)).toBe(1)
+    expect(swipeStep(120, -10)).toBe(-1)
+  })
+
+  it('a drag of 50 px or less stays on the same photo', () => {
+    expect(swipeStep(-50, 0)).toBe(0)
+    expect(swipeStep(50, 0)).toBe(0)
+    expect(swipeStep(-30, 5)).toBe(0)
+  })
+
+  it('a mostly vertical drag stays on the same photo', () => {
+    expect(swipeStep(-120, 200)).toBe(0)
+    expect(swipeStep(10, -300)).toBe(0)
+  })
+
+  it('any drag stays while the photo is zoomed: it pans the photo instead (#320)', () => {
+    expect(swipeStep(-120, 10, true)).toBe(0)
+    expect(swipeStep(120, -10, true)).toBe(0)
   })
 })
 
