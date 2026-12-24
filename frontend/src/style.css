@@ -818,8 +818,10 @@ code {
   font-weight: 600;
 }
 
+/* An old hour-meter reading is the warning of the spec, never the late red,
+   which says overdue and nothing else (doc/gui/design.md, "Colors"; principle 4). */
 .hours-banner__updated.very-stale {
-  color: var(--late);
+  color: var(--warning);
   font-weight: 600;
 }
 
@@ -1072,9 +1074,10 @@ code {
   font-weight: 600;
 }
 
+/* Same warning as the banner's: an old reading is never the late red. */
 .equipment-card__hours .very-stale,
 .detail-header__hours .very-stale {
-  color: var(--late);
+  color: var(--warning);
   font-weight: 600;
 }
 
