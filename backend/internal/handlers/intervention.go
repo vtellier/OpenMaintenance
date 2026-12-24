@@ -161,7 +161,10 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 
 	// Each job is checked and stored in the list's order, inside the one
 	// transaction: the first refusal rolls back every job, and the answer
-	// names the refused one.
+	// names the refused one. The capture snapshots what each job touches
+	// before its side effects, so the answer can carry the undo token.
+	capture := newUndoCapture()
+	var undo undoToken
 	err = dbpackage.InTx(h.DB, func(tx *sql.Tx) error {
 		for i := range in.Interventions {
 			job := &in.Interventions[i]
@@ -177,6 +180,9 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 			if err := checkInterventionEquipment(tx, space.ID, job); err != nil {
 				return refuseBatchJob(i, err)
 			}
+			if err := capture.touch(tx, job); err != nil {
+				return refuseBatchJob(i, err)
+			}
 			if err := dbpackage.CreateInterventionTx(tx, space.ID, job); err != nil {
 				return refuseBatchJob(i, err)
 			}
@@ -187,7 +193,9 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 				return refuseBatchJob(i, err)
 			}
 		}
-		return nil
+		var err error
+		undo, err = capture.token(tx, in.Interventions)
+		return err
 	})
 	if err != nil {
 		var refused *batchJobRefusal
@@ -206,7 +214,8 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 	}
 	return ctx.JSON(201, struct {
 		Interventions []models.Intervention `json:"interventions"`
-	}{Interventions: in.Interventions})
+		Undo          undoToken             `json:"undo"`
+	}{Interventions: in.Interventions, Undo: undo})
 }
 
 func (h *Handler) GetIntervention(ctx echo.Context, id int) error {

@@ -236,6 +236,19 @@ func CorrectEquipmentHours(db *sql.DB, id int, hours float64, at time.Time) erro
 	return err
 }
 
+// RestoreEquipmentHoursTx puts back, in tx, the reading and the freshness an
+// undo token held before a batch: any values, the stored ones included, at
+// their exact timestamps. Nil clears. Only the hourmeter package calls it,
+// through RestoreUndo: an undo is the other path that can move the meter back,
+// and it restores what the batch itself left, nothing else.
+func RestoreEquipmentHoursTx(tx *sql.Tx, id int, hours *float64, hoursUpdatedAt *time.Time) error {
+	_, err := tx.Exec(
+		`UPDATE equipments SET hours = ?, hours_updated_at = ?, updated_at = ? WHERE id = ?`,
+		hours, hoursUpdatedAt, time.Now(), id,
+	)
+	return err
+}
+
 // ListEquipments returns the equipments of a space.
 func ListEquipments(db *sql.DB, spaceID int64) ([]models.Equipment, error) {
 	rows, err := db.Query(equipmentSelect+` WHERE e.space_id = ?`, spaceID)

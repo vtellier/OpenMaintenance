@@ -419,9 +419,10 @@ func TestUndoBatch_OutsideTheSpace(t *testing.T) {
 			if got := errorOf(t, rec); got != tc.wantError {
 				t.Errorf("error = %q, want %q", got, tc.wantError)
 			}
-			// Nothing moved: alice's job is still there, bob's rows untouched.
-			if list := decode[[]map[string]any](t, as(w.e, w.alice, http.MethodGet, "/api/spaces/my-space/interventions", nil), http.StatusOK); len(list) != 1 {
-				t.Errorf("alice's interventions = %d, want her job kept", len(list))
+			// Nothing moved: alice's job is still there (the one seedSpaceRows
+			// made and the one the batch logged), bob's rows untouched.
+			if list := decode[[]map[string]any](t, as(w.e, w.alice, http.MethodGet, "/api/spaces/my-space/interventions", nil), http.StatusOK); len(list) != 2 {
+				t.Errorf("alice's interventions = %d, want her 2 kept", len(list))
 			}
 			if rec := as(w.e, w.bob, http.MethodGet, "/api/interventions/"+itoa(w.b.inv), nil); rec.Code != http.StatusOK {
 				t.Errorf("bob's intervention answers %d, want it untouched", rec.Code)

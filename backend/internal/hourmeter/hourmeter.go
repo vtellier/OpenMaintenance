@@ -123,6 +123,16 @@ func Correct(db *sql.DB, eq *models.Equipment, hours float64) error {
 	return nil
 }
 
+// RestoreUndo puts back, in tx, the reading and the freshness an undo token
+// held before a batch logged jobs (doc/data-model.md, "Logging several jobs").
+// It is the undo's own path: it writes the before values whatever they are,
+// lower included, at their exact timestamps, and clears them when the token
+// held none. The handler has already checked that nothing moved since, so the
+// values it restores are exactly what the batch found. Nil clears.
+func RestoreUndo(tx *sql.Tx, equipmentID int, hours *float64, hoursUpdatedAt *time.Time) error {
+	return dbpackage.RestoreEquipmentHoursTx(tx, equipmentID, hours, hoursUpdatedAt)
+}
+
 // confirm stores an explicit reading: never lower than the current one, and
 // fresh even when unchanged.
 func confirm(db *sql.DB, eq *models.Equipment, hours float64) error {

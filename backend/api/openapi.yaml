@@ -1083,6 +1083,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/interventions/undo:
+    post:
+      operationId: undoInterventionBatch
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+      summary: Take back a batch log
+      description: >-
+        Take back the jobs of a batch log (doc/data-model.md, "Logging
+        several jobs"): the body is the `undo` token of the batch's answer,
+        sent back as it is. In one transaction it deletes those interventions
+        with their photos and puts back what they changed — each equipment's
+        reading and `hours_updated_at`, each task's set-aside and
+        `current_expiry_date` — and answers `204`. It is refused, with
+        nothing changed, when anything moved since: one of the interventions
+        was edited or deleted, or a reading, a set-aside or an expiry date is
+        no longer what the batch left (`409` "Something changed since"). It
+        can only touch the space named in the path: an id outside it answers
+        `404`. The server keeps nothing for it; the values it writes back are
+        checked like the routes that may set them. A token that names nothing
+        changes nothing and answers `204`.
+      tags:
+        - Intervention
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterventionUndo'
+      responses:
+        '204':
+          description: The jobs are deleted and what they changed is put back
+        '400':
+          description: The token is unreadable, or a value it would write back is refused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The space is not one of the caller's (`Space not found`), or an id of the token is outside it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Something changed since the batch ("Something changed since"); nothing is changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /interventions/{id}:
     get:
       operationId: getIntervention
@@ -3657,12 +3706,15 @@ components:
       type: object
       required:
         - interventions
+        - undo
       description: The answer of a batch log, the jobs in the same order as the request.
       properties:
         interventions:
           type: array
           items:
             $ref: '#/components/schemas/Intervention'
+        undo:
+          $ref: '#/components/schemas/InterventionUndo'
     InterventionBatchRefusal:
       type: object
       required:
@@ -3679,6 +3731,111 @@ components:
           description: >-
             The refused job's place in the list, from 0. Absent when the list
             itself is refused (not 1 to 50 jobs, unreadable body).
+    InterventionUndo:
+      type: object
+      description: >-
+        What a batch log changed, carried by its answer as `undo` and sent
+        back as it is to POST /spaces/{slug}/interventions/undo to take the
+        jobs back (doc/data-model.md, "Logging several jobs"). The server
+        keeps nothing: the client holds this token. `interventions` names the
+        new jobs with the `updated_at` the batch left, so an edit since is
+        detected; `equipments` and `tasks` name every equipment and task the
+        jobs touched, with what they hold before and after, so a reading, a
+        set-aside or an expiry date that moved since is detected. An entry
+        whose before equals its after names something the jobs touched
+        without changing.
+      required:
+        - interventions
+        - equipments
+        - tasks
+      properties:
+        interventions:
+          type: array
+          items:
+            $ref: '#/components/schemas/UndoIntervention'
+        equipments:
+          type: array
+          items:
+            $ref: '#/components/schemas/UndoEquipment'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/UndoTask'
+    UndoIntervention:
+      type: object
+      required:
+        - id
+        - updated_at
+      properties:
+        id:
+          type: integer
+          description: The id of a job the batch logged
+        updated_at:
+          type: string
+          format: date-time
+          description: The job's updated_at as the batch left it
+    UndoReading:
+      type: object
+      description: An equipment's reading and its freshness, before or after a batch.
+      required:
+        - hours
+        - hours_updated_at
+      properties:
+        hours:
+          type: number
+          nullable: true
+          description: The reading; null when the equipment has none
+        hours_updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: The reading's freshness; null when there is none
+    UndoEquipment:
+      type: object
+      required:
+        - id
+        - before
+        - after
+      properties:
+        id:
+          type: integer
+          description: An equipment one of the jobs touched
+        before:
+          $ref: '#/components/schemas/UndoReading'
+        after:
+          $ref: '#/components/schemas/UndoReading'
+    UndoTaskState:
+      type: object
+      description: >-
+        A task's set-aside and current expiry date, before or after a batch.
+        set_aside is the stored one (the four columns), not the computed
+        answer of a task read: null when the columns are all empty.
+      required:
+        - set_aside
+        - current_expiry_date
+      properties:
+        set_aside:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/SetAside'
+        current_expiry_date:
+          type: string
+          format: date
+          nullable: true
+    UndoTask:
+      type: object
+      required:
+        - id
+        - before
+        - after
+      properties:
+        id:
+          type: integer
+          description: A task one of the jobs touched
+        before:
+          $ref: '#/components/schemas/UndoTaskState'
+        after:
+          $ref: '#/components/schemas/UndoTaskState'
     SpaceDrawing:
       type: string
       enum:
