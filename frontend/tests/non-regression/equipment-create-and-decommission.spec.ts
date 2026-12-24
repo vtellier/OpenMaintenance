@@ -106,18 +106,15 @@ test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, a
   // Today is after the decommissioning date; no rule refuses it.
   await row.getByRole('button', { name: 'Log work' }).click()
   const modal = page.locator('.modal')
-  const today = await dayFromToday(page, 0)
-  await expect(modal.getByLabel('Date', { exact: true })).toHaveValue(today)
+  const date = modal.getByLabel('Date', { exact: true })
+  await expect(date).toHaveValue(await dayFromToday(page, 0))
+  // A fixed date, after the decommissioning too: its text is known.
+  await date.fill('2025-07-15')
   await modal.getByRole('button', { name: 'Save' }).click()
 
   await expect(modal).toBeHidden()
-  // The Last: line shows the date in the short format ("24 Dec"), not YYYY-MM-DD.
-  const todayDisplay = await page.evaluate(d => {
-    const [y, m, dd] = d.split('-').map(Number)
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    return dd + ' ' + months[m - 1] + (y === new Date().getFullYear() ? '' : ' ' + y)
-  }, today)
-  await expect(row).toContainText(`Last: ${todayDisplay}`)
+  // The Last: line shows the date in the short format, with its year.
+  await expect(row).toContainText('Last: 15 Jul 2025')
   await expect(row.locator('.due-indicator')).toHaveCount(0)
   const interventions: { date: string }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
   expect(interventions).toHaveLength(1)

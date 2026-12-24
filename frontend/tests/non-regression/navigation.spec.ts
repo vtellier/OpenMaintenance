@@ -17,9 +17,9 @@ import { apiPost, expect, test, type Page } from '../fixtures'
  */
 
 const sections = [
-  { name: 'Home', path: '/s/my-space/' },
-  { name: 'Equipment', path: '/s/my-space/equipments' },
-  { name: 'History', path: '/s/my-space/history' },
+  { name: 'Home', path: '/s/my-space/', h1: 'My space' },
+  { name: 'Equipment', path: '/s/my-space/equipments', h1: 'Equipment' },
+  { name: 'History', path: '/s/my-space/history', h1: 'History' },
 ]
 
 /** The navigation the viewport shows: the top bar, or the bottom tabs. */
@@ -39,7 +39,7 @@ async function expectHighlighted(page: Page, current: string) {
 test('opening the app at / lands on Home', async ({ page }) => {
   await page.goto('/')
   await page.waitForURL('/s/my-space/')
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My space')
   await expectHighlighted(page, 'Home')
 })
 
@@ -49,7 +49,7 @@ test('each section is one click away in the navigation, and is highlighted once 
   for (const s of sections) {
     await appNav(page).getByRole('link', { name: s.name }).click()
     await page.waitForURL(s.path)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(s.h1)
     await expectHighlighted(page, s.name)
   }
 })

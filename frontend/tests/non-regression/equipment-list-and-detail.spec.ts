@@ -7,24 +7,14 @@ import { apiPost, expect, test, type Page } from '../fixtures'
  * Issue: #150
  */
 
-/** Yesterday's date in the browser's timezone. */
-async function yesterday(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const d = new Date()
-    d.setDate(d.getDate() - 1)
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  })
-}
-
 test('a card shows its description, hour-meter, last intervention and most urgent task, and opens the Maintenance program tab', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Card Detail Mower', description: 'Card Detail ride-on mower', tracks_hours: true, hours: 250,
   })
-  const done = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Blade check', months_interval: 12 })
+  const done = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Blade check', months_interval: 1200 })
   // Never done, no commissioning date: incomplete (#103).
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Belt', months_interval: 12 })
-  const day = await yesterday(page)
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: day })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: '2025-03-15' })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Card Detail Bare Trailer' })
 
   await page.goto('/s/my-space/equipments')
@@ -32,13 +22,8 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   await expect(card).toContainText('Card Detail ride-on mower')
   await expect(card).toContainText('250 h')
   await expect(card).toContainText('just now')
-  // The Last: line shows the date in the short format ("23 Dec"), not YYYY-MM-DD.
-  const dayDisplay = await page.evaluate(d => {
-    const [y, m, dd] = d.split('-').map(Number)
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    return dd + ' ' + months[m - 1] + (y === new Date().getFullYear() ? '' : ' ' + y)
-  }, day)
-  await expect(card).toContainText(`Last: Card Detail Blade check, ${dayDisplay}`)
+  // The Last: line shows the date in the short format, with its year.
+  await expect(card).toContainText('Last: Card Detail Blade check, 15 Mar 2025')
   await expect(card).toContainText('May be overdue')
   await expect(card).toContainText('Card Detail Belt — never done, no in-service date')
 

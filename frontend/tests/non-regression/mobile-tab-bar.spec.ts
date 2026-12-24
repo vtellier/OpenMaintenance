@@ -11,9 +11,9 @@ import { apiPost, expect, test } from '../fixtures'
  */
 
 const tabs = [
-  { name: 'Home', path: '/s/my-space/' },
-  { name: 'Equipment', path: '/s/my-space/equipments' },
-  { name: 'History', path: '/s/my-space/history' },
+  { name: 'Home', path: '/s/my-space/', h1: 'My space' },
+  { name: 'Equipment', path: '/s/my-space/equipments', h1: 'Equipment' },
+  { name: 'History', path: '/s/my-space/history', h1: 'History' },
 ]
 
 test('the bottom tabs replace the top bar: Home, Equipment, Log work in the middle, History', async ({ page }) => {
@@ -46,6 +46,7 @@ test('tapping a tab opens its section and highlights that tab', async ({ page })
   for (const t of [...tabs.slice(1), tabs[0]]) {
     await tabBar.getByRole('link', { name: t.name }).tap()
     await page.waitForURL(t.path)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.h1)
     await expect(tabBar.getByRole('link', { name: t.name })).toHaveClass(/(^|\s)active(\s|$)/)
     for (const other of tabs.filter(o => o !== t)) {
       await expect(tabBar.getByRole('link', { name: other.name })).not.toHaveClass(/(^|\s)active(\s|$)/)
@@ -99,7 +100,7 @@ test.describe('on a portrait tablet', () => {
   // Issue: https://github.com/vtellier/OpenMaintenance/issues/174
   test('the tab bar replaces the top bar', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My space')
     await expect(page.locator('.navbar-desktop')).toBeHidden()
     await expect(page.locator('.navbar-mobile')).toBeVisible()
   })
@@ -112,8 +113,19 @@ test.describe('on a landscape tablet', () => {
   // Issue: https://github.com/vtellier/OpenMaintenance/issues/174
   test('the top bar stays, with no tab bar', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My space')
     await expect(page.locator('.navbar-desktop')).toBeVisible()
     await expect(page.locator('.navbar-mobile')).toBeHidden()
   })
+})
+
+test('the tabs hide while the Log work form is open', async ({ page }) => {
+  await page.goto('/s/my-space/')
+  const tabBar = page.locator('.navbar-mobile')
+  await tabBar.getByRole('button', { name: 'Log work' }).tap()
+  const modal = page.locator('.modal')
+  await expect(modal).toBeVisible()
+  await expect(tabBar).toBeHidden()
+  await modal.getByRole('button', { name: 'Cancel' }).tap()
+  await expect(tabBar).toBeVisible()
 })
