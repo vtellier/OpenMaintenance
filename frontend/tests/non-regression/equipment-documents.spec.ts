@@ -14,7 +14,7 @@ test('a document uploads into the list, downloads from its ⋯ menu, and is dele
   const content = '%PDF-1.4 Docs Flow manual'
 
   await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
-  await expect(page.getByText('No documents attached.')).toBeVisible()
+  await expect(page.getByText('No documents yet. Its manual is a good start.')).toBeVisible()
   await page.getByLabel('Add a document', { exact: true }).setInputFiles({
     name: 'docs-flow-manual.pdf',
     mimeType: 'application/pdf',
@@ -26,7 +26,7 @@ test('a document uploads into the list, downloads from its ⋯ menu, and is dele
   // The row names the file's type, its size and its date.
   await expect(row.locator('.doc-row__meta')).toContainText('PDF')
   await expect(row.locator('.doc-row__meta')).toContainText(`${content.length} B`)
-  await expect(page.getByText('No documents attached.')).toHaveCount(0)
+  await expect(page.getByText('No documents yet. Its manual is a good start.')).toHaveCount(0)
 
   // Download is in the row's ⋯ menu.
   await row.getByRole('button', { name: 'More actions for docs-flow-manual.pdf' }).click()
@@ -53,7 +53,7 @@ test('a document uploads into the list, downloads from its ⋯ menu, and is dele
   await confirm.getByRole('button', { name: 'Delete' }).click()
 
   await expect(row).toHaveCount(0)
-  await expect(page.getByText('No documents attached.')).toBeVisible()
+  await expect(page.getByText('No documents yet. Its manual is a good start.')).toBeVisible()
   const files = await (await page.request.get(`${API}/equipments/${eq.id}/files`)).json()
   expect(files).toEqual([])
 })

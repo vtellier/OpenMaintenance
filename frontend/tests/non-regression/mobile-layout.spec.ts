@@ -73,8 +73,8 @@ test('History shows each intervention as a card, its date under its task, with n
 })
 
 // Review of #319: at 360 px, the equipment page's "Export", "Report" and
-// "+ Add task" ran past the page margin (doc/gui/design.md, "Layout": from
-// 360 px wide, nothing scrolls sideways).
+// "Add" ran past the page margin (doc/gui/design.md, "Layout": from 360 px
+// wide, nothing scrolls sideways).
 test.describe('on a 360 px wide phone', () => {
   test.use({ viewport: { width: 360, height: 740 } })
 
@@ -90,7 +90,7 @@ test.describe('on a 360 px wide phone', () => {
     for (const control of [
       page.getByRole('button', { name: 'Export' }),
       page.getByRole('link', { name: 'Report' }),
-      page.getByRole('button', { name: '+ Add task' }),
+      page.getByRole('button', { name: 'Add', exact: true }),
     ]) {
       const box = (await control.boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(margin)

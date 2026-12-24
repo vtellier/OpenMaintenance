@@ -59,13 +59,17 @@ test('deleting a group keeps its equipments, now ungrouped', async ({ page }) =>
   await expect(page.locator('.equipment-group').locator('.card').filter({ hasText: 'Groups Genoa' })).toHaveCount(0)
 })
 
-test('changing the icon from the equipment header keeps its group', async ({ page }) => {
+test('changing the icon from the edit form keeps its group', async ({ page }) => {
   const safety = await apiPost(page, '/spaces/my-space/groups', { name: 'Groups Safety' })
   const jacket = await apiPost(page, '/spaces/my-space/equipments', { name: 'Groups Life Jacket', icon: '⛵', group_id: safety.id })
 
-  await page.goto(`/s/my-space/equipments/${jacket.id}`)
-  await page.getByTitle('Change icon').click()
+  // The icon picker left the equipment page with #322: it lives in the edit
+  // form (doc/gui/equipments.md, "Flow: Add or edit an equipment").
+  await page.goto(`/s/my-space/equipments/${jacket.id}/edit`)
+  await page.getByRole('button', { name: /Choose icon/ }).click()
   await page.getByRole('button', { name: 'Reset to 🔧' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.waitForURL(`/s/my-space/equipments/${jacket.id}`)
 
   await expect.poll(async () => {
     const eq = await (await page.request.get(`${API}/equipments/${jacket.id}`)).json()

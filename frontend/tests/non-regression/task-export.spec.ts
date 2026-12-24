@@ -1,10 +1,10 @@
 import { apiPost, expect, test, type Page } from '../fixtures'
 
 /**
- * Flow, not a bug: Export tasks from an equipment's Tasks tab, as a Markdown
- * table copied to the clipboard, or downloaded when the clipboard is
- * unavailable (doc/gui/tasks.md, "Export tasks"). The Markdown itself is
- * pinned by the Vitest tests of src/lib/taskExport.ts.
+ * Flow, not a bug: Export tasks from the equipment page's maintenance
+ * program, as a Markdown table copied to the clipboard, or downloaded when
+ * the clipboard is unavailable (doc/gui/tasks.md, "Export tasks"). The
+ * Markdown itself is pinned by the Vitest tests of src/lib/taskExport.ts.
  * Issue: #221
  */
 
@@ -26,12 +26,17 @@ async function createEquipmentWithTasks(page: Page, name: string): Promise<numbe
   return eq.id
 }
 
+/** A part of the equipment page, scoped by its heading. */
+function part(page: Page, heading: string) {
+  return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
+}
+
 test('Export is hidden on an equipment with no tasks', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Export Empty Eq' })
 
   await page.goto('/s/my-space/equipments/' + eq.id)
 
-  await expect(page.getByRole('button', { name: '+ Add task' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0)
 })
 
@@ -46,7 +51,7 @@ test('the Export dialog selects tasks by shortcut and copies them as a Markdown 
   const soon = dialog.getByRole('checkbox', { name: 'Export Copy Eq Soon' })
   const fine = dialog.getByRole('checkbox', { name: 'Export Copy Eq Fine' })
 
-  // Opens with every task selected, in the order of the Tasks tab.
+  // Opens with every task selected, in the order of the maintenance program.
   await expect(dialog.getByRole('checkbox')).toHaveCount(3)
   await expect(late).toBeChecked()
   await expect(soon).toBeChecked()
@@ -98,15 +103,16 @@ test('the "Copied" notice goes when the task list reloads', async ({ page, conte
   await page.getByRole('dialog', { name: 'Export tasks' }).getByRole('button', { name: 'Copy (3)' }).click()
   await expect(page.getByText('Copied 3 tasks to the clipboard')).toBeVisible()
 
-  // A save that reloads the task list takes the notice away (adding a task
-  // opens its page since #321, so an edit saves here).
-  const row = page.locator('.task-row').filter({ hasText: 'Export Notice Eq Fine' })
-  await row.getByRole('button', { name: 'Edit' }).click()
-  const modal = page.getByRole('dialog', { name: 'Edit task' })
-  await modal.getByPlaceholder('e.g. Oil change').fill('Export Notice Eq Fine tuned')
-  await modal.getByRole('button', { name: 'Save' }).click()
+  // A save that reloads the page takes the notice away. Since #322 a task's
+  // own edit saves on its page, so the save here is logging work from Done before.
+  const done = part(page, 'Done before')
+  await done.getByRole('button', { name: 'Log work' }).click()
+  const form = page.locator('.modal')
+  await form.getByLabel('Task', { exact: true }).selectOption({ label: 'Export Notice Eq Fine' })
+  await form.getByRole('button', { name: 'Save' }).click()
 
-  await expect(page.getByText('Export Notice Eq Fine tuned')).toBeVisible()
+  await expect(form).toBeHidden()
+  await expect(done.locator('.history-item').filter({ hasText: 'Export Notice Eq Fine' })).toBeVisible()
   await expect(page.getByText(/Copied/)).toHaveCount(0)
 })
 

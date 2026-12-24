@@ -17,6 +17,11 @@ function dayFromToday(page: Page, n: number): Promise<string> {
   }, n)
 }
 
+/** The maintenance program part of the equipment page, scoped by its heading. */
+function program(page: Page) {
+  return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Maintenance program', level: 2 }) })
+}
+
 test('an equipment added with an hour-meter starts with its initial reading, fresh, and the default icon', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
   await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
@@ -70,39 +75,46 @@ test('the decommissioning date can be neither after today nor before commissioni
   await expect(save).toBeEnabled()
   await save.click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header')).toContainText('Out of service')
-  // No due status at all: no urgency indicator on the row.
-  const taskRow = page.locator('.task-row').filter({ hasText: 'Decom Rules Hull check' })
-  await expect(taskRow).toContainText('Last: never')
-  await expect(taskRow.locator('.due-indicator')).toHaveCount(0)
-  await expect(taskRow).not.toContainText(/Overdue|Due soon|\bOK\b/)
+  await expect(page.getByText(/Out of service since 1 Jun 2025/)).toBeVisible()
+  // No due status at all: the row shows its interval text and no timing text.
+  const taskRow = program(page).locator('.list-row').filter({ hasText: 'Decom Rules Hull check' })
+  await expect(taskRow).toContainText('Every 12 months')
+  await expect(taskRow.locator('.list-row__value')).toHaveCount(0)
 
-  // Back in service: no badge, the task is due again.
+  // Back in service: no out-of-service line, the task is due again.
   await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await expect(date).toHaveValue('2025-06-01')
   await date.fill('')
   await save.click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Decom Rules Dinghy', level: 1 })).toBeVisible()
-  await expect(page.locator('.detail-header')).not.toContainText('Out of service')
-  await expect(page.locator('.task-row').filter({ hasText: 'Decom Rules Hull check' }).locator('.due-indicator--overdue')).toBeVisible()
+  await expect(page.getByText(/Out of service since/)).toHaveCount(0)
+  await expect(program(page).locator('.list-row').filter({ hasText: 'Decom Rules Hull check' }).locator('.list-row__value')).toContainText('late')
 })
 
-test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, and Done logs work dated after the decommissioning', async ({ page }) => {
+test('on a decommissioned equipment, the task page keeps Edit, Delete and Log work, and logs work dated after the decommissioning', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Decom Rows Outboard', commissioned_at: '2023-01-10', decommissioned_at: '2025-06-01',
   })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Decom Rows Flush', months_interval: 12 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header')).toContainText('Out of service')
-  const row = page.locator('.task-row').filter({ hasText: 'Decom Rows Flush' })
-  await expect(row.locator('.due-indicator')).toHaveCount(0)
-  await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible()
-  await expect(row.getByRole('button', { name: 'Del' })).toBeVisible()
+  await expect(page.getByText(/Out of service since 1 Jun 2025/)).toBeVisible()
+  // The program row carries no button and no timing text since #322: it opens the task page.
+  const row = program(page).locator('.list-row').filter({ hasText: 'Decom Rows Flush' })
+  await expect(row.locator('.list-row__value')).toHaveCount(0)
+  await expect(row.getByRole('button')).toHaveCount(0)
+
+  // Edit, Delete and Log work live on the task page, and stay out of service.
+  await row.click()
+  await page.waitForURL(`/s/my-space/tasks/${task.id}`)
+  await expect(page.getByText('Decom Rows Outboard is out of service: this task is no longer due.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'More actions for Decom Rows Flush' })).toBeVisible()
 
   // Today is after the decommissioning date; no rule refuses it.
-  await row.getByRole('button', { name: 'Log work' }).click()
+  // Scoped to main: the navigation has its own Log work button.
+  await page.getByRole('main').getByRole('button', { name: 'Log work' }).click()
   const modal = page.locator('.modal')
   const date = modal.getByLabel('Date', { exact: true })
   await expect(date).toHaveValue(await dayFromToday(page, 0))
@@ -111,9 +123,10 @@ test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, a
   await modal.getByRole('button', { name: 'Save' }).click()
 
   await expect(modal).toBeHidden()
-  // The Last: line shows the date in the short format, with its year.
-  await expect(row).toContainText('Last: 15 Jul 2025')
-  await expect(row.locator('.due-indicator')).toHaveCount(0)
+  // The job is logged: the task page lists it under Done once.
+  await expect(page.getByRole('heading', { name: 'Done once' })).toBeVisible()
+  await expect(page.locator('.done-row')).toContainText('15 Jul 2025')
   const interventions: { date: string }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
   expect(interventions).toHaveLength(1)
+  expect(interventions[0].date).toMatch(/^2025-07-15/)
 })

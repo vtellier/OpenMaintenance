@@ -3055,6 +3055,11 @@ a.space-row:hover {
   display: flex;
   align-items: center;
   gap: 4px;
+  /* Several text actions (the equipment page's, until its ⋯ menu) wrap
+     rather than scroll the page sideways on a phone (doc/gui/design.md,
+     "Layout": from 360 px wide, nothing scrolls sideways). */
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* The ⋯ menu (MoreMenu.tsx) reuses the app's menu classes; its list anchors

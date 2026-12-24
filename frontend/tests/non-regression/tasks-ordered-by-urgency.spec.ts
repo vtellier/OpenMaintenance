@@ -49,7 +49,9 @@ test('Dashboard and Equipment detail list tasks in urgency order', async ({ page
   await createTask(page, { equipment_id: id, name: 'Order Hours Overdue', hours_interval: 100, months_interval: 24 })
 
   await page.goto('/s/my-space/equipments/' + id)
-  await expect(page.locator('.task-row__name')).toHaveText([
+  // The maintenance program's rows, in urgency order (one part of the page since #322).
+  const program = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Maintenance program', level: 2 }) })
+  await expect(program.locator('.list-row__title')).toHaveText([
     'Order Hours Overdue',
     'Order Months Overdue',
     'Order Due Soon',

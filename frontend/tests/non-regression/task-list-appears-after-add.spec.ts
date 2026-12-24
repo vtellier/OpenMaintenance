@@ -16,7 +16,7 @@ test('a newly added task shows without a page reload: its page opens, and the li
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
-  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await page.getByPlaceholder('e.g. Oil change').fill('Post-Add Refresh Task')
   await page.getByPlaceholder('e.g. 6').fill('3')
   await page.getByRole('button', { name: 'Save' }).click()

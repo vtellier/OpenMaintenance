@@ -1,10 +1,18 @@
-import { API, expect, test } from '../fixtures'
+import { API, expect, test, type Page } from '../fixtures'
 
 /**
- * Bug: "Last: never" stays stale after logging an intervention — requires page reload
+ * Bug: the equipment page stayed stale after logging an intervention — the
+ * new job needed a page reload to show. (Before #322 the row's "Last:" line
+ * pinned this; the job list of Done before pins it now.)
  * Roadmap: Milestone 10 — "Task card not updated after mark done"
  * Fixed in: open
  */
+
+/** A part of the equipment page, scoped by its heading. */
+function part(page: Page, heading: string) {
+  return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
+}
+
 test('task last-date updates after mark done without page reload', async ({ page }) => {
   const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Mark-Done Last Date Equipment', tracks_hours: false },
@@ -18,10 +26,18 @@ test('task last-date updates after mark done without page reload', async ({ page
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
-  await expect(page.getByText('Last: never')).toBeVisible()
+  const done = part(page, 'Done before')
+  await expect(done).toContainText('Nothing logged yet.')
 
-  await page.locator('.task-row').getByRole('button', { name: 'Log work' }).click()
-  await page.getByRole('button', { name: 'Save' }).click()
+  // Log the work from Done before (a program row carries no button since
+  // #322): the form asks for the task.
+  await done.getByRole('button', { name: 'Log work' }).click()
+  const form = page.locator('.modal')
+  await form.getByLabel('Task', { exact: true }).selectOption({ label: 'Mark-Done Last Date Task' })
+  await form.getByRole('button', { name: 'Save' }).click()
 
-  await expect(page.getByText('Last: never')).not.toBeVisible()
+  // The page reloads itself: the job is listed and the empty text is gone.
+  await expect(form).toBeHidden()
+  await expect(done).not.toContainText('Nothing logged yet.')
+  await expect(done.locator('.history-item').filter({ hasText: 'Mark-Done Last Date Task' })).toBeVisible()
 })

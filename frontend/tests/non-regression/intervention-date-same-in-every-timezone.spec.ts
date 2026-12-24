@@ -4,9 +4,10 @@ import type { Page } from '../fixtures'
 /**
  * Flow, not a bug: an intervention date is a plain calendar date from the
  * picker to the database and back (doc/data-model.md, "Calendar dates and
- * timestamps"). Logging 25 June shows 25 June in History and on the task row
- * after a reload, an edit saved without touching the date keeps it, and a
- * 12-month task is next due on 2027-06-25, whatever the browser's timezone.
+ * timestamps"). Logging 25 June shows 25 June in History and in Done before
+ * on the equipment page after a reload, an edit saved without touching the
+ * date keeps it, and a 12-month task is next due on 2027-06-25, whatever the
+ * browser's timezone.
  * The #71 specs (date-shifts-back-east-of-utc.spec.ts and the others) pin the
  * symptoms; this one pins the end state, east and west of UTC.
  * Issue: #72
@@ -38,11 +39,14 @@ async function logEditAndCheck(page: Page, label: string) {
   const historyRow = page.locator('.history-item').filter({ hasText: task })
   await expect(historyRow.locator('.history-item__date')).toHaveText('25 Jun')
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.task-row').filter({ hasText: task })).toContainText('Last: 25 Jun')
+  // The program's rows no longer show the last-done date (doc/gui/tasks.md,
+  // "Task row": picture, name, interval text, timing text); Done before
+  // shows the job with its date instead.
+  const doneBefore = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
+  await expect(doneBefore.locator('.history-item').filter({ hasText: task }).locator('.history-item__date')).toHaveText('25 Jun')
 
   // Edit it and save without touching the date.
-  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
-  const detailRow = page.locator('.history-item').filter({ hasText: task })
+  const detailRow = doneBefore.locator('.history-item').filter({ hasText: task })
   await detailRow.getByRole('button', { name: 'Edit' }).click()
   await expect(form.getByLabel('Date', { exact: true })).toHaveValue('2026-06-25')
   await form.getByRole('button', { name: 'Save' }).click()

@@ -37,7 +37,7 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
     const historyRow = page.locator('.history-item').filter({ hasText: task })
     await expect(historyRow.locator('.history-item__date')).toHaveText('13 May')
 
-    // Edit it from the equipment's History tab and save without changes.
+    // Edit it from Done before — the old History address opens the page there — and save without changes.
     await page.goto(`/s/my-space/equipments/${eq.id}/history`)
     const detailRow = page.locator('.history-item').filter({ hasText: task })
     await expect(detailRow.locator('.history-item__date')).toHaveText('13 May')
@@ -50,7 +50,9 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
     // The other pages that show it agree. The Equipments list no longer does:
     // its card carries one line on how the equipment stands (#322).
     await page.goto(`/s/my-space/equipments/${eq.id}`)
-    await expect(page.locator('.task-row').filter({ hasText: task })).toContainText('Last: 13 May')
+    // The date shows in Done before (the row's "Last:" line of before #322 is gone).
+    const doneRow = page.locator('.history-item').filter({ hasText: task })
+    await expect(doneRow.locator('.history-item__date')).toHaveText('13 May')
     await page.goto('/s/my-space/history')
     await expect(historyRow.locator('.history-item__date')).toHaveText('13 May')
   })
@@ -71,12 +73,16 @@ test.describe('in Pacific/Kiritimati (UTC+14)', () => {
     await expect(form).toBeHidden()
 
     await page.locator('.card').filter({ hasText: equipment }).click()
-    await expect(page.locator('.detail-header__meta')).toHaveText('In service since 1 May 2024')
+    // The date shows in the About part (the detail header of before #322 is gone).
+    const about = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'About', level: 2 }) })
+    await expect(about).toContainText('In service since')
+    await expect(about).toContainText('1 May 2024')
 
     // Edit the equipment and save without changes.
     await page.getByRole('link', { name: 'Edit', exact: true }).click()
     await expect(page.getByLabel('In service since')).toHaveValue('2024-05-01')
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.locator('.detail-header__meta')).toHaveText('In service since 1 May 2024')
+    await expect(about).toContainText('In service since')
+    await expect(about).toContainText('1 May 2024')
   })
 })

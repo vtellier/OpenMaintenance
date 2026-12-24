@@ -23,7 +23,7 @@ test('decommissioning an equipment takes it off the Dashboard and the list, and 
   await page.getByLabel('Out of service since').fill('2025-06-01')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/s/my-space/equipments/${old.id}$`))
-  await expect(page.locator('.detail-header')).toContainText('Out of service')
+  await expect(page.getByText(/Out of service since 1 Jun 2025/)).toBeVisible()
 
   // The Equipment list hides it, until "Show out of service" shows it dimmed, in its group.
   await page.goto('/s/my-space/equipments')

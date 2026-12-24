@@ -1,7 +1,7 @@
 import { API, apiPost, BACKEND_URL, expect, test } from '../fixtures'
 
 /**
- * Flow, not a bug: deleting an equipment from its detail header
+ * Flow, not a bug: deleting an equipment from its page's top bar
  * (doc/gui/equipments.md, "Flow: Delete an equipment").
  * Issue: #150
  */
@@ -19,7 +19,7 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
   expect((await page.request.get(`${BACKEND_URL}${file.url}`)).ok()).toBeTruthy()
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.locator('.detail-header').getByRole('link', { name: 'Delete', exact: true }).click()
+  await page.locator('.topbar__actions').getByRole('link', { name: 'Delete', exact: true }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/delete`)
   await expect(page.getByRole('heading', { name: 'Delete equipment' })).toBeVisible()

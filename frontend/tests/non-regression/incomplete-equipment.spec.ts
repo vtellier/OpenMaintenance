@@ -1,5 +1,4 @@
-import { apiPost, expect, test } from '../fixtures'
-import type { Page } from '@playwright/test'
+import { apiPost, expect, test, type Page } from '../fixtures'
 
 /**
  * Feature: an equipment or a task that lacks a value only the user can give is
@@ -8,8 +7,16 @@ import type { Page } from '@playwright/test'
  * Added in: issue #103
  */
 
-const row = (page: Page, task: string) => page.locator('.task-row').filter({ hasText: task })
-const headerBadge = (page: Page) => page.locator('.detail-header__title').getByText('May be overdue', { exact: true })
+/** A part of the equipment page, scoped by its heading. */
+function part(page: Page, heading: string) {
+  return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
+}
+
+/** A due-task row on Home, which still lists them as .task-row. */
+const homeRow = (page: Page, task: string) => page.locator('.task-row').filter({ hasText: task })
+
+/** A task row of the equipment page's maintenance program. */
+const programRow = (page: Page, task: string) => part(page, 'Maintenance program').locator('.list-row').filter({ hasText: task })
 
 test('an equipment added without a reading is incomplete until each value is filled in', async ({ page }) => {
   // Add it with the hour-meter on and the reading left empty.
@@ -30,58 +37,78 @@ test('an equipment added without a reading is incomplete until each value is fil
   expect(eq.hours).toBeNull()
 
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Incomplete Gearbox oil', hours_interval: 100, months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Incomplete Cartridge', kind: 'expiry' })
+  const cartridge = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Incomplete Cartridge', kind: 'expiry' })
 
   // The Dashboard lists the tasks, and the banner the missing reading.
   await page.goto('/s/my-space')
-  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no in-service date · no hour meter reading')
-  await expect(row(page, 'Incomplete Cartridge')).toContainText('May be overdue — no expiry date')
+  await expect(homeRow(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no in-service date · no hour meter reading')
+  await expect(homeRow(page, 'Incomplete Cartridge')).toContainText('May be overdue — no expiry date')
   const banner = page.locator('.hours-banner__row').filter({ hasText: 'Incomplete Outboard' })
   await expect(banner).toContainText('No reading yet')
   await expect(banner.getByRole('link', { name: 'Enter reading' })).toBeVisible()
 
-  // The detail page: the badge, the hour-meter spot, no reading to correct.
+  // The equipment page: the hour-meter block offers Enter the reading, the
+  // program rows say may be overdue, and there is no reading to correct yet.
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  const header = page.locator('.detail-header')
-  await expect(headerBadge(page)).toBeVisible()
-  await expect(header).toContainText('No reading yet')
-  await expect(header.getByRole('link', { name: 'Correct reading' })).toHaveCount(0)
+  const hourMeter = page.locator('.hour-meter')
+  await expect(hourMeter).toContainText('No reading yet')
+  await expect(hourMeter.getByRole('link', { name: 'Enter the reading' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Correct reading' })).toHaveCount(0)
+  await expect(programRow(page, 'Incomplete Gearbox oil')).toContainText('May be overdue')
+  await expect(programRow(page, 'Incomplete Cartridge')).toContainText('May be overdue')
 
-  // 1. The expiry date, from the task's row.
-  await row(page, 'Incomplete Cartridge').getByRole('button', { name: 'Set expiry date' }).click()
-  await expect(page.getByLabel('Expiry date printed on it')).toBeFocused()
-  await expect(page.getByRole('dialog', { name: 'Edit task' }).getByText("Leave empty if you don't know it yet. The app will remind you to give it.")).toBeVisible()
-  await page.getByLabel('Expiry date printed on it').fill('2099-01-31')
-  await page.getByRole('dialog', { name: 'Edit task' }).getByRole('button', { name: 'Save' }).click()
-  await expect(row(page, 'Incomplete Cartridge').locator('.due-indicator')).toHaveText('OK')
+  // 1. The expiry date, from the task's page: its row opens the page, and
+  // Give a date opens the form for what the task lacks.
+  await programRow(page, 'Incomplete Cartridge').click()
+  await page.waitForURL(`/s/my-space/tasks/${cartridge.id}`)
+  await page.getByRole('button', { name: 'Give a date' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Incomplete Cartridge' })
+  await expect(dialog).toContainText("A rough date is enough. Leave empty the ones you don't know, they stay on the list.")
+  await dialog.getByLabel('Expiry date printed on it', { exact: true }).fill('2099-01-31')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
 
-  // 2. The reading: an empty field cannot be saved.
-  await row(page, 'Incomplete Gearbox oil').getByRole('link', { name: 'Enter reading' }).click()
+  // Back on the equipment page, the row no longer says may be overdue: it
+  // shows when the task expires.
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await expect(programRow(page, 'Incomplete Cartridge')).toContainText('Expires 31 Jan 2099')
+
+  // 2. The reading, from the hour-meter block's Enter the reading.
+  await hourMeter.getByRole('link', { name: 'Enter the reading' }).click()
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)
   await expect(page.getByLabel('New hours')).toHaveValue('')
   await expect(page.locator('.form-field').filter({ hasText: 'Current hours' })).toContainText('No reading')
   await expect(page.getByRole('button', { name: 'Update hours' })).toBeDisabled()
   await page.getByLabel('New hours').fill('40')
   await page.getByRole('button', { name: 'Update hours' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(header).toContainText('40 h')
-  await expect(header.getByRole('link', { name: 'Correct reading' })).toBeVisible()
-  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no in-service date')
-  await expect(row(page, 'Incomplete Gearbox oil').getByRole('link', { name: 'Enter reading' })).toHaveCount(0)
 
-  // 3. The date of commissioning, from the Info tab.
+  // The reading is given: the block reads it and offers Update, and the top
+  // bar offers Correct reading. The task still lacks its starting point, so
+  // its row still says may be overdue.
+  await expect(hourMeter).toContainText('40 h')
+  await expect(hourMeter.getByRole('link', { name: 'Enter the reading' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Correct reading' })).toBeVisible()
+  await expect(programRow(page, 'Incomplete Gearbox oil')).toContainText('May be overdue')
+
+  // 3. The date of commissioning, from the About part's Give the date.
   await page.goto(`/s/my-space/equipments/${eq.id}/info`)
-  const commissioning = page.locator('.info-tab').locator('.form-field').filter({ hasText: 'In service since' })
-  await expect(commissioning).toContainText('Not set')
-  await commissioning.getByRole('link', { name: 'Set date' }).click()
+  const about = part(page, 'About')
+  await expect(about).toContainText('In service since')
+  await expect(about).toContainText('Not given')
+  await about.getByRole('link', { name: 'Give the date' }).click()
   await expect(page.getByLabel('In service since')).toBeFocused()
   const lastMonth = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   await page.getByLabel('In service since').fill(lastMonth)
   await page.getByRole('button', { name: 'Save' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
-  // Nothing is missing any more.
-  await expect(row(page, 'Incomplete Gearbox oil').locator('.due-indicator')).toHaveText('OK')
-  await expect(headerBadge(page)).toHaveCount(0)
+  // Nothing is missing any more: no row says may be overdue (an OK task shows
+  // when it comes next, not a status word), and About gives the date.
+  await expect(programRow(page, 'Incomplete Gearbox oil')).not.toContainText('May be overdue')
+  await expect(programRow(page, 'Incomplete Cartridge')).not.toContainText('May be overdue')
+  await expect(part(page, 'About')).not.toContainText('Not given')
+  await expect(hourMeter).toContainText('40 h')
 })
 
 test('the Export dialog selects the incomplete tasks, and an incomplete task has its own color', async ({ page }) => {
@@ -90,11 +117,14 @@ test('the Export dialog selects the incomplete tasks, and an incomplete task has
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Raft flares', kind: 'expiry', current_expiry_date: '2020-01-01' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  const color = (task: string) => row(page, task).locator('.due-indicator').evaluate(el => getComputedStyle(el).color)
-  await expect(row(page, 'Incomplete Raft service')).toBeVisible()
-  expect(await color('Incomplete Raft service')).not.toBe(await color('Raft flares'))
+  // A row's timing text carries its color: warning for an incomplete task,
+  // late for an overdue one.
+  const color = (task: string, text: string | RegExp) =>
+    programRow(page, task).getByText(text).evaluate(el => getComputedStyle(el).color)
+  await expect(programRow(page, 'Incomplete Raft service')).toBeVisible()
+  expect(await color('Incomplete Raft service', 'May be overdue')).not.toBe(await color('Raft flares', /Expired/))
 
-  await page.getByRole('button', { name: 'Export' }).click()
+  await part(page, 'Maintenance program').getByRole('button', { name: 'Export' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export tasks' })
   await dialog.getByRole('button', { name: 'May be overdue' }).click()
   await expect(dialog.getByLabel('Incomplete Raft service')).toBeChecked()

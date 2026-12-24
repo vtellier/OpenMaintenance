@@ -14,7 +14,7 @@ test('a new task form is titled New task in the program, and asks when it is due
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF No Hours Boat' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const dialog = page.getByRole('dialog', { name: 'New task in the program' })
   await expect(dialog.getByRole('heading', { name: 'New task in the program' })).toBeVisible()
@@ -35,7 +35,7 @@ test('on an equipment that tracks hours, the form asks both intervals and says t
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF Hours Boat', tracks_hours: true, hours: 10 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const dialog = page.getByRole('dialog', { name: 'New task in the program' })
   await expect(dialog.getByText('How often the manufacturer asks for it. If you give both, the first one reached counts.')).toBeVisible()
@@ -47,7 +47,7 @@ test('On the date printed on it asks the expiry date printed on it, and hides th
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF Expiry Boat', tracks_hours: true, hours: 10 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const dialog = page.getByRole('dialog', { name: 'New task in the program' })
   await dialog.getByRole('radio', { name: 'On the date printed on it' }).check()
@@ -68,7 +68,7 @@ test('saving a new task opens its page', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF Save Boat' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const dialog = page.getByRole('dialog', { name: 'New task in the program' })
   await dialog.getByPlaceholder('e.g. Oil change').fill('TF Gearbox oil')

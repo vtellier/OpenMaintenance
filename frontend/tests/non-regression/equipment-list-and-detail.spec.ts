@@ -1,13 +1,19 @@
 import { apiPost, expect, test, type Page } from '../fixtures'
 
 /**
- * Flow, not a bug: an equipment card on the list, and the tabs of the
- * equipment detail it opens (doc/gui/equipments.md, "Card" and
- * "Equipment detail"; doc/gui/dashboard.md, "Flow: Jump to an equipment").
+ * Flow, not a bug: an equipment card on the list, and the equipment page it
+ * opens — everything about the equipment on one page, with no tabs
+ * (doc/gui/equipments.md, "Card" and "Equipment page"; doc/gui/dashboard.md,
+ * "Flow: Jump to an equipment").
  * Issue: #150, #322
  */
 
-test('a card shows its emoji, name and the one line on how it stands, and opens the Maintenance program tab', async ({ page }) => {
+/** A part of the equipment page, scoped by its heading. */
+function part(page: Page, heading: string) {
+  return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
+}
+
+test('a card shows its emoji, name and the one line on how it stands, and opens the equipment page', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Card Detail Mower', description: 'Card Detail ride-on mower', tracks_hours: true, hours: 250,
   })
@@ -31,12 +37,14 @@ test('a card shows its emoji, name and the one line on how it stands, and opens 
   await card.click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Card Detail Mower', level: 1 })).toBeVisible()
-  await expect(page.locator('.sub-tabs').getByRole('link', { name: 'Maintenance program' })).toHaveClass(/(^|\s)active(\s|$)/)
-  await expect(page.getByRole('heading', { name: 'Maintenance program', level: 2 })).toBeVisible()
-  await expect(page.locator('.task-row').filter({ hasText: 'Card Detail Belt' })).toContainText('May be overdue')
+  // No tabs: the whole page, with its maintenance program and its task rows.
+  await expect(page.locator('.sub-tabs')).toHaveCount(0)
+  const program = part(page, 'Maintenance program')
+  await expect(program).toBeVisible()
+  await expect(program.locator('.list-row').filter({ hasText: 'Card Detail Belt' })).toContainText('May be overdue')
 })
 
-test('the History, Documents and Info tabs show the equipment\'s history, files and metadata', async ({ page }) => {
+test('the old History, Documents and Info addresses open the same page at their part', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Tabs Detail Generator', description: 'Tabs Detail backup power', icon: '⚡',
     tracks_hours: true, hours: 75, commissioned_at: '2024-03-10',
@@ -44,34 +52,36 @@ test('the History, Documents and Info tabs show the equipment\'s history, files 
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Tabs Detail Oil service', hours_interval: 100 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', hours_at: 70 })
 
-  await page.goto(`/s/my-space/equipments/${eq.id}`)
-  const tabs = page.locator('.sub-tabs')
-
-  await tabs.getByRole('link', { name: 'History' }).click()
-  await page.waitForURL(`/s/my-space/equipments/${eq.id}/history`)
-  await expect(tabs.getByRole('link', { name: 'History' })).toHaveClass(/(^|\s)active(\s|$)/)
-  const row = page.locator('.history-item').filter({ hasText: 'Tabs Detail Oil service' })
+  // The old History address: the whole page at Done before, the address unchanged.
+  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
+  await expect(page).toHaveURL(`/s/my-space/equipments/${eq.id}/history`)
+  await expect(page.getByRole('heading', { name: 'Tabs Detail Generator', level: 1 })).toBeVisible()
+  await expect(page.locator('.sub-tabs')).toHaveCount(0)
+  const row = part(page, 'Done before').locator('.history-item').filter({ hasText: 'Tabs Detail Oil service' })
   await expect(row).toContainText('3 Feb')
   await expect(row).toContainText('70 h')
 
-  await tabs.getByRole('link', { name: 'Documents' }).click()
-  await page.waitForURL(`/s/my-space/equipments/${eq.id}/documents`)
-  await expect(page.getByText('No documents attached.')).toBeVisible()
-  await expect(page.getByText('Add your first document')).toBeVisible()
+  // The old Documents address: the Documents part.
+  await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
+  await expect(page).toHaveURL(`/s/my-space/equipments/${eq.id}/documents`)
+  const documents = part(page, 'Documents')
+  await expect(documents).toContainText('No documents yet. Its manual is a good start.')
+  await expect(documents.getByText('Add a document')).toBeVisible()
 
-  await tabs.getByRole('link', { name: 'Info' }).click()
-  await page.waitForURL(`/s/my-space/equipments/${eq.id}/info`)
-  const field = (label: string) => page.locator('.form-field').filter({ hasText: label })
-  await expect(field('Name')).toContainText('Tabs Detail Generator')
-  await expect(field('Notes')).toContainText('Tabs Detail backup power')
-  await expect(field('Icon')).toContainText('⚡')
-  await expect(field('In service since')).toContainText('10 Mar 2024')
-  await expect(page.locator('.toggle-row')).toContainText('Enabled')
-  await expect(field('Current hours')).toContainText('75 h')
+  // The old Info address: the About part, and the name, notes, icon and hour
+  // meter the old Info tab listed as fields.
+  await page.goto(`/s/my-space/equipments/${eq.id}/info`)
+  await expect(page).toHaveURL(`/s/my-space/equipments/${eq.id}/info`)
+  const about = part(page, 'About')
+  await expect(about).toContainText('In service since')
+  await expect(about).toContainText('10 Mar 2024')
   await expect(page.getByText('Out of service since')).toHaveCount(0)
+  await expect(page.locator('.equipment-notes')).toContainText('Tabs Detail backup power')
+  await expect(page.locator('.equipment-picture')).toContainText('⚡')
+  await expect(page.locator('.hour-meter')).toContainText('75 h')
 })
 
-test('the equipment name on a Dashboard block opens its Maintenance program tab', async ({ page }) => {
+test('the equipment name on a Dashboard block opens its equipment page', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Jump Dashboard Compressor' })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Jump Dashboard Drain tank', months_interval: 6 })
 
@@ -81,10 +91,10 @@ test('the equipment name on a Dashboard block opens its Maintenance program tab'
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Jump Dashboard Compressor', level: 1 })).toBeVisible()
-  await expect(page.locator('.task-row').filter({ hasText: 'Jump Dashboard Drain tank' })).toBeVisible()
+  await expect(part(page, 'Maintenance program').locator('.list-row').filter({ hasText: 'Jump Dashboard Drain tank' })).toBeVisible()
 })
 
-test('the equipment name on a Dashboard hour-meter banner row opens its Maintenance program tab', async ({ page }) => {
+test('the equipment name on a Dashboard hour-meter banner row opens its equipment page', async ({ page }) => {
   // No reading yet: its row is never folded away with the fresh ones.
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Jump Banner Genset', tracks_hours: true })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Jump Banner Oil service', hours_interval: 200 })
@@ -95,5 +105,5 @@ test('the equipment name on a Dashboard hour-meter banner row opens its Maintena
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Jump Banner Genset', level: 1 })).toBeVisible()
-  await expect(page.locator('.task-row').filter({ hasText: 'Jump Banner Oil service' })).toBeVisible()
+  await expect(part(page, 'Maintenance program').locator('.list-row').filter({ hasText: 'Jump Banner Oil service' })).toBeVisible()
 })

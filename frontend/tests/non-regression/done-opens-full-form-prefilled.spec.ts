@@ -1,9 +1,12 @@
 import { API, expect, Page, test } from '../fixtures'
 
 /**
- * Feature: Done on a task row opens the full intervention form, prefilled
- * (its equipment and task selected, today, the current reading), instead of
- * the quick log. Saving logs the intervention and refreshes the list.
+ * Feature: Log work opens the full intervention form, prefilled (its
+ * equipment and task selected, today, the current reading), instead of the
+ * quick log. Saving logs the intervention and refreshes the list. Since #322
+ * a task row of the equipment page carries no button: it opens the task
+ * page, whose Log work ticks the task; the equipment page's own Log work
+ * button sits in Done before.
  * Issue: #107
  * Fixed in: open
  */
@@ -55,19 +58,24 @@ test('Done on the Dashboard opens the full form prefilled and saves it', async (
   expect(interventions.map(i => i.location ?? null)).toContain('Marina Done')
 })
 
-test('Done on Equipment detail opens the full form prefilled, with no reading invented, and refreshes the tasks', async ({ page }) => {
+test('Done from Equipment detail opens the full form prefilled, with no reading invented, and refreshes the program', async ({ page }) => {
   // Tracks hours but has no reading yet: the form leaves the hours empty.
   const { eq, task, taskName } = await equipmentWithOverdueTask(page, 'Done Full Form Generator', { tracks_hours: true })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  const row = page.locator('.task-row', { hasText: taskName })
-  await expect(row.locator('.due-indicator--overdue')).toBeVisible()
-  const lastBefore = await row.locator('.task-row__meta', { hasText: 'Last:' }).innerText()
-  await row.getByRole('button', { name: 'Log work' }).click()
+  const program = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Maintenance program', level: 2 }) })
+  const row = program.locator('.list-row').filter({ hasText: taskName })
+  await expect(row.locator('.list-row__value')).toContainText('late')
+
+  // The row carries no button: it opens the task page, whose Log work ticks the task.
+  await row.click()
+  await page.waitForURL(`/s/my-space/tasks/${task.id}`)
+  // Scoped to main: the navigation has its own Log work button.
+  await page.getByRole('main').getByRole('button', { name: 'Log work' }).click()
 
   const modal = page.locator('.modal')
   await expect(modal.getByRole('heading', { name: 'Log work' })).toBeVisible()
-  // Opened from the equipment's page: no equipment picker.
+  // Opened from the task's page: no equipment picker.
   await expect(modal.locator('.form-field', { hasText: 'Equipment *' })).toHaveCount(0)
   await expect(modal.getByLabel('Task', { exact: true })).toHaveValue(String(task.id))
   await expect(modal.getByLabel('Date', { exact: true })).toHaveValue(await localToday(page))
@@ -75,9 +83,13 @@ test('Done on Equipment detail opens the full form prefilled, with no reading in
 
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()
-  // The Tasks tab refreshes: a new last date, no longer overdue.
-  await expect(row.locator('.task-row__meta', { hasText: 'Last:' })).not.toHaveText(lastBefore)
-  await expect(row.locator('.due-indicator--overdue')).toHaveCount(0)
+  // The task page has refreshed: the job joins its done list.
+  await expect(page.getByRole('heading', { name: 'Done 2 times' })).toBeVisible()
+  await expect(page.locator('.done-row')).toHaveCount(2)
+
+  // Back on the equipment page, the program shows the task is no longer overdue.
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await expect(row.locator('.list-row__value')).not.toContainText('late')
 
   const interventions: { hours_at?: number | null }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
   expect(interventions).toHaveLength(2)
