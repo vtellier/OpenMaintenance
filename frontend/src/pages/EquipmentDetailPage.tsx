@@ -454,7 +454,7 @@ function TasksTab({ reportHref, hoursHref, commissioningHref, tasks, interventio
   return (
     <>
       <div className="tab-toolbar">
-        <h2>Tasks</h2>
+        <h2>Maintenance program</h2>
         <div className="tab-toolbar__actions">
           {tasks.length > 0 && <button className="btn" onClick={onExport}>Export</button>}
           {tasks.length > 0 && <a className="btn" href={reportHref}>Report</a>}
