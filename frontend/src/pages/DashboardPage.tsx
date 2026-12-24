@@ -158,11 +158,15 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     : null
 
   return (
-    <section className="page">
+    <>
+      {/* Home's header brings its own <header> and <main>: it spans the full
+          width and joins the top bar, outside the page column (doc/gui/
+          dashboard.md, "Header"; the approved prototype). The space's name
+          is the page's h1; its drawing is not built yet. */}
       <header className={headerSwitcher !== null ? 'home-header home-header--switching' : 'home-header'}>
         <div className="home-header__inner">
           <div className="home-header__title">
-            {spaceName !== null && <span className="home-header__name">{spaceName}</span>}
+            {spaceName !== null && <h1 className="home-header__name">{spaceName}</h1>}
             {headerSwitcher}
             <p className="home-header__date">{longDateText(today())}</p>
           </div>
@@ -172,20 +176,23 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           </a>
         </div>
       </header>
-      <h1>Dashboard</h1>
-      {content}
-      {doneTaskId != null && (
-        <FullInterventionModal
-          slug={slug}
-          source={{ done: { taskId: doneTaskId } }}
-          equipments={equipments}
-          tasks={tasks}
-          interventions={interventions}
-          onClose={() => setDoneTaskId(null)}
-          onSaved={onDoneFormSaved}
-        />
-      )}
-    </section>
+      <main className="app-content">
+        <section className="page">
+          {content}
+          {doneTaskId != null && (
+            <FullInterventionModal
+              slug={slug}
+              source={{ done: { taskId: doneTaskId } }}
+              equipments={equipments}
+              tasks={tasks}
+              interventions={interventions}
+              onClose={() => setDoneTaskId(null)}
+              onSaved={onDoneFormSaved}
+            />
+          )}
+        </section>
+      </main>
+    </>
   )
 }
 

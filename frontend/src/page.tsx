@@ -86,7 +86,18 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
   switch (page.page) {
     case 'dashboard': {
       const spaceName = spaces?.find(s => s.slug === slug)?.name ?? null
-      return { description: 'Dashboard — upcoming and overdue maintenance tasks', title: 'Dashboard | OpenMaintenance', view: shell(<DashboardPage slug={slug} spaceName={spaceName} spaces={spaces} />) }
+      // Home brings its own header and <main> (the header spans the full
+      // width and joins the top bar), so it sits in the shell without the
+      // shell's <main>.
+      return {
+        description: 'Dashboard — upcoming and overdue maintenance tasks',
+        title: 'Dashboard | OpenMaintenance',
+        view: (
+          <AppShell currentPath={currentPath} slug={slug} spaces={spaces}>
+            <DashboardPage slug={slug} spaceName={spaceName} spaces={spaces} />
+          </AppShell>
+        ),
+      }
     }
     case 'equipments':
       return { description: 'All equipments', title: 'Equipments | OpenMaintenance', view: shell(<EquipmentsPage slug={slug} />) }

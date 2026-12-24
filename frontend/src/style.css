@@ -335,6 +335,7 @@ button, a { font: inherit; }
 }
 
 .home-header__name {
+  margin: 0;
   font-size: var(--text-page-title);
   font-weight: 800;
   letter-spacing: -0.02em;
