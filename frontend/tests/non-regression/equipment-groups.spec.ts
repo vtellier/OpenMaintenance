@@ -10,9 +10,9 @@ function section(page: Page, groupName: string) {
   return page.locator('.equipment-group').filter({ hasText: groupName })
 }
 
-test('a group created from the equipment form shows its equipments, its worst status, and stays collapsed after a reload', async ({ page }) => {
+test('a group created from the equipment form shows its equipments, its worst line, and stays collapsed after a reload', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
-  await page.getByRole('button', { name: '+ Add equipment' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await page.getByPlaceholder('e.g. Main Engine').fill('Groups Port Winch')
   await page.getByLabel('Group', { exact: true }).selectOption({ label: '+ New group' })
   await page.getByLabel('New group name').fill('Groups Winches')
@@ -24,7 +24,7 @@ test('a group created from the equipment form shows its equipments, its worst st
   const header = winches.getByRole('button', { name: /Groups Winches/ })
   await expect(header).toContainText('1')
   await expect(header).toHaveAttribute('aria-expanded', 'true')
-  await expect(winches.locator('.equipment-card').filter({ hasText: 'Groups Port Winch' })).toBeVisible()
+  await expect(winches.locator('.card').filter({ hasText: 'Groups Port Winch' })).toBeVisible()
 
   await header.click()
   await expect(header).toHaveAttribute('aria-expanded', 'false')
@@ -39,7 +39,7 @@ test('a group created from the equipment form shows its equipments, its worst st
   await page.reload()
   await expect(header).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByText('Groups Port Winch')).toBeHidden()
-  await expect(header).toContainText('Overdue')
+  await expect(header).toContainText('1 overdue')
 })
 
 test('deleting a group keeps its equipments, now ungrouped', async ({ page }) => {
@@ -54,9 +54,9 @@ test('deleting a group keeps its equipments, now ungrouped', async ({ page }) =>
   await confirm.getByRole('button', { name: 'Delete' }).click()
 
   await expect(section(page, 'Groups Sails')).toHaveCount(0)
-  const genoa = page.locator('.equipment-card').filter({ hasText: 'Groups Genoa' })
+  const genoa = page.locator('.card').filter({ hasText: 'Groups Genoa' })
   await expect(genoa).toBeVisible()
-  await expect(page.locator('.equipment-group').locator('.equipment-card').filter({ hasText: 'Groups Genoa' })).toHaveCount(0)
+  await expect(page.locator('.equipment-group').locator('.card').filter({ hasText: 'Groups Genoa' })).toHaveCount(0)
 })
 
 test('changing the icon from the equipment header keeps its group', async ({ page }) => {
@@ -97,8 +97,8 @@ test('a group created from the form, then the form cancelled, shows as an empty 
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Groups Zinc anode' })
 
   await page.goto('/s/my-space/equipments')
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
-  await page.getByRole('button', { name: '+ Add equipment' }).click()
+  await expect(page.locator('.card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await page.getByLabel('Group', { exact: true }).selectOption({ label: '+ New group' })
   await page.getByLabel('New group name').fill('Groups Mooring')
   await page.getByRole('button', { name: 'Create', exact: true }).click()
@@ -107,6 +107,6 @@ test('a group created from the form, then the form cancelled, shows as an empty 
 
   await expect(section(page, 'Groups Mooring')).toContainText('No equipment in this group.')
   // The cards around the new section are listed once each.
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Groups Anchor' })).toHaveCount(1)
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
+  await expect(page.locator('.card').filter({ hasText: 'Groups Anchor' })).toHaveCount(1)
+  await expect(page.locator('.card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
 })

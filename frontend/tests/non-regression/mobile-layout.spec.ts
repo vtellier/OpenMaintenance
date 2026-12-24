@@ -11,10 +11,10 @@ import { apiPost, expect, test } from '../fixtures'
 test('the add-equipment form fits the screen, and the new card is listed', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
   await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
-  // On a phone the floating button is the only add control (#168).
-  const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
-  await expect(fab).toBeVisible()
-  await fab.tap()
+  // The header's Add is the add control on a phone too (#322).
+  const add = page.getByRole('button', { name: 'Add', exact: true })
+  await expect(add).toBeVisible()
+  await add.tap()
 
   const modal = page.locator('.modal')
   await expect(modal.getByRole('heading', { name: 'Add equipment' })).toBeVisible()
@@ -27,54 +27,27 @@ test('the add-equipment form fits the screen, and the new card is listed', async
   await modal.getByPlaceholder('e.g. Main Engine').fill('Mobile Add Canoe')
   await modal.getByRole('button', { name: 'Save', exact: true }).tap()
   await expect(modal).toBeHidden()
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Mobile Add Canoe' })).toBeVisible()
+  await expect(page.locator('.card').filter({ hasText: 'Mobile Add Canoe' })).toBeVisible()
 })
 
-// Issue: https://github.com/vtellier/OpenMaintenance/issues/168
-test('the floating + button adds an equipment, above the tab bar', async ({ page }) => {
-  await page.goto('/s/my-space/equipments')
-  await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
-
-  // The floating button's name: its visible text is only a "+".
-  const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
-  await expect(fab).toBeVisible()
-  const tabBar = page.locator('.navbar-mobile')
-  await expect(tabBar).toBeVisible()
-  await expect.poll(async () => {
-    const fabBox = await fab.boundingBox()
-    const tabBarBox = await tabBar.boundingBox()
-    return fabBox !== null && tabBarBox !== null && fabBox.y + fabBox.height <= tabBarBox.y
-  }, { message: 'the floating button sits above the tab bar' }).toBe(true)
-  // On a phone the header button hides: the floating one replaces it.
-  await expect(page.getByRole('button', { name: '+ Add equipment', exact: true })).toBeHidden()
-
-  await fab.tap()
-  const modal = page.locator('.modal')
-  await modal.getByPlaceholder('e.g. Main Engine').fill('Mobile Fab Kayak')
-  await modal.getByRole('button', { name: 'Save', exact: true }).tap()
-
-  await expect(modal).toBeHidden()
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Mobile Fab Kayak' })).toBeVisible()
-})
-
-// Issue: https://github.com/vtellier/OpenMaintenance/issues/168
-test('scrolled to the end, the floating + button leaves the last card uncovered', async ({ page }) => {
-  // Enough cards that the list scrolls; "Zz" sorts them after the other specs' cards.
-  for (let i = 1; i <= 10; i++) {
+test('scrolled to the end, the tab bar leaves the last card uncovered', async ({ page }) => {
+  // Enough cards that the list scrolls, two per row on a phone; "Zz" sorts
+  // them after the other specs' cards.
+  for (let i = 1; i <= 16; i++) {
     await apiPost(page, '/spaces/my-space/equipments', { name: `Zz Mobile Scroll ${String(i).padStart(2, '0')}` })
   }
   await page.goto('/s/my-space/equipments')
-  const lastCard = page.locator('.equipment-card').filter({ hasText: 'Zz Mobile Scroll 10' })
+  const lastCard = page.locator('.card').filter({ hasText: 'Zz Mobile Scroll 16' })
   await expect(lastCard).toBeVisible()
-  const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
-  await expect(fab).toBeVisible()
+  const tabBar = page.locator('.navbar-mobile')
+  await expect(tabBar).toBeVisible()
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect.poll(async () => {
     const cardBox = await lastCard.boundingBox()
-    const fabBox = await fab.boundingBox()
-    return cardBox !== null && fabBox !== null && cardBox.y + cardBox.height <= fabBox.y
-  }, { message: "the last card's bottom is at or above the floating button's top" }).toBe(true)
+    const tabBarBox = await tabBar.boundingBox()
+    return cardBox !== null && tabBarBox !== null && cardBox.y + cardBox.height <= tabBarBox.y
+  }, { message: "the last card's bottom is at or above the tab bar's top" }).toBe(true)
 })
 
 test('History shows each intervention as a card, its date under its task, with no table header', async ({ page }) => {

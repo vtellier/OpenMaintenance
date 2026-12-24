@@ -48,19 +48,19 @@ test('with no equipment and no group, the Equipments list says so and its call o
   await stubLists(page)
 
   await page.goto('/s/my-space/equipments')
-  await expect(page.getByText('No equipment yet.')).toBeVisible()
-  await page.getByText('Add your first equipment').click()
+  await expect(page.getByText('Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents.')).toBeVisible()
+  await page.getByRole('button', { name: 'Add your first equipment' }).click()
   await expect(page.locator('.modal').getByRole('heading', { name: 'Add equipment' })).toBeVisible()
 })
 
-test('with every equipment decommissioned and no group, the Equipments list says none is in service, and Show decommissioned lists them', async ({ page }) => {
+test('with every equipment out of service and no group, the Equipments list says none is in service, and Show out of service lists them', async ({ page }) => {
   await stubLists(page, [{ ...STUB_EQUIPMENT, commissioned_at: '2020-01-01', decommissioned_at: '2025-01-01' }])
 
   await page.goto('/s/my-space/equipments')
   await expect(page.getByText('No equipment in service.')).toBeVisible()
-  await expect(page.getByText('No equipment yet.')).toHaveCount(0)
+  await expect(page.getByText('Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents.')).toHaveCount(0)
   await page.getByLabel('Show out of service (1)').check()
-  await expect(page.locator('.equipment-card').filter({ hasText: STUB_EQUIPMENT.name })).toBeVisible()
+  await expect(page.locator('.card').filter({ hasText: STUB_EQUIPMENT.name })).toBeVisible()
   await expect(page.getByText('No equipment in service.')).toHaveCount(0)
 })
 

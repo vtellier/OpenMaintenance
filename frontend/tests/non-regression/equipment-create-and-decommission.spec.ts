@@ -19,10 +19,8 @@ function dayFromToday(page: Page, n: number): Promise<string> {
 
 test('an equipment added with an hour-meter starts with its initial reading, fresh, and the default icon', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
-  // On a wide screen the add button is the header's; the floating one is for phones.
-  await expect(page.getByRole('button', { name: 'Add equipment', exact: true })).toBeHidden()
-  await expect(page.getByRole('button', { name: '+ Add equipment', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: '+ Add equipment' }).click()
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const modal = page.locator('.modal')
   const save = modal.getByRole('button', { name: 'Save', exact: true })
@@ -39,16 +37,16 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
   await save.click()
 
   await expect(modal).toBeHidden()
-  const card = page.locator('.equipment-card').filter({ hasText: 'Create Flow Tender Engine' })
-  await expect(card).toContainText('Create Flow 2-stroke outboard')
+  // The card shows its emoji and the one line on how it stands; the notes,
+  // the reading and its freshness are kept, as the API answer shows.
+  const card = page.locator('.card').filter({ hasText: 'Create Flow Tender Engine' })
   await expect(card).toContainText('🔧')
-  await expect(card).toContainText('12 h')
-  await expect(card).toContainText('just now')
+  await expect(card).toContainText('No maintenance program yet')
 
   const equipments: { id: number; name: string }[] = await (await page.request.get(`${API}/spaces/my-space/equipments`)).json()
   const created = equipments.find(e => e.name === 'Create Flow Tender Engine')!
   const saved = await (await page.request.get(`${API}/equipments/${created.id}`)).json()
-  expect(saved).toMatchObject({ tracks_hours: true, hours: 12, icon: '🔧' })
+  expect(saved).toMatchObject({ tracks_hours: true, hours: 12, icon: '🔧', description: 'Create Flow 2-stroke outboard' })
   expect(saved.commissioned_at).toMatch(/^2023-05-02/)
   expect(saved.hours_updated_at).toBeTruthy()
 })

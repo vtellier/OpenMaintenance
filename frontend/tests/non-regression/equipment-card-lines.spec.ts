@@ -171,7 +171,11 @@ test('an out-of-service equipment is hidden until Show out of service, then dimm
   await expect(card(page, 'Lines Old Dinghy')).toHaveCount(0)
   await expect(card(page, 'Lines New Dinghy')).toBeVisible()
 
-  const checkbox = page.getByLabel('Show out of service (1)')
+  // The run shares one database: earlier specs left out-of-service equipments
+  // too, so the label's count is read from the API, not assumed.
+  const list = await (await page.request.get(`${API}/spaces/my-space/equipments`)).json()
+  const outOfService = list.filter((e: { decommissioned_at?: string | null }) => e.decommissioned_at != null).length
+  const checkbox = page.getByLabel(`Show out of service (${outOfService})`)
   await expect(checkbox).not.toBeChecked()
   await checkbox.check()
 
@@ -182,6 +186,6 @@ test('an out-of-service equipment is hidden until Show out of service, then dimm
 
   // Remembered per browser.
   await page.reload()
-  await expect(page.getByLabel('Show out of service (1)')).toBeChecked()
+  await expect(page.getByLabel(`Show out of service (${outOfService})`)).toBeChecked()
   await expect(card(page, 'Lines Old Dinghy')).toBeVisible()
 })

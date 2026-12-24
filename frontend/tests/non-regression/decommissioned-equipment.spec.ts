@@ -28,10 +28,10 @@ test('decommissioning an equipment takes it off the Dashboard and the list, and 
   // The Equipment list hides it, until "Show out of service" shows it dimmed, in its group.
   await page.goto('/s/my-space/equipments')
   const section = page.locator('.equipment-group').filter({ hasText: 'Decom Tenders' })
-  await expect(section.locator('.equipment-card').filter({ hasText: 'Decom New Dinghy' })).toBeVisible()
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Decom Old Dinghy' })).toHaveCount(0)
+  await expect(section.locator('.card').filter({ hasText: 'Decom New Dinghy' })).toBeVisible()
+  await expect(page.locator('.card').filter({ hasText: 'Decom Old Dinghy' })).toHaveCount(0)
   await page.getByLabel(/Show out of service/).check()
-  const dimmed = section.locator('.equipment-card--decommissioned').filter({ hasText: 'Decom Old Dinghy' })
+  const dimmed = section.locator('.card--dimmed').filter({ hasText: 'Decom Old Dinghy' })
   await expect(dimmed).toBeVisible()
   await expect(dimmed).toContainText('Out of service since')
   await expect(dimmed).not.toContainText('Overdue')

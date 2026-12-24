@@ -2,12 +2,12 @@ import { apiPost, expect, test, type Page } from '../fixtures'
 
 /**
  * Flow, not a bug: an equipment card on the list, and the tabs of the
- * equipment detail it opens (doc/gui/equipments.md, "Card content" and
+ * equipment detail it opens (doc/gui/equipments.md, "Card" and
  * "Equipment detail"; doc/gui/dashboard.md, "Flow: Jump to an equipment").
- * Issue: #150
+ * Issue: #150, #322
  */
 
-test('a card shows its description, hour-meter, last intervention and most urgent task, and opens the Maintenance program tab', async ({ page }) => {
+test('a card shows its emoji, name and the one line on how it stands, and opens the Maintenance program tab', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Card Detail Mower', description: 'Card Detail ride-on mower', tracks_hours: true, hours: 250,
   })
@@ -18,19 +18,15 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Card Detail Bare Trailer' })
 
   await page.goto('/s/my-space/equipments')
-  const card = page.locator('.equipment-card').filter({ hasText: 'Card Detail Mower' })
-  await expect(card).toContainText('Card Detail ride-on mower')
-  await expect(card).toContainText('250 h')
-  await expect(card).toContainText('just now')
-  // The Last: line shows the date in the short format, with its year.
-  await expect(card).toContainText('Last: Card Detail Blade check, 15 Mar 2025')
-  await expect(card).toContainText('May be overdue')
-  await expect(card).toContainText('Card Detail Belt — never done, no in-service date')
+  // One incomplete task: the card's one line says it may be overdue.
+  const card = page.locator('.card').filter({ hasText: 'Card Detail Mower' })
+  await expect(card).toContainText('Card Detail Mower')
+  await expect(card).toContainText('🔧')
+  await expect(card).toContainText('1 may be overdue')
 
-  const bare = page.locator('.equipment-card').filter({ hasText: 'Card Detail Bare Trailer' })
-  await expect(bare).toContainText('No job yet')
-  await expect(bare.locator('.equipment-card__hours')).toHaveCount(0)
-  await expect(bare).not.toContainText(/\d\s?h\b/)
+  // No task at all: the line says there is no maintenance program yet.
+  const bare = page.locator('.card').filter({ hasText: 'Card Detail Bare Trailer' })
+  await expect(bare).toContainText('No maintenance program yet')
 
   await card.click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)

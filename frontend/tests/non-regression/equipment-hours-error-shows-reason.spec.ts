@@ -11,7 +11,7 @@ import { API, expect, failedRequest, test } from '../fixtures'
 test('creating an equipment with negative hours shows the reason', async ({ page, expectErrors }) => {
   expectErrors(failedRequest('/api/spaces/my-space/equipments', 400))
   await page.goto('/s/my-space/equipments')
-  await page.getByRole('button', { name: '+ Add equipment' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const modal = page.locator('.modal')
   await modal.getByPlaceholder('e.g. Main Engine').fill('Negative Hours Engine')

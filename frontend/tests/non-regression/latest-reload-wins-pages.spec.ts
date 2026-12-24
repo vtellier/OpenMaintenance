@@ -156,7 +156,7 @@ test('Equipments: an equipment added while an older reload is still loading is n
   await hold.answered
 
   // Add Beta: its reload lands first and has both.
-  await page.getByRole('button', { name: '+ Add equipment' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await modal.getByPlaceholder('e.g. Main Engine').fill('Latest Reload Equip Beta')
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()

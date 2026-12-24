@@ -14,7 +14,7 @@ const headerBadge = (page: Page) => page.locator('.detail-header__title').getByT
 test('an equipment added without a reading is incomplete until each value is filled in', async ({ page }) => {
   // Add it with the hour-meter on and the reading left empty.
   await page.goto('/s/my-space/equipments')
-  await page.getByRole('button', { name: /Add equipment|Add your first equipment/ }).first().click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   const modal = page.locator('.modal')
   await modal.getByPlaceholder('e.g. Main Engine').fill('Incomplete Outboard')
   await modal.locator('.toggle-switch').click()
@@ -22,10 +22,9 @@ test('an equipment added without a reading is incomplete until each value is fil
   await expect(modal).toContainText("Leave empty if you don't know it yet.")
   await modal.getByRole('button', { name: /^(Add|Save|Create)/ }).click()
 
-  const card = page.locator('.equipment-card').filter({ hasText: 'Incomplete Outboard' })
+  // The card's one line names the missing reading.
+  const card = page.locator('.card').filter({ hasText: 'Incomplete Outboard' })
   await expect(card).toContainText('No reading yet')
-  await expect(card).toContainText('No hour meter reading')
-  await expect(card.locator('.due-indicator')).toHaveText('May be overdue')
   const list = await (await page.request.get('/api/spaces/my-space/equipments')).json()
   const eq = list.find((e: { name: string }) => e.name === 'Incomplete Outboard')
   expect(eq.hours).toBeNull()

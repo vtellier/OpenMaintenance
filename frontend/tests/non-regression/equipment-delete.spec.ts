@@ -33,7 +33,7 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
   await page.waitForURL('/s/my-space/equipments')
   await expect(page.locator('.equipment-group').filter({ hasText: 'Delete Eq Tenders' }))
     .toContainText('No equipment in this group.')
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Delete Eq Dinghy' })).toHaveCount(0)
+  await expect(page.locator('.card').filter({ hasText: 'Delete Eq Dinghy' })).toHaveCount(0)
 
   expect((await page.request.get(`${API}/equipments/${eq.id}`)).status()).toBe(404)
   const tasks: { id: number }[] = await (await page.request.get(`${API}/spaces/my-space/tasks`)).json()
