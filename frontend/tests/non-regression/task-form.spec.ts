@@ -81,3 +81,14 @@ test('saving a new task opens its page', async ({ page }) => {
   await expect(page.getByText('Drain it warm.')).toBeVisible()
   await expect(page.locator('.facts__row').filter({ hasText: 'Maintenance program' })).toContainText('Every 6 months')
 })
+
+test('the Name label names its field', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF Label Boat' })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByRole('button', { name: '+ Add task' }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'New task in the program' })
+  await dialog.getByLabel('Name *').fill('TF Label Task')
+  await expect(dialog.getByPlaceholder('e.g. Oil change')).toHaveValue('TF Label Task')
+})

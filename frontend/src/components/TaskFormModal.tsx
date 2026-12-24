@@ -84,8 +84,8 @@ export function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpi
           )
           : <p className="form-field__hint">{taskKindText(form.kind)}</p>}
         <div className="form-field">
-          <label className="form-field__label">Name *</label>
-          <input placeholder="e.g. Oil change" value={form.name} onChange={e => set({ name: e.target.value })} />
+          <label className="form-field__label" htmlFor="task-name">Name *</label>
+          <input id="task-name" placeholder="e.g. Oil change" value={form.name} onChange={e => set({ name: e.target.value })} />
         </div>
         <div className="form-field">
           <label className="form-field__label" htmlFor="task-description">What to do</label>
