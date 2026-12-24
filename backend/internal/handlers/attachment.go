@@ -60,11 +60,18 @@ func attachmentError(ctx echo.Context, err error) error {
 	return ctx.JSON(status, map[string]string{"error": err.Error()})
 }
 
-// serveAttachment streams the attachment of o named name.
-func (h *Handler) serveAttachment(ctx echo.Context, o attachments.Owner, name string) error {
+// serveDocument streams the document of o named name, inline when the request
+// asks for it (view is "1") and its sniffed type may be shown in the browser
+// (doc/file-storage.md, "Opening a document in the browser"): a PDF or one of
+// the four photo types. Anything else stays a download, whatever the
+// parameter.
+func (h *Handler) serveDocument(ctx echo.Context, o attachments.Owner, name string, view *string) error {
 	d, err := h.attachments().Open(o, name)
 	if err != nil {
 		return attachmentError(ctx, err)
+	}
+	if view != nil && *view == "1" && attachments.InlineOnView(d.MimeType) {
+		d.Disposition = "inline"
 	}
 	return h.serveDownload(ctx, d)
 }

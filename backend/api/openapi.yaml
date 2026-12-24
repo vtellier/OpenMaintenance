@@ -385,7 +385,11 @@ paths:
     get:
       operationId: getEquipmentFile
       summary: Download an attached document
-      description: Serve the raw bytes of an attached document as a download.
+      description: >
+        Serve the raw bytes of an attached document as a download. With
+        `?view=1`, a document whose sniffed type is `application/pdf` or one
+        of the four photo types is served inline instead, to open it in the
+        browser (doc/file-storage.md, "Opening a document in the browser").
       tags:
         - Equipment
       parameters:
@@ -401,6 +405,18 @@ paths:
             type: string
           required: true
           description: Stored filename of the document (the File.name value)
+        - in: query
+          name: view
+          schema:
+            type: string
+          required: false
+          description: >
+            `1` serves the document inline, to open it in the browser, when
+            its sniffed type is `application/pdf` or one of the four photo
+            types (JPEG, PNG, WebP, GIF). Any other type stays a download,
+            whatever the parameter: an HTML or SVG file shown from the app's
+            own address could act as the signed-in user. Absent, or any other
+            value, a download.
       responses:
         '200':
           description: The document bytes

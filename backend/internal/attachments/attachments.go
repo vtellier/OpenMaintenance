@@ -15,6 +15,7 @@ package attachments
 import (
 	"errors"
 	"fmt"
+	"mime"
 	"strconv"
 	"time"
 )
@@ -155,6 +156,24 @@ func (k *Kind) cacheControl() string {
 		return "private, max-age=31536000, immutable"
 	}
 	return ""
+}
+
+// InlineOnView reports whether a file whose sniffed type is mimeType may be
+// served inline when a document request asks for it (?view=1, doc/
+// file-storage.md, "Opening a document in the browser"): a PDF or one of the
+// four photo types. Anything else — an HTML or SVG file above all — stays a
+// download, whatever the parameter: served from the app's own address, it
+// could act as the signed-in user.
+func InlineOnView(mimeType string) bool {
+	mediaType, _, err := mime.ParseMediaType(mimeType)
+	if err != nil {
+		mediaType = mimeType
+	}
+	if mediaType == "application/pdf" {
+		return true
+	}
+	_, ok := photoTypes[mediaType]
+	return ok
 }
 
 // Owner names whose attachments a call is about: a kind and the id of the
