@@ -76,6 +76,24 @@ func encodeGIF(t *testing.T, frames ...image.Image) []byte {
 	return buf.Bytes()
 }
 
+// encodeOffsetGIF builds a GIF whose canvas is 400x400 and whose only frame
+// is 200x200, red, sitting at the offset (100, 100): a frame smaller than its
+// canvas, as an optimized animation's first frame can be.
+func encodeOffsetGIF(t *testing.T) []byte {
+	t.Helper()
+	frame := image.NewPaletted(image.Rect(100, 100, 300, 300), color.Palette{color.RGBA{255, 0, 0, 255}})
+	g := &gif.GIF{
+		Image:  []*image.Paletted{frame},
+		Delay:  []int{10},
+		Config: image.Config{ColorModel: frame.Palette, Width: 400, Height: 400},
+	}
+	var buf bytes.Buffer
+	if err := gif.EncodeAll(&buf, g); err != nil {
+		t.Fatalf("encode gif: %v", err)
+	}
+	return buf.Bytes()
+}
+
 // withOrientation splices an EXIF APP1 segment holding the orientation into a
 // JPEG, right after SOI.
 func withOrientation(t *testing.T, jpegBytes []byte, orientation uint16) []byte {
@@ -506,6 +524,44 @@ func TestOpenSizedTransparentPhotoGetsAWhiteBackground(t *testing.T) {
 	right := copyPixel(t, d.Path, 150, 50)
 	if right.R < 200 || right.G < 200 || right.B < 200 {
 		t.Errorf("transparent right half pixel = %v, want white", right)
+	}
+}
+
+// A GIF whose first frame is smaller than its canvas gives a copy of the
+// whole canvas, the frame drawn at its place — not the frame stretched to
+// fill the copy (issue #317 review).
+func TestOpenSizedGIFFrameSmallerThanItsCanvas(t *testing.T) {
+	s := newTestStore(t)
+	o := TaskPhotos(1, 7)
+	a := addSizedPhoto(t, s, o, "photo.gif", encodeOffsetGIF(t))
+
+	d, err := s.OpenSized(o, a.Name, SizeSmall)
+	if err != nil {
+		t.Fatalf("OpenSized: %v", err)
+	}
+	if want := copyPath(s, o, a, SizeSmall); d.Path != want {
+		t.Fatalf("served path = %s, want the copy %s", d.Path, want)
+	}
+	w, h, _ := decodeCopy(t, d.Path)
+	if w != 200 || h != 200 {
+		t.Fatalf("copy is %dx%d, want 200x200 (the 400x400 canvas at small)", w, h)
+	}
+	// The frame covers the canvas' (100,100)-(300,300), so the copy's
+	// (50,50)-(150,150); the rest of the canvas is empty, hence white.
+	// JPEG is lossy: sample away from the edges and compare channels.
+	center := copyPixel(t, d.Path, 100, 100)
+	if center.R < 200 || center.B > 80 {
+		t.Errorf("center pixel = %v, want red (the frame)", center)
+	}
+	inside := copyPixel(t, d.Path, 60, 60)
+	if inside.R < 200 || inside.B > 80 {
+		t.Errorf("pixel (60,60) = %v, want red (inside the frame)", inside)
+	}
+	for _, p := range [][2]int{{25, 25}, {175, 175}, {25, 175}, {175, 25}} {
+		px := copyPixel(t, d.Path, p[0], p[1])
+		if px.R < 200 || px.G < 200 || px.B < 200 {
+			t.Errorf("pixel %v = %v, want white (outside the frame)", p, px)
+		}
 	}
 }
 
