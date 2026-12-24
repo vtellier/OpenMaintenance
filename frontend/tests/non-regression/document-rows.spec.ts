@@ -35,7 +35,7 @@ test('tapping a PDF row opens it in the browser, in a new tab, without downloadi
   await expect(open).toHaveAttribute('href', /^\/api\/equipments\/\d+\/files\/[^?]+\?view=1$/)
   // The server answers that address inline, not as a download.
   const href = await open.getAttribute('href')
-  const res = await page.request.get(`${API}${href!.slice('/api'.length)}`)
+  const res = await page.request.get(new URL(href!, API).href)
   expect(res.headers()['content-disposition']).toContain('inline')
 })
 
