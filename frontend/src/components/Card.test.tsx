@@ -43,4 +43,11 @@ describe('the card of the new look', () => {
     )
     expect(without).not.toContain('card__actions')
   })
+
+  test('a dimmed card carries its modifier class (doc/gui/equipments.md, "Card")', () => {
+    const html = renderToStaticMarkup(
+      <Card href="/s/my-space/equipments/3" picture={<span>⚓</span>} title="Old dinghy" line="Out of service since 3 Mar 2024" dimmed />,
+    )
+    expect(html).toContain('class="card card--dimmed"')
+  })
 })
