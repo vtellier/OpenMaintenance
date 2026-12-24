@@ -84,7 +84,7 @@ export function listBlocks<G extends NamedGroup, E extends GroupedEquipment>(ent
  * decommissioned and hidden (`hidden` of them), or it has none.
  */
 export function emptyGroupText(hidden: number): string {
-  return hidden > 0 ? 'All equipments in this group are decommissioned.' : 'No equipments in this group.'
+  return hidden > 0 ? 'All the equipment of this group is out of service.' : 'No equipment in this group.'
 }
 
 function byEntry(a: ListEntry<NamedGroup, GroupedEquipment>, b: ListEntry<NamedGroup, GroupedEquipment>): number {

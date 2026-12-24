@@ -56,10 +56,10 @@ export function tasksByEquipment<T extends { equipmentId?: number }>(tasks: T[])
 /**
  * The card's "Last:" line, from its latest intervention
  * (latestEquipmentIntervention in interventions.ts): "Last: <task or exceptional label>, <date>",
- * or "No intervention yet". `tasks` are where the task's name is looked up.
+ * or "No job yet". `tasks` are where the task's name is looked up.
  */
 export function lastInterventionText(latest: { taskId?: number | null; exceptionalLabel?: string; date?: CalendarDate | null } | null, tasks: { id?: number; name?: string }[]): string {
-  if (!latest) return 'No intervention yet'
+  if (!latest) return 'No job yet'
   return 'Last: ' + interventionTaskLabel(latest, tasks) + ', ' + formatCalendarDate(latest.date)
 }
 
