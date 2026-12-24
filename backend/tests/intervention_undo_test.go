@@ -623,6 +623,56 @@ func TestUndoBatch_RefusesForgedBeforeValues(t *testing.T) {
 				}
 			}
 		}, "current_expiry_date must be a YYYY-MM-DD date"},
+		{"a current expiry date on an interval task", func(token map[string]any, f *undoFixture) {
+			for _, e := range token["tasks"].([]any) {
+				entry := e.(map[string]any)
+				if entry["id"] == float64(f.taskID) {
+					entry["before"].(map[string]any)["current_expiry_date"] = day(30)
+				}
+			}
+		}, "current_expiry_date is only for expiry tasks"},
+		{"a reading without its freshness", func(token map[string]any, f *undoFixture) {
+			eq := token["equipments"].([]any)[0].(map[string]any)
+			eq["before"].(map[string]any)["hours_updated_at"] = nil
+		}, "hours_updated_at is required with a reading"},
+		{"a freshness in the future", func(token map[string]any, f *undoFixture) {
+			eq := token["equipments"].([]any)[0].(map[string]any)
+			eq["before"].(map[string]any)["hours_updated_at"] = testClock.Add(48 * time.Hour).Format(time.RFC3339Nano)
+		}, "hours_updated_at cannot be in the future"},
+		{"a set-aside since in the future", func(token map[string]any, f *undoFixture) {
+			for _, e := range token["tasks"].([]any) {
+				entry := e.(map[string]any)
+				if entry["id"] == float64(f.asideTaskID) {
+					entry["before"].(map[string]any)["set_aside"].(map[string]any)["since"] = day(2)
+				}
+			}
+		}, "since cannot be after today"},
+		{"an equipment entry without a before", func(token map[string]any, f *undoFixture) {
+			delete(token["equipments"].([]any)[0].(map[string]any), "before")
+		}, "before is required"},
+		{"a task entry without a before", func(token map[string]any, f *undoFixture) {
+			delete(token["tasks"].([]any)[0].(map[string]any), "before")
+		}, "before is required"},
+		{"a reading on an equipment that does not track hours", func(token map[string]any, f *undoFixture) {
+			// The plain equipment's before takes a reading with the freshness
+			// the hour-tracked equipment's before holds, so only the tracking
+			// rule refuses it.
+			var freshness any
+			for _, e := range token["equipments"].([]any) {
+				entry := e.(map[string]any)
+				if entry["id"] == float64(f.eqID) {
+					freshness = entry["before"].(map[string]any)["hours_updated_at"]
+				}
+			}
+			for _, e := range token["equipments"].([]any) {
+				entry := e.(map[string]any)
+				if entry["id"] == float64(f.plainEqID) {
+					before := entry["before"].(map[string]any)
+					before["hours"] = 50
+					before["hours_updated_at"] = freshness
+				}
+			}
+		}, "equipment does not track hours"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
