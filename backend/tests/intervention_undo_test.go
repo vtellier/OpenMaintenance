@@ -380,23 +380,27 @@ func TestUndoBatch_RefusedWhenTheExpiryDateMoved(t *testing.T) {
 	}
 }
 
-// An id outside the space named in the path answers 404 and touches nothing,
-// whatever kind of row it names.
+// An id outside the space named in the path touches nothing. An equipment or
+// task id answers 404 with the row's not-found message; an intervention id
+// answers 409 "Something changed since", exactly like one deleted since the
+// batch, so the answer does not tell whether a foreign id exists
+// (doc/spaces.md, "Rows by id").
 func TestUndoBatch_OutsideTheSpace(t *testing.T) {
 	cases := []struct {
-		name      string
-		forge     func(token map[string]any, other target)
-		wantError string
+		name       string
+		forge      func(token map[string]any, other target)
+		wantStatus int
+		wantError  string
 	}{
 		{"an intervention of the other space", func(token map[string]any, other target) {
 			token["interventions"].([]any)[0].(map[string]any)["id"] = float64(other.inv)
-		}, "Intervention not found"},
+		}, http.StatusConflict, "Something changed since"},
 		{"an equipment of the other space", func(token map[string]any, other target) {
 			token["equipments"].([]any)[0].(map[string]any)["id"] = float64(other.eq)
-		}, "Equipment not found"},
+		}, http.StatusNotFound, "Equipment not found"},
 		{"a task of the other space", func(token map[string]any, other target) {
 			token["tasks"].([]any)[0].(map[string]any)["id"] = float64(other.task)
-		}, "Task not found"},
+		}, http.StatusNotFound, "Task not found"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -413,8 +417,8 @@ func TestUndoBatch_OutsideTheSpace(t *testing.T) {
 			tc.forge(token, w.b)
 
 			rec = as(w.e, w.alice, http.MethodPost, "/api/spaces/my-space/interventions/undo", token)
-			if rec.Code != http.StatusNotFound {
-				t.Fatalf("undo naming %s: got %d (%s), want 404", tc.name, rec.Code, rec.Body.String())
+			if rec.Code != tc.wantStatus {
+				t.Fatalf("undo naming %s: got %d (%s), want %d", tc.name, rec.Code, rec.Body.String(), tc.wantStatus)
 			}
 			if got := errorOf(t, rec); got != tc.wantError {
 				t.Errorf("error = %q, want %q", got, tc.wantError)
