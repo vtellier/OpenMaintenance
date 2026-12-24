@@ -259,6 +259,7 @@ Requests to the app itself are not touched.
 | `photo-grid.spec.ts` | Flow, not a bug: the photo grid of the forms (doc/gui/photos.md, "Photo grid") — thumbnails from the server's small copies, several photos chosen at once with their progress, and each refusal with its reason under the grid while the others of the same choice are still added (issue #320) | — |
 | `photo-viewer.spec.ts` | Flow, not a bug: the photo viewer of the forms (doc/gui/photos.md, "Viewer") — full screen on a dark background with the original photo, its position ("2 of 5"), Previous and Next, the arrow keys, Escape and Close, a double click to zoom, and its ⋯ menu: Use as the equipment's photo, Download and Delete photo (issue #320) | — |
 | `document-rows.spec.ts` | Flow, not a bug: what tapping a document's row does (doc/gui/photos.md, "Documents") — a PDF opens in the browser in a new tab (?view=1, served inline), an image opens in the viewer, any other file downloads (issue #320) | — |
+| `mobile-photo-viewer.spec.ts` | Flow, not a bug: the photo viewer on a phone (doc/gui/photos.md, "Viewer") — a swipe goes through the grid's photos, Back closes the viewer, and a drag on a zoomed photo pans it instead of changing the photo (issue #320) | — |
 
 ## Flow map
 
@@ -385,7 +386,7 @@ is the bug.
 | Reading in doubt: not asked when another intervention backs the reading, or the reading changed meanwhile | Uncovered here: rules in `src/lib/readingDoubt.ts`, checked by its Vitest test |
 | Photos: add, count badge, full screen, delete | `intervention-photos-and-hours.spec.ts` |
 | Photo grid: small-copy thumbnails, several at once with progress, each refusal with its reason | `photo-grid.spec.ts` |
-| Photo viewer: full screen, position, Previous/Next and arrow keys, Escape and Close, zoom, the ⋯ menu (Use as the equipment's photo, Download, Delete photo) | `photo-viewer.spec.ts` |
+| Photo viewer: full screen, position, Previous/Next and arrow keys, Escape and Close, zoom, the ⋯ menu (Use as the equipment's photo, Download, Delete photo) | `photo-viewer.spec.ts`, on a phone `mobile-photo-viewer.spec.ts` (swipe, Back, panning a zoomed photo) |
 | Photos: save first hint, refused upload, missing photo | `done-opens-full-form-prefilled.spec.ts`, `photo-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
 
 ### History (`doc/gui/history.md`)

@@ -48,6 +48,7 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
   const [zoomed, setZoomed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const overlayRef = useRef<HTMLDivElement>(null)
+  const mainRef = useRef<HTMLDivElement>(null)
   const closeRequested = useRef(false)
   const swipedAt = useRef(0)
   const touchStart = useRef<{ x: number, y: number } | null>(null)
@@ -89,6 +90,15 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
 
   // A new photo starts unzoomed.
   useEffect(() => setZoomed(false), [index])
+
+  // A zoomed photo starts centered in its frame, and pans by scrolling.
+  useEffect(() => {
+    if (!zoomed) return
+    const main = mainRef.current
+    if (!main) return
+    main.scrollLeft = (main.scrollWidth - main.clientWidth) / 2
+    main.scrollTop = (main.scrollHeight - main.clientHeight) / 2
+  }, [zoomed, index])
 
   const go = useCallback((to: number) => {
     if (to >= 0 && to < images.length) onIndexChange(to)
@@ -141,7 +151,8 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
         </button>
       </div>
       <div
-        className="photo-viewer__main"
+        ref={mainRef}
+        className={zoomed ? 'photo-viewer__main photo-viewer__main--zoomed' : 'photo-viewer__main'}
         onClick={e => {
           // A click beside the photo closes; the click a swipe leaves behind must not.
           if (e.target === e.currentTarget && Date.now() - swipedAt.current > 500) requestClose()

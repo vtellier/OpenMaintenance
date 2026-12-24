@@ -2164,6 +2164,15 @@ div.doc-row__open {
   overflow: hidden;
 }
 
+/* Zoomed, the photo is twice its frame's size in both directions, so the
+   frame scrolls it: a one-finger drag pans the photo instead of swiping to
+   the next one. From the start, so the whole photo stays reachable. */
+.photo-viewer__main--zoomed {
+  overflow: auto;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
 .photo-viewer__img {
   max-width: 100%;
   max-height: 100%;
@@ -2171,7 +2180,12 @@ div.doc-row__open {
 }
 
 .photo-viewer__img--zoomed {
-  transform: scale(2);
+  flex: none;
+  max-width: none;
+  max-height: none;
+  width: 200%;
+  height: 200%;
+  object-fit: contain;
   cursor: zoom-out;
 }
 
