@@ -260,6 +260,7 @@ Requests to the app itself are not touched.
 | `photo-viewer.spec.ts` | Flow, not a bug: the photo viewer of the forms (doc/gui/photos.md, "Viewer") — full screen on a dark background with the original photo, its position ("2 of 5"), Previous and Next, the arrow keys, Escape and Close, a double click to zoom, and its ⋯ menu: Use as the equipment's photo, Download and Delete photo; it pushes one history entry (Back leaves the page after closing), takes the focus and keeps Tab inside, its delete confirmation is the shared confirm (Keep it focused, Escape keeps, a failed delete shows its reason in it, Back closes both), and its message stays clear of Previous and Next (issue #320) | — |
 | `document-rows.spec.ts` | Flow, not a bug: what tapping a document's row does (doc/gui/photos.md, "Documents") — a PDF opens in the browser in a new tab (?view=1, served inline), an image opens in the viewer, any other file downloads (issue #320) | — |
 | `mobile-photo-viewer.spec.ts` | Flow, not a bug: the photo viewer on a phone (doc/gui/photos.md, "Viewer") — a swipe goes through the grid's photos, Back closes the viewer, and a drag on a zoomed photo pans it instead of changing the photo (issue #320) | — |
+| `task-page.spec.ts` | Flow, not a bug: the task page (doc/gui/tasks.md, "Task page") — its name and timing in the long form, what to do with its line breaks and web addresses as links, the facts, the equipment's documents and its logged jobs, Back, Edit, and ⋯ with Delete; a task gone says Not here any more, and an address that names another space moves to the task's space, replacing the address (issue #321) | — |
 
 ## Flow map
 
@@ -349,6 +350,7 @@ is the bug.
 | Flow | Spec |
 |---|---|
 | Row: name, trigger summary, urgency, last intervention | `interval-display-deduplication.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts`, `expiry-task-happy-path.spec.ts` |
+| Task page: what it shows, Back, Edit, ⋯ with Delete; a task gone, an address that names another space | `task-page.spec.ts` |
 | Urgency order | `tasks-ordered-by-urgency.spec.ts` |
 | Incomplete task: what is missing, Set expiry date and Enter reading on the row, its own color, selected by the Export dialog | `incomplete-equipment.spec.ts` |
 | Decommissioned equipment: no urgency indicator | `equipment-create-and-decommission.spec.ts` |

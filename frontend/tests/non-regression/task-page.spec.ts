@@ -41,8 +41,8 @@ test('a task page shows its timing, what to do, the facts and its logged jobs, a
   await expect(page.locator('.done-row').filter({ hasText: 'Oil changed' })).toContainText('1 Dec')
   await expect(page.locator('.done-row').filter({ hasText: 'Oil changed' })).toContainText('100 h')
 
-  // Log work stays on the page.
-  await expect(page.getByRole('button', { name: 'Log work' })).toBeVisible()
+  // Log work stays on the page (the navigation has its own, out of main).
+  await expect(page.getByRole('main').getByRole('button', { name: 'Log work' })).toBeVisible()
 
   // Opened from outside the app, Back leads to the equipment.
   const back = page.getByRole('link', { name: 'TP Read Boat' })
@@ -74,7 +74,7 @@ test('a task of an out-of-service equipment says it is no longer due, and Log wo
   await page.goto(`/s/my-space/tasks/${task.id}`)
 
   await expect(page.getByText('TP Old Boat is out of service: this task is no longer due.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Log work' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Log work' })).toBeVisible()
   // Never due: no timing text, no next date.
   await expect(page.locator('.facts__row').filter({ hasText: 'Next by date' })).toHaveCount(0)
 })
