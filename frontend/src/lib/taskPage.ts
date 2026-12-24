@@ -1,0 +1,84 @@
+// The rules of the task page (doc/gui/tasks.md, "Task page"; navigation.md,
+// "Pages below a section"). Pages only render them.
+
+/** One part of a task's description: plain text, or a web address to render as a link. */
+export interface DescriptionPart {
+  text: string
+  href: string | null
+}
+
+/**
+ * Where Back on the task page leads (navigation.md, "Pages below a section"):
+ * the page the user came from when it was in the app, otherwise the page
+ * above it, the task's equipment. A referrer of another site, the sign-in
+ * page or an address off the app leads to the equipment too.
+ */
+export function taskBackHref(referrer: string, origin: string, equipmentHref: string): string {
+  if (referrer === '') return equipmentHref
+  let url: URL
+  try {
+    url = new URL(referrer)
+  } catch {
+    return equipmentHref
+  }
+  if (url.origin !== origin) return equipmentHref
+  if (url.pathname === '/sign-in') return equipmentHref
+  // `//host/path` as a link target leaves for another site.
+  if (url.pathname.startsWith('//')) return equipmentHref
+  return url.pathname + url.search
+}
+
+/**
+ * The question that confirms a task's delete (doc/gui/tasks.md, "Delete a
+ * task"): what goes away — its logged jobs and all photos — and that it
+ * cannot be undone. A task with nothing logged names only its photos.
+ */
+export function deleteTaskQuestion(jobCount: number): string {
+  const what = jobCount === 0
+    ? 'All its photos go with it.'
+    : jobCount === 1
+      ? 'Its 1 logged job and all photos go with it.'
+      : `Its ${jobCount} logged jobs and all photos go with it.`
+  return `Delete this task? ${what} This can't be undone.`
+}
+
+/** The heading of the task's logged jobs (doc/gui/tasks.md, "Task page"). */
+export function doneHeading(count: number): string {
+  if (count === 0) return 'Never logged'
+  return count === 1 ? 'Done once' : `Done ${count} times`
+}
+
+/** What a task page shows in place of the timing on an out-of-service equipment (doc/gui/tasks.md). */
+export function outOfServiceText(equipmentName: string): string {
+  return `${equipmentName} is out of service: this task is no longer due.`
+}
+
+/** What a delete adds to the address of the equipment page it moves to, so that page says "Task deleted." (a full page load loses state). */
+export const taskDeletedHash = '#task-deleted'
+
+/** Whether the equipment page was opened by a task's delete. */
+export function wasTaskDeleted(hash: string): boolean {
+  return hash === taskDeletedHash
+}
+
+const WEB_ADDRESS = /https?:\/\/[^\s]+/g
+
+/**
+ * A task's description in parts: its web addresses as links, the rest as
+ * plain text, the line breaks kept (doc/gui/tasks.md, "Task page": "with its
+ * line breaks and its web addresses as links"). The page renders the parts in
+ * order, the links as <a>, in a block that keeps the line breaks.
+ */
+export function descriptionParts(description: string | null | undefined): DescriptionPart[] {
+  if (!description) return []
+  const parts: DescriptionPart[] = []
+  let last = 0
+  for (const match of description.matchAll(WEB_ADDRESS)) {
+    const index = match.index
+    if (index > last) parts.push({ text: description.slice(last, index), href: null })
+    parts.push({ text: match[0], href: match[0] })
+    last = index + match[0].length
+  }
+  if (last < description.length) parts.push({ text: description.slice(last), href: null })
+  return parts
+}
