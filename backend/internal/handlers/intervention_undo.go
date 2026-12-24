@@ -306,8 +306,16 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 // deleted: the server keeps nothing, so a missing row is a moved one. A job
 // outside the space is a moved one too, so a foreign intervention id gets the
 // same 409 as a deleted one; an equipment or task id outside gets the 404 of
-// a row that does not exist.
+// a row that does not exist. And on a row whose values the undo would put
+// back, a job outside the token created after the batch refuses it: the values
+// the batch left still match, but the before values would contradict that job.
 func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
+	// maxJobID is the highest id the token names. Ids are AUTOINCREMENT and
+	// one writer stores them at a time, so an intervention outside the token
+	// with a higher id was created after the batch, and none fits between the
+	// batch's own jobs. A token that names no job has no batch to be after:
+	// any outside job on a restored row refuses.
+	maxJobID := 0
 	for _, want := range token.Interventions {
 		var updatedAt time.Time
 		var rowSpace sql.NullInt64
@@ -327,6 +335,9 @@ func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 		if !updatedAt.Equal(want.UpdatedAt) {
 			return errUndoMoved
 		}
+		if want.ID > maxJobID {
+			maxJobID = want.ID
+		}
 	}
 	for _, want := range token.Equipments {
 		eq, err := dbpackage.GetEquipmentTx(tx, want.ID)
@@ -341,6 +352,13 @@ func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 		}
 		if !sameReading(readingOf(eq), want.After) {
 			return errUndoMoved
+		}
+		if !sameReading(want.Before, want.After) {
+			if later, err := laterJobOn(tx, "equipment_id", want.ID, maxJobID); err != nil {
+				return err
+			} else if later {
+				return errUndoMoved
+			}
 		}
 	}
 	for _, want := range token.Tasks {
@@ -361,8 +379,30 @@ func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 		if !sameTaskState(taskStateOf(task), want.After) {
 			return errUndoMoved
 		}
+		if !sameTaskState(want.Before, want.After) {
+			if later, err := laterJobOn(tx, "task_id", want.ID, maxJobID); err != nil {
+				return err
+			} else if later {
+				return errUndoMoved
+			}
+		}
 	}
 	return nil
+}
+
+// laterJobOn reports whether an intervention created after the batch exists on
+// the row the column names: its id is higher than every job the token names
+// (maxJobID, 0 when the token names none, so any job there counts). The column
+// is a fixed name chosen by the caller, never a client value.
+func laterJobOn(tx *sql.Tx, column string, rowID, maxJobID int) (bool, error) {
+	var one int
+	err := tx.QueryRow(
+		`SELECT 1 FROM interventions WHERE `+column+` = ? AND id > ? LIMIT 1`, rowID, maxJobID,
+	).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // validateUndoToken checks the values the token would write back against the

@@ -1097,8 +1097,10 @@ paths:
         reading and `hours_updated_at`, each task's set-aside and
         `current_expiry_date` — and answers `204`. It is refused, with
         nothing changed, when anything moved since: one of the interventions
-        was edited or deleted, or a reading, a set-aside or an expiry date is
-        no longer what the batch left (`409` "Something changed since"). It
+        was edited or deleted, a reading, a set-aside or an expiry date is
+        no longer what the batch left, or an intervention outside the token,
+        created after the batch, exists on a task or equipment whose values
+        the undo would put back (`409` "Something changed since"). It
         can only touch the space named in the path: an equipment or task id
         outside it answers `404`; an intervention id outside it answers `409`,
         like one deleted since, so the answer does not tell whether a foreign
@@ -1129,7 +1131,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: Something changed since the batch ("Something changed since"), or an intervention id of the token is outside the space; nothing is changed
+          description: Something changed since the batch ("Something changed since"), an intervention id of the token outside the space, or a later job outside the token on a row whose values would be put back; nothing is changed
           content:
             application/json:
               schema:
