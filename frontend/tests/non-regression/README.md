@@ -262,6 +262,7 @@ Requests to the app itself are not touched.
 | `mobile-photo-viewer.spec.ts` | Flow, not a bug: the photo viewer on a phone (doc/gui/photos.md, "Viewer") — a swipe goes through the grid's photos, Back closes the viewer, and a drag on a zoomed photo pans it instead of changing the photo (issue #320) | — |
 | `task-page.spec.ts` | Flow, not a bug: the task page (doc/gui/tasks.md, "Task page") — its name and timing in the long form, what to do with its line breaks and web addresses as links, the facts, the equipment's documents and its logged jobs, Back, Edit, and ⋯ with Delete; a task gone says Not here any more, and an address that names another space moves to the task's space, replacing the address (issue #321) | — |
 | `task-form.spec.ts` | Flow, not a bug: the task form (doc/gui/tasks.md, "Task form") — a new task's title "New task in the program" and its line from the manual, the kind choice "When is it due?", the wording of its fields, and saving a new task, which opens its page (issue #321) | — |
+| `task-set-aside.spec.ts` | Flow, not a bug: Set aside on the task page (doc/gui/tasks.md, "Set aside") — the form and its wording, the note with Bring back and Change, Undo, and the Can't do yet page with its sections and rows (issue #321) | — |
 
 ## Flow map
 
@@ -352,6 +353,7 @@ is the bug.
 |---|---|
 | Row: name, trigger summary, urgency, last intervention | `interval-display-deduplication.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Task page: what it shows, Back, Edit, ⋯ with Delete; a task gone, an address that names another space | `task-page.spec.ts` |
+| Set aside: the form, the note with Bring back and Change, Undo | `task-set-aside.spec.ts` |
 | Urgency order | `tasks-ordered-by-urgency.spec.ts` |
 | Incomplete task: what is missing, Set expiry date and Enter reading on the row, its own color, selected by the Export dialog | `incomplete-equipment.spec.ts` |
 | Decommissioned equipment: no urgency indicator | `equipment-create-and-decommission.spec.ts` |
