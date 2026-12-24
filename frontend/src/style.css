@@ -376,7 +376,9 @@ button, a { font: inherit; }
 }
 
 @media (min-width: 1024px) {
-  .home-header__gear {
+  /* Two classes, so this outranks the icon button's display:grid (review of
+     #319: at 1280 px the gear showed next to the top bar's Settings). */
+  .home-header .home-header__gear {
     display: none;
   }
 
