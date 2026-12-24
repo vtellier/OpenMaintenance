@@ -346,29 +346,49 @@ func TestSearchSpace_OrdersNamesFirstThenTheRest(t *testing.T) {
 
 	got := search(t, e, nil, "my-space", url.Values{"q": {"oil"}})
 
-	names := func(items []searchItem) []string {
-		out := make([]string, 0, len(items))
-		for _, it := range items {
-			out = append(out, it.Name)
-		}
-		return out
-	}
 	// Tasks: the two whose name matches first, the overdue one before the ok
 	// one; then the one that matches only by its description.
-	if want := []string{"Oil change", "Oil check", "Filter replace"}; !slices.Equal(names(got.Tasks.Items), want) {
-		t.Errorf("tasks order = %v, want %v", names(got.Tasks.Items), want)
+	if want := []string{"Oil change", "Oil check", "Filter replace"}; !slices.Equal(itemNames(got.Tasks.Items), want) {
+		t.Errorf("tasks order = %v, want %v", itemNames(got.Tasks.Items), want)
 	}
 	// Equipments: the one whose name matches, then the others by name.
-	if want := []string{"Oil pump", "Alpha", "Beta"}; !slices.Equal(names(got.Equipments.Items), want) {
-		t.Errorf("equipments order = %v, want %v", names(got.Equipments.Items), want)
+	if want := []string{"Oil pump", "Alpha", "Beta"}; !slices.Equal(itemNames(got.Equipments.Items), want) {
+		t.Errorf("equipments order = %v, want %v", itemNames(got.Equipments.Items), want)
 	}
 	// Past work: newest first.
 	if len(got.Interventions.Items) != 2 || got.Interventions.Items[0].Date != today() || got.Interventions.Items[1].Date != daysBefore(1) {
-		t.Errorf("past work order = %v, want today then yesterday", names(got.Interventions.Items))
+		t.Errorf("past work order = %v, want today then yesterday", itemNames(got.Interventions.Items))
 	}
 	// Documents: newest first.
 	if len(got.Documents.Items) != 2 || got.Documents.Items[0].Name != "oil manual.pdf" || got.Documents.Items[1].Name != "old oil guide.pdf" {
-		t.Errorf("documents order = %v, want oil manual.pdf then old oil guide.pdf", names(got.Documents.Items))
+		t.Errorf("documents order = %v, want oil manual.pdf then old oil guide.pdf", itemNames(got.Documents.Items))
+	}
+}
+
+// itemNames returns the names of a section's items, for order assertions.
+func itemNames(items []searchItem) []string {
+	out := make([]string, 0, len(items))
+	for _, it := range items {
+		out = append(out, it.Name)
+	}
+	return out
+}
+
+// Issue #318, review: "by name" ignores capitals and accents, as everywhere
+// else in the search — anchor, Écoute, Zodiac — not the byte order, which
+// puts Zodiac first and Écoute last.
+func TestSearchSpace_OrdersEquipmentByNormalizedName(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	useTestClock(h)
+	for _, name := range []string{"Zodiac", "anchor", "Écoute"} {
+		seedSearchEquipment(t, h, name, "boat", nil, nil)
+	}
+
+	got := search(t, e, nil, "my-space", url.Values{"q": {"boat"}})
+
+	// All three match by their description, so the name orders them.
+	if want := []string{"anchor", "Écoute", "Zodiac"}; !slices.Equal(itemNames(got.Equipments.Items), want) {
+		t.Errorf("equipments order = %v, want %v", itemNames(got.Equipments.Items), want)
 	}
 }
 
