@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -24,19 +25,15 @@ func equipmentPhotoURL(equipmentID int) string {
 // absent when the equipment has none (doc/data-model.md, "Visual identity").
 func (h *Handler) attachEquipmentPhoto(equipment *models.Equipment) {
 	list, err := h.attachments().List(attachments.EquipmentPhotoOwner(equipment.ID))
-	if err != nil || len(list) == 0 {
+	if err != nil {
+		log.Printf("list the photo of equipment %d: %v", equipment.ID, err)
 		return
 	}
-	a := list[0]
-	equipment.Photo = &models.File{
-		Name:         a.Name,
-		OriginalName: a.OriginalName,
-		Size:         a.Size,
-		MimeType:     a.MimeType,
-		UploadedAt:   a.UploadedAt,
-		Url:          equipmentPhotoURL(equipment.ID) + a.Name,
-		Missing:      a.Missing,
+	if len(list) == 0 {
+		return
 	}
+	f := modelFile(equipmentPhotoURL(equipment.ID), list[0])
+	equipment.Photo = &f
 }
 
 // errPhotoNotOnEquipment is the answer to a PUT whose "from" names anything
