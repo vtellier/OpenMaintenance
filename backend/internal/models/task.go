@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 // Task kinds. See "Task kinds" in doc/data-model.md.
 const (
@@ -63,4 +66,18 @@ type Task struct {
 	UpdatedAt    time.Time `db:"updated_at" json:"updated_at"`
 	// PhotoCount is computed at read time, not stored on the tasks table.
 	PhotoCount int `db:"-" json:"photo_count"`
+}
+
+// UnmarshalJSON ignores set_aside, whatever its shape: the create and update
+// requests do not set it (doc/data-model.md, "Set aside"), so a wrongly typed
+// value is not a bind error. Answers are marshalled with the field, as usual:
+// the outer SetAside below shadows the field of the alias while binding, and
+// only then.
+func (t *Task) UnmarshalJSON(data []byte) error {
+	type taskAlias Task
+	body := struct {
+		SetAside json.RawMessage `json:"set_aside"`
+		*taskAlias
+	}{taskAlias: (*taskAlias)(t)}
+	return json.Unmarshal(data, &body)
 }
