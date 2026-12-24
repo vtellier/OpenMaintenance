@@ -15,7 +15,7 @@ test('an equipment with no task says so, and its first task needs an interval be
   await expect(page.getByText('No maintenance program yet for this equipment.')).toBeVisible()
   await page.getByRole('link', { name: 'Add the first task' }).click()
 
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'New task in the program' })
   await expect(modal.getByRole('heading', { name: 'New task in the program' })).toBeVisible()
   await expect(modal.getByRole('radio', { name: 'After a time or a number of hours' })).toBeChecked()
   // No hour-meter: no hours interval.
@@ -47,7 +47,7 @@ test('Edit opens the task form prefilled, without the kind choice, and saves the
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.locator('.task-row').filter({ hasText: 'Task Edit Impeller' }).getByRole('button', { name: 'Edit' }).click()
 
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Edit task' })
   await expect(modal.getByRole('heading', { name: 'Edit task' })).toBeVisible()
   await expect(modal.getByText('Interval task')).toBeVisible()
   await expect(modal.getByRole('radio')).toHaveCount(0)

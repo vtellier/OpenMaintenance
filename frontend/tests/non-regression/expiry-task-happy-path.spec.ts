@@ -18,7 +18,7 @@ test('an expiry task is created with its current expiry date, then marked done w
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.getByRole('button', { name: '+ Add task' }).click()
 
-  const addModal = page.locator('.modal')
+  const addModal = page.getByRole('dialog', { name: 'New task in the program' })
   await expect(addModal.getByRole('heading', { name: 'New task in the program' })).toBeVisible()
   await addModal.getByPlaceholder('e.g. Oil change').fill('Replace CO2 cartridge')
   await addModal.getByRole('radio', { name: 'On the date printed on it' }).check()
@@ -47,7 +47,7 @@ test('an expiry task is created with its current expiry date, then marked done w
   // The kind is fixed, and the current expiry date is no longer asked once a
   // part has been logged.
   await row.getByRole('button', { name: 'Edit' }).click()
-  const editModal = page.locator('.modal')
+  const editModal = page.getByRole('dialog', { name: 'Edit task' })
   await expect(editModal.getByText('Expiry task')).toBeVisible()
   await expect(editModal.getByLabel('Expiry date printed on it')).toHaveCount(0)
 })

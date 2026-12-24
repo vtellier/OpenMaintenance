@@ -13,7 +13,7 @@ test('an interval that is not a whole number of 1 or more is refused, never roun
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Interval Input Engine', tracks_hours: true, hours: 10 })
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.getByRole('button', { name: '+ Add task' }).click()
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'New task in the program' })
   await modal.getByPlaceholder('e.g. Oil change').fill('Interval Input Task')
   const hours = modal.getByPlaceholder('e.g. 100')
   const months = modal.getByPlaceholder('e.g. 6')

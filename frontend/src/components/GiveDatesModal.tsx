@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { FormDialog } from '@/components/FormDialog'
 import { today } from '@/lib/calendar-date'
 import {
   GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, asksMeterNow, canSaveGiveDates, completedTasks, giveDatesTitle,
@@ -61,7 +62,11 @@ function keepOnlyFailed(form: GiveDatesValues, failures: GiveDatesFailure[]): Gi
  * others are saved.
  */
 export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDatesModalProps) {
-  const [form, setForm] = useState<GiveDatesValues>(newGiveDatesForm)
+  // The values the form opened with, and the values as of the last save
+  // attempt: closing then asks only about what a save has not taken yet, so
+  // Cancel after a partly refused save still reports what was saved.
+  const [baseline, setBaseline] = useState<GiveDatesValues>(() => newGiveDatesForm())
+  const [form, setForm] = useState<GiveDatesValues>(() => newGiveDatesForm())
   const [saving, setSaving] = useState(false)
   const [failures, setFailures] = useState<GiveDatesFailure[]>([])
   // The values saved over the form's saves, to count the tasks that became complete.
@@ -92,7 +97,11 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
     }
     setFilled(all)
     setFailures(result.failures)
-    setForm(f => keepOnlyFailed(f, result.failures))
+    // The values saved are cleared, so a second Save does not save them
+    // again; the baseline follows, so closing now asks about nothing.
+    const kept = keepOnlyFailed(form, result.failures)
+    setForm(kept)
+    setBaseline(kept)
     setSaving(false)
   }
 
@@ -108,96 +117,96 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
   }
 
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) dismiss() }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
-        <h2 className="modal__title">{title}</h2>
-        <p className="form-field__hint">{GIVE_DATES_HINT}</p>
-        {tasks.map(task => {
-          if (task.id == null) return null
-          const taskId = task.id
-          const eq = equipments.find(e => e.id === task.equipmentId)
-          const fields = taskDateFields(task, eq)
-          const failure = taskFailure(taskId)
-          return (
-            <div key={taskId}>
-              {several && (
-                <>
-                  <h3>{task.name}</h3>
-                  <p className="form-field__hint">{eq?.name}</p>
-                </>
-              )}
-              {failure && <div className="flash flash--error">{failure}</div>}
-              {fields.lastDone && task.equipmentId != null && (
-                <div className="form-field">
-                  <label className="form-field__label" htmlFor={`last-done-${taskId}`}>Last done</label>
-                  <input
-                    id={`last-done-${taskId}`}
-                    type="date"
-                    max={now}
-                    value={form.lastDone[taskId] ?? ''}
-                    onChange={e => setLastDone(taskId, e.target.value)}
-                  />
-                  <p className="form-field__hint">
-                    {NEVER_DONE_LABEL}{' '}
-                    <a href={neverDoneHref(slug, task.equipmentId)}>{NEVER_DONE_LINK_TEXT}</a>
-                  </p>
-                </div>
-              )}
-              {fields.atHours && (
-                <div className="form-field">
-                  <label className="form-field__label" htmlFor={`at-hours-${taskId}`}>At how many hours</label>
-                  <input
-                    id={`at-hours-${taskId}`}
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={form.atHours[taskId] ?? ''}
-                    onChange={e => setAtHours(taskId, e.target.value)}
-                  />
-                </div>
-              )}
-              {fields.expiryDate && (
-                <div className="form-field">
-                  <label className="form-field__label" htmlFor={`expiry-date-${taskId}`}>Expiry date printed on it</label>
-                  <input
-                    id={`expiry-date-${taskId}`}
-                    type="date"
-                    value={form.expiryDate[taskId] ?? ''}
-                    onChange={e => setExpiryDate(taskId, e.target.value)}
-                  />
-                </div>
-              )}
-            </div>
-          )
-        })}
-        {meterEquipments.map(eq => {
-          if (eq.id == null) return null
-          const equipmentId = eq.id
-          const failure = equipmentFailure(equipmentId)
-          return (
-            <div className="form-field" key={equipmentId}>
-              <label className="form-field__label" htmlFor={`meter-now-${equipmentId}`}>
-                {severalMeters ? `Hour meter now (${eq.name ?? ''})` : 'Hour meter now'}
-              </label>
-              <input
-                id={`meter-now-${equipmentId}`}
-                type="number"
-                min={0}
-                step="any"
-                value={form.meterNow[equipmentId] ?? ''}
-                onChange={e => setMeterNow(equipmentId, e.target.value)}
-              />
-              {failure && <div className="flash flash--error">{failure}</div>}
-            </div>
-          )
-        })}
-        <div className="modal__actions">
-          <button className="btn" onClick={dismiss}>Cancel</button>
-          <button className="btn btn--accent" onClick={onSave} disabled={saving || !canSaveGiveDates(form, tasks, equipments, now)}>
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-        </div>
-      </div>
-    </div>
+    <FormDialog
+      title={title}
+      initialValues={baseline}
+      values={form}
+      saveLabel="Save"
+      saveDisabled={!canSaveGiveDates(form, tasks, equipments, now)}
+      onSave={onSave}
+      saving={saving}
+      onClose={dismiss}
+    >
+      <p className="form-field__hint">{GIVE_DATES_HINT}</p>
+      {tasks.map(task => {
+        if (task.id == null) return null
+        const taskId = task.id
+        const eq = equipments.find(e => e.id === task.equipmentId)
+        const fields = taskDateFields(task, eq)
+        const failure = taskFailure(taskId)
+        return (
+          <div key={taskId}>
+            {several && (
+              <>
+                <h3>{task.name}</h3>
+                <p className="form-field__hint">{eq?.name}</p>
+              </>
+            )}
+            {failure && <div className="flash flash--error">{failure}</div>}
+            {fields.lastDone && task.equipmentId != null && (
+              <div className="form-field">
+                <label className="form-field__label" htmlFor={`last-done-${taskId}`}>Last done</label>
+                <input
+                  id={`last-done-${taskId}`}
+                  type="date"
+                  max={now}
+                  value={form.lastDone[taskId] ?? ''}
+                  onChange={e => setLastDone(taskId, e.target.value)}
+                />
+                <p className="form-field__hint">
+                  {NEVER_DONE_LABEL}{' '}
+                  <a href={neverDoneHref(slug, task.equipmentId)}>{NEVER_DONE_LINK_TEXT}</a>
+                </p>
+              </div>
+            )}
+            {fields.atHours && (
+              <div className="form-field">
+                <label className="form-field__label" htmlFor={`at-hours-${taskId}`}>At how many hours</label>
+                <input
+                  id={`at-hours-${taskId}`}
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={form.atHours[taskId] ?? ''}
+                  onChange={e => setAtHours(taskId, e.target.value)}
+                />
+              </div>
+            )}
+            {fields.expiryDate && (
+              <div className="form-field">
+                <label className="form-field__label" htmlFor={`expiry-date-${taskId}`}>Expiry date printed on it</label>
+                <input
+                  id={`expiry-date-${taskId}`}
+                  type="date"
+                  value={form.expiryDate[taskId] ?? ''}
+                  onChange={e => setExpiryDate(taskId, e.target.value)}
+                />
+              </div>
+            )}
+          </div>
+        )
+      })}
+      {meterEquipments.map(eq => {
+        if (eq.id == null) return null
+        const equipmentId = eq.id
+        const failure = equipmentFailure(equipmentId)
+        return (
+          <div className="form-field" key={equipmentId}>
+            <label className="form-field__label" htmlFor={`meter-now-${equipmentId}`}>
+              {severalMeters ? `Hour meter now (${eq.name ?? ''})` : 'Hour meter now'}
+            </label>
+            <input
+              id={`meter-now-${equipmentId}`}
+              type="number"
+              min={0}
+              step="any"
+              value={form.meterNow[equipmentId] ?? ''}
+              onChange={e => setMeterNow(equipmentId, e.target.value)}
+            />
+            {failure && <div className="flash flash--error">{failure}</div>}
+          </div>
+        )
+      })}
+    </FormDialog>
   )
 }

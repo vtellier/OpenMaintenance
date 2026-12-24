@@ -59,4 +59,21 @@ describe('the form dialog of the new look', () => {
     )
     expect(saving).toMatch(/<button type="button" class="button button--main" disabled="">Saving\.\.\.<\/button>/)
   })
+
+  test('the save button waits, disabled, while the form cannot be saved', () => {
+    const waiting = renderToStaticMarkup(
+      <FormDialog
+        title="Edit task"
+        initialValues={{}}
+        values={{}}
+        saveLabel="Save"
+        saveDisabled
+        onSave={() => {}}
+        onClose={() => {}}
+      >
+        <p>Fields</p>
+      </FormDialog>,
+    )
+    expect(waiting).toMatch(/<button type="button" class="button button--main" disabled="">Save<\/button>/)
+  })
 })

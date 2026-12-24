@@ -155,6 +155,31 @@ test('at 360 px the reasons sit one per line, within the screen, without a brows
   expect(await reasons.evaluate(el => getComputedStyle(el).borderTopWidth)).toBe('0px')
 })
 
+test('Escape closes the Set aside form, and asks first when something changed', async ({ page }) => {
+  const { task } = await makeTask(page, 'SA Escape Boat', 'SA Escape Task')
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+  await page.getByRole('main').getByRole('button', { name: 'Set aside' }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'Set aside' })
+  // Nothing changed: Escape closes it.
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  // Changed: Escape asks first, and Leave discards the changes.
+  await page.getByRole('main').getByRole('button', { name: 'Set aside' }).click()
+  await dialog.getByLabel('Who or what').fill('Rigger')
+  await page.keyboard.press('Escape')
+
+  const question = page.getByRole('alertdialog', { name: 'Leave without saving?' })
+  await expect(question).toBeVisible()
+  await question.getByRole('button', { name: 'Leave' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // Nothing was saved.
+  await expect(page.getByRole('main').getByRole('button', { name: 'Set aside' })).toBeVisible()
+  await expect(page.getByText("Can't do yet")).toHaveCount(0)
+})
+
 test('a task of an out-of-service equipment has no Set aside, and Log work stays', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'SA Old Boat', decommissioned_at: day(-1) })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'SA Hull check', months_interval: 12 })

@@ -12,6 +12,8 @@ interface FormDialogProps<T> {
   children: ReactNode
   /** The label of the save button, always in view in the actions. */
   saveLabel: string
+  /** The form cannot be saved yet: the save button waits, disabled. */
+  saveDisabled?: boolean
   onSave: () => void
   saving?: boolean
   onClose: () => void
@@ -30,6 +32,7 @@ export function FormDialog<T>({
   values,
   children,
   saveLabel,
+  saveDisabled = false,
   onSave,
   saving = false,
   onClose,
@@ -60,9 +63,9 @@ export function FormDialog<T>({
   }, [confirmingLeave])
 
   // The dialog takes the focus, and takes it back when the leave question
-  // closes.
+  // closes — unless a field of the form already holds it (its autoFocus).
   useEffect(() => {
-    if (!confirmingLeave) panelRef.current?.focus()
+    if (!confirmingLeave && !panelRef.current?.contains(document.activeElement)) panelRef.current?.focus()
   }, [confirmingLeave])
 
   return (
@@ -85,7 +88,7 @@ export function FormDialog<T>({
           <button type="button" className="button button--text" onClick={requestClose}>
             Cancel
           </button>
-          <button type="button" className="button button--main" onClick={onSave} disabled={saving}>
+          <button type="button" className="button button--main" onClick={onSave} disabled={saving || saveDisabled}>
             {saving ? 'Saving...' : saveLabel}
           </button>
         </div>

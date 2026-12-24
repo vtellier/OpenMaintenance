@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { FormDialog } from '@/components/FormDialog'
 import { today } from '@/lib/calendar-date'
 import {
   SET_ASIDE_REASONS, canSaveSetAside, firstReturnDate, newSetAsideForm, reasonLabel, saveSetAside,
@@ -33,7 +34,8 @@ interface SetAsideFormModalProps {
  */
 export function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
   const previous = task.setAside ?? null
-  const [form, setForm] = useState<SetAsideFormValues>(() => (previous ? setAsideFormOf(previous) : newSetAsideForm()))
+  const [initialForm] = useState<SetAsideFormValues>(() => (previous ? setAsideFormOf(previous) : newSetAsideForm()))
+  const [form, setForm] = useState<SetAsideFormValues>(initialForm)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,50 +57,50 @@ export function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalP
   }
 
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Set aside">
-        <h2 className="modal__title">Set aside</h2>
-        <p className="form-field__hint">{setAsideLead(task.name ?? '')}</p>
-        {error && <div className="flash flash--error">{error}</div>}
-        <fieldset className="form-field form-field--choices">
-          <legend className="form-field__label">What does it need first?</legend>
-          {SET_ASIDE_REASONS.map(reason => (
-            <label key={reason} className="form-field__checkbox-label">
-              <input type="radio" name="set-aside-reason" value={reason} checked={form.reason === reason} onChange={() => set({ reason })} /> {reasonLabel(reason)}
-            </label>
-          ))}
-        </fieldset>
-        <div className="form-field">
-          <label className="form-field__label" htmlFor="set-aside-note">Who or what</label>
-          <input
-            id="set-aside-note"
-            maxLength={100}
-            placeholder="Optional, such as Rigger or Spring haul-out"
-            value={form.note}
-            onChange={e => set({ note: e.target.value })}
-            aria-invalid={noteError ? 'true' : undefined}
-            aria-describedby={noteError ? 'set-aside-note-error' : undefined}
-          />
-          {noteError && <p className="form-field__error" id="set-aside-note-error">{noteError}</p>}
-        </div>
-        <div className="form-field">
-          <label className="form-field__label" htmlFor="set-aside-until">Bring it back on</label>
-          <input
-            id="set-aside-until"
-            type="date"
-            min={firstReturnDate(now)}
-            value={form.until}
-            onChange={e => set({ until: e.target.value })}
-          />
-          <p className="form-field__hint">Without a date, it stays there until you bring it back.</p>
-        </div>
-        <div className="modal__actions">
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn--accent" onClick={onSave} disabled={saving || !canSaveSetAside(form, now)}>
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-        </div>
+    <FormDialog
+      title="Set aside"
+      initialValues={initialForm}
+      values={form}
+      saveLabel="Save"
+      saveDisabled={!canSaveSetAside(form, now)}
+      onSave={onSave}
+      saving={saving}
+      onClose={onClose}
+    >
+      <p className="form-field__hint">{setAsideLead(task.name ?? '')}</p>
+      {error && <div className="flash flash--error">{error}</div>}
+      <fieldset className="form-field form-field--choices">
+        <legend className="form-field__label">What does it need first?</legend>
+        {SET_ASIDE_REASONS.map(reason => (
+          <label key={reason} className="form-field__checkbox-label">
+            <input type="radio" name="set-aside-reason" value={reason} checked={form.reason === reason} onChange={() => set({ reason })} /> {reasonLabel(reason)}
+          </label>
+        ))}
+      </fieldset>
+      <div className="form-field">
+        <label className="form-field__label" htmlFor="set-aside-note">Who or what</label>
+        <input
+          id="set-aside-note"
+          maxLength={100}
+          placeholder="Optional, such as Rigger or Spring haul-out"
+          value={form.note}
+          onChange={e => set({ note: e.target.value })}
+          aria-invalid={noteError ? 'true' : undefined}
+          aria-describedby={noteError ? 'set-aside-note-error' : undefined}
+        />
+        {noteError && <p className="form-field__error" id="set-aside-note-error">{noteError}</p>}
       </div>
-    </div>
+      <div className="form-field">
+        <label className="form-field__label" htmlFor="set-aside-until">Bring it back on</label>
+        <input
+          id="set-aside-until"
+          type="date"
+          min={firstReturnDate(now)}
+          value={form.until}
+          onChange={e => set({ until: e.target.value })}
+        />
+        <p className="form-field__hint">Without a date, it stays there until you bring it back.</p>
+      </div>
+    </FormDialog>
   )
 }

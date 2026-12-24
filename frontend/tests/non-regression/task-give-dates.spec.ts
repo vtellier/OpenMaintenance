@@ -230,3 +230,25 @@ test('Cancel after a partly refused save says what was saved and reloads', async
   const saved = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(saved.hours).toBe(50)
 })
+
+test('Escape after typing asks Leave without saving?, and Leave closes without saving', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'GD Escape Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'GD Escape Task', months_interval: 12 })
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+  await page.getByRole('main').getByRole('button', { name: 'Give a date' }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'GD Escape Task' })
+  await dialog.getByLabel('Last done', { exact: true }).fill(day(-30))
+  await page.keyboard.press('Escape')
+
+  const question = page.getByRole('alertdialog', { name: 'Leave without saving?' })
+  await expect(question).toBeVisible()
+  await question.getByRole('button', { name: 'Leave' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // Nothing was saved: the task still lacks its last done date.
+  await expect(page.getByText("It may be overdue: the app doesn't know when it was last done.")).toBeVisible()
+  const interventions = await (await page.request.get(`${API}/spaces/my-space/interventions`)).json()
+  expect(interventions.some((i: { task_id: number }) => i.task_id === task.id)).toBe(false)
+})

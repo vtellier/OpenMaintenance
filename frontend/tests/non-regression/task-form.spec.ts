@@ -92,3 +92,55 @@ test('the Name label names its field', async ({ page }) => {
   await dialog.getByLabel('Name *').fill('TF Label Task')
   await expect(dialog.getByPlaceholder('e.g. Oil change')).toHaveValue('TF Label Task')
 })
+
+test('the form takes the focus, Escape closes it, and closing with changes asks first', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF Escape Boat' })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByRole('button', { name: '+ Add task' }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'New task in the program' })
+  // The dialog takes the focus (doc/gui/design.md, "Accessibility").
+  await expect(dialog).toBeFocused()
+
+  // Nothing changed: Escape closes it.
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  // Changed: Escape asks first (doc/gui/design.md, "Common parts").
+  await page.getByRole('button', { name: '+ Add task' }).click()
+  await dialog.getByLabel('Name *').fill('TF Escape Task')
+  await page.keyboard.press('Escape')
+
+  const question = page.getByRole('alertdialog', { name: 'Leave without saving?' })
+  await expect(question).toBeVisible()
+
+  // Keep editing stays in the form, with the typed name.
+  await question.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(question).toHaveCount(0)
+  await expect(dialog.getByLabel('Name *')).toHaveValue('TF Escape Task')
+
+  // Escape again, and Leave discards the changes.
+  await page.keyboard.press('Escape')
+  await question.getByRole('button', { name: 'Leave' }).click()
+  await expect(dialog).toHaveCount(0)
+})
+
+test('on a phone the form is a full-screen sheet, with Save in view', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF Sheet Boat' })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByRole('button', { name: '+ Add task' }).click()
+
+  const dialog = page.getByRole('dialog', { name: 'New task in the program' })
+  await expect(dialog).toBeVisible()
+  const box = await dialog.boundingBox()
+  expect(box).not.toBeNull()
+  // The whole screen, not a centered dialog (doc/gui/design.md, "Common parts").
+  expect(Math.abs(box!.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(box!.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(box!.width - 360)).toBeLessThanOrEqual(1)
+  expect(Math.abs(box!.height - 640)).toBeLessThanOrEqual(1)
+  await expect(dialog.getByRole('button', { name: 'Save' })).toBeVisible()
+})

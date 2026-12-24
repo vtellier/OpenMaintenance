@@ -102,7 +102,7 @@ test('the "Copied" notice goes when the task list reloads', async ({ page, conte
   // opens its page since #321, so an edit saves here).
   const row = page.locator('.task-row').filter({ hasText: 'Export Notice Eq Fine' })
   await row.getByRole('button', { name: 'Edit' }).click()
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Edit task' })
   await modal.getByPlaceholder('e.g. Oil change').fill('Export Notice Eq Fine tuned')
   await modal.getByRole('button', { name: 'Save' }).click()
 
