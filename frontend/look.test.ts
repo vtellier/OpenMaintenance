@@ -205,3 +205,46 @@ describe('the type scale and shapes of the look', () => {
     expect(root['--radius-picture']).toBe('14px')
   })
 })
+
+// Review of #319, findings 9 to 11: one focus outline for everything, the
+// sizes of the spec on the present screens too, and the bottom tabs clear
+// of the phone's home indicator.
+describe('the focus, the sizes and the tabs of the look', () => {
+  test('one global :focus-visible rule paints the coral outline', () => {
+    expect(css).toMatch(/^:focus-visible \{\n  outline: 3px solid var\(--coral\);\n  outline-offset: 2px;\n\}/m)
+    // No part keeps its own outline rule beside the global one.
+    for (const selector of [
+      '.button:focus-visible',
+      '.icon-button:focus-visible',
+      '.message__undo:focus-visible',
+      '.list-row:focus-visible',
+      '.card__link:focus-visible',
+      '.topbar__back:focus-visible',
+    ]) {
+      expect(css, selector).not.toContain(selector)
+    }
+  })
+
+  test('a page title is the 30px of the spec', () => {
+    for (const selector of ['.page h1', '.detail-header__title h1', '.not-found h1']) {
+      expect(blockOf(selector), selector).toContain('font-size: var(--text-page-title)')
+    }
+  })
+
+  test('a button is at least 44px high', () => {
+    expect(blockOf('.btn {')).toContain('min-height: 44px')
+  })
+
+  test('no screen text is smaller than 12px', () => {
+    // The report sheet keeps its own print type (doc/gui/report.md allows
+    // no printed text under 10px), so its rules are left out of the scan.
+    const screen = css.replace(/[^{}]*\.report-doc[^{]*\{[^}]*\}/g, '')
+    for (const m of screen.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) {
+      expect(parseFloat(m[1]), m[0]).toBeGreaterThanOrEqual(12)
+    }
+  })
+
+  test('the bottom tabs leave room for the home indicator', () => {
+    expect(blockOf('.navbar-mobile')).toContain('env(safe-area-inset-bottom)')
+  })
+})
