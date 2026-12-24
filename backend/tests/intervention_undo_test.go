@@ -102,6 +102,25 @@ func undoPost(t *testing.T, e *echo.Echo, slug string, token json.RawMessage) *h
 	return rec
 }
 
+// batchToken logs a batch and returns the undo token its answer carries.
+func batchToken(t *testing.T, e *echo.Echo, jobs []map[string]any) json.RawMessage {
+	t.Helper()
+	rec := batchPost(t, e, jobs)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("batch log: expected 201, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	var answer struct {
+		Undo json.RawMessage `json:"undo"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil {
+		t.Fatalf("decode batch answer: %v (%s)", err, rec.Body.String())
+	}
+	if len(answer.Undo) == 0 {
+		t.Fatalf("the batch answer carries no undo token: %s", rec.Body.String())
+	}
+	return answer.Undo
+}
+
 // undoTokenView is the undo token as the tests read it: before and after as
 // plain maps, so each field can be asserted by name.
 type undoTokenView struct {
@@ -378,6 +397,123 @@ func TestUndoBatch_RefusedWhenTheExpiryDateMoved(t *testing.T) {
 	if !current.Valid || current.String != day(60) {
 		t.Errorf("current_expiry_date = %q, want the new %s kept", current.String, day(60))
 	}
+}
+
+// A job outside the token, created after the batch, on a task or equipment
+// whose values the undo would put back refuses the undo (doc/data-model.md,
+// "Logging several jobs"): the values the batch left still match, but putting
+// the before values back would contradict the later job. A job on an
+// unrelated row, or one logged before the batch, does not refuse it.
+func TestUndoBatch_RefusedWhenALaterJobExists(t *testing.T) {
+	t.Run("a later job on the expiry task whose date the batch cleared", func(t *testing.T) {
+		f := logUndoableBatch(t)
+		expectJSON(t, send(t, f.e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
+			"task_id": f.expiryTaskID, "date": day(0), "expiry_date": day(500),
+		}), http.StatusCreated, "log a later job on the expiry task")
+
+		rec := undoPost(t, f.e, "my-space", f.token)
+		answer := expectJSON(t, rec, http.StatusConflict, "undo after a later job on the expiry task")
+		if answer["error"] != "Something changed since" {
+			t.Errorf("error = %q, want %q", answer["error"], "Something changed since")
+		}
+		if list := listSpaceInterventions(t, f.e); len(list) != 4 {
+			t.Errorf("interventions after the refused undo = %d, want the 4 logged", len(list))
+		}
+		var current sql.NullString
+		if err := f.h.DB.QueryRow("SELECT current_expiry_date FROM tasks WHERE id = ?", f.expiryTaskID).Scan(&current); err != nil {
+			t.Fatalf("read the expiry task: %v", err)
+		}
+		if current.Valid {
+			t.Errorf("current_expiry_date = %q, want it still cleared, nothing put back", current.String)
+		}
+	})
+	t.Run("a later job with hours_at equal to the batch's reading", func(t *testing.T) {
+		f := logUndoableBatch(t)
+		expectJSON(t, send(t, f.e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
+			"task_id": f.taskID, "date": day(0), "hours_at": 150,
+		}), http.StatusCreated, "log a later job at the same reading")
+
+		rec := undoPost(t, f.e, "my-space", f.token)
+		expectJSON(t, rec, http.StatusConflict, "undo after a later job at the same reading")
+		assertReading(t, (&meterFixture{t: t, e: f.e}).equipment(f.eqID), 150)
+		if list := listSpaceInterventions(t, f.e); len(list) != 4 {
+			t.Errorf("interventions after the refused undo = %d, want the 4 logged", len(list))
+		}
+	})
+	t.Run("a later job on the task whose set-aside the batch ended", func(t *testing.T) {
+		f := logUndoableBatch(t)
+		expectJSON(t, send(t, f.e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
+			"task_id": f.asideTaskID, "date": day(0),
+		}), http.StatusCreated, "log a later job on the set-aside task")
+
+		rec := undoPost(t, f.e, "my-space", f.token)
+		expectJSON(t, rec, http.StatusConflict, "undo after a later job on the set-aside task")
+		task := expectJSON(t, send(t, f.e, http.MethodGet, "/api/tasks/"+itoa(f.asideTaskID)+"?today="+day(0), nil), http.StatusOK, "read the aside task")
+		if sa := setAsideOf(task); sa != nil {
+			t.Errorf("set_aside = %v, want none kept, nothing put back", sa)
+		}
+		if list := listSpaceInterventions(t, f.e); len(list) != 4 {
+			t.Errorf("interventions after the refused undo = %d, want the 4 logged", len(list))
+		}
+	})
+	t.Run("a later job on an unrelated task still allows the undo", func(t *testing.T) {
+		f := logUndoableBatch(t)
+		other := createTaskJSON(t, f.e, map[string]any{"equipment_id": f.plainEqID, "name": "Engine check", "months_interval": 1})
+		expectJSON(t, send(t, f.e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
+			"task_id": other["id"], "date": day(0),
+		}), http.StatusCreated, "log a later job on an unrelated task")
+
+		rec := undoPost(t, f.e, "my-space", f.token)
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("undo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		assertReading(t, (&meterFixture{t: t, e: f.e}).equipment(f.eqID), 100)
+		if list := listSpaceInterventions(t, f.e); len(list) != 1 {
+			t.Errorf("interventions after the undo = %d, want the unrelated job alone", len(list))
+		}
+	})
+	t.Run("a job logged before the batch on the same equipment still allows the undo", func(t *testing.T) {
+		e, h, _ := newTestServer(t)
+		useTestClock(h)
+		eq := seedHourEquipment(t, h, 100, 72*time.Hour)
+		task := createTaskJSON(t, e, map[string]any{"equipment_id": eq, "name": "Oil change", "months_interval": 6})
+		expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
+			"task_id": task["id"], "date": day(-1), "hours_at": 120,
+		}), http.StatusCreated, "log an older job")
+		token := batchToken(t, e, []map[string]any{{"task_id": task["id"], "date": day(0), "hours_at": 150}})
+
+		rec := undoPost(t, e, "my-space", token)
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("undo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		assertReading(t, (&meterFixture{t: t, e: e}).equipment(eq), 120)
+		if list := listSpaceInterventions(t, e); len(list) != 1 {
+			t.Errorf("interventions after the undo = %d, want the older job alone", len(list))
+		}
+	})
+	t.Run("a job logged before the batch on the same set-aside task still allows the undo", func(t *testing.T) {
+		e, _, _, taskID := asideServer(t)
+		expectJSON(t, send(t, e, http.MethodPut, "/api/tasks/"+itoa(taskID)+"/set-aside?today="+day(0), map[string]any{
+			"reason": "part", "note": "Propeller", "since": day(-2),
+		}), http.StatusOK, "set aside")
+		// Dated before the set-aside: it fills the history and ends nothing.
+		expectJSON(t, send(t, e, http.MethodPost, "/api/spaces/my-space/interventions", map[string]any{
+			"task_id": taskID, "date": day(-3),
+		}), http.StatusCreated, "log an older job")
+		token := batchToken(t, e, []map[string]any{{"task_id": taskID, "date": day(0)}})
+
+		rec := undoPost(t, e, "my-space", token)
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("undo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		task := expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read the aside task")
+		if sa := setAsideOf(task); sa == nil || sa["reason"] != "part" {
+			t.Errorf("set_aside = %v, want the part set-aside back", sa)
+		}
+		if list := listSpaceInterventions(t, e); len(list) != 1 {
+			t.Errorf("interventions after the undo = %d, want the older job alone", len(list))
+		}
+	})
 }
 
 // An id outside the space named in the path touches nothing. An equipment or
