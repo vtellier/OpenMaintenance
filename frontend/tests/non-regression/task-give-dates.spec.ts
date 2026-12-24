@@ -1,5 +1,4 @@
-import { apiPost, expect, failedRequest, test } from '../fixtures'
-import { API } from '../fixtures'
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 
 /**
  * Flow, not a bug: Give the missing dates on the task page — one form for the
