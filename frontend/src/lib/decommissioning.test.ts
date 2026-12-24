@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decommissionedCount, decommissioningDateAllowed, equipmentLabel } from '@/lib/decommissioning'
+import { decommissionedCount, decommissioningDateAllowed, equipmentLabel, outOfServiceSinceText } from '@/lib/decommissioning'
 
 // Issue #113: pickers still list a decommissioned equipment, marked
 // (doc/gui/history.md, "Filters"; doc/gui/interventions.md, "Fields").
@@ -44,5 +44,12 @@ describe('decommissionedCount', () => {
 
   it('is 0 when every equipment is in service', () => {
     expect(decommissionedCount([{}, { decommissionedAt: '' }])).toBe(0)
+  })
+})
+
+// The equipment page's name block (doc/gui/equipments.md, "Equipment page").
+describe('outOfServiceSinceText', () => {
+  it('reads "Out of service since 3 Mar 2024"', () => {
+    expect(outOfServiceSinceText({ decommissionedAt: '2024-03-03' })).toBe('Out of service since 3 Mar 2024')
   })
 })
