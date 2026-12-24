@@ -82,7 +82,7 @@ test('the History, Documents and Info tabs show the equipment\'s history, files 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/info`)
   const field = (label: string) => page.locator('.form-field').filter({ hasText: label })
   await expect(field('Name')).toContainText('Tabs Detail Generator')
-  await expect(field('Description')).toContainText('Tabs Detail backup power')
+  await expect(field('Notes')).toContainText('Tabs Detail backup power')
   await expect(field('Icon')).toContainText('⚡')
   await expect(field('In service since')).toContainText('10 Mar 2024')
   await expect(page.locator('.toggle-row')).toContainText('Enabled')

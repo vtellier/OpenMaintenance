@@ -29,7 +29,7 @@ test('an expiry task is created with its current expiry date, then marked done w
   await expect(row.getByText('Replace before its expiry date')).toBeVisible()
   await expect(row.getByText('Due soon — Expires in 12 days')).toBeVisible()
 
-  await row.getByRole('button', { name: 'Done' }).click()
+  await row.getByRole('button', { name: 'Log work' }).click()
   const doneForm = page.locator('.modal')
   await expect(doneForm.getByRole('button', { name: 'Save' })).toBeDisabled()
   await doneForm.getByLabel('Expiry date', { exact: true }).fill(daysFromToday(400))

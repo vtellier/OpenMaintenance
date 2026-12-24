@@ -26,7 +26,7 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
 
     // Log the intervention from the global History page.
     await page.goto('/s/my-space/history')
-    await page.getByRole('button', { name: '+ Log intervention' }).click()
+    await page.getByRole('button', { name: '+ Log work' }).click()
     const form = page.locator('.modal')
     await form.getByLabel('Equipment', { exact: true }).selectOption({ label: equipment })
     await form.getByLabel('Task', { exact: true }).selectOption({ label: task })

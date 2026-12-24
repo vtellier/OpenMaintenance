@@ -28,7 +28,7 @@ test('Done on the Dashboard removes the task while another equipment keeps its d
   const other = await equipmentWithDueTask(page, 'Refresh Second Car', { tracks_hours: false }, recently)
 
   await page.goto('/')
-  await page.locator('.task-row', { hasText: done.taskName }).getByRole('button', { name: 'Done' }).click()
+  await page.locator('.task-row', { hasText: done.taskName }).getByRole('button', { name: 'Log work' }).click()
   const modal = page.locator('.modal')
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()
@@ -42,6 +42,6 @@ test('Done on the Dashboard removes the task while another equipment keeps its d
   await expect(otherRow.locator('.due-indicator')).toHaveText(/^Due soon — in \d+ days?$/)
   await expect(otherRow.locator('.due-indicator')).toHaveClass(/due-indicator--due-soon/)
 
-  await block.getByRole('button', { name: 'Done' }).click()
+  await block.getByRole('button', { name: 'Log work' }).click()
   await expect(modal.getByLabel('Task', { exact: true })).toHaveValue(String(other.task.id))
 })

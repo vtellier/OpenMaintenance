@@ -270,7 +270,7 @@ test('Delete counts what goes, asks for the name, then deletes the space and ope
   await page.getByRole('link', { name: `Delete ${name}` }).click()
   await expect(page).toHaveURL(`/s/${slug}/space/delete`)
   await expect(page.getByRole('heading', { name: `Delete ${name}?` })).toBeVisible()
-  await expect(page.getByText("This deletes 1 equipment, 1 task and 1 intervention, with the equipments' documents. Its 1 member loses access; their account stays. This cannot be undone.")).toBeVisible()
+  await expect(page.getByText("This deletes 1 equipment, 1 task and 1 job, with the equipment's documents. Its 1 member loses access; their account stays. This cannot be undone.")).toBeVisible()
 
   const field = page.getByLabel(`Type ${name} to confirm`)
   const del = page.getByRole('button', { name: 'Delete space' })

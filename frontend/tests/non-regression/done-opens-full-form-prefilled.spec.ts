@@ -33,19 +33,19 @@ test('Done on the Dashboard opens the full form prefilled and saves it', async (
 
   await page.goto('/')
   const row = page.locator('.task-row', { hasText: taskName })
-  await row.getByRole('button', { name: 'Done' }).click()
+  await row.getByRole('button', { name: 'Log work' }).click()
 
   const modal = page.locator('.modal')
   await expect(modal.getByRole('heading', { name: 'Log work' })).toBeVisible()
   await expect(modal.getByLabel('Equipment', { exact: true })).toHaveValue(String(eq.id))
-  await expect(modal.getByLabel('Exceptional intervention')).not.toBeChecked()
+  await expect(modal.getByLabel('One-off repair')).not.toBeChecked()
   await expect(modal.getByLabel('Task', { exact: true })).toHaveValue(String(task.id))
   await expect(modal.getByLabel('Date', { exact: true })).toHaveValue(await localToday(page))
   await expect(modal.getByLabel('Hours', { exact: true })).toHaveValue('100')
-  await expect(modal.getByText('Save the intervention to attach photos.')).toBeVisible()
+  await expect(modal.getByText('Save the job to attach photos.')).toBeVisible()
 
   // The location the quick log used to ask for (#97) is saved, trimmed.
-  await modal.getByLabel('Location', { exact: true }).fill('  Marina Done  ')
+  await modal.getByLabel('Place', { exact: true }).fill('  Marina Done  ')
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()
   // The task is OK now: it leaves the Dashboard.
@@ -63,7 +63,7 @@ test('Done on Equipment detail opens the full form prefilled, with no reading in
   const row = page.locator('.task-row', { hasText: taskName })
   await expect(row.locator('.due-indicator--overdue')).toBeVisible()
   const lastBefore = await row.locator('.task-row__meta', { hasText: 'Last:' }).innerText()
-  await row.getByRole('button', { name: 'Done' }).click()
+  await row.getByRole('button', { name: 'Log work' }).click()
 
   const modal = page.locator('.modal')
   await expect(modal.getByRole('heading', { name: 'Log work' })).toBeVisible()

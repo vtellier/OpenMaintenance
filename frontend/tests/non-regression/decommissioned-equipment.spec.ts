@@ -44,7 +44,7 @@ test('decommissioning an equipment takes it off the Dashboard and the list, and 
 
   // The intervention form still offers it, marked and after the equipments in service.
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const picker = page.locator('.modal').getByLabel('Equipment', { exact: true })
   await expect(picker.getByRole('option').last()).toHaveText('Decom Old Dinghy (out of service)')
 })

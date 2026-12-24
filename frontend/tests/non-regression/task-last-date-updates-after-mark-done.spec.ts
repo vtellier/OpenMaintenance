@@ -20,7 +20,7 @@ test('task last-date updates after mark done without page reload', async ({ page
 
   await expect(page.getByText('Last: never')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Done' }).click()
+  await page.locator('.task-row').getByRole('button', { name: 'Log work' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(page.getByText('Last: never')).not.toBeVisible()

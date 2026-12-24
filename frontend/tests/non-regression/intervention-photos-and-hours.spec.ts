@@ -60,7 +60,7 @@ test('a reading lower than the equipment\'s is saved with the intervention, and 
   const before = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
 
   await page.goto(`/s/my-space/equipments/${eq.id}/history`)
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Lower Hours Oil service' })
   const hours = modal.getByLabel('Hours', { exact: true })
@@ -86,7 +86,7 @@ test('a reading lower than the equipment\'s shows an inline warning in the inter
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Lower Hours Warning Filter', hours_interval: 100 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}/history`)
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Lower Hours Warning Filter' })
   const hours = modal.getByLabel('Hours', { exact: true })

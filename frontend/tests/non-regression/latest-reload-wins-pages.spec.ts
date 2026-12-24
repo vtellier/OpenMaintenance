@@ -34,7 +34,7 @@ test('History: an intervention deleted while an older reload is still loading do
   const hold = await holdNextGet(page, '**/api/spaces/my-space/interventions')
   await alpha.getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')
-  await modal.getByLabel('Location').fill('Alpha2 place')
+  await modal.getByLabel('Place', { exact: true }).fill('Alpha2 place')
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()
   await hold.answered
@@ -113,13 +113,13 @@ test('Dashboard: a task done while an older reload is still loading does not com
   // Done on Alpha: the reload after the save lacks Alpha but has Beta, held back.
   const hold = await holdNextGet(page, '**/api/spaces/my-space/tasks*')
   const modal = page.locator('.modal')
-  await alpha.getByRole('button', { name: 'Done' }).click()
+  await alpha.getByRole('button', { name: 'Log work' }).click()
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()
   await hold.answered
 
   // Done on Beta: its reload lands first and lacks both.
-  await beta.getByRole('button', { name: 'Done' }).click()
+  await beta.getByRole('button', { name: 'Log work' }).click()
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()
   await expect(alpha).toHaveCount(0)

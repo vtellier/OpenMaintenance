@@ -31,7 +31,7 @@ test('Dashboard Done defaults to the local date, not the UTC date', async ({ pag
   await page.goto('/')
 
   await page.locator('.equipment-block').filter({ hasText: equipment })
-    .getByRole('button', { name: 'Done' }).click()
+    .getByRole('button', { name: 'Log work' }).click()
   const form = page.locator('.modal')
   await expect(form.getByLabel('Date', { exact: true })).toHaveValue('2026-06-22')
 

@@ -30,9 +30,9 @@ async function deleteThe500hIntervention(page: Page, id: number) {
   await page.goto(`/s/my-space/equipments/${id}/history`)
   const row = page.locator('.history-item').filter({ hasText: '500 h' })
   await row.getByRole('button', { name: 'Del' }).click()
-  await expect(page.getByText('The equipment\'s hour-meter reading is not lowered.')).toBeVisible()
+  await expect(page.getByText('The equipment\'s hour meter reading is not lowered.')).toBeVisible()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Keep the hour-meter reading?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Keep the hour meter reading?' })).toBeVisible()
 }
 
 test('deleting the intervention that set the reading asks, and Keep leaves the reading', async ({ page }) => {
@@ -45,7 +45,7 @@ test('deleting the intervention that set the reading asks, and Keep leaves the r
   await expect(keep).toBeFocused()
   await keep.click()
 
-  await expect(page.getByRole('heading', { name: 'Keep the hour-meter reading?' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Keep the hour meter reading?' })).toHaveCount(0)
   await expect(page.locator('.history-item').filter({ hasText: '500 h' })).toHaveCount(0)
   await expect(page.locator('.detail-header__hours')).toContainText('500 h')
   const after = await (await page.request.get(`${API}/equipments/${id}`)).json()
@@ -79,6 +79,6 @@ test('deleting an intervention below the current reading does not ask', async ({
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
 
   await expect(page.locator('.history-item').filter({ hasText: '300 h' })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Keep the hour-meter reading?' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Keep the hour meter reading?' })).toHaveCount(0)
   await expect(page.locator('.detail-header__hours')).toContainText('500 h')
 })

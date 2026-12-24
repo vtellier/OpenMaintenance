@@ -32,7 +32,7 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
   await modal.getByPlaceholder('Optional description').fill('Create Flow 2-stroke outboard')
   await modal.getByLabel('In service since').fill('2023-05-02')
   await expect(modal.getByLabel('Initial hours')).toHaveCount(0)
-  await modal.getByRole('checkbox', { name: 'This equipment has an hour-meter' }).check()
+  await modal.getByRole('checkbox', { name: 'This equipment has an hour meter' }).check()
   const hours = modal.getByLabel('Initial hours')
   await expect(hours).toHaveValue('')
   await hours.fill('12')
@@ -104,7 +104,7 @@ test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, a
   await expect(row.getByRole('button', { name: 'Del' })).toBeVisible()
 
   // Today is after the decommissioning date; no rule refuses it.
-  await row.getByRole('button', { name: 'Done' }).click()
+  await row.getByRole('button', { name: 'Log work' }).click()
   const modal = page.locator('.modal')
   const today = await dayFromToday(page, 0)
   await expect(modal.getByLabel('Date', { exact: true })).toHaveValue(today)

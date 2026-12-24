@@ -25,7 +25,7 @@ async function logEditAndCheck(page: Page, label: string) {
   const taskId = (await taskRes.json()).id
 
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const form = page.locator('.modal')
   await form.getByLabel('Equipment', { exact: true }).selectOption({ label: equipment })
   await form.getByLabel('Task', { exact: true }).selectOption({ label: task })

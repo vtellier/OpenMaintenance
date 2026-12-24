@@ -18,12 +18,12 @@ test('saving an intervention with a future date shows the specific backend error
 
   await page.clock.setFixedTime('2100-01-01T12:00:00Z')
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
 
   // Fill the form: equipment + exceptional label + a future date.
   const modal = page.locator('.modal')
   await modal.getByLabel('Equipment', { exact: true }).selectOption(String(eq.id))
-  await page.getByLabel('Exceptional intervention').check()
+  await page.getByLabel('One-off repair').check()
   await page.getByPlaceholder('e.g. Replaced broken impeller').fill('Future test')
   await page.locator('.modal').getByLabel('Date', { exact: true }).fill('2099-12-31')
 

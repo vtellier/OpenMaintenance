@@ -15,7 +15,7 @@ test('a backdated intervention logged from History is listed under its date, new
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10' })
 
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Backdated Log Furler' })
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Backdated Log Rinse drum' })
@@ -35,7 +35,7 @@ const EXCEPTIONAL_TOOLTIP = 'Exceptional interventions are one-off operations no
 
 test('the ⓘ next to Exceptional intervention explains it on hover', async ({ page }) => {
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const icon = page.locator('.modal').getByText('ⓘ', { exact: true })
   await expect(icon).toBeVisible()
 
@@ -55,10 +55,10 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Exceptional Log Service', months_interval: 12 })
 
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Exceptional Log Pump' })
-  await modal.getByLabel('Exceptional intervention').check()
+  await modal.getByLabel('One-off repair').check()
   await expect(modal.getByLabel('Task', { exact: true })).toBeDisabled()
   const save = modal.getByRole('button', { name: 'Save' })
   await expect(save).toBeDisabled()

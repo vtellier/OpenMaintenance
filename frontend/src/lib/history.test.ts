@@ -155,12 +155,12 @@ describe('historyEmptyText', () => {
   const noFilter: HistoryFilters = { filter: null, from: '', to: '' }
 
   it('says nothing is logged yet, and to add equipments, when there is no equipment', () => {
-    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 0, filters: noFilter })).toBe("No jobs logged yet. Once you add equipment and mark tasks as done, they'll appear here.")
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 0, filters: noFilter })).toBe("No jobs logged yet. Once you add equipment and log work, they'll appear here.")
   })
 
   // #170: it said the filters match nothing.
   it('says nothing is logged yet when there are equipments but no intervention and no filter', () => {
-    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 3, filters: noFilter })).toBe("No jobs logged yet. Once you mark tasks as done, they'll appear here.")
+    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 3, filters: noFilter })).toBe("No jobs logged yet. Once you log work, they'll appear here.")
   })
 
   it('says the filters match nothing when a filter is set, even with nothing logged', () => {

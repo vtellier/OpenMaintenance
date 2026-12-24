@@ -32,7 +32,7 @@ test('Equipment task view refreshes dynamically after marking a task as done', a
   await expect(page.locator('.due-indicator--overdue')).toBeVisible()
 
   // Act — open the Done form and save (date is pre-filled to today)
-  await page.getByRole('button', { name: 'Done' }).click()
+  await page.locator('.task-row').getByRole('button', { name: 'Log work' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
 
   // Assert — the task status changed from overdue to OK
