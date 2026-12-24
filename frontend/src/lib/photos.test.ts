@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
-import { addingText, deletePhoto, interventionPhotos, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
+import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoThumbnailUrl, taskPhotos, uploadPhotos, viewerPositionText } from '@/lib/photos'
 
 // The photos of an intervention (doc/gui/interventions.md, "Photos") and of a
 // task (doc/gui/tasks.md, "Photos"): one section, whose owner is the only
@@ -135,5 +135,62 @@ describe('the photos a section lists', () => {
     await task.list()
 
     expect(listed).toEqual(['intervention 3', 'task 4'])
+  })
+})
+
+describe('viewerPositionText', () => {
+  it('says where the viewed photo is among the grid\'s, "2 of 5" (#320)', () => {
+    expect(viewerPositionText(0, 5)).toBe('1 of 5')
+    expect(viewerPositionText(1, 5)).toBe('2 of 5')
+    expect(viewerPositionText(4, 5)).toBe('5 of 5')
+  })
+
+  it('says nothing for a single photo: there is nowhere to go (#320)', () => {
+    expect(viewerPositionText(0, 1)).toBeNull()
+    expect(viewerPositionText(0, 0)).toBeNull()
+  })
+})
+
+describe('copyAsEquipmentPhoto', () => {
+  const endpoint = '/api/equipments/7/photo'
+  const photoUrl = '/api/interventions/3/files/abc.jpg'
+
+  it('copies the photo named by its url, as a JSON PUT (#320)', async () => {
+    const calls: { url: string, init?: RequestInit }[] = []
+    const fetchFn = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      return new Response('{}', { status: 200 })
+    }) as typeof fetch
+
+    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'ok' })
+    expect(calls).toHaveLength(1)
+    expect(calls[0].url).toBe(endpoint)
+    expect(calls[0].init?.method).toBe('PUT')
+    expect(calls[0].init?.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ from: photoUrl })
+  })
+
+  it('answers the server\'s reason when it refuses the copy (#320)', async () => {
+    const fetchFn = (async () => new Response(JSON.stringify({ error: 'Photo not found on this equipment' }), { status: 400 })) as typeof fetch
+
+    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Photo not found on this equipment' })
+  })
+
+  it('falls back to a generic message when the refusal gives no reason (#320)', async () => {
+    const fetchFn = (async () => new Response('Bad Gateway', { status: 502 })) as typeof fetch
+
+    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Could not use the photo' })
+  })
+
+  it('falls back to the generic message when the server cannot be reached (#320)', async () => {
+    const fetchFn = (async () => { throw new Error('network') }) as typeof fetch
+
+    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Could not use the photo' })
+  })
+
+  it('asks the page to sign in on a 401 (#320)', async () => {
+    const fetchFn = (async () => new Response('', { status: 401 })) as typeof fetch
+
+    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'sign-in' })
   })
 })
