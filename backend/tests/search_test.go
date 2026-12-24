@@ -474,3 +474,23 @@ func TestSearchSpace_NothingFromAnotherSpace(t *testing.T) {
 		t.Errorf("alice searching bob's space: error %q, want %q", got, "Space not found")
 	}
 }
+
+// Issue #318, review: a failed documents read is an error, not a 200 with an
+// empty section.
+func TestSearchSpace_DocumentsReadFailureIsAnError(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	useTestClock(h)
+	seedSearchEquipment(t, h, "Engine", "", nil, nil)
+	// The documents table gone: the read fails, and the search must say so.
+	if _, err := h.DB.Exec(`DROP TABLE equipment_files`); err != nil {
+		t.Fatalf("DROP TABLE equipment_files: %v", err)
+	}
+
+	rec := as(e, nil, http.MethodGet, "/api/spaces/my-space/search?q=oil", nil)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("got %d (%s), want 500", rec.Code, rec.Body.String())
+	}
+	if got := errorOf(t, rec); got != "internal error" {
+		t.Errorf("error = %q, want %q", got, "internal error")
+	}
+}
