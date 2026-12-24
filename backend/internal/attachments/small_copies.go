@@ -189,6 +189,16 @@ func (s *Store) makeCopy(relPath, cacheAbs string, target int) error {
 		return err
 	}
 
+	// A GIF's first frame can be smaller than its canvas and sit at an
+	// offset, which the decoder keeps in the frame's bounds: draw it at its
+	// place on a canvas-sized image, so the copy shows the whole canvas
+	// and the frame is not stretched to fill it.
+	if b := img.Bounds(); b.Min != (image.Point{}) || b.Dx() != cfg.Width || b.Dy() != cfg.Height {
+		canvas := image.NewRGBA(image.Rect(0, 0, cfg.Width, cfg.Height))
+		xdraw.Draw(canvas, b, img, b.Min, xdraw.Over)
+		img = canvas
+	}
+
 	// Scale first, then turn: a uniform scale and a rotation commute, and
 	// turning the small image costs far less than turning the original.
 	factor := float64(target) / float64(max(cfg.Width, cfg.Height))
