@@ -1,45 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
+import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { Card } from '@/components/Card'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
 import { GroupPicker } from '@/components/GroupPicker'
+import { Icon } from '@/components/icons'
 import { IconPicker } from '@/components/IconPicker'
-import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
+import { apiToday } from '@/lib/calendar-date'
 import { decommissionedCount, isDecommissioned } from '@/lib/decommissioning'
-import { cardClassName, cardHoursClassName, cardStatusLine, lastInterventionText, tasksByEquipment } from '@/lib/equipmentCard'
+import { cardStatusLine, groupHeaderLine, tasksByEquipment } from '@/lib/equipmentCard'
+import type { CardLine } from '@/lib/equipmentCard'
 import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon, EMPTY_READING_HINT } from '@/lib/equipmentForm'
 import type { NewEquipmentValues } from '@/lib/equipmentForm'
-import { DEFAULT_GROUP_ICON, emptyGroupText, equipmentList, equipmentStatus, groupStatus, listBlocks, statusBadge } from '@/lib/equipmentGroups'
+import { DEFAULT_GROUP_ICON, emptyGroupText, equipmentList, listBlocks } from '@/lib/equipmentGroups'
 import {
   isCollapsed, readCollapsed, readShowDecommissioned, toggleCollapsed, writeCollapsed, writeShowDecommissioned,
 } from '@/lib/equipmentsListPrefs'
 import type { CollapsedGroups } from '@/lib/equipmentsListPrefs'
-import { formatHours } from '@/lib/format'
 import { canRenameGroup, changeGroupIcon, deleteGroup, deleteGroupText, iconUnchanged, renameGroup } from '@/lib/groupForm'
 import { readingFromInput } from '@/lib/hoursForm'
-import { hasNoReading, lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
-import { latestEquipmentIntervention } from '@/lib/interventions'
-import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
-import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
-import { relativeTime } from '@/lib/timestamp'
+import { photoThumbnailUrl } from '@/lib/photos'
+import { toEquipmentRow, toGroupRow, toTaskRow } from '@/lib/rows'
+import type { EquipmentRow, GroupRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
-const interventionApi = new InterventionApi(apiConfig)
 const groupApi = new GroupApi(apiConfig)
 
 /**
- * The Equipments list: group sections and ungrouped cards, "Show
- * decommissioned", "+ Add equipment", and each group's menu (Rename, Change
- * icon, Delete) (doc/gui/equipments.md, "Equipments list").
+ * The Equipments list: cards with the one line on how each equipment stands,
+ * group sections whose header shows the worst line among their cards, "Show
+ * out of service", "Add", and each group's menu (Rename, Change icon, Delete)
+ * (doc/gui/equipments.md, "Equipments list").
  */
 export function EquipmentsPage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
   const [groups, setGroups] = useState<GroupRow[]>([])
   const [tasksOf, setTasksOf] = useState<Record<number, TaskRow[]>>({})
-  const [interventions, setInterventions] = useState<InterventionRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -79,16 +78,14 @@ export function EquipmentsPage({ slug }: { slug: string }) {
     setLoading(true)
     setError(null)
     try {
-      const [eqs, ts, invs, gs] = await Promise.all([
+      const [eqs, ts, gs] = await Promise.all([
         equipmentApi.listEquipments({ slug }, { signal }),
         taskApi.listTasks({ slug, today: apiToday() }, { signal }),
-        interventionApi.listInterventions({ slug }, { signal }),
         groupApi.listGroups({ slug }, { signal }),
       ])
       if (signal?.aborted || call !== reloads.current) return
       setGroups(gs.map(toGroupRow))
       setEquipments(eqs.map(toEquipmentRow))
-      setInterventions(invs.map(toInterventionRow))
       setTasksOf(tasksByEquipment(ts.map(toTaskRow)))
     } catch {
       if (signal?.aborted || call !== reloads.current) return
@@ -191,7 +188,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   const decommissioned = decommissionedCount(equipments)
 
   return (
-    <section className="page page--fab">
+    <section className="page">
       <div className="page__header">
         <h1>Equipment</h1>
         <div className="page__header-actions">
@@ -200,7 +197,10 @@ export function EquipmentsPage({ slug }: { slug: string }) {
               <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> Show out of service ({decommissioned})
             </label>
           )}
-          <button className="btn btn--accent page__header-add" onClick={onAddClick}>+ Add equipment</button>
+          <button className="btn btn--accent" onClick={onAddClick}>
+            <Icon name="plus" size={18} />
+            Add
+          </button>
         </div>
       </div>
 
@@ -211,7 +211,10 @@ export function EquipmentsPage({ slug }: { slug: string }) {
       {groupError && <div className="flash flash--error">{groupError}</div>}
 
       {!loading && !error && equipments.length === 0 && groups.length === 0 && (
-        <p className="page__empty">No equipment yet. <a href="#" onClick={onAddClick}>Add your first equipment</a>.</p>
+        <div className="page__empty">
+          <p>Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents.</p>
+          <button className="btn btn--accent" onClick={onAddClick}>Add your first equipment</button>
+        </div>
       )}
 
       {!loading && (equipments.length > 0 || groups.length > 0) && (
@@ -220,7 +223,6 @@ export function EquipmentsPage({ slug }: { slug: string }) {
           groups={groups}
           equipments={equipments}
           tasksOf={tasksOf}
-          interventions={interventions}
           showDecommissioned={showDecommissioned}
           collapsed={collapsed}
           menuGroupId={menuGroupId}
@@ -265,8 +267,6 @@ export function EquipmentsPage({ slug }: { slug: string }) {
           onDelete={onConfirmDeleteGroup}
         />
       )}
-
-      <button className="fab" aria-label="Add equipment" onClick={onAddClick}>+</button>
     </section>
   )
 }
@@ -286,7 +286,6 @@ interface EquipmentListProps extends GroupActions {
   groups: GroupRow[]
   equipments: EquipmentRow[]
   tasksOf: Record<number, TaskRow[]>
-  interventions: InterventionRow[]
   showDecommissioned: boolean
   collapsed: CollapsedGroups
   menuGroupId: number | null
@@ -296,11 +295,11 @@ interface EquipmentListProps extends GroupActions {
  * The list: group sections and runs of ungrouped cards, sorted together
  * (equipmentList), each run in one grid between the sections (listBlocks).
  */
-function EquipmentList({ slug, groups, equipments, tasksOf, interventions, showDecommissioned, collapsed, menuGroupId, ...actions }: EquipmentListProps) {
+function EquipmentList({ slug, groups, equipments, tasksOf, showDecommissioned, collapsed, menuGroupId, ...actions }: EquipmentListProps) {
   const entries = equipmentList(groups, equipments, { showDecommissioned })
   if (entries.length === 0) return <p className="page__empty">No equipment in service.</p>
   const cards = (list: EquipmentRow[]) => list.map(eq => (
-    <EquipmentCard key={eq.id} slug={slug} eq={eq} tasks={tasksOf[eq.id!] || []} interventions={interventions} />
+    <EquipmentCard key={eq.id} slug={slug} eq={eq} tasks={tasksOf[eq.id!] || []} />
   ))
 
   return (
@@ -312,7 +311,7 @@ function EquipmentList({ slug, groups, equipments, tasksOf, interventions, showD
             key={'group-' + block.group.id}
             group={block.group}
             hidden={block.hidden}
-            status={groupStatus(block.equipments.map(eq => equipmentStatus(tasksOf[eq.id!] || [], eq)))}
+            line={groupHeaderLine(block.equipments.map(eq => ({ tasks: tasksOf[eq.id!] || [], equipment: eq })))}
             count={block.equipments.length}
             collapsed={isCollapsed(collapsed, block.group.id!)}
             menuOpen={menuGroupId === block.group.id}
@@ -329,8 +328,8 @@ interface GroupSectionProps extends GroupActions {
   group: GroupRow
   /** How many of its equipments are decommissioned and not shown. */
   hidden: number
-  /** The worst status among its equipments (groupStatus), for the header's badge. */
-  status: ReturnType<typeof groupStatus>
+  /** The worst line among its cards (groupHeaderLine), none when all is well. */
+  line: CardLine | null
   /** How many of its equipments the section shows. */
   count: number
   collapsed: boolean
@@ -341,10 +340,9 @@ interface GroupSectionProps extends GroupActions {
 
 /** A group's collapsible section: its header, with its menu, then its cards. */
 function GroupSection({
-  group, hidden, status, count, collapsed, menuOpen, children, onToggleGroup, onToggleMenu, onCloseMenu, onRename, onChangeIcon, onDelete,
+  group, hidden, line, count, collapsed, menuOpen, children, onToggleGroup, onToggleMenu, onCloseMenu, onRename, onChangeIcon, onDelete,
 }: GroupSectionProps) {
   const groupId = group.id!
-  const badge = status ? statusBadge(status) : null
   const icon = shownIcon(group.icon, DEFAULT_GROUP_ICON)
 
   return (
@@ -355,7 +353,7 @@ function GroupSection({
           <EquipmentAvatar icon={icon} />
           <span className="equipment-group__name">{group.name}</span>
           <span className="equipment-group__count">{'· ' + count}</span>
-          {badge && <span className={badge.className}>{badge.label}</span>}
+          {line && <span className={'text-' + line.color}>{line.text}</span>}
         </button>
         <div className="equipment-group__menu">
           <button type="button" className="btn btn--small" aria-label="Group actions" title="Group actions" onClick={() => onToggleMenu(groupId)}>{'⋯'}</button>
@@ -383,47 +381,27 @@ interface EquipmentCardProps {
   eq: EquipmentRow
   /** The equipment's tasks. */
   tasks: TaskRow[]
-  /** Every intervention; the card finds its latest. */
-  interventions: InterventionRow[]
 }
 
-/** An equipment's card (doc/gui/equipments.md, "Card content"); it opens the detail. */
-function EquipmentCard({ slug, eq, tasks, interventions }: EquipmentCardProps) {
-  // The badge follows the shared rule, which the section headers use too.
-  const statusLine = cardStatusLine(tasks, eq)
-  const badge = statusLine ? statusBadge(statusLine.status) : null
+/**
+ * An equipment's card (doc/gui/equipments.md, "Card"): its photo or emoji,
+ * its name and the one line on how it stands; it opens the equipment page.
+ */
+function EquipmentCard({ slug, eq, tasks }: EquipmentCardProps) {
+  const line = cardStatusLine(tasks, eq)
+  // A photo missing on the server falls back to the emoji, as no photo would.
+  const photo = eq.photo != null && !eq.photo.missing ? eq.photo : null
 
   return (
-    <a href={spacePath(slug, '/equipments/' + eq.id)} className={cardClassName(eq)}>
-      <div className="equipment-card__head">
-        <EquipmentAvatar icon={eq.icon} />
-        <p className="equipment-card__title">{eq.name}</p>
-      </div>
-      {eq.description ? <p className="equipment-card__desc">{eq.description}</p> : null}
-      {eq.tracksHours && (
-        <div className="equipment-card__hours">
-          {hasNoReading(eq)
-            ? <span className={lacksReading(eq) ? 'no-reading' : undefined}>{NO_READING_TEXT}</span>
-            : (
-              <>
-                <span>{formatHours(eq.hours)}</span>
-                <span className={cardHoursClassName(eq)}>{'• ' + relativeTime(eq.hoursUpdatedAt)}</span>
-              </>
-            )}
-        </div>
-      )}
-      <div className="equipment-card__meta">{lastInterventionText(latestEquipmentIntervention(interventions, eq.id!, tasks), tasks)}</div>
-      {isDecommissioned(eq) && (
-        <div className="equipment-card__due">
-          <span className="due-indicator due-indicator--decommissioned">Out of service since</span> {formatCalendarDate(eq.decommissionedAt)}
-        </div>
-      )}
-      {badge && statusLine && (
-        <div className="equipment-card__due">
-          <span className={badge.className}>{badge.label}</span> {statusLine.text}
-        </div>
-      )}
-    </a>
+    <Card
+      href={spacePath(slug, '/equipments/' + eq.id)}
+      picture={photo != null
+        ? <img src={photoThumbnailUrl(photo.url)} alt={eq.name ?? ''} />
+        : <span className="card__emoji" aria-hidden="true">{shownIcon(eq.icon)}</span>}
+      title={eq.name ?? ''}
+      line={<span className={'text-' + line.color}>{line.text}</span>}
+      dimmed={isDecommissioned(eq)}
+    />
   )
 }
 
@@ -439,7 +417,7 @@ interface AddEquipmentModalProps {
   onSave: () => void
 }
 
-/** "+ Add equipment" (doc/gui/equipments.md, "Flow: Add an equipment"). */
+/** "Add equipment" (doc/gui/equipments.md, "Flow: Add an equipment"). */
 function AddEquipmentModal({ slug, form, groups, error, adding, onChange, onGroupCreated, onCancel, onSave }: AddEquipmentModalProps) {
   const set = (fields: Partial<NewEquipmentValues>) => onChange({ ...form, ...fields })
 
