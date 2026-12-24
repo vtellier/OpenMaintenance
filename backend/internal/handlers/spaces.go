@@ -22,21 +22,26 @@ func requireAccount(ctx echo.Context) (db.SessionUse, bool, error) {
 	return use, true, nil
 }
 
+// spaceBody is a space as the list, create and update answers show it:
+// slug, name, drawing, role (doc/spaces.md, the routes table).
 func spaceBody(s db.MemberSpace) generated.Space {
 	role := generated.SpaceRole(s.Role)
-	return generated.Space{Slug: s.Slug, Name: s.Name, Role: &role}
+	drawing := generated.SpaceDrawing(s.Drawing)
+	return generated.Space{Slug: s.Slug, Name: s.Name, Drawing: &drawing, Role: &role}
 }
 
 func (h *Handler) ListSpaces(ctx echo.Context) error {
 	use, signedIn := ctx.Get(signedInKey).(db.SessionUse)
 	if !signedIn {
 		// An open instance (the gate answers 401 once an account exists): its
-		// one space, with no role.
+		// one space, with no role, and always the drawing none, whatever the
+		// column holds: its space cannot be edited (doc/spaces.md, "Drawing").
 		s, err := db.OpenInstanceSpace(h.DB)
 		if err != nil {
 			return err
 		}
-		return ctx.JSON(http.StatusOK, []generated.Space{{Slug: s.Slug, Name: s.Name}})
+		drawing := generated.SpaceDrawingNone
+		return ctx.JSON(http.StatusOK, []generated.Space{{Slug: s.Slug, Name: s.Name, Drawing: &drawing}})
 	}
 	list, err := db.ListSpaces(h.DB, use.Account.ID)
 	if err != nil {
@@ -62,7 +67,14 @@ func (h *Handler) CreateSpace(ctx echo.Context) error {
 	if nerr != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody(nerr.Error()))
 	}
-	created, err := db.CreateSpace(h.DB, use.Account.ID, name, h.now())
+	drawing := spaces.DrawingNone
+	if in.Drawing != nil {
+		if derr := spaces.ValidateDrawing(string(*in.Drawing)); derr != nil {
+			return ctx.JSON(http.StatusBadRequest, errorBody(derr.Error()))
+		}
+		drawing = string(*in.Drawing)
+	}
+	created, err := db.CreateSpace(h.DB, use.Account.ID, name, drawing, h.now())
 	if err != nil {
 		return err
 	}
@@ -142,12 +154,20 @@ func (h *Handler) UpdateSpace(ctx echo.Context, slug string) error {
 	if serr := spaces.ValidateSlug(in.Slug); serr != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody(serr.Error()))
 	}
-	if err := db.UpdateSpace(h.DB, space.ID, name, in.Slug, h.now()); errors.Is(err, db.ErrSlugTaken) {
+	// Without a drawing, the space keeps its own.
+	drawing := space.Drawing
+	if in.Drawing != nil {
+		if derr := spaces.ValidateDrawing(string(*in.Drawing)); derr != nil {
+			return ctx.JSON(http.StatusBadRequest, errorBody(derr.Error()))
+		}
+		drawing = string(*in.Drawing)
+	}
+	if err := db.UpdateSpace(h.DB, space.ID, name, in.Slug, drawing, h.now()); errors.Is(err, db.ErrSlugTaken) {
 		return ctx.JSON(http.StatusConflict, errorBody(err.Error()))
 	} else if err != nil {
 		return err
 	}
-	space.Name, space.Slug = name, in.Slug
+	space.Name, space.Slug, space.Drawing = name, in.Slug, drawing
 	return ctx.JSON(http.StatusOK, spaceBody(space))
 }
 

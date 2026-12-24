@@ -23,7 +23,7 @@ func TestCreatesInADeletedSpace_RefusedWithNoRow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	space, err := CreateSpace(database, owner.ID, "Gone", now)
+	space, err := CreateSpace(database, owner.ID, "Gone", "none", now)
 	if err != nil {
 		t.Fatal(err)
 	}

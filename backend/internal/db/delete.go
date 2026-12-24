@@ -12,8 +12,8 @@ import (
 // transaction is committed (doc/file-storage.md, "Entity deletion cascade").
 
 // DeleteEquipment deletes an equipment, its tasks, all its interventions
-// (exceptional ones included), its documents and the photos of its tasks and
-// interventions. It returns
+// (exceptional ones included), its documents, its photo and the photos of its
+// tasks and interventions. It returns
 // sql.ErrNoRows, deleting nothing, when the equipment does not exist.
 func DeleteEquipment(db *sql.DB, files *attachments.Store, id int) error {
 	return deleteInTx(db, func(tx *sql.Tx) (func(), error) {

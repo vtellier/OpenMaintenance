@@ -61,7 +61,9 @@ func scanIntervention(s interface {
 
 // CreateIntervention saves a new intervention and, in the same transaction,
 // clears the current expiry date of the expiry task it replaces a part on
-// (see clearReplacedExpiryDate).
+// (see clearReplacedExpiryDate) and ends the set-aside of the task it is
+// logged on when it is dated on or after the day the task was set aside
+// (see clearEndedSetAside).
 func CreateIntervention(db *sql.DB, spaceID int64, intervention *models.Intervention) error {
 	return InTx(db, func(tx *sql.Tx) error { return CreateInterventionTx(tx, spaceID, intervention) })
 }
@@ -105,7 +107,10 @@ func CreateInterventionTx(tx *sql.Tx, spaceID int64, intervention *models.Interv
 	if err := fillTotal(tx, intervention); err != nil {
 		return err
 	}
-	return clearReplacedExpiryDate(tx, intervention)
+	if err := clearReplacedExpiryDate(tx, intervention); err != nil {
+		return err
+	}
+	return clearEndedSetAside(tx, intervention)
 }
 
 func GetIntervention(db *sql.DB, id int) (*models.Intervention, error) {
@@ -210,6 +215,24 @@ func clearReplacedExpiryDate(db execer, intervention *models.Intervention) error
 	_, err := db.Exec(
 		"UPDATE tasks SET current_expiry_date = NULL WHERE id = ? AND kind = ?",
 		*intervention.TaskID, models.KindExpiry,
+	)
+	return err
+}
+
+// clearEndedSetAside ends the set-aside of the task an intervention is
+// logged on, when the intervention is dated on or after the day the task was
+// set aside: the work it waited for is done (doc/data-model.md, "Set aside").
+// An older one, entered to fill the history or to give the task its starting
+// point, does not end it. Both dates are YYYY-MM-DD text, so the string
+// comparison is the chronological one. Deleting the intervention later does
+// not set the task aside again: nothing is written back.
+func clearEndedSetAside(db execer, intervention *models.Intervention) error {
+	if intervention.TaskID == nil {
+		return nil
+	}
+	_, err := db.Exec(
+		"UPDATE tasks SET aside_reason = NULL, aside_note = NULL, aside_until = NULL, aside_since = NULL WHERE id = ? AND aside_since IS NOT NULL AND aside_since <= ?",
+		*intervention.TaskID, intervention.Date,
 	)
 	return err
 }

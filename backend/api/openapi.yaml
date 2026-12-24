@@ -741,6 +741,91 @@ paths:
           description: Task deleted
         '404':
           description: Task not found
+  /tasks/{id}/set-aside:
+    put:
+      operationId: setTaskAside
+      summary: Set a task aside, or change its set-aside
+      description: >-
+        Sets the task aside, or changes it (doc/data-model.md, "Set aside"):
+        it needs a professional, a part, the right moment or something else
+        first, and leaves "Do next" for "Can't do yet". `since` is optional:
+        without it, it is kept while the task is still set aside, and is
+        `today` otherwise. Answers the task. Refused with `400`, nothing
+        stored: "reason must be professional, part, moment or other"; "Say
+        what the task needs" (`other` with no note); "note is longer than 100
+        characters"; "until must be a YYYY-MM-DD date"; "until must be after
+        today"; "since must be a YYYY-MM-DD date"; "since cannot be after
+        today"; "The equipment is out of service".
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+        - $ref: '#/components/parameters/Today'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAsideInput'
+      responses:
+        '200':
+          description: Task set aside
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid input, with the reason
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      operationId: bringBackTask
+      summary: Bring a set-aside task back
+      description: >-
+        Brings the task back (doc/data-model.md, "Set aside"). On a task that
+        is not set aside, it changes nothing and answers the same.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+        - $ref: '#/components/parameters/Today'
+      responses:
+        '200':
+          description: The task, brought back
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: "`today` is not a `YYYY-MM-DD` date"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /tasks/{id}/files:
     get:
       operationId: listTaskFiles
@@ -2126,8 +2211,9 @@ paths:
       operationId: listSpaces
       summary: List the caller's spaces
       description: >
-        The spaces the signed-in account is a member of, by name. On an open
-        instance, the one space, with `role: null`. On an open instance, the
+        The spaces the signed-in account is a member of, by name, each with
+        its drawing. On an open instance, the one space, with `role: null`
+        and `drawing: none`. On an open instance, the
         other routes that manage spaces, members and invites answer `401`; the
         lists and creates under `/spaces/{slug}/` (equipments, groups, tasks,
         interventions) work with its one space's slug.
@@ -2149,8 +2235,9 @@ paths:
         Any account can. The caller becomes its owner. The slug is made from
         the name: lower case, accents dropped, every run of other characters
         turned into one `-`, cut to 40 characters, `space` when nothing is
-        left, and `-2`, `-3`... added while it is taken. Answers 401 on an
-        open instance: there is no account to act as.
+        left, and `-2`, `-3`... added while it is taken. The drawing is
+        optional, `none` when absent; an unknown one is refused with `400`.
+        Answers 401 on an open instance: there is no account to act as.
       tags:
         - Spaces
       requestBody:
@@ -2167,7 +2254,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Space'
         '400':
-          description: The name is empty (`Name is required`) or longer than 100 characters
+          description: The name is empty (`Name is required`), longer than 100 characters, or the drawing is unknown
           content:
             application/json:
               schema:
@@ -2184,7 +2271,8 @@ paths:
       summary: Rename a space or change its slug
       description: >
         Owners only. Renaming does not change the slug. The old slug then
-        answers 404. Answers 401 on an open instance.
+        answers 404. Without a drawing, the space keeps its own; an unknown
+        one is refused with `400`. Answers 401 on an open instance.
       tags:
         - Spaces
       parameters:
@@ -2203,7 +2291,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Space'
         '400':
-          description: The name or the slug breaks a rule; the reason is in `error`
+          description: The name, the slug or the drawing breaks a rule; the reason is in `error`
           content:
             application/json:
               schema:
@@ -3105,6 +3193,8 @@ components:
             fitted) / (expiry date - date fitted); absent with only a
             current_expiry_date; the largest double when the part was fitted
             already expired. See doc/data-model.md, "Urgency".
+        set_aside:
+          $ref: '#/components/schemas/SetAside'
         created_at:
           type: string
           format: date-time
@@ -3156,6 +3246,76 @@ components:
           description: >-
             Expiry tasks only, rejected on an interval task: the expiry date of the part already fitted when
             the task is created. Used only while the task has no intervention.
+    SetAside:
+      type: object
+      description: >-
+        Present on a task while it is set aside (doc/data-model.md, "Set
+        aside"): it needs a professional, a part, the right moment or
+        something else first, and leaves "Do next" for "Can't do yet".
+        Absent otherwise, on a decommissioned equipment, and from the until
+        date on (the request's today) — nothing is rewritten in the database
+        then. Setting aside changes nothing about when the task is due: the
+        due fields are computed as usual.
+      required:
+        - reason
+        - since
+      properties:
+        reason:
+          type: string
+          description: What the task needs first.
+          enum:
+            - professional
+            - part
+            - moment
+            - other
+        note:
+          type: string
+          description: >-
+            Who or what ("Rigger", "Spring haul-out"), trimmed, 100
+            characters at most. Required for other. Absent when empty.
+        until:
+          type: string
+          format: date
+          description: >-
+            The day it comes back by itself: from that day on (the request's
+            today), set_aside is no longer returned. Absent: it stays until
+            the user brings it back.
+        since:
+          type: string
+          format: date
+          description: The day it was set aside.
+    SetAsideInput:
+      type: object
+      description: >-
+        The body of PUT /tasks/{id}/set-aside. The four values replace the
+        stored ones; since is optional: without it, it is kept while the task
+        is still set aside, and is the request's today otherwise.
+      properties:
+        reason:
+          type: string
+          description: What the task needs first. Required.
+          enum:
+            - professional
+            - part
+            - moment
+            - other
+        note:
+          type: string
+          description: >-
+            Who or what, trimmed, 100 characters at most. Required for other
+            ("Say what the task needs").
+        until:
+          type: string
+          format: date
+          description: >-
+            The day it comes back by itself. Must be a YYYY-MM-DD date after
+            today. Absent: it stays until the user brings it back.
+        since:
+          type: string
+          format: date
+          description: >-
+            The day it was set aside. Optional: kept while the task is still
+            set aside, the request's today otherwise. Cannot be after today.
     Intervention:
       type: object
       properties:
@@ -3435,6 +3595,19 @@ components:
             The expiry date of the part fitted. Required for a standard
             intervention on an expiry task, rejected otherwise. Any date is
             accepted, past included.
+    SpaceDrawing:
+      type: string
+      enum:
+        - boat
+        - car
+        - house
+        - none
+      x-enum-varnames:
+        - SpaceDrawingBoat
+        - SpaceDrawingCar
+        - SpaceDrawingHouse
+        - SpaceDrawingNone
+      description: The drawing of a space's header; `none` for a plain one
     SpaceRole:
       type: string
       enum:
@@ -3453,6 +3626,13 @@ components:
         name:
           type: string
           example: Our boat
+        drawing:
+          allOf:
+            - $ref: '#/components/schemas/SpaceDrawing'
+          description: >
+            The drawing of the space's header, `none` for a plain one. Present
+            on the list, create and update answers; always `none` on an open
+            instance. Absent on the answer of joining a space.
         role:
           nullable: true
           allOf:
@@ -3466,6 +3646,10 @@ components:
         name:
           type: string
           description: Trimmed, 1 to 100 characters
+        drawing:
+          allOf:
+            - $ref: '#/components/schemas/SpaceDrawing'
+          description: Optional; `none` when absent. An unknown one is refused with `400`.
     UpdateSpaceRequest:
       type: object
       required:
@@ -3478,6 +3662,10 @@ components:
         slug:
           type: string
           description: 2 to 40 characters, a-z, 0-9 and -, not at the start or the end
+        drawing:
+          allOf:
+            - $ref: '#/components/schemas/SpaceDrawing'
+          description: Optional; without it, the space keeps its own. An unknown one is refused with `400`.
     SpaceMember:
       type: object
       required:
