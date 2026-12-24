@@ -139,14 +139,14 @@ export function HistoryPage({ slug }: { slug: string }) {
     <section className="page">
       <div className="page__header">
         <h1>History</h1>
-        <button className="btn btn--accent" onClick={() => setFormSource({ new: { equipmentId: null } })}>+ Log intervention</button>
+        <button className="btn btn--accent" onClick={() => setFormSource({ new: { equipmentId: null } })}>+ Log work</button>
       </div>
 
       <div className="history-body">
         <div className="history-filters">
           <div className="form-field">
             <select aria-label="Equipment" value={filterValue(filter)} onChange={e => setFilter(parseFilterValue(e.target.value))}>
-              <option value="">All equipments</option>
+              <option value="">All equipment</option>
               {groups.length > 0 && (
                 <optgroup label="Groups">
                   {[...groups].sort(byName).map(g => (
@@ -154,7 +154,7 @@ export function HistoryPage({ slug }: { slug: string }) {
                   ))}
                 </optgroup>
               )}
-              <optgroup label="Equipments">
+              <optgroup label="Equipment">
                 {[...equipments].sort(byName).map(eq => (
                   // A decommissioned equipment is still listed, marked.
                   <option key={eq.id} value={filterValue({ equipmentId: eq.id! })}>{equipmentLabel(eq)}</option>

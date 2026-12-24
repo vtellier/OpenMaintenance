@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
   deleteDocument, DocumentDeleter, documentMetaClassName, documentMetaText, DocumentUploader, uploadDocument,
@@ -9,6 +9,10 @@ import {
 const refused = (error: string, status: number) => new ResponseError(new Response(JSON.stringify({ error }), { status }))
 // Noon, local time: the same day in every timezone the tests run in.
 const uploadedAt = new Date(2026, 10, 1, 12).toISOString()
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('documentMetaClassName', () => {
   it('marks a file missing on the server (#122)', () => {
@@ -23,12 +27,15 @@ describe('documentMetaClassName', () => {
 
 describe('documentMetaText', () => {
   it("reads the file's size and its upload date", () => {
-    expect(documentMetaText({ size: 2048, uploadedAt, missing: false })).toBe('2.0 KB • 2026-11-01')
-    expect(documentMetaText({ size: 25, uploadedAt, missing: false })).toBe('25 B • 2026-11-01')
+    // Noon on 24 December 2026, local time: the upload is of the same year.
+    vi.useFakeTimers({ now: new Date(2026, 11, 24, 12) })
+    expect(documentMetaText({ size: 2048, uploadedAt, missing: false })).toBe('2.0 KB • 1 Nov')
+    expect(documentMetaText({ size: 25, uploadedAt, missing: false })).toBe('25 B • 1 Nov')
   })
 
   it('says a missing file is missing, never "0 B" (#122)', () => {
-    expect(documentMetaText({ size: 0, uploadedAt, missing: true })).toBe('File missing on server • 2026-11-01')
+    vi.useFakeTimers({ now: new Date(2026, 11, 24, 12) })
+    expect(documentMetaText({ size: 0, uploadedAt, missing: true })).toBe('File missing on server • 1 Nov')
   })
 })
 

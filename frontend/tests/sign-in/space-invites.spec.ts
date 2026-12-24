@@ -26,7 +26,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }
 
 /** A space of its own name (its address is the same: the names are lower case) and its owner. */
@@ -99,7 +99,7 @@ test('Create invite shows its link once, and the pending list can cancel it with
   await expect(invites).toHaveCount(1)
   await expect(invites).toContainText(`by ${owner}`)
   await expect(invites).toContainText('expires in 7 days')
-  await expect(invites).toContainText(/created \d{4}-\d{2}-\d{2}/)
+  await expect(invites).toContainText(/created \d{1,2} [A-Z][a-z]{2}( \d{4})?/)
   // exact: getByLabel matches substrings of every aria-label, and the members
   // list holds "Actions for <name>" buttons, so a name containing "link"
   // would match.
@@ -137,16 +137,16 @@ test('an invite makes a new account, opens the space\'s Dashboard as a member, a
   await page.goto(link)
   await expect(page.getByText(`You are invited to join ${name}.`)).toBeVisible()
   await expect(page.getByText('You are invited to this OpenMaintenance.')).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Home' })).toHaveCount(0)
   const username = uniqueUsername('Newcomer')
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByLabel('Repeat').fill(PASSWORD)
   await page.getByRole('button', { name: 'Create account' }).click()
 
-  // For an invite into a space, the Dashboard is the space's.
+  // For an invite into a space, the Home is the space's, named by its name.
   await expect(page).toHaveURL(`/s/${slug}/`)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
   expect(requestUrls.filter(url => url.includes(token))).toEqual([])
 
   // A member, not an owner, with the owner next to them.
@@ -197,7 +197,13 @@ test('I already have an account signs in and joins, and the account keeps its ow
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in and join' }).click()
   await expect(page).toHaveURL(`/s/${slug}/`)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  // Two spaces now: on a phone the switcher is the header's title and the
+  // plain name (the h1) is hidden; from 1024 px up the name is the h1.
+  if (test.info().project.name === 'sign-in-mobile') {
+    await expect(page.locator('.home-header').getByRole('button', { name })).toBeVisible()
+  } else {
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+  }
   expect(await pendingInvites(slug, owner)).toBe(0)
 
   // Both spaces are the account's now.
@@ -244,7 +250,7 @@ test('Join joins the signed-in account and opens the space', async ({ page, brow
   await page.goto(link)
   await page.getByRole('button', { name: `Join ${name}` }).click()
   await expect(page).toHaveURL(`/s/${slug}/`)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
   expect(await pendingInvites(slug, owner)).toBe(0)
 })
 

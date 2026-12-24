@@ -18,10 +18,10 @@ export function decommissionedCount(equipments: DecommissionableEquipment[]): nu
   return equipments.filter(isDecommissioned).length
 }
 
-/** Names an equipment in a picker: a decommissioned one is marked, e.g. "Old dinghy (decommissioned)". */
+/** Names an equipment in a picker: an out-of-service one is marked, e.g. "Old dinghy (out of service)". */
 export function equipmentLabel(equipment: Pick<Equipment, 'name'> & DecommissionableEquipment): string {
   const name = equipment.name ?? ''
-  return isDecommissioned(equipment) ? name + ' (decommissioned)' : name
+  return isDecommissioned(equipment) ? name + ' (out of service)' : name
 }
 
 /**

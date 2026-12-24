@@ -35,7 +35,5 @@ test('equipments card shows the hours overdue, not "today", for a task overdue b
     .filter({ hasText: 'Equipments Hours Overdue Eq' })
     .locator('.equipment-card__due')
 
-  await expect(due).toContainText('Overdue')
-  // Fixed behaviour: the hours past due, as on Dashboard and Equipment detail.
-  await expect(due).toContainText('Hours Overdue Task — 500 h ago')
+  await expect(due).toContainText('Hours Overdue Task — 500 h over')
 })

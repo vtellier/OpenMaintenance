@@ -87,7 +87,7 @@ test('Update on a stale Dashboard banner row opens the hours form, and the saved
   await page.goto('/')
   const staleRow = page.locator('.hours-banner__row--stale').filter({ hasText: name })
   await expect(staleRow).toContainText('200 h')
-  await expect(staleRow).toContainText('updated 10d ago')
+  await expect(staleRow).toContainText('updated 10 days ago')
   await staleRow.getByRole('link', { name: 'Update', exact: true }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)

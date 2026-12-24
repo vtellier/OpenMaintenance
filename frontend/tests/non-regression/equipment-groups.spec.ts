@@ -105,7 +105,7 @@ test('a group created from the form, then the form cancelled, shows as an empty 
   await expect(page.getByLabel('Group', { exact: true })).toHaveValue(/^\d+$/)
   await page.locator('.modal').getByRole('button', { name: 'Cancel', exact: true }).click()
 
-  await expect(section(page, 'Groups Mooring')).toContainText('No equipments in this group.')
+  await expect(section(page, 'Groups Mooring')).toContainText('No equipment in this group.')
   // The cards around the new section are listed once each.
   await expect(page.locator('.equipment-card').filter({ hasText: 'Groups Anchor' })).toHaveCount(1)
   await expect(page.locator('.equipment-card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)

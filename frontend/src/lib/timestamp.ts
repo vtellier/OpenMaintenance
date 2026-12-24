@@ -1,3 +1,5 @@
+import { formatCalendarDate } from '@/lib/calendar-date'
+
 /**
  * Timestamps: moments in time, such as when a file was uploaded, a backup was
  * made or the hour-meter was last read. They are shown in the user's timezone.
@@ -20,14 +22,23 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24
 const STALE_HOURS_THRESHOLD_DAYS = 7
 const VERY_STALE_HOURS_THRESHOLD_DAYS = 30
 
-/** The day of a timestamp in the user's timezone, 'YYYY-MM-DD'; '' when unknown. */
-export function formatTimestampDate(value: Timestamp): string {
+/**
+ * The day of a timestamp in the user's timezone, in the short date format of
+ * calendar-date.ts ("24 Apr", with its year when it is not this year's); ''
+ * when unknown.
+ */
+export function formatTimestampDate(value: Timestamp, now: Date = new Date()): string {
   const d = parse(value)
   if (!d) return ''
-  return String(d.getFullYear()).padStart(4, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  const day = String(d.getFullYear()).padStart(4, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  return formatCalendarDate(day, now)
 }
 
-/** Time elapsed since a timestamp, e.g. '3d ago'; 'never' when unknown. */
+/**
+ * Time elapsed since a timestamp: "just now", "5m ago", "3h ago", then in days
+ * up to 60 days and in months beyond ("12 days ago", "5 months ago" —
+ * doc/gui/design.md, "Dates and numbers"); 'never' when unknown.
+ */
 export function relativeTime(value: Timestamp): string {
   const d = parse(value)
   if (!d) return 'never'
@@ -36,15 +47,13 @@ export function relativeTime(value: Timestamp): string {
   const minutes = Math.floor(seconds / 60)
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
-  const months = Math.floor(days / 30)
-  const years = Math.floor(months / 12)
 
   if (seconds < 60) return 'just now'
   if (minutes < 60) return minutes + 'm ago'
   if (hours < 24) return hours + 'h ago'
-  if (days < 30) return days + 'd ago'
-  if (months < 12) return months + 'mo ago'
-  return years + 'y ago'
+  if (days <= 60) return days + (days === 1 ? ' day ago' : ' days ago')
+  const months = Math.floor(days / 30)
+  return months + ' months ago'
 }
 
 /** Whether the last hour-meter reading is older than the staleness threshold. */

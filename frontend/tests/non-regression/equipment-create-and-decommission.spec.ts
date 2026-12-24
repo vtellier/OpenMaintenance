@@ -29,10 +29,10 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
   await expect(save).toBeDisabled()
   await modal.getByPlaceholder('e.g. Main Engine').fill('Create Flow Tender Engine')
   await expect(save).toBeEnabled()
-  await modal.getByPlaceholder('Optional description').fill('Create Flow 2-stroke outboard')
-  await modal.getByLabel('Date of commissioning').fill('2023-05-02')
+  await modal.getByPlaceholder('Optional notes').fill('Create Flow 2-stroke outboard')
+  await modal.getByLabel('In service since').fill('2023-05-02')
   await expect(modal.getByLabel('Initial hours')).toHaveCount(0)
-  await modal.getByRole('checkbox', { name: 'This equipment has an hour-meter' }).check()
+  await modal.getByRole('checkbox', { name: 'This equipment has an hour meter' }).check()
   const hours = modal.getByLabel('Initial hours')
   await expect(hours).toHaveValue('')
   await hours.fill('12')
@@ -59,7 +59,7 @@ test('the decommissioning date can be neither after today nor before commissioni
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Decom Rules Hull check', months_interval: 12 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
-  const date = page.getByLabel('Decommissioned on')
+  const date = page.getByLabel('Out of service since')
   const save = page.getByRole('button', { name: 'Save', exact: true })
   await expect(date).toHaveAttribute('max', await dayFromToday(page, 0))
   await expect(date).toHaveAttribute('min', '2024-04-01')
@@ -72,7 +72,7 @@ test('the decommissioning date can be neither after today nor before commissioni
   await expect(save).toBeEnabled()
   await save.click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header')).toContainText('Decommissioned')
+  await expect(page.locator('.detail-header')).toContainText('Out of service')
   // No due status at all: no urgency indicator on the row.
   const taskRow = page.locator('.task-row').filter({ hasText: 'Decom Rules Hull check' })
   await expect(taskRow).toContainText('Last: never')
@@ -86,8 +86,8 @@ test('the decommissioning date can be neither after today nor before commissioni
   await save.click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Decom Rules Dinghy', level: 1 })).toBeVisible()
-  await expect(page.locator('.detail-header')).not.toContainText('Decommissioned')
-  await expect(page.locator('.task-row').filter({ hasText: 'Decom Rules Hull check' })).toContainText('Overdue')
+  await expect(page.locator('.detail-header')).not.toContainText('Out of service')
+  await expect(page.locator('.task-row').filter({ hasText: 'Decom Rules Hull check' }).locator('.due-indicator--overdue')).toBeVisible()
 })
 
 test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, and Done logs work dated after the decommissioning', async ({ page }) => {
@@ -97,21 +97,24 @@ test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, a
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Decom Rows Flush', months_interval: 12 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header')).toContainText('Decommissioned')
+  await expect(page.locator('.detail-header')).toContainText('Out of service')
   const row = page.locator('.task-row').filter({ hasText: 'Decom Rows Flush' })
   await expect(row.locator('.due-indicator')).toHaveCount(0)
   await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible()
   await expect(row.getByRole('button', { name: 'Del' })).toBeVisible()
 
   // Today is after the decommissioning date; no rule refuses it.
-  await row.getByRole('button', { name: 'Done' }).click()
+  await row.getByRole('button', { name: 'Log work' }).click()
   const modal = page.locator('.modal')
-  const today = await dayFromToday(page, 0)
-  await expect(modal.getByLabel('Date', { exact: true })).toHaveValue(today)
+  const date = modal.getByLabel('Date', { exact: true })
+  await expect(date).toHaveValue(await dayFromToday(page, 0))
+  // A fixed date, after the decommissioning too: its text is known.
+  await date.fill('2025-07-15')
   await modal.getByRole('button', { name: 'Save' }).click()
 
   await expect(modal).toBeHidden()
-  await expect(row).toContainText(`Last: ${today}`)
+  // The Last: line shows the date in the short format, with its year.
+  await expect(row).toContainText('Last: 15 Jul 2025')
   await expect(row.locator('.due-indicator')).toHaveCount(0)
   const interventions: { date: string }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
   expect(interventions).toHaveLength(1)

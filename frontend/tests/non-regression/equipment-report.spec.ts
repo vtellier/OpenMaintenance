@@ -119,7 +119,7 @@ test('the shortcuts replace the selection', async ({ page }) => {
   await tasks.getByRole('button', { name: 'Due soon' }).click()
   expect(await printedTasks(page)).toEqual(['Report Shortcut Eq Soon'])
 
-  await tasks.getByRole('button', { name: 'Overdue' }).click()
+  await tasks.getByRole('button', { name: 'Overdue', exact: true }).click()
   expect(await printedTasks(page)).toEqual(['Report Shortcut Eq Late'])
 })
 
@@ -229,6 +229,8 @@ test('dragging the handle with the pointer moves the task before the row under i
   await page.getByRole('group', { name: 'Tasks' }).getByRole('button', { name: 'All' }).click()
   const handle = page.getByRole('button', { name: 'Move Report Drag Eq Late', exact: true })
   const last = page.getByRole('checkbox', { name: 'Report Drag Eq Fine' })
+  // The list can start below the fold, and the mouse reaches the viewport only.
+  await last.evaluate(e => e.scrollIntoView({ block: 'center' }))
 
   const from = (await handle.boundingBox())!
   const to = (await last.boundingBox())!
@@ -267,10 +269,10 @@ test('ticking an intervention day prints Last interventions, and a comment only 
   const interventions = page.getByRole('group', { name: 'Last interventions' })
 
   await expect(doc.getByRole('heading', { name: 'Last interventions' })).toHaveCount(0)
-  await expect(interventions.getByRole('checkbox', { name: /2026-03-05/ })).not.toBeChecked()
+  await expect(interventions.getByRole('checkbox', { name: /5 Mar/ })).not.toBeChecked()
   await expect(interventions.getByRole('checkbox', { name: 'Show comments' })).not.toBeChecked()
 
-  await interventions.getByRole('checkbox', { name: /2026-03-05/ }).check()
+  await interventions.getByRole('checkbox', { name: /5 Mar/ }).check()
 
   await expect(doc.getByRole('heading', { name: 'Last interventions' })).toBeVisible()
   await expect(doc.getByText('Report History Eq Late', { exact: true }).first()).toBeVisible()
@@ -389,7 +391,7 @@ for (const format of ['A4', 'Letter'] as const) {
 
     expect(pageCount(await page.pdf({ format }))).toBe(1)
 
-    await page.getByRole('group', { name: 'Last interventions' }).getByRole('checkbox', { name: /2026-03-05/ }).check()
+    await page.getByRole('group', { name: 'Last interventions' }).getByRole('checkbox', { name: /5 Mar/ }).check()
     await expect(page.getByRole('article', { name: 'Report document' }).getByRole('heading', { name: 'Last interventions' })).toBeVisible()
 
     expect(pageCount(await page.pdf({ format }))).toBe(2)

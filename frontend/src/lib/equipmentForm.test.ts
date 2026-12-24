@@ -3,7 +3,7 @@ import { ResponseError } from '@generated/api/runtime'
 import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
 import {
-  canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, editFormOf, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
+  canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, editFormOf, EMPTY_READING_HINT, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
   EquipmentUpdater, hasHoursInterval, hoursTooLow, iconChanged, iconChangeInput, lastReadingHint, newEquipmentForm, NewEquipmentValues, saveEdit,
   saveIcon, saveNewEquipment, shownIcon, toEquipmentEditInput, toNewEquipmentInput, turningOff, turningOn,
 } from '@/lib/equipmentForm'
@@ -161,13 +161,19 @@ describe('turningOff', () => {
 })
 
 describe('lastReadingHint', () => {
-  it('names the reading kept, which the hour-meter cannot go below', () => {
-    expect(lastReadingHint({ minHours: 120 })).toBe('Last reading: 120 h. The hour-meter cannot go backwards.')
+  it('names the reading kept, which the hour meter cannot go below', () => {
+    expect(lastReadingHint({ minHours: 120 })).toBe('Last reading: 120 h. The hour meter cannot go backwards.')
   })
 
   it('gives no hint when no reading is kept', () => {
     expect(lastReadingHint({ minHours: 0 })).toBeNull()
     expect(lastReadingHint({ minHours: null })).toBeNull()
+  })
+})
+
+describe('EMPTY_READING_HINT', () => {
+  it('says the app will remind the user to give the reading (doc/gui/equipments.md, "Flow: Add or edit an equipment")', () => {
+    expect(EMPTY_READING_HINT).toBe("Leave empty if you don't know it yet. The app will remind you to give it.")
   })
 })
 

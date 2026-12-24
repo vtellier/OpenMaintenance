@@ -18,5 +18,5 @@ test('interval display does not duplicate "Every" prefix', async ({ page }) => {
   const interval = page.locator('.task-row__interval')
   await expect(interval).toBeVisible()
   const text = await interval.textContent()
-  expect(text).toBe('Every 100h or 6mo')
+  expect(text).toBe('Every 100 h or 6 months')
 })

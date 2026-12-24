@@ -18,7 +18,7 @@ async function signedIn(page: Page, username: string) {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }
 
 test('an account that is not an admin sees no Instance section and no update status', async ({ page, expectErrors }) => {
@@ -81,9 +81,8 @@ test('Accounts lists every account: the own one marked, the others with their la
   const own = accountRow(page, admin)
   await expect(own).toContainText(`${admin} · admin (you)`)
   await expect(own).toContainText('Last seen today')
-  const today = new Date()
-  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  await expect(own).toContainText(`Created ${day}`)
+  // The short date format of the new look ("24 Dec"), not YYYY-MM-DD.
+  await expect(own).toContainText(/Created \d{1,2} [A-Z][a-z]{2}( \d{4})?/)
   await expect(own.getByRole('button')).toHaveCount(0)
 
   const other = accountRow(page, member)
@@ -230,7 +229,7 @@ test('Create invite shows its link once, and the pending list can cancel it with
   // The token is not shown again: the list has the invite, not its link.
   await expect(invites).toHaveCount(1)
   await expect(invites).toContainText('expires in 7 days')
-  await expect(invites).toContainText(/created \d{4}-\d{2}-\d{2}/)
+  await expect(invites).toContainText(/created \d{1,2} [A-Z][a-z]{2}( \d{4})?/)
   // exact: getByLabel matches substrings of every aria-label, and the accounts
   // list holds "Actions for <name>" buttons, so an account name containing
   // "link" (the second-factor suite's factor-link, for one) would match.

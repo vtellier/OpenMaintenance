@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { Space } from '@generated/api/models/Space'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
-import { apiToday } from '@/lib/calendar-date'
+import { Icon } from '@/components/icons'
+import { SpaceSwitcher } from '@/components/SpaceSwitcher'
+import { apiToday, longDateText, today } from '@/lib/calendar-date'
 import { dueLine, dueTaskBlocks } from '@/lib/dashboard'
 import type { DueTaskBlock } from '@/lib/dashboard'
 import { formatHours } from '@/lib/format'
@@ -15,16 +18,27 @@ import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { relativeTime } from '@/lib/timestamp'
 import { spacePath } from '@/lib/spaceAddress'
+import { showSwitcher } from '@/lib/spaces'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
 
+interface DashboardPageProps {
+  slug: string
+  /** The current space's name, for Home's header; null when the list could not be read. */
+  spaceName: string | null
+  /** The account's spaces, for the switcher in Home's header; null when the list could not be read. */
+  spaces: ReadonlyArray<Space> | null
+}
+
 /**
- * The Dashboard: the hour-meter freshness banner, then the overdue, incomplete
- * and due soon tasks grouped by equipment, each with Done (doc/gui/dashboard.md).
+ * The Dashboard: Home's header (the space's name — the switcher with two
+ * spaces or more —, today's date, and on a phone the Settings gear), then the
+ * hour-meter freshness banner, then the overdue, incomplete and due soon tasks
+ * grouped by equipment, each with Log work (doc/gui/dashboard.md).
  */
-export function DashboardPage({ slug }: { slug: string }) {
+export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
   const [tasks, setTasks] = useState<TaskRow[]>([])
   const [interventions, setInterventions] = useState<InterventionRow[]>([])
@@ -119,7 +133,7 @@ export function DashboardPage({ slug }: { slug: string }) {
         {stale.length + fresh.length > 0 && (
           <div className="hours-banner">
             <div className="hours-banner__header">
-              <span className="hours-banner__title">Keep your hour-meters fresh</span>
+              <span className="hours-banner__title">Keep your hour meters fresh</span>
             </div>
             <div className="hours-banner__list">
               {stale.map(eq => <BannerRow key={eq.id} eq={eq} {...rowProps} />)}
@@ -137,22 +151,48 @@ export function DashboardPage({ slug }: { slug: string }) {
     )
   }
 
+  // The switcher in Home's header, where a phone shows it (the top bar carries
+  // it from 1024 px up); the plain name shows where there is no switcher.
+  const headerSwitcher = spaces !== null && showSwitcher(spaces)
+    ? <SpaceSwitcher spaces={spaces} currentSlug={slug} currentPath={spacePath(slug)} />
+    : null
+
   return (
-    <section className="page">
-      <h1>Dashboard</h1>
-      {content}
-      {doneTaskId != null && (
-        <FullInterventionModal
-          slug={slug}
-          source={{ done: { taskId: doneTaskId } }}
-          equipments={equipments}
-          tasks={tasks}
-          interventions={interventions}
-          onClose={() => setDoneTaskId(null)}
-          onSaved={onDoneFormSaved}
-        />
-      )}
-    </section>
+    <>
+      {/* Home's header brings its own <header> and <main>: it spans the full
+          width and joins the top bar, outside the page column (doc/gui/
+          dashboard.md, "Header"; the approved prototype). The space's name
+          is the page's h1; its drawing is not built yet. */}
+      <header className={headerSwitcher !== null ? 'home-header home-header--switching' : 'home-header'}>
+        <div className="home-header__inner">
+          <div className="home-header__title">
+            {spaceName !== null && <h1 className="home-header__name">{spaceName}</h1>}
+            {headerSwitcher}
+            <p className="home-header__date">{longDateText(today())}</p>
+          </div>
+          {/* On a phone Settings is this gear; from 1024 px up it is a link of the top bar. */}
+          <a className="icon-button home-header__gear" href="/settings" aria-label="Settings">
+            <Icon name="gear" />
+          </a>
+        </div>
+      </header>
+      <main className="app-content">
+        <section className="page">
+          {content}
+          {doneTaskId != null && (
+            <FullInterventionModal
+              slug={slug}
+              source={{ done: { taskId: doneTaskId } }}
+              equipments={equipments}
+              tasks={tasks}
+              interventions={interventions}
+              onClose={() => setDoneTaskId(null)}
+              onSaved={onDoneFormSaved}
+            />
+          )}
+        </section>
+      </main>
+    </>
   )
 }
 
@@ -224,7 +264,7 @@ function EquipmentBlock({ slug, block, equipments, onDone }: EquipmentBlockProps
                 <p className="task-row__meta"><span className={line.className}>{line.text}</span></p>
               </div>
               <div className="task-row__actions">
-                <button className="btn btn--small" onClick={() => { if (t.id != null) onDone(t.id) }}>Done</button>
+                <button className="btn btn--small" onClick={() => { if (t.id != null) onDone(t.id) }}>Log work</button>
               </div>
             </div>
           )

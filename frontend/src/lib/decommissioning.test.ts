@@ -5,7 +5,7 @@ import { decommissionedCount, decommissioningDateAllowed, equipmentLabel } from 
 // (doc/gui/history.md, "Filters"; doc/gui/interventions.md, "Fields").
 describe('equipmentLabel', () => {
   it('marks a decommissioned equipment', () => {
-    expect(equipmentLabel({ name: 'Old dinghy', decommissionedAt: '2024-09-30' })).toBe('Old dinghy (decommissioned)')
+    expect(equipmentLabel({ name: 'Old dinghy', decommissionedAt: '2024-09-30' })).toBe('Old dinghy (out of service)')
     expect(equipmentLabel({ name: 'Main engine' })).toBe('Main engine')
   })
 })

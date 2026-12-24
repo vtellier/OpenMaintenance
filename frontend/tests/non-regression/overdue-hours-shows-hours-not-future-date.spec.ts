@@ -34,5 +34,5 @@ test('overdue-by-hours task shows hours info, not future date', async ({ page })
   // Fixed behaviour: shows hours-based info, not a future date ("in Xd").
   // Since #67 that is the hours past due ("500 h ago"), the timing text
   // every page shares; before, it was the due reading ("at 500 h").
-  await expect(overdueIndicator).toContainText('500 h ago')
+  await expect(overdueIndicator).toContainText('500 h over')
 })

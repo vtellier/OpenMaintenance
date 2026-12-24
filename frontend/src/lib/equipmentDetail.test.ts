@@ -5,16 +5,16 @@ import { ResponseError } from '@generated/api/runtime'
 // Equipment detail (doc/gui/equipments.md, "Equipment detail").
 
 describe('detailTabs', () => {
-  it('lists Tasks, History, Documents and Info, each a URL of its own', () => {
+  it('lists Maintenance program, History, Documents and Info, each a URL of its own', () => {
     expect(detailTabs('our-boat', 7, '').map(t => [t.label, t.href])).toEqual([
-      ['Tasks', '/s/our-boat/equipments/7'],
+      ['Maintenance program', '/s/our-boat/equipments/7'],
       ['History', '/s/our-boat/equipments/7/history'],
       ['Documents', '/s/our-boat/equipments/7/documents'],
       ['Info', '/s/our-boat/equipments/7/info'],
     ])
   })
 
-  it('marks the tab shown active, Tasks by default', () => {
+  it('marks the tab shown active, Maintenance program by default', () => {
     expect(detailTabs('our-boat', 7, '').map(t => t.className)).toEqual(['sub-tab active', 'sub-tab', 'sub-tab', 'sub-tab'])
     expect(detailTabs('our-boat', 7, 'documents').map(t => t.className)).toEqual(['sub-tab', 'sub-tab', 'sub-tab active', 'sub-tab'])
   })

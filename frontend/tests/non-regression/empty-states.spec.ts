@@ -48,7 +48,7 @@ test('with no equipment and no group, the Equipments list says so and its call o
   await stubLists(page)
 
   await page.goto('/s/my-space/equipments')
-  await expect(page.getByText('No equipments yet.')).toBeVisible()
+  await expect(page.getByText('No equipment yet.')).toBeVisible()
   await page.getByText('Add your first equipment').click()
   await expect(page.locator('.modal').getByRole('heading', { name: 'Add equipment' })).toBeVisible()
 })
@@ -57,19 +57,19 @@ test('with every equipment decommissioned and no group, the Equipments list says
   await stubLists(page, [{ ...STUB_EQUIPMENT, commissioned_at: '2020-01-01', decommissioned_at: '2025-01-01' }])
 
   await page.goto('/s/my-space/equipments')
-  await expect(page.getByText('No equipments in service.')).toBeVisible()
-  await expect(page.getByText('No equipments yet.')).toHaveCount(0)
-  await page.getByLabel('Show decommissioned (1)').check()
+  await expect(page.getByText('No equipment in service.')).toBeVisible()
+  await expect(page.getByText('No equipment yet.')).toHaveCount(0)
+  await page.getByLabel('Show out of service (1)').check()
   await expect(page.locator('.equipment-card').filter({ hasText: STUB_EQUIPMENT.name })).toBeVisible()
-  await expect(page.getByText('No equipments in service.')).toHaveCount(0)
+  await expect(page.getByText('No equipment in service.')).toHaveCount(0)
 })
 
 test('with no equipment, History says nothing is logged yet and offers to log one', async ({ page }) => {
   await stubLists(page)
 
   await page.goto('/s/my-space/history')
-  await expect(page.getByText("No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here.", { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '+ Log intervention' })).toBeVisible()
+  await expect(page.getByText("No jobs logged yet. Once you add equipment and log work, they'll appear here.", { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '+ Log work' })).toBeVisible()
 })
 
 // It said "No interventions match your filters." with no filter set (#170).
@@ -77,7 +77,7 @@ test('with equipments but no intervention, History says nothing is logged yet', 
   await stubLists(page, [STUB_EQUIPMENT])
 
   await page.goto('/s/my-space/history')
-  await expect(page.getByText("No interventions logged yet. Once you mark tasks as done, they'll appear here.", { exact: true })).toBeVisible()
-  await expect(page.getByText('No interventions match your filters.')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '+ Log intervention' })).toBeVisible()
+  await expect(page.getByText("No jobs logged yet. Once you log work, they'll appear here.", { exact: true })).toBeVisible()
+  await expect(page.getByText('No jobs match your filters.')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '+ Log work' })).toBeVisible()
 })

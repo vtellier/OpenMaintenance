@@ -14,7 +14,7 @@ test('a link lets the person choose a password, and signs the browser in', async
   await page.goto(`/set-password#${token}`)
   await expect(page.getByText(`Choose a password for ${username}`)).toBeVisible()
   // No navbar or tab bar on this page.
-  await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Home' })).toHaveCount(0)
   await expect(page.getByLabel('New password')).toHaveAttribute('autocomplete', 'new-password')
   await expect(page.getByLabel('Repeat')).toHaveAttribute('autocomplete', 'new-password')
   await expect(page.getByText('At least 12 characters.')).toBeVisible()
@@ -24,7 +24,7 @@ test('a link lets the person choose a password, and signs the browser in', async
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
   // The browser is signed in: the API answers, with no redirect.
   await page.goto('/settings')

@@ -31,10 +31,10 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   await page.goto(`/s/my-space/equipments/${id}/history`)
   await expect(page.locator('.detail-header__hours')).not.toContainText('total')
 
-  await page.getByRole('button', { name: 'Hour-meter replaced' }).click()
-  await expect(page.getByRole('heading', { name: 'Hour-meter replaced' })).toBeVisible()
-  await expect(page.getByLabel('Exceptional intervention')).toBeChecked()
-  await expect(page.getByLabel('Exceptional intervention')).toBeDisabled()
+  await page.getByRole('button', { name: 'Hour meter replaced' }).click()
+  await expect(page.getByRole('heading', { name: 'Hour meter replaced' })).toBeVisible()
+  await expect(page.getByLabel('One-off repair')).toBeChecked()
+  await expect(page.getByLabel('One-off repair')).toBeDisabled()
   await expect(page.getByLabel('Old counter\'s last reading')).toHaveValue('1491')
   await expect(page.getByLabel('New counter\'s first reading')).toHaveValue('0')
 
@@ -47,7 +47,7 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(page.getByRole('heading', { name: 'Which counter is the reading on?' })).toBeVisible()
-  await expect(page.locator('.modal')).toContainText('Was that read on the new hour-meter, fitted on 2014-05-27?')
+  await expect(page.locator('.modal')).toContainText('Was that read on the new hour meter, fitted on 27 May 2014?')
   const keep = page.getByRole('button', { name: 'Yes, keep 1,491 h' })
   await expect(keep).toBeFocused()
   await keep.click()
@@ -58,16 +58,16 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   expect(await reading(page, id)).toBe(1491)
 
   // Logging before the replacement says which counter the reading is on.
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
-  await expect(page.getByText('Reading of the hour-meter in use on that date')).toHaveCount(0)
+  await page.getByRole('button', { name: '+ Log work' }).click()
+  await expect(page.getByText('Reading of the hour meter in use on that date')).toHaveCount(0)
   await page.getByLabel('Date', { exact: true }).fill('2013-01-01')
-  await expect(page.getByText('Reading of the hour-meter in use on that date, replaced on 2014-05-27 at 1,434 h.')).toBeVisible()
+  await expect(page.getByText('Reading of the hour meter in use on that date, replaced on 27 May 2014 at 1,434 h.')).toBeVisible()
 })
 
 test('a counter replaced today: the reading is set to the new counter\'s first one', async ({ page }) => {
   const id = await seedEngine(page, 'Replaced Meter Set', 1434)
   await page.goto(`/s/my-space/equipments/${id}`)
-  await page.getByRole('button', { name: 'Hour-meter replaced' }).click()
+  await page.getByRole('button', { name: 'Hour meter replaced' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
   await page.getByRole('button', { name: 'Set it to 0 h' }).click()
 
@@ -79,7 +79,7 @@ test('a counter replaced today: the reading is set to the new counter\'s first o
 test('with no reading yet, the question can be left for later', async ({ page }) => {
   const id = await seedEngine(page, 'Replaced Meter Unread', undefined)
   await page.goto(`/s/my-space/equipments/${id}`)
-  await page.getByRole('button', { name: 'Hour-meter replaced' }).click()
+  await page.getByRole('button', { name: 'Hour meter replaced' }).click()
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
   await page.getByLabel('Old counter\'s last reading').fill('10')
   await page.getByRole('button', { name: 'Save' }).click()
@@ -97,12 +97,12 @@ test('History edits a replacement as one, and its delete asks about the reading'
   await expect(row).toContainText('1,434 h → 0 h (total 1,434 h)')
 
   await row.getByRole('button', { name: 'Edit' }).click()
-  await expect(page.getByRole('heading', { name: 'Edit hour-meter replacement' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Edit the hour meter replacement' })).toBeVisible()
   await expect(page.locator('.modal').getByLabel('Equipment')).toBeDisabled()
   await page.getByRole('button', { name: 'Cancel' }).click()
 
   await row.getByRole('button', { name: 'Del' }).click()
-  await expect(page.getByText('Are you sure you want to delete this hour-meter replacement?')).toBeVisible()
+  await expect(page.getByText('Delete this hour meter replacement?')).toBeVisible()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.locator('.modal')).toContainText('This replacement started the counter')
   await page.getByRole('button', { name: 'Correct the reading' }).click()

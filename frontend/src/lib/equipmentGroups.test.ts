@@ -239,15 +239,15 @@ describe('listBlocks', () => {
 
 describe('emptyGroupText', () => {
   it('says when the hidden equipments are all decommissioned, otherwise that there is none', () => {
-    expect(emptyGroupText(2)).toBe('All equipments in this group are decommissioned.')
-    expect(emptyGroupText(0)).toBe('No equipments in this group.')
+    expect(emptyGroupText(2)).toBe('All the equipment of this group is out of service.')
+    expect(emptyGroupText(0)).toBe('No equipment in this group.')
   })
 })
 
 describe('statusBadge', () => {
   it('labels and colors each status', () => {
     expect(statusBadge('overdue')).toEqual({ label: 'Overdue', className: 'due-indicator due-indicator--overdue' })
-    expect(statusBadge('incomplete')).toEqual({ label: 'Incomplete', className: 'due-indicator due-indicator--incomplete' })
+    expect(statusBadge('incomplete')).toEqual({ label: 'May be overdue', className: 'due-indicator due-indicator--incomplete' })
     expect(statusBadge('due_soon')).toEqual({ label: 'Due soon', className: 'due-indicator due-indicator--due-soon' })
     expect(statusBadge('ok')).toEqual({ label: 'OK', className: 'due-indicator due-indicator--ok' })
   })

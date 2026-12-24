@@ -42,7 +42,7 @@ export function NoSpacePage() {
   return (
     <section className="page first-space">
       <h1>{username === null ? 'Welcome.' : 'Welcome, ' + username + '.'}</h1>
-      <p>You are not in any space yet. A space holds equipments and their maintenance, shared with the people you invite.</p>
+      <p>You are not in any space yet. A space holds equipment and their maintenance, shared with the people you invite.</p>
       <form className="first-space__form" onSubmit={onSubmit}>
         <div className="form-field first-space__field">
           <label className="form-field__label" htmlFor={fieldId}>Name</label>

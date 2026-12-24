@@ -29,13 +29,13 @@ describe('deleteCountsOf', () => {
 describe('deleteSummary', () => {
   it('says what is deleted, with the documents and the members', () => {
     expect(deleteSummary({ equipments: 12, tasks: 48, interventions: 230, photos: 85 }, 3))
-      .toBe("This deletes 12 equipments, 48 tasks, 230 interventions and 85 photos, with the equipments' documents. Its 3 members lose access; their accounts stay. This cannot be undone.")
+      .toBe("This deletes 12 equipment, 48 tasks, 230 jobs and 85 photos, with the equipment's documents. Its 3 members lose access; their accounts stay. This cannot be undone.")
   })
   it('leaves a count of zero out, and uses the singular', () => {
     expect(deleteSummary({ equipments: 1, tasks: 1, interventions: 0, photos: 0 }, 2))
-      .toBe("This deletes 1 equipment and 1 task, with the equipments' documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
+      .toBe("This deletes 1 equipment and 1 task, with the equipment's documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
     expect(deleteSummary({ equipments: 3, tasks: 0, interventions: 0, photos: 0 }, 2))
-      .toBe("This deletes 3 equipments, with the equipments' documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
+      .toBe("This deletes 3 equipment, with the equipment's documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
   })
   it('says the space is empty when it has no equipment', () => {
     expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 0, photos: 0 }, 1))

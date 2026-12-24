@@ -100,9 +100,9 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
         <div className="form-field form-field--inline">
           <label className="form-field__checkbox-label">
-            <input type="checkbox" checked={form.isExceptional} disabled={replacement != null} onChange={e => setForm(withExceptional(form, e.target.checked))} /> Exceptional intervention
+            <input type="checkbox" checked={form.isExceptional} disabled={replacement != null} onChange={e => setForm(withExceptional(form, e.target.checked))} /> One-off repair
           </label>
-          <span className="info-icon" data-tooltip="Exceptional interventions are one-off operations not part of your maintenance plan (e.g. replacing a broken part). They appear in the history but do not affect task due dates.">ⓘ</span>
+          <span className="info-icon" data-tooltip="A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date.">ⓘ</span>
         </div>
 
         <div className="form-field">
@@ -122,7 +122,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
         {form.isExceptional && (
           <div className="form-field">
-            <label className="form-field__label">Exceptional intervention *</label>
+            <label className="form-field__label">What was fixed *</label>
             <input placeholder="e.g. Replaced broken impeller" value={form.exceptionalLabel} onChange={e => set({ exceptionalLabel: e.target.value })} />
           </div>
         )}
@@ -165,8 +165,8 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
         {isExpiryTask(form, ctx) && <ExpiryDateField value={form.expiryDate} onChange={expiryDate => set({ expiryDate })} />}
 
         <div className="form-field">
-          <label className="form-field__label">Location</label>
-          <input placeholder="e.g. Marina X, Home garage" aria-label="Location" value={form.location} onChange={e => set({ location: e.target.value })} />
+          <label className="form-field__label">Place</label>
+          <input placeholder="e.g. Marina X, Home garage" aria-label="Place" value={form.location} onChange={e => set({ location: e.target.value })} />
         </div>
 
         <div className="form-field">
@@ -175,14 +175,14 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
         </div>
 
         <div className="form-field">
-          <label className="form-field__label">Comments</label>
+          <label className="form-field__label">Comment</label>
           <textarea placeholder="Optional notes" value={form.comments} onChange={e => set({ comments: e.target.value })}></textarea>
         </div>
 
         {/* Photos attach to a saved intervention only: they need its id. */}
         {form.editId != null
           ? <Photos owner="intervention" ownerId={form.editId} />
-          : <p className="photo-hint">Save the intervention to attach photos.</p>}
+          : <p className="photo-hint">Save the job to attach photos.</p>}
 
         <div className="modal__actions">
           <button className="btn" onClick={onClose}>Cancel</button>

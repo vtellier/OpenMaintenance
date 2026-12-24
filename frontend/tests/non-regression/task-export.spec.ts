@@ -55,7 +55,7 @@ test('the Export dialog selects tasks by shortcut and copies them as a Markdown 
   await expect(dialog.getByRole('button', { name: 'Copy (3)' })).toBeEnabled()
 
   // Each shortcut replaces the selection.
-  await dialog.getByRole('button', { name: 'Overdue' }).click()
+  await dialog.getByRole('button', { name: 'Overdue', exact: true }).click()
   await expect(late).toBeChecked()
   await expect(soon).not.toBeChecked()
   await expect(fine).not.toBeChecked()
@@ -86,8 +86,8 @@ test('the Export dialog selects tasks by shortcut and copies them as a Markdown 
   expect(lines[3]).toBe('|---|---|---|---|---|---|')
   expect(lines).toHaveLength(6)
   // The overdue task first, with its description's pipe escaped; the OK task is not in it.
-  expect(lines[4]).toMatch(/^\| Export Copy Eq Late \| a \\\| b \| Every 12mo \| Overdue — .* \| .* \| never \|$/)
-  expect(lines[5]).toMatch(/^\| Export Copy Eq Soon \|  \| Every 305h \| Due soon — in 5 h \| .* \| never \|$/)
+  expect(lines[4]).toMatch(/^\| Export Copy Eq Late \| a \\\| b \| Every 12 months \| Overdue, .* \| .* \| never \|$/)
+  expect(lines[5]).toMatch(/^\| Export Copy Eq Soon \|  \| Every 305 h \| Due soon, in 5 h \| .* \| never \|$/)
 })
 
 test('the "Copied" notice goes when the task list reloads', async ({ page, context }) => {
@@ -151,7 +151,7 @@ test('on a decommissioned equipment, Overdue and Due soon are disabled', async (
   await page.getByRole('button', { name: 'Export' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export tasks' })
 
-  await expect(dialog.getByRole('button', { name: 'Overdue' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Overdue', exact: true })).toBeDisabled()
   await expect(dialog.getByRole('button', { name: 'Due soon' })).toBeDisabled()
   await expect(dialog.getByRole('button', { name: 'All' })).toBeEnabled()
   await expect(dialog.getByRole('button', { name: 'None' })).toBeEnabled()

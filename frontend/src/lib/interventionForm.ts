@@ -126,10 +126,10 @@ export function equipmentChoices(equipments: (Pick<Equipment, 'id' | 'name'> & D
   return [...inService, ...decommissioned].map(eq => ({ id: eq.id, label: equipmentLabel(eq) }))
 }
 
-/** The form's title: editing an intervention or an hour-meter replacement, or logging one. */
+/** The form's title: editing a job or an hour meter replacement, or logging work. */
 export function formTitle(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): string {
-  if (form.replacement) return form.editId != null ? 'Edit hour-meter replacement' : 'Hour-meter replaced'
-  return form.editId != null ? 'Edit intervention' : 'Log intervention'
+  if (form.replacement) return form.editId != null ? 'Edit the hour meter replacement' : 'Hour meter replaced'
+  return form.editId != null ? 'Edit job' : 'Log work'
 }
 
 /** The Task picker's options: the tasks of the equipment picked, none until one is. */
@@ -156,7 +156,7 @@ export function hoursWarning(form: Pick<InterventionFormValues, 'equipmentId' | 
   if (form.replacement || replacementAfter(ctx.interventions ?? [], form.equipmentId, form.date)) return null
   const current = startingReading(form.equipmentId, ctx)
   if (form.hours == null || current == null || form.hours >= current) return null
-  return `Lower than the equipment's current reading of ${formatHours(current)}. The equipment's hours will not be lowered.`
+  return `Lower than the equipment's current reading of ${formatHours(current)}. The equipment's hour meter reading will not be lowered.`
 }
 
 /**
@@ -251,7 +251,7 @@ export async function save(form: InterventionFormValues, ctx: InterventionFormCo
     else await api.createIntervention({ slug, interventionInput })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to save intervention')
+    return extractErrorMessage(err, 'Failed to save job')
   }
 }
 
@@ -303,7 +303,7 @@ export interface InterventionDeleter {
  * Deletes the intervention. Resolves to the doubt the delete leaves on its
  * equipment's reading (readingDoubt, computed from the data as it was before
  * the delete), or to the message to show: always "Failed to delete
- * intervention", whatever the backend says. Call only for a saved
+ * job", whatever the backend says. Call only for a saved
  * intervention (one with an id).
  */
 export async function deleteIntervention(
@@ -316,6 +316,6 @@ export async function deleteIntervention(
     await api.deleteIntervention({ id: intervention.id! })
     return { doubt }
   } catch {
-    return { error: 'Failed to delete intervention' }
+    return { error: 'Failed to delete job' }
   }
 }

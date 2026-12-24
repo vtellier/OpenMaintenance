@@ -8,14 +8,14 @@ import { isHoursVeryStale, Timestamp } from '@/lib/timestamp'
 // what its header and its Info tab say. Pages only render them.
 
 /**
- * A tab of Equipment detail, as its URL names it: '' for Tasks, the default
+ * A tab of Equipment detail, as its URL names it: '' for Maintenance program, the default
  * (`/s/<slug>/equipments/:id`), then `/history`, `/documents` and `/info`. Each tab is
  * a page load of its own: the tab is kept in the URL, nowhere else.
  */
 export type DetailTab = '' | 'history' | 'documents' | 'info'
 
 const TABS: { tab: DetailTab; label: string }[] = [
-  { tab: '', label: 'Tasks' },
+  { tab: '', label: 'Maintenance program' },
   { tab: 'history', label: 'History' },
   { tab: 'documents', label: 'Documents' },
   { tab: 'info', label: 'Info' },

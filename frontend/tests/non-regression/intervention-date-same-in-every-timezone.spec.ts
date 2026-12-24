@@ -25,7 +25,7 @@ async function logEditAndCheck(page: Page, label: string) {
   const taskId = (await taskRes.json()).id
 
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const form = page.locator('.modal')
   await form.getByLabel('Equipment', { exact: true }).selectOption({ label: equipment })
   await form.getByLabel('Task', { exact: true }).selectOption({ label: task })
@@ -36,9 +36,9 @@ async function logEditAndCheck(page: Page, label: string) {
   // After a reload everything comes from the database.
   await page.reload()
   const historyRow = page.locator('.history-item').filter({ hasText: task })
-  await expect(historyRow.locator('.history-item__date')).toHaveText('2026-06-25')
+  await expect(historyRow.locator('.history-item__date')).toHaveText('25 Jun')
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.task-row').filter({ hasText: task })).toContainText('Last: 2026-06-25')
+  await expect(page.locator('.task-row').filter({ hasText: task })).toContainText('Last: 25 Jun')
 
   // Edit it and save without touching the date.
   await page.goto(`/s/my-space/equipments/${eq.id}/history`)
@@ -47,11 +47,11 @@ async function logEditAndCheck(page: Page, label: string) {
   await expect(form.getByLabel('Date', { exact: true })).toHaveValue('2026-06-25')
   await form.getByRole('button', { name: 'Save' }).click()
   await expect(form).toBeHidden()
-  await expect(detailRow.locator('.history-item__date')).toHaveText('2026-06-25')
+  await expect(detailRow.locator('.history-item__date')).toHaveText('25 Jun')
 
   await page.reload()
   await expect(page.locator('.history-item').filter({ hasText: task }).locator('.history-item__date'))
-    .toHaveText('2026-06-25')
+    .toHaveText('25 Jun')
 
   // One year after the 25th, in the same plain-date form.
   const stored = await page.request.get(`${API}/tasks/${taskId}`)

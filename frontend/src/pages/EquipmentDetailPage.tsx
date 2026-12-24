@@ -278,13 +278,13 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <div className="detail-header__title">
               <IconPicker current={eq.icon ?? ''} onSelect={changeIcon} variant="avatar" />
               <h1>{eq.name}</h1>
-              {isDecommissioned(eq) && <span className="due-indicator due-indicator--decommissioned">Decommissioned</span>}
+              {isDecommissioned(eq) && <span className="due-indicator due-indicator--decommissioned">Out of service</span>}
               {incompleteBadge && <span className={incompleteBadge.className}>{incompleteBadge.label}</span>}
             </div>
             <div className="detail-header__actions">
               {eq.tracksHours && <a href={hoursHref} className={noReading ? 'btn btn--accent' : 'btn'}>{noReading ? 'Enter reading' : 'Update hours'}</a>}
               {eq.tracksHours && !noReading && <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit/hours/correct')} className="btn">Correct reading</a>}
-              {eq.tracksHours && <button className="btn" onClick={() => setFormSource({ replacement: { equipmentId } })}>Hour-meter replaced</button>}
+              {eq.tracksHours && <button className="btn" onClick={() => setFormSource({ replacement: { equipmentId } })}>Hour meter replaced</button>}
               <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit')} className="btn">Edit</a>
               <a href={spacePath(slug, '/equipments/' + equipmentId + '/delete')} className="btn">Delete</a>
             </div>
@@ -302,7 +302,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                 )}
             </div>
           )}
-          {eq.commissionedAt ? <div className="detail-header__meta">Commissioned {formatCalendarDate(eq.commissionedAt)}</div> : null}
+          {eq.commissionedAt ? <div className="detail-header__meta">In service since {formatCalendarDate(eq.commissionedAt)}</div> : null}
           {iconError && <div className="flash flash--error">{iconError}</div>}
         </div>
 
@@ -421,7 +421,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   return (
     <section className="page">
-      <a href={spacePath(slug, '/equipments')} className="back-link">&larr; Back to equipments</a>
+      <a href={spacePath(slug, '/equipments')} className="back-link">&larr; Back to Equipment</a>
       {content}
     </section>
   )
@@ -454,7 +454,7 @@ function TasksTab({ reportHref, hoursHref, commissioningHref, tasks, interventio
   return (
     <>
       <div className="tab-toolbar">
-        <h2>Tasks</h2>
+        <h2>Maintenance program</h2>
         <div className="tab-toolbar__actions">
           {tasks.length > 0 && <button className="btn" onClick={onExport}>Export</button>}
           {tasks.length > 0 && <a className="btn" href={reportHref}>Report</a>}
@@ -464,7 +464,7 @@ function TasksTab({ reportHref, hoursHref, commissioningHref, tasks, interventio
       {tasks.length === 0
         // The link keeps href="#": the click opens Add task
         // and adds "#" to the URL.
-        ? <p className="page__empty">No maintenance tasks yet for this equipment. <a href="#" onClick={onAdd}>Add the first task</a>.</p>
+        ? <p className="page__empty">No maintenance program yet for this equipment. <a href="#" onClick={onAdd}>Add the first task</a>.</p>
         : (
           <div className="task-list-compact">
             {tasks.map(t => {
@@ -489,9 +489,10 @@ function TasksTab({ reportHref, hoursHref, commissioningHref, tasks, interventio
                     <p className="task-row__meta">Last: {lastDoneText(lastInterventionOfTask(interventions, t.id))}{photos && <> · {photos}</>}</p>
                   </div>
                   <div className="task-row__actions">
-                    <button className="btn btn--small" onClick={() => onDone(t)}>Done</button>
+                    <button className="btn btn--small" onClick={() => onDone(t)}>Log work</button>
                     <button className="btn btn--small" onClick={() => onEdit(t)}>Edit</button>
-                    <button className="btn btn--small btn--danger" onClick={() => onDelete(t)}>Del</button>
+                    {/* Not red: the Del opens the confirm, whose own Delete is the only red button (design.md, principle 4). */}
+                    <button className="btn btn--small" onClick={() => onDelete(t)}>Del</button>
                   </div>
                 </div>
               )
@@ -512,14 +513,14 @@ interface HistoryTabProps {
   onDelete: (intervention: InterventionRow) => void
 }
 
-/** The History tab: "+ Log intervention", then the equipment's interventions with Edit and Del. */
+/** The History tab: "+ Log work", then the equipment's interventions with Edit and Del. */
 function HistoryTab({ interventions, allTasks, onLog, onEdit, onDelete }: HistoryTabProps) {
   const sorted = newestFirst(interventions)
   return (
     <>
       <div className="tab-toolbar">
         <h2>History</h2>
-        <button className="btn btn--accent" onClick={onLog}>+ Log intervention</button>
+        <button className="btn btn--accent" onClick={onLog}>+ Log work</button>
       </div>
       {sorted.length === 0
         ? <p className="page__empty">No history yet for this equipment.</p>
@@ -573,7 +574,7 @@ function DocumentsTab({ documents, loaded, error, uploading, uploadError, onUplo
             </div>
             <div className="doc-row__actions">
               {!f.missing && <a className="btn btn--small" href={f.url} download={f.originalName}>Download</a>}
-              <button className="btn btn--small btn--danger" onClick={() => onDelete(f)}>Delete</button>
+              <button className="btn btn--small" onClick={() => onDelete(f)}>Delete</button>
             </div>
           </div>
         ))}
@@ -612,32 +613,32 @@ function InfoTab({ equipment: eq, setDateHref }: InfoTabProps) {
         <p>{eq.name}</p>
       </div>
       <div className="form-field">
-        <label className="form-field__label">Description</label>
+        <label className="form-field__label">Notes</label>
         <p>{descriptionText(eq)}</p>
       </div>
       <div className="form-field">
         <label className="form-field__label">Icon</label>
-        <p>{shownIcon(eq.icon)} <span className="form-field__hint">— shown in lists and the dashboard</span></p>
+        <p>{shownIcon(eq.icon)} <span className="form-field__hint">— shown in lists and on Home</span></p>
       </div>
       {eq.commissionedAt ? (
         <div className="form-field">
-          <label className="form-field__label">Date of commissioning</label>
+          <label className="form-field__label">In service since</label>
           <p>{formatCalendarDate(eq.commissionedAt)}</p>
         </div>
       ) : setDateHref && (
         <div className="form-field">
-          <label className="form-field__label">Date of commissioning</label>
+          <label className="form-field__label">In service since</label>
           <p>Not set <span className={incomplete.className}>{incomplete.label}</span>{' '}<a className="btn btn--small" href={setDateHref}>Set date</a></p>
         </div>
       )}
       {isDecommissioned(eq) && (
         <div className="form-field">
-          <label className="form-field__label">Date of decommissioning</label>
+          <label className="form-field__label">Out of service since</label>
           <p>{formatCalendarDate(eq.decommissionedAt)}</p>
         </div>
       )}
       <div className="toggle-row">
-        <span className="toggle-row__label">Hour-meter tracking</span>
+        <span className="toggle-row__label">Hour meter tracking</span>
         <span>{hourMeterText(eq)}</span>
       </div>
       {eq.tracksHours && (
@@ -712,7 +713,7 @@ function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpiryDate 
           <input placeholder="e.g. Oil change" value={form.name} onChange={e => set({ name: e.target.value })} />
         </div>
         <div className="form-field">
-          <label className="form-field__label">Description</label>
+          <label className="form-field__label">What to do</label>
           <textarea placeholder="Optional" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
         </div>
         {isNew
@@ -732,7 +733,7 @@ function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpiryDate 
           <div className="form-field">
             <label className="form-field__label">Current expiry date</label>
             <input type="date" aria-label="Current expiry date" autoFocus={atExpiryDate} value={form.currentExpiryDate} onChange={e => set({ currentExpiryDate: e.target.value })} />
-            <p className="form-field__hint">Leave empty if you don't know it yet. The task will show as incomplete until you enter it.</p>
+            <p className="form-field__hint">Leave empty if you don't know it yet. The task will show as may be overdue until you enter it.</p>
           </div>
         )}
         {form.kind !== 'expiry' && (
@@ -902,7 +903,7 @@ function DeleteTaskModal({ task, onCancel, onDeleted }: DeleteTaskModalProps) {
       <div className="modal">
         <h2 className="modal__title">Delete task</h2>
         {error && <div className="flash flash--error">{error}</div>}
-        <p className="confirm-text">Are you sure you want to delete <strong>{task.name ?? ''}</strong>? All interventions recorded for this task will also be deleted. The photos of the task and of those interventions go with them.</p>
+        <p className="confirm-text">Are you sure you want to delete <strong>{task.name ?? ''}</strong>? All jobs logged for this task will also be deleted. The photos of the task and of those jobs go with them.</p>
         <div className="modal__actions">
           <button className="btn" onClick={onCancel}>Cancel</button>
           <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>

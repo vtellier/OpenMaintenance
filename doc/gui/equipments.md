@@ -172,6 +172,6 @@ From the **⋯** menu of a group on the Equipment page:
 
 - **Rename**: a modal with the **Name** field, prefilled. **Save** (disabled while the name is empty) saves via `PUT /groups/{id}`. A name another group already has, ignoring case, shows *"A group with this name already exists"* and changes nothing. **Cancel** changes nothing.
 - **Change icon**: opens the emoji picker (Reset to 🗂️); selecting an emoji saves it immediately.
-- **Delete**: a confirmation modal, *"Delete the group "Winches"? Its 4 equipments are kept and no longer belong to a group."* (the count includes its decommissioned equipments, shown or not). On confirm (`DELETE /groups/{id}`), the section disappears and its equipments become top-level cards. No equipment, task or intervention is deleted.
+- **Delete**: a confirmation modal, *"Delete the group "Winches"? Its 4 equipment are kept and no longer belong to a group."* (the count includes its decommissioned equipments, shown or not). On confirm (`DELETE /groups/{id}`), the section disappears and its equipments become top-level cards. No equipment, task or intervention is deleted.
 
 Groups are created from [the Group picker](#the-group-picker) of the equipment form.

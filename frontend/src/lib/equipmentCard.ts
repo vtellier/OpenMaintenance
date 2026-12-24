@@ -56,10 +56,10 @@ export function tasksByEquipment<T extends { equipmentId?: number }>(tasks: T[])
 /**
  * The card's "Last:" line, from its latest intervention
  * (latestEquipmentIntervention in interventions.ts): "Last: <task or exceptional label>, <date>",
- * or "No intervention yet". `tasks` are where the task's name is looked up.
+ * or "No job yet". `tasks` are where the task's name is looked up.
  */
 export function lastInterventionText(latest: { taskId?: number | null; exceptionalLabel?: string; date?: CalendarDate | null } | null, tasks: { id?: number; name?: string }[]): string {
-  if (!latest) return 'No intervention yet'
+  if (!latest) return 'No job yet'
   return 'Last: ' + interventionTaskLabel(latest, tasks) + ', ' + formatCalendarDate(latest.date)
 }
 
@@ -73,24 +73,26 @@ export interface CardStatusLine {
 /**
  * The card's status line, given the equipment's tasks. Overdue or Due soon:
  * the one task with that status, its name cropped and its timing text
- * ("Oil change — 120 h ago"), or, when several have it, their count and the
- * most urgent one's timing text ("3 tasks — most urgent 120 h ago"). OK:
- * "All clear!". Incomplete: the one incomplete task and what it lacks, or
- * their count alone, or, with no incomplete task, the equipment's own missing
- * reading. None when the equipment has no status (equipmentStatus). The timing
- * text is left out when it is empty.
+ * ("Oil change — 120 h over"), or, when several have it, their count and the
+ * most urgent one's timing text ("3 overdue — most urgent 120 h over"; the
+ * word table of the new look counts overdue tasks as "2 overdue",
+ * doc/gui/design.md). OK: "All clear!". Incomplete: the one incomplete task
+ * and what it lacks, or their count alone, or, with no incomplete task, the
+ * equipment's own missing reading. None when the equipment has no status
+ * (equipmentStatus). The timing text is left out when it is empty.
  */
 export function cardStatusLine(tasks: CardTask[], equipment: Pick<Equipment, 'missing'>): CardStatusLine | null {
   const status = equipmentStatus(tasks, equipment)
   if (status == null) return null
   if (status === 'ok') return { status, text: 'All clear!' }
   const due = tasks.filter(t => t.dueStatus === status)
-  if (due.length === 0) return { status, text: 'No hour-meter reading' }
+  if (due.length === 0) return { status, text: 'No hour meter reading' }
   if (due.length === 1) {
     const timing = dueTimingText(due[0])
     return { status, text: cropText(due[0].name || '') + (timing ? ' — ' + timing : '') }
   }
   if (status === 'incomplete') return { status, text: due.length + ' tasks' }
   const timing = dueTimingText([...due].sort(byUrgency)[0])
-  return { status, text: due.length + ' tasks' + (timing ? ' — most urgent ' + timing : '') }
+  const count = due.length + (status === 'overdue' ? ' overdue' : ' tasks')
+  return { status, text: count + (timing ? ' — most urgent ' + timing : '') }
 }

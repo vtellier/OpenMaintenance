@@ -10,7 +10,7 @@ import { apiPost, expect, test } from '../fixtures'
 
 test('the add-equipment form fits the screen, and the new card is listed', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
-  await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
   // On a phone the floating button is the only add control (#168).
   const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
   await expect(fab).toBeVisible()
@@ -33,7 +33,7 @@ test('the add-equipment form fits the screen, and the new card is listed', async
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/168
 test('the floating + button adds an equipment, above the tab bar', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
-  await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
 
   // The floating button's name: its visible text is only a "+".
   const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
@@ -85,16 +85,43 @@ test('History shows each intervention as a card, its date under its task, with n
   await page.goto('/s/my-space/history')
   const card = page.locator('.history-item').filter({ hasText: 'Mobile History Grease' })
   await expect(card).toBeVisible()
-  await expect(card).toContainText('2026-02-03')
+  await expect(card).toContainText('3 Feb')
   await expect(card).toContainText('Mobile History Pontoon')
   await expect(card.getByRole('button', { name: 'Edit' })).toBeVisible()
 
   await expect(page.locator('.history-header')).toBeHidden()
   const taskLine = card.getByText('Mobile History Winch / Mobile History Grease')
-  const dateLine = card.getByText('2026-02-03')
+  const dateLine = card.getByText('3 Feb')
   await expect.poll(async () => {
     const taskBox = await taskLine.boundingBox()
     const dateBox = await dateLine.boundingBox()
     return taskBox !== null && dateBox !== null && dateBox.y >= taskBox.y + taskBox.height
   }, { message: 'the date starts below the task line' }).toBe(true)
+})
+
+// Review of #319: at 360 px, the equipment page's "Export", "Report" and
+// "+ Add task" ran past the page margin (doc/gui/design.md, "Layout": from
+// 360 px wide, nothing scrolls sideways).
+test.describe('on a 360 px wide phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+
+  test("the maintenance program's actions stay inside the page margins", async ({ page }) => {
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Narrow Phone Tender' })
+    await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Narrow Phone Check', months_interval: 12 })
+
+    await page.goto(`/s/my-space/equipments/${eq.id}`)
+    const heading = page.getByRole('heading', { name: 'Maintenance program', level: 2 })
+    await expect(heading).toBeVisible()
+    const margin = (await heading.boundingBox())!.x
+
+    for (const control of [
+      page.getByRole('button', { name: 'Export' }),
+      page.getByRole('link', { name: 'Report' }),
+      page.getByRole('button', { name: '+ Add task' }),
+    ]) {
+      const box = (await control.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(margin)
+      expect(box.x + box.width).toBeLessThanOrEqual(360 - margin)
+    }
+  })
 })

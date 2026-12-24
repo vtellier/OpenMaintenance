@@ -61,7 +61,7 @@ export interface SameHoursSaver {
 /**
  * "Same hours": saves the current reading again, which refreshes its
  * freshness. Resolves to null on success, or to the message to show: always
- * "Failed to update hours", whatever the backend says. Call only when
+ * "Failed to update hour meter", whatever the backend says. Call only when
  * sameHoursReading has a reading.
  */
 export async function saveSameHours(eq: Pick<Equipment, 'id' | 'hours'>, api: SameHoursSaver): Promise<string | null> {
@@ -69,7 +69,7 @@ export async function saveSameHours(eq: Pick<Equipment, 'id' | 'hours'>, api: Sa
     await api.updateEquipmentHours({ id: eq.id!, equipmentHoursInput: { hours: sameHoursReading(eq)! } })
     return null
   } catch {
-    return 'Failed to update hours'
+    return 'Failed to update hour meter'
   }
 }
 

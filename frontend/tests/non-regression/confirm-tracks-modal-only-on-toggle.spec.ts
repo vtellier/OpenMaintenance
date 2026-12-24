@@ -17,10 +17,10 @@ test('confirm-tracks modal does not appear when hour-meter was already enabled',
   })
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
-  await page.getByLabel('Date of commissioning').waitFor()
+  await page.getByLabel('In service since').waitFor()
 
   // Change commissioning date only — hour-meter toggle untouched
-  await page.getByLabel('Date of commissioning').fill('2021-06-01')
+  await page.getByLabel('In service since').fill('2021-06-01')
   await page.getByRole('button', { name: 'Save' }).click()
 
   // Should navigate away without showing the confirmation modal

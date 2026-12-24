@@ -7,24 +7,14 @@ import { apiPost, expect, test, type Page } from '../fixtures'
  * Issue: #150
  */
 
-/** Yesterday's date in the browser's timezone. */
-async function yesterday(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const d = new Date()
-    d.setDate(d.getDate() - 1)
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  })
-}
-
-test('a card shows its description, hour-meter, last intervention and most urgent task, and opens the Tasks tab', async ({ page }) => {
+test('a card shows its description, hour-meter, last intervention and most urgent task, and opens the Maintenance program tab', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Card Detail Mower', description: 'Card Detail ride-on mower', tracks_hours: true, hours: 250,
   })
-  const done = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Blade check', months_interval: 12 })
+  const done = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Blade check', months_interval: 1200 })
   // Never done, no commissioning date: incomplete (#103).
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Card Detail Belt', months_interval: 12 })
-  const day = await yesterday(page)
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: day })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: done.id, date: '2025-03-15' })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Card Detail Bare Trailer' })
 
   await page.goto('/s/my-space/equipments')
@@ -32,21 +22,22 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   await expect(card).toContainText('Card Detail ride-on mower')
   await expect(card).toContainText('250 h')
   await expect(card).toContainText('just now')
-  await expect(card).toContainText(`Last: Card Detail Blade check, ${day}`)
-  await expect(card).toContainText('Incomplete')
-  await expect(card).toContainText('Card Detail Belt — never done, no commissioning date')
+  // The Last: line shows the date in the short format, with its year.
+  await expect(card).toContainText('Last: Card Detail Blade check, 15 Mar 2025')
+  await expect(card).toContainText('May be overdue')
+  await expect(card).toContainText('Card Detail Belt — never done, no in-service date')
 
   const bare = page.locator('.equipment-card').filter({ hasText: 'Card Detail Bare Trailer' })
-  await expect(bare).toContainText('No intervention yet')
+  await expect(bare).toContainText('No job yet')
   await expect(bare.locator('.equipment-card__hours')).toHaveCount(0)
   await expect(bare).not.toContainText(/\d\s?h\b/)
 
   await card.click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Card Detail Mower', level: 1 })).toBeVisible()
-  await expect(page.locator('.sub-tabs').getByRole('link', { name: 'Tasks' })).toHaveClass(/(^|\s)active(\s|$)/)
-  await expect(page.getByRole('heading', { name: 'Tasks', level: 2 })).toBeVisible()
-  await expect(page.locator('.task-row').filter({ hasText: 'Card Detail Belt' })).toContainText('Incomplete')
+  await expect(page.locator('.sub-tabs').getByRole('link', { name: 'Maintenance program' })).toHaveClass(/(^|\s)active(\s|$)/)
+  await expect(page.getByRole('heading', { name: 'Maintenance program', level: 2 })).toBeVisible()
+  await expect(page.locator('.task-row').filter({ hasText: 'Card Detail Belt' })).toContainText('May be overdue')
 })
 
 test('the History, Documents and Info tabs show the equipment\'s history, files and metadata', async ({ page }) => {
@@ -64,7 +55,7 @@ test('the History, Documents and Info tabs show the equipment\'s history, files 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/history`)
   await expect(tabs.getByRole('link', { name: 'History' })).toHaveClass(/(^|\s)active(\s|$)/)
   const row = page.locator('.history-item').filter({ hasText: 'Tabs Detail Oil service' })
-  await expect(row).toContainText('2026-02-03')
+  await expect(row).toContainText('3 Feb')
   await expect(row).toContainText('70 h')
 
   await tabs.getByRole('link', { name: 'Documents' }).click()
@@ -76,15 +67,15 @@ test('the History, Documents and Info tabs show the equipment\'s history, files 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/info`)
   const field = (label: string) => page.locator('.form-field').filter({ hasText: label })
   await expect(field('Name')).toContainText('Tabs Detail Generator')
-  await expect(field('Description')).toContainText('Tabs Detail backup power')
+  await expect(field('Notes')).toContainText('Tabs Detail backup power')
   await expect(field('Icon')).toContainText('⚡')
-  await expect(field('Date of commissioning')).toContainText('2024-03-10')
+  await expect(field('In service since')).toContainText('10 Mar 2024')
   await expect(page.locator('.toggle-row')).toContainText('Enabled')
   await expect(field('Current hours')).toContainText('75 h')
-  await expect(page.getByText('Date of decommissioning')).toHaveCount(0)
+  await expect(page.getByText('Out of service since')).toHaveCount(0)
 })
 
-test('the equipment name on a Dashboard block opens its Tasks tab', async ({ page }) => {
+test('the equipment name on a Dashboard block opens its Maintenance program tab', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Jump Dashboard Compressor' })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Jump Dashboard Drain tank', months_interval: 6 })
 
@@ -97,7 +88,7 @@ test('the equipment name on a Dashboard block opens its Tasks tab', async ({ pag
   await expect(page.locator('.task-row').filter({ hasText: 'Jump Dashboard Drain tank' })).toBeVisible()
 })
 
-test('the equipment name on a Dashboard hour-meter banner row opens its Tasks tab', async ({ page }) => {
+test('the equipment name on a Dashboard hour-meter banner row opens its Maintenance program tab', async ({ page }) => {
   // No reading yet: its row is never folded away with the fresh ones.
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Jump Banner Genset', tracks_hours: true })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Jump Banner Oil service', hours_interval: 200 })

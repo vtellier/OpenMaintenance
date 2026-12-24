@@ -142,11 +142,11 @@ export function turningOff(form: EquipmentEditValues): boolean {
  * reading is kept from an earlier tracking period; null when there is none.
  */
 export function lastReadingHint(form: Pick<EquipmentEditValues, 'minHours'>): string | null {
-  return form.minHours != null && form.minHours > 0 ? `Last reading: ${form.minHours} h. The hour-meter cannot go backwards.` : null
+  return form.minHours != null && form.minHours > 0 ? `Last reading: ${form.minHours} h. The hour meter cannot go backwards.` : null
 }
 
 /** What the reading field says when it may be left empty: no reading is kept from an earlier tracking period. */
-export const EMPTY_READING_HINT = "Leave empty if you don't know it yet. The equipment will show as incomplete until you enter a reading."
+export const EMPTY_READING_HINT = "Leave empty if you don't know it yet. The app will remind you to give it."
 
 /** Turning the hour-meter on with a reading below the one kept, or without it: the meter cannot go back. */
 export function hoursTooLow(form: EquipmentEditValues): boolean {

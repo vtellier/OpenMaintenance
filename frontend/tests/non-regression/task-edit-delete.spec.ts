@@ -12,7 +12,7 @@ test('an equipment with no task says so, and its first task needs an interval be
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Task Empty Bilge Pump' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.getByText('No maintenance tasks yet for this equipment.')).toBeVisible()
+  await expect(page.getByText('No maintenance program yet for this equipment.')).toBeVisible()
   await page.getByRole('link', { name: 'Add the first task' }).click()
 
   const modal = page.locator('.modal')
@@ -30,7 +30,7 @@ test('an equipment with no task says so, and its first task needs an interval be
 
   await expect(modal).toBeHidden()
   await expect(page.locator('.task-row').filter({ hasText: 'Task Empty Check float' })).toBeVisible()
-  await expect(page.getByText('No maintenance tasks yet for this equipment.')).toHaveCount(0)
+  await expect(page.getByText('No maintenance program yet for this equipment.')).toHaveCount(0)
 })
 
 test('Edit opens the task form prefilled, without the kind choice, and saves the change', async ({ page }) => {
@@ -58,7 +58,7 @@ test('Edit opens the task form prefilled, without the kind choice, and saves the
 
   await expect(modal).toBeHidden()
   const row = page.locator('.task-row').filter({ hasText: 'Task Edit Impeller and seals' })
-  await expect(row).toContainText('Every 100h or 12mo')
+  await expect(row).toContainText('Every 100 h or 12 months')
   const saved = await (await page.request.get(`${API}/tasks/${task.id}`)).json()
   expect(saved).toMatchObject({ name: 'Task Edit Impeller and seals', hours_interval: 100, months_interval: 12 })
 })
@@ -76,7 +76,7 @@ test('Delete warns that the task\'s interventions go too, then removes both', as
   const modal = page.locator('.modal')
   await expect(modal.getByRole('heading', { name: 'Delete task' })).toBeVisible()
   await expect(modal).toContainText('Task Delete Grease gypsy')
-  await expect(modal).toContainText('All interventions recorded for this task will also be deleted.')
+  await expect(modal).toContainText('All jobs logged for this task will also be deleted.')
   await modal.getByRole('button', { name: 'Delete' }).click()
 
   await expect(modal).toBeHidden()

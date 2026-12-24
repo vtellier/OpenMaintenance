@@ -1,24 +1,24 @@
 /* ── Fonts ──
-   Shipped with the app, so no request leaves for a font host (#230). Inter is
-   one variable file per subset (400 to 900); JetBrains Mono is static (400,
-   500). Latin and Latin Extended only. Licenses: SIL Open Font License 1.1,
-   in src/assets/fonts/. */
+   Shipped with the app, so no request leaves for a font host (#230). Figtree
+   (which replaces Inter with the new look, #319) is one variable file per
+   subset (300 to 900); JetBrains Mono is static (400, 500). Latin and Latin
+   Extended only. Licenses: SIL Open Font License 1.1, in src/assets/fonts/. */
 
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Figtree';
   font-style: normal;
   font-display: swap;
-  font-weight: 400 900;
-  src: url('./assets/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 300 900;
+  src: url('./assets/fonts/figtree-latin-ext-wght-normal.woff2') format('woff2');
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Figtree';
   font-style: normal;
   font-display: swap;
-  font-weight: 400 900;
-  src: url('./assets/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 900;
+  src: url('./assets/fonts/figtree-latin-wght-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
@@ -59,47 +59,89 @@
 }
 
 :root, [data-theme="dark"] {
-  --bg: #09090b;
-  --fg: #fafafa;
-  --muted: #a1a1aa;
-  --border: #27272a;
-  --card: #18181b;
-  --card-hover: #27272a;
-  --border-hover: #3f3f46;
-  --accent: #ffb000;
-  --accent-dim: rgba(255, 176, 0, 0.12);
-  --accent-hover: rgba(255, 176, 0, 0.2);
-  --incomplete: #93a9c9;
-  --incomplete-dim: rgba(147, 169, 201, 0.15);
-  --navbar-h: 56px;
-  --tabbar-h: 64px;
+  --bg: #0c1d24;
+  /* The palette the present screens were built on, kept as aliases of the
+     new tokens below so no screen drifts back to the amber accent or the
+     neutral greys (doc/gui/design.md, "Colors"; review of #319). */
+  --fg: var(--ink);
+  --muted: #a3bcc3;
+  --border: var(--line);
+  --card: var(--soft);
+  --card-hover: var(--mint);
+  --border-hover: var(--muted);
+  --accent: var(--link);
+  --accent-dim: var(--mint);
+  --accent-hover: var(--line);
+  /* The look of the new shell (doc/gui/design.md, "Colors"), dark values.
+     look.test.ts pins them and their contrast. */
+  --soft: #152d36;
+  --mint: #1f3f4a;
+  --line: #274550;
+  --ink: #eaf4f5;
+  --link: #8fd3df;
+  --deep: #0a3543;
+  --coral: #ff7a59;
+  --on-coral: #2b0f07;
+  --late: #ffab90;
+  --warning: #ffb877;
+  --peach: #573a20;
+  --sky: #1d3f56;
+  --leaf: #2c4527;
+  --dot: #6cc7d6;
+  /* The tabs' height, home indicator included, so the message and the
+     floating button clear the bar (review of #319). */
+  --tabbar-h: calc(76px + env(safe-area-inset-bottom));
   color-scheme: dark;
 }
 
 [data-theme="light"] {
   --bg: #ffffff;
-  --fg: #18181b;
-  --muted: #71717a;
-  --border: #e4e4e7;
-  --card: #f4f4f5;
-  --card-hover: #e4e4e7;
-  --border-hover: #d4d4d8;
-  --accent: #b45309;
-  --accent-dim: rgba(180, 83, 9, 0.1);
-  --accent-hover: rgba(180, 83, 9, 0.18);
-  --incomplete: #47617f;
-  --incomplete-dim: rgba(71, 97, 127, 0.12);
-  --navbar-h: 56px;
-  --tabbar-h: 64px;
+  --fg: var(--ink);
+  --muted: #4d6670;
+  --border: var(--line);
+  --card: var(--soft);
+  --card-hover: var(--mint);
+  --border-hover: var(--muted);
+  --accent: var(--link);
+  --accent-dim: var(--mint);
+  --accent-hover: var(--line);
+  /* The look of the new shell (doc/gui/design.md, "Colors"), light values. */
+  --soft: #f3f7f7;
+  --mint: #e3f0f0;
+  --line: #dbe6e7;
+  --ink: #12303a;
+  --link: #0d4b5e;
+  --deep: #0d4b5e;
+  --coral: #ff7a59;
+  --on-coral: #2b0f07;
+  --late: #a8330f;
+  --warning: #9a4a08;
+  --peach: #f9d9b8;
+  --sky: #cfe3f3;
+  --leaf: #dcebd2;
+  --dot: #1c7f93;
+  /* The tabs' height, home indicator included, so the message and the
+     floating button clear the bar (review of #319). */
+  --tabbar-h: calc(76px + env(safe-area-inset-bottom));
   color-scheme: light;
 }
 
 :root {
   color: var(--fg);
   background: var(--bg);
-  font: 15px/1.6 'Inter', system-ui, sans-serif;
+  font: 16px/1.6 'Figtree', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Type scale and shapes of the new look (doc/gui/design.md, "Type, shape
+     and pictures"), theme-independent. look.test.ts pins them. */
+  --text-page-title: 30px;
+  --text-section-title: 21px;
+  --text-card-title: 16px;
+  --text-body: 16px;
+  --text-secondary: 14px;
+  --radius-card: 22px;
+  --radius-button: 999px;
+  --radius-picture: 14px;
 }
 
 * { box-sizing: border-box; }
@@ -122,67 +164,82 @@ button, a { font: inherit; }
 
 .app-content {
   flex: 1;
-  width: min(960px, calc(100vw - 32px));
+  width: min(1200px, calc(100vw - 32px));
   margin: 0 auto;
   padding: 32px 0 96px;
 }
 
-/* ── Desktop Navbar ── */
+/* ── Top bar and bottom tabs of the new look (doc/gui/navigation.md,
+   "Navigation pattern (responsive)"; NavBar.tsx) ──
+   One breakpoint, 1024 px: from it up the top bar on the header's color,
+   below it the bottom tabs. The class names stay the contract hooks the
+   specs find the navigation by. */
 
 .navbar-desktop {
-  display: flex;
-  align-items: center;
-  height: var(--navbar-h);
-  padding: 0 24px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
+  display: none;
+  background: var(--deep);
+  color: #fff;
 }
 
-.navbar__brand {
-  font-weight: 700;
-  font-size: 16px;
-  color: var(--fg);
-  text-decoration: none;
-  margin-right: 32px;
-  white-space: nowrap;
+.navbar-desktop__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .navbar__links {
   display: flex;
+  align-items: center;
   gap: 4px;
+  flex: 1;
 }
 
 .navbar__link {
-  padding: 8px 16px;
-  border-radius: 8px;
-  color: var(--muted);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-button);
+  color: #fff;
   text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-  transition: color 0.15s, background 0.15s;
+  font-weight: 600;
 }
 
 .navbar__link:hover {
-  color: var(--fg);
-  background: var(--card);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .navbar__link.active {
-  color: var(--accent);
-  background: var(--accent-dim);
+  background: rgba(255, 255, 255, 0.18);
 }
 
-/* ── Mobile Tab Bar ── */
+/* The Log work button closes the top bar, at its right end (the search box
+   the spec puts before it is left out until its screen exists). */
+.navbar__log {
+  margin-left: auto;
+}
+
+/* The switcher on the header's color, in the top bar and in Home's header. */
+.navbar-desktop .space-switcher__button,
+.home-header .space-switcher__button {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
 
 .navbar-mobile {
-  display: none;
+  display: flex;
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  height: var(--tabbar-h);
-  border-top: 1px solid var(--border);
+  /* The home indicator of a phone keeps clear of the tabs. */
+  padding: 6px 6px calc(12px + env(safe-area-inset-bottom));
   background: var(--bg);
+  box-shadow: 0 -4px 20px rgba(6, 40, 51, 0.16);
   z-index: 100;
 }
 
@@ -193,24 +250,142 @@ button, a { font: inherit; }
   justify-content: center;
   flex: 1;
   gap: 2px;
+  min-height: 58px;
+  border: 0;
+  background: none;
   color: var(--muted);
   text-decoration: none;
-  font-size: 11px;
-  font-weight: 500;
-  transition: color 0.15s;
-}
-
-.tabbar__tab.active {
-  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .tabbar__icon {
-  font-size: 20px;
-  line-height: 1;
+  width: 48px;
+  height: 34px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+}
+
+.tabbar__tab.active {
+  color: var(--link);
+}
+
+.tabbar__tab.active .tabbar__icon {
+  background: var(--mint);
+}
+
+/* Log work, the middle tab, highlighted (doc/gui/navigation.md). */
+.tabbar__tab--log {
+  color: var(--link);
+}
+
+.tabbar__tab--log .tabbar__icon {
+  background: var(--coral);
+  color: var(--on-coral);
 }
 
 .tabbar__label {
   line-height: 1;
+}
+
+/* While the present form Log work opens is open, the tabs hide on a phone,
+   so its own button has the place (doc/gui/navigation.md). */
+@media (max-width: 1023px) {
+  .nav--log-open .navbar-mobile {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .navbar-desktop {
+    display: block;
+  }
+
+  .navbar-mobile {
+    display: none;
+  }
+}
+
+/* ── Home's header (doc/gui/dashboard.md, "Header"; DashboardPage.tsx) ──
+   On the header's color: the space's name — the space switcher with two
+   spaces or more — and today's date. On a phone the Settings gear sits at
+   the top right and the switcher is the title; from 1024 px up the top bar
+   carries the switcher and Settings, so the header shows the plain name. */
+
+.home-header {
+  background: var(--deep);
+  color: #fff;
+}
+
+.home-header__inner {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 32px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.home-header__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-header__name {
+  margin: 0;
+  font-size: var(--text-page-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.home-header__date {
+  margin: 6px 0 0;
+  color: #d3e8ec;
+  font-size: 15px;
+}
+
+.home-header__gear {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  color: #fff;
+}
+
+/* The switcher as the title of Home's header on a phone. */
+.home-header .space-switcher__button {
+  max-width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: var(--text-page-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 1023px) {
+  .home-header__inner {
+    padding: 16px 16px 12px;
+  }
+
+  .home-header--switching .home-header__name {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Two classes, so this outranks the icon button's display:grid (review of
+     #319: at 1280 px the gear showed next to the top bar's Settings). */
+  .home-header .home-header__gear {
+    display: none;
+  }
+
+  .home-header .space-switcher {
+    display: none;
+  }
 }
 
 /* ── Page ── */
@@ -234,7 +409,7 @@ button, a { font: inherit; }
 
 .page h1 {
   margin: 0 0 8px;
-  font-size: 1.5rem;
+  font-size: var(--text-page-title);
   font-weight: 700;
 }
 
@@ -261,15 +436,20 @@ button, a { font: inherit; }
 
 /* ── Tab toolbar ── */
 
+/* On a narrow phone the actions go under the title, and wrap among
+   themselves, rather than run past the page margin. */
 .tab-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
 .tab-toolbar__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -327,6 +507,7 @@ button, a { font: inherit; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -367,7 +548,7 @@ button, a { font: inherit; }
 
 .not-found h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--text-page-title);
 }
 
 .not-found p {
@@ -633,12 +814,14 @@ code {
 }
 
 .hours-banner__updated.stale {
-  color: #f59e0b;
+  color: var(--warning);
   font-weight: 600;
 }
 
+/* An old hour-meter reading is the warning of the spec, never the late red,
+   which says overdue and nothing else (doc/gui/design.md, "Colors"; principle 4). */
 .hours-banner__updated.very-stale {
-  color: #ef4444;
+  color: var(--warning);
   font-weight: 600;
 }
 
@@ -887,13 +1070,14 @@ code {
 }
 
 .equipment-card__hours .stale {
-  color: #f59e0b;
+  color: var(--warning);
   font-weight: 600;
 }
 
+/* Same warning as the banner's: an old reading is never the late red. */
 .equipment-card__hours .very-stale,
 .detail-header__hours .very-stale {
-  color: #ef4444;
+  color: var(--warning);
   font-weight: 600;
 }
 
@@ -913,46 +1097,44 @@ code {
   gap: 6px;
 }
 
+/* A due status reads as plain colored text, as the approved prototype
+   draws it: no pill, so the text sits straight on the page or the card,
+   where look.test.ts pins its contrast. Late is the late red, due soon
+   and may be overdue the warning, OK the muted of the spec. */
 .due-indicator {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
 }
 
 .due-indicator--overdue {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.1);
+  color: var(--late);
 }
 
-/* A value is missing: not late, so never red (#103). */
+/* A value is missing: may be overdue, so the warning — never the late
+   red, which says a date the app does not have (#103). */
 .due-indicator--incomplete {
-  color: var(--incomplete);
-  background: var(--incomplete-dim);
+  color: var(--warning);
 }
 
 .no-reading {
-  color: var(--incomplete);
+  color: var(--warning);
   font-weight: 600;
 }
 
 .due-indicator--due-soon {
-  color: #f59e0b;
-  background: rgba(245, 158, 11, 0.1);
+  color: var(--warning);
 }
 
 .due-indicator--ok {
-  color: #22c55e;
-  background: rgba(34, 197, 94, 0.1);
+  color: var(--muted);
 }
 
 /* A decommissioned equipment: no due status, kept for its history (#113). */
 .due-indicator--decommissioned {
   color: var(--muted);
-  background: rgba(161, 161, 170, 0.15);
 }
 
 .equipment-card--decommissioned {
@@ -985,7 +1167,7 @@ code {
 
 .detail-header__title h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--text-page-title);
 }
 
 .detail-header__actions {
@@ -1121,7 +1303,7 @@ code {
 
 .icon-picker__caret {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .icon-picker__backdrop {
@@ -1262,7 +1444,6 @@ code {
 .form-field input:focus,
 .form-field select:focus,
 .form-field textarea:focus {
-  outline: none;
   border-color: var(--accent);
 }
 
@@ -1596,7 +1777,7 @@ code {
 }
 
 .history-header > span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1712,19 +1893,10 @@ code {
   display: none;
 }
 
-/* The bottom tab bar replaces the top navbar in every viewport narrower than
-   1024 px: on a phone and on a portrait tablet alike (doc/gui/navigation.md).
-   Wherever the tab bar shows, the floating + button takes the place of the
-   header's "+ Add equipment" (doc/gui/equipments.md). */
+/* Wherever the tab bar shows, the floating + button takes the place of the
+   header's "+ Add equipment" (doc/gui/equipments.md). The tab bar itself
+   shows below 1024 px (see the top bar and bottom tabs block above). */
 @media (max-width: 1023px) {
-  .navbar-desktop {
-    display: none;
-  }
-
-  .navbar-mobile {
-    display: flex;
-  }
-
   .fab {
     position: fixed;
     bottom: calc(var(--tabbar-h) + 16px);
@@ -1732,8 +1904,8 @@ code {
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    background: var(--accent);
-    color: #fff;
+    background: var(--coral);
+    color: var(--on-coral);
     border: none;
     font-size: 28px;
     display: flex;
@@ -1873,7 +2045,7 @@ code {
   padding: 8px;
   box-sizing: border-box;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
   color: var(--muted);
   background: repeating-linear-gradient(45deg, transparent, transparent 6px, var(--border) 6px, var(--border) 7px);
@@ -1932,7 +2104,7 @@ code {
 }
 
 .photo-section__note {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--muted);
   font-style: italic;
@@ -2199,19 +2371,6 @@ a.menu__item {
   text-decoration: none;
 }
 
-/* The slim bar at the top of every page, which holds the switcher wherever
-   the tab bar shows (doc/gui/navigation.md). */
-.spacebar-mobile {
-  display: none;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-}
-
-.spacebar-mobile .space-switcher {
-  margin-right: 0;
-}
-
 a.space-row {
   color: inherit;
   text-decoration: none;
@@ -2234,25 +2393,13 @@ a.space-row:hover {
   margin-bottom: 0;
 }
 
-/* The switcher's place in the top navbar is hidden with it, so the slim bar
-   shows on the same widths the tab bar does: the switcher would be nowhere
-   else. */
-@media (max-width: 1023px) {
-  .spacebar-mobile {
-    display: block;
-    position: sticky;
-    top: 0;
-    z-index: 40;
-  }
-}
-
 /* ── Space page ── */
 
 .flash--warning {
   margin: 8px 0 0;
-  background: rgba(245, 158, 11, 0.1);
-  color: #d97706;
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  background: var(--peach);
+  color: var(--warning);
+  border: 1px solid var(--warning);
 }
 
 .address-field {
@@ -2580,8 +2727,404 @@ a.space-row:hover {
 }
 
 .second-factor-warning {
-  color: #d97706;
+  color: var(--warning);
   font-weight: 600;
+}
+
+/* ── Common parts of the new look (doc/gui/design.md, "Common parts") ──
+   Additive next to the present classes: the slices that adapt the screens
+   switch to these parts, and the present pages keep working meanwhile.
+   parts.test.ts pins the rules the spec states for them. */
+
+/* Button: main (coral), secondary (mint), text only; 44 px high at least,
+   fully round. The delete button is red only in the dialog that confirms
+   the delete (principle 4): it takes the late red, with the page's color
+   on it, which keeps 4.5:1 in both themes. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button--main {
+  background: var(--coral);
+  color: var(--on-coral);
+}
+
+.button--secondary {
+  background: var(--mint);
+  color: var(--link);
+}
+
+.button--text {
+  background: none;
+  padding: 0 10px;
+  color: var(--link);
+}
+
+.button--danger {
+  background: var(--late);
+  color: var(--bg);
+}
+
+.button:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* An icon button: a 44 px square, fully round, named by its aria-label. */
+.icon-button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--mint);
+}
+
+/* An icon (icons.tsx) never shrinks next to its label; the rule lives here,
+   not in an inline style. */
+.icon {
+  flex: none;
+}
+
+/* The keyboard focus of everything: one visible coral outline, as the
+   approved prototype draws it (doc/gui/design.md, "Accessibility":
+   everything works with the keyboard, with a visible focus outline). A
+   dialog's own panel shows none — it takes the focus to hand it to its
+   fields, and .dialog:focus below outranks this rule. */
+:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
+/* Message: at the bottom, for 7 seconds (lib/message.ts), with Undo when
+   there is one. On a phone it sits above the bottom tabs; from 1024 px up,
+   at the bottom of the page. Its colors are the ink of the theme on the
+   page's, which look.test.ts pins at 4.5:1 in both themes. */
+.message {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + var(--tabbar-h));
+  z-index: 300;
+  margin: 0 auto;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 18px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(6, 40, 51, 0.4);
+}
+
+.message__undo {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .message {
+    bottom: 16px;
+  }
+}
+
+/* List row: picture or icon, title, one line under it, a value on the
+   right; the whole row is the link (the component is ListRow.tsx). */
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  text-align: start;
+}
+
+.list-row:last-child {
+  border-bottom: 0;
+}
+
+.list-row__thumb {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-picture);
+  overflow: hidden;
+  background: var(--mint);
+}
+
+.list-row__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.list-row__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-row__title {
+  display: block;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.list-row__subtitle {
+  display: block;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+
+.list-row__value {
+  white-space: nowrap;
+  font-size: var(--text-secondary);
+}
+
+/* Card: picture on top, title, one line (the component is Card.tsx). */
+.card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--soft);
+}
+
+.card__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card__picture {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--card-picture-h, 120px);
+  overflow: hidden;
+  background: var(--mint);
+}
+
+.card__picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card__body {
+  display: block;
+  padding: 12px 14px 14px;
+}
+
+.card__title {
+  margin: 0;
+  font-size: var(--text-card-title);
+  line-height: 1.2;
+}
+
+.card__line {
+  margin: 0;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+
+.card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 14px 14px;
+  margin-top: auto;
+}
+
+/* Page top bar, on a page below a section (the component is PageTopBar.ts):
+   Back with the name of where it leads, then the actions on the right. */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-button);
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  text-decoration: none;
+}
+
+.topbar__back:hover {
+  background: var(--mint);
+}
+
+.topbar__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The ⋯ menu (MoreMenu.tsx) reuses the app's menu classes; its list anchors
+   to the button. */
+.more-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Dialog: the form and the confirm of the new look (FormDialog.tsx,
+   ConfirmDialog.tsx). On a computer, a centered dialog; on a phone, the
+   form is a full-screen sheet (dialog--sheet). The body scrolls and the
+   actions do not, so Save stays in view. */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 25, 32, 0.6);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-height: 90dvh;
+  padding: 22px 20px 24px;
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.dialog__title {
+  margin: 0 0 14px;
+  font-size: var(--text-section-title);
+  line-height: 1.2;
+}
+
+.dialog__text {
+  margin: 0;
+}
+
+.dialog__body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.dialog:focus {
+  outline: none;
+}
+
+@media (max-width: 1023px) {
+  .dialog-overlay--sheet {
+    padding: 0;
+  }
+
+  .dialog--sheet {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+}
+
+/* Loading and failed states (PageLoading.tsx, LoadFailed.tsx): while a page
+   loads, its title and grey shapes of its content show, never a blank page;
+   a load that fails says so in place, with Try again. */
+.page-loading__title {
+  margin: 0;
+  font-size: var(--text-page-title);
+  line-height: 1.1;
+}
+
+.page-loading__shapes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.skeleton {
+  border-radius: var(--radius-card);
+  background: var(--soft);
+}
+
+.page-loading__shape {
+  height: 72px;
+}
+
+.page-loading__shape:nth-child(2) {
+  width: 80%;
+}
+
+.page-loading__shape:nth-child(3) {
+  width: 60%;
+}
+
+.load-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--soft);
+}
+
+.load-failed__message {
+  margin: 0;
 }
 
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
@@ -2614,7 +3157,7 @@ a.space-row:hover {
 
   .navbar-desktop,
   .navbar-mobile,
-  .spacebar-mobile,
+  .home-header,
   .report-toolbar,
   .report-controls {
     display: none !important;

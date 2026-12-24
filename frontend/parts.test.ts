@@ -1,0 +1,123 @@
+// The common parts of the new look (doc/gui/design.md, "Common parts"): the
+// rules the spec states for the parts, read from src/style.css, the single
+// source the app is built from — the same way look.test.ts pins the tokens.
+// The parts are additive next to the present classes: the slices that adapt
+// the screens switch to them, and the present pages keep working meanwhile.
+import { describe, expect, test } from 'vitest'
+import { blockOf, contrast, mediaBlocks, tokensOf } from './look-helpers'
+
+const dark = tokensOf(':root, [data-theme="dark"]')
+const light = tokensOf('[data-theme="light"]')
+
+describe('the buttons of the new look', () => {
+  test('a button is at least 44 px high and fully round', () => {
+    const block = blockOf('.button {')
+    const minHeight = /min-height:\s*(\d+)px/.exec(block)
+    expect(minHeight, 'min-height').not.toBeNull()
+    expect(Number(minHeight![1])).toBeGreaterThanOrEqual(44)
+    expect(block).toContain('border-radius: var(--radius-button)')
+  })
+
+  test('the main button is coral with its ink, the secondary mint with the link color', () => {
+    expect(blockOf('.button--main {')).toContain('background: var(--coral)')
+    expect(blockOf('.button--main {')).toContain('color: var(--on-coral)')
+    expect(blockOf('.button--secondary {')).toContain('background: var(--mint)')
+    expect(blockOf('.button--secondary {')).toContain('color: var(--link)')
+  })
+
+  test('the text-only button has no background', () => {
+    expect(blockOf('.button--text {')).toMatch(/background:\s*(none|transparent)/)
+  })
+
+  test('the delete button of a confirm is red, and its text keeps 4.5:1 in both themes', () => {
+    const block = blockOf('.button--danger {')
+    expect(block).toContain('background: var(--late)')
+    expect(block).toContain('color: var(--bg)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--bg'], theme['--late'])).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  test('an icon button is a 44 px square, fully round', () => {
+    const block = blockOf('.icon-button {')
+    expect(block).toMatch(/width:\s*44px/)
+    expect(block).toMatch(/height:\s*44px/)
+    expect(block).toContain('border-radius: var(--radius-button)')
+  })
+
+})
+
+describe('the message of the new look', () => {
+  test('it sits at the bottom, above the bottom tabs on a phone', () => {
+    const block = blockOf('.message {')
+    expect(block).toContain('position: fixed')
+    expect(block).toMatch(/bottom:\s*calc\([^)]*var\(--tabbar-h\)/)
+  })
+
+  test('from 1024 px up it sits at the bottom of the page', () => {
+    const wide = mediaBlocks('@media (min-width: 1024px)')
+    expect(wide.some(b => /\.message\s*\{[^}]*bottom:\s*16px/.test(b))).toBe(true)
+  })
+})
+
+describe('the list row and the card of the new look', () => {
+  test('the picture of a list row takes the radius of pictures in a list', () => {
+    expect(blockOf('.list-row__thumb {')).toContain('border-radius: var(--radius-picture)')
+  })
+
+  test('the row and the card take the text color and no underline', () => {
+    expect(blockOf('.list-row {')).toContain('color: inherit')
+    expect(blockOf('.list-row {')).toContain('text-decoration: none')
+    expect(blockOf('.card__link {')).toContain('color: inherit')
+    expect(blockOf('.card__link {')).toContain('text-decoration: none')
+  })
+
+  test('a card is a soft shape, rounded like the look asks', () => {
+    const block = blockOf('.card {')
+    expect(block).toContain('border-radius: var(--radius-card)')
+    expect(block).toContain('background: var(--soft)')
+  })
+})
+
+describe('the page top bar of the new look', () => {
+  test('Back is a touch target of 44 px at least', () => {
+    const block = blockOf('.topbar__back {')
+    const minHeight = /min-height:\s*(\d+)px/.exec(block)
+    expect(minHeight, 'min-height').not.toBeNull()
+    expect(Number(minHeight![1])).toBeGreaterThanOrEqual(44)
+  })
+})
+
+describe('the form dialog and the confirm of the new look', () => {
+  test('a dialog is a rounded shape of the page color', () => {
+    const block = blockOf('.dialog {')
+    expect(block).toContain('border-radius: var(--radius-card)')
+    expect(block).toContain('background: var(--bg)')
+  })
+
+  test('on a computer the dialog is centered and narrow', () => {
+    expect(blockOf('.dialog {')).toMatch(/width:\s*min\(\d+px,\s*100%\)/)
+  })
+
+  test('on a phone the form is a full-screen sheet, at the one breakpoint of the layout', () => {
+    const phone = mediaBlocks('@media (max-width: 1023px)')
+    expect(phone.some(b => /\.dialog--sheet\s*\{[^}]*width:\s*100%/.test(b))).toBe(true)
+    expect(phone.some(b => /\.dialog--sheet\s*\{[^}]*height:\s*100dvh/.test(b))).toBe(true)
+  })
+
+  test('the body scrolls, so Save stays in view', () => {
+    expect(blockOf('.dialog__body {')).toContain('overflow-y: auto')
+  })
+})
+
+describe('the loading and failed states of the new look', () => {
+  test('the grey shapes of a loading page are soft rounded shapes', () => {
+    const block = blockOf('.skeleton {')
+    expect(block).toContain('background: var(--soft)')
+    expect(block).toContain('border-radius: var(--radius-card)')
+  })
+
+  test('the title of a loading page takes the page title size', () => {
+    expect(blockOf('.page-loading__title {')).toContain('font-size: var(--text-page-title)')
+  })
+})

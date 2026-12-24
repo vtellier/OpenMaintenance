@@ -18,7 +18,7 @@ test('an API call that answers 401 loads the sign-in page, and signing in return
   await page.goto('/equipments?filter=all')
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fequipments%3Ffilter%3Dall$/)
   // No navbar or tab bar on the sign-in page.
-  await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Home' })).toHaveCount(0)
 
   await page.getByLabel('Username').fill(username.toUpperCase())
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
@@ -26,7 +26,7 @@ test('an API call that answers 401 loads the sign-in page, and signing in return
 
   // The old address moves under the space, its query string kept.
   await expect(page).toHaveURL(/\/s\/[^/]+\/equipments\?filter=all$/)
-  await expect(page.getByRole('heading', { name: 'Equipments' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Equipment', exact: true })).toBeVisible()
 })
 
 test('wrong credentials say so, clear the password and stay on the page', async ({ page, expectErrors }) => {
@@ -65,7 +65,7 @@ test('Enter submits, and the password can be shown and hidden', async ({ page, e
   await page.getByLabel('Username').fill(username)
   await password.press('Enter')
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 
 test('a next on another site is ignored: the browser lands on the Dashboard', async ({ page, expectErrors }) => {
@@ -79,7 +79,7 @@ test('a next on another site is ignored: the browser lands on the Dashboard', as
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 
 test('the sign-in page of a signed-in browser goes straight to next', async ({ page, expectErrors }) => {
@@ -91,7 +91,8 @@ test('the sign-in page of a signed-in browser goes straight to next', async ({ p
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+  // The account's space is named Home: its name is the h1 of its Home.
+  await expect(page.getByRole('heading', { name: 'Home', exact: true, level: 1 })).toBeVisible()
 
   await page.goto('/sign-in?next=%2Fhistory')
   await expect(page).toHaveURL(/\/history$/)

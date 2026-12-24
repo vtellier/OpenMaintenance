@@ -139,7 +139,7 @@ describe('deleteGroupText', () => {
 
   it('counts its equipments, decommissioned ones included, and says they are kept', () => {
     expect(deleteGroupText(winches, [{ groupId: 1 }, { groupId: 1 }, { groupId: 2 }, {}]))
-      .toBe('Delete the group "Winches"? Its 2 equipments are kept and no longer belong to a group.')
+      .toBe('Delete the group "Winches"? Its 2 equipment are kept and no longer belong to a group.')
   })
 
   it('says it in the singular for one equipment', () => {

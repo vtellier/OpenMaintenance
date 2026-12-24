@@ -5,7 +5,7 @@ import { API, expect, test } from '../fixtures'
  * Roadmap: Milestone 6 — "Date formatting shows NaN everywhere"
  * Fixed in: open
  */
-test('intervention dates display as proper YYYY-MM-DD, not NaN', async ({ page }) => {
+test('intervention dates display as proper short dates, not NaN', async ({ page }) => {
   const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Test Engine', tracks_hours: true, hours: 100 },
   })
@@ -19,7 +19,7 @@ test('intervention dates display as proper YYYY-MM-DD, not NaN', async ({ page }
   })
 
   await page.goto(`/s/my-space/equipments/${eq.id}/history`)
-  await page.getByText('2025-06-15').waitFor()
+  await page.getByText('15 Jun 2025').waitFor()
 
   const nanNodes = await page.evaluate(() => {
     const results = []

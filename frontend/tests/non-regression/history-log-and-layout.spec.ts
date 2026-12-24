@@ -15,7 +15,7 @@ test('a backdated intervention logged from History is listed under its date, new
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10' })
 
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Backdated Log Furler' })
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Backdated Log Rinse drum' })
@@ -26,16 +26,16 @@ test('a backdated intervention logged from History is listed under its date, new
 
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Backdated Log Furler' })
   const rows = page.locator('.history-item')
-  await expect(rows.locator('.history-item__date')).toHaveText(['2026-01-10', '2025-03-14'])
-  await expect(rows.filter({ hasText: '2025-03-14' })).toContainText('Backdated Log Rigger')
+  await expect(rows.locator('.history-item__date')).toHaveText(['10 Jan', '14 Mar 2025'])
+  await expect(rows.filter({ hasText: '14 Mar 2025' })).toContainText('Backdated Log Rigger')
 })
 
-const EXCEPTIONAL_TOOLTIP = 'Exceptional interventions are one-off operations not part of your maintenance plan '
-  + '(e.g. replacing a broken part). They appear in the history but do not affect task due dates.'
+const ONE_OFF_TOOLTIP = 'A one-off repair is not part of your maintenance program (e.g. replacing a broken part). '
+  + 'It appears in the history but changes no due date.'
 
-test('the ⓘ next to Exceptional intervention explains it on hover', async ({ page }) => {
+test('the ⓘ next to One-off repair explains it on hover', async ({ page }) => {
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const icon = page.locator('.modal').getByText('ⓘ', { exact: true })
   await expect(icon).toBeVisible()
 
@@ -44,9 +44,9 @@ test('the ⓘ next to Exceptional intervention explains it on hover', async ({ p
     const after = getComputedStyle(el, '::after')
     return { text: after.content, shown: after.opacity === '1' }
   })
-  await expect.poll(tooltip).toEqual({ text: JSON.stringify(EXCEPTIONAL_TOOLTIP), shown: false })
+  await expect.poll(tooltip).toEqual({ text: JSON.stringify(ONE_OFF_TOOLTIP), shown: false })
   await icon.hover()
-  await expect.poll(tooltip).toEqual({ text: JSON.stringify(EXCEPTIONAL_TOOLTIP), shown: true })
+  await expect.poll(tooltip).toEqual({ text: JSON.stringify(ONE_OFF_TOOLTIP), shown: true })
 })
 
 test('an exceptional intervention needs its label instead of a task, and leaves the task as due as before', async ({ page }) => {
@@ -55,10 +55,10 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Exceptional Log Service', months_interval: 12 })
 
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('button', { name: '+ Log work' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Exceptional Log Pump' })
-  await modal.getByLabel('Exceptional intervention').check()
+  await modal.getByLabel('One-off repair').check()
   await expect(modal.getByLabel('Task', { exact: true })).toBeDisabled()
   const save = modal.getByRole('button', { name: 'Save' })
   await expect(save).toBeDisabled()
@@ -72,7 +72,7 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row').filter({ hasText: 'Exceptional Log Service' })
-  await expect(row).toContainText('Incomplete')
+  await expect(row).toContainText('May be overdue')
   await expect(row).toContainText('Last: never')
 })
 
@@ -105,12 +105,12 @@ test('the date range filter keeps the interventions from its first day to its la
   await page.goto('/s/my-space/history')
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Date Range Furnace' })
   const dates = page.locator('.history-item').locator('.history-item__date')
-  await expect(dates).toHaveText(['2025-11-01', '2025-10-31', '2025-10-01', '2025-09-30'])
+  await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025', '30 Sep 2025'])
 
   await page.getByPlaceholder('From').fill('2025-10-01')
-  await expect(dates).toHaveText(['2025-11-01', '2025-10-31', '2025-10-01'])
+  await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025'])
   await page.getByPlaceholder('To').fill('2025-10-31')
-  await expect(dates).toHaveText(['2025-10-31', '2025-10-01'])
+  await expect(dates).toHaveText(['31 Oct 2025', '1 Oct 2025'])
 })
 
 test('on a wide screen, History is a table with a header row, and a long detail is in full on hover', async ({ page }) => {
@@ -128,7 +128,7 @@ test('on a wide screen, History is a table with a header row, and a long detail 
   const row = page.locator('.history-item').filter({ hasText: 'History Table Check falls' })
   await expect(row.locator('.history-item__meta')).toHaveAttribute('title', new RegExp(comment))
   // One row: the date and the task share a line.
-  const dateCell = row.getByText('2026-02-03')
+  const dateCell = row.getByText('3 Feb')
   const taskCell = row.getByText('History Table Davit / History Table Check falls')
   await expect.poll(async () => {
     const dateBox = await dateCell.boundingBox()

@@ -105,8 +105,8 @@ export function historyEmptyText({ interventionCount, equipmentCount, filters }:
   equipmentCount: number
   filters: HistoryFilters
 }): string {
-  if (interventionCount > 0 || hasFilter(filters)) return 'No interventions match your filters.'
+  if (interventionCount > 0 || hasFilter(filters)) return 'No jobs match your filters.'
   return equipmentCount === 0
-    ? "No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here."
-    : "No interventions logged yet. Once you mark tasks as done, they'll appear here."
+    ? "No jobs logged yet. Once you add equipment and log work, they'll appear here."
+    : "No jobs logged yet. Once you log work, they'll appear here."
 }

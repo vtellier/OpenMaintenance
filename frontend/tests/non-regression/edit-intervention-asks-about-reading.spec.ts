@@ -34,7 +34,7 @@ async function editTo450AndCorrect(page: Page, id: number, rows: ReturnType<Page
   await hours.fill('450')
   await modal.getByRole('button', { name: 'Save' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Keep the hour-meter reading?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Keep the hour meter reading?' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Keep the reading' })).toBeFocused()
   const before = await (await page.request.get(`${API}/equipments/${id}`)).json()
   expect(before.hours).toBe(500)

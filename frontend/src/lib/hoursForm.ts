@@ -92,6 +92,6 @@ export async function saveHoursUpdate(form: HoursUpdateValues & { newHours: numb
     await api.updateEquipmentHours({ id: equipmentId, equipmentHoursInput: { hours: form.newHours } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to update hours')
+    return extractErrorMessage(err, 'Failed to update hour meter')
   }
 }
