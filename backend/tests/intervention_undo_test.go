@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -587,6 +588,141 @@ func TestUndoBatch_EmptyTokenChangesNothing(t *testing.T) {
 	assertFreshnessUnchanged(t, before, after)
 }
 
+// Two jobs of a batch on the same task or equipment are undone together, and
+// the before the token holds is the state before the first of them
+// (doc/data-model.md, "Logging several jobs").
+func TestUndoBatch_TwoJobsOnTheSameRow(t *testing.T) {
+	t.Run("the same equipment", func(t *testing.T) {
+		e, h, _ := newTestServer(t)
+		useTestClock(h)
+		eq := seedHourEquipment(t, h, 100, 72*time.Hour)
+		task := createTaskJSON(t, e, map[string]any{"equipment_id": eq, "name": "Oil change", "months_interval": 6})
+		token := batchToken(t, e, []map[string]any{
+			{"task_id": task["id"], "date": day(0), "hours_at": 120},
+			{"task_id": task["id"], "date": day(0), "hours_at": 150},
+		})
+		undo := decodeUndo(t, token)
+		before, after := undoEntry(t, "equipment", undo.Equipments, eq)
+		if before["hours"] != 100.0 || after["hours"] != 150.0 {
+			t.Errorf("reading before/after = %v/%v, want 100/150 (the state before the first job)", before["hours"], after["hours"])
+		}
+		assertReading(t, (&meterFixture{t: t, e: e}).equipment(eq), 150)
+
+		rec := undoPost(t, e, "my-space", token)
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("undo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		assertReading(t, (&meterFixture{t: t, e: e}).equipment(eq), 100)
+		if list := listSpaceInterventions(t, e); len(list) != 0 {
+			t.Errorf("interventions after the undo = %d, want 0", len(list))
+		}
+	})
+	t.Run("the same expiry task", func(t *testing.T) {
+		e, h, _ := newTestServer(t)
+		useTestClock(h)
+		eq := seedEquipment(t, h)
+		task := createTaskJSON(t, e, map[string]any{
+			"equipment_id": eq, "name": "CO2 cartridge", "kind": "expiry", "current_expiry_date": day(30),
+		})
+		taskID := int(task["id"].(float64))
+		token := batchToken(t, e, []map[string]any{
+			{"task_id": taskID, "date": day(0), "expiry_date": day(400)},
+			{"task_id": taskID, "date": day(0), "expiry_date": day(500)},
+		})
+		undo := decodeUndo(t, token)
+		before, after := undoEntry(t, "task", undo.Tasks, taskID)
+		if before["current_expiry_date"] != day(30) || after["current_expiry_date"] != nil {
+			t.Errorf("expiry date before/after = %v/%v, want %s/none (the state before the first job)",
+				before["current_expiry_date"], after["current_expiry_date"], day(30))
+		}
+
+		rec := undoPost(t, e, "my-space", token)
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("undo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+		}
+		var current sql.NullString
+		if err := h.DB.QueryRow("SELECT current_expiry_date FROM tasks WHERE id = ?", taskID).Scan(&current); err != nil {
+			t.Fatalf("read the task: %v", err)
+		}
+		if !current.Valid || current.String != day(30) {
+			t.Errorf("current_expiry_date = %q, want %s back", current.String, day(30))
+		}
+		if list := listSpaceInterventions(t, e); len(list) != 0 {
+			t.Errorf("interventions after the undo = %d, want 0", len(list))
+		}
+	})
+}
+
+// The undo of a batch that raised an equipment's reading from none clears it:
+// an explicit null reading in the token is accepted and puts the absence back
+// (doc/data-model.md, "Logging several jobs").
+func TestUndoBatch_EquipmentWithoutAReading(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	useTestClock(h)
+	f := &meterFixture{t: t, e: e}
+	eq := seedHourEquipmentWithoutReading(t, f)
+	task := createTaskJSON(t, e, map[string]any{"equipment_id": eq, "name": "Oil change", "months_interval": 6})
+	token := batchToken(t, e, []map[string]any{{"task_id": task["id"], "date": day(0), "hours_at": 150}})
+	assertReading(t, f.equipment(eq), 150)
+
+	rec := undoPost(t, e, "my-space", token)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("undo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	after := f.equipment(eq)
+	if after.Hours != nil || after.HoursUpdatedAt != nil {
+		t.Errorf("reading after the undo = %v at %v, want none back", after.Hours, after.HoursUpdatedAt)
+	}
+	if list := listSpaceInterventions(t, e); len(list) != 0 {
+		t.Errorf("interventions after the undo = %d, want 0", len(list))
+	}
+}
+
+// The undo puts back a set-aside with its until, as the set-aside route stored
+// it (doc/data-model.md, "Logging several jobs").
+func TestUndoBatch_SetAsideWithUntil(t *testing.T) {
+	e, h, _, taskID := asideServer(t)
+	expectJSON(t, send(t, e, http.MethodPut, "/api/tasks/"+itoa(taskID)+"/set-aside?today="+day(0), map[string]any{
+		"reason": "moment", "note": "Winter layup", "since": day(-2), "until": day(30),
+	}), http.StatusOK, "set aside with an until")
+	token := batchToken(t, e, []map[string]any{{"task_id": taskID, "date": day(0)}})
+
+	rec := undoPost(t, e, "my-space", token)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("undo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	reason, note, until, since := asideColumns(t, h, taskID)
+	if !reason.Valid || reason.String != "moment" || !note.Valid || note.String != "Winter layup" ||
+		!until.Valid || until.String != day(30) || !since.Valid || since.String != day(-2) {
+		t.Errorf("columns = %q %q %q %q, want the moment set-aside with its until back",
+			reason.String, note.String, until.String, since.String)
+	}
+	if list := listSpaceInterventions(t, e); len(list) != 0 {
+		t.Errorf("interventions after the undo = %d, want 0", len(list))
+	}
+}
+
+// An exceptional job — no task, its own label — is logged in a batch like any
+// job, and its undo deletes it and puts back what it changed on its equipment.
+func TestUndoBatch_ExceptionalJob(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	useTestClock(h)
+	eq := seedHourEquipment(t, h, 100, 72*time.Hour)
+	token := batchToken(t, e, []map[string]any{
+		{"equipment_id": eq, "exceptional_label": "Engine replacement", "date": day(0), "hours_at": 150},
+	})
+	assertReading(t, (&meterFixture{t: t, e: e}).equipment(eq), 150)
+
+	rec := undoPost(t, e, "my-space", token)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("undo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	assertReading(t, (&meterFixture{t: t, e: e}).equipment(eq), 100)
+	if list := listSpaceInterventions(t, e); len(list) != 0 {
+		t.Errorf("interventions after the undo = %d, want 0", len(list))
+	}
+}
+
 // The values an undo writes back are checked like the routes that may set
 // them: a forged token cannot store what no route would accept.
 func TestUndoBatch_RefusesForgedBeforeValues(t *testing.T) {
@@ -673,6 +809,32 @@ func TestUndoBatch_RefusesForgedBeforeValues(t *testing.T) {
 				}
 			}
 		}, "equipment does not track hours"},
+		{"a note over 100 characters", func(token map[string]any, f *undoFixture) {
+			for _, e := range token["tasks"].([]any) {
+				entry := e.(map[string]any)
+				if entry["id"] == float64(f.asideTaskID) {
+					entry["before"].(map[string]any)["set_aside"].(map[string]any)["note"] = strings.Repeat("x", 101)
+				}
+			}
+		}, "note is longer than 100 characters"},
+		{"an other set-aside without a note", func(token map[string]any, f *undoFixture) {
+			for _, e := range token["tasks"].([]any) {
+				entry := e.(map[string]any)
+				if entry["id"] == float64(f.asideTaskID) {
+					sa := entry["before"].(map[string]any)["set_aside"].(map[string]any)
+					sa["reason"] = "other"
+					sa["note"] = ""
+				}
+			}
+		}, "Say what the task needs"},
+		{"an until that is not a date", func(token map[string]any, f *undoFixture) {
+			for _, e := range token["tasks"].([]any) {
+				entry := e.(map[string]any)
+				if entry["id"] == float64(f.asideTaskID) {
+					entry["before"].(map[string]any)["set_aside"].(map[string]any)["until"] = "soon"
+				}
+			}
+		}, "until must be a YYYY-MM-DD date"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
