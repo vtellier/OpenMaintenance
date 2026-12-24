@@ -98,3 +98,30 @@ test('History shows each intervention as a card, its date under its task, with n
     return taskBox !== null && dateBox !== null && dateBox.y >= taskBox.y + taskBox.height
   }, { message: 'the date starts below the task line' }).toBe(true)
 })
+
+// Review of #319: at 360 px, the equipment page's "Export", "Report" and
+// "+ Add task" ran past the page margin (doc/gui/design.md, "Layout": from
+// 360 px wide, nothing scrolls sideways).
+test.describe('on a 360 px wide phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+
+  test("the maintenance program's actions stay inside the page margins", async ({ page }) => {
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Narrow Phone Tender' })
+    await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Narrow Phone Check', months_interval: 12 })
+
+    await page.goto(`/s/my-space/equipments/${eq.id}`)
+    const heading = page.getByRole('heading', { name: 'Maintenance program', level: 2 })
+    await expect(heading).toBeVisible()
+    const margin = (await heading.boundingBox())!.x
+
+    for (const control of [
+      page.getByRole('button', { name: 'Export' }),
+      page.getByRole('link', { name: 'Report' }),
+      page.getByRole('button', { name: '+ Add task' }),
+    ]) {
+      const box = (await control.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(margin)
+      expect(box.x + box.width).toBeLessThanOrEqual(360 - margin)
+    }
+  })
+})
