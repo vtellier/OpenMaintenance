@@ -35,6 +35,9 @@ type searchItem struct {
 	EquipmentID      int           `json:"equipment_id"`
 	EquipmentName    string        `json:"equipment_name"`
 	PhotoURL         string        `json:"photo_url"`
+	Icon             string        `json:"icon"`
+	MimeType         string        `json:"mime_type"`
+	FileMissing      bool          `json:"file_missing"`
 	DueStatus        string        `json:"due_status"`
 	NextDueDate      string        `json:"next_due_date"`
 	DueTrigger       string        `json:"due_trigger"`
@@ -492,5 +495,107 @@ func TestSearchSpace_DocumentsReadFailureIsAnError(t *testing.T) {
 	}
 	if got := errorOf(t, rec); got != "internal error" {
 		t.Errorf("error = %q, want %q", got, "internal error")
+	}
+}
+
+// Issue #318, review: a row whose picture is its equipment's shows the
+// equipment's emoji when it has no photo (doc/gui/photos.md, "Equipment
+// photo"), and a photo whose file is gone from the server is never sent as
+// photo_url. A past work's row never shows its equipment's picture: its
+// fallback is a check mark.
+func TestSearchSpace_RowPictureFallsBackToTheEquipmentIcon(t *testing.T) {
+	e, h, dir := newTestServer(t)
+	useTestClock(h)
+
+	eq := models.Equipment{Name: "Boat", Icon: "⛵"}
+	if err := db.CreateEquipment(h.DB, openSpace(t, h.DB), &eq); err != nil {
+		t.Fatalf("CreateEquipment: %v", err)
+	}
+	seedSearchTask(t, h, eq.ID, "Oil change", "", 6)
+	seedSearchDocument(t, h, dir, eq.ID, "abc123.pdf", "boat manual.pdf", testClock)
+	label, eqID := "Boat fix", eq.ID
+	seedSearchIntervention(t, h, &models.Intervention{EquipmentID: &eqID, ExceptionalLabel: &label, Date: daysBefore(1)})
+
+	picture := func(q string, section func(searchResults) searchSection) searchItem {
+		t.Helper()
+		got := search(t, e, nil, "my-space", url.Values{"q": {q}})
+		items := section(got).Items
+		if len(items) != 1 {
+			t.Fatalf("q=%q: %d items, want 1", q, len(items))
+		}
+		return items[0]
+	}
+
+	// No photo anywhere: the equipment's emoji stands in on its own row, on
+	// its task's and on its document's; past work shows no picture of the
+	// equipment's.
+	if item := picture("boat", func(r searchResults) searchSection { return r.Equipments }); item.PhotoURL != "" || item.Icon != "⛵" {
+		t.Errorf("equipment item: photo_url %q, icon %q, want none and ⛵", item.PhotoURL, item.Icon)
+	}
+	if item := picture("oil", func(r searchResults) searchSection { return r.Tasks }); item.PhotoURL != "" || item.Icon != "⛵" {
+		t.Errorf("task item: photo_url %q, icon %q, want none and ⛵", item.PhotoURL, item.Icon)
+	}
+	if item := picture("manual", func(r searchResults) searchSection { return r.Documents }); item.PhotoURL != "" || item.Icon != "⛵" {
+		t.Errorf("document item: photo_url %q, icon %q, want none and ⛵", item.PhotoURL, item.Icon)
+	}
+	if item := picture("fix", func(r searchResults) searchSection { return r.Interventions }); item.PhotoURL != "" || item.Icon != "" {
+		t.Errorf("past work item: photo_url %q, icon %q, want neither (a check mark)", item.PhotoURL, item.Icon)
+	}
+
+	// The equipment's photo: the rows that fall back to it show it.
+	rec := uploadMethod(e, nil, http.MethodPut, "/api/equipments/"+itoa(eq.ID)+"/photo", "e.png", pngBytes)
+	photo := decode[map[string]any](t, rec, http.StatusOK)
+	photoName := photo["name"].(string)
+	photoURL := "/api/equipments/" + itoa(eq.ID) + "/photo/" + photoName
+	if item := picture("boat", func(r searchResults) searchSection { return r.Equipments }); item.PhotoURL != photoURL || item.Icon != "" {
+		t.Errorf("equipment item with photo: photo_url %q, icon %q, want %q and none", item.PhotoURL, item.Icon, photoURL)
+	}
+	if item := picture("oil", func(r searchResults) searchSection { return r.Tasks }); item.PhotoURL != photoURL || item.Icon != "" {
+		t.Errorf("task item with equipment photo: photo_url %q, icon %q, want %q and none", item.PhotoURL, item.Icon, photoURL)
+	}
+	if item := picture("manual", func(r searchResults) searchSection { return r.Documents }); item.PhotoURL != photoURL || item.Icon != "" {
+		t.Errorf("document item with equipment photo: photo_url %q, icon %q, want %q and none", item.PhotoURL, item.Icon, photoURL)
+	}
+	if item := picture("fix", func(r searchResults) searchSection { return r.Interventions }); item.PhotoURL != "" {
+		t.Errorf("past work item with equipment photo: photo_url %q, want none (a check mark)", item.PhotoURL)
+	}
+
+	// The photo's file gone from the server: not sent as photo_url, the
+	// emoji stands in again.
+	removeFromDisk(t, filepath.Join(dir, "files", "equipments", itoa(eq.ID), "photo", photoName))
+	if item := picture("boat", func(r searchResults) searchSection { return r.Equipments }); item.PhotoURL != "" || item.Icon != "⛵" {
+		t.Errorf("equipment item, photo file gone: photo_url %q, icon %q, want none and ⛵", item.PhotoURL, item.Icon)
+	}
+	if item := picture("oil", func(r searchResults) searchSection { return r.Tasks }); item.PhotoURL != "" || item.Icon != "⛵" {
+		t.Errorf("task item, photo file gone: photo_url %q, icon %q, want none and ⛵", item.PhotoURL, item.Icon)
+	}
+}
+
+// Issue #318, review: a document item carries what opening it as from its
+// equipment needs (doc/gui/photos.md, "Documents"): its mime type, and
+// whether its file is gone from the server.
+func TestSearchSpace_DocumentItemCarriesItsTypeAndMissing(t *testing.T) {
+	e, h, dir := newTestServer(t)
+	useTestClock(h)
+	eq := seedSearchEquipment(t, h, "Engine", "", nil, nil)
+	seedSearchDocument(t, h, dir, eq.ID, "abc123.pdf", "Engine manual.pdf", testClock)
+
+	got := search(t, e, nil, "my-space", url.Values{"q": {"manual"}})
+	if got.Documents.Total != 1 || len(got.Documents.Items) != 1 {
+		t.Fatalf("documents = %+v, want the one document", got.Documents)
+	}
+	item := got.Documents.Items[0]
+	if item.MimeType != "application/pdf" {
+		t.Errorf("document item's mime_type = %q, want application/pdf", item.MimeType)
+	}
+	if item.FileMissing {
+		t.Errorf("document item's file_missing = true, want false")
+	}
+
+	// The file gone from the server: the item says so, and does not open.
+	removeFromDisk(t, filepath.Join(dir, "files", "equipments", itoa(eq.ID), "files", "abc123.pdf"))
+	got = search(t, e, nil, "my-space", url.Values{"q": {"manual"}})
+	if len(got.Documents.Items) != 1 || !got.Documents.Items[0].FileMissing {
+		t.Errorf("documents = %+v, want the one document marked file_missing", got.Documents)
 	}
 }
