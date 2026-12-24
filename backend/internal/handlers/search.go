@@ -195,6 +195,11 @@ func (h *Handler) searchEquipments(q string, equipments []models.Equipment, grou
 		if a.nameMatch != b.nameMatch {
 			return a.nameMatch
 		}
+		// By name, capitals and accents ignored as everywhere else, the raw
+		// name breaking a tie, then the id.
+		if na, nb := logic.Normalize(a.equipment.Name), logic.Normalize(b.equipment.Name); na != nb {
+			return na < nb
+		}
 		if a.equipment.Name != b.equipment.Name {
 			return a.equipment.Name < b.equipment.Name
 		}

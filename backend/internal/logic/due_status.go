@@ -379,9 +379,11 @@ func statusRank(status string) int {
 // CompareTaskUrgency orders two tasks by the order every place that orders
 // tasks uses (doc/data-model.md, "Ranking tasks by urgency"): due status,
 // most urgent first, then urgency, highest first — a task without one after
-// those with one — then name, then id. It returns a negative number when a
-// ranks first, a positive one when b does, 0 when they tie (two tasks never
-// do: the id decides).
+// those with one — then name, then id. The name compares alphabetically,
+// capitals and accents ignored as everywhere else (Normalize), the raw name
+// breaking a tie. It returns a negative number when a ranks first, a
+// positive one when b does, 0 when they tie (two tasks never do: the id
+// decides).
 func CompareTaskUrgency(a, b models.Task) int {
 	if ra, rb := statusRank(a.DueStatus), statusRank(b.DueStatus); ra != rb {
 		return rb - ra
@@ -395,6 +397,12 @@ func CompareTaskUrgency(a, b models.Task) int {
 	case *a.Urgency > *b.Urgency:
 		return -1
 	case *a.Urgency < *b.Urgency:
+		return 1
+	}
+	if na, nb := Normalize(a.Name), Normalize(b.Name); na != nb {
+		if na < nb {
+			return -1
+		}
 		return 1
 	}
 	if a.Name != b.Name {
