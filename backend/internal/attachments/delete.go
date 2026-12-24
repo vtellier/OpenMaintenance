@@ -73,8 +73,9 @@ func deleteRows(ex Execer, o Owner) error {
 }
 
 // removal returns the removal of the directories (relative to the base
-// directory) and everything under them. A failure is only logged: the rows are
-// gone, so what is left is an orphan.
+// directory) and everything under them, and of the directories of their
+// photos' copies. A failure is only logged: the rows are gone, so what is
+// left is an orphan.
 func (s *Store) removal(dirs []string) func() {
 	return func() {
 		for _, d := range dirs {
@@ -83,5 +84,6 @@ func (s *Store) removal(dirs []string) func() {
 				log.Printf("remove attachments dir %s: %v", abs, err)
 			}
 		}
+		s.removeCopyDirs(dirs)
 	}
 }

@@ -214,6 +214,7 @@ func (s *Store) Delete(o Owner, name string) error {
 	if err := os.Remove(abs); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		log.Printf("delete file %s: %v", abs, err)
 	}
+	s.removeCopies(relPath)
 	return nil
 }
 

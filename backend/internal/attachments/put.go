@@ -120,14 +120,15 @@ func (s *Store) replaceRows(o Owner, relPath, originalName string, uploadedAt ti
 	return replaced, nil
 }
 
-// removeFiles removes the files at the given relative paths, logging a
-// failure rather than aborting: their rows are gone, so what is left is an
-// orphan, which the startup cleanup recovers.
+// removeFiles removes the files at the given relative paths, and the copies
+// of the photos among them, logging a failure rather than aborting: their rows
+// are gone, so what is left is an orphan, which the startup cleanup recovers.
 func (s *Store) removeFiles(relPaths []string) {
 	for _, rel := range relPaths {
 		abs := s.abs(rel)
 		if err := os.Remove(abs); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			log.Printf("remove replaced file %s: %v", abs, err)
 		}
+		s.removeCopies(rel)
 	}
 }

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"image"
 	"image/jpeg"
+	"io/fs"
+	"log"
 	"math"
 	"os"
 	"path"
@@ -88,6 +90,40 @@ var errTooManyPixels = errors.New("the photo has more than 50 megapixels")
 func photoCacheRel(size Size, relPath string) string {
 	rel := strings.TrimPrefix(relPath, "files/")
 	return photoCacheRoot + "/" + string(size) + "/" + strings.TrimSuffix(rel, path.Ext(rel)) + ".jpg"
+}
+
+// photoCacheDir is the directory holding the copies, at the given size, of
+// the photos under dir (files/...).
+func photoCacheDir(size Size, dir string) string {
+	return photoCacheRoot + "/" + string(size) + "/" + strings.TrimPrefix(dir, "files/")
+}
+
+// copySizes are the sizes a copy is made at.
+var copySizes = []Size{SizeSmall, SizeMedium}
+
+// removeCopies removes the copies of the photo stored at relPath, at every
+// size: a copy is removed with its photo (doc/file-storage.md, "Small copies
+// of photos"). A failure is only logged, like the removal of the file itself.
+func (s *Store) removeCopies(relPath string) {
+	for _, size := range copySizes {
+		abs := s.abs(photoCacheRel(size, relPath))
+		if err := os.Remove(abs); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			log.Printf("remove copy %s: %v", abs, err)
+		}
+	}
+}
+
+// removeCopyDirs removes the directories holding the copies of the photos
+// under the given directories (files/...), at every size.
+func (s *Store) removeCopyDirs(dirs []string) {
+	for _, d := range dirs {
+		for _, size := range copySizes {
+			abs := s.abs(photoCacheDir(size, d))
+			if err := os.RemoveAll(abs); err != nil {
+				log.Printf("remove copies dir %s: %v", abs, err)
+			}
+		}
+	}
 }
 
 // smallCopy answers the absolute path of the copy of the photo stored at
