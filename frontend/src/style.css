@@ -2703,6 +2703,54 @@ a.space-row:hover {
   outline-offset: 2px;
 }
 
+/* Message: at the bottom, for 7 seconds (lib/message.ts), with Undo when
+   there is one. On a phone it sits above the bottom tabs; from 1024 px up,
+   at the bottom of the page. Its colors are the ink of the theme on the
+   page's, which look.test.ts pins at 4.5:1 in both themes. */
+.message {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + var(--tabbar-h));
+  z-index: 300;
+  margin: 0 auto;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 18px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(6, 40, 51, 0.4);
+}
+
+.message__undo {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.message__undo:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .message {
+    bottom: 16px;
+  }
+}
+
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
    No `size` on @page: the printer may take A4 or Letter. */
 @media print {

@@ -106,3 +106,16 @@ describe('the buttons of the new look', () => {
     expect(css).toMatch(/\.button:focus-visible[^{]*\{[^}]*outline:\s*3px solid var\(--coral\)/)
   })
 })
+
+describe('the message of the new look', () => {
+  test('it sits at the bottom, above the bottom tabs on a phone', () => {
+    const block = blockOf('.message {')
+    expect(block).toContain('position: fixed')
+    expect(block).toMatch(/bottom:\s*calc\([^)]*var\(--tabbar-h\)/)
+  })
+
+  test('from 1024 px up it sits at the bottom of the page', () => {
+    const wide = mediaBlock('@media (min-width: 1024px)')
+    expect(wide).toMatch(/\.message\s*\{[^}]*bottom:\s*16px/)
+  })
+})
