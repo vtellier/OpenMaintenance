@@ -189,6 +189,102 @@ func TestUseMiddleware_AnAttachmentCarriesTheSecurityHeaders(t *testing.T) {
 	assertSecurityHeaders(t, rec)
 }
 
+// Issue #317: ?view=1 on a PDF showed a blank viewer in Chrome — the response
+// kept the app's Content-Security-Policy, whose object-src 'none' forbids the
+// browser's PDF viewer. An inline PDF (view=1 and a sniffed application/pdf)
+// carries its own policy instead (doc/server.md, "Security headers");
+// downloads, inline images and every other response keep the app's.
+func TestUseMiddleware_InlinePDFCarriesItsOwnPolicy(t *testing.T) {
+	e, h := newFullServer(t, false)
+	eq := &models.Equipment{Name: "Engine"}
+	if err := db.CreateEquipment(h.DB, firstSpace(t, h.DB), eq); err != nil {
+		t.Fatal(err)
+	}
+
+	upload := func(t *testing.T, name string, content []byte) string {
+		t.Helper()
+		var body bytes.Buffer
+		w := multipart.NewWriter(&body)
+		part, err := w.CreateFormFile("file", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		part.Write(content)
+		w.Close()
+		up := httptest.NewRequest(http.MethodPost, "/api/equipments/"+strconv.Itoa(eq.ID)+"/files", &body)
+		up.Header.Set(echo.HeaderContentType, w.FormDataContentType())
+		upRec := httptest.NewRecorder()
+		e.ServeHTTP(upRec, up)
+		if upRec.Code != http.StatusCreated {
+			t.Fatalf("upload %s: expected 201, got %d (%s)", name, upRec.Code, upRec.Body.String())
+		}
+		var stored struct {
+			URL string `json:"url"`
+		}
+		if err := json.Unmarshal(upRec.Body.Bytes(), &stored); err != nil || stored.URL == "" {
+			t.Fatalf("upload %s: no url in %s (%v)", name, upRec.Body.String(), err)
+		}
+		return stored.URL
+	}
+	get := func(t *testing.T, url string) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, url, nil)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s: expected 200, got %d (%s)", url, rec.Code, rec.Body.String())
+		}
+		return rec
+	}
+
+	const pdfPolicy = "default-src 'none'; object-src 'self'; frame-ancestors 'none'"
+
+	t.Run("an inline PDF carries its own policy, the other headers kept", func(t *testing.T) {
+		url := upload(t, "manual.pdf", []byte("%PDF-1.4 fake manual"))
+		rec := get(t, url+"?view=1")
+		if cd := rec.Header().Get("Content-Disposition"); cd != "inline" {
+			t.Errorf("Content-Disposition = %q, want inline", cd)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "application/pdf" {
+			t.Errorf("Content-Type = %q, want application/pdf", ct)
+		}
+		if got := rec.Header().Get("Content-Security-Policy"); got != pdfPolicy {
+			t.Errorf("Content-Security-Policy = %q, want %q", got, pdfPolicy)
+		}
+		for name, want := range map[string]string{
+			"X-Content-Type-Options":     "nosniff",
+			"X-Frame-Options":            "DENY",
+			"Referrer-Policy":            "same-origin",
+			"Cross-Origin-Opener-Policy": "same-origin",
+		} {
+			if got := rec.Header().Get(name); got != want {
+				t.Errorf("%s = %q, want %q", name, got, want)
+			}
+		}
+	})
+
+	t.Run("the same PDF downloaded keeps the app's policy", func(t *testing.T) {
+		url := upload(t, "manual.pdf", []byte("%PDF-1.4 fake manual"))
+		rec := get(t, url)
+		if cd := rec.Header().Get("Content-Disposition"); !strings.HasPrefix(cd, "attachment") {
+			t.Errorf("Content-Disposition = %q, want a download", cd)
+		}
+		assertSecurityHeaders(t, rec)
+	})
+
+	t.Run("an inline image keeps the app's policy", func(t *testing.T) {
+		url := upload(t, "photo.jpg", []byte("\xFF\xD8\xFF\xE0 rest of jpeg"))
+		rec := get(t, url+"?view=1")
+		if cd := rec.Header().Get("Content-Disposition"); cd != "inline" {
+			t.Errorf("Content-Disposition = %q, want inline", cd)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "image/jpeg" {
+			t.Errorf("Content-Type = %q, want image/jpeg", ct)
+		}
+		assertSecurityHeaders(t, rec)
+	})
+}
+
 // firstSpace is the one space of a fresh database.
 func firstSpace(t *testing.T, conn *sql.DB) db.Space {
 	t.Helper()

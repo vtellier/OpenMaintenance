@@ -72,29 +72,58 @@ func (h *Handler) enrichTask(task *models.Task, today time.Time) {
 	task.Urgency = due.Urgency
 }
 
-// attachTaskPhotoCounts fills the PhotoCount of each task, all in the space
-// spaceID, from a single grouped query over that space's photos, leaving
-// counts at zero if the lookup fails.
-func (h *Handler) attachTaskPhotoCounts(spaceID int64, tasks []models.Task) {
+// attachTaskPhotos fills the PhotoCount and PhotoURL of each task, all in the
+// space spaceID: the counts from a single grouped query over that space's
+// photos, the URLs from one query over the photos of the tasks listed (the
+// oldest one whose file is there, doc/data-model.md). Both stay at zero and
+// absent when their lookup fails.
+func (h *Handler) attachTaskPhotos(spaceID int64, tasks []models.Task) {
 	counts, err := h.attachments().CountByOwner(attachments.TaskPhoto, spaceID)
 	if err != nil {
 		log.Printf("count the photos of the tasks of space %d: %v", spaceID, err)
+	} else {
+		for i := range tasks {
+			tasks[i].PhotoCount = counts[tasks[i].ID]
+		}
+	}
+
+	ids := make([]int, 0, len(tasks))
+	for _, task := range tasks {
+		ids = append(ids, task.ID)
+	}
+	first, err := h.attachments().FirstPresentByOwner(attachments.TaskPhoto, ids)
+	if err != nil {
+		log.Printf("find the first photo of the tasks of space %d: %v", spaceID, err)
 		return
 	}
 	for i := range tasks {
-		tasks[i].PhotoCount = counts[tasks[i].ID]
+		tasks[i].PhotoURL = ""
+		if name, ok := first[tasks[i].ID]; ok {
+			tasks[i].PhotoURL = taskPhotosURL(tasks[i].ID) + name
+		}
 	}
 }
 
-// attachTaskPhotoCount fills the PhotoCount of one task, leaving it at zero
-// if the lookup fails.
-func (h *Handler) attachTaskPhotoCount(task *models.Task) {
+// attachTaskPhoto fills the PhotoCount and PhotoURL of one task, leaving them
+// at zero and absent when the lookups fail. It clears what a request body may
+// have bound: an answer carries the stored truth, never the body's.
+func (h *Handler) attachTaskPhoto(task *models.Task) {
+	task.PhotoCount = 0
+	task.PhotoURL = ""
 	n, err := h.attachments().Count(attachments.TaskPhoto, task.ID)
 	if err != nil {
 		log.Printf("count the photos of task %d: %v", task.ID, err)
+	} else {
+		task.PhotoCount = n
+	}
+	first, err := h.attachments().FirstPresentByOwner(attachments.TaskPhoto, []int{task.ID})
+	if err != nil {
+		log.Printf("find the first photo of task %d: %v", task.ID, err)
 		return
 	}
-	task.PhotoCount = n
+	if name, ok := first[task.ID]; ok {
+		task.PhotoURL = taskPhotosURL(task.ID) + name
+	}
 }
 
 func (h *Handler) ListTasks(ctx echo.Context, slug string, params generated.ListTasksParams) error {
@@ -114,7 +143,7 @@ func (h *Handler) ListTasks(ctx echo.Context, slug string, params generated.List
 	for i := range tasks {
 		h.enrichTask(&tasks[i], today)
 	}
-	h.attachTaskPhotoCounts(space.ID, tasks)
+	h.attachTaskPhotos(space.ID, tasks)
 
 	return ctx.JSON(200, tasks)
 }
@@ -136,7 +165,7 @@ func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int, params
 	for i := range tasks {
 		h.enrichTask(&tasks[i], today)
 	}
-	h.attachTaskPhotoCounts(equipment.SpaceID, tasks)
+	h.attachTaskPhotos(equipment.SpaceID, tasks)
 
 	return ctx.JSON(200, tasks)
 }
@@ -171,7 +200,7 @@ func (h *Handler) CreateTask(ctx echo.Context, slug string, params generated.Cre
 	}
 
 	h.enrichTask(task, today)
-	h.attachTaskPhotoCount(task)
+	h.attachTaskPhoto(task)
 
 	return ctx.JSON(201, task)
 }
@@ -187,7 +216,7 @@ func (h *Handler) GetTask(ctx echo.Context, id int, params generated.GetTaskPara
 	}
 
 	h.enrichTask(task, today)
-	h.attachTaskPhotoCount(task)
+	h.attachTaskPhoto(task)
 
 	return ctx.JSON(200, task)
 }
@@ -249,7 +278,7 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int, params generated.UpdateTa
 	task.AsideSince = existing.AsideSince
 
 	h.enrichTask(task, today)
-	h.attachTaskPhotoCount(task)
+	h.attachTaskPhoto(task)
 
 	return ctx.JSON(200, task)
 }
@@ -464,7 +493,7 @@ func (h *Handler) SetTaskAside(ctx echo.Context, id int, params generated.SetTas
 		return err
 	}
 	h.enrichTask(task, today)
-	h.attachTaskPhotoCount(task)
+	h.attachTaskPhoto(task)
 
 	return ctx.JSON(200, task)
 }
@@ -492,7 +521,7 @@ func (h *Handler) BringBackTask(ctx echo.Context, id int, params generated.Bring
 	}
 
 	h.enrichTask(task, today)
-	h.attachTaskPhotoCount(task)
+	h.attachTaskPhoto(task)
 
 	return ctx.JSON(200, task)
 }

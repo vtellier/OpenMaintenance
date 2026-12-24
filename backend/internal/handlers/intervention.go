@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -22,7 +23,7 @@ func (h *Handler) ListInterventions(ctx echo.Context, slug string) error {
 	if err != nil {
 		return err
 	}
-	h.attachPhotoCounts(space.ID, interventions)
+	h.attachInterventionPhotos(space.ID, interventions)
 	return ctx.JSON(200, interventions)
 }
 
@@ -35,20 +36,59 @@ func (h *Handler) ListInterventionsByTask(ctx echo.Context, taskId int) error {
 	if err != nil {
 		return err
 	}
-	h.attachPhotoCounts(spaceID, interventions)
+	h.attachInterventionPhotos(spaceID, interventions)
 	return ctx.JSON(200, interventions)
 }
 
-// attachPhotoCounts fills the PhotoCount of each intervention, all in the
-// space spaceID, from a single grouped query over that space's photos,
-// leaving counts at zero if the lookup fails.
-func (h *Handler) attachPhotoCounts(spaceID int64, interventions []models.Intervention) {
+// attachInterventionPhotos fills the PhotoCount and PhotoURL of each
+// intervention, all in the space spaceID: the counts from a single grouped
+// query over that space's photos, the URLs from one query over the photos of
+// the interventions listed (the oldest one whose file is there,
+// doc/data-model.md). Both stay at zero and absent when their lookup fails.
+func (h *Handler) attachInterventionPhotos(spaceID int64, interventions []models.Intervention) {
 	counts, err := h.attachments().CountByOwner(attachments.Photo, spaceID)
 	if err != nil {
+		log.Printf("count the photos of the interventions of space %d: %v", spaceID, err)
+	} else {
+		for i := range interventions {
+			interventions[i].PhotoCount = counts[interventions[i].ID]
+		}
+	}
+
+	ids := make([]int, 0, len(interventions))
+	for _, inv := range interventions {
+		ids = append(ids, inv.ID)
+	}
+	first, err := h.attachments().FirstPresentByOwner(attachments.Photo, ids)
+	if err != nil {
+		log.Printf("find the first photo of the interventions of space %d: %v", spaceID, err)
 		return
 	}
 	for i := range interventions {
-		interventions[i].PhotoCount = counts[interventions[i].ID]
+		interventions[i].PhotoURL = ""
+		if name, ok := first[interventions[i].ID]; ok {
+			interventions[i].PhotoURL = photosURL(interventions[i].ID) + name
+		}
+	}
+}
+
+// attachInterventionPhoto fills the PhotoCount and PhotoURL of one
+// intervention, leaving them at zero and absent when the lookups fail. It
+// clears what a request body may have bound: an answer carries the stored
+// truth, never the body's.
+func (h *Handler) attachInterventionPhoto(intervention *models.Intervention) {
+	intervention.PhotoCount = 0
+	intervention.PhotoURL = ""
+	if n, err := h.attachments().Count(attachments.Photo, intervention.ID); err == nil {
+		intervention.PhotoCount = n
+	}
+	first, err := h.attachments().FirstPresentByOwner(attachments.Photo, []int{intervention.ID})
+	if err != nil {
+		log.Printf("find the first photo of intervention %d: %v", intervention.ID, err)
+		return
+	}
+	if name, ok := first[intervention.ID]; ok {
+		intervention.PhotoURL = photosURL(intervention.ID) + name
 	}
 }
 
@@ -99,6 +139,7 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 
 	// A new intervention has no photo, whatever the body says.
 	intervention.PhotoCount = 0
+	intervention.PhotoURL = ""
 
 	return ctx.JSON(201, intervention)
 }
@@ -213,6 +254,7 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 	// A new intervention has no photo, whatever the body says.
 	for i := range in.Interventions {
 		in.Interventions[i].PhotoCount = 0
+		in.Interventions[i].PhotoURL = ""
 	}
 	return ctx.JSON(201, struct {
 		Interventions []models.Intervention `json:"interventions"`
@@ -225,9 +267,7 @@ func (h *Handler) GetIntervention(ctx echo.Context, id int) error {
 	if !ok {
 		return err
 	}
-	if n, err := h.attachments().Count(attachments.Photo, id); err == nil {
-		intervention.PhotoCount = n
-	}
+	h.attachInterventionPhoto(intervention)
 	return ctx.JSON(200, intervention)
 }
 
@@ -274,10 +314,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	// The answer is bound from the body: what the body does not set is filled
 	// as a GET answers it.
 	intervention.CreatedAt = before.CreatedAt
-	intervention.PhotoCount = 0
-	if n, err := h.attachments().Count(attachments.Photo, id); err == nil {
-		intervention.PhotoCount = n
-	}
+	h.attachInterventionPhoto(intervention)
 
 	return ctx.JSON(200, intervention)
 }

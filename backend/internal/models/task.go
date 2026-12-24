@@ -66,6 +66,10 @@ type Task struct {
 	UpdatedAt    time.Time `db:"updated_at" json:"updated_at"`
 	// PhotoCount is computed at read time, not stored on the tasks table.
 	PhotoCount int `db:"-" json:"photo_count"`
+	// PhotoURL is the address of the task's first photo (the oldest one whose
+	// file is there), computed at read time, not stored (doc/data-model.md).
+	// Absent when there is none.
+	PhotoURL string `db:"-" json:"photo_url,omitempty"`
 }
 
 // UnmarshalJSON ignores set_aside, whatever its shape: the create and update

@@ -22,4 +22,5 @@ The redesign shows photos everywhere: cards, rows, a grid per equipment. The app
 
 - One more backend dependency, checked by `make vulncheck` like the others. It reads files that members upload, so its fixes matter.
 - The server reads the orientation from the photo itself, a few bytes of a JPEG, with its own small reader.
+- Under the 50 MP cap, decoding and scaling one photo can take several hundred MB of memory, which is why one copy is made at a time.
 - The data folder gets a `cache/` directory, which backups leave out.

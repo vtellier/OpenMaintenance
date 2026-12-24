@@ -15,6 +15,7 @@ package attachments
 import (
 	"errors"
 	"fmt"
+	"mime"
 	"strconv"
 	"time"
 )
@@ -43,6 +44,9 @@ type Kind struct {
 	types       map[string]string
 	typeRefusal string // the reason given when the sniffed type is not allowed
 	inline      bool   // served inline rather than downloaded
+	// photo marks a photo kind: the server makes small copies of it
+	// (doc/file-storage.md, "Small copies of photos").
+	photo bool
 	// dir is the directory, relative to the base directory, holding the
 	// attachments of one owner.
 	dir func(equipmentID, ownerID int) string
@@ -81,6 +85,7 @@ var Photo = &Kind{
 	types:         photoTypes,
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
+	photo:         true,
 	dir: func(equipmentID, interventionID int) string {
 		return equipmentDir(equipmentID) + "/interventions/" + strconv.Itoa(interventionID)
 	},
@@ -96,6 +101,7 @@ var TaskPhoto = &Kind{
 	types:         photoTypes,
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
+	photo:         true,
 	dir: func(equipmentID, taskID int) string {
 		return equipmentDir(equipmentID) + "/tasks/" + strconv.Itoa(taskID)
 	},
@@ -112,6 +118,7 @@ var EquipmentPhoto = &Kind{
 	types:         photoTypes,
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
+	photo:         true,
 	dir: func(equipmentID, _ int) string {
 		return equipmentDir(equipmentID) + "/photo"
 	},
@@ -139,6 +146,45 @@ func (k *Kind) disposition(originalName string) string {
 		return "inline"
 	}
 	return fmt.Sprintf("attachment; filename=%q", originalName)
+}
+
+// cacheControl is the Cache-Control a file of this kind is served with: a
+// photo may be kept by browsers, an address always naming the same image
+// (doc/file-storage.md, "Small copies of photos"). Other kinds answer none.
+func (k *Kind) cacheControl() string {
+	if k.photo {
+		return "private, max-age=31536000, immutable"
+	}
+	return ""
+}
+
+// mediaType is a sniffed type stripped of its parameters.
+func mediaType(mimeType string) string {
+	m, _, err := mime.ParseMediaType(mimeType)
+	if err != nil {
+		return mimeType
+	}
+	return m
+}
+
+// IsPDF reports whether a file whose sniffed type is mimeType is a PDF.
+func IsPDF(mimeType string) bool {
+	return mediaType(mimeType) == "application/pdf"
+}
+
+// InlineOnView reports whether a file whose sniffed type is mimeType may be
+// served inline when a document request asks for it (?view=1, doc/
+// file-storage.md, "Opening a document in the browser"): a PDF or one of the
+// four photo types. Anything else — an HTML or SVG file above all — stays a
+// download, whatever the parameter: served from the app's own address, it
+// could act as the signed-in user.
+func InlineOnView(mimeType string) bool {
+	m := mediaType(mimeType)
+	if m == "application/pdf" {
+		return true
+	}
+	_, ok := photoTypes[m]
+	return ok
 }
 
 // Owner names whose attachments a call is about: a kind and the id of the
@@ -196,9 +242,10 @@ type Attachment struct {
 
 // Download is what serving an attachment needs.
 type Download struct {
-	Path        string // absolute path of the file on disk
-	MimeType    string
-	Disposition string // the Content-Disposition header value
+	Path         string // absolute path of the file on disk
+	MimeType     string
+	Disposition  string // the Content-Disposition header value
+	CacheControl string // the Cache-Control header value, empty for none
 }
 
 var (

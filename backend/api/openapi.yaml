@@ -385,7 +385,11 @@ paths:
     get:
       operationId: getEquipmentFile
       summary: Download an attached document
-      description: Serve the raw bytes of an attached document as a download.
+      description: >
+        Serve the raw bytes of an attached document as a download. With
+        `?view=1`, a document whose sniffed type is `application/pdf` or one
+        of the four photo types is served inline instead, to open it in the
+        browser (doc/file-storage.md, "Opening a document in the browser").
       tags:
         - Equipment
       parameters:
@@ -401,6 +405,18 @@ paths:
             type: string
           required: true
           description: Stored filename of the document (the File.name value)
+        - in: query
+          name: view
+          schema:
+            type: string
+          required: false
+          description: >
+            `1` serves the document inline, to open it in the browser, when
+            its sniffed type is `application/pdf` or one of the four photo
+            types (JPEG, PNG, WebP, GIF). Any other type stays a download,
+            whatever the parameter: an HTML or SVG file shown from the app's
+            own address could act as the signed-in user. Absent, or any other
+            value, a download.
       responses:
         '200':
           description: The document bytes
@@ -435,6 +451,157 @@ paths:
           description: Document deleted
         '404':
           description: Document not found
+  /equipments/{id}/photo:
+    put:
+      operationId: putEquipmentPhoto
+      summary: Set the equipment's photo
+      description: >
+        Set the equipment's photo, replacing the one there is (doc/file-storage.md,
+        "Equipment photo"): upload it as the `file` part of a multipart form, or,
+        with a JSON body `{"from": "<url>"}`, copy a photo of one of this
+        equipment's tasks or interventions, `from` being its File.url. Answers
+        the File; its address changes with each new photo. Only image files are
+        accepted (JPEG, PNG, WebP, GIF), up to 10 MB.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The photo to upload
+          application/json:
+            schema:
+              type: object
+              required:
+                - from
+              properties:
+                from:
+                  type: string
+                  description: The URL of one of this equipment's task or intervention photos to copy (a File.url value)
+      responses:
+        '200':
+          description: The photo, set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileInfo'
+        '400':
+          description: The form could not be read or has no `file` part (`missing file`), or `from` names anything else than a photo of this equipment (`Photo not found on this equipment`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Equipment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: File exceeds the maximum allowed size
+        '415':
+          description: Unsupported media type
+    delete:
+      operationId: deleteEquipmentPhoto
+      summary: Remove the equipment's photo
+      description: Remove the equipment's photo. Answers 204 also when it has none.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      responses:
+        '204':
+          description: Photo removed, or there was none
+        '404':
+          description: Equipment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /equipments/{id}/photo/{filename}:
+    get:
+      operationId: getEquipmentPhoto
+      summary: Serve the equipment's photo
+      description: Serve the raw bytes of the equipment's photo inline so it can be displayed. The `size` parameter answers a small copy of it rather than the original (doc/file-storage.md, "Small copies of photos").
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+        - in: path
+          name: filename
+          schema:
+            type: string
+          required: true
+          description: Stored filename of the photo (the FileInfo.name value)
+        - $ref: '#/components/parameters/PhotoSize'
+      responses:
+        '200':
+          description: The photo bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Equipment not found, or no such photo
+  /equipments/{id}/photos:
+    get:
+      operationId: listEquipmentPhotos
+      summary: List all the photos of an equipment
+      description: >
+        Answer the equipment's own photo, its tasks' and its interventions',
+        newest first (doc/file-storage.md, "All the photos of an equipment").
+        Each is a File with its `source`: where the photo comes from. A photo
+        whose file is gone stays in the list, flagged `missing`.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      responses:
+        '200':
+          description: The photos, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EquipmentPhoto'
+        '404':
+          description: Equipment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /spaces/{slug}/groups:
     get:
       operationId: listGroups
@@ -900,7 +1067,7 @@ paths:
     get:
       operationId: getTaskFile
       summary: Serve an attached photo
-      description: Serve the raw bytes of an attached photo inline so it can be displayed.
+      description: Serve the raw bytes of an attached photo inline so it can be displayed. The `size` parameter answers a small copy of it rather than the original (doc/file-storage.md, "Small copies of photos").
       tags:
         - Task
       parameters:
@@ -916,6 +1083,7 @@ paths:
             type: string
           required: true
           description: Stored filename of the photo (the FileInfo.name value)
+        - $ref: '#/components/parameters/PhotoSize'
       responses:
         '200':
           description: The photo bytes
@@ -1291,7 +1459,7 @@ paths:
     get:
       operationId: getInterventionFile
       summary: Serve an attached photo
-      description: Serve the raw bytes of an attached photo inline so it can be displayed.
+      description: Serve the raw bytes of an attached photo inline so it can be displayed. The `size` parameter answers a small copy of it rather than the original (doc/file-storage.md, "Small copies of photos").
       tags:
         - Intervention
       parameters:
@@ -1307,6 +1475,7 @@ paths:
             type: string
           required: true
           description: Stored filename of the photo (the FileInfo.name value)
+        - $ref: '#/components/parameters/PhotoSize'
       responses:
         '200':
           description: The photo bytes
@@ -2724,6 +2893,22 @@ components:
         it. Without it, or when it is more than one day from the current UTC
         date (no timezone is that far, so the client's clock is wrong), they
         count from the UTC date.
+    PhotoSize:
+      in: query
+      name: size
+      schema:
+        type: string
+      required: false
+      description: >
+        A small copy of the photo rather than the original
+        (doc/file-storage.md, "Small copies of photos"): `small` (200 px
+        longest side) for rows, `medium` (1000 px) for cards, grids and the
+        top of a page. The server makes the copy on the first request, as a
+        JPEG turned the right way up, and keeps it in cache/photos/, outside
+        the backups; the original is served when a copy cannot be made or the
+        photo is already smaller. Absent, or any other value, the original.
+        Photos are answered with `Cache-Control: private, max-age=31536000,
+        immutable`: an address always names the same image.
     SpaceMemberUsername:
       in: path
       name: username
@@ -3066,6 +3251,16 @@ components:
         icon:
           type: string
           description: Emoji marker for the equipment, shown wherever it is referenced. Defaults to 🔧.
+        photo:
+          allOf:
+            - $ref: '#/components/schemas/FileInfo'
+          readOnly: true
+          description: >
+            Computed. The equipment's photo, a File; absent when it has none.
+            Set, changed and removed on its own routes (PUT, DELETE
+            /equipments/{id}/photo), never through the create or edit request.
+            Its address changes with each new photo, so a browser never shows
+            the old one. See doc/data-model.md, "Visual identity".
         group_id:
           type: integer
           nullable: true
@@ -3357,6 +3552,13 @@ components:
           type: integer
           description: Number of photos attached to the task
           readOnly: true
+        photo_url:
+          type: string
+          readOnly: true
+          description: >-
+            Computed. The address of the task's first photo (the oldest one
+            whose file is there), for lists. Absent when there is none. See
+            doc/data-model.md.
     TaskInput:
       type: object
       required:
@@ -3546,6 +3748,54 @@ components:
           type: integer
           description: Number of photos attached to the intervention
           readOnly: true
+        photo_url:
+          type: string
+          readOnly: true
+          description: >-
+            Computed. The address of the intervention's first photo, as on a
+            task (the oldest one whose file is there). Absent when there is
+            none. See doc/data-model.md.
+    EquipmentPhoto:
+      type: object
+      description: >-
+        A photo of an equipment, as GET /equipments/{id}/photos answers it
+        (doc/file-storage.md, "All the photos of an equipment"): a File with
+        the source it comes from.
+      allOf:
+        - $ref: '#/components/schemas/FileInfo'
+        - type: object
+          required:
+            - source
+          properties:
+            source:
+              $ref: '#/components/schemas/PhotoSource'
+    PhotoSource:
+      type: object
+      description: Where a photo of an equipment comes from.
+      required:
+        - type
+        - id
+      properties:
+        type:
+          type: string
+          enum:
+            - equipment
+            - task
+            - intervention
+          description: The kind of owner the photo belongs to.
+        id:
+          type: integer
+          description: The id of that owner.
+        name:
+          type: string
+          description: >-
+            The task's name, the one-off repair's label (an exceptional
+            intervention) or the equipment's name. Absent when the source has
+            none.
+        date:
+          type: string
+          format: date
+          description: The intervention's day. Present on an intervention source only.
     FileInfo:
       type: object
       required:

@@ -21,6 +21,7 @@ func (h *Handler) ListEquipments(ctx echo.Context, slug string) error {
 	if err != nil {
 		return err
 	}
+	h.attachEquipmentPhotos(equipments)
 	return ctx.JSON(200, equipments)
 }
 
@@ -63,6 +64,7 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 		}
 	}
 
+	h.attachEquipmentPhoto(equipment)
 	return ctx.JSON(201, equipment)
 }
 
@@ -71,6 +73,7 @@ func (h *Handler) GetEquipment(ctx echo.Context, id int) error {
 	if !ok {
 		return err
 	}
+	h.attachEquipmentPhoto(equipment)
 	return ctx.JSON(200, equipment)
 }
 
@@ -122,6 +125,7 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 	if err != nil {
 		return err
 	}
+	h.attachEquipmentPhoto(updated)
 	return ctx.JSON(200, updated)
 }
 
@@ -149,6 +153,7 @@ func (h *Handler) UpdateEquipmentHours(ctx echo.Context, id int) error {
 		return hourMeterError(ctx, err)
 	}
 
+	h.attachEquipmentPhoto(existing)
 	return ctx.JSON(200, existing)
 }
 
@@ -175,6 +180,7 @@ func (h *Handler) CorrectEquipmentHours(ctx echo.Context, id int) error {
 		return hourMeterError(ctx, err)
 	}
 
+	h.attachEquipmentPhoto(existing)
 	return ctx.JSON(200, existing)
 }
 

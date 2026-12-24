@@ -277,7 +277,7 @@ func TestTaskFile_RejectsPathTraversal(t *testing.T) {
 	// Straight into the handlers, with the raw value, whatever the router does.
 	for _, name := range names {
 		rec := httptest.NewRecorder()
-		h.GetTaskFile(e.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), rec), taskID, name)
+		h.GetTaskFile(e.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), rec), taskID, name, generated.GetTaskFileParams{})
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("GetTaskFile(%q): expected 404, got %d", name, rec.Code)
 		}

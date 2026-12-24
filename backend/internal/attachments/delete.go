@@ -49,6 +49,23 @@ func (s *Store) DeleteEquipment(ex Execer, equipmentID int, taskIDs, interventio
 	return s.removal([]string{equipmentDir(equipmentID)}), nil
 }
 
+// DeleteOwner removes every attachment of o: their rows, then their files. It
+// is not an error when o has none. A file already gone from disk is not an
+// error either, and a file that cannot be removed is only logged: the row is
+// gone, so the attachment is.
+func (s *Store) DeleteOwner(o Owner) error {
+	list, err := s.List(o)
+	if err != nil {
+		return err
+	}
+	for _, a := range list {
+		if err := s.Delete(o, a.Name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // deleteRows deletes the rows of every attachment of o.
 func deleteRows(ex Execer, o Owner) error {
 	_, err := ex.Exec(`DELETE FROM `+o.kind.table+` WHERE `+o.kind.ownerColumn+` = ?`, o.id)
@@ -56,8 +73,9 @@ func deleteRows(ex Execer, o Owner) error {
 }
 
 // removal returns the removal of the directories (relative to the base
-// directory) and everything under them. A failure is only logged: the rows are
-// gone, so what is left is an orphan.
+// directory) and everything under them, and of the directories of their
+// photos' copies. A failure is only logged: the rows are gone, so what is
+// left is an orphan.
 func (s *Store) removal(dirs []string) func() {
 	return func() {
 		for _, d := range dirs {
@@ -66,5 +84,6 @@ func (s *Store) removal(dirs []string) func() {
 				log.Printf("remove attachments dir %s: %v", abs, err)
 			}
 		}
+		s.removeCopyDirs(dirs)
 	}
 }
