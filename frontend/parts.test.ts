@@ -119,3 +119,22 @@ describe('the message of the new look', () => {
     expect(wide).toMatch(/\.message\s*\{[^}]*bottom:\s*16px/)
   })
 })
+
+describe('the list row and the card of the new look', () => {
+  test('the picture of a list row takes the radius of pictures in a list', () => {
+    expect(blockOf('.list-row__thumb {')).toContain('border-radius: var(--radius-picture)')
+  })
+
+  test('the row and the card take the text color and no underline', () => {
+    expect(blockOf('.list-row {')).toContain('color: inherit')
+    expect(blockOf('.list-row {')).toContain('text-decoration: none')
+    expect(blockOf('.card__link {')).toContain('color: inherit')
+    expect(blockOf('.card__link {')).toContain('text-decoration: none')
+  })
+
+  test('a card is a soft shape, rounded like the look asks', () => {
+    const block = blockOf('.card {')
+    expect(block).toContain('border-radius: var(--radius-card)')
+    expect(block).toContain('background: var(--soft)')
+  })
+})

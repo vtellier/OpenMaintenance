@@ -2751,6 +2751,129 @@ a.space-row:hover {
   }
 }
 
+/* List row: picture or icon, title, one line under it, a value on the
+   right; the whole row is the link (the component is ListRow.tsx). */
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  text-align: start;
+}
+
+.list-row:last-child {
+  border-bottom: 0;
+}
+
+.list-row__thumb {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-picture);
+  overflow: hidden;
+  background: var(--mint);
+}
+
+.list-row__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.list-row__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-row__title {
+  display: block;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.list-row__subtitle {
+  display: block;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+
+.list-row__value {
+  white-space: nowrap;
+  font-size: var(--text-secondary);
+}
+
+.list-row:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
+/* Card: picture on top, title, one line (the component is Card.tsx). */
+.card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--soft);
+}
+
+.card__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card__picture {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--card-picture-h, 120px);
+  overflow: hidden;
+  background: var(--mint);
+}
+
+.card__picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card__body {
+  display: block;
+  padding: 12px 14px 14px;
+}
+
+.card__title {
+  margin: 0;
+  font-size: var(--text-card-title);
+  line-height: 1.2;
+}
+
+.card__line {
+  margin: 0;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+
+.card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 14px 14px;
+  margin-top: auto;
+}
+
+.card__link:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
    No `size` on @page: the printer may take A4 or Letter. */
 @media print {
