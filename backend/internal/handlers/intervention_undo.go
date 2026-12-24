@@ -430,7 +430,8 @@ func laterJobOn(tx *sql.Tx, column string, rowID, maxJobID int) (bool, error) {
 // since or a freshness in the future is refused, and it never was valid. What
 // needs the row itself — the task's kind, the equipment's hour tracking — is
 // checked in checkUndoToken, inside the transaction. An explicit null reading
-// stays accepted: it clears what the batch raised. now is the request clock,
+// with a null freshness stays accepted: it clears what the batch raised; a
+// freshness beside a null reading is refused, as no route writes that pair. now is the request clock,
 // for the date rules; a freshness is compared on time.Now() because the
 // hourmeter package writes it on that clock, to the sub-second, where now is
 // only to the second.
@@ -442,6 +443,12 @@ func validateUndoToken(token *undoToken, now time.Time) error {
 			return refusal("before is required")
 		}
 		before := eq.Before
+		if before.Hours == nil && before.HoursUpdatedAt != nil {
+			// No route sets a freshness beside a null reading: they are
+			// written together, so a forged token must not either. An
+			// explicit null reading with a null freshness stays accepted.
+			return refusal("hours_updated_at requires a reading")
+		}
 		if before.Hours != nil {
 			if before.HoursUpdatedAt == nil {
 				return refusal("hours_updated_at is required with a reading")
