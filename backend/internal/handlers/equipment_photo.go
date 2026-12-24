@@ -36,6 +36,33 @@ func (h *Handler) attachEquipmentPhoto(equipment *models.Equipment) {
 	equipment.Photo = &f
 }
 
+// attachEquipmentPhotos fills the Photo of each equipment's answer, in one
+// query whatever the number of equipments (doc/data-model.md, "Visual
+// identity"). An equipment has one photo at most (equipment_id is unique).
+func (h *Handler) attachEquipmentPhotos(equipments []models.Equipment) {
+	ids := make([]int, 0, len(equipments))
+	for i := range equipments {
+		ids = append(ids, equipments[i].ID)
+	}
+	photos, err := h.attachments().ListByOwners(attachments.EquipmentPhoto, ids)
+	if err != nil {
+		log.Printf("list the equipment photos: %v", err)
+		return
+	}
+	byOwner := make(map[int]attachments.Attachment, len(photos))
+	for _, p := range photos {
+		byOwner[p.OwnerID] = p.Attachment
+	}
+	for i := range equipments {
+		a, ok := byOwner[equipments[i].ID]
+		if !ok {
+			continue
+		}
+		f := modelFile(equipmentPhotoURL(equipments[i].ID), a)
+		equipments[i].Photo = &f
+	}
+}
+
 // errPhotoNotOnEquipment is the answer to a PUT whose "from" names anything
 // else than a photo of this equipment (doc/file-storage.md, "Equipment
 // photo").

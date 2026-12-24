@@ -21,9 +21,7 @@ func (h *Handler) ListEquipments(ctx echo.Context, slug string) error {
 	if err != nil {
 		return err
 	}
-	for i := range equipments {
-		h.attachEquipmentPhoto(&equipments[i])
-	}
+	h.attachEquipmentPhotos(equipments)
 	return ctx.JSON(200, equipments)
 }
 
