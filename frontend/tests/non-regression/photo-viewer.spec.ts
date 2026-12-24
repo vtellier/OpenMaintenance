@@ -142,7 +142,7 @@ test('the delete confirmation is the shared confirm: Keep it focused, Escape kee
   await page.keyboard.press('Escape')
   await expect(confirm).toHaveCount(0)
   await expect(viewer).toBeVisible()
-  await expect(modal.getByRole('img', { name: 'viewer-confirm-1.png' })).toBeVisible()
+  await expect(modal.locator('.photo-grid').getByRole('img', { name: 'viewer-confirm-1.png' })).toBeVisible()
 })
 
 test('a failed delete shows its reason in the confirmation, which stays open', async ({ page, expectErrors }) => {
@@ -165,7 +165,7 @@ test('a failed delete shows its reason in the confirmation, which stays open', a
   await expect(confirm).toContainText('Failed to delete photo')
   await expect(confirm).toBeVisible()
   await expect(viewer).toBeVisible()
-  await expect(modal.getByRole('img', { name: 'viewer-fail-1.png' })).toBeVisible()
+  await expect(modal.locator('.photo-grid').getByRole('img', { name: 'viewer-fail-1.png' })).toBeVisible()
 })
 
 test('Back closes the confirmation and the viewer together', async ({ page }) => {

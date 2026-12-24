@@ -7,6 +7,7 @@ import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryList } from '@/components/HistoryList'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { IconPicker } from '@/components/IconPicker'
 import { MoreMenu } from '@/components/MoreMenu'
 import { Photos } from '@/components/Photos'
@@ -953,7 +954,7 @@ interface DeleteDocumentModalProps {
   onDeleted: () => void | Promise<void>
 }
 
-/** The confirmation before a document is deleted (doc/gui/equipments.md, "Flow: Delete a document"). */
+/** The confirmation before a document is deleted (doc/gui/photos.md, "Documents"), the shared confirm of the new look. */
 function DeleteDocumentModal({ equipmentId, file, onCancel, onDeleted }: DeleteDocumentModalProps) {
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -972,18 +973,13 @@ function DeleteDocumentModal({ equipmentId, file, onCancel, onDeleted }: DeleteD
   }
 
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onCancel() }}>
-      <div className="modal">
-        <h2 className="modal__title">Delete file</h2>
-        {error && <div className="flash flash--error">{error}</div>}
-        <p className="confirm-text">{deleteDocumentQuestion(file.originalName)}</p>
-        <div className="modal__actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>
-            {deleting ? 'Deleting...' : 'Delete'}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      title="Delete file"
+      text={deleteDocumentQuestion(file.originalName)}
+      error={error}
+      busy={deleting}
+      onKeep={onCancel}
+      onDelete={onDelete}
+    />
   )
 }

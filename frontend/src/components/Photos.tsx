@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Icon } from '@/components/icons'
 import { Message } from '@/components/Message'
 import { PhotoViewer } from '@/components/PhotoViewer'
@@ -49,6 +50,8 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
   // The stored name of the photo being deleted.
   const [deletingName, setDeletingName] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<FileRow | null>(null)
+  // The reason the last delete failed, shown in the confirmation.
+  const [confirmError, setConfirmError] = useState<string | null>(null)
   const [viewing, setViewing] = useState<FileRow | null>(null)
   // A refusal in the viewer, e.g. a failed copy as the equipment's photo.
   const [viewerError, setViewerError] = useState<string | null>(null)
@@ -106,11 +109,12 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
     const f = confirmDelete
     if (!f || deletingName != null) return
     setDeletingName(f.name)
-    setError(null)
+    setConfirmError(null)
     const failure = await deletePhoto(f.name, photoOwner)
     setDeletingName(null)
     if (failure !== null) {
-      setError(failure)
+      // The reason shows in the confirmation, which stays open, not behind the viewer.
+      setConfirmError(failure)
       return
     }
     if (viewing?.name === f.name) {
@@ -186,19 +190,28 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
         </label>
       </div>
       {confirmDelete && (
-        <ConfirmPhotoDelete
-          photo={confirmDelete}
-          deleting={deletingName === confirmDelete.name}
-          onCancel={() => setConfirmDelete(null)}
+        <ConfirmDialog
+          title="Delete photo"
+          text="Delete this photo? This can't be undone."
+          overlayClassName="photo-confirm"
+          error={confirmError}
+          busy={deletingName === confirmDelete.name}
+          onKeep={() => { setConfirmDelete(null); setConfirmError(null) }}
           onDelete={onConfirmDelete}
-        />
+        >
+          {confirmDelete.missing
+            ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
+            : <img className="photo-confirm__preview" src={confirmDelete.url} alt={confirmDelete.originalName} />}
+        </ConfirmDialog>
       )}
       {viewing != null && viewerIndex >= 0 && (
         <PhotoViewer
           images={viewerImages}
           index={viewerIndex}
           onIndexChange={i => setViewing(viewable[i] ?? null)}
-          onClose={() => { setViewing(null); setViewerError(null) }}
+          // Closing the viewer closes its confirmation too: Back must not
+          // leave the confirm open over a closed viewer.
+          onClose={() => { setViewing(null); setViewerError(null); setConfirmDelete(null); setConfirmError(null) }}
           menuItems={viewerMenuItems}
           error={viewerError}
           suspended={confirmDelete !== null}
@@ -206,37 +219,5 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
       )}
       <Message text={message} onExpire={() => setMessage(null)} />
     </>
-  )
-}
-
-interface ConfirmPhotoDeleteProps {
-  photo: FileRow
-  deleting: boolean
-  onCancel: () => void
-  onDelete: () => void
-}
-
-/**
- * "Delete this photo?", over the intervention or task form. A click on its overlay
- * closes it. Over the intervention form it bubbles up and closes the form too (see
- * FullInterventionModal); the task form ignores it (TaskFormModal checks the target).
- */
-function ConfirmPhotoDelete({ photo, deleting, onCancel, onDelete }: ConfirmPhotoDeleteProps) {
-  return (
-    <div className="modal-overlay photo-confirm" onClick={e => { if (e.target === e.currentTarget) onCancel() }}>
-      <div className="modal modal--narrow">
-        <h2 className="modal__title">Delete photo</h2>
-        {photo.missing
-          ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
-          : <img className="photo-confirm__preview" src={photo.url} alt={photo.originalName} />}
-        <p className="confirm-text">Delete this photo? This can&apos;t be undone.</p>
-        <div className="modal__actions">
-          <button className="btn" onClick={onCancel} disabled={deleting}>Cancel</button>
-          <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>
-            {deleting ? 'Deleting...' : 'Delete'}
-          </button>
-        </div>
-      </div>
-    </div>
   )
 }

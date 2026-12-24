@@ -2220,12 +2220,9 @@ div.doc-row__open {
   font-style: italic;
 }
 
-.photo-confirm {
+/* The photo delete confirmation (ConfirmDialog) stacks over the viewer. */
+.dialog-overlay.photo-confirm {
   z-index: 400;
-}
-
-.modal--narrow {
-  width: min(360px, 100%);
 }
 
 .photo-confirm__preview {

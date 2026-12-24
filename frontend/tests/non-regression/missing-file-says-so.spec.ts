@@ -60,7 +60,7 @@ test('a missing document says so, does not open, and can be deleted', async ({ p
 
   await missingRow.getByRole('button', { name: 'More actions for invoice.pdf' }).click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
-  await page.locator('.modal').getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('dialog', { name: 'Delete file' }).getByRole('button', { name: 'Delete' }).click()
   await expect(missingRow).toHaveCount(0)
   await expect(presentRow).toBeVisible()
 })
@@ -171,7 +171,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     await page.locator('.doc-row').filter({ hasText: first.original_name })
       .getByRole('button', { name: `More actions for ${first.original_name}` }).click()
     await page.getByRole('menuitem', { name: 'Delete' }).click()
-    await page.locator('.modal').getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('dialog', { name: 'Delete file' }).getByRole('button', { name: 'Delete' }).click()
 
     const row = page.locator('.doc-row')
     await expect(row).toHaveCount(1)

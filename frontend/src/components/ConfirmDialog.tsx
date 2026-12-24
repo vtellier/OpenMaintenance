@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { useEscapeToClose } from '@/hooks/useEscapeToClose'
 
@@ -6,6 +6,12 @@ interface ConfirmDialogProps {
   title: string
   /** What goes away, and that it cannot be undone. */
   text: string
+  /** Extra classes on the overlay, e.g. to stack it over the photo viewer. */
+  overlayClassName?: string
+  /** What goes away, shown between the text and the actions (a photo's preview). */
+  children?: ReactNode
+  /** The reason the delete failed, shown in the dialog, which stays open. */
+  error?: string | null
   busy?: boolean
   onKeep: () => void
   onDelete: () => void
@@ -18,17 +24,23 @@ interface ConfirmDialogProps {
  * Escape and a click outside keep the thing, except while the delete runs.
  * The dialog keeps the focus inside and gives it back.
  */
-export function ConfirmDialog({ title, text, busy = false, onKeep, onDelete }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, text, overlayClassName, children, error, busy = false, onKeep, onDelete }: ConfirmDialogProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
   useDialogFocus(overlayRef)
   // While the delete runs, nothing closes the dialog.
   useEscapeToClose(!busy, onKeep)
 
   return (
-    <div ref={overlayRef} className="dialog-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onKeep() }}>
+    <div
+      ref={overlayRef}
+      className={overlayClassName ? `dialog-overlay ${overlayClassName}` : 'dialog-overlay'}
+      onClick={e => { if (e.target === e.currentTarget && !busy) onKeep() }}
+    >
       <div className="dialog" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <h2 className="dialog__title">{title}</h2>
         <p className="dialog__text">{text}</p>
+        {children}
+        {error && <div className="flash flash--error">{error}</div>}
         <div className="dialog__actions">
           <button type="button" className="button button--danger" onClick={onDelete} disabled={busy}>
             Delete
