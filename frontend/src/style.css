@@ -2917,6 +2917,74 @@ a.space-row:hover {
   display: inline-flex;
 }
 
+/* Dialog: the form and the confirm of the new look (FormDialog.tsx,
+   ConfirmDialog.tsx). On a computer, a centered dialog; on a phone, the
+   form is a full-screen sheet (dialog--sheet). The body scrolls and the
+   actions do not, so Save stays in view. */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 25, 32, 0.6);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-height: 90dvh;
+  padding: 22px 20px 24px;
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.dialog__title {
+  margin: 0 0 14px;
+  font-size: var(--text-section-title);
+  line-height: 1.2;
+}
+
+.dialog__text {
+  margin: 0;
+}
+
+.dialog__body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.dialog:focus-visible {
+  outline: none;
+}
+
+@media (max-width: 1023px) {
+  .dialog-overlay--sheet {
+    padding: 0;
+  }
+
+  .dialog--sheet {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+}
+
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
    No `size` on @page: the printer may take A4 or Letter. */
 @media print {

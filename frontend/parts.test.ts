@@ -20,19 +20,27 @@ function blockOf(selector: string): string {
   return css.slice(open + 1, close)
 }
 
-// The block of a media query, braces matched (it holds nested rules).
-function mediaBlock(query: string): string {
-  const start = css.indexOf(query)
-  expect(start, `media query ${query}`).toBeGreaterThanOrEqual(0)
-  const open = css.indexOf('{', start)
-  let depth = 1
-  let i = open + 1
-  while (depth > 0 && i < css.length) {
-    if (css[i] === '{') depth++
-    else if (css[i] === '}') depth--
-    i++
+// The blocks of a media query, braces matched (they hold nested rules).
+// Several blocks can share one query, so all of them are returned.
+function mediaBlocks(query: string): string[] {
+  const blocks: string[] = []
+  let from = 0
+  for (;;) {
+    const start = css.indexOf(query, from)
+    if (start < 0) break
+    const open = css.indexOf('{', start)
+    let depth = 1
+    let i = open + 1
+    while (depth > 0 && i < css.length) {
+      if (css[i] === '{') depth++
+      else if (css[i] === '}') depth--
+      i++
+    }
+    blocks.push(css.slice(open + 1, i - 1))
+    from = i
   }
-  return css.slice(open + 1, i - 1)
+  expect(blocks.length, `media query ${query}`).toBeGreaterThan(0)
+  return blocks
 }
 
 function tokensOf(selector: string): Record<string, string> {
@@ -115,8 +123,8 @@ describe('the message of the new look', () => {
   })
 
   test('from 1024 px up it sits at the bottom of the page', () => {
-    const wide = mediaBlock('@media (min-width: 1024px)')
-    expect(wide).toMatch(/\.message\s*\{[^}]*bottom:\s*16px/)
+    const wide = mediaBlocks('@media (min-width: 1024px)')
+    expect(wide.some(b => /\.message\s*\{[^}]*bottom:\s*16px/.test(b))).toBe(true)
   })
 })
 
@@ -145,5 +153,27 @@ describe('the page top bar of the new look', () => {
     const minHeight = /min-height:\s*(\d+)px/.exec(block)
     expect(minHeight, 'min-height').not.toBeNull()
     expect(Number(minHeight![1])).toBeGreaterThanOrEqual(44)
+  })
+})
+
+describe('the form dialog and the confirm of the new look', () => {
+  test('a dialog is a rounded shape of the page color', () => {
+    const block = blockOf('.dialog {')
+    expect(block).toContain('border-radius: var(--radius-card)')
+    expect(block).toContain('background: var(--bg)')
+  })
+
+  test('on a computer the dialog is centered and narrow', () => {
+    expect(blockOf('.dialog {')).toMatch(/width:\s*min\(\d+px,\s*100%\)/)
+  })
+
+  test('on a phone the form is a full-screen sheet, at the one breakpoint of the layout', () => {
+    const phone = mediaBlocks('@media (max-width: 1023px)')
+    expect(phone.some(b => /\.dialog--sheet\s*\{[^}]*width:\s*100%/.test(b))).toBe(true)
+    expect(phone.some(b => /\.dialog--sheet\s*\{[^}]*height:\s*100dvh/.test(b))).toBe(true)
+  })
+
+  test('the body scrolls, so Save stays in view', () => {
+    expect(blockOf('.dialog__body {')).toContain('overflow-y: auto')
   })
 })

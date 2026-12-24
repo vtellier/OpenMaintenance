@@ -1,0 +1,28 @@
+// The form of the new look (doc/gui/design.md, "Common parts"): a dialog on
+// a computer, a full-screen sheet on a phone, with Save always in view.
+// Closing it with changes asks first: "Leave without saving?".
+import { describe, expect, test } from 'vitest'
+import { isDirty, LEAVE_WITHOUT_SAVING } from './formDialog'
+
+describe('the rules of the form dialog', () => {
+  test('the question is the one of the spec', () => {
+    expect(LEAVE_WITHOUT_SAVING).toBe('Leave without saving?')
+  })
+
+  test('the same values in another object are not dirty', () => {
+    expect(isDirty({ name: 'Oil', every: 12 }, { name: 'Oil', every: 12 })).toBe(false)
+    expect(isDirty({ a: { b: [1, 2] } }, { a: { b: [1, 2] } })).toBe(false)
+    expect(isDirty({ h: null }, { h: null })).toBe(false)
+  })
+
+  test('a changed field is dirty', () => {
+    expect(isDirty({ name: 'Oil' }, { name: 'Fuel' })).toBe(true)
+    expect(isDirty({ a: { b: [1, 2] } }, { a: { b: [1, 3] } })).toBe(true)
+    expect(isDirty({ h: null }, { h: 5 })).toBe(true)
+  })
+
+  test('an added or removed key is dirty', () => {
+    expect(isDirty({ a: 1 }, { a: 1, b: 2 })).toBe(true)
+    expect(isDirty({ a: 1, b: 2 }, { a: 1 })).toBe(true)
+  })
+})
