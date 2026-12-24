@@ -19,7 +19,7 @@ function fileInfo(name: string, originalName: string, url: string, missing: bool
   return { name, original_name: originalName, size, mime_type: 'application/octet-stream', uploaded_at: '2026-11-01T10:00:00Z', url, missing }
 }
 
-test('a missing document says so, has no Download link, and can be deleted', async ({ page }) => {
+test('a missing document says so, does not open, and can be deleted', async ({ page }) => {
   const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, {
     data: { name: 'Missing Doc Watermaker', tracks_hours: false },
   })).json()
@@ -43,13 +43,23 @@ test('a missing document says so, has no Download link, and can be deleted', asy
   const missingRow = page.locator('.doc-row').filter({ hasText: 'invoice.pdf' })
   const presentRow = page.locator('.doc-row').filter({ hasText: 'manual.pdf' })
 
-  await expect(missingRow.locator('.doc-row__meta')).toContainText('File missing on server')
+  await expect(missingRow.locator('.doc-row__meta')).toContainText('File missing on the server')
   await expect(missingRow.locator('.doc-row__meta')).not.toContainText('0 B')
-  await expect(missingRow.getByRole('link', { name: 'Download' })).toHaveCount(0)
   await expect(presentRow.locator('.doc-row__meta')).toContainText('2.0 KB')
-  await expect(presentRow.getByRole('link', { name: 'Download' })).toBeVisible()
 
-  await missingRow.getByRole('button', { name: 'Delete' }).click()
+  // A missing file does not open: its row holds no link, and its ⋯ no Download.
+  await expect(missingRow.getByRole('link')).toHaveCount(0)
+  await missingRow.getByRole('button', { name: 'More actions for invoice.pdf' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Download' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  // The present row's ⋯ downloads it.
+  await presentRow.getByRole('button', { name: 'More actions for manual.pdf' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Download' })).toHaveAttribute('href', present.url)
+  await page.keyboard.press('Escape')
+
+  await missingRow.getByRole('button', { name: 'More actions for invoice.pdf' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
   await page.locator('.modal').getByRole('button', { name: 'Delete' }).click()
   await expect(missingRow).toHaveCount(0)
   await expect(presentRow).toBeVisible()
@@ -158,7 +168,9 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     await stubFileList(page, base, [first, kept])
 
     await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
-    await page.locator('.doc-row').filter({ hasText: first.original_name }).getByRole('button', { name: 'Delete' }).click()
+    await page.locator('.doc-row').filter({ hasText: first.original_name })
+      .getByRole('button', { name: `More actions for ${first.original_name}` }).click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
     await page.locator('.modal').getByRole('button', { name: 'Delete' }).click()
 
     const row = page.locator('.doc-row')
@@ -166,11 +178,12 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     await expect(row).toContainText(kept.original_name)
     await expect(row).not.toContainText('renderTemplate')
     if (kept.missing) {
-      await expect(row.locator('.doc-row__meta')).toContainText('File missing on server')
-      await expect(row.getByRole('link', { name: 'Download' })).toHaveCount(0)
+      await expect(row.locator('.doc-row__meta')).toContainText('File missing on the server')
+      await expect(row.getByRole('link')).toHaveCount(0)
     } else {
       await expect(row.locator('.doc-row__meta')).toContainText('2.0 KB')
-      await expect(row.getByRole('link', { name: 'Download' })).toHaveAttribute('href', kept.url)
+      await row.getByRole('button', { name: `More actions for ${kept.original_name}` }).click()
+      await expect(page.getByRole('menuitem', { name: 'Download' })).toHaveAttribute('href', kept.url)
     }
   })
 

@@ -61,7 +61,7 @@ test('the History, Documents and Info tabs show the equipment\'s history, files 
   await tabs.getByRole('link', { name: 'Documents' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/documents`)
   await expect(page.getByText('No documents attached.')).toBeVisible()
-  await expect(page.getByText('+ Upload your first document')).toBeVisible()
+  await expect(page.getByText('Add your first document')).toBeVisible()
 
   await tabs.getByRole('link', { name: 'Info' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/info`)
