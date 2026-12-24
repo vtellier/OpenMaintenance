@@ -784,6 +784,12 @@ func TestUndoBatch_RefusesForgedBeforeValues(t *testing.T) {
 			eq := token["equipments"].([]any)[0].(map[string]any)
 			eq["before"].(map[string]any)["hours_updated_at"] = nil
 		}, "hours_updated_at is required with a reading"},
+		{"a freshness without a reading", func(token map[string]any, f *undoFixture) {
+			// No route sets a freshness beside a null reading: every one
+			// writes the two together, so a forged token must not either.
+			eq := token["equipments"].([]any)[0].(map[string]any)
+			eq["before"].(map[string]any)["hours"] = nil
+		}, "hours_updated_at requires a reading"},
 		{"a freshness in the future", func(token map[string]any, f *undoFixture) {
 			eq := token["equipments"].([]any)[0].(map[string]any)
 			eq["before"].(map[string]any)["hours_updated_at"] = testClock.Add(48 * time.Hour).Format(time.RFC3339Nano)
