@@ -204,9 +204,9 @@ Requests to the app itself are not touched.
 | `dashboard-refreshes-with-other-due-tasks.spec.ts` | After Done was saved on the Dashboard, the task stayed listed as overdue whenever another equipment still had a due task: the due list kept its first render (issue #109) | — |
 | `equipment-groups.spec.ts` | Feature, not a bug: a group created from the equipment form lists its equipments, shows its worst status and stays collapsed after a reload; deleting a group keeps its equipments; the detail-header icon change keeps the group; the History filter shows a group's interventions; a group created then the form cancelled shows as an empty section without duplicating the list (issue #112) | — |
 | `decommissioned-equipment.spec.ts` | Feature, not a bug: decommissioning an equipment from the edit form shows its badge, takes it off the Dashboard (due tasks and hour-meter reminder) and the Equipments list until "Show decommissioned" shows it dimmed in its group, and the intervention form still lists it last, marked (issue #113) | — |
-| `equipment-upload-error-shows-reason.spec.ts` | A refused document upload showed "Failed to upload document" instead of the backend's reason, e.g. "file exceeds the 50 MB limit" (issue #119) | — |
-| `missing-file-says-so.spec.ts` | A document whose file was gone from the server showed "0 B" with a failing Download link, and a missing photo showed a broken image; both now say "missing on server" and can still be deleted; after a delete shifts the list, each row and photo tile still shows its own file (issue #122), and the delete logs no uncaught Arrow.js error (issue #139) | — |
-| `photo-upload-error-shows-reason.spec.ts` | A refused photo upload showed "Failed to upload photo" instead of the backend's reason, e.g. "file exceeds the 10 MB limit" or "only JPEG, PNG, WebP and GIF images are allowed"; the generic message stays when the response gives no reason (issue #129) | — |
+| `equipment-upload-error-shows-reason.spec.ts` | A refused document upload showed "Failed to upload document" instead of the backend's reason, e.g. "file exceeds the 50 MB limit"; the generic message ("Could not add the document" since the rows of #320) stays when the response gives no reason (issue #119) | — |
+| `missing-file-says-so.spec.ts` | A document whose file was gone from the server showed "0 B" with a failing Download link, and a missing photo showed a broken image; both now say so ("File missing on the server", "Photo missing on the server") and can still be deleted; after a delete shifts the list, each row and photo tile still shows its own file (issue #122), and the delete logs no uncaught Arrow.js error (issue #139); the grid's thumbnails are the server's small copies, and a document row's Download and Delete live in its ⋯ menu (#320) | — |
+| `photo-upload-error-shows-reason.spec.ts` | A refused photo upload showed a generic message instead of the backend's reason, e.g. "file exceeds the 10 MB limit" or "only JPEG, PNG, WebP and GIF images are allowed"; the generic message ("Could not add the photo" since the grid of #320) stays when the response gives no reason (issue #129) | — |
 | `dashboard-no-same-hours-without-reading.spec.ts` | The dashboard hour-meter banner offered "Same hours" for an equipment with no reading yet, and one tap recorded 0 h the user never entered; its row now offers only Update (issue #130) | — |
 | `navigation.spec.ts` | Flow, not a bug: `/` lands on the Dashboard, each section is one click away in the navigation the viewport shows and is highlighted once open (Equipments on an equipment page too), the app name goes to the Dashboard. Runs in both projects (issue #150) | — |
 | `mobile-tab-bar.spec.ts` | Flow, not a bug, `mobile` project only: the bottom tab bar replaces the top navbar, has four tabs with an icon and a label, opens and highlights each section when tapped, and stays at the bottom while the page scrolls. The width where it switches is pinned at both edges: a portrait tablet (768 px) gets the tab bar, a landscape tablet (1024 px) the top navbar (issue #174) (issue #150) | — |
@@ -216,7 +216,7 @@ Requests to the app itself are not touched.
 | `equipment-correct-reading.spec.ts` | Flow, not a bug: Correct reading from the header starts empty, refuses empty or negative and can lower the reading; `?hours=` prefills it; Cancel changes nothing (issue #150) | — |
 | `equipment-list-and-detail.spec.ts` | Flow, not a bug: an equipment card shows its description, hour-meter, last intervention and most urgent task, and opens the Tasks tab; the History, Documents and Info tabs; the equipment name on a Dashboard block, and on an hour-meter banner row, opens it (issue #150) | — |
 | `equipment-create-and-decommission.spec.ts` | Flow, not a bug: adding an equipment with an hour-meter starts it at its initial reading, fresh, with the default icon (no floating + button on desktop); the decommissioning date's limits, the task rows' missing urgency indicator, and clearing it puts the equipment back in service; a decommissioned equipment's rows keep Done, Edit and Delete, and Done logs work dated after the decommissioning (issue #150) | — |
-| `equipment-documents.spec.ts` | Flow, not a bug: a document uploads to the real backend, downloads under its name, and is deleted after a confirmation (issue #150) | — |
+| `equipment-documents.spec.ts` | Flow, not a bug: a document uploads to the real backend, downloads under its name and is deleted after a confirmation, both from the row's ⋯ menu (issue #150) | — |
 | `group-rename.spec.ts` | Flow, not a bug: Rename a group (a name another group has is refused, Cancel changes nothing) and Change icon from its section's menu (issue #150) | — |
 | `group-picker.spec.ts` | Flow, not a bug: the equipment form's Group picker lists No group, the groups by name, then + New group; "+ New group" refuses a name another group has; its Cancel puts the picker back to the group picked before (or No group), which Save keeps, in the Add modal and on the Edit page; picking an existing group while the inline form is open closes it (issues #150, #175, #210) | — |
 | `task-edit-delete.spec.ts` | Flow, not a bug: the Tasks tab's empty state and its call to add the first task, which needs an interval; Edit opens the form prefilled without the kind choice; Delete warns that the interventions go too (issue #150) | — |
@@ -256,6 +256,10 @@ Requests to the app itself are not touched.
 | `tests/sign-in/report-print.spec.ts` | For an account in two or more spaces, the space switcher's bar printed at the top of the equipment report: in print media, at a portrait page's width, it is hidden (own instance, both projects) (issue #305) | — |
 | `detail-header-stale-reading.spec.ts` | The equipment page's header did not emphasize a reading more than 30 days old, as the card does (issue #308) | — |
 | `tests/sign-in/code-step.spec.ts` | The code step, on the sign-in and invite pages (own instance, both projects): an expired one went back to the password with no message; the field let a phone capitalise and correct a recovery code, and the invite's step said nothing of recovery codes (issue #306) | — |
+| `photo-grid.spec.ts` | Flow, not a bug: the photo grid of the forms (doc/gui/photos.md, "Photo grid") — thumbnails from the server's small copies, several photos chosen at once with their progress, and each refusal with its reason under the grid while the others of the same choice are still added (issue #320) | — |
+| `photo-viewer.spec.ts` | Flow, not a bug: the photo viewer of the forms (doc/gui/photos.md, "Viewer") — full screen on a dark background with the original photo, its position ("2 of 5"), Previous and Next, the arrow keys, Escape and Close, a double click to zoom, and its ⋯ menu: Use as the equipment's photo, Download and Delete photo; it pushes one history entry (Back leaves the page after closing), takes the focus and keeps Tab inside, its delete confirmation is the shared confirm (Keep it focused, Escape keeps, a failed delete shows its reason in it, Back closes both), and its message stays clear of Previous and Next (issue #320) | — |
+| `document-rows.spec.ts` | Flow, not a bug: what tapping a document's row does (doc/gui/photos.md, "Documents") — a PDF opens in the browser in a new tab (?view=1, served inline), an image opens in the viewer, any other file downloads (issue #320) | — |
+| `mobile-photo-viewer.spec.ts` | Flow, not a bug: the photo viewer on a phone (doc/gui/photos.md, "Viewer") — a swipe goes through the grid's photos, Back closes the viewer, and a drag on a zoomed photo pans it instead of changing the photo (issue #320) | — |
 
 ## Flow map
 
@@ -320,6 +324,7 @@ is the bug.
 | Tabs: Tasks (default), History, Documents, Info | `equipment-list-and-detail.spec.ts` |
 | Documents tab: list, upload, download, delete | `equipment-documents.spec.ts` |
 | Documents tab: refused upload, missing file | `equipment-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
+| Documents: tapping a row opens a PDF in the browser, an image in the viewer, any other file downloaded | `document-rows.spec.ts` |
 | Flow: Add an equipment (with an hour-meter) | `equipment-create-and-decommission.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
 | Picking an emoji in the icon picker | `csp-holds-in-the-app.spec.ts` (binary only); Reset is also covered by `equipment-groups.spec.ts` and `group-rename.spec.ts` |
 | The Group picker: No group, the groups by name, + New group last | `group-picker.spec.ts` |
@@ -357,7 +362,7 @@ is the bug.
 | Flow: Mark a task as done | `done-opens-full-form-prefilled.spec.ts`, `equipment-task-refresh.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts` |
 | Flow: Export tasks | `task-export.spec.ts` (the Markdown: Vitest tests of `src/lib/taskExport.ts`) |
 | Flow: Equipment report | `equipment-report.spec.ts`, `mobile-equipment-report.spec.ts`; the print of an account in two spaces: `tests/sign-in/report-print.spec.ts` (the document: Vitest tests of `src/lib/report.ts`) |
-| Photos on tasks: add, count on the row, reload, delete; save-first hint; delete modal wording | `task-photos.spec.ts` (refused upload and missing photo: the section is the intervention form's, pinned by `photo-upload-error-shows-reason.spec.ts` and `missing-file-says-so.spec.ts`) |
+| Photos on tasks: add, count on the row, reload, delete; save-first hint; delete modal wording | `task-photos.spec.ts` (refused upload and missing photo: the section is the intervention form's, pinned by `photo-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` and `photo-grid.spec.ts`) |
 
 ### Interventions (`doc/gui/interventions.md`)
 
@@ -380,6 +385,8 @@ is the bug.
 | Hour-meter replacement mode, and which counter the reading is on | `hour-meter-replacement.spec.ts` |
 | Reading in doubt: not asked when another intervention backs the reading, or the reading changed meanwhile | Uncovered here: rules in `src/lib/readingDoubt.ts`, checked by its Vitest test |
 | Photos: add, count badge, full screen, delete | `intervention-photos-and-hours.spec.ts` |
+| Photo grid: small-copy thumbnails, several at once with progress, each refusal with its reason | `photo-grid.spec.ts` |
+| Photo viewer: full screen, position, Previous/Next and arrow keys, Escape and Close, zoom, the ⋯ menu (Use as the equipment's photo, Download, Delete photo) | `photo-viewer.spec.ts`, on a phone `mobile-photo-viewer.spec.ts` (swipe, Back, panning a zoomed photo) |
 | Photos: save first hint, refused upload, missing photo | `done-opens-full-form-prefilled.spec.ts`, `photo-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
 
 ### History (`doc/gui/history.md`)

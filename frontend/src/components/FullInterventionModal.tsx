@@ -14,6 +14,7 @@ import {
 } from '@/lib/interventionForm'
 import type { InterventionFormSource, InterventionFormValues } from '@/lib/interventionForm'
 import { counterHint } from '@/lib/meterReplacement'
+import { taskName } from '@/lib/interventions'
 import type { InterventionReading, ReadingQuestion } from '@/lib/readingDoubt'
 
 const interventionApi = new InterventionApi(apiConfig)
@@ -55,6 +56,9 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
   const warning = hoursWarning(form, ctx)
   const { replacement } = form
   const hint = replacement ? null : counterHint(interventions, form.equipmentId, form.date)
+  // What the photos belong to, for their alt text: the task's name, or the
+  // label of a one-off repair or an hour-meter replacement.
+  const photoOwnerName = form.taskId != null ? taskName(tasks, form.taskId) : form.exceptionalLabel.trim()
 
   function chooseEquipment(value: string) {
     const next = { ...form }
@@ -181,7 +185,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
         {/* Photos attach to a saved intervention only: they need its id. */}
         {form.editId != null
-          ? <Photos owner="intervention" ownerId={form.editId} />
+          ? <Photos owner="intervention" ownerId={form.editId} ownerName={photoOwnerName} equipmentId={form.equipmentId ?? undefined} />
           : <p className="photo-hint">Save the job to attach photos.</p>}
 
         <div className="modal__actions">

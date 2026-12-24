@@ -13,19 +13,24 @@ function focusBeforeOpen(): HTMLElement | null {
 }
 
 /**
- * The focus of a dialog (FormDialog, ConfirmDialog): Tab goes round its
- * controls, and closing it gives the focus back. `overlayRef` is the element
- * around the dialog; a question nested in it, the last one, takes the keys.
- * The dialog itself needs a tabIndex of -1.
+ * The focus of a dialog (FormDialog, ConfirmDialog, PhotoViewer): Tab goes
+ * round its controls, and closing it gives the focus back. `overlayRef` is
+ * the element around the dialog — or the dialog itself, as the photo
+ * viewer's root is; a question nested in it, the last one, takes the keys.
+ * The dialog itself needs a tabIndex of -1. `active` is false while another
+ * dialog is over this one: its keys then do nothing.
  */
-export function useDialogFocus(overlayRef: RefObject<HTMLElement | null>): void {
+export function useDialogFocus(overlayRef: RefObject<HTMLElement | null>, active = true): void {
   const [previousFocus] = useState(focusBeforeOpen)
 
   useEffect(() => {
+    if (!active) return
     const overlay = overlayRef.current
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Tab' || !overlay) return
-      const dialog = Array.from(overlay.querySelectorAll<HTMLElement>(DIALOGS)).pop()
+      const dialogs = Array.from(overlay.querySelectorAll<HTMLElement>(DIALOGS))
+      if (overlay.matches(DIALOGS)) dialogs.unshift(overlay)
+      const dialog = dialogs.pop()
       if (!dialog) return
       const controls = Array.from(dialog.querySelectorAll<HTMLElement>(CONTROLS)).filter(el => el.getClientRects().length > 0)
       const target = tabTarget(controls.length, controls.indexOf(document.activeElement as HTMLElement), e.shiftKey)
@@ -39,5 +44,5 @@ export function useDialogFocus(overlayRef: RefObject<HTMLElement | null>): void 
       // Still in the page: StrictMode's rehearsal, not a close.
       if (!overlay?.isConnected) previousFocus?.focus()
     }
-  }, [overlayRef, previousFocus])
+  }, [overlayRef, previousFocus, active])
 }

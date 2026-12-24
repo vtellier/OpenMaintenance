@@ -6,7 +6,7 @@ import { API, apiPost, expect, test } from '../fixtures'
  * a reading lower than the equipment's (doc/gui/interventions.md,
  * "Validation rules", "Side effects on save"). Refused uploads are pinned by
  * photo-upload-error-shows-reason.spec.ts, missing photos by
- * missing-file-says-so.spec.ts.
+ * missing-file-says-so.spec.ts, the grid itself by photo-grid.spec.ts (#320).
  * Issue: #150
  */
 
@@ -27,18 +27,21 @@ test('a photo added to a past intervention shows in its grid and in the history,
   const modal = page.locator('.modal')
   await expect(modal.getByText('No photos yet.')).toBeVisible()
 
-  await modal.getByLabel('+ Add photo', { exact: true }).setInputFiles({
+  await modal.getByLabel('Add a photo', { exact: true }).setInputFiles({
     name: 'photo-flow-drum.png', mimeType: 'image/png', buffer: PNG,
   })
-  const thumb = modal.getByRole('img', { name: 'photo-flow-drum.png' })
+  const thumb = modal.locator('.photo-thumb__img[data-original-name="photo-flow-drum.png"]')
   await expect(thumb).toBeVisible()
+  // The alt text says what the photo belongs to: the task's name
+  // (doc/gui/design.md, "Accessibility").
+  await expect(thumb).toHaveAttribute('alt', 'Photo 1 of Photo Flow Service winch')
   await expect(modal.getByText('No photos yet.')).toHaveCount(0)
 
-  await thumb.click()
+  await modal.locator('.photo-thumb__button').click()
   const viewer = page.locator('.photo-viewer')
-  await expect(viewer.getByRole('img', { name: 'photo-flow-drum.png' })).toBeVisible()
+  await expect(viewer.locator('.photo-viewer__img')).toBeVisible()
   // A click beside the photo closes it.
-  await viewer.click({ position: { x: 5, y: 5 } })
+  await viewer.click({ position: { x: 5, y: 300 } })
   await expect(viewer).toHaveCount(0)
 
   await modal.getByRole('button', { name: 'Cancel' }).click()
@@ -46,11 +49,15 @@ test('a photo added to a past intervention shows in its grid and in the history,
   await expect(row).toContainText('1 photo')
 
   await row.getByRole('button', { name: 'Edit' }).click()
-  await modal.getByTitle('Delete photo').click()
+  // A present photo is deleted from the viewer's ⋯ (doc/gui/photos.md, "Photo grid").
+  await modal.locator('.photo-thumb__button').click()
+  const viewer2 = page.locator('.photo-viewer')
+  await viewer2.getByRole('button', { name: 'More actions for photo-flow-drum.png' }).click()
+  await page.getByRole('menuitem', { name: 'Delete photo' }).click()
   const confirm = page.locator('.photo-confirm')
-  await expect(confirm).toContainText('Delete this photo? This cannot be undone.')
+  await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
-  await expect(modal.getByRole('img', { name: 'photo-flow-drum.png' })).toHaveCount(0)
+  await expect(modal.locator('.photo-thumb__img[data-original-name="photo-flow-drum.png"]')).toHaveCount(0)
   await expect(modal.getByText('No photos yet.')).toBeVisible()
 })
 

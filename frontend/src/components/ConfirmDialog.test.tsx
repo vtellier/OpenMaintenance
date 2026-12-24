@@ -40,6 +40,33 @@ describe('the confirm of the new look', () => {
     expect(busy).toMatch(/class="button button--secondary" disabled="" autofocus="">Keep it</)
   })
 
+  test('a failed delete shows its reason in the dialog (#320)', () => {
+    const html = renderToStaticMarkup(
+      <ConfirmDialog title="Delete photo" text="This can't be undone." error="Failed to delete photo" onKeep={() => {}} onDelete={() => {}} />,
+    )
+    expect(html).toContain('flash flash--error')
+    expect(html).toContain('Failed to delete photo')
+    // In the dialog, before its actions, not behind it.
+    expect(html.indexOf('Failed to delete photo')).toBeLessThan(html.indexOf('dialog__actions'))
+  })
+
+  test('what goes away can show between the text and the actions (#320)', () => {
+    const html = renderToStaticMarkup(
+      <ConfirmDialog title="Delete photo" text="This can't be undone." onKeep={() => {}} onDelete={() => {}}>
+        <img className="photo-confirm__preview" src="/api/x.png" alt="deck.png" />
+      </ConfirmDialog>,
+    )
+    expect(html).toContain('photo-confirm__preview')
+    expect(html.indexOf('photo-confirm__preview')).toBeLessThan(html.indexOf('dialog__actions'))
+  })
+
+  test('the overlay takes an extra class, to stack over the photo viewer (#320)', () => {
+    const html = renderToStaticMarkup(
+      <ConfirmDialog title="Delete photo" text="This can't be undone." overlayClassName="photo-confirm" onKeep={() => {}} onDelete={() => {}} />,
+    )
+    expect(html).toContain('class="dialog-overlay photo-confirm"')
+  })
+
   describe('Escape', () => {
     beforeEach(() => vi.mocked(useEscapeToClose).mockClear())
     const render = (busy: boolean) => renderToStaticMarkup(

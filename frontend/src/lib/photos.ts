@@ -1,5 +1,6 @@
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import { extractErrorMessage } from '@/lib/format'
+import { withQuery } from '@/lib/url'
 
 // The photos of an intervention, in the intervention form once it is saved
 // (doc/gui/interventions.md, "Photos"), and of a task, in the task form once
@@ -45,17 +46,55 @@ export function taskPhotos(taskId: number, api: TaskPhotoApi): PhotoOwner {
 }
 
 /**
- * Uploads the photos picked, one after the other, stopping at the first one
- * refused. Resolves to null once all are saved, or to the reason the first
- * refusal gives, as the backend gives it (#129).
+ * Uploads the photos picked, one after another, without stopping at a
+ * refusal: the others of the same choice are still added (doc/gui/photos.md,
+ * "Photo grid"). Resolves to the reason of each refused photo, in the order
+ * they were picked, as the backend gives it, or "Could not add the photo"
+ * when it gives none. onProgress runs after each finished photo, saved or
+ * refused, with how many are finished and how many were picked.
  */
-export async function uploadPhotos(files: Blob[], owner: PhotoOwner): Promise<string | null> {
-  try {
-    for (const file of files) await owner.upload(file)
-    return null
-  } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to upload photo')
+export async function uploadPhotos(
+  files: Blob[],
+  owner: PhotoOwner,
+  onProgress?: (finished: number, total: number) => void,
+): Promise<string[]> {
+  const refusals: string[] = []
+  let finished = 0
+  for (const file of files) {
+    try {
+      await owner.upload(file)
+    } catch (err: unknown) {
+      refusals.push(await extractErrorMessage(err, 'Could not add the photo'))
+    }
+    finished += 1
+    onProgress?.(finished, files.length)
   }
+  return refusals
+}
+
+/**
+ * The address of the small copy of a photo, the thumbnail a grid shows
+ * (doc/file-storage.md, "Small copies of photos"). The viewer and the
+ * download keep the original address.
+ */
+export function photoThumbnailUrl(url: string): string {
+  return withQuery(url, 'size', 'small')
+}
+
+/** What the Add a photo control says while the chosen photos upload: the photo in flight, among the several chosen. */
+export function addingText(adding: { finished: number; total: number }): string {
+  return adding.total > 1
+    ? `Adding ${Math.min(adding.finished + 1, adding.total)} of ${adding.total}...`
+    : 'Adding...'
+}
+
+/**
+ * The alt text of a photo: what it belongs to, not its file name
+ * (doc/gui/design.md, "Accessibility": "Every photo has a text: what it
+ * belongs to"). The file name stays on the Download.
+ */
+export function photoAltText(index: number, ownerName: string): string {
+  return ownerName ? `Photo ${index + 1} of ${ownerName}` : `Photo ${index + 1}`
 }
 
 /**
@@ -70,4 +109,63 @@ export async function deletePhoto(filename: string, owner: PhotoOwner): Promise<
   } catch {
     return 'Failed to delete photo'
   }
+}
+
+/**
+ * Where the viewed photo is among the grid's, "2 of 5" (doc/gui/photos.md,
+ * "Viewer"). Null for a single photo: there is nowhere to go, so the viewer
+ * shows no position and no Previous or Next.
+ */
+export function viewerPositionText(index: number, total: number): string | null {
+  return total > 1 ? `${index + 1} of ${total}` : null
+}
+
+/**
+ * What a one-finger drag on the viewer's photo means (doc/gui/photos.md,
+ * "Viewer"): a horizontal drag of more than 50 px goes to the next photo
+ * (dragged left) or the previous one (dragged right). A shorter or mostly
+ * vertical drag stays on the same photo, and so does any drag while the
+ * photo is zoomed: it pans the photo instead. Resolves to the step to add
+ * to the viewed index: 1, -1, or 0.
+ */
+export function swipeStep(dx: number, dy: number, zoomed = false): number {
+  if (zoomed) return 0
+  return Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : 0
+}
+
+/** The answer of copying a photo as the equipment's photo. */
+export type CopyPhotoResult = { kind: 'ok' } | { kind: 'error', message: string } | { kind: 'sign-in' }
+
+/**
+ * Copies one of the equipment's task or intervention photos as the
+ * equipment's photo, through the JSON `from` body of PUT /equipments/{id}/photo
+ * (doc/file-storage.md, "Equipment photo"): the bytes never go through the
+ * browser, and deleting the original later changes nothing. The generated
+ * client only sends the multipart form, so the call goes through fetch.
+ * Resolves to 'ok' once copied, to the server's reason (or "Could not use the
+ * photo" when it gives none) on a refusal, and to 'sign-in' on a 401, which
+ * the page answers like the API client's own calls.
+ */
+export async function copyAsEquipmentPhoto(
+  endpoint: string,
+  photoUrl: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<CopyPhotoResult> {
+  let response: Response
+  try {
+    response = await fetchFn(endpoint, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: photoUrl }),
+    })
+  } catch {
+    return { kind: 'error', message: 'Could not use the photo' }
+  }
+  if (response.status === 401) return { kind: 'sign-in' }
+  if (response.ok) return { kind: 'ok' }
+  try {
+    const json = await response.json()
+    if (typeof json.error === 'string') return { kind: 'error', message: json.error }
+  } catch { /* no reason given */ }
+  return { kind: 'error', message: 'Could not use the photo' }
 }

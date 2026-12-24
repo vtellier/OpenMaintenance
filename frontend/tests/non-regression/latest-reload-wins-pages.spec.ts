@@ -69,21 +69,26 @@ test('Photos: a photo deleted while an older reload is still loading does not co
   await page.goto(`/s/my-space/equipments/${eq.id}/history`)
   await page.locator('.history-item').filter({ hasText: 'Latest Reload Photo Service' }).getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal').first()
-  const photoX = modal.getByRole('img', { name: 'latest-reload-x.png' })
-  const photoY = modal.getByRole('img', { name: 'latest-reload-y.png' })
+  const photoX = modal.locator('.photo-thumb__img[data-original-name="latest-reload-x.png"]')
+  const photoY = modal.locator('.photo-thumb__img[data-original-name="latest-reload-y.png"]')
   await expect(photoX).toBeVisible()
   await expect(photoY).toBeVisible()
 
   // Delete x: the reload after it gets y, held back.
   const hold = await holdNextGet(page, `**${filesPath}`)
   const confirm = page.locator('.photo-confirm')
-  await modal.locator('.photo-thumb').filter({ has: page.getByRole('img', { name: 'latest-reload-x.png' }) }).getByTitle('Delete photo').click()
+  await modal.locator('.photo-thumb__button:has([data-original-name="latest-reload-x.png"])').click()
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for latest-reload-x.png' }).click()
+  await page.getByRole('menuitem', { name: 'Delete photo' }).click()
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(confirm).toHaveCount(0)
   await hold.answered
 
   // Delete y: its reload lands first and shows no photo.
-  await modal.locator('.photo-thumb').filter({ has: page.getByRole('img', { name: 'latest-reload-y.png' }) }).getByTitle('Delete photo').click()
+  await modal.locator('.photo-thumb__button:has([data-original-name="latest-reload-y.png"])').click()
+  await viewer.getByRole('button', { name: 'More actions for latest-reload-y.png' }).click()
+  await page.getByRole('menuitem', { name: 'Delete photo' }).click()
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(confirm).toHaveCount(0)
   await expect(modal.getByText('No photos yet.')).toBeVisible()

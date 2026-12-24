@@ -1,4 +1,5 @@
 import { Configuration } from '@generated/api/runtime';
+import { progressFetch } from '@/api/progressFetch';
 import { shouldGoToSignIn, signInUrl } from '@/lib/signIn';
 
 // Configure the API client to use the correct backend URL
@@ -24,3 +25,12 @@ export const apiConfig = new Configuration({
     },
   }],
 });
+
+/** The same configuration, for an upload that reports how much of it is sent. */
+export function uploadConfig(onProgress: (sent: number, total: number) => void) {
+  return new Configuration({
+    basePath: apiConfig.basePath,
+    middleware: apiConfig.middleware,
+    fetchApi: progressFetch(onProgress),
+  });
+}

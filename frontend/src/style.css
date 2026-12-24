@@ -524,6 +524,12 @@ button, a { font: inherit; }
   background: var(--card-hover);
 }
 
+/* A .btn that is a label around a visually hidden file input shows the focus. */
+label.btn:focus-within {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
 .btn--accent {
   border-color: var(--accent);
   background: var(--accent-dim);
@@ -1722,7 +1728,30 @@ code {
   min-width: 0;
 }
 
+/* The whole row opens the file: a link for a PDF or a download, a button for
+  an image (the viewer), a plain block for a file missing on the server. */
+.doc-row__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+div.doc-row__open {
+  cursor: default;
+}
+
 .doc-row__name {
+  display: block;
   font-size: 14px;
   font-weight: 600;
   margin: 0 0 2px;
@@ -1730,6 +1759,7 @@ code {
 }
 
 .doc-row__meta {
+  display: block;
   font-size: 12px;
   color: var(--muted);
   margin: 0;
@@ -1739,17 +1769,15 @@ code {
   color: var(--accent);
 }
 
-.doc-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
 .upload-inline {
   color: var(--accent, #2563eb);
   cursor: pointer;
   text-decoration: underline;
+}
+
+.upload-inline:focus-within {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
 }
 
 /* ── History list ── */
@@ -1993,14 +2021,6 @@ code {
   margin-bottom: 16px;
 }
 
-.photo-section__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
 .photo-hint {
   font-size: 12px;
   color: var(--muted);
@@ -2015,24 +2035,46 @@ code {
 
 .photo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0;
 }
 
 .photo-thumb {
   position: relative;
-  aspect-ratio: 1;
-  border-radius: 8px;
+  height: 130px;
+  border-radius: var(--radius-picture);
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--card);
+}
+
+/* A single photo takes the whole width, as the prototype's grid does. */
+.photo-thumb:only-child {
+  grid-column: 1 / -1;
+  height: 200px;
+}
+
+@media (min-width: 1024px) {
+  .photo-thumb {
+    height: 190px;
+  }
+}
+
+.photo-thumb__button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
 }
 
 .photo-thumb__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  cursor: pointer;
   display: block;
 }
 
@@ -2051,31 +2093,37 @@ code {
   background: repeating-linear-gradient(45deg, transparent, transparent 6px, var(--border) 6px, var(--border) 7px);
 }
 
-.photo-thumb__del {
+/* The ⋯ of a missing photo, in the corner the × of a present one held. */
+.photo-thumb .more-menu {
   position: absolute;
   top: 4px;
   right: 4px;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 50%;
+}
+
+.photo-thumb .more-menu button {
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
+}
+
+/* Add a photo, under the grid: the dashed control of the prototype. */
+.photo-add {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  margin-top: 10px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-picture);
+  font-weight: 700;
+  color: var(--link);
+  cursor: pointer;
 }
 
-.photo-thumb__del:hover {
-  background: #ef4444;
-}
-
-.photo-thumb__del:disabled {
-  opacity: 0.5;
-  cursor: default;
+/* The file input is visually hidden but focusable: the label shows the focus. */
+.photo-add:focus-within {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
 }
 
 .photo-badge {
@@ -2084,23 +2132,105 @@ code {
   color: var(--accent);
 }
 
+/* The viewer stays dark in both themes (doc/gui/photos.md, "Viewer"): its
+   colors are its own tokens, declared here once, so a theme cannot light it
+   up and no use duplicates a theme's token as a raw hex. look.test.ts pins
+   them and their contrast. */
 .photo-viewer {
+  --viewer-bg: #06151b;
+  --viewer-ink: #ffffff;
+  --viewer-muted: #d3e8ec;
+  --viewer-button-bg: #1f3f4a;
+  --viewer-button-ink: #8fd3df;
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: rgba(0, 0, 0, 0.85);
+  background: var(--viewer-bg);
+  color: var(--viewer-ink);
+  display: flex;
+  flex-direction: column;
+}
+
+/* The viewer takes the focus to hand it to its controls; its own panel
+   shows no outline, as .dialog's does (the global :focus-visible rule). */
+.photo-viewer:focus {
+  outline: none;
+}
+
+.photo-viewer__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.photo-viewer__position {
+  flex: 1;
+  font-size: 14px;
+  color: var(--viewer-muted);
+}
+
+.photo-viewer__header .flash {
+  margin: 0;
+}
+
+.photo-viewer__main {
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  cursor: zoom-out;
+  padding: 0 12px;
+  overflow: hidden;
+}
+
+/* Zoomed, the photo is twice its frame's size in both directions, so the
+   frame scrolls it: a one-finger drag pans the photo instead of swiping to
+   the next one. From the start, so the whole photo stays reachable. */
+.photo-viewer__main--zoomed {
+  overflow: auto;
+  align-items: flex-start;
+  justify-content: flex-start;
 }
 
 .photo-viewer__img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  border-radius: 4px;
+}
+
+.photo-viewer__img--zoomed {
+  flex: none;
+  max-width: none;
+  max-height: none;
+  width: 200%;
+  height: 200%;
+  object-fit: contain;
+  cursor: zoom-out;
+}
+
+.photo-viewer__nav {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 12px 16px;
+}
+
+.photo-viewer__nav-button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--viewer-button-bg);
+  color: var(--viewer-button-ink);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.photo-viewer__nav-button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .photo-section__note {
@@ -2110,12 +2240,9 @@ code {
   font-style: italic;
 }
 
-.photo-confirm {
-  z-index: 260;
-}
-
-.modal--narrow {
-  width: min(360px, 100%);
+/* The photo delete confirmation (ConfirmDialog) stacks over the viewer. */
+.dialog-overlay.photo-confirm {
+  z-index: 400;
 }
 
 .photo-confirm__preview {
@@ -2859,6 +2986,13 @@ a.space-row:hover {
   .message {
     bottom: 16px;
   }
+}
+
+/* While the photo viewer is open, the message sits above its Previous and
+   Next instead of covering them: the nav is 70px high (10 + 44 + 16 of
+   padding and button), and the message keeps its usual 16px below it. */
+.photo-viewer ~ [role="status"] .message {
+  bottom: calc(70px + 16px);
 }
 
 /* List row: picture or icon, title, one line under it, a value on the
