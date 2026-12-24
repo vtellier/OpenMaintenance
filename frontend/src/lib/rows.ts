@@ -3,6 +3,7 @@ import type { Equipment } from '@generated/api/models/Equipment'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { Group } from '@generated/api/models/Group'
 import type { Intervention } from '@generated/api/models/Intervention'
+import type { SetAside } from '@generated/api/models/SetAside'
 import type { Task } from '@generated/api/models/Task'
 import { CalendarDate, fromApiDate } from '@/lib/calendar-date'
 import { fromApiTimestamp, IsoTimestamp } from '@/lib/timestamp'
@@ -24,7 +25,16 @@ type Row<T, D extends keyof T, S extends keyof T> =
   Omit<T, D | S> & { [P in keyof Pick<T, D>]: CalendarDate } & { [P in keyof Pick<T, S>]: IsoTimestamp }
 
 export type EquipmentRow = Row<Equipment, 'commissionedAt' | 'decommissionedAt', 'hoursUpdatedAt' | 'createdAt' | 'updatedAt'>
-export type TaskRow = Row<Task, 'nextDueDate' | 'currentExpiryDate', 'createdAt' | 'updatedAt'>
+
+/** A task's set-aside, with its days as CalendarDate strings like every other date of a row. */
+export interface SetAsideRow {
+  reason: SetAside['reason']
+  note?: string
+  until?: CalendarDate
+  since: CalendarDate
+}
+
+export type TaskRow = Omit<Row<Task, 'nextDueDate' | 'currentExpiryDate', 'createdAt' | 'updatedAt'>, 'setAside'> & { setAside?: SetAsideRow }
 export type InterventionRow = Row<Intervention, 'date' | 'expiryDate', 'createdAt' | 'updatedAt'>
 export type GroupRow = Row<Group, never, 'createdAt' | 'updatedAt'>
 /** An equipment document or an intervention photo. */
@@ -47,8 +57,20 @@ export function toTaskRow(task: Task): TaskRow {
     ...task,
     nextDueDate: fromApiDate(task.nextDueDate),
     currentExpiryDate: fromApiDate(task.currentExpiryDate),
+    setAside: task.setAside == null ? undefined : toSetAsideRow(task.setAside),
     createdAt: fromApiTimestamp(task.createdAt),
     updatedAt: fromApiTimestamp(task.updatedAt),
+  }
+}
+
+/** A task's set-aside as a row holds it: its days as CalendarDate strings. */
+function toSetAsideRow(setAside: SetAside): SetAsideRow {
+  return {
+    reason: setAside.reason,
+    note: setAside.note,
+    until: fromApiDate(setAside.until),
+    // The API requires since; a broken answer reads as an unknown day.
+    since: fromApiDate(setAside.since) ?? '',
   }
 }
 

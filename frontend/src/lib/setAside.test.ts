@@ -180,7 +180,7 @@ describe('the Can\'t do yet page', () => {
 
 describe('saveSetAside and bringBack', () => {
   function fakeApi(answer: Task, fail?: Error) {
-    const calls: { put: { id: number, setAsideInput: SetAsideInput }[], delete: number[] } = { put: [], delete: [] }
+    const calls: { put: { id: number, today: Date, setAsideInput: SetAsideInput }[], delete: number[] } = { put: [], delete: [] }
     const api: SetAsideApi = {
       setTaskAside: async req => {
         calls.put.push(req)
