@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { deletePhoto, interventionPhotos, taskPhotos, uploadPhotos } from '@/lib/photos'
+import { Icon } from '@/components/icons'
+import { addingText, deletePhoto, interventionPhotos, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
 import { toFileRow } from '@/lib/rows'
 import type { FileRow } from '@/lib/rows'
 
@@ -17,12 +18,13 @@ interface PhotosProps {
 }
 
 /**
- * The photos of a saved intervention or task, in its form: the grid,
- * "+ Add photo", a confirmation before each delete, and a full-screen viewer
- * (doc/gui/interventions.md and doc/gui/tasks.md, "Photos"). The two owners
- * differ only by the API the photos go through. Each change is saved at once,
- * whatever the form's Save or Cancel, so the section says so. Its state is
- * its own, dropped when the form closes.
+ * The photos of a saved intervention or task, in its form: the grid of
+ * thumbnails (the server's small copies), "Add a photo" under it, several
+ * chosen at once with their progress, each refusal with its reason under the
+ * grid, and a full-screen viewer (doc/gui/photos.md, "Photo grid"). The two
+ * owners differ only by the API the photos go through. Each change is saved at
+ * once, whatever the form's Save or Cancel, so the section says so. Its state
+ * is its own, dropped when the form closes.
  */
 export function Photos({ owner, ownerId }: PhotosProps) {
   const photoOwner = useMemo(
@@ -32,7 +34,10 @@ export function Photos({ owner, ownerId }: PhotosProps) {
   const [photos, setPhotos] = useState<FileRow[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [uploading, setUploading] = useState(false)
+  // The reason of each photo the last choice refused, under the grid.
+  const [refusals, setRefusals] = useState<string[]>([])
+  // The uploads of the choice in flight: how many are saved, how many were picked.
+  const [adding, setAdding] = useState<{ saved: number; total: number } | null>(null)
   // The stored name of the photo being deleted.
   const [deletingName, setDeletingName] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<FileRow | null>(null)
@@ -72,13 +77,16 @@ export function Photos({ owner, ownerId }: PhotosProps) {
     // handler returns, and emptying the field empties its live FileList.
     const input = e.currentTarget
     const files = input.files ? Array.from(input.files) : []
-    if (uploading || files.length === 0) return
-    setUploading(true)
+    if (adding !== null || files.length === 0) return
+    setAdding({ saved: 0, total: files.length })
+    setRefusals([])
     setError(null)
-    const failure = await uploadPhotos(files, photoOwner)
-    if (failure === null) await reload()
-    else setError(failure)
-    setUploading(false)
+    // A refusal does not stop the others of the same choice: each keeps its
+    // reason, shown under the grid.
+    const reasons = await uploadPhotos(files, photoOwner, (saved, total) => setAdding({ saved, total }))
+    setAdding(null)
+    setRefusals(reasons)
+    if (reasons.length < files.length) await reload()
     input.value = ''
   }
 
@@ -108,8 +116,8 @@ export function Photos({ owner, ownerId }: PhotosProps) {
           <div key={f.name} className="photo-thumb">
             {f.missing
               // A photo missing on the server has nothing to show full-screen (#122).
-              ? <div className="photo-thumb__missing" title={f.originalName}>Photo missing on server</div>
-              : <img className="photo-thumb__img" src={f.url} alt={f.originalName} onClick={() => setViewing(f)} />}
+              ? <div className="photo-thumb__missing" title={f.originalName}>Photo missing on the server</div>
+              : <img className="photo-thumb__img" src={photoThumbnailUrl(f.url)} alt={f.originalName} onClick={() => setViewing(f)} />}
             <button className="photo-thumb__del" title="Delete photo" onClick={() => setConfirmDelete(f)} disabled={deletingName === f.name}>×</button>
           </div>
         ))}
@@ -120,15 +128,15 @@ export function Photos({ owner, ownerId }: PhotosProps) {
   return (
     <>
       <div className="photo-section">
-        <div className="photo-section__header">
-          <label className="form-field__label">Photos <span className="photo-section__note">saved immediately</span></label>
-          <label className="btn btn--small btn--accent">
-            {uploading ? 'Uploading...' : '+ Add photo'}
-            <input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onUploadChange} disabled={uploading} />
-          </label>
-        </div>
+        <label className="form-field__label">Photos <span className="photo-section__note">saved immediately</span></label>
         {error && <div className="flash flash--error">{error}</div>}
         {content}
+        {refusals.map((reason, i) => <div key={`${i}-${reason}`} className="flash flash--error">{reason}</div>)}
+        <label className="photo-add">
+          <Icon name="plus" />
+          {adding === null ? 'Add a photo' : addingText(adding)}
+          <input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onUploadChange} disabled={adding !== null} />
+        </label>
       </div>
       {confirmDelete && (
         <ConfirmPhotoDelete
@@ -165,7 +173,7 @@ function ConfirmPhotoDelete({ photo, deleting, onCancel, onDelete }: ConfirmPhot
       <div className="modal modal--narrow">
         <h2 className="modal__title">Delete photo</h2>
         {photo.missing
-          ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on server</div>
+          ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
           : <img className="photo-confirm__preview" src={photo.url} alt={photo.originalName} />}
         <p className="confirm-text">Delete this photo? This cannot be undone.</p>
         <div className="modal__actions">
