@@ -48,13 +48,13 @@ func (h *Handler) UploadInterventionFile(ctx echo.Context, id int) error {
 	return h.uploadAttachment(ctx, photos, attachments.Photo, photosURL(id))
 }
 
-func (h *Handler) GetInterventionFile(ctx echo.Context, id int, filename string) error {
+func (h *Handler) GetInterventionFile(ctx echo.Context, id int, filename string, params generated.GetInterventionFileParams) error {
 	extendWriteDeadline(ctx)
 	photos, ok, err := h.photosOf(ctx, id)
 	if !ok {
 		return err
 	}
-	return h.serveAttachment(ctx, photos, filename)
+	return h.servePhoto(ctx, photos, filename, sizeParam(params.Size))
 }
 
 func (h *Handler) DeleteInterventionFile(ctx echo.Context, id int, filename string) error {

@@ -3,6 +3,7 @@ package tests
 import (
 	"bytes"
 	"encoding/binary"
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // Issue #317, slice 2: small copies of photos (doc/file-storage.md, "Small
@@ -227,7 +229,10 @@ func TestPhotoSize_EquipmentPhotoRoute(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PUT photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	photo := decodeFile(t, rec)
+	var photo generated.FileInfo
+	if err := json.Unmarshal(rec.Body.Bytes(), &photo); err != nil {
+		t.Fatalf("decode PUT photo response: %v", err)
+	}
 	relDir := filepath.Join("equipments", itoa(eqID), "photo")
 
 	assertCopy(t, e, photo.Url, "small", sizedCopyPath(baseDir, "small", relDir, photo.Name), 200, 100)

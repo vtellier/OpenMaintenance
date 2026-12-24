@@ -147,6 +147,16 @@ func (k *Kind) disposition(originalName string) string {
 	return fmt.Sprintf("attachment; filename=%q", originalName)
 }
 
+// cacheControl is the Cache-Control a file of this kind is served with: a
+// photo may be kept by browsers, an address always naming the same image
+// (doc/file-storage.md, "Small copies of photos"). Other kinds answer none.
+func (k *Kind) cacheControl() string {
+	if k.photo {
+		return "private, max-age=31536000, immutable"
+	}
+	return ""
+}
+
 // Owner names whose attachments a call is about: a kind and the id of the
 // entity that owns them, plus the equipment their directory is kept under.
 // The caller builds it once it has checked that the owner exists.
@@ -202,9 +212,10 @@ type Attachment struct {
 
 // Download is what serving an attachment needs.
 type Download struct {
-	Path        string // absolute path of the file on disk
-	MimeType    string
-	Disposition string // the Content-Disposition header value
+	Path         string // absolute path of the file on disk
+	MimeType     string
+	Disposition  string // the Content-Disposition header value
+	CacheControl string // the Cache-Control header value, empty for none
 }
 
 var (

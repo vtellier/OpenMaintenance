@@ -51,9 +51,38 @@ func (h *Handler) serveAttachment(ctx echo.Context, o attachments.Owner, name st
 	if err != nil {
 		return attachmentError(ctx, err)
 	}
+	return h.serveDownload(ctx, d)
+}
+
+// servePhoto streams the photo of o named name at the size the request asks
+// for (doc/file-storage.md, "Small copies of photos"): the small copy when
+// one can be made, the original otherwise.
+func (h *Handler) servePhoto(ctx echo.Context, o attachments.Owner, name, size string) error {
+	d, err := h.attachments().OpenSized(o, name, attachments.ParseSize(size))
+	if err != nil {
+		return attachmentError(ctx, err)
+	}
+	return h.serveDownload(ctx, d)
+}
+
+// serveDownload answers d: its type, disposition and cache rule, then its
+// bytes.
+func (h *Handler) serveDownload(ctx echo.Context, d attachments.Download) error {
 	ctx.Response().Header().Set("Content-Type", d.MimeType)
 	ctx.Response().Header().Set("Content-Disposition", d.Disposition)
+	if d.CacheControl != "" {
+		ctx.Response().Header().Set("Cache-Control", d.CacheControl)
+	}
 	return ctx.File(d.Path)
+}
+
+// sizeParam reads a size query parameter, whatever operation's named type it
+// is, and answers "" when the request named none.
+func sizeParam[S ~string](p *S) string {
+	if p == nil {
+		return ""
+	}
+	return string(*p)
 }
 
 // listAttachments answers the attachments of o, served under urlPrefix.

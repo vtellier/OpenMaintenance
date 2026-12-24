@@ -11,6 +11,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	"github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
@@ -143,12 +144,12 @@ func (h *Handler) photoSourceOf(equipmentID int, rawURL string) (attachments.Own
 	return attachments.Owner{}, "", false
 }
 
-func (h *Handler) GetEquipmentPhoto(ctx echo.Context, id int, filename string) error {
+func (h *Handler) GetEquipmentPhoto(ctx echo.Context, id int, filename string, params generated.GetEquipmentPhotoParams) error {
 	extendWriteDeadline(ctx)
 	if _, ok, err := h.loadEquipment(ctx, id); !ok {
 		return err
 	}
-	return h.serveAttachment(ctx, attachments.EquipmentPhotoOwner(id), filename)
+	return h.servePhoto(ctx, attachments.EquipmentPhotoOwner(id), filename, sizeParam(params.Size))
 }
 
 // DeleteEquipmentPhoto removes the equipment's photo and answers 204, also

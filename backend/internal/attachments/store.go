@@ -179,9 +179,10 @@ func (s *Store) open(o Owner, name string, size Size) (Download, error) {
 		return Download{}, ErrNotFound
 	}
 	d := Download{
-		Path:        abs,
-		MimeType:    detectMime(abs),
-		Disposition: o.kind.disposition(originalName),
+		Path:         abs,
+		MimeType:     detectMime(abs),
+		Disposition:  o.kind.disposition(originalName),
+		CacheControl: o.kind.cacheControl(),
 	}
 	if size == "" || !o.kind.photo {
 		return d, nil
