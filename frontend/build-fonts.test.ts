@@ -1,6 +1,7 @@
 // The fonts ship with the app (#230): the built index.html and stylesheets
 // name no external origin (no Google Fonts, no CDN), and the woff2 files the
 // stylesheet declares are emitted next to them.
+// Figtree replaces Inter with the new look (#319, doc/gui/design.md).
 // The test builds the app into a throwaway directory and reads the output.
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -41,8 +42,8 @@ test('the built stylesheets reference no external origin', () => {
   expect(css).not.toMatch(externalUrl)
 })
 
-test('Inter and JetBrains Mono are emitted as woff2, Latin and Latin Extended', () => {
-  for (const family of ['inter', 'jetbrains-mono']) {
+test('Figtree and JetBrains Mono are emitted as woff2, Latin and Latin Extended', () => {
+  for (const family of ['figtree', 'jetbrains-mono']) {
     for (const subset of ['latin', 'latin-ext']) {
       expect(fonts.some(f => f.startsWith(`${family}-${subset}-`)), `${family} ${subset}`).toBe(true)
     }
