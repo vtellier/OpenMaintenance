@@ -49,6 +49,23 @@ func (s *Store) DeleteEquipment(ex Execer, equipmentID int, taskIDs, interventio
 	return s.removal([]string{equipmentDir(equipmentID)}), nil
 }
 
+// DeleteOwner removes every attachment of o: their rows, then their files. It
+// is not an error when o has none. A file already gone from disk is not an
+// error either, and a file that cannot be removed is only logged: the row is
+// gone, so the attachment is.
+func (s *Store) DeleteOwner(o Owner) error {
+	list, err := s.List(o)
+	if err != nil {
+		return err
+	}
+	for _, a := range list {
+		if err := s.Delete(o, a.Name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // deleteRows deletes the rows of every attachment of o.
 func deleteRows(ex Execer, o Owner) error {
 	_, err := ex.Exec(`DELETE FROM `+o.kind.table+` WHERE `+o.kind.ownerColumn+` = ?`, o.id)

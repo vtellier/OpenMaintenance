@@ -435,6 +435,123 @@ paths:
           description: Document deleted
         '404':
           description: Document not found
+  /equipments/{id}/photo:
+    put:
+      operationId: putEquipmentPhoto
+      summary: Set the equipment's photo
+      description: >
+        Set the equipment's photo, replacing the one there is (doc/file-storage.md,
+        "Equipment photo"): upload it as the `file` part of a multipart form, or,
+        with a JSON body `{"from": "<url>"}`, copy a photo of one of this
+        equipment's tasks or interventions, `from` being its File.url. Answers
+        the File; its address changes with each new photo. Only image files are
+        accepted (JPEG, PNG, WebP, GIF), up to 10 MB.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The photo to upload
+          application/json:
+            schema:
+              type: object
+              required:
+                - from
+              properties:
+                from:
+                  type: string
+                  description: The URL of one of this equipment's task or intervention photos to copy (a File.url value)
+      responses:
+        '200':
+          description: The photo, set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileInfo'
+        '400':
+          description: The form could not be read or has no `file` part (`missing file`), or `from` names anything else than a photo of this equipment (`Photo not found on this equipment`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Equipment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: File exceeds the maximum allowed size
+        '415':
+          description: Unsupported media type
+    delete:
+      operationId: deleteEquipmentPhoto
+      summary: Remove the equipment's photo
+      description: Remove the equipment's photo. Answers 204 also when it has none.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      responses:
+        '204':
+          description: Photo removed, or there was none
+        '404':
+          description: Equipment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /equipments/{id}/photo/{filename}:
+    get:
+      operationId: getEquipmentPhoto
+      summary: Serve the equipment's photo
+      description: Serve the raw bytes of the equipment's photo inline so it can be displayed.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+        - in: path
+          name: filename
+          schema:
+            type: string
+          required: true
+          description: Stored filename of the photo (the FileInfo.name value)
+      responses:
+        '200':
+          description: The photo bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Equipment not found, or no such photo
   /spaces/{slug}/groups:
     get:
       operationId: listGroups

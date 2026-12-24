@@ -40,9 +40,39 @@ func (s *Store) abs(relPath string) string {
 // lying announcement cannot exceed it. A refused or failed upload leaves no
 // file and no row behind.
 func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Reader) (Attachment, error) {
+	st, err := s.stage(o, originalName, declaredSize, src)
+	if err != nil {
+		return Attachment{}, err
+	}
+	uploadedAt := time.Now()
+	if _, err := s.db.Exec(
+		`INSERT INTO `+o.kind.table+` (`+o.kind.ownerColumn+`, file_path, original_name, uploaded_at)
+		 VALUES (?, ?, ?, ?)`,
+		o.id, st.relPath, originalName, uploadedAt,
+	); err != nil {
+		os.Remove(st.absPath)
+		return Attachment{}, err
+	}
+	return s.attachment(st.relPath, originalName, uploadedAt), nil
+}
+
+// staged is an upload validated against its kind's rules and written to disk
+// under the owner's directory, flushed and closed, with no row yet pointing
+// at it.
+type staged struct {
+	relPath string // relative to the base directory
+	absPath string
+}
+
+// stage validates the file read from src against the kind's cap and allowed
+// types, then writes it under a fresh random name in o's directory, flushed
+// to disk. declaredSize is the size the upload announced; the cap is enforced
+// on it first, then again while reading, so a lying announcement cannot
+// exceed it. A refused or failed upload leaves no file behind.
+func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.Reader) (staged, error) {
 	k := o.kind
 	if declaredSize > k.maxSize {
-		return Attachment{}, k.TooLarge()
+		return staged{}, k.TooLarge()
 	}
 
 	ext := filepath.Ext(originalName)
@@ -53,7 +83,7 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 		n, _ := io.ReadFull(src, head)
 		allowed, ok := k.types[http.DetectContentType(head[:n])]
 		if !ok {
-			return Attachment{}, refusal{ErrNotAllowed, k.typeRefusal}
+			return staged{}, refusal{ErrNotAllowed, k.typeRefusal}
 		}
 		ext = allowed
 		src = io.MultiReader(bytes.NewReader(head[:n]), src)
@@ -61,17 +91,17 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 
 	name, err := randomName()
 	if err != nil {
-		return Attachment{}, err
+		return staged{}, err
 	}
 	relPath := o.path(name + ext)
 	absPath := s.abs(relPath)
 
 	if err := os.MkdirAll(filepath.Dir(absPath), 0755); err != nil {
-		return Attachment{}, err
+		return staged{}, err
 	}
 	dst, err := createFile(absPath)
 	if err != nil {
-		return Attachment{}, err
+		return staged{}, err
 	}
 	// +1 lets an over-cap body be told apart from one exactly at the cap.
 	written, err := io.Copy(dst, io.LimitReader(src, k.maxSize+1))
@@ -86,23 +116,13 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 	}
 	if err != nil {
 		os.Remove(absPath)
-		return Attachment{}, err
+		return staged{}, err
 	}
 	if written > k.maxSize {
 		os.Remove(absPath)
-		return Attachment{}, k.TooLarge()
+		return staged{}, k.TooLarge()
 	}
-
-	uploadedAt := time.Now()
-	if _, err := s.db.Exec(
-		`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at)
-		 VALUES (?, ?, ?, ?)`,
-		o.id, relPath, originalName, uploadedAt,
-	); err != nil {
-		os.Remove(absPath)
-		return Attachment{}, err
-	}
-	return s.attachment(relPath, originalName, uploadedAt), nil
+	return staged{relPath: relPath, absPath: absPath}, nil
 }
 
 // List returns the attachments of o, oldest upload first. An attachment whose
