@@ -112,6 +112,13 @@ var crossCases = map[string][]crossCase{
 			return map[string]any{"interventions": []map[string]any{{"equipment_id": t.eq, "exceptional_label": "x", "date": pastDate()}}}
 		}},
 	},
+	"POST /spaces/{slug}/interventions/undo": {
+		// A token that names nothing changes nothing, so the control on the
+		// rows' own space succeeds; the space of the path is checked first.
+		{method: "POST", path: "/spaces/{slug}/interventions/undo", body: bodyOf(map[string]any{
+			"interventions": []any{}, "equipments": []any{}, "tasks": []any{},
+		})},
+	},
 
 	"GET /equipments/{id}":    {{method: "GET", path: "/equipments/{eq}"}},
 	"DELETE /equipments/{id}": {{method: "DELETE", path: "/equipments/{eq}"}},
