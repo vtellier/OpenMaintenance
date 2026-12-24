@@ -1,6 +1,8 @@
 # OpenMaintenance
 
-Tracking the maintenance of owned equipment (boats, cars, homes): what must be done, when, and what was done.
+Tracking the maintenance of owned equipment (boats, cars, homes): what its manufacturer asks for, when it is due, and what was done.
+
+These are the terms of the code, the API and the specs. The screens use everyday words for some of them, listed in [doc/gui/design.md](./doc/gui/design.md#words-on-screen).
 
 ## Language
 
@@ -17,6 +19,10 @@ _Avoid_: Retired, archived, deleted
 **Group**:
 A named set of equipments that organises the Equipments list (e.g. "Winches": port winch, starboard winch, port and starboard cabin-top winches). It has no tasks, interventions or status of its own. An equipment belongs to at most one group.
 _Avoid_: Category, folder, system, tag
+
+**Maintenance program**:
+The tasks of an equipment: what its manufacturer asks for, and how often, copied from its manual. Helping its owner respect it is the first goal of the app.
+_Avoid_: Service plan, schedule, checklist
 
 **Task**:
 A recurring maintenance checkpoint on one equipment, which says when it is next due.
@@ -38,7 +44,10 @@ The expiry date of the part already fitted when an expiry task is created, befor
 
 **Intervention**:
 A recorded maintenance action on an equipment, either for a task (standard) or a one-off (exceptional).
-_Avoid_: Log entry, job
+_Avoid_: Log entry
+
+**Job**:
+An intervention, on screen: "Save 3 jobs", "Delete this job". Never used for a task.
 
 **Hour-meter replacement**:
 An exceptional intervention recording that an equipment's hour-meter was changed or reset while the equipment kept its running time. It holds the date, the old counter's last reading and the new counter's first reading. An equipment can have several over its life.
@@ -60,7 +69,7 @@ The current reading, when the intervention it may have come from was deleted or 
 
 **Report**:
 A printable document about one equipment, made of the tasks chosen as work to do and, optionally, chosen past intervention days, to hand to a professional.
-_Avoid_: Export (the Markdown copy of the Tasks tab), work order
+_Avoid_: Export (the Markdown copy of the maintenance program), work order
 
 **Due status**:
 How a task stands today, worst first: overdue, incomplete, due soon, OK. Computed on each read, never stored; the tasks of a decommissioned equipment have none.
@@ -68,6 +77,10 @@ How a task stands today, worst first: overdue, incomplete, due soon, OK. Compute
 **Incomplete**:
 The state of a task, or of an equipment, that lacks a value only the user can give (an expiry date, the starting point of a months interval, an hour-meter reading). It is not late and not on time: it is unknown, and the app never invents the value. It ranks after overdue and before due soon.
 _Avoid_: Overdue (for a missing value), unknown, invalid, pending
+
+**Set aside**:
+The state of a task that cannot be done yet because it needs something first: a professional, a part, the right moment, or something else. It can have a date on which it comes back by itself. It stays as due as it was: setting a task aside moves it out of "Do next", never its due date.
+_Avoid_: Snoozed, postponed, waiting, blocked, on hold
 
 **Date baseline**:
 The date a months interval is counted from: the task's last intervention, else the equipment's date of commissioning. A task with neither is incomplete.
@@ -81,7 +94,7 @@ A day on the calendar (`YYYY-MM-DD`) with no time of day and no timezone: an int
 _Avoid_: Timestamp (for these), datetime
 
 **Attachment**:
-A file the user adds to an equipment (a document, e.g. a manual or an invoice) or a photo to a task or to an intervention.
+A file the user adds to an equipment (a document, e.g. a manual or an invoice), its own photo, or a photo to a task or to an intervention.
 _Avoid_: Upload, blob, file
 
 ### Access

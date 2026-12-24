@@ -17,12 +17,15 @@ This folder contains the **features, specifications and the security guide** of 
 - [file-storage.md](./file-storage.md) — File attachment storage design (pictures, documents, photos)
 - [localisation.md](./localisation.md) — Locale and format settings (language, date, time, number)
 - **GUI specs** ([./gui](./gui))
+  - [design.md](./gui/design.md) — Principles, words on screen, colors, common parts
   - [navigation.md](./gui/navigation.md) — App shell, navigation pattern, responsive layout
-  - [dashboard.md](./gui/dashboard.md) — Landing screen: upcoming tasks across equipments
-  - [equipments.md](./gui/equipments.md) — Equipments list and detail screens
-  - [tasks.md](./gui/tasks.md) — Maintenance program (tasks per equipment)
-  - [interventions.md](./gui/interventions.md) — Logging a maintenance action
-  - [history.md](./gui/history.md) — Global intervention history
+  - [dashboard.md](./gui/dashboard.md) — Home: do next, coming up, can't do yet, the tour
+  - [equipments.md](./gui/equipments.md) — Equipment list and page
+  - [tasks.md](./gui/tasks.md) — Maintenance program, task page, set aside, export
+  - [interventions.md](./gui/interventions.md) — Log work: one job or several
+  - [history.md](./gui/history.md) — History and past-work page
+  - [search.md](./gui/search.md) — Search in a space
+  - [photos.md](./gui/photos.md) — Photos and documents: grids, viewer, equipment photo
   - [report.md](./gui/report.md) — Printable equipment report
   - [spaces.md](./gui/spaces.md) — New space, space page (members, invites, leave, delete), Create your first space
   - [settings.md](./gui/settings.md) — App-wide settings (theme, etc.)

@@ -1,0 +1,51 @@
+# Photos and documents
+
+How the app shows and adds pictures and files. The storage and the routes are in [file-storage.md](../file-storage.md).
+
+## Where they show
+
+| Page | Photos | Documents |
+|---|---|---|
+| [Task](./tasks.md#task-page) | The task's | Its equipment's |
+| [Past work](./history.md#past-work-page) | The intervention's | |
+| [Equipment](./equipments.md#equipment-page) | All of them: its own, its tasks' and its past work's | Its own |
+
+A photo is never only a count: wherever photos exist, they are there to see.
+
+In a list, a task's picture is its first photo, or its equipment's picture. Past work's is its first photo, or a check mark.
+
+## Photo grid
+
+- Thumbnails, each opening the viewer. The equipment page shows the 6 most recent, then "All 42 photos", which shows the rest in place.
+- **Add a photo** under the grid, on the task and past-work pages. Several can be chosen at once; a phone also offers its camera.
+- **A photo is saved as soon as it is chosen**, with its progress: no form has to be saved first. Only [Log work](./interventions.md#step-2-details) keeps its photos until the save, as the jobs do not exist yet.
+- A JPEG, PNG, WebP or GIF image of up to 10 MB. **A refused upload** shows the server's reason under the grid, e.g. "file exceeds the 10 MB limit"; "Could not add the photo" when there is none. The other photos of the same choice are still added.
+- **A photo whose file is gone** shows "Photo missing on the server" in its place. It can still be deleted, from its **⋯**.
+
+## Viewer
+
+Full screen, on a dark background, with the original photo.
+
+- **Swipe**, the arrow keys, or **Previous** and **Next** go through the grid's photos. "2 of 5" says where it is.
+- **Pinch or double-tap** zooms.
+- **On an equipment's page**, each photo says where it comes from: "Engine oil & filter change, 24 Apr", which opens that page.
+- **⋯** holds **Use as the equipment's photo**, **Download** and **Delete photo** ("Delete this photo? This can't be undone.").
+- Close, Escape, or Back on a phone returns to the page, at the same place.
+
+## Equipment photo
+
+One photo per equipment, used wherever the equipment is shown: cards, lists, the top of its page.
+
+- **Without one**, the equipment's emoji stands in ([Visual identity](../data-model.md#visual-identity-icon)). It stays mandatory.
+- **Set it** with **Add its photo** on the equipment page when there is none, from the edit form, or from the viewer. **Change** and **Remove** are in the edit form. Each is saved at once.
+- **Use as the equipment's photo** copies the photo: deleting the original later changes nothing.
+
+## Documents
+
+- **A row**: the file's name, its type and size, its date. **Tapping it opens it**:
+  - a PDF opens in the browser, in a new tab, without downloading it first. A browser that cannot show PDFs downloads it, as before;
+  - an image opens in the viewer;
+  - any other file is downloaded.
+- **⋯** on the row holds **Download** and, on the equipment page only, **Delete** ("Delete Engine manual.pdf? This can't be undone.").
+- **Add a document** on the equipment page: any type, up to 50 MB, with its progress. A refused upload shows the server's reason; "Could not add the document" when there is none.
+- **A document whose file is gone** shows "File missing on the server" in place of its size. It does not open and can still be deleted.

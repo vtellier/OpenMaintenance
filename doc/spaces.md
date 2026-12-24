@@ -32,6 +32,14 @@ How several people or households share one instance, each seeing only their own 
   - A slug that is free again, after a change or a deletion, can be taken by another space.
 - **What a slug tells**: creating a space or changing its slug shows whether another space uses that slug ("our-boat-2", "This address is taken"). Nothing else about that space.
 
+### Drawing
+
+A space has a **drawing**, shown in Home's header: `boat`, `car`, `house` or `none`. An owner chooses it when creating the space and on its page.
+
+- **`none`** by default, for a new space and for those of before v3.0.0: the header is plain.
+- It is decoration: nothing else depends on it.
+- **On an open instance**, whose space cannot be edited, it is always `none`.
+
 ### Where the space is stored
 
 - **Only equipments and groups carry a `space_id`.** A task's space is its equipment's. An intervention's space is its equipment's. A document's and a photo's are those of the equipment, the task or the intervention they belong to. There is one source of truth, so nothing has to be kept in step when an intervention moves to another equipment (a task never moves, #85).
@@ -59,6 +67,8 @@ The routes that list or create rows take the space in their path:
 | `GET`, `POST /api/spaces/{slug}/groups` | `GET`, `POST /api/groups` |
 | `GET`, `POST /api/spaces/{slug}/tasks` | `GET`, `POST /api/tasks` |
 | `GET`, `POST /api/spaces/{slug}/interventions` | `GET`, `POST /api/interventions` |
+| `POST /api/spaces/{slug}/interventions/batch`, `…/interventions/undo` | new in v3.0.0 ([data-model.md](./data-model.md#logging-several-jobs)) |
+| `GET /api/spaces/{slug}/search` | new in v3.0.0 ([gui/search.md](./gui/search.md#api)) |
 
 - **A slug that is not one of the caller's spaces** answers `404 {"error": "Space not found"}`, whether such a space exists or not.
 - **A list returns only that space's rows.** The photo counts of the tasks and of the interventions count only that space's photos.
@@ -67,7 +77,7 @@ The routes that list or create rows take the space in their path:
 
 ### Rows by id
 
-The routes that name a row by id (27 with the task photos of #26) keep their path: `/api/equipments/{id}` with its hours, documents and tasks; `/api/groups/{id}`; `/api/tasks/{id}` with its interventions and its photos; `/api/interventions/{id}` with its photos.
+The routes that name a row by id keep their path: `/api/equipments/{id}` with its hours, photo, documents and tasks; `/api/groups/{id}`; `/api/tasks/{id}` with its set-aside, its interventions and its photos; `/api/interventions/{id}` with its photos.
 
 - **A row outside the caller's spaces answers `404`**, with the same body as a row that does not exist ("Equipment not found", "Task not found"…), so nothing tells the two apart. Never `403`.
 - **The check is the row's space**:
@@ -98,9 +108,9 @@ Unique within a space, ignoring case ([data-model.md](./data-model.md#group)). T
 
 | Route | Who | What it does |
 |---|---|---|
-| `GET /api/spaces` | any account | `200` with the caller's spaces, by name: `slug`, `name`, `role` (`owner` or `member`). On an open instance: the one space, with `role: null`. |
-| `POST /api/spaces` | any account | `{name}`: creates a space, the caller its owner, with a slug made from the name: `201 {slug, name, role}`. |
-| `PUT /api/spaces/{slug}` | owners | `{name, slug}`: renames it, changes its slug, or both: `200 {slug, name, role}`. `400` for a slug that breaks the rules; `409` for a taken one. |
+| `GET /api/spaces` | any account | `200` with the caller's spaces, by name: `slug`, `name`, `drawing`, `role` (`owner` or `member`). On an open instance: the one space, with `role: null`. |
+| `POST /api/spaces` | any account | `{name, drawing}`: creates a space, the caller its owner, with a slug made from the name: `201 {slug, name, drawing, role}`. `drawing` is optional; an unknown one is refused with `400`. |
+| `PUT /api/spaces/{slug}` | owners | `{name, slug, drawing}`: changes its name, its slug and its drawing: `200 {slug, name, drawing, role}`. Without `drawing`, it keeps its own. `400` for a slug that breaks the rules; `409` for a taken one. |
 | `DELETE /api/spaces/{slug}` | owners | Deletes it with all its data: `204`. |
 | `GET /api/spaces/{slug}/members` | members | `200` with each member, owners first, then by username: `username`, `role`. |
 | `PUT /api/spaces/{slug}/members/{username}` | owners | `{role}`, `owner` or `member`: `204`. `409` for the last owner. |
@@ -182,7 +192,7 @@ Rows point at a space by its id, never by its slug, so changing a slug touches o
 
 The browser's addresses name the current space under the prefix `/s/`. The screens that use them are in [gui/navigation.md](./gui/navigation.md).
 
-- **A space's pages** live under `/s/<slug>/`: `/s/our-boat/` is its Dashboard, `/s/our-boat/equipments/12` one of its equipments. The prefix keeps slugs from ever clashing with the app's other pages.
+- **A space's pages** live under `/s/<slug>/`: `/s/our-boat/` is its Home, `/s/our-boat/equipments/12` one of its equipments. The prefix keeps slugs from ever clashing with the app's other pages.
 - **Pages that belong to no space** keep their addresses: sign-in, invite and set-password pages, and the parts of Settings that are about the device, the account or the instance.
 - **`/`** opens the last space used on this device, or the first the account is in. An account in no space gets "Create your first space".
 - **Addresses from before v2.1.0** (`/equipments/12`, `/history`) open the same page under `/s/<slug>/` ([gui/navigation.md](./gui/navigation.md#addresses-from-before-v210)).

@@ -102,7 +102,7 @@ For an account with a [second factor](../accounts.md#second-factor-236), after t
 - **Save**:
   - The browser first checks that the two fields match and are at least 12 characters long.
   - The server then checks every rule ([accounts.md](../accounts.md#password-rules)) and gives the reason when one fails, shown under the fields.
-  - On success, the browser is signed in and loads the Dashboard (`/`).
+  - On success, the browser is signed in and loads Home (`/`).
   - **On success, for an account with a [second factor](../accounts.md#set-password-links-and-resets)**, the browser is not signed in. The page shows "Password saved. Sign in with it and a code from your app." with a **Sign in** button, which opens the sign-in page with the username filled in.
 
 ## Invite page (`/invite#<token>`)
@@ -146,7 +146,7 @@ The form above, for both kinds, when no one is signed in.
 
   | Answer | What happens |
   |---|---|
-  | `204` | Loads `/`, signed in. For an invite into a space, that is the space's Dashboard; for the admin's, [Create your first space](./spaces.md#create-your-first-space). |
+  | `204` | Loads `/`, signed in. For an invite into a space, that is the space's Home; for the admin's, [Create your first space](./spaces.md#create-your-first-space). |
   | `400`, `code: "username_taken"` | "This username is taken." under the username. |
   | `400` | Its reason, under the fields. |
   | `404` | The expired-invite text above. |
@@ -176,7 +176,7 @@ When this browser is already signed in:
 
 | Answer | What happens |
 |---|---|
-| `200` | Loads the space's Dashboard (`/s/<slug>/`). |
+| `200` | Loads the space's Home (`/s/<slug>/`). |
 | `409`, `code: "already_member"` | "You are already a member of Our boat.", with **Open Our boat** (`/s/<slug>/`). The invite stays valid for someone else. |
 | `404` | The expired-invite text above. |
 | `429` | "Too many attempts. Try again in N minutes." |

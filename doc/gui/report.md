@@ -39,11 +39,11 @@ This spec comes from a report built by hand, outside the app, for the diesel eng
 
 ### Entry point
 
-A **"Report"** link-button on the equipment's Tasks tab, between **Export** and **+ Add task** (see [tasks.md](./tasks.md#export-tasks)). Like Export, it is not shown when the equipment has no tasks. It is a plain link to `/s/<slug>/equipments/<id>/report` (`<a className="btn">`): a full page load, as every page is (ADR 0005).
+**Report**, under the maintenance program on the [equipment page](./equipments.md#equipment-page), beside **Export** (see [tasks.md](./tasks.md#export-tasks)), and in the page's **⋯** menu. Like Export, it is not shown when the equipment has no tasks. It is a plain link to `/s/<slug>/equipments/<id>/report` (`<a className="btn">`): a full page load, as every page is (ADR 0005).
 
 ### Route
 
-- The route is `/s/:slug/equipments/:id/report`, an equipment page like Equipment detail: it follows [the rules for addresses that name another space](./navigation.md#addresses-that-name-another-space), and `/equipments/:id/report` (from before v2.1.0) opens it under the equipment's space. Like Equipment detail, the route awaits `getEquipment` for the title: `"<name> report | OpenMaintenance"`, falling back to `"Equipment #<id> report | OpenMaintenance"`. The browser offers `document.title` as the PDF's file name when the user picks "Save as PDF".
+- The route is `/s/:slug/equipments/:id/report`, a page of an equipment: it follows [the rules for addresses that name another space](./navigation.md#addresses-that-name-another-space), and `/equipments/:id/report` (from before v2.1.0) opens it under the equipment's space. Like Equipment detail, the route awaits `getEquipment` for the title: `"<name> report | OpenMaintenance"`, falling back to `"Equipment #<id> report | OpenMaintenance"`. The browser offers `document.title` as the PDF's file name when the user picks "Save as PDF".
 - The page is wrapped in `<App currentPath={pathname}>`. `isActiveSection` already highlights Equipments for this path, so check it rather than change it.
 - No backend change: `backend/internal/spa/spa.go` already serves `index.html` for `/s/our-boat/equipments/3/report`.
 
@@ -55,7 +55,7 @@ Load what `EquipmentDetailPage`'s reload loads, in an effect with an `AbortContr
 - `taskApi.listTasksByEquipment({ equipmentId, today: apiToday() })` (the user's own date, [ADR 0013](../adr/0013-the-client-sends-its-today.md)), then `toTaskRow`, sorted with `byUrgency` (`lib/urgency.ts`);
 - `interventionApi.listInterventions({ slug })`, then `toInterventionRow`, filtered with `equipmentInterventions(…, equipmentId, equipmentTasks)` (`lib/interventions.ts`).
 
-A task's **last intervention** is `lastInterventionOfTask(interventions, task.id)`, the same one as "Last:" on the Tasks tab.
+A task's **last intervention** is `lastInterventionOfTask(interventions, task.id)`, the first one under Done on the [task page](./tasks.md#task-page).
 
 A load error shows the app's usual error state: *"Equipment not found."* on a 404, else *"Failed to load the report"*. While loading, show the usual loading state.
 
@@ -70,7 +70,7 @@ From top to bottom (desktop):
      - **Title**: a text field, prefilled with `<icon> <name>`. Emptied, the default comes back.
      - **Subtitle**: an optional text field, empty by default, placeholder *"e.g. boat name, serial number"*.
    - **Tasks**, with the count *"3 of 20 tasks selected"*:
-     - the shortcut bar **All**, **Overdue**, **Incomplete**, **Due soon**, **None**: reuse `selectionFor` and `shortcutDisabled` from `lib/taskExport.ts`. A shortcut replaces the selection and keeps the order. On the report page, **Overdue**, **Incomplete** and **Due soon** are disabled as well when they would select no task (`selectionFor` for the shortcut is empty): clicking one would only swap the document for `noTaskSelected`. **All** and **None** stay enabled whatever the list holds. This is a rule of the report page, next to the shared ones: `shortcutDisabled` keeps its decommissioned-only meaning in `lib/taskExport.ts`, and the Export dialog does not change.
+     - the shortcut bar **All**, **Overdue**, **May be overdue**, **Due soon**, **None**: reuse `selectionFor` and `shortcutDisabled` from `lib/taskExport.ts`. A shortcut replaces the selection and keeps the order. On the report page, **Overdue**, **May be overdue** and **Due soon** are disabled as well when they would select no task (`selectionFor` for the shortcut is empty): clicking one would only swap the document for `noTaskSelected`. **All** and **None** stay enabled whatever the list holds. This is a rule of the report page, next to the shared ones: `shortcutDisabled` keeps its decommissioned-only meaning in `lib/taskExport.ts`, and the Export dialog does not change.
      - a sort bar *"Sort:"* **Urgency**, **Oldest intervention**, **Name**. A sort reorders the whole list and keeps the selection.
      - one row per task, in the current order: a checkbox whose label is the task name, the urgency indicator (`dueIndicator` from `lib/taskRow.ts`, none on a decommissioned equipment), a drag handle, and **Move up** / **Move down** buttons.
    - **Last interventions**: one row per **intervention day** of the equipment, newest first, each with a checkbox: the date (`formatCalendarDate`), the number of interventions, and their labels, shortened with "…". Then a **Show comments** checkbox, unchecked by default. When the equipment has no intervention, the group says *"No interventions yet."*
@@ -275,7 +275,7 @@ The four strings are in the [table above](#language-and-formats). The report nev
 
 ## Related
 
-- #221: the Markdown Export of the Tasks tab. Reuse `selectionFor` and `shortcutDisabled`, and leave the Export dialog as it is.
+- #221: the Markdown Export. Reuse `selectionFor` and `shortcutDisabled`, and leave the Export dialog as it is.
 - #118: total hours across an hour-meter replacement; it plugs into `reportHours`.
 - #103: incomplete tasks, which this page words as unknown values. See [data-model.md](../data-model.md#incomplete).
 - #72: calendar dates in the API. The report reads dates through `lib/rows.ts` like every page, so it is unaffected.
