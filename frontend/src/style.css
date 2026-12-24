@@ -60,17 +60,18 @@
 
 :root, [data-theme="dark"] {
   --bg: #0c1d24;
-  --fg: #fafafa;
+  /* The palette the present screens were built on, kept as aliases of the
+     new tokens below so no screen drifts back to the amber accent or the
+     neutral greys (doc/gui/design.md, "Colors"; review of #319). */
+  --fg: var(--ink);
   --muted: #a3bcc3;
-  --border: #27272a;
-  --card: #18181b;
-  --card-hover: #27272a;
-  --border-hover: #3f3f46;
-  --accent: #ffb000;
-  --accent-dim: rgba(255, 176, 0, 0.12);
-  --accent-hover: rgba(255, 176, 0, 0.2);
-  --incomplete: #93a9c9;
-  --incomplete-dim: rgba(147, 169, 201, 0.15);
+  --border: var(--line);
+  --card: var(--soft);
+  --card-hover: var(--mint);
+  --border-hover: var(--muted);
+  --accent: var(--link);
+  --accent-dim: var(--mint);
+  --accent-hover: var(--line);
   /* The look of the new shell (doc/gui/design.md, "Colors"), dark values.
      look.test.ts pins them and their contrast. */
   --soft: #152d36;
@@ -93,17 +94,15 @@
 
 [data-theme="light"] {
   --bg: #ffffff;
-  --fg: #18181b;
+  --fg: var(--ink);
   --muted: #4d6670;
-  --border: #e4e4e7;
-  --card: #f4f4f5;
-  --card-hover: #e4e4e7;
-  --border-hover: #d4d4d8;
-  --accent: #b45309;
-  --accent-dim: rgba(180, 83, 9, 0.1);
-  --accent-hover: rgba(180, 83, 9, 0.18);
-  --incomplete: #47617f;
-  --incomplete-dim: rgba(71, 97, 127, 0.12);
+  --border: var(--line);
+  --card: var(--soft);
+  --card-hover: var(--mint);
+  --border-hover: var(--muted);
+  --accent: var(--link);
+  --accent-dim: var(--mint);
+  --accent-hover: var(--line);
   /* The look of the new shell (doc/gui/design.md, "Colors"), light values. */
   --soft: #f3f7f7;
   --mint: #e3f0f0;
@@ -801,12 +800,12 @@ code {
 }
 
 .hours-banner__updated.stale {
-  color: #f59e0b;
+  color: var(--warning);
   font-weight: 600;
 }
 
 .hours-banner__updated.very-stale {
-  color: #ef4444;
+  color: var(--late);
   font-weight: 600;
 }
 
@@ -1055,13 +1054,13 @@ code {
 }
 
 .equipment-card__hours .stale {
-  color: #f59e0b;
+  color: var(--warning);
   font-weight: 600;
 }
 
 .equipment-card__hours .very-stale,
 .detail-header__hours .very-stale {
-  color: #ef4444;
+  color: var(--late);
   font-weight: 600;
 }
 
@@ -1081,46 +1080,44 @@ code {
   gap: 6px;
 }
 
+/* A due status reads as plain colored text, as the approved prototype
+   draws it: no pill, so the text sits straight on the page or the card,
+   where look.test.ts pins its contrast. Late is the late red, due soon
+   and may be overdue the warning, OK the muted of the spec. */
 .due-indicator {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
 }
 
 .due-indicator--overdue {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.1);
+  color: var(--late);
 }
 
-/* A value is missing: not late, so never red (#103). */
+/* A value is missing: may be overdue, so the warning — never the late
+   red, which says a date the app does not have (#103). */
 .due-indicator--incomplete {
-  color: var(--incomplete);
-  background: var(--incomplete-dim);
+  color: var(--warning);
 }
 
 .no-reading {
-  color: var(--incomplete);
+  color: var(--warning);
   font-weight: 600;
 }
 
 .due-indicator--due-soon {
-  color: #f59e0b;
-  background: rgba(245, 158, 11, 0.1);
+  color: var(--warning);
 }
 
 .due-indicator--ok {
-  color: #22c55e;
-  background: rgba(34, 197, 94, 0.1);
+  color: var(--muted);
 }
 
 /* A decommissioned equipment: no due status, kept for its history (#113). */
 .due-indicator--decommissioned {
   color: var(--muted);
-  background: rgba(161, 161, 170, 0.15);
 }
 
 .equipment-card--decommissioned {
@@ -1891,8 +1888,8 @@ code {
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    background: var(--accent);
-    color: #fff;
+    background: var(--coral);
+    color: var(--on-coral);
     border: none;
     font-size: 28px;
     display: flex;
@@ -2384,9 +2381,9 @@ a.space-row:hover {
 
 .flash--warning {
   margin: 8px 0 0;
-  background: rgba(245, 158, 11, 0.1);
-  color: #d97706;
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  background: var(--peach);
+  color: var(--warning);
+  border: 1px solid var(--warning);
 }
 
 .address-field {
@@ -2714,7 +2711,7 @@ a.space-row:hover {
 }
 
 .second-factor-warning {
-  color: #d97706;
+  color: var(--warning);
   font-weight: 600;
 }
 
