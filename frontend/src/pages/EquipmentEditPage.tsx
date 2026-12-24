@@ -12,7 +12,7 @@ import { canSaveEdit, decommissioningInvalid, editFormOf, EMPTY_READING_HINT, la
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
 import { removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { readingFromInput } from '@/lib/hoursForm'
-import { COMMISSIONED_AT_HASH } from '@/lib/incomplete'
+import { COMMISSIONED_AT_HASH, DECOMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toGroupRow } from '@/lib/rows'
 import type { GroupRow } from '@/lib/rows'
@@ -242,9 +242,11 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
       </div>
       <div className="form-field">
         <label className="form-field__label" htmlFor="decommissioned-at">Out of service since</label>
+        {/* "Set it out of service" on the delete page opens the form here. */}
         <input
           id="decommissioned-at"
           type="date"
+          autoFocus={window.location.hash === DECOMMISSIONED_AT_HASH}
           min={form.commissionedAt}
           max={today}
           value={form.decommissionedAt}

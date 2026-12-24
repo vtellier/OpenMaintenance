@@ -14,6 +14,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Icon } from '@/components/icons'
 import { ListRow } from '@/components/ListRow'
 import { Message } from '@/components/Message'
+import { MoreMenu } from '@/components/MoreMenu'
 import { PageTopBar } from '@/components/PageTopBar'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
@@ -22,7 +23,7 @@ import { TaskFormModal } from '@/components/TaskFormModal'
 import { apiToday, today } from '@/lib/calendar-date'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
 import {
-  aboutRows, allPhotosText, doneBeforeRows, equipmentLoadError, hourMeterReadClassName, hourMeterReadText,
+  aboutRows, allPhotosText, doneBeforeRows, equipmentLoadError, equipmentPageMenu, hourMeterReadClassName, hourMeterReadText,
   hourMeterReadingText, partIdOfTab, photoGridVisible, showsAllPhotosButton, taskRowSubtitle, taskRowsInOrder,
   taskRowThumbnail,
 } from '@/lib/equipmentDetail'
@@ -63,8 +64,10 @@ const groupApi = new GroupApi(apiConfig)
  * `…/info`) open the page at Done before, Documents and About, the address
  * unchanged. `tab` is the old tab the URL names: '' for the page itself.
  * Adding a task, exporting, logging and editing work and the documents stay
- * here; a task's own edit, delete and log-work live on its page, and the ⋯
- * menu is another slice of #322. The equipment's photo is set from part 1
+ * here; a task's own edit, delete and log-work live on its page. The top bar
+ * holds Edit and the ⋯ menu of the rarer actions (Edit, Report, Export
+ * tasks, Correct the reading, Hour meter replaced, Delete equipment), each
+ * only when it applies. The equipment's photo is set from part 1
  * (Add its photo when there is none) and from the viewer of the Photos part
  * (Use as the equipment's photo, Delete photo), each saved at once.
  */
@@ -356,6 +359,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     const doneRows = doneBeforeRows(interventions)
     const editHref = spacePath(slug, '/equipments/' + equipmentId + '/edit')
     const hoursHref = spacePath(slug, '/equipments/' + equipmentId + '/edit/hours')
+    const correctHref = spacePath(slug, '/equipments/' + equipmentId + '/edit/hours/correct')
+    const deleteHref = spacePath(slug, '/equipments/' + equipmentId + '/delete')
     const commissioningHref = editHref + COMMISSIONED_AT_HASH
     const reportHref = spacePath(slug, '/equipments/' + equipmentId + '/report')
     const historyHref = spacePath(slug, '/history') + '?equipment=' + equipmentId
@@ -381,13 +386,23 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       { label: 'Delete photo', danger: true, onSelect: () => setDeletePhotoTarget(viewedPhoto) },
     ]
 
-    // The top bar's actions until the ⋯ menu of slice 4 replaces them.
+    // The top bar: Edit, and the ⋯ menu of the rarer actions, each only
+    // when it applies (doc/gui/equipments.md, "Equipment page"; Report and
+    // Export tasks only while the equipment has tasks).
+    const menuItems: MenuItem[] = equipmentPageMenu(eq, tasks.length > 0).map(entry => {
+      switch (entry.action) {
+        case 'edit': return { label: entry.label, href: editHref }
+        case 'report': return { label: entry.label, href: reportHref }
+        case 'export': return { label: entry.label, onSelect: openExport }
+        case 'correct': return { label: entry.label, href: correctHref }
+        case 'replacement': return { label: entry.label, onSelect: () => setFormSource({ replacement: { equipmentId } }) }
+        case 'delete': return { label: entry.label, href: deleteHref, danger: true }
+      }
+    })
     actions = (
       <>
-        <a href={editHref} className="btn">Edit</a>
-        {eq.tracksHours && !noReading && <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit/hours/correct')} className="btn">Correct reading</a>}
-        {eq.tracksHours && <button type="button" className="btn" onClick={() => setFormSource({ replacement: { equipmentId } })}>Hour meter replaced</button>}
-        <a href={spacePath(slug, '/equipments/' + equipmentId + '/delete')} className="btn">Delete</a>
+        <a href={editHref} className="icon-button" aria-label="Edit"><Icon name="edit" /></a>
+        <MoreMenu label={`More actions for ${eq.name ?? ''}`} items={menuItems} />
       </>
     )
 
