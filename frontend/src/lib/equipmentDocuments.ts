@@ -79,6 +79,15 @@ export function deleteDocumentQuestion(originalName: string): string {
   return `Delete ${originalName}? This can't be undone.`
 }
 
+/**
+ * What "Add a document" says while its file uploads: the percentage sent,
+ * once it is known.
+ */
+export function addingDocumentText(progress: { sent: number; total: number } | null): string {
+  if (progress == null || progress.total <= 0) return 'Adding...'
+  return `Adding ${Math.floor((progress.sent * 100) / progress.total)}%...`
+}
+
 /** The part of the generated EquipmentApi a document is uploaded through. */
 export interface DocumentUploader {
   uploadEquipmentFile(req: { equipmentId: number, file: Blob }): Promise<unknown>

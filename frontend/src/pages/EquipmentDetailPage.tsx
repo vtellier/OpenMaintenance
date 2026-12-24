@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
-import { apiConfig } from '@/api/config'
+import { apiConfig, uploadConfig } from '@/api/config'
 import { downloadMarkdownFile } from '@/download'
 import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
@@ -17,7 +17,7 @@ import { apiToday, formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { descriptionText, detailHoursClassName, detailTabs, equipmentLoadError, hourMeterText } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
-import { deleteDocument, deleteDocumentQuestion, documentMetaClassName, documentMetaText, documentOpenKind, documentViewUrl, uploadDocument } from '@/lib/equipmentDocuments'
+import { addingDocumentText, deleteDocument, deleteDocumentQuestion, documentMetaClassName, documentMetaText, documentOpenKind, documentViewUrl, uploadDocument } from '@/lib/equipmentDocuments'
 import type { MenuItem } from '@/lib/menuItems'
 import { iconChanged, saveIcon, shownIcon } from '@/lib/equipmentForm'
 import { formatHours } from '@/lib/format'
@@ -82,6 +82,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   const [documentsLoaded, setDocumentsLoaded] = useState(false)
   const [documentsError, setDocumentsError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  // How much of the document being uploaded is sent.
+  const [uploadProgress, setUploadProgress] = useState<{ sent: number; total: number } | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [deleteDocTarget, setDeleteDocTarget] = useState<FileRow | null>(null)
 
@@ -252,7 +254,10 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     if (!file) return
     setUploading(true)
     setUploadError(null)
-    const failure = await uploadDocument(equipmentId, file, equipmentApi)
+    setUploadProgress(null)
+    // A client of its own: it reports this upload's progress.
+    const uploader = new EquipmentApi(uploadConfig((sent, total) => setUploadProgress({ sent, total })))
+    const failure = await uploadDocument(equipmentId, file, uploader)
     if (failure === null) await reloadDocuments()
     else setUploadError(failure)
     setUploading(false)
@@ -346,6 +351,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               loaded={documentsLoaded}
               error={documentsError}
               uploading={uploading}
+              uploadProgress={uploadProgress}
               uploadError={uploadError}
               onUpload={onUploadChange}
               onDelete={setDeleteDocTarget}
@@ -547,6 +553,7 @@ interface DocumentsTabProps {
   loaded: boolean
   error: string | null
   uploading: boolean
+  uploadProgress: { sent: number; total: number } | null
   uploadError: string | null
   onUpload: (e: ChangeEvent<HTMLInputElement>) => void
   onDelete: (file: FileRow) => void
@@ -559,7 +566,7 @@ interface DocumentsTabProps {
  * file gone from the server does not open. The row's ⋯ holds Download and
  * Delete.
  */
-function DocumentsTab({ documents, loaded, error, uploading, uploadError, onUpload, onDelete }: DocumentsTabProps) {
+function DocumentsTab({ documents, loaded, error, uploading, uploadProgress, uploadError, onUpload, onDelete }: DocumentsTabProps) {
   // The document image open in the viewer.
   const [viewing, setViewing] = useState<FileRow | null>(null)
 
@@ -585,7 +592,7 @@ function DocumentsTab({ documents, loaded, error, uploading, uploadError, onUplo
       <div className="tab-toolbar">
         <h2>Documents</h2>
         <label className="btn btn--accent">
-          {uploading ? 'Adding...' : 'Add a document'}
+          {uploading ? addingDocumentText(uploadProgress) : 'Add a document'}
           <input type="file" className="visually-hidden" onChange={onUpload} disabled={uploading} />
         </label>
       </div>
