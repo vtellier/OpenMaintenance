@@ -191,3 +191,42 @@ test('a retry after a partly refused save counts each task once', async ({ page,
   await expect(page.getByText(/may be overdue/)).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('button', { name: 'Give a date' })).toHaveCount(0)
 })
+
+test('Cancel after a partly refused save says what was saved and reloads', async ({ page, expectErrors }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'GD Cancel Boat', tracks_hours: true })
+  const task = await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: eq.id, name: 'GD Raw-water pump', months_interval: 12, hours_interval: 100,
+  })
+
+  // The intervention the form would save is refused; the reading goes through.
+  expectErrors(failedRequest('/api/spaces/my-space/interventions', 400))
+  await page.route('**/api/spaces/my-space/interventions', route =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Hours cannot be negative' }) })
+      : route.continue())
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+  await expect(page.getByText("It may be overdue: the app doesn't know the hour meter's reading.")).toBeVisible()
+  await page.getByRole('main').getByRole('button', { name: 'Give a date' }).click()
+  const dialog = page.getByRole('dialog', { name: 'GD Raw-water pump' })
+
+  await dialog.getByLabel('Last done', { exact: true }).fill(day(-30))
+  await dialog.getByLabel('Hour meter now', { exact: true }).fill('50')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Hours cannot be negative')).toBeVisible()
+
+  // Cancel closes the form, says what was saved, and reloads the page.
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
+
+  // The reloaded page shows the reading the part-refused save stored: the
+  // task still lacks its last done date, and no longer the reading.
+  await expect(page.getByText("It may be overdue: the app doesn't know when it was last done.", { exact: true })).toBeVisible()
+  await expect(page.getByText("It may be overdue: the app doesn't know the hour meter's reading.")).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('button', { name: 'Give a date' })).toBeVisible()
+  const saved = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(saved.hours).toBe(50)
+})

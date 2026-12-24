@@ -96,8 +96,19 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
     setSaving(false)
   }
 
+  // Closing after a partly refused save reports what was saved and reloads
+  // the page, as a save that went through does; with nothing saved yet, the
+  // form simply closes.
+  function dismiss() {
+    if (filled.length === 0) {
+      onClose()
+      return
+    }
+    void onSaved(completedTasks(tasks, filled))
+  }
+
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) dismiss() }}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <h2 className="modal__title">{title}</h2>
         <p className="form-field__hint">{GIVE_DATES_HINT}</p>
@@ -181,7 +192,7 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
           )
         })}
         <div className="modal__actions">
-          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn" onClick={dismiss}>Cancel</button>
           <button className="btn btn--accent" onClick={onSave} disabled={saving || !canSaveGiveDates(form, tasks, equipments, now)}>
             {saving ? 'Saving...' : 'Save'}
           </button>
