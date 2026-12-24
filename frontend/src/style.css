@@ -2121,12 +2121,21 @@ div.doc-row__open {
   color: var(--accent);
 }
 
+/* The viewer stays dark in both themes (doc/gui/photos.md, "Viewer"): its
+   colors are its own tokens, declared here once, so a theme cannot light it
+   up and no use duplicates a theme's token as a raw hex. look.test.ts pins
+   them and their contrast. */
 .photo-viewer {
+  --viewer-bg: #06151b;
+  --viewer-ink: #ffffff;
+  --viewer-muted: #d3e8ec;
+  --viewer-button-bg: #1f3f4a;
+  --viewer-button-ink: #8fd3df;
   position: fixed;
   inset: 0;
   z-index: 300;
-  background: #06151b;
-  color: #fff;
+  background: var(--viewer-bg);
+  color: var(--viewer-ink);
   display: flex;
   flex-direction: column;
 }
@@ -2147,7 +2156,7 @@ div.doc-row__open {
 .photo-viewer__position {
   flex: 1;
   font-size: 14px;
-  color: #d3e8ec;
+  color: var(--viewer-muted);
 }
 
 .photo-viewer__header .flash {
@@ -2201,8 +2210,8 @@ div.doc-row__open {
   padding: 0 20px;
   border: 0;
   border-radius: 22px;
-  background: #1f3f4a;
-  color: #8fd3df;
+  background: var(--viewer-button-bg);
+  color: var(--viewer-button-ink);
   font-weight: 700;
   font-size: 15px;
   cursor: pointer;
