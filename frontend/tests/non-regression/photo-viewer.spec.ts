@@ -151,6 +151,30 @@ test('the viewer pushes one history entry and closing pops it, so Back leaves th
   await expect(page).toHaveURL(/\/s\/my-space\/equipments$/)
 })
 
+test('the viewer takes the focus and keeps Tab inside it', async ({ page }) => {
+  const { modal } = await openFormWithPhotos(page, 'Viewer Focus Winch', ['viewer-focus-1.png', 'viewer-focus-2.png'])
+
+  await modal.getByRole('img', { name: 'viewer-focus-1.png' }).click()
+  const viewer = page.locator('.photo-viewer')
+  await expect(viewer).toBeVisible()
+  // A dialog that says it is modal (doc/gui/design.md, "Accessibility").
+  await expect(viewer).toHaveAttribute('aria-modal', 'true')
+  // It takes the focus.
+  await expect(viewer).toBeFocused()
+
+  // Tab and Shift+Tab stay inside the viewer, never reaching the form behind.
+  const focusInViewer = () => page.evaluate(() => document.activeElement?.closest('.photo-viewer') !== null)
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab')
+    expect(await focusInViewer()).toBe(true)
+  }
+  await page.keyboard.press('Shift+Tab')
+  expect(await focusInViewer()).toBe(true)
+
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+})
+
 test('a double click zooms the photo and unzooms it', async ({ page }) => {
   const { modal } = await openFormWithPhotos(page, 'Viewer Zoom Winch', ['viewer-zoom-1.png'])
 

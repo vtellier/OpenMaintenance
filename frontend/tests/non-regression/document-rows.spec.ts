@@ -45,15 +45,21 @@ test('tapping an image row opens it in the viewer', async ({ page }) => {
 
   await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
   const row = page.locator('.doc-row').filter({ hasText: 'doc-rows-photo.png' })
-  await row.getByRole('button', { name: /^doc-rows-photo\.png/ }).click()
+  const open = row.getByRole('button', { name: /^doc-rows-photo\.png/ })
+  await open.click()
 
   const viewer = page.locator('.photo-viewer')
   const img = viewer.getByRole('img', { name: 'doc-rows-photo.png' })
   await expect(img).toBeVisible()
   // Served inline, so the browser can show it.
   await expect(img).toHaveAttribute('src', /\?view=1$/)
+  // The dialog takes the focus from the row that opened it...
+  await expect(viewer).toBeFocused()
+  await expect(open).not.toBeFocused()
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
+  // ...and gives it back when it closes (doc/gui/design.md, "Accessibility").
+  await expect(open).toBeFocused()
 })
 
 test('tapping any other file downloads it', async ({ page }) => {
