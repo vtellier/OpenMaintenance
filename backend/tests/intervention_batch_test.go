@@ -1,6 +1,8 @@
 package tests
 
 import (
+	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -362,4 +364,98 @@ func TestBatchLog_ClearsReplacedExpiryDate(t *testing.T) {
 	if list := listSpaceInterventions(t, e); len(list) != 1 || list[0]["expiry_date"] != day(400) {
 		t.Errorf("interventions = %v, want the one logged with its expiry date", list)
 	}
+}
+
+// Issue #316 review: the batch log and its undo take the write lock at the
+// start of their transaction. Under a concurrent writer they wait for it,
+// where a transaction that reads before it writes fails at once with "database
+// is locked": SQLite refuses a lock upgrade after reads, to avoid a deadlock,
+// and the driver's busy timeout only applies to a lock taken first.
+func TestBatchLogAndUndo_WaitForAConcurrentWriter(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	useTestClock(h)
+	eq := seedEquipment(t, h)
+	task := createTaskJSON(t, e, map[string]any{"equipment_id": eq, "name": "Oil change", "months_interval": 6})
+
+	// holdWriteLock takes the database's write lock on a second connection,
+	// as a concurrent writer holds it, and returns what releases it.
+	holdWriteLock := func() func() {
+		conn, err := h.DB.Conn(context.Background())
+		if err != nil {
+			t.Fatalf("grab a connection: %v", err)
+		}
+		tx, err := conn.BeginTx(context.Background(), nil)
+		if err != nil {
+			t.Fatalf("begin the holding transaction: %v", err)
+		}
+		if _, err := tx.Exec(`UPDATE meta SET value = value WHERE key = 'schema_version'`); err != nil {
+			t.Fatalf("take the write lock: %v", err)
+		}
+		return func() {
+			if err := tx.Commit(); err != nil {
+				t.Errorf("release the write lock: %v", err)
+			}
+			conn.Close()
+		}
+	}
+
+	// ask runs one request in the background and returns its answer channel.
+	ask := func(method, path string, body []byte) chan *httptest.ResponseRecorder {
+		done := make(chan *httptest.ResponseRecorder, 1)
+		go func() {
+			req := httptest.NewRequest(method, path, bytes.NewReader(body))
+			req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, req)
+			done <- rec
+		}()
+		return done
+	}
+
+	// wantWaits checks the request does not answer while the lock is held —
+	// a writer that waits cannot finish before the release — then releases
+	// the lock and returns the answer.
+	wantWaits := func(t *testing.T, done chan *httptest.ResponseRecorder, release func(), what string) *httptest.ResponseRecorder {
+		t.Helper()
+		select {
+		case rec := <-done:
+			release()
+			t.Fatalf("%s answered while the write lock was held: %d (%s), want it to wait for the lock", what, rec.Code, rec.Body.String())
+		case <-time.After(500 * time.Millisecond):
+		}
+		release()
+		select {
+		case rec := <-done:
+			return rec
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%s did not answer after the write lock was released", what)
+			return nil
+		}
+	}
+
+	t.Run("the batch log waits", func(t *testing.T) {
+		release := holdWriteLock()
+		body := mustJSON(t, map[string]any{"interventions": []map[string]any{{"task_id": task["id"], "date": day(0)}}})
+		done := ask(http.MethodPost, "/api/spaces/my-space/interventions/batch", body)
+		rec := wantWaits(t, done, release, "the batch log")
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("batch after the lock was released: %d (%s), want 201", rec.Code, rec.Body.String())
+		}
+		if list := listSpaceInterventions(t, e); len(list) != 1 {
+			t.Errorf("interventions after the batch = %d, want 1", len(list))
+		}
+	})
+
+	t.Run("the undo waits", func(t *testing.T) {
+		token := batchToken(t, e, []map[string]any{{"task_id": task["id"], "date": day(0)}})
+		release := holdWriteLock()
+		done := ask(http.MethodPost, "/api/spaces/my-space/interventions/undo", token)
+		rec := wantWaits(t, done, release, "the undo")
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("undo after the lock was released: %d (%s), want 204", rec.Code, rec.Body.String())
+		}
+		if list := listSpaceInterventions(t, e); len(list) != 1 {
+			t.Errorf("interventions after the undo = %d, want the first batch's job alone", len(list))
+		}
+	})
 }
