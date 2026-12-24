@@ -144,10 +144,10 @@ describe('saveSameHours', () => {
     expect(calls).toEqual([{ id: 4, equipmentHoursInput: { hours: 1245 } }])
   })
 
-  it('resolves to "Failed to update hours", whatever the backend says', async () => {
+  it('resolves to "Failed to update hour meter", whatever the backend says', async () => {
     const response = new Response(JSON.stringify({ error: 'hours cannot decrease' }), { status: 400 })
     const { api } = fakeApi(new ResponseError(response))
 
-    expect(await saveSameHours({ id: 4, hours: 1245 }, api)).toBe('Failed to update hours')
+    expect(await saveSameHours({ id: 4, hours: 1245 }, api)).toBe('Failed to update hour meter')
   })
 })

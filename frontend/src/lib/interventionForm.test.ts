@@ -300,7 +300,7 @@ describe('save', () => {
   it('returns a generic reason when the backend gives none', async () => {
     const { api } = fakeApi(new Response('oops', { status: 500 }))
 
-    expect(await save(standard, ctx, 'our-boat', api)).toBe('Failed to save intervention')
+    expect(await save(standard, ctx, 'our-boat', api)).toBe('Failed to save job')
   })
 })
 
@@ -345,16 +345,16 @@ describe('equipmentChoices', () => {
     ])).toEqual([
       { id: 2, label: 'Main engine' },
       { id: 4, label: 'Anchor windlass' },
-      { id: 1, label: 'Old dinghy (decommissioned)' },
-      { id: 3, label: 'Bow thruster (decommissioned)' },
+      { id: 1, label: 'Old dinghy (out of service)' },
+      { id: 3, label: 'Bow thruster (out of service)' },
     ])
   })
 })
 
 describe('formTitle', () => {
-  it('reads "Edit intervention" for an intervention being edited, "Log intervention" otherwise', () => {
-    expect(formTitle({ editId: 7 })).toBe('Edit intervention')
-    expect(formTitle({ editId: null })).toBe('Log intervention')
+  it('reads "Edit job" for a job being edited, "Log work" otherwise', () => {
+    expect(formTitle({ editId: 7 })).toBe('Edit job')
+    expect(formTitle({ editId: null })).toBe('Log work')
   })
 })
 
@@ -386,13 +386,13 @@ describe('showsHours', () => {
 describe('hoursWarning', () => {
   it("warns when the reading entered is lower than the equipment's current one", () => {
     expect(hoursWarning({ equipmentId: 1, hours: 100 }, ctx)).toBe(
-      "Lower than the equipment's current reading of 120 h. The equipment's hours will not be lowered.",
+      "Lower than the equipment's current reading of 120 h. The equipment's hour meter reading will not be lowered.",
     )
   })
 
   it('a reading of 0 is a reading: it warns too when the equipment has one', () => {
     expect(hoursWarning({ equipmentId: 1, hours: 0 }, ctx)).toBe(
-      "Lower than the equipment's current reading of 120 h. The equipment's hours will not be lowered.",
+      "Lower than the equipment's current reading of 120 h. The equipment's hour meter reading will not be lowered.",
     )
   })
 
@@ -486,10 +486,10 @@ describe('deleteIntervention', () => {
     expect(await deleteIntervention({ ...logged, hoursAt: 100 }, doubtCtx, api)).toEqual({ doubt: null })
   })
 
-  it('resolves to "Failed to delete intervention", whatever the backend says', async () => {
+  it('resolves to "Failed to delete job", whatever the backend says', async () => {
     const response = new Response(JSON.stringify({ error: 'database is locked' }), { status: 500 })
     const { api } = fakeApi(new ResponseError(response))
 
-    expect(await deleteIntervention(logged, doubtCtx, api)).toEqual({ error: 'Failed to delete intervention' })
+    expect(await deleteIntervention(logged, doubtCtx, api)).toEqual({ error: 'Failed to delete job' })
   })
 })

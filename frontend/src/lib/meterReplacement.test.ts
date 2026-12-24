@@ -29,7 +29,7 @@ describe('the replacements of an equipment', () => {
 
 describe('the counter hint', () => {
   it('names the replacement that ends the counter period of the date', () => {
-    expect(counterHint(ctx.interventions, 1, '2014-05-26')).toBe('Reading of the hour-meter in use on that date, replaced on 27 May 2014 at 1,434 h.')
+    expect(counterHint(ctx.interventions, 1, '2014-05-26')).toBe('Reading of the hour meter in use on that date, replaced on 27 May 2014 at 1,434 h.')
   })
 
   it('is not there from the day of the last replacement, on another equipment, or with no date', () => {
@@ -43,15 +43,15 @@ describe('the form in replacement mode', () => {
   const opened = prefill({ replacement: { equipmentId: 1 } }, ctx)
 
   it('opens with the current reading, 0 h and the label', () => {
-    expect(opened).toMatchObject({ editId: null, equipmentId: 1, taskId: null, isExceptional: true, exceptionalLabel: 'Hour-meter replaced', hours: 1491, replacement: { meterStart: 0 } })
-    expect(formTitle(opened)).toBe('Hour-meter replaced')
+    expect(opened).toMatchObject({ editId: null, equipmentId: 1, taskId: null, isExceptional: true, exceptionalLabel: 'Hour meter replaced', hours: 1491, replacement: { meterStart: 0 } })
+    expect(formTitle(opened)).toBe('Hour meter replaced')
     expect(prefill({ replacement: { equipmentId: 3 } }, { ...ctx, equipments: [{ id: 3, tracksHours: true }] }).hours).toBeNull()
   })
 
   it('opens an existing one with its own values', () => {
     const edited = prefill({ edit: { ...replaced, meterStart: 7 } }, ctx)
     expect(edited).toMatchObject({ editId: 101, hours: 1434, replacement: { meterStart: 7 } })
-    expect(formTitle(edited)).toBe('Edit hour-meter replacement')
+    expect(formTitle(edited)).toBe('Edit the hour meter replacement')
     expect(prefill({ edit: newOil }, ctx).replacement).toBeUndefined()
   })
 

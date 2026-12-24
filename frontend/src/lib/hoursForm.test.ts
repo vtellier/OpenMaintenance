@@ -89,7 +89,7 @@ describe('Correct reading', () => {
   })
 })
 
-describe('Update hours', () => {
+describe('Update hour meter', () => {
   describe('hoursUpdateFormOf', () => {
     it('opens at the current reading', () => {
       expect(hoursUpdateFormOf({ hours: 120 })).toEqual({ currentHours: 120, newHours: 120 })
@@ -157,7 +157,7 @@ describe('Update hours', () => {
     it('resolves to a fallback without one', async () => {
       const { api } = fakeApi(new Error('network'))
 
-      expect(await saveHoursUpdate({ currentHours: 120, newHours: 130 }, 3, api)).toBe('Failed to update hours')
+      expect(await saveHoursUpdate({ currentHours: 120, newHours: 130 }, 3, api)).toBe('Failed to update hour meter')
     })
   })
 })

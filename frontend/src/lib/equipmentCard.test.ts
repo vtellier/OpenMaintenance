@@ -59,7 +59,7 @@ describe('lastInterventionText', () => {
   })
 
   it('says so when there is none', () => {
-    expect(lastInterventionText(null, tasks)).toBe('No intervention yet')
+    expect(lastInterventionText(null, tasks)).toBe('No job yet')
   })
 
   it('is labelled with the exceptional label when there is no task (#179)', () => {

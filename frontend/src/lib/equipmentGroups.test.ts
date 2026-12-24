@@ -239,8 +239,8 @@ describe('listBlocks', () => {
 
 describe('emptyGroupText', () => {
   it('says when the hidden equipments are all decommissioned, otherwise that there is none', () => {
-    expect(emptyGroupText(2)).toBe('All equipments in this group are decommissioned.')
-    expect(emptyGroupText(0)).toBe('No equipments in this group.')
+    expect(emptyGroupText(2)).toBe('All the equipment of this group is out of service.')
+    expect(emptyGroupText(0)).toBe('No equipment in this group.')
   })
 })
 
