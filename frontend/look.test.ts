@@ -212,6 +212,37 @@ describe('the focus, the sizes and the tabs of the look', () => {
   })
 })
 
+// Review of #320, finding 7: the viewer stays dark in both themes
+// (doc/gui/photos.md, "Viewer"), so its colors are tokens scoped to it,
+// declared once on its root — and every use names a token, never a raw hex
+// that duplicates a theme's token.
+describe('the viewer\'s colors', () => {
+  const uses: [string, string, string][] = [
+    ['.photo-viewer {', 'background', 'var(--viewer-bg)'],
+    ['.photo-viewer {', 'color', 'var(--viewer-ink)'],
+    ['.photo-viewer__position {', 'color', 'var(--viewer-muted)'],
+    ['.photo-viewer__nav-button {', 'background', 'var(--viewer-button-bg)'],
+    ['.photo-viewer__nav-button {', 'color', 'var(--viewer-button-ink)'],
+  ]
+
+  test('every color use names a viewer token, never a raw hex', () => {
+    for (const [selector, prop, token] of uses) {
+      const block = blockOf(selector)
+      expect(block, `${selector} ${prop}`).toContain(`${prop}: ${token}`)
+      expect(block, `${selector} ${prop}`).not.toMatch(new RegExp(`${prop}:\\s*#[0-9a-fA-F]{3,8}\\b`))
+    }
+  })
+
+  test('the viewer declares its tokens, and its texts keep 4.5:1 on their backgrounds', () => {
+    const viewer = tokensOf('.photo-viewer {')
+    for (const name of ['--viewer-bg', '--viewer-ink', '--viewer-muted', '--viewer-button-bg', '--viewer-button-ink']) {
+      expect(viewer[name], name).toMatch(/^#[0-9a-fA-F]{6}$/)
+    }
+    expect(contrast(viewer['--viewer-ink'], viewer['--viewer-bg'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(viewer['--viewer-button-ink'], viewer['--viewer-button-bg'])).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 // Review of #319, findings 3 and 13: red means late and the Delete of its
 // confirm dialog, nothing else; an icon's flex rule lives in the
 // stylesheet, not in an inline style.

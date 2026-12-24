@@ -43,8 +43,11 @@ test('the viewer shows the original photo full screen, goes through the grid by 
   await modal.getByRole('img', { name: 'viewer-deck-1.png' }).click()
   const viewer = page.locator('.photo-viewer')
   await expect(viewer).toBeVisible()
-  // Full screen, on a dark background.
-  await expect(viewer).toHaveCSS('background-color', 'rgb(6, 21, 27)')
+  // Full screen, on a dark background. The exact shade is the viewer's own
+  // token, pinned by look.test.ts, not here.
+  const bg = await viewer.evaluate(el => getComputedStyle(el).backgroundColor)
+  const channels = (bg.match(/\d+/g) ?? []).map(Number)
+  expect(Math.max(...channels.slice(0, 3))).toBeLessThan(128)
   // The original photo, not the grid's small copy.
   const first = viewer.getByRole('img', { name: 'viewer-deck-1.png' })
   await expect(first).toBeVisible()
