@@ -385,3 +385,95 @@ func TestEquipmentPhoto_PutFromRefusesWhatIsNotAPhotoOfThisEquipment(t *testing.
 		t.Errorf("serving the source after the refusals: expected 200, got %d", rec.Code)
 	}
 }
+
+// equipmentAnswer is what the equipment's answers are read as in these tests:
+// the photo is decoded as the File object of doc/file-storage.md.
+type equipmentAnswer struct {
+	ID    int                 `json:"id"`
+	Name  string              `json:"name"`
+	Photo *generated.FileInfo `json:"photo"`
+}
+
+func getEquipmentAnswer(t *testing.T, e *echo.Echo, id int) equipmentAnswer {
+	t.Helper()
+	rec := request(e, http.MethodGet, "/api/equipments/"+itoa(id))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get equipment: expected 200, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	var a equipmentAnswer
+	if err := json.Unmarshal(rec.Body.Bytes(), &a); err != nil {
+		t.Fatalf("decode equipment answer: %v", err)
+	}
+	return a
+}
+
+func listEquipmentAnswers(t *testing.T, e *echo.Echo) []equipmentAnswer {
+	t.Helper()
+	rec := request(e, http.MethodGet, "/api/spaces/my-space/equipments")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list equipments: expected 200, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	var list []equipmentAnswer
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
+		t.Fatalf("decode equipments list: %v", err)
+	}
+	return list
+}
+
+// The equipment's answers carry its photo as `photo`, a File object, absent
+// when it has none (doc/data-model.md, "Visual identity"). Its address
+// changes with each new photo, so a browser never shows the old one.
+func TestEquipmentAnswer_CarriesItsPhoto(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	id := seedEquipment(t, h)
+
+	if a := getEquipmentAnswer(t, e, id); a.Photo != nil {
+		t.Fatalf("an equipment with no photo answers photo = %+v, want it absent", a.Photo)
+	}
+	if list := listEquipmentAnswers(t, e); len(list) != 1 || list[0].Photo != nil {
+		t.Fatalf("the list answers %+v, want one equipment with no photo", list)
+	}
+
+	created := mustPutEquipmentPhoto(t, e, id, "engine.png")
+	assertPhoto := func(a equipmentAnswer, want generated.FileInfo) {
+		t.Helper()
+		if a.Photo == nil {
+			t.Fatalf("the answer carries no photo, want %+v", want)
+		}
+		if a.Photo.Name != want.Name || a.Photo.Url != want.Url || a.Photo.OriginalName != want.OriginalName || a.Photo.Missing {
+			t.Errorf("photo = %+v, want the File %+v", a.Photo, want)
+		}
+	}
+	assertPhoto(getEquipmentAnswer(t, e, id), created)
+	if list := listEquipmentAnswers(t, e); len(list) != 1 {
+		t.Fatalf("the list answers %d equipments, want 1", len(list))
+	} else {
+		assertPhoto(list[0], created)
+	}
+
+	// An edit answers the equipment with its photo too.
+	rec := send(t, e, http.MethodPut, "/api/equipments/"+itoa(id), map[string]any{"name": "Renamed"})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("update equipment: expected 200, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	var updated equipmentAnswer
+	if err := json.Unmarshal(rec.Body.Bytes(), &updated); err != nil {
+		t.Fatalf("decode update answer: %v", err)
+	}
+	assertPhoto(updated, created)
+
+	// A new photo changes the address the answers carry.
+	replaced := mustPutEquipmentPhoto(t, e, id, "new.png")
+	if replaced.Url == created.Url {
+		t.Fatalf("the new photo kept the address %q", created.Url)
+	}
+	assertPhoto(getEquipmentAnswer(t, e, id), replaced)
+
+	// Removed, the answers carry no photo again.
+	if rec := request(e, http.MethodDelete, "/api/equipments/"+itoa(id)+"/photo"); rec.Code != http.StatusNoContent {
+		t.Fatalf("delete photo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if a := getEquipmentAnswer(t, e, id); a.Photo != nil {
+		t.Errorf("after the delete the answer carries photo = %+v, want it absent", a.Photo)
+	}
+}

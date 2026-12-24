@@ -3183,6 +3183,16 @@ components:
         icon:
           type: string
           description: Emoji marker for the equipment, shown wherever it is referenced. Defaults to 🔧.
+        photo:
+          allOf:
+            - $ref: '#/components/schemas/FileInfo'
+          readOnly: true
+          description: >
+            Computed. The equipment's photo, a File; absent when it has none.
+            Set, changed and removed on its own routes (PUT, DELETE
+            /equipments/{id}/photo), never through the create or edit request.
+            Its address changes with each new photo, so a browser never shows
+            the old one. See doc/data-model.md, "Visual identity".
         group_id:
           type: integer
           nullable: true

@@ -11,11 +11,31 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	"github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
 // equipmentPhotoURL is the URL an equipment's photo is served under.
 func equipmentPhotoURL(equipmentID int) string {
 	return fmt.Sprintf("/api/equipments/%d/photo/", equipmentID)
+}
+
+// attachEquipmentPhoto fills the Photo of an equipment answer, leaving it
+// absent when the equipment has none (doc/data-model.md, "Visual identity").
+func (h *Handler) attachEquipmentPhoto(equipment *models.Equipment) {
+	list, err := h.attachments().List(attachments.EquipmentPhotoOwner(equipment.ID))
+	if err != nil || len(list) == 0 {
+		return
+	}
+	a := list[0]
+	equipment.Photo = &models.File{
+		Name:         a.Name,
+		OriginalName: a.OriginalName,
+		Size:         a.Size,
+		MimeType:     a.MimeType,
+		UploadedAt:   a.UploadedAt,
+		Url:          equipmentPhotoURL(equipment.ID) + a.Name,
+		Missing:      a.Missing,
+	}
 }
 
 // errPhotoNotOnEquipment is the answer to a PUT whose "from" names anything
