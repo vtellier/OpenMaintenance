@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import { apiToday } from '@/lib/calendar-date'
 import {
-  asksCurrentExpiryDate, canSaveTask, deleteTask, intervalError, intervalOf, kindFields, newTaskForm, saveTask, TaskDeleter,
-  TaskFormValues, taskFormOf, taskKindText, TaskSaver, toTaskInput,
+  asksCurrentExpiryDate, canSaveTask, deleteTask, howOftenText, intervalError, intervalOf, kindFields, newTaskForm, saveTask, TaskDeleter,
+  TaskFormValues, taskFormOf, taskFormTitle, taskKindText, TaskSaver, toTaskInput,
 } from '@/lib/taskForm'
 
 const oilChange: TaskFormValues = {
@@ -162,6 +162,7 @@ describe('saveTask', () => {
       createTask: async (req) => {
         created.push(req)
         if (fail) throw fail
+        return { id: 42 }
       },
       updateTask: async (req) => {
         updated.push(req)
@@ -171,18 +172,18 @@ describe('saveTask', () => {
     return { api, created, updated }
   }
 
-  it('creates the task without a taskId, and resolves to null', async () => {
+  it('creates the task without a taskId, and resolves to the id of the task created, whose page opens', async () => {
     const { api, created, updated } = fakeApi()
 
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', api)).toBeNull()
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', api)).toEqual({ failure: null, newTaskId: 42 })
     expect(created).toEqual([{ slug: 'our-boat', today: apiToday(), taskInput: toTaskInput(oilChange, 7, true) }])
     expect(updated).toEqual([])
   })
 
-  it('updates the task with a taskId, and resolves to null', async () => {
+  it('updates the task with a taskId, and resolves to no new task: an edit stays on its page', async () => {
     const { api, created, updated } = fakeApi()
 
-    expect(await saveTask(flare, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', api)).toBeNull()
+    expect(await saveTask(flare, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', api)).toEqual({ failure: null, newTaskId: null })
     expect(updated).toEqual([{ id: 12, today: apiToday(), taskInput: toTaskInput(flare, 7, true) }])
     expect(created).toEqual([])
   })
@@ -191,16 +192,33 @@ describe('saveTask', () => {
     const { api, updated } = fakeApi()
     const kept = { ...oilChange, hoursInterval: '-3', monthsInterval: '6' }
 
-    expect(await saveTask(kept, { equipmentId: 7, taskId: 12, tracksHours: false }, 'our-boat', api)).toBeNull()
+    expect(await saveTask(kept, { equipmentId: 7, taskId: 12, tracksHours: false }, 'our-boat', api)).toEqual({ failure: null, newTaskId: null })
     expect(updated).toEqual([{ id: 12, today: apiToday(), taskInput: { equipmentId: 7, name: 'Oil change', description: undefined, kind: 'interval', hoursInterval: undefined, monthsInterval: 6 } }])
   })
 
   it('resolves to a fixed message on failure, never the backend reason', async () => {
     const reason = new ResponseError(new Response(JSON.stringify({ error: 'hours_interval requires the equipment to have hour-meter tracking enabled' }), { status: 400 }))
 
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', fakeApi(reason).api)).toBe('Failed to add task')
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', fakeApi(reason).api)).toBe('Failed to update task')
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', fakeApi(new Error('network')).api)).toBe('Failed to update task')
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', fakeApi(reason).api)).toEqual({ failure: 'Failed to add task', newTaskId: null })
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', fakeApi(reason).api)).toEqual({ failure: 'Failed to update task', newTaskId: null })
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', fakeApi(new Error('network')).api)).toEqual({ failure: 'Failed to update task', newTaskId: null })
+  })
+})
+
+describe('taskFormTitle', () => {
+  it('titles a new task "New task in the program", and an edit "Edit task" (doc/gui/tasks.md, "Task form")', () => {
+    expect(taskFormTitle(true)).toBe('New task in the program')
+    expect(taskFormTitle(false)).toBe('Edit task')
+  })
+})
+
+describe('howOftenText', () => {
+  it('asks how often the manufacturer asks for it', () => {
+    expect(howOftenText(false)).toBe('How often the manufacturer asks for it.')
+  })
+
+  it('adds that the first one reached counts when both fields show, on an equipment that tracks hours', () => {
+    expect(howOftenText(true)).toBe('How often the manufacturer asks for it. If you give both, the first one reached counts.')
   })
 })
 
