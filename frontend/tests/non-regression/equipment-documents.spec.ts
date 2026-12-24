@@ -34,12 +34,23 @@ test('a document uploads into the list, downloads from its ⋯ menu, and is dele
   await page.getByRole('menuitem', { name: 'Download' }).click()
   expect((await download).suggestedFilename()).toBe('docs-flow-manual.pdf')
 
-  // Delete asks first, naming the file.
+  // Delete asks first, naming the file, with the shared confirm of the new
+  // look (doc/gui/design.md, "Common parts"): Keep it focused.
   await row.getByRole('button', { name: 'More actions for docs-flow-manual.pdf' }).click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
-  const modal = page.locator('.modal')
-  await expect(modal).toContainText('Delete docs-flow-manual.pdf? This can\'t be undone.')
-  await modal.getByRole('button', { name: 'Delete' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Delete file' })
+  await expect(confirm).toContainText('Delete docs-flow-manual.pdf? This can\'t be undone.')
+  await expect(confirm.getByRole('button', { name: 'Keep it' })).toBeFocused()
+
+  // Escape keeps the document.
+  await page.keyboard.press('Escape')
+  await expect(confirm).toHaveCount(0)
+  await expect(row).toBeVisible()
+
+  // Delete asks again, and this time it goes through.
+  await row.getByRole('button', { name: 'More actions for docs-flow-manual.pdf' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await confirm.getByRole('button', { name: 'Delete' }).click()
 
   await expect(row).toHaveCount(0)
   await expect(page.getByText('No documents attached.')).toBeVisible()

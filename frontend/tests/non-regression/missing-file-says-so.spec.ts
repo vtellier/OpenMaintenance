@@ -210,7 +210,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     await expect(thumbs).toHaveCount(2)
     // The confirmation shows the photo it is about, even after another one.
     await thumbs.nth(1).getByTitle('Delete photo').click()
-    await page.locator('.photo-confirm').getByRole('button', { name: 'Cancel' }).click()
+    await page.locator('.photo-confirm').getByRole('button', { name: 'Keep it' }).click()
     await thumbs.nth(0).getByTitle('Delete photo').click()
     const confirm = page.locator('.photo-confirm')
     await expect(confirm.getByRole('img')).toHaveCount(first.missing ? 0 : 1)

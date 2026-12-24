@@ -1,4 +1,4 @@
-import { API, apiPost, expect, test } from '../fixtures'
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 import type { Page } from '../fixtures'
 
 /**
@@ -123,6 +123,66 @@ test('the viewer\'s ⋯ menu copies the photo as the equipment\'s photo, downloa
   await expect(viewer).toHaveCount(0)
   await expect(modal.getByRole('img', { name: 'viewer-menu-1.png' })).toHaveCount(0)
   await expect(modal.getByRole('img', { name: 'viewer-menu-2.png' })).toBeVisible()
+})
+
+test('the delete confirmation is the shared confirm: Keep it focused, Escape keeps the photo', async ({ page }) => {
+  const { modal } = await openFormWithPhotos(page, 'Viewer Confirm Winch', ['viewer-confirm-1.png'])
+
+  await modal.getByRole('img', { name: 'viewer-confirm-1.png' }).click()
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for viewer-confirm-1.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+
+  const confirm = page.locator('.photo-confirm')
+  await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
+  // The shared confirm of the new look (doc/gui/design.md, "Common parts").
+  await expect(confirm.getByRole('button', { name: 'Keep it' })).toBeFocused()
+
+  // Escape keeps the photo: the confirm closes, the viewer and the photo stay.
+  await page.keyboard.press('Escape')
+  await expect(confirm).toHaveCount(0)
+  await expect(viewer).toBeVisible()
+  await expect(modal.getByRole('img', { name: 'viewer-confirm-1.png' })).toBeVisible()
+})
+
+test('a failed delete shows its reason in the confirmation, which stays open', async ({ page, expectErrors }) => {
+  const { inv, modal } = await openFormWithPhotos(page, 'Viewer Confirm Fail Winch', ['viewer-fail-1.png'])
+  expectErrors(failedRequest(new RegExp(`/api/interventions/${inv.id}/files/`), 500))
+  await page.route(`**/api/interventions/${inv.id}/files/*`, route =>
+    route.request().method() === 'DELETE'
+      ? route.fulfill({ status: 500, body: 'Server error' })
+      : route.fallback(),
+  )
+
+  await modal.getByRole('img', { name: 'viewer-fail-1.png' }).click()
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for viewer-fail-1.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+  const confirm = page.locator('.photo-confirm')
+  await confirm.getByRole('button', { name: 'Delete' }).click()
+
+  // The reason shows in the confirmation, not behind the viewer, which stays open too.
+  await expect(confirm).toContainText('Failed to delete photo')
+  await expect(confirm).toBeVisible()
+  await expect(viewer).toBeVisible()
+  await expect(modal.getByRole('img', { name: 'viewer-fail-1.png' })).toBeVisible()
+})
+
+test('Back closes the confirmation and the viewer together', async ({ page }) => {
+  const { modal } = await openFormWithPhotos(page, 'Viewer Confirm Back Winch', ['viewer-cback-1.png'])
+
+  await modal.getByRole('img', { name: 'viewer-cback-1.png' }).click()
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for viewer-cback-1.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+  const confirm = page.locator('.photo-confirm')
+  await expect(confirm).toBeVisible()
+
+  // Back pops the viewer's history entry: the confirm must not stay open over a closed viewer.
+  await page.evaluate(() => window.history.back())
+  await expect(viewer).toHaveCount(0)
+  await expect(confirm).toHaveCount(0)
+  await expect(modal.getByRole('img', { name: 'viewer-cback-1.png' })).toBeVisible()
 })
 
 test('the viewer pushes one history entry and closing pops it, so Back leaves the page', async ({ page }) => {
