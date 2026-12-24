@@ -5,6 +5,8 @@ import (
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
+
+	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
 // Normalize folds s to its search form: lower case, accents dropped
@@ -68,4 +70,96 @@ func Match(query string, name string, fields ...string) (matched, nameMatch bool
 		}
 	}
 	return true, nameMatch
+}
+
+// The size of a passage and the context it keeps before the first match
+// (doc/gui/search.md, "API": "cut to about 100 characters around the first
+// match").
+const (
+	passageLength  = 100
+	passageContext = 40
+)
+
+// Passage returns the passage of a matching row: the first of its texts that
+// holds a word of the query, cut to about 100 characters around the first
+// match, in pieces that mark the matched words so the client highlights them
+// without working out positions (doc/gui/search.md, "API"). The pieces hold
+// the original text, capitals and accents included. Nil when no text holds a
+// word.
+func Passage(query string, fields ...string) []models.SearchPiece {
+	words := Words(query)
+	if len(words) == 0 {
+		return nil
+	}
+	for _, field := range fields {
+		original := []rune(field)
+		normalized := []rune(Normalize(field))
+		first := -1
+		for _, w := range words {
+			if i := indexRunes(normalized, []rune(w)); i >= 0 && (first < 0 || i < first) {
+				first = i
+			}
+		}
+		if first < 0 {
+			continue
+		}
+		start, end := 0, len(original)
+		if len(original) > passageLength {
+			start = first - passageContext
+			if start < 0 {
+				start = 0
+			}
+			if start+passageLength > len(original) {
+				start = len(original) - passageLength
+			}
+			end = start + passageLength
+		}
+		// Mark every position of the window a word covers.
+		marked := make([]bool, end-start)
+		for _, w := range words {
+			wr := []rune(w)
+			for i := start; i+len(wr) <= end; i++ {
+				if runesEqualAt(normalized, i, wr) {
+					for k := i; k < i+len(wr); k++ {
+						marked[k-start] = true
+					}
+				}
+			}
+		}
+		pieces := make([]models.SearchPiece, 0, 8)
+		for i := start; i < end; {
+			j := i
+			for j < end && marked[j-start] == marked[i-start] {
+				j++
+			}
+			pieces = append(pieces, models.SearchPiece{Text: string(original[i:j]), Match: marked[i-start]})
+			i = j
+		}
+		return pieces
+	}
+	return nil
+}
+
+// indexRunes returns the rune index of the first occurrence of needle in
+// haystack, or -1.
+func indexRunes(haystack, needle []rune) int {
+	if len(needle) == 0 || len(needle) > len(haystack) {
+		return -1
+	}
+	for i := 0; i+len(needle) <= len(haystack); i++ {
+		if runesEqualAt(haystack, i, needle) {
+			return i
+		}
+	}
+	return -1
+}
+
+// runesEqualAt reports whether needle matches haystack starting at i.
+func runesEqualAt(haystack []rune, i int, needle []rune) bool {
+	for k, r := range needle {
+		if haystack[i+k] != r {
+			return false
+		}
+	}
+	return true
 }
