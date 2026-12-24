@@ -9,22 +9,23 @@ import { formatHours } from '@/lib/format'
 // intervention. Pages only render it.
 
 /**
- * The trigger summary: "Every 100h or 6mo", "Every 250h", "Every 24mo", with
- * one "Every" whatever the intervals. An expiry task reads "On expiry date".
- * Empty for an interval task with no interval.
+ * The trigger summary (doc/gui/tasks.md, "Interval text"): "Every 100 h or
+ * 6 months", "Every 250 h", "Every 24 months", with one "Every" whatever the
+ * intervals. An expiry task reads "Replace before its expiry date". Empty for
+ * an interval task with no interval.
  */
 export function triggerText(task: Pick<Task, 'kind' | 'hoursInterval' | 'monthsInterval'>): string {
-  if (task.kind === 'expiry') return 'On expiry date'
+  if (task.kind === 'expiry') return 'Replace before its expiry date'
   const parts: string[] = []
-  if (task.hoursInterval) parts.push(task.hoursInterval + 'h')
-  if (task.monthsInterval) parts.push(task.monthsInterval + 'mo')
+  if (task.hoursInterval) parts.push(formatHours(task.hoursInterval))
+  if (task.monthsInterval) parts.push(task.monthsInterval + (task.monthsInterval === 1 ? ' month' : ' months'))
   return parts.length ? 'Every ' + parts.join(' or ') : ''
 }
 
 /**
- * The urgency indicator under the task's name: its class and its text, the
- * status label and, when the task is due or incomplete, the timing text, as on
- * the Dashboard ("Overdue — 3d ago", "Incomplete — no expiry date"). An OK task reads
+ * The urgency indicator under the task's name: its class and its text, as on
+ * the Dashboard (dueLine: "32 h over", "Due soon — Expires in 12 days",
+ * "May be overdue — no expiry date"). An OK task reads
  * "OK" alone. None when the task has no due status: its equipment is
  * decommissioned, and its tasks are never due.
  */

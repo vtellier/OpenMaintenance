@@ -15,10 +15,10 @@ type MissingEquipment = Pick<Equipment, 'missing'>
 const MISSING_TEXT: Record<MissingValue, string> = {
   expiry_date: 'no expiry date',
   date_baseline: 'never done, no commissioning date',
-  hours_reading: 'no hour-meter reading',
+  hours_reading: 'no hour meter reading',
 }
 
-/** Everything an incomplete task lacks, in the API's order: "never done, no commissioning date · no hour-meter reading". */
+/** Everything an incomplete task lacks, in the API's order: "never done, no commissioning date · no hour meter reading". */
 export function missingText(task: Pick<Task, 'missing'>): string {
   return (task.missing ?? []).map(code => MISSING_TEXT[code]).join(' · ')
 }

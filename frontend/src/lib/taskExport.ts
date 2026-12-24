@@ -1,10 +1,12 @@
 import type { CalendarDate } from '@/lib/calendar-date'
 import { shownIcon } from '@/lib/equipmentForm'
+import { statusBadge } from '@/lib/equipmentGroups'
+import { dueTimingText } from '@/lib/dueTiming'
 import { formatHours } from '@/lib/format'
 import { lastInterventionOfTask } from '@/lib/interventions'
 import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionRow, TaskRow } from '@/lib/rows'
-import { dueIndicator, triggerText } from '@/lib/taskRow'
+import { triggerText } from '@/lib/taskRow'
 
 // Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks"). The
 // Tasks tab's dialog calls these; the page only renders.
@@ -60,7 +62,7 @@ function cells(task: TaskRow, last: InterventionRow | null, inTotal: boolean): s
     task.name ?? '',
     task.description ?? '',
     triggerText(task),
-    dueIndicator(task)?.text ?? '',
+    exportStatusText(task),
     [task.nextDueDate ?? '', nextDueHours && inTotal ? nextDueHours + ' total' : nextDueHours].filter(Boolean).join(' • '),
     last ? last.date ?? '' : 'never',
     formatHours(last?.hoursAt),
@@ -73,6 +75,22 @@ function cells(task: TaskRow, last: InterventionRow | null, inTotal: boolean): s
 
 function row(values: string[]): string {
   return '| ' + values.map(tableSafe).join(' | ') + ' |'
+}
+
+/**
+ * The Status cell (doc/gui/tasks.md, "The Markdown"): the status word,
+ * followed by the timing text when it adds something ("Overdue, 3 days late",
+ * "Due soon, Expires in 20 days"). An incomplete task keeps what it lacks,
+ * as the present rows show ("May be overdue — no expiry date"). An OK task
+ * reads "OK" alone; a task with no due status has no cell.
+ */
+function exportStatusText(task: TaskRow): string {
+  if (task.dueStatus == null) return ''
+  const badge = statusBadge(task.dueStatus)
+  if (task.dueStatus === 'ok') return badge.label
+  const timing = dueTimingText(task)
+  if (!timing) return badge.label
+  return badge.label + (task.dueStatus === 'incomplete' ? ' — ' : ', ') + timing
 }
 
 /** Cell text a table row can hold: `\` and `|` escaped, line breaks as `<br>`. */
@@ -89,7 +107,7 @@ export type ExportShortcut = 'all' | 'overdue' | 'incomplete' | 'due_soon' | 'no
 export const exportShortcuts: { shortcut: ExportShortcut; label: string }[] = [
   { shortcut: 'all', label: 'All' },
   { shortcut: 'overdue', label: 'Overdue' },
-  { shortcut: 'incomplete', label: 'Incomplete' },
+  { shortcut: 'incomplete', label: 'May be overdue' },
   { shortcut: 'due_soon', label: 'Due soon' },
   { shortcut: 'none', label: 'None' },
 ]

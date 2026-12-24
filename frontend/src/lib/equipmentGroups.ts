@@ -121,7 +121,7 @@ const WORST_FIRST: EquipmentStatus[] = ['overdue', 'incomplete', 'due_soon', 'ok
 
 const STATUS_BADGES: Record<EquipmentStatus, { label: string; className: string }> = {
   overdue: { label: 'Overdue', className: 'due-indicator due-indicator--overdue' },
-  incomplete: { label: 'Incomplete', className: 'due-indicator due-indicator--incomplete' },
+  incomplete: { label: 'May be overdue', className: 'due-indicator due-indicator--incomplete' },
   due_soon: { label: 'Due soon', className: 'due-indicator due-indicator--due-soon' },
   ok: { label: 'OK', className: 'due-indicator due-indicator--ok' },
 }
