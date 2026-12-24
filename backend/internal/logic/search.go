@@ -135,7 +135,8 @@ func Passage(query string, fields ...string) []models.SearchPiece {
 			}
 			end = start + passageLength
 		}
-		// Mark every position of the window a word covers.
+		// Mark the part of the window each occurrence of a word covers: an
+		// occurrence cut by the window's edge marks its visible part.
 		marked := make([]bool, end-start)
 		for _, w := range words {
 			wr := []rune(w)
@@ -144,8 +145,11 @@ func Passage(query string, fields ...string) []models.SearchPiece {
 					continue
 				}
 				from, to := origins[i], origins[i+len(wr)-1]+1
-				if from < start || to > end {
-					continue
+				if from < start {
+					from = start
+				}
+				if to > end {
+					to = end
 				}
 				for k := from; k < to; k++ {
 					marked[k-start] = true
