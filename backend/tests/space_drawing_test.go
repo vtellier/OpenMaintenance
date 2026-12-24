@@ -67,8 +67,8 @@ func TestSpaceDrawing_UnknownDrawingIs400(t *testing.T) {
 
 	for _, drawing := range []string{"plane", ""} {
 		rec := postSpace(t, w.e, w.bob, map[string]any{"name": "Plane", "drawing": drawing})
-		if rec.Code != http.StatusBadRequest || errorOf(t, rec) == "" {
-			t.Errorf("create with drawing %q: got %d %s, want 400 with a reason", drawing, rec.Code, rec.Body.String())
+		if rec.Code != http.StatusBadRequest || errorOf(t, rec) != "drawing must be boat, car, house or none" {
+			t.Errorf("create with drawing %q: got %d %s, want 400 drawing must be boat, car, house or none", drawing, rec.Code, rec.Body.String())
 		}
 	}
 	if got := mySpaces(t, w.e, w.bob); len(got) != 1 {
@@ -76,8 +76,8 @@ func TestSpaceDrawing_UnknownDrawingIs400(t *testing.T) {
 	}
 
 	rec := putSpaceDrawing(w, w.bob, "our-boat", map[string]any{"name": "Our boat", "slug": "our-boat", "drawing": "plane"})
-	if rec.Code != http.StatusBadRequest || errorOf(t, rec) == "" {
-		t.Errorf("update with drawing plane: got %d %s, want 400 with a reason", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusBadRequest || errorOf(t, rec) != "drawing must be boat, car, house or none" {
+		t.Errorf("update with drawing plane: got %d %s, want 400 drawing must be boat, car, house or none", rec.Code, rec.Body.String())
 	}
 	if got := mySpaces(t, w.e, w.bob); got[0].Drawing != "none" {
 		t.Errorf("nothing should change, got %+v", got)
