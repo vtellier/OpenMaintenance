@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/draw"
@@ -201,9 +202,11 @@ func TestParseSize(t *testing.T) {
 		{"small ", ""},
 	}
 	for _, tt := range tests {
-		if got := ParseSize(tt.in); got != tt.want {
-			t.Errorf("ParseSize(%q) = %q, want %q", tt.in, got, tt.want)
-		}
+		t.Run(fmt.Sprintf("%q", tt.in), func(t *testing.T) {
+			if got := ParseSize(tt.in); got != tt.want {
+				t.Errorf("ParseSize(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -230,9 +233,11 @@ func TestPhotoCacheRel(t *testing.T) {
 		{SizeSmall, "files/equipments/12/interventions/42/abc.jpeg", "cache/photos/small/equipments/12/interventions/42/abc.jpg"},
 	}
 	for _, tt := range tests {
-		if got := photoCacheRel(tt.size, tt.relPath); got != tt.want {
-			t.Errorf("photoCacheRel(%q, %q) = %q, want %q", tt.size, tt.relPath, got, tt.want)
-		}
+		t.Run(tt.relPath, func(t *testing.T) {
+			if got := photoCacheRel(tt.size, tt.relPath); got != tt.want {
+				t.Errorf("photoCacheRel(%q, %q) = %q, want %q", tt.size, tt.relPath, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -325,31 +330,39 @@ func TestOpenSizedServesTheOriginal(t *testing.T) {
 
 // makeCopy says why no copy was made, so the caller can serve the original.
 func TestMakeCopyRefusals(t *testing.T) {
-	s := newTestStore(t)
-	o := TaskPhotos(1, 7)
+	tests := []struct {
+		name    string
+		content []byte
+		size    Size
+		// wantErr is the refusal expected; nil when any failure will do.
+		wantErr error
+		// notErr is an error that must not be the answer.
+		notErr error
+	}{
+		{"already smaller than the size", encodePNG(t, testImage(400, 300)), SizeMedium, errAlreadySmall, nil},
+		{"over 50 megapixels", headerJPEG(t, 8000, 7000), SizeSmall, errTooManyPixels, nil},
+		// Just under the cap, the copy is attempted and fails on the missing data.
+		{"just under the cap, the copy is attempted", headerJPEG(t, 7000, 7000), SizeSmall, nil, errTooManyPixels},
+		{"cannot be decoded", photoBlob, SizeSmall, nil, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newTestStore(t)
+			o := TaskPhotos(1, 7)
+			a := addSizedPhoto(t, s, o, "photo", tt.content)
 
-	small := addSizedPhoto(t, s, o, "small.png", encodePNG(t, testImage(400, 300)))
-	if err := s.makeCopy(o.path(small.Name), copyPath(s, o, small, SizeMedium), SizeMedium.longestSide()); !errors.Is(err, errAlreadySmall) {
-		t.Errorf("400x300 at medium: err = %v, want errAlreadySmall", err)
-	}
-
-	huge := addSizedPhoto(t, s, o, "huge.jpg", headerJPEG(t, 8000, 7000))
-	if err := s.makeCopy(o.path(huge.Name), copyPath(s, o, huge, SizeSmall), SizeSmall.longestSide()); !errors.Is(err, errTooManyPixels) {
-		t.Errorf("56MP: err = %v, want errTooManyPixels", err)
-	}
-	// Just under the cap, the copy is attempted and fails on the missing data.
-	under := addSizedPhoto(t, s, o, "under.jpg", headerJPEG(t, 7000, 7000))
-	err := s.makeCopy(o.path(under.Name), copyPath(s, o, under, SizeSmall), SizeSmall.longestSide())
-	if errors.Is(err, errTooManyPixels) {
-		t.Errorf("49MP: err = %v, want the copy attempted", err)
-	}
-	if err == nil {
-		t.Errorf("49MP header without data: err = nil, want a decode failure")
-	}
-
-	broken := addSizedPhoto(t, s, o, "broken.png", photoBlob)
-	if err := s.makeCopy(o.path(broken.Name), copyPath(s, o, broken, SizeSmall), SizeSmall.longestSide()); err == nil {
-		t.Errorf("undecodable: err = nil, want a decode failure")
+			err := s.makeCopy(o.path(a.Name), copyPath(s, o, a, tt.size), tt.size.longestSide())
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Errorf("err = %v, want %v", err, tt.wantErr)
+				}
+			} else if err == nil {
+				t.Errorf("err = nil, want a failure")
+			}
+			if tt.notErr != nil && errors.Is(err, tt.notErr) {
+				t.Errorf("err = %v, want not %v", err, tt.notErr)
+			}
+		})
 	}
 }
 
