@@ -29,7 +29,7 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
   await expect(save).toBeDisabled()
   await modal.getByPlaceholder('e.g. Main Engine').fill('Create Flow Tender Engine')
   await expect(save).toBeEnabled()
-  await modal.getByPlaceholder('Optional description').fill('Create Flow 2-stroke outboard')
+  await modal.getByPlaceholder('Optional notes').fill('Create Flow 2-stroke outboard')
   await modal.getByLabel('In service since').fill('2023-05-02')
   await expect(modal.getByLabel('Initial hours')).toHaveCount(0)
   await modal.getByRole('checkbox', { name: 'This equipment has an hour meter' }).check()

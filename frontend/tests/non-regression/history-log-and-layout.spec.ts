@@ -30,10 +30,10 @@ test('a backdated intervention logged from History is listed under its date, new
   await expect(rows.filter({ hasText: '14 Mar 2025' })).toContainText('Backdated Log Rigger')
 })
 
-const EXCEPTIONAL_TOOLTIP = 'Exceptional interventions are one-off operations not part of your maintenance plan '
-  + '(e.g. replacing a broken part). They appear in the history but do not affect task due dates.'
+const ONE_OFF_TOOLTIP = 'A one-off repair is not part of your maintenance program (e.g. replacing a broken part). '
+  + 'It appears in the history but changes no due date.'
 
-test('the ⓘ next to Exceptional intervention explains it on hover', async ({ page }) => {
+test('the ⓘ next to One-off repair explains it on hover', async ({ page }) => {
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log work' }).click()
   const icon = page.locator('.modal').getByText('ⓘ', { exact: true })
@@ -44,9 +44,9 @@ test('the ⓘ next to Exceptional intervention explains it on hover', async ({ p
     const after = getComputedStyle(el, '::after')
     return { text: after.content, shown: after.opacity === '1' }
   })
-  await expect.poll(tooltip).toEqual({ text: JSON.stringify(EXCEPTIONAL_TOOLTIP), shown: false })
+  await expect.poll(tooltip).toEqual({ text: JSON.stringify(ONE_OFF_TOOLTIP), shown: false })
   await icon.hover()
-  await expect.poll(tooltip).toEqual({ text: JSON.stringify(EXCEPTIONAL_TOOLTIP), shown: true })
+  await expect.poll(tooltip).toEqual({ text: JSON.stringify(ONE_OFF_TOOLTIP), shown: true })
 })
 
 test('an exceptional intervention needs its label instead of a task, and leaves the task as due as before', async ({ page }) => {

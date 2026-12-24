@@ -229,6 +229,8 @@ test('dragging the handle with the pointer moves the task before the row under i
   await page.getByRole('group', { name: 'Tasks' }).getByRole('button', { name: 'All' }).click()
   const handle = page.getByRole('button', { name: 'Move Report Drag Eq Late', exact: true })
   const last = page.getByRole('checkbox', { name: 'Report Drag Eq Fine' })
+  // The list can start below the fold, and the mouse reaches the viewport only.
+  await last.evaluate(e => e.scrollIntoView({ block: 'center' }))
 
   const from = (await handle.boundingBox())!
   const to = (await last.boundingBox())!
