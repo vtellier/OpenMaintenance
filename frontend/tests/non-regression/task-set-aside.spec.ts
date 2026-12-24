@@ -58,8 +58,9 @@ test('Set aside on the task page shows the note, and Undo takes it back', async 
   await expect(page.getByRole('main').getByRole('button', { name: 'Bring back' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('button', { name: 'Change' })).toBeVisible()
 
-  // The message says what happened, with Undo.
-  const message = page.getByRole('status')
+  // The message says what happened, with Undo. The page holds several status
+  // regions (the NavBar's and the photo upload's), so name the message by its text.
+  const message = page.getByRole('status').filter({ hasText: 'Set aside.' })
   await expect(message).toContainText('Set aside.')
   await message.getByRole('button', { name: 'Undo' }).click()
 
@@ -81,7 +82,7 @@ test('Bring back on the note acts at once, and Undo puts the set-aside back', as
   await expect(page).toHaveURL(`/s/my-space/tasks/${task.id}`)
   await expect(page.getByText("Can't do yet: needs the right moment")).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('button', { name: 'Set aside' })).toBeVisible()
-  const message = page.getByRole('status')
+  const message = page.getByRole('status').filter({ hasText: 'Back with your other tasks.' })
   await expect(message).toContainText('Back with your other tasks.')
 
   // Undo sends the four values back as they were.
@@ -216,7 +217,7 @@ test('Bring back on a row acts at once, and Undo puts the row back', async ({ pa
   // At once, without a reload.
   await expect(page).toHaveURL('/s/my-space/set-aside')
   await expect(page.locator('.list-row').filter({ hasText: 'SA Row Task' })).toHaveCount(0)
-  const message = page.getByRole('status')
+  const message = page.getByRole('status').filter({ hasText: 'Back with your other tasks.' })
   await expect(message).toContainText('Back with your other tasks.')
 
   // Undo sends the four values back as they were.
