@@ -3,7 +3,7 @@ import {
   aboutRows, allPhotosText, doneBeforeRows,
   hourMeterReadClassName, hourMeterReadText, hourMeterReadingText,
   partIdOfTab, photoGridVisible, showsAllPhotosButton, taskRowSubtitle, taskRowsInOrder, taskRowThumbnail,
-  equipmentLoadError,
+  equipmentLoadError, equipmentPageMenu,
 } from '@/lib/equipmentDetail'
 import { ResponseError } from '@generated/api/runtime'
 
@@ -199,5 +199,45 @@ describe('equipmentLoadError', () => {
   it('says the load failed for any other failure', () => {
     expect(equipmentLoadError(new ResponseError(new Response('{}', { status: 500 })))).toBe('Failed to load equipment')
     expect(equipmentLoadError(new TypeError('Failed to fetch'))).toBe('Failed to load equipment')
+  })
+})
+
+describe('equipmentPageMenu', () => {
+  const labels = (eq: { tracksHours: boolean; hours: number | null }, hasTasks: boolean) =>
+    equipmentPageMenu(eq, hasTasks).map(e => e.label)
+
+  it('lists Edit, Report, Export tasks, Correct the reading, Hour meter replaced, Delete equipment', () => {
+    expect(labels({ tracksHours: true, hours: 512 }, true)).toEqual([
+      'Edit', 'Report', 'Export tasks', 'Correct the reading', 'Hour meter replaced', 'Delete equipment',
+    ])
+  })
+
+  it('leaves out Report and Export tasks when the equipment has no tasks', () => {
+    expect(labels({ tracksHours: true, hours: 512 }, false)).toEqual([
+      'Edit', 'Correct the reading', 'Hour meter replaced', 'Delete equipment',
+    ])
+  })
+
+  it('leaves out the hour-meter actions when it does not track hours', () => {
+    expect(labels({ tracksHours: false, hours: null }, true)).toEqual([
+      'Edit', 'Report', 'Export tasks', 'Delete equipment',
+    ])
+  })
+
+  it('leaves out Correct the reading while there is no reading, and keeps Hour meter replaced', () => {
+    expect(labels({ tracksHours: true, hours: null }, true)).toEqual([
+      'Edit', 'Report', 'Export tasks', 'Hour meter replaced', 'Delete equipment',
+    ])
+  })
+
+  it('keeps Delete equipment last in every case', () => {
+    for (const [eq, hasTasks] of [
+      [{ tracksHours: true, hours: 512 }, true],
+      [{ tracksHours: true, hours: null }, false],
+      [{ tracksHours: false, hours: null }, false],
+    ] as const) {
+      const menu = equipmentPageMenu(eq, hasTasks)
+      expect(menu[menu.length - 1].label).toBe('Delete equipment')
+    }
   })
 })
