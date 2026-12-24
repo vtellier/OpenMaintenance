@@ -65,7 +65,7 @@ test('the edit form adds, changes and removes the photo, each saved at once', as
   await page.goto(editUrl)
 
   // No photo: Add its photo.
-  await expect(field.getByLabel('Add its photo', { exact: true })).toBeVisible()
+  await expect(field.getByText('Add its photo', { exact: true })).toBeVisible()
   await field.getByLabel('Add its photo', { exact: true })
     .setInputFiles({ name: 'edit-photo-1.png', mimeType: 'image/png', buffer: PNG })
   await expect(field.getByRole('img', { name: 'edit-photo-1.png' })).toBeVisible()
@@ -87,13 +87,13 @@ test('the edit form adds, changes and removes the photo, each saved at once', as
 
   // Remove takes it away, and the page falls back to the emoji.
   await field.getByRole('button', { name: 'Remove' }).click()
-  await expect(field.getByLabel('Add its photo', { exact: true })).toBeVisible()
+  await expect(field.getByText('Add its photo', { exact: true })).toBeVisible()
   await expect(field.getByRole('img')).toHaveCount(0)
   equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(equipment.photo).toBeFalsy()
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.equipment-picture')).toContainText('⛵')
-  await expect(page.getByLabel('Add its photo', { exact: true })).toBeVisible()
+  await expect(page.getByText('Add its photo', { exact: true })).toBeVisible()
 })
 
 test('the viewer copies one of the equipment\'s photos as its photo, and deleting the original changes nothing', async ({ page }) => {
@@ -186,5 +186,5 @@ test('the viewer\'s Delete photo removes the photo from where it comes from, aft
   const equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(equipment.photo).toBeFalsy()
   await expect(page.locator('.equipment-picture')).toContainText('⛵')
-  await expect(page.getByLabel('Add its photo', { exact: true })).toBeVisible()
+  await expect(page.getByText('Add its photo', { exact: true })).toBeVisible()
 })

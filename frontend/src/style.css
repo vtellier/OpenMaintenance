@@ -3352,6 +3352,21 @@ a.space-row:hover {
   line-height: 1;
 }
 
+/* The edit form's photo: the current one, with Change and Remove. */
+.equipment-photo-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.equipment-photo-field__thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+}
+
 .equipment-notes {
   margin: 0;
   white-space: pre-line;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
+import type { FileInfo } from '@generated/api/models/FileInfo'
 import { apiConfig } from '@/api/config'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
@@ -9,8 +10,10 @@ import type { CalendarDate } from '@/lib/calendar-date'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { canSaveEdit, decommissioningInvalid, editFormOf, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
+import { removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { readingFromInput } from '@/lib/hoursForm'
 import { COMMISSIONED_AT_HASH } from '@/lib/incomplete'
+import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toGroupRow } from '@/lib/rows'
 import type { GroupRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -22,13 +25,20 @@ const groupApi = new GroupApi(apiConfig)
 /**
  * Edit equipment: its fields, its group, its decommissioning date and its
  * hour-meter, which asks for a reading only while turning it on
- * (doc/gui/equipments.md).
+ * (doc/gui/equipments.md). Its photo sits between the notes and the icon —
+ * Add its photo, or Change and Remove — each saved at once on its own route,
+ * whatever the form's Save or Cancel does (doc/gui/photos.md, "Equipment
+ * photo").
  */
 export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
   const backHref = spacePath(slug, '/equipments/' + equipmentId)
   // Null until the equipment has loaded.
   const [form, setForm] = useState<EquipmentEditValues | null>(null)
   const [groups, setGroups] = useState<GroupRow[]>([])
+  // The equipment's photo, and the change in flight, if any.
+  const [photo, setPhoto] = useState<FileInfo | null>(null)
+  const [photoBusy, setPhotoBusy] = useState<'add' | 'change' | 'remove' | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -44,8 +54,10 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           groupApi.listGroups({ slug }, { signal }),
         ])
         if (signal.aborted) return
+        const row = toEquipmentRow(equipment)
         setGroups(loadedGroups.map(toGroupRow))
-        setForm(editFormOf(toEquipmentRow(equipment)))
+        setForm(editFormOf(row))
+        setPhoto(row.photo ?? null)
       } catch (err: unknown) {
         if (signal.aborted) return
         setError(equipmentLoadError(err))
@@ -57,6 +69,33 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   }, [slug, equipmentId])
 
   const todayDate = today()
+
+  // The photo is saved at once, on its own route: the form's Save or Cancel
+  // never carries it.
+  async function onPhotoChange(e: ChangeEvent<HTMLInputElement>) {
+    // Read before the first await: React clears currentTarget once the
+    // handler returns, and emptying the field empties its live FileList.
+    const input = e.currentTarget
+    const file = input.files?.[0]
+    if (!file || photoBusy != null) return
+    setPhotoBusy(photo == null || photo.missing ? 'add' : 'change')
+    setPhotoError(null)
+    const result = await uploadEquipmentPhoto(file, equipmentId, equipmentApi)
+    if ('error' in result) setPhotoError(result.error)
+    else setPhoto(result.photo)
+    setPhotoBusy(null)
+    input.value = ''
+  }
+
+  async function onPhotoRemove() {
+    if (photoBusy != null) return
+    setPhotoBusy('remove')
+    setPhotoError(null)
+    const failure = await removeEquipmentPhoto(equipmentId, equipmentApi)
+    if (failure !== null) setPhotoError(failure)
+    else setPhoto(null)
+    setPhotoBusy(null)
+  }
 
   // confirmed: the user has confirmed turning the hour-meter on or off.
   async function onSubmit(confirmed: boolean) {
@@ -90,7 +129,12 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           today={todayDate}
           backHref={backHref}
           saving={saving}
+          photo={photo}
+          photoBusy={photoBusy}
+          photoError={photoError}
           onChange={setForm}
+          onPhotoChange={onPhotoChange}
+          onPhotoRemove={onPhotoRemove}
           onGroupCreated={g => setGroups(gs => [...gs, g])}
           onSubmit={() => onSubmit(false)}
         />
@@ -127,13 +171,20 @@ interface EditFormProps {
   today: CalendarDate
   backHref: string
   saving: boolean
+  /** The equipment's photo, null while there is none. */
+  photo: FileInfo | null
+  /** The photo change in flight, if any. */
+  photoBusy: 'add' | 'change' | 'remove' | null
+  photoError: string | null
   onChange: (form: EquipmentEditValues) => void
+  onPhotoChange: (e: ChangeEvent<HTMLInputElement>) => void
+  onPhotoRemove: () => void
   onGroupCreated: (group: GroupRow) => void
   onSubmit: () => void
 }
 
 /** The edit form's fields and its Cancel and Save buttons. */
-function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGroupCreated, onSubmit }: EditFormProps) {
+function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, onChange, onPhotoChange, onPhotoRemove, onGroupCreated, onSubmit }: EditFormProps) {
   const set = (fields: Partial<EquipmentEditValues>) => onChange({ ...form, ...fields })
   const hint = lastReadingHint(form)
 
@@ -146,6 +197,28 @@ function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGro
       <div className="form-field">
         <label className="form-field__label">Notes</label>
         <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
+      </div>
+      {/* The photo, saved at once on its own route, whatever Save or Cancel does. */}
+      <div className="form-field">
+        <label className="form-field__label">Photo</label>
+        {photo != null && !photo.missing ? (
+          <div className="equipment-photo-field">
+            <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url)} alt={photo.originalName} />
+            <label className="btn">
+              {photoBusy === 'change' ? 'Changing...' : 'Change'}
+              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={onPhotoChange} disabled={photoBusy != null} />
+            </label>
+            <button type="button" className="btn" onClick={onPhotoRemove} disabled={photoBusy != null}>
+              {photoBusy === 'remove' ? 'Removing...' : 'Remove'}
+            </button>
+          </div>
+        ) : (
+          <label className="btn">
+            {photoBusy === 'add' ? 'Adding...' : 'Add its photo'}
+            <input type="file" accept="image/*" style={{ display: 'none' }} onChange={onPhotoChange} disabled={photoBusy != null} />
+          </label>
+        )}
+        {photoError && <div className="flash flash--error">{photoError}</div>}
       </div>
       <div className="form-field">
         <label className="form-field__label">Icon</label>
