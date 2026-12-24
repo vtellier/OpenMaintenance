@@ -6,16 +6,16 @@ import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { Icon } from '@/components/icons'
 import { Message } from '@/components/Message'
 import { SpaceSwitcher } from '@/components/SpaceSwitcher'
-import { apiToday } from '@/lib/calendar-date'
+import { loadLogWork } from '@/lib/logWork'
+import type { LogWorkData } from '@/lib/logWork'
 import { bottomTabEntries, topBarEntries } from '@/lib/navigation'
 import type { NavEntry } from '@/lib/navigation'
-import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
-import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { showSwitcher } from '@/lib/spaces'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
+const logWorkApis = { equipment: equipmentApi, task: taskApi, intervention: interventionApi }
 
 interface NavBarProps {
   /** The page's pathname, for the highlight. */
@@ -24,13 +24,6 @@ interface NavBarProps {
   slug: string | null
   /** The account's spaces; null when the list could not be read. The switcher shows from two on. */
   spaces: ReadonlyArray<Space> | null
-}
-
-/** The data the present form Log work opens needs, loaded once when it opens. */
-interface LogFormData {
-  equipments: EquipmentRow[]
-  tasks: TaskRow[]
-  interventions: InterventionRow[]
 }
 
 /**
@@ -54,7 +47,7 @@ export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
     : null
 
   // The present form Log work opens; null while it is closed.
-  const [logData, setLogData] = useState<LogFormData | null>(null)
+  const [logData, setLogData] = useState<LogWorkData | null>(null)
   const [logLoading, setLogLoading] = useState(false)
   const [logError, setLogError] = useState<string | null>(null)
 
@@ -62,20 +55,9 @@ export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
     if (slug === null || logLoading || logData !== null) return
     setLogLoading(true)
     setLogError(null)
-    try {
-      const [eqs, ts, invs] = await Promise.all([
-        equipmentApi.listEquipments({ slug }),
-        taskApi.listTasks({ slug, today: apiToday() }),
-        interventionApi.listInterventions({ slug }),
-      ])
-      setLogData({
-        equipments: eqs.map(toEquipmentRow),
-        tasks: ts.map(toTaskRow),
-        interventions: invs.map(toInterventionRow),
-      })
-    } catch {
-      setLogError('Could not open the form. Try again.')
-    }
+    const result = await loadLogWork(slug, logWorkApis)
+    if ('data' in result) setLogData(result.data)
+    else setLogError(result.error)
     setLogLoading(false)
   }
 
