@@ -46,8 +46,7 @@ export function Icon({ name, size = 22, className }: IconProps) {
       strokeWidth={name === 'more' ? 3 : 2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
-      style={{ flex: 'none' }}
+      className={className ? 'icon ' + className : 'icon'}
     >
       <path d={PATHS[name]} />
     </svg>

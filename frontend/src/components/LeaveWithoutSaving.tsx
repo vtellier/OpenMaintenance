@@ -8,7 +8,9 @@ interface LeaveWithoutSavingProps {
 /**
  * The question a form asks before closing with changes (doc/gui/design.md,
  * "Common parts": "Leave without saving?"). Leave discards the changes;
- * Keep editing is focused, like Keep it in a confirm.
+ * Keep editing is focused, like Keep it in a confirm. Leave is not red:
+ * red means late and the Delete of its confirm dialog, nothing else
+ * (principle 4).
  */
 export function LeaveWithoutSaving({ onLeave, onKeep }: LeaveWithoutSavingProps) {
   return (
@@ -16,7 +18,7 @@ export function LeaveWithoutSaving({ onLeave, onKeep }: LeaveWithoutSavingProps)
       <div className="dialog" role="alertdialog" aria-modal="true" aria-label={LEAVE_WITHOUT_SAVING}>
         <h2 className="dialog__title">{LEAVE_WITHOUT_SAVING}</h2>
         <div className="dialog__actions">
-          <button type="button" className="button button--danger" onClick={onLeave}>
+          <button type="button" className="button button--text" onClick={onLeave}>
             Leave
           </button>
           <button type="button" className="button button--secondary" onClick={onKeep} autoFocus>

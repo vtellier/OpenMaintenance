@@ -2791,6 +2791,12 @@ a.space-row:hover {
   background: var(--mint);
 }
 
+/* An icon (icons.tsx) never shrinks next to its label; the rule lives here,
+   not in an inline style. */
+.icon {
+  flex: none;
+}
+
 /* The keyboard focus of everything: one visible coral outline, as the
    approved prototype draws it (doc/gui/design.md, "Accessibility":
    everything works with the keyboard, with a visible focus outline). A

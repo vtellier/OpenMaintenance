@@ -491,7 +491,8 @@ function TasksTab({ reportHref, hoursHref, commissioningHref, tasks, interventio
                   <div className="task-row__actions">
                     <button className="btn btn--small" onClick={() => onDone(t)}>Done</button>
                     <button className="btn btn--small" onClick={() => onEdit(t)}>Edit</button>
-                    <button className="btn btn--small btn--danger" onClick={() => onDelete(t)}>Del</button>
+                    {/* Not red: the Del opens the confirm, whose own Delete is the only red button (design.md, principle 4). */}
+                    <button className="btn btn--small" onClick={() => onDelete(t)}>Del</button>
                   </div>
                 </div>
               )
@@ -573,7 +574,7 @@ function DocumentsTab({ documents, loaded, error, uploading, uploadError, onUplo
             </div>
             <div className="doc-row__actions">
               {!f.missing && <a className="btn btn--small" href={f.url} download={f.originalName}>Download</a>}
-              <button className="btn btn--small btn--danger" onClick={() => onDelete(f)}>Delete</button>
+              <button className="btn btn--small" onClick={() => onDelete(f)}>Delete</button>
             </div>
           </div>
         ))}
