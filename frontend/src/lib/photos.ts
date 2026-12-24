@@ -100,3 +100,49 @@ export async function deletePhoto(filename: string, owner: PhotoOwner): Promise<
     return 'Failed to delete photo'
   }
 }
+
+/**
+ * Where the viewed photo is among the grid's, "2 of 5" (doc/gui/photos.md,
+ * "Viewer"). Null for a single photo: there is nowhere to go, so the viewer
+ * shows no position and no Previous or Next.
+ */
+export function viewerPositionText(index: number, total: number): string | null {
+  return total > 1 ? `${index + 1} of ${total}` : null
+}
+
+/** The answer of copying a photo as the equipment's photo. */
+export type CopyPhotoResult = { kind: 'ok' } | { kind: 'error', message: string } | { kind: 'sign-in' }
+
+/**
+ * Copies one of the equipment's task or intervention photos as the
+ * equipment's photo, through the JSON `from` body of PUT /equipments/{id}/photo
+ * (doc/file-storage.md, "Equipment photo"): the bytes never go through the
+ * browser, and deleting the original later changes nothing. The generated
+ * client only sends the multipart form, so the call goes through fetch.
+ * Resolves to 'ok' once copied, to the server's reason (or "Could not use the
+ * photo" when it gives none) on a refusal, and to 'sign-in' on a 401, which
+ * the page answers like the API client's own calls.
+ */
+export async function copyAsEquipmentPhoto(
+  endpoint: string,
+  photoUrl: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<CopyPhotoResult> {
+  let response: Response
+  try {
+    response = await fetchFn(endpoint, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: photoUrl }),
+    })
+  } catch {
+    return { kind: 'error', message: 'Could not use the photo' }
+  }
+  if (response.status === 401) return { kind: 'sign-in' }
+  if (response.ok) return { kind: 'ok' }
+  try {
+    const json = await response.json()
+    if (typeof json.error === 'string') return { kind: 'error', message: json.error }
+  } catch { /* no reason given */ }
+  return { kind: 'error', message: 'Could not use the photo' }
+}
