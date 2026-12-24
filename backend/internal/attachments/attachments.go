@@ -158,6 +158,20 @@ func (k *Kind) cacheControl() string {
 	return ""
 }
 
+// mediaType is a sniffed type stripped of its parameters.
+func mediaType(mimeType string) string {
+	m, _, err := mime.ParseMediaType(mimeType)
+	if err != nil {
+		return mimeType
+	}
+	return m
+}
+
+// IsPDF reports whether a file whose sniffed type is mimeType is a PDF.
+func IsPDF(mimeType string) bool {
+	return mediaType(mimeType) == "application/pdf"
+}
+
 // InlineOnView reports whether a file whose sniffed type is mimeType may be
 // served inline when a document request asks for it (?view=1, doc/
 // file-storage.md, "Opening a document in the browser"): a PDF or one of the
@@ -165,14 +179,11 @@ func (k *Kind) cacheControl() string {
 // download, whatever the parameter: served from the app's own address, it
 // could act as the signed-in user.
 func InlineOnView(mimeType string) bool {
-	mediaType, _, err := mime.ParseMediaType(mimeType)
-	if err != nil {
-		mediaType = mimeType
-	}
-	if mediaType == "application/pdf" {
+	m := mediaType(mimeType)
+	if m == "application/pdf" {
 		return true
 	}
-	_, ok := photoTypes[mediaType]
+	_, ok := photoTypes[m]
 	return ok
 }
 

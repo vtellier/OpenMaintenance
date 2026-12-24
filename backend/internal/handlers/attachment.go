@@ -87,11 +87,26 @@ func (h *Handler) servePhoto(ctx echo.Context, o attachments.Owner, name, size s
 	return h.serveDownload(ctx, d)
 }
 
+// inlinePDFContentSecurityPolicy is the Content-Security-Policy of an inline
+// PDF response, instead of the app's (doc/server.md, "Security headers"): the
+// app's object-src 'none' forbids the browsers' PDF viewers, which showed a
+// blank page in Chrome. This policy lets the viewer load the document
+// (object-src 'self') and nothing else — default-src 'none' allows no script,
+// and frame-ancestors 'none' keeps the answer from being framed. Verified in
+// Chrome, not in Safari. Downloads, images and every other response keep the
+// app's policy.
+const inlinePDFContentSecurityPolicy = "default-src 'none'; object-src 'self'; frame-ancestors 'none'"
+
 // serveDownload answers d: its type, disposition and cache rule, then its
-// bytes.
+// bytes. An inline PDF carries its own Content-Security-Policy instead of the
+// app's (doc/server.md, "Security headers"); the security-headers middleware
+// set the app's first, and this overrides it before the body is written.
 func (h *Handler) serveDownload(ctx echo.Context, d attachments.Download) error {
 	ctx.Response().Header().Set("Content-Type", d.MimeType)
 	ctx.Response().Header().Set("Content-Disposition", d.Disposition)
+	if d.Disposition == "inline" && attachments.IsPDF(d.MimeType) {
+		ctx.Response().Header().Set("Content-Security-Policy", inlinePDFContentSecurityPolicy)
+	}
 	if d.CacheControl != "" {
 		ctx.Response().Header().Set("Cache-Control", d.CacheControl)
 	}
