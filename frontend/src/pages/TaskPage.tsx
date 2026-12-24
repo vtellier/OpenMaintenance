@@ -7,12 +7,14 @@ import { DocumentRow } from '@/components/DocumentRow'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { Icon } from '@/components/icons'
 import { LoadFailed } from '@/components/LoadFailed'
+import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
 import { PageLoading } from '@/components/PageLoading'
 import { PageTopBar } from '@/components/PageTopBar'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import { Photos } from '@/components/Photos'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
+import { SetAsideFormModal } from '@/components/SetAsideFormModal'
 import { TaskFormModal } from '@/components/TaskFormModal'
 import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
@@ -26,7 +28,10 @@ import { photoThumbnailUrl } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toInterventionRow, toTaskRow } from '@/lib/rows'
-import type { EquipmentRow, FileRow, InterventionRow, TaskRow } from '@/lib/rows'
+import type { EquipmentRow, FileRow, InterventionRow, SetAsideRow, TaskRow } from '@/lib/rows'
+import {
+  BRING_BACK_MESSAGE, SET_ASIDE_MESSAGE, bringBack, saveSetAside, setAsideInputOfRow, setAsideNoteDetail, setAsideNoteTitle,
+} from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
 import {
@@ -50,7 +55,8 @@ interface TaskPageProps {
  * The task page `/s/:slug/tasks/:id` (doc/gui/tasks.md, "Task page"): the page
  * a task opens to be read — its name and timing in the long form, what to do,
  * its photos, the facts, the equipment's documents and its logged jobs, Back,
- * Edit, and ⋯ with Delete. Set aside and Give a date are their own slices.
+ * Edit, and ⋯ with Delete. Set aside, with its note, Bring back and Undo, is
+ * here too; Give a date is its own slice.
  * A task that is gone says "Not here any more"; the route has already moved a
  * task of another of the account's spaces to that space's address.
  */
@@ -67,9 +73,13 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   const [loadError, setLoadError] = useState<string | null>(null)
 
   const [editing, setEditing] = useState(false)
+  const [settingAside, setSettingAside] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  // The message of the last set-aside change, with what Undo does.
+  const [message, setMessage] = useState<{ text: string, onUndo: () => void } | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
   // The question about the reading a save leaves.
@@ -161,6 +171,48 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
     window.location.href = spacePath(slug, '/equipments/' + equipmentId) + taskDeletedHash
   }
 
+  // The task a set-aside change answers, on the page and in the equipment's
+  // task list: both update without a reload.
+  function applyRow(row: TaskRow) {
+    setTask(row)
+    setTasks(ts => ts.map(t => (t.id === row.id ? row : t)))
+  }
+
+  // Undo of a set-aside change: the values it had before, or brought back
+  // when it had none (doc/data-model.md, "Set aside").
+  async function restoreSetAside(previous: SetAsideRow | null) {
+    setActionError(null)
+    const result = previous == null
+      ? await bringBack(taskId, taskApi)
+      : await saveSetAside(taskId, setAsideInputOfRow(previous), taskApi)
+    if (result.task == null) {
+      setActionError(result.failure ?? 'Failed to undo')
+      return
+    }
+    applyRow(toTaskRow(result.task))
+    setMessage(null)
+  }
+
+  async function onBringBack() {
+    if (task?.setAside == null) return
+    const previous = task.setAside
+    setActionError(null)
+    const result = await bringBack(taskId, taskApi)
+    if (result.task == null) {
+      setActionError(result.failure ?? 'Failed to bring the task back')
+      return
+    }
+    applyRow(toTaskRow(result.task))
+    setMessage({ text: BRING_BACK_MESSAGE, onUndo: () => { void restoreSetAside(previous) } })
+  }
+
+  async function onSetAsideSaved(row: TaskRow, previous: SetAsideRow | null) {
+    setSettingAside(false)
+    setActionError(null)
+    applyRow(row)
+    setMessage({ text: SET_ASIDE_MESSAGE, onUndo: () => { void restoreSetAside(previous) } })
+  }
+
   if (!loaded) return <PageLoading title={nameHint ?? `Task #${taskId}`} />
 
   if (gone) {
@@ -199,6 +251,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   return (
     <section className="page">
       {deleteError && <div className="flash flash--error" role="alert">{deleteError}</div>}
+      {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
       <PageTopBar back={{ href: backHref, label: eq.name ?? '' }}>
         <button type="button" className="icon-button" aria-label="Edit" onClick={() => setEditing(true)}>
           <Icon name="edit" />
@@ -212,10 +265,31 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           {outOfService
             ? <p className="text-muted">{outOfServiceText(eq.name ?? '')}</p>
             : timing !== null && <p className={`text-${timing.color}`}>{timing.long}</p>}
+          {task.setAside != null && (
+            <div className="set-aside-note">
+              <p className="set-aside-note__title">{setAsideNoteTitle(task.setAside.reason)}</p>
+              {setAsideNoteDetail(task.setAside) !== '' && (
+                <p className="set-aside-note__detail">{setAsideNoteDetail(task.setAside)}</p>
+              )}
+              <div className="set-aside-note__actions">
+                <button type="button" className="button button--secondary" onClick={() => void onBringBack()}>
+                  Bring back
+                </button>
+                <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
+                  Change
+                </button>
+              </div>
+            </div>
+          )}
           <div className="task-actions">
             <button type="button" className="button button--main" onClick={() => setFormSource({ done: { taskId } })}>
               Log work
             </button>
+            {!outOfService && task.setAside == null && (
+              <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
+                Set aside
+              </button>
+            )}
           </div>
           <section>
             <h2>What to do</h2>
@@ -327,6 +401,16 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           menuItems={[{ label: 'Download', href: viewing.url, download: viewing.originalName }]}
         />
       )}
+
+      {settingAside && (
+        <SetAsideFormModal
+          task={task}
+          onClose={() => setSettingAside(false)}
+          onSaved={(row, previous) => onSetAsideSaved(row, previous)}
+        />
+      )}
+
+      <Message text={message?.text ?? null} onUndo={message?.onUndo} onExpire={() => setMessage(null)} />
     </section>
   )
 }
