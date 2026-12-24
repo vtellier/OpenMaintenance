@@ -20,20 +20,20 @@ test('decommissioning an equipment takes it off the Dashboard and the list, and 
 
   // Decommission it from the edit form.
   await page.goto(`/s/my-space/equipments/${old.id}/edit`)
-  await page.getByLabel('Decommissioned on').fill('2025-06-01')
+  await page.getByLabel('Out of service since').fill('2025-06-01')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/s/my-space/equipments/${old.id}$`))
-  await expect(page.locator('.detail-header')).toContainText('Decommissioned')
+  await expect(page.locator('.detail-header')).toContainText('Out of service')
 
-  // The Equipments list hides it, until "Show decommissioned" shows it dimmed, in its group.
+  // The Equipment list hides it, until "Show out of service" shows it dimmed, in its group.
   await page.goto('/s/my-space/equipments')
   const section = page.locator('.equipment-group').filter({ hasText: 'Decom Tenders' })
   await expect(section.locator('.equipment-card').filter({ hasText: 'Decom New Dinghy' })).toBeVisible()
   await expect(page.locator('.equipment-card').filter({ hasText: 'Decom Old Dinghy' })).toHaveCount(0)
-  await page.getByLabel(/Show decommissioned/).check()
+  await page.getByLabel(/Show out of service/).check()
   const dimmed = section.locator('.equipment-card--decommissioned').filter({ hasText: 'Decom Old Dinghy' })
   await expect(dimmed).toBeVisible()
-  await expect(dimmed).toContainText('Decommissioned')
+  await expect(dimmed).toContainText('Out of service since')
   await expect(dimmed).not.toContainText('Overdue')
 
   // Off the Dashboard: no due task, no hour-meter reminder.

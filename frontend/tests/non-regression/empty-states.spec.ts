@@ -59,7 +59,7 @@ test('with every equipment decommissioned and no group, the Equipments list says
   await page.goto('/s/my-space/equipments')
   await expect(page.getByText('No equipments in service.')).toBeVisible()
   await expect(page.getByText('No equipments yet.')).toHaveCount(0)
-  await page.getByLabel('Show decommissioned (1)').check()
+  await page.getByLabel('Show out of service (1)').check()
   await expect(page.locator('.equipment-card').filter({ hasText: STUB_EQUIPMENT.name })).toBeVisible()
   await expect(page.getByText('No equipments in service.')).toHaveCount(0)
 })

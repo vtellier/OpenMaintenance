@@ -68,17 +68,17 @@ test.describe('in Pacific/Kiritimati (UTC+14)', () => {
     await page.getByRole('button', { name: '+ Add equipment' }).click()
     const form = page.locator('.modal')
     await form.getByPlaceholder('e.g. Main Engine').fill(equipment)
-    await form.getByLabel('Date of commissioning').fill('2024-05-01')
+    await form.getByLabel('In service since').fill('2024-05-01')
     await form.getByRole('button', { name: 'Save' }).click()
     await expect(form).toBeHidden()
 
     await page.locator('.equipment-card').filter({ hasText: equipment }).click()
-    await expect(page.locator('.detail-header__meta')).toHaveText('Commissioned 1 May 2024')
+    await expect(page.locator('.detail-header__meta')).toHaveText('In service since 1 May 2024')
 
     // Edit the equipment and save without changes.
     await page.getByRole('link', { name: 'Edit', exact: true }).click()
-    await expect(page.getByLabel('Date of commissioning')).toHaveValue('2024-05-01')
+    await expect(page.getByLabel('In service since')).toHaveValue('2024-05-01')
     await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.locator('.detail-header__meta')).toHaveText('Commissioned 1 May 2024')
+    await expect(page.locator('.detail-header__meta')).toHaveText('In service since 1 May 2024')
   })
 })

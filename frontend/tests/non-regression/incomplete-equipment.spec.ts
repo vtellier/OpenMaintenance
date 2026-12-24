@@ -35,7 +35,7 @@ test('an equipment added without a reading is incomplete until each value is fil
 
   // The Dashboard lists the tasks, and the banner the missing reading.
   await page.goto('/s/my-space')
-  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no commissioning date · no hour meter reading')
+  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no in-service date · no hour meter reading')
   await expect(row(page, 'Incomplete Cartridge')).toContainText('May be overdue — no expiry date')
   const banner = page.locator('.hours-banner__row').filter({ hasText: 'Incomplete Outboard' })
   await expect(banner).toContainText('No reading yet')
@@ -66,17 +66,17 @@ test('an equipment added without a reading is incomplete until each value is fil
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(header).toContainText('40 h')
   await expect(header.getByRole('link', { name: 'Correct reading' })).toBeVisible()
-  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no commissioning date')
+  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no in-service date')
   await expect(row(page, 'Incomplete Gearbox oil').getByRole('link', { name: 'Enter reading' })).toHaveCount(0)
 
   // 3. The date of commissioning, from the Info tab.
   await page.goto(`/s/my-space/equipments/${eq.id}/info`)
-  const commissioning = page.locator('.info-tab').locator('.form-field').filter({ hasText: 'Date of commissioning' })
+  const commissioning = page.locator('.info-tab').locator('.form-field').filter({ hasText: 'In service since' })
   await expect(commissioning).toContainText('Not set')
   await commissioning.getByRole('link', { name: 'Set date' }).click()
-  await expect(page.getByLabel('Date of commissioning')).toBeFocused()
+  await expect(page.getByLabel('In service since')).toBeFocused()
   const lastMonth = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-  await page.getByLabel('Date of commissioning').fill(lastMonth)
+  await page.getByLabel('In service since').fill(lastMonth)
   await page.getByRole('button', { name: 'Save' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 

@@ -24,7 +24,7 @@ test('an old /equipments/{id} bookmark opens the equipment under /s/<slug>/, and
 test('the old Equipments and History addresses, and /, open the space\'s pages', async ({ page }) => {
   await page.goto('/equipments')
   await expect(page).toHaveURL('/s/my-space/equipments')
-  await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
 
   await page.goto('/history')
   await expect(page).toHaveURL('/s/my-space/history')

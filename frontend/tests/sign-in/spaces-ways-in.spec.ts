@@ -142,7 +142,7 @@ test('the switcher opens the same section in the other space, or its Dashboard f
     await expect(page.locator('.home-header').getByRole('button', { name: 'Switch Beta' })).toBeVisible()
   } else {
     await expect(page).toHaveURL(`/s/${beta}/equipments`)
-    await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
     await expect(page.getByText('Switch Alpha Winch')).toHaveCount(0)
   }
   await expect(page.getByRole('button', { name: 'Switch Beta' })).toBeVisible()

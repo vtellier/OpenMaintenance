@@ -26,7 +26,7 @@ test('an API call that answers 401 loads the sign-in page, and signing in return
 
   // The old address moves under the space, its query string kept.
   await expect(page).toHaveURL(/\/s\/[^/]+\/equipments\?filter=all$/)
-  await expect(page.getByRole('heading', { name: 'Equipments' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Equipment', exact: true })).toBeVisible()
 })
 
 test('wrong credentials say so, clear the password and stay on the page', async ({ page, expectErrors }) => {

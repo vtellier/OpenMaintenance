@@ -40,7 +40,7 @@ test('a card shows its description, hour-meter, last intervention and most urgen
   }, day)
   await expect(card).toContainText(`Last: Card Detail Blade check, ${dayDisplay}`)
   await expect(card).toContainText('May be overdue')
-  await expect(card).toContainText('Card Detail Belt — never done, no commissioning date')
+  await expect(card).toContainText('Card Detail Belt — never done, no in-service date')
 
   const bare = page.locator('.equipment-card').filter({ hasText: 'Card Detail Bare Trailer' })
   await expect(bare).toContainText('No job yet')
@@ -84,10 +84,10 @@ test('the History, Documents and Info tabs show the equipment\'s history, files 
   await expect(field('Name')).toContainText('Tabs Detail Generator')
   await expect(field('Description')).toContainText('Tabs Detail backup power')
   await expect(field('Icon')).toContainText('⚡')
-  await expect(field('Date of commissioning')).toContainText('10 Mar 2024')
+  await expect(field('In service since')).toContainText('10 Mar 2024')
   await expect(page.locator('.toggle-row')).toContainText('Enabled')
   await expect(field('Current hours')).toContainText('75 h')
-  await expect(page.getByText('Date of decommissioning')).toHaveCount(0)
+  await expect(page.getByText('Out of service since')).toHaveCount(0)
 })
 
 test('the equipment name on a Dashboard block opens its Maintenance program tab', async ({ page }) => {

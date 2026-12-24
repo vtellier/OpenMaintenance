@@ -10,7 +10,7 @@ import { apiPost, expect, test } from '../fixtures'
 
 test('the add-equipment form fits the screen, and the new card is listed', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
-  await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
   // On a phone the floating button is the only add control (#168).
   const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
   await expect(fab).toBeVisible()
@@ -33,7 +33,7 @@ test('the add-equipment form fits the screen, and the new card is listed', async
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/168
 test('the floating + button adds an equipment, above the tab bar', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
-  await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
 
   // The floating button's name: its visible text is only a "+".
   const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
