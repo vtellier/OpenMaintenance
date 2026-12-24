@@ -165,6 +165,21 @@ func decodeCopy(t *testing.T, path string) (int, int, string) {
 	return b.Dx(), b.Dy(), format
 }
 
+// copyPixel answers the color of one pixel of the copy at path.
+func copyPixel(t *testing.T, path string, x, y int) color.RGBA {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatalf("open copy: %v", err)
+	}
+	defer f.Close()
+	img, _, err := image.Decode(f)
+	if err != nil {
+		t.Fatalf("decode copy: %v", err)
+	}
+	return color.RGBAModel.Convert(img.At(x, y)).(color.RGBA)
+}
+
 // assertNoCopy fails when a copy of a's photo exists at the given size.
 func assertNoCopy(t *testing.T, s *Store, o Owner, a Attachment, size Size) {
 	t.Helper()
@@ -455,6 +470,42 @@ func TestOpenSizedAppliesOrientation(t *testing.T) {
 	bottom := color.RGBAModel.Convert(img.At(50, 175)).(color.RGBA)
 	if bottom.B < 200 || bottom.R > 80 {
 		t.Errorf("bottom half pixel = %v, want blue", bottom)
+	}
+}
+
+// A transparent photo gets a white background in its JPEG copy, not black: a
+// JPEG has no alpha channel (issue #317 review).
+func TestOpenSizedTransparentPhotoGetsAWhiteBackground(t *testing.T) {
+	s := newTestStore(t)
+	o := TaskPhotos(1, 7)
+	// A 400x200 PNG, red on the left half, fully transparent on the right.
+	img := image.NewRGBA(image.Rect(0, 0, 400, 200))
+	for y := 0; y < 200; y++ {
+		for x := 0; x < 200; x++ {
+			img.SetRGBA(x, y, color.RGBA{255, 0, 0, 255})
+		}
+	}
+	a := addSizedPhoto(t, s, o, "photo.png", encodePNG(t, img))
+
+	d, err := s.OpenSized(o, a.Name, SizeSmall)
+	if err != nil {
+		t.Fatalf("OpenSized: %v", err)
+	}
+	if want := copyPath(s, o, a, SizeSmall); d.Path != want {
+		t.Fatalf("served path = %s, want the copy %s", d.Path, want)
+	}
+	w, h, _ := decodeCopy(t, d.Path)
+	if w != 200 || h != 100 {
+		t.Fatalf("copy is %dx%d, want 200x100", w, h)
+	}
+	// JPEG is lossy: sample the middle of each half and compare channels.
+	left := copyPixel(t, d.Path, 50, 50)
+	if left.R < 200 || left.B > 80 {
+		t.Errorf("left half pixel = %v, want red", left)
+	}
+	right := copyPixel(t, d.Path, 150, 50)
+	if right.R < 200 || right.G < 200 || right.B < 200 {
+		t.Errorf("transparent right half pixel = %v, want white", right)
 	}
 }
 
