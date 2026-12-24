@@ -13,11 +13,12 @@ async function reading(page: Page, id: number): Promise<{ hours: number; hours_u
   return (await page.request.get(`${API}/equipments/${id}`)).json()
 }
 
-test('Correct reading from the equipment page top bar starts empty and can set a lower reading', async ({ page }) => {
+test('Correct the reading from the equipment page\'s ⋯ menu starts empty and can set a lower reading', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Correct Reading Header Engine', tracks_hours: true, hours: 500 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.locator('.topbar__actions').getByRole('link', { name: 'Correct reading' }).click()
+  await page.getByRole('button', { name: 'More actions for Correct Reading Header Engine' }).click()
+  await page.getByRole('menuitem', { name: 'Correct the reading' }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours/correct`)
   await expect(page.getByRole('heading', { name: 'Correct reading' })).toBeVisible()

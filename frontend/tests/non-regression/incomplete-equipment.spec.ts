@@ -53,7 +53,9 @@ test('an equipment added without a reading is incomplete until each value is fil
   const hourMeter = page.locator('.hour-meter')
   await expect(hourMeter).toContainText('No reading yet')
   await expect(hourMeter.getByRole('link', { name: 'Enter the reading' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Correct reading' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'More actions for Incomplete Outboard' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Correct the reading' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await expect(programRow(page, 'Incomplete Gearbox oil')).toContainText('May be overdue')
   await expect(programRow(page, 'Incomplete Cartridge')).toContainText('May be overdue')
 
@@ -83,12 +85,14 @@ test('an equipment added without a reading is incomplete until each value is fil
   await page.getByRole('button', { name: 'Update hours' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
-  // The reading is given: the block reads it and offers Update, and the top
-  // bar offers Correct reading. The task still lacks its starting point, so
-  // its row still says may be overdue.
+  // The reading is given: the block reads it and offers Update, and the ⋯
+  // menu offers Correct the reading. The task still lacks its starting
+  // point, so its row still says may be overdue.
   await expect(hourMeter).toContainText('40 h')
   await expect(hourMeter.getByRole('link', { name: 'Enter the reading' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Correct reading' })).toBeVisible()
+  await page.getByRole('button', { name: 'More actions for Incomplete Outboard' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Correct the reading' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(programRow(page, 'Incomplete Gearbox oil')).toContainText('May be overdue')
 
   // 3. The date of commissioning, from the About part's Give the date.

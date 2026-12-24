@@ -1,9 +1,9 @@
 import { API, apiPost, BACKEND_URL, expect, test } from '../fixtures'
 
 /**
- * Flow, not a bug: deleting an equipment from its page's top bar
+ * Flow, not a bug: deleting an equipment from its page's ⋯ menu
  * (doc/gui/equipments.md, "Flow: Delete an equipment").
- * Issue: #150
+ * Issues: #150, #322
  */
 
 test('Delete asks first, then removes the equipment with its tasks, history and files, and keeps its group', async ({ page }) => {
@@ -19,13 +19,15 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
   expect((await page.request.get(`${BACKEND_URL}${file.url}`)).ok()).toBeTruthy()
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.locator('.topbar__actions').getByRole('link', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'More actions for Delete Eq Dinghy' }).click()
+  await page.getByRole('menuitem', { name: 'Delete equipment' }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/delete`)
   await expect(page.getByRole('heading', { name: 'Delete equipment' })).toBeVisible()
   const warning = page.locator('.confirm-text')
-  await expect(warning).toContainText('Delete Eq Dinghy')
-  await expect(warning).toContainText('tasks and jobs')
+  await expect(warning).toContainText('Delete Delete Eq Dinghy?')
+  await expect(warning).toContainText('Its 1 task, all its past work, its photos and its documents go with it.')
+  await expect(warning).toContainText('To keep its history, set it out of service instead.')
 
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
 
@@ -43,29 +45,40 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
   expect((await page.request.get(`${BACKEND_URL}${file.url}`)).status()).toBe(404)
 })
 
-test('Cancel on the delete page keeps the equipment', async ({ page }) => {
+test('Keep it on the delete page keeps the equipment', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Delete Eq Kept Canoe' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}/delete`)
   await expect(page.getByRole('heading', { name: 'Delete equipment' })).toBeVisible()
-  await page.getByRole('link', { name: 'Cancel' }).click()
+  await page.getByRole('link', { name: 'Keep it' }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Delete Eq Kept Canoe', level: 1 })).toBeVisible()
   expect((await page.request.get(`${API}/equipments/${eq.id}`)).ok()).toBeTruthy()
 })
 
-// The confirmation must name the attached files too (the equipment's documents
-// and the photos of its tasks and interventions), since the delete removes them.
+test('Set it out of service opens the edit form at the out-of-service date, and saves nothing', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Delete Eq Out Of Service' })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}/delete`)
+  await page.getByRole('link', { name: 'Set it out of service' }).click()
+
+  await page.waitForURL(/\/s\/my-space\/equipments\/\d+\/edit/)
+  expect(page.url()).toContain('#decommissioned-at')
+  await expect(page.getByLabel('Out of service since')).toBeFocused()
+  expect((await (await page.request.get(`${API}/equipments/${eq.id}`)).json()).decommissioned_at).toBeNull()
+})
+
+// The confirmation must name what goes too (its tasks, its past work, its
+// photos and its documents), since the delete removes them.
 // Issue: https://github.com/vtellier/OpenMaintenance/issues/169
-test('the delete confirmation warns that the attached files are deleted too', async ({ page }) => {
+test('the delete confirmation warns that what is attached is deleted too', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Delete Eq Attachments Warning' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}/delete`)
   const warning = page.locator('.confirm-text')
   await expect(warning).toContainText('Delete Eq Attachments Warning')
-  await expect(warning).toContainText(/\bfiles\b/i)
   await expect(warning).toContainText(/\bdocuments\b/i)
   await expect(warning).toContainText(/\bphotos\b/i)
-  await expect(warning).toContainText('cannot be undone')
+  await expect(warning).toContainText('can\'t be undone')
 })

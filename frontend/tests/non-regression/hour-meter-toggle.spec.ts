@@ -35,7 +35,7 @@ test('turned back on, the hour-meter is prefilled with its last reading and cann
   await save.click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header__hours')).toContainText('130 h')
+  await expect(page.locator('.hour-meter')).toContainText('130 h')
 })
 
 test('turning the hour-meter off warns about the tasks with an hours interval, and saves once confirmed', async ({ page }) => {
@@ -56,7 +56,7 @@ test('turning the hour-meter off warns about the tasks with an hours interval, a
   await modal.getByRole('button').filter({ hasNotText: 'Cancel' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Toggle Hours Off Engine', level: 1 })).toBeVisible()
-  await expect(page.locator('.detail-header__hours')).toHaveCount(0)
+  await expect(page.locator('.hour-meter')).toHaveCount(0)
   // The last reading is kept, hidden, for when the hour-meter is turned back on.
   expect(await (await page.request.get(`${API}/equipments/${eq.id}`)).json()).toMatchObject({ tracks_hours: false, hours: 50 })
 })

@@ -29,7 +29,9 @@ test('editing an equipment leaves its hour-meter reading and freshness alone', a
   expect(after.name).toBe('Edit Keeps Hour-meter (renamed)')
   expect(after.hours).toBe(100)
   expect(after.hours_updated_at).toBe(before.hours_updated_at)
-  await expect(page.locator('.detail-header__hours')).not.toContainText('never')
+  // The hour-meter block still reads the reading and its freshness.
+  await expect(page.locator('.hour-meter')).toContainText('100 h')
+  await expect(page.locator('.hour-meter')).not.toContainText('never')
 })
 
 test('turning the hour-meter on asks for the initial reading', async ({ page }) => {
