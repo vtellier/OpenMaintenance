@@ -328,6 +328,61 @@ func TestOpenSizedServesTheOriginal(t *testing.T) {
 	}
 }
 
+// A copy that cannot be written — a regular file where cache/photos/ should
+// be, as a full disk would — leaves the original served, never an error
+// (doc/file-storage.md, "Small copies of photos").
+func TestOpenSizedUnwritableCopyServesTheOriginal(t *testing.T) {
+	s := newTestStore(t)
+	o := TaskPhotos(1, 7)
+	content := encodeJPEG(t, testImage(400, 200))
+	a := addSizedPhoto(t, s, o, "photo.jpg", content)
+
+	if err := os.MkdirAll(s.abs("cache"), 0755); err != nil {
+		t.Fatalf("mkdir cache: %v", err)
+	}
+	if err := os.WriteFile(s.abs(photoCacheRoot), []byte("blocking file"), 0644); err != nil {
+		t.Fatalf("write the blocking file: %v", err)
+	}
+
+	d, err := s.OpenSized(o, a.Name, SizeSmall)
+	if err != nil {
+		t.Fatalf("OpenSized: %v", err)
+	}
+	assertOriginal(t, s, o, a, content, d)
+	// Nothing was written under the cache: the blocking file is still there.
+	if info, err := os.Stat(s.abs(photoCacheRoot)); err != nil || !info.Mode().IsRegular() {
+		t.Errorf("cache/photos = %v, %v; want the blocking regular file", info, err)
+	}
+}
+
+// A copy carries none of the photo's EXIF: the orientation is applied to the
+// pixels and nothing else of the photo's data (place, camera) is in the copy
+// (doc/file-storage.md, "Small copies of photos").
+func TestOpenSizedCopyCarriesNoEXIF(t *testing.T) {
+	s := newTestStore(t)
+	o := TaskPhotos(1, 7)
+	content := withOrientation(t, encodeJPEG(t, testImage(400, 200)), 6)
+	a := addSizedPhoto(t, s, o, "photo.jpg", content)
+
+	d, err := s.OpenSized(o, a.Name, SizeSmall)
+	if err != nil {
+		t.Fatalf("OpenSized: %v", err)
+	}
+	if want := copyPath(s, o, a, SizeSmall); d.Path != want {
+		t.Fatalf("served path = %s, want the copy %s", d.Path, want)
+	}
+	copyBytes, err := os.ReadFile(d.Path)
+	if err != nil {
+		t.Fatalf("read the copy: %v", err)
+	}
+	if bytes.Contains(copyBytes, []byte("Exif\x00\x00")) {
+		t.Errorf("the copy carries an EXIF segment, want none")
+	}
+	if got := jpegOrientation(bytes.NewReader(copyBytes)); got != 1 {
+		t.Errorf("the copy reads orientation %d, want 1 (none)", got)
+	}
+}
+
 // makeCopy says why no copy was made, so the caller can serve the original.
 func TestMakeCopyRefusals(t *testing.T) {
 	tests := []struct {
