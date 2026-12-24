@@ -483,11 +483,12 @@ func (h *Handler) SetTaskAside(ctx echo.Context, id int, params generated.SetTas
 		return err
 	}
 
-	// Answer the task, with the values just stored.
-	task.AsideReason = &reason
-	task.AsideNote = noteColumn
-	task.AsideUntil = until
-	task.AsideSince = since
+	// Answer the task as stored: the write set a new updated_at, and the
+	// set-aside the answer shows is the one the columns now hold.
+	task, _, ok, err = h.loadTask(ctx, id)
+	if !ok {
+		return err
+	}
 	h.enrichTask(task, today)
 	h.attachTaskPhotoCount(task)
 
@@ -509,10 +510,11 @@ func (h *Handler) BringBackTask(ctx echo.Context, id int, params generated.Bring
 		if err := dbpackage.ClearTaskAside(h.DB, id); err != nil {
 			return err
 		}
-		task.AsideReason = nil
-		task.AsideNote = nil
-		task.AsideUntil = nil
-		task.AsideSince = nil
+		// Answer the task as stored, with the updated_at the write set.
+		task, _, ok, err = h.loadTask(ctx, id)
+		if !ok {
+			return err
+		}
 	}
 
 	h.enrichTask(task, today)
