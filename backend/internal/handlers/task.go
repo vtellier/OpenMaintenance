@@ -51,7 +51,7 @@ func (h *Handler) enrichTask(task *models.Task, today time.Time) {
 		task.SetAside = nil
 		return
 	}
-	attachSetAside(task, equipment, today)
+	task.SetAside = logic.ComputeSetAside(task, equipment, today)
 
 	// Without the history the status is unknown: computing it from none
 	// would count from 0 and could show the task overdue.
@@ -70,40 +70,6 @@ func (h *Handler) enrichTask(task *models.Task, today time.Time) {
 	task.DueInDays = due.DueInDays
 	task.DueInHours = due.DueInHours
 	task.Urgency = due.Urgency
-}
-
-// setAsideInEffect reports whether the stored set-aside of a task still
-// holds as of today: it has not reached its until date. From that date on
-// the API no longer returns set_aside, without rewriting anything
-// (doc/data-model.md, "Set aside").
-func setAsideInEffect(task *models.Task, today time.Time) bool {
-	if task.AsideUntil == nil {
-		return true
-	}
-	until, err := time.Parse("2006-01-02", *task.AsideUntil)
-	return err != nil || today.Before(until)
-}
-
-// attachSetAside fills a task's SetAside from its stored columns, as of
-// today: absent on a decommissioned equipment, and from the until date on.
-// It always recomputes the field, so a value bound from a request body is
-// never answered back.
-func attachSetAside(task *models.Task, equipment *models.Equipment, today time.Time) {
-	task.SetAside = nil
-	if task.AsideReason == nil || task.AsideSince == nil {
-		return
-	}
-	if equipment == nil || equipment.IsDecommissioned() {
-		return
-	}
-	if !setAsideInEffect(task, today) {
-		return
-	}
-	sa := &models.SetAside{Reason: *task.AsideReason, Since: *task.AsideSince, Until: task.AsideUntil}
-	if task.AsideNote != nil {
-		sa.Note = *task.AsideNote
-	}
-	task.SetAside = sa
 }
 
 // attachTaskPhotoCounts fills the PhotoCount of each task, all in the space
@@ -464,7 +430,7 @@ func (h *Handler) SetTaskAside(ctx echo.Context, id int, params generated.SetTas
 			return ctx.JSON(400, map[string]string{"error": "since cannot be after today"})
 		}
 		since = in.Since
-	} else if task.AsideSince != nil && setAsideInEffect(task, today) {
+	} else if task.AsideSince != nil && logic.SetAsideInEffect(task, today) {
 		// Without since, it is kept while the task is still set aside.
 		since = task.AsideSince
 	} else {
