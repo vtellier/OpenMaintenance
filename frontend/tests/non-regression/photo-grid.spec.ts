@@ -66,3 +66,36 @@ test('several photos chosen at once are all added with their progress, and a ref
 
   await expect(page.locator('.photo-add')).toHaveText('Add a photo')
 })
+
+test('the grid works with the keyboard: a thumbnail is a button, Enter opens the viewer, and Add a photo takes the focus (#320 review)', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Grid Keys Winch' })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', {
+    equipment_id: eq.id, exceptional_label: 'Photo Grid Keys Winch service', date: '2026-02-03',
+  })
+  const base = `/api/interventions/${inv.id}/files`
+  await page.request.post(`${base}`, {
+    multipart: { file: { name: 'keys-deck.png', mimeType: 'image/png', buffer: PNG } },
+  })
+
+  await page.goto('/s/my-space/history')
+  await page.locator('.history-item').filter({ hasText: 'Photo Grid Keys Winch service' }).getByRole('button', { name: 'Edit' }).click()
+  const modal = page.locator('.modal')
+  await expect(modal.getByRole('img', { name: 'keys-deck.png' })).toBeVisible()
+
+  // A thumbnail is a button, not an <img onClick>: the keyboard reaches it.
+  const thumb = modal.getByRole('button', { name: 'keys-deck.png' })
+  await expect(thumb).toBeVisible()
+  await thumb.focus()
+  await expect(thumb).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.photo-viewer')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.photo-viewer')).toHaveCount(0)
+
+  // The Add a photo input is visually hidden, not display:none: it takes the
+  // focus, and its label shows the focus outline (:focus-within).
+  const addInput = modal.locator('.photo-add input[type="file"]')
+  await expect(addInput).not.toHaveCSS('display', 'none')
+  await addInput.focus()
+  await expect(addInput).toBeFocused()
+})
