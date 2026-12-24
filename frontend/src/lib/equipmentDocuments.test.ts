@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
+  addingDocumentText,
   deleteDocument, DocumentDeleter, deleteDocumentQuestion, documentMetaClassName, documentMetaText, documentOpenKind,
   DocumentUploader, documentTypeLabel, documentViewUrl, uploadDocument,
 } from '@/lib/equipmentDocuments'
@@ -148,5 +149,18 @@ describe('deleteDocument', () => {
 
   it('resolves to "Failed to delete document", whatever the backend says', async () => {
     expect(await deleteDocument(7, 'abc.pdf', fakeApi(refused('file not found', 404)).api)).toBe('Failed to delete document')
+  })
+})
+
+describe('addingDocumentText', () => {
+  it('says "Adding..." until the size sent is known', () => {
+    expect(addingDocumentText(null)).toBe('Adding...')
+    expect(addingDocumentText({ sent: 0, total: 0 })).toBe('Adding...')
+  })
+
+  it('gives the percentage sent', () => {
+    expect(addingDocumentText({ sent: 0, total: 200 })).toBe('Adding 0%...')
+    expect(addingDocumentText({ sent: 85, total: 200 })).toBe('Adding 42%...')
+    expect(addingDocumentText({ sent: 200, total: 200 })).toBe('Adding 100%...')
   })
 })
