@@ -48,7 +48,7 @@ export function formatCalendarDate(date: CalendarDate | null | undefined, now: D
   const text = day + ' ' + MONTH_ABBREVIATIONS[month - 1]
   if (year === now.getFullYear()) return text
   const gap = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / MS_PER_DAY)
-  return gap > 0 && gap < 120 ? text : text + ' ' + year
+  return gap > 0 && gap <= 120 ? text : text + ' ' + year
 }
 
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']

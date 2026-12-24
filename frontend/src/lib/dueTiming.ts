@@ -15,7 +15,7 @@ export function dueTimingText(task: Pick<Task, 'dueStatus' | 'missing' | 'dueTri
   if (task.dueTrigger === 'months') {
     const days = task.dueInDays
     if (days == null) return ''
-    if (days === 0) return 'today'
+    if (days === 0) return 'Due today'
     if (days < 0) return countDays(-days) + ' late'
     return days <= 60 ? 'in ' + countDays(days) : 'in ' + countMonths(days)
   }
@@ -28,7 +28,7 @@ export function dueTimingText(task: Pick<Task, 'dueStatus' | 'missing' | 'dueTri
   }
   if (task.dueTrigger === 'hours' && task.dueInHours != null) {
     const hours = Math.round(task.dueInHours)
-    if (hours === 0) return 'now'
+    if (hours === 0) return 'Due now'
     return hours < 0 ? formatHours(-hours) + ' over' : 'in ' + formatHours(hours)
   }
   return ''
