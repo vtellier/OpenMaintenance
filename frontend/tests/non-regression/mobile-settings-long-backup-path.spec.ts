@@ -52,5 +52,5 @@ test('a long backup directory wraps, and the page stays as wide as the phone', a
   const tabBar = page.locator('.navbar-mobile')
   await tabBar.getByRole('link', { name: 'Home' }).tap()
   await page.waitForURL('/s/my-space/')
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'My space', level: 1 })).toBeVisible()
 })

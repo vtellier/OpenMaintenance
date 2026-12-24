@@ -23,7 +23,9 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+  // Home's h1 is the space's name, or "Welcome, <name>." in no space; the
+  // sign-in page has no heading, so a level-1 heading means signed in.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }
 
 /** An account with no space, signed in. */
@@ -45,7 +47,7 @@ test('an account in no space creates its first space from /, and lands on its em
 
   // The navigation is there; its space sections lead back to `/`.
   const nav = page.locator('.navbar-desktop').or(page.locator('.navbar-mobile')).filter({ visible: true })
-  await expect(nav.getByRole('link', { name: 'Equipments' })).toHaveAttribute('href', '/')
+  await expect(nav.getByRole('link', { name: 'Equipment' })).toHaveAttribute('href', '/')
 
   const create = page.getByRole('button', { name: 'Create space' })
   await expect(create).toBeDisabled()
@@ -55,7 +57,7 @@ test('an account in no space creates its first space from /, and lands on its em
 
   // Both projects run this on one database: the address may carry a number.
   await expect(page).toHaveURL(/\/s\/our-first-boat(-\d+)?\/$/)
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Our first boat', level: 1 })).toBeVisible()
   // One space: no switcher.
   await expect(page.getByRole('button', { name: 'Our first boat' })).toHaveCount(0)
 })
@@ -84,8 +86,12 @@ test('Settings lists the spaces with their role and creates a second one, which 
   await dialog.getByRole('button', { name: 'Create' }).click()
 
   await expect(page).toHaveURL(/\/s\/settings-house(-\d+)?\/$/)
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
-  // Two spaces: the switcher reads the current one's name.
+  // Two spaces: the switcher reads the current one's name. On a phone it is
+  // the header's title and the plain name (the h1) is hidden; from 1024 px
+  // up the name is the h1 (doc/gui/navigation.md, "The space switcher").
+  if (test.info().project.name !== 'sign-in-mobile') {
+    await expect(page.getByRole('heading', { name: 'Settings House', level: 1 })).toBeVisible()
+  }
   await expect(page.getByRole('button', { name: 'Settings House' })).toBeVisible()
 })
 
@@ -108,16 +114,17 @@ test('the switcher opens the same section in the other space, or its Dashboard f
   const beta = (await apiPost(page, '/spaces', { name: 'Switch Beta' })).slug
   const winch = await apiPost(page, `/spaces/${alpha}/equipments`, { name: 'Switch Alpha Winch' })
 
+  const mobile = test.info().project.name === 'sign-in-mobile'
   await page.goto(`/s/${alpha}/equipments`)
-  // On a phone the switcher is in a bar at the top, not in the bottom tab bar; elsewhere it is in the navbar.
+  // On a phone the switcher is the title of Home's header only: the other
+  // pages do not show it (doc/gui/navigation.md, "The space switcher").
+  // From 1024 px up it is in the top bar.
   const switcher = page.getByRole('button', { name: 'Switch Alpha' })
-  if (test.info().project.name === 'sign-in-mobile') {
-    await expect(page.locator('.spacebar-mobile').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
+  if (mobile) {
+    await expect(switcher).toHaveCount(0)
+    await page.goto(`/s/${alpha}/`)
+    await expect(page.locator('.home-header').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
     await expect(page.locator('.navbar-mobile').locator('.space-switcher')).toHaveCount(0)
-    const bar = (await page.locator('.spacebar-mobile').boundingBox())!
-    const tabs = (await page.locator('.navbar-mobile').boundingBox())!
-    expect(bar.y).toBeLessThan(tabs.y)
-    expect(bar.y).toBeLessThan(100)
   } else {
     await expect(page.locator('.navbar-desktop').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
   }
@@ -128,13 +135,25 @@ test('the switcher opens the same section in the other space, or its Dashboard f
   await expect(menu.getByRole('link', { name: 'Space settings' })).toHaveAttribute('href', `/s/${alpha}/space`)
   await menu.getByRole('link', { name: 'Switch Beta' }).click()
 
-  await expect(page).toHaveURL(`/s/${beta}/equipments`)
-  await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
-  await expect(page.getByText('Switch Alpha Winch')).toHaveCount(0)
+  // The same section in the other space; from Home, its Home.
+  if (mobile) {
+    await expect(page).toHaveURL(`/s/${beta}/`)
+    // On a phone the switcher is the header's title; the plain name is hidden.
+    await expect(page.locator('.home-header').getByRole('button', { name: 'Switch Beta' })).toBeVisible()
+  } else {
+    await expect(page).toHaveURL(`/s/${beta}/equipments`)
+    await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
+    await expect(page.getByText('Switch Alpha Winch')).toHaveCount(0)
+  }
   await expect(page.getByRole('button', { name: 'Switch Beta' })).toBeVisible()
 
-  // From an equipment's page, the other space's Dashboard.
+  // From a page about one thing, the other space's Home. On a phone no
+  // equipment page shows the switcher, so the switch is made from Home.
   await page.goto(`/s/${alpha}/equipments/${winch.id}`)
+  if (mobile) {
+    await expect(page.getByRole('button', { name: 'Switch Alpha' })).toHaveCount(0)
+    await page.goto(`/s/${alpha}/`)
+  }
   await page.getByRole('button', { name: 'Switch Alpha' }).click()
   await page.locator('.space-switcher__menu').getByRole('link', { name: 'Switch Beta' }).click()
   await expect(page).toHaveURL(`/s/${beta}/`)

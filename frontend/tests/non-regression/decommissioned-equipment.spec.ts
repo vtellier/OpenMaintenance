@@ -38,7 +38,7 @@ test('decommissioning an equipment takes it off the Dashboard and the list, and 
 
   // Off the Dashboard: no due task, no hour-meter reminder.
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'My space' })).toBeVisible()
   await expect(page.locator('.equipment-block').filter({ hasText: 'Decom Old Dinghy' })).toHaveCount(0)
   await expect(page.getByText('Decom Old Dinghy')).toHaveCount(0)
 

@@ -32,7 +32,7 @@ test('the old Equipments and History addresses, and /, open the space\'s pages',
 
   await page.goto('/')
   await expect(page).toHaveURL('/s/my-space/')
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'My space', level: 1 })).toBeVisible()
 })
 
 test('an old equipment address keeps its query string', async ({ page }) => {

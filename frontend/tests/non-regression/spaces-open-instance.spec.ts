@@ -10,7 +10,7 @@ import { expect, test } from '../fixtures'
 
 test('an open instance shows no space switcher and no Spaces section', async ({ page }) => {
   await page.goto('/s/my-space/')
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'My space', level: 1 })).toBeVisible()
   await expect(page.locator('.space-switcher')).toHaveCount(0)
 
   await page.goto('/settings')
