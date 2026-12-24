@@ -34,12 +34,12 @@ type undoFixture struct {
 	baseDir string
 	// eqID is hour-tracked, reading 100 before the batch, 150 after; plainEqID
 	// carries the set-aside task and no reading.
-	eqID, plainEqID                    int
+	eqID, plainEqID                   int
 	taskID, expiryTaskID, asideTaskID int
-	jobIDs                          []int
-	jobEquipments                   []int
-	token                           json.RawMessage
-	eqBefore                        models.Equipment
+	jobIDs                            []int
+	jobEquipments                     []int
+	token                             json.RawMessage
+	eqBefore                          models.Equipment
 }
 
 // logUndoableBatch logs a batch of three jobs that between them touch every

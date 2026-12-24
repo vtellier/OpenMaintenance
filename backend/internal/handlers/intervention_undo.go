@@ -146,9 +146,9 @@ func (s undoTaskState) columns() (reason, note, until, since *string, currentExp
 // undoCapture snapshots what a batch's jobs touch, before their side effects,
 // so the batch's answer can carry each equipment's and task's before and after.
 type undoCapture struct {
-	before   map[int]undoReading
-	tasks    map[int]undoTaskState
-	eqOrder  []int
+	before    map[int]undoReading
+	tasks     map[int]undoTaskState
+	eqOrder   []int
 	taskOrder []int
 }
 

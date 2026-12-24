@@ -117,9 +117,9 @@ type batchJobRefusal struct {
 func (e *batchJobRefusal) Error() string { return e.reason }
 
 // refuseBatchJob wraps the error of the job at index as the batch's refusal:
-// the client mistakes the single route answers 400 for keep their reason and
-// gain the job's index; any other error stays a server failure, answered as
-// the single route answers it.
+// a refusal the single route answers with 400 keeps its reason and gains the
+// job's index; any other error stays a server failure, answered as the single
+// route answers it.
 func refuseBatchJob(index int, err error) error {
 	var r refusal
 	var outside hourmeter.PeriodError
