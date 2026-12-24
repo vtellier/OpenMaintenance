@@ -9,23 +9,24 @@ afterEach(() => {
 
 describe('triggerText', () => {
   it('reads both intervals with one "Every"', () => {
-    expect(triggerText({ kind: 'interval', hoursInterval: 100, monthsInterval: 6 })).toBe('Every 100h or 6mo')
+    expect(triggerText({ kind: 'interval', hoursInterval: 100, monthsInterval: 6 })).toBe('Every 100 h or 6 months')
   })
 
   it('reads an hours interval alone', () => {
-    expect(triggerText({ kind: 'interval', hoursInterval: 250 })).toBe('Every 250h')
+    expect(triggerText({ kind: 'interval', hoursInterval: 250 })).toBe('Every 250 h')
   })
 
   it('reads a months interval alone', () => {
-    expect(triggerText({ kind: 'interval', monthsInterval: 24 })).toBe('Every 24mo')
+    expect(triggerText({ kind: 'interval', monthsInterval: 24 })).toBe('Every 24 months')
+    expect(triggerText({ kind: 'interval', monthsInterval: 1 })).toBe('Every 1 month')
   })
 
   it('reads a task of no known kind as an interval task', () => {
-    expect(triggerText({ hoursInterval: 50, monthsInterval: 12 })).toBe('Every 50h or 12mo')
+    expect(triggerText({ hoursInterval: 50, monthsInterval: 12 })).toBe('Every 50 h or 12 months')
   })
 
-  it('reads an expiry task as "On expiry date", whatever intervals it holds', () => {
-    expect(triggerText({ kind: 'expiry', monthsInterval: 6 })).toBe('On expiry date')
+  it('reads an expiry task as "Replace before its expiry date", whatever intervals it holds', () => {
+    expect(triggerText({ kind: 'expiry', monthsInterval: 6 })).toBe('Replace before its expiry date')
   })
 
   it('is empty for an interval task with no interval', () => {
@@ -36,7 +37,7 @@ describe('triggerText', () => {
 describe('dueIndicator', () => {
   it('an overdue task is red, with its timing text', () => {
     expect(dueIndicator({ dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32 }))
-      .toEqual({ className: 'due-indicator due-indicator--overdue', text: 'Overdue — 32 h ago' })
+      .toEqual({ className: 'due-indicator due-indicator--overdue', text: '32 h over' })
   })
 
   it('a task due soon is amber, with its timing text', () => {

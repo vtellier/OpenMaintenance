@@ -5,7 +5,7 @@ import { fillIns, hasNoReading, isIncomplete, lacksCommissioningDate, lacksReadi
 
 describe('missingText', () => {
   it('names each missing value, in the order of the API', () => {
-    expect(missingText({ missing: ['date_baseline', 'hours_reading'] })).toBe('never done, no commissioning date · no hour-meter reading')
+    expect(missingText({ missing: ['date_baseline', 'hours_reading'] })).toBe('never done, no commissioning date · no hour meter reading')
     expect(missingText({ missing: ['expiry_date'] })).toBe('no expiry date')
     expect(missingText({})).toBe('')
   })

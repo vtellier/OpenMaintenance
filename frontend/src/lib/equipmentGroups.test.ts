@@ -247,7 +247,7 @@ describe('emptyGroupText', () => {
 describe('statusBadge', () => {
   it('labels and colors each status', () => {
     expect(statusBadge('overdue')).toEqual({ label: 'Overdue', className: 'due-indicator due-indicator--overdue' })
-    expect(statusBadge('incomplete')).toEqual({ label: 'Incomplete', className: 'due-indicator due-indicator--incomplete' })
+    expect(statusBadge('incomplete')).toEqual({ label: 'May be overdue', className: 'due-indicator due-indicator--incomplete' })
     expect(statusBadge('due_soon')).toEqual({ label: 'Due soon', className: 'due-indicator due-indicator--due-soon' })
     expect(statusBadge('ok')).toEqual({ label: 'OK', className: 'due-indicator due-indicator--ok' })
   })

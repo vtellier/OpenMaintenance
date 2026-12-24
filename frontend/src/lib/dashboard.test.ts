@@ -86,18 +86,19 @@ describe('dueTaskBlocks', () => {
 })
 
 describe('dueLine', () => {
-  it('an overdue task is red, with its status label and timing text', () => {
+  it('an overdue task is red, with its timing text alone', () => {
+    // The word table of the new look: "15 days late" instead of "Overdue — 15d ago".
     expect(dueLine({ dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -3 }))
-      .toEqual({ className: 'due-indicator due-indicator--overdue', text: 'Overdue — 3d ago' })
+      .toEqual({ className: 'due-indicator due-indicator--overdue', text: '3 days late' })
   })
 
-  it('a task due soon is amber', () => {
+  it('a task due soon is amber, with its status label and timing text', () => {
     expect(dueLine({ dueStatus: 'due_soon', dueTrigger: 'hours', dueInHours: 80 }))
       .toEqual({ className: 'due-indicator due-indicator--due-soon', text: 'Due soon — in 80 h' })
   })
 
   it('an incomplete task is not red, and names what it lacks (#103)', () => {
     expect(dueLine({ dueStatus: 'incomplete', dueTrigger: 'expiry', missing: ['expiry_date'] }))
-      .toEqual({ className: 'due-indicator due-indicator--incomplete', text: 'Incomplete — no expiry date' })
+      .toEqual({ className: 'due-indicator due-indicator--incomplete', text: 'May be overdue — no expiry date' })
   })
 })
