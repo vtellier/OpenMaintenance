@@ -1722,7 +1722,30 @@ code {
   min-width: 0;
 }
 
+/* The whole row opens the file: a link for a PDF or a download, a button for
+  an image (the viewer), a plain block for a file missing on the server. */
+.doc-row__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+div.doc-row__open {
+  cursor: default;
+}
+
 .doc-row__name {
+  display: block;
   font-size: 14px;
   font-weight: 600;
   margin: 0 0 2px;
@@ -1730,6 +1753,7 @@ code {
 }
 
 .doc-row__meta {
+  display: block;
   font-size: 12px;
   color: var(--muted);
   margin: 0;
@@ -1737,13 +1761,6 @@ code {
 
 .doc-row__meta--missing {
   color: var(--accent);
-}
-
-.doc-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
 }
 
 .upload-inline {

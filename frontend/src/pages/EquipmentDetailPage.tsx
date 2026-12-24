@@ -8,13 +8,16 @@ import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryList } from '@/components/HistoryList'
 import { IconPicker } from '@/components/IconPicker'
+import { MoreMenu } from '@/components/MoreMenu'
 import { Photos } from '@/components/Photos'
+import { PhotoViewer } from '@/components/PhotoViewer'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { apiToday, formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { descriptionText, detailHoursClassName, detailTabs, equipmentLoadError, hourMeterText } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
-import { deleteDocument, documentMetaClassName, documentMetaText, uploadDocument } from '@/lib/equipmentDocuments'
+import { deleteDocument, deleteDocumentQuestion, documentMetaClassName, documentMetaText, documentOpenKind, documentViewUrl, uploadDocument } from '@/lib/equipmentDocuments'
+import type { MenuItem } from '@/lib/menuItems'
 import { iconChanged, saveIcon, shownIcon } from '@/lib/equipmentForm'
 import { formatHours } from '@/lib/format'
 import { COMMISSIONED_AT_HASH, fillIns, hasNoReading, isIncomplete, lacksCommissioningDate, lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
@@ -549,35 +552,29 @@ interface DocumentsTabProps {
 }
 
 /**
- * The Documents tab: "+ Upload document", then each file with its size, its
- * upload date, Download and Delete. A file gone from the server says so and
- * has no Download (#122).
+ * The Documents tab (doc/gui/photos.md, "Documents"): "Add a document", then
+ * each file with its name, its type, size and date. Tapping a row opens a PDF
+ * in the browser, an image in the viewer, and downloads any other file; a
+ * file gone from the server does not open. The row's ⋯ holds Download and
+ * Delete.
  */
 function DocumentsTab({ documents, loaded, error, uploading, uploadError, onUpload, onDelete }: DocumentsTabProps) {
+  // The document image open in the viewer.
+  const [viewing, setViewing] = useState<FileRow | null>(null)
+
   let list: ReactNode
   if (!loaded) list = <p className="page__empty">Loading...</p>
   else if (error) list = <div className="flash flash--error">{error}</div>
   else if (documents.length === 0) {
     list = (
       <p className="page__empty">No documents attached.{' '}
-        <label className="upload-inline">+ Upload your first document<input type="file" style={{ display: 'none' }} onChange={onUpload} /></label>
+        <label className="upload-inline">Add your first document<input type="file" style={{ display: 'none' }} onChange={onUpload} /></label>
       </p>
     )
   } else {
     list = (
       <div className="doc-list">
-        {documents.map(f => (
-          <div key={f.name} className="doc-row">
-            <div className="doc-row__info">
-              <p className="doc-row__name">{f.originalName}</p>
-              <p className={documentMetaClassName(f)}>{documentMetaText(f)}</p>
-            </div>
-            <div className="doc-row__actions">
-              {!f.missing && <a className="btn btn--small" href={f.url} download={f.originalName}>Download</a>}
-              <button className="btn btn--small" onClick={() => onDelete(f)}>Delete</button>
-            </div>
-          </div>
-        ))}
+        {documents.map(f => <DocumentRow key={f.name} file={f} onOpen={() => setViewing(f)} onDelete={() => onDelete(f)} />)}
       </div>
     )
   }
@@ -587,13 +584,46 @@ function DocumentsTab({ documents, loaded, error, uploading, uploadError, onUplo
       <div className="tab-toolbar">
         <h2>Documents</h2>
         <label className="btn btn--accent">
-          {uploading ? 'Uploading...' : '+ Upload document'}
+          {uploading ? 'Adding...' : 'Add a document'}
           <input type="file" style={{ display: 'none' }} onChange={onUpload} disabled={uploading} />
         </label>
       </div>
       {uploadError && <div className="flash flash--error">{uploadError}</div>}
       {list}
+      {viewing != null && (
+        <PhotoViewer
+          images={[{ name: viewing.name, url: documentViewUrl(viewing.url), originalName: viewing.originalName }]}
+          index={0}
+          onIndexChange={() => {}}
+          onClose={() => setViewing(null)}
+          menuItems={[{ label: 'Download', href: viewing.url, download: viewing.originalName }]}
+        />
+      )}
     </>
+  )
+}
+
+/** One document's row: what tapping it does, and its ⋯ menu. */
+function DocumentRow({ file, onOpen, onDelete }: { file: FileRow, onOpen: () => void, onDelete: () => void }) {
+  const kind = documentOpenKind(file)
+  const info = (
+    <span className="doc-row__info">
+      <span className="doc-row__name">{file.originalName}</span>
+      <span className={documentMetaClassName(file)}>{documentMetaText(file)}</span>
+    </span>
+  )
+  const menuItems: MenuItem[] = [
+    ...(!file.missing ? [{ label: 'Download', href: file.url, download: file.originalName }] : []),
+    { label: 'Delete', danger: true, onSelect: onDelete },
+  ]
+  return (
+    <div className="doc-row">
+      {kind === 'pdf' && <a className="doc-row__open" href={documentViewUrl(file.url)} target="_blank" rel="noopener noreferrer">{info}</a>}
+      {kind === 'image' && <button type="button" className="doc-row__open" onClick={onOpen}>{info}</button>}
+      {kind === 'download' && <a className="doc-row__open" href={file.url} download={file.originalName}>{info}</a>}
+      {kind === 'none' && <div className="doc-row__open">{info}</div>}
+      <MoreMenu label={`More actions for ${file.originalName}`} items={menuItems} />
+    </div>
   )
 }
 
@@ -946,7 +976,7 @@ function DeleteDocumentModal({ equipmentId, file, onCancel, onDeleted }: DeleteD
       <div className="modal">
         <h2 className="modal__title">Delete file</h2>
         {error && <div className="flash flash--error">{error}</div>}
-        <p className="confirm-text">Delete <strong>{file.originalName}</strong>? This cannot be undone.</p>
+        <p className="confirm-text">{deleteDocumentQuestion(file.originalName)}</p>
         <div className="modal__actions">
           <button className="btn" onClick={onCancel}>Cancel</button>
           <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>
