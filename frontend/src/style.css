@@ -2043,7 +2043,7 @@ div.doc-row__open {
 .photo-thumb {
   position: relative;
   height: 130px;
-  border-radius: 18px;
+  border-radius: var(--radius-picture);
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--card);
@@ -2114,7 +2114,7 @@ div.doc-row__open {
   min-height: 52px;
   margin-top: 10px;
   border: 2px dashed var(--border);
-  border-radius: 18px;
+  border-radius: var(--radius-picture);
   font-weight: 700;
   color: var(--link);
   cursor: pointer;
@@ -2220,7 +2220,7 @@ div.doc-row__open {
   min-height: 44px;
   padding: 0 20px;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--radius-button);
   background: var(--viewer-button-bg);
   color: var(--viewer-button-ink);
   font-weight: 700;
