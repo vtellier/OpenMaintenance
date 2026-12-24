@@ -12,9 +12,10 @@ import (
 
 // spaceRow is a space as the API shows it.
 type spaceRow struct {
-	Slug string  `json:"slug"`
-	Name string  `json:"name"`
-	Role *string `json:"role"`
+	Slug    string  `json:"slug"`
+	Name    string  `json:"name"`
+	Drawing string  `json:"drawing"`
+	Role    *string `json:"role"`
 }
 
 func (s spaceRow) roleOr(def string) string {
@@ -84,7 +85,7 @@ func TestListSpaces_OnlyTheCallersSpacesByName(t *testing.T) {
 
 	got := mySpaces(t, e, alice)
 
-	want := []spaceRow{{"boat", "Boat", nil}, {"my-space", "My space", nil}, {"zodiac", "Zodiac", nil}}
+	want := []spaceRow{{Slug: "boat", Name: "Boat"}, {Slug: "my-space", Name: "My space"}, {Slug: "zodiac", Name: "Zodiac"}}
 	if len(got) != len(want) {
 		t.Fatalf("got %+v, want 3 spaces", got)
 	}
