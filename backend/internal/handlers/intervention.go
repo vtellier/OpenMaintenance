@@ -162,10 +162,12 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 	// Each job is checked and stored in the list's order, inside the one
 	// transaction: the first refusal rolls back every job, and the answer
 	// names the refused one. The capture snapshots what each job touches
-	// before its side effects, so the answer can carry the undo token.
+	// before its side effects, so the answer can carry the undo token. The
+	// transaction takes the write lock first (db.InWriteTx): it reads before
+	// it writes.
 	capture := newUndoCapture()
 	var undo undoToken
-	err = dbpackage.InTx(h.DB, func(tx *sql.Tx) error {
+	err = dbpackage.InWriteTx(h.DB, func(tx *sql.Tx) error {
 		for i := range in.Interventions {
 			job := &in.Interventions[i]
 			if err := validateIntervention(job, h.now()); err != nil {

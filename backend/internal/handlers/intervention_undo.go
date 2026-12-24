@@ -253,7 +253,9 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 	}
 
 	var removeFiles func()
-	err = dbpackage.InTx(h.DB, func(tx *sql.Tx) error {
+	// The transaction takes the write lock first (db.InWriteTx): the checks
+	// read before the deletes and the restores write.
+	err = dbpackage.InWriteTx(h.DB, func(tx *sql.Tx) error {
 		if err := checkUndoToken(tx, space.ID, &token); err != nil {
 			return err
 		}
