@@ -372,6 +372,61 @@ func isAsideReason(s string) bool {
 	return false
 }
 
+// validateSetAside checks the body of a set-aside PUT against the refusals of
+// doc/data-model.md, in their order, and returns the four values to store:
+// the reason, the note (nil when empty), the until and the since. Without a
+// since, it is kept while the task is still set aside, and is the request's
+// today otherwise. A refusal is a refusal error, answered by answerInvalidTask.
+func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Equipment, today time.Time) (reason string, note, until, since *string, err error) {
+	if in.Reason == nil || !isAsideReason(*in.Reason) {
+		return "", nil, nil, nil, refusal("reason must be professional, part, moment or other")
+	}
+	reason = *in.Reason
+	trimmed := ""
+	if in.Note != nil {
+		trimmed = strings.TrimSpace(*in.Note)
+	}
+	if reason == models.AsideReasonOther && trimmed == "" {
+		return "", nil, nil, nil, refusal("Say what the task needs")
+	}
+	if utf8.RuneCountInString(trimmed) > 100 {
+		return "", nil, nil, nil, refusal("note is longer than 100 characters")
+	}
+	if trimmed != "" {
+		note = &trimmed
+	}
+	if in.Until != nil && *in.Until != "" {
+		if !isCalendarDate(*in.Until) {
+			return "", nil, nil, nil, refusal("until must be a YYYY-MM-DD date")
+		}
+		untilDate, _ := time.Parse("2006-01-02", *in.Until)
+		if !untilDate.After(today) {
+			return "", nil, nil, nil, refusal("until must be after today")
+		}
+		until = in.Until
+	}
+	if in.Since != nil && *in.Since != "" {
+		if !isCalendarDate(*in.Since) {
+			return "", nil, nil, nil, refusal("since must be a YYYY-MM-DD date")
+		}
+		sinceDate, _ := time.Parse("2006-01-02", *in.Since)
+		if sinceDate.After(today) {
+			return "", nil, nil, nil, refusal("since cannot be after today")
+		}
+		since = in.Since
+	} else if task.AsideSince != nil && logic.SetAsideInEffect(task, today) {
+		// Without since, it is kept while the task is still set aside.
+		since = task.AsideSince
+	} else {
+		d := today.Format("2006-01-02")
+		since = &d
+	}
+	if equipment.IsDecommissioned() {
+		return "", nil, nil, nil, refusal("The equipment is out of service")
+	}
+	return reason, note, until, since, nil
+}
+
 // SetTaskAside sets a task aside, or changes its set-aside, and answers the
 // task (doc/data-model.md, "Set aside"). Each refusal answers 400 with its
 // reason and stores nothing.
@@ -394,58 +449,11 @@ func (h *Handler) SetTaskAside(ctx echo.Context, id int, params generated.SetTas
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	// The refusals of doc/data-model.md, in their order.
-	if in.Reason == nil || !isAsideReason(*in.Reason) {
-		return ctx.JSON(400, map[string]string{"error": "reason must be professional, part, moment or other"})
+	reason, note, until, since, err := validateSetAside(in, task, equipment, today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
 	}
-	reason := *in.Reason
-	note := ""
-	if in.Note != nil {
-		note = strings.TrimSpace(*in.Note)
-	}
-	if reason == models.AsideReasonOther && note == "" {
-		return ctx.JSON(400, map[string]string{"error": "Say what the task needs"})
-	}
-	if utf8.RuneCountInString(note) > 100 {
-		return ctx.JSON(400, map[string]string{"error": "note is longer than 100 characters"})
-	}
-	var until *string
-	if in.Until != nil && *in.Until != "" {
-		if !isCalendarDate(*in.Until) {
-			return ctx.JSON(400, map[string]string{"error": "until must be a YYYY-MM-DD date"})
-		}
-		untilDate, _ := time.Parse("2006-01-02", *in.Until)
-		if !untilDate.After(today) {
-			return ctx.JSON(400, map[string]string{"error": "until must be after today"})
-		}
-		until = in.Until
-	}
-	var since *string
-	if in.Since != nil && *in.Since != "" {
-		if !isCalendarDate(*in.Since) {
-			return ctx.JSON(400, map[string]string{"error": "since must be a YYYY-MM-DD date"})
-		}
-		sinceDate, _ := time.Parse("2006-01-02", *in.Since)
-		if sinceDate.After(today) {
-			return ctx.JSON(400, map[string]string{"error": "since cannot be after today"})
-		}
-		since = in.Since
-	} else if task.AsideSince != nil && logic.SetAsideInEffect(task, today) {
-		// Without since, it is kept while the task is still set aside.
-		since = task.AsideSince
-	} else {
-		d := today.Format("2006-01-02")
-		since = &d
-	}
-	if equipment.IsDecommissioned() {
-		return ctx.JSON(400, map[string]string{"error": "The equipment is out of service"})
-	}
-
-	var noteColumn *string
-	if note != "" {
-		noteColumn = &note
-	}
-	if err := dbpackage.SetTaskAside(h.DB, id, &reason, noteColumn, until, since); err != nil {
+	if err := dbpackage.SetTaskAside(h.DB, id, &reason, note, until, since); err != nil {
 		return err
 	}
 
