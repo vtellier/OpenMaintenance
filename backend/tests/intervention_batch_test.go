@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +25,28 @@ func batchPost(t *testing.T, e *echo.Echo, jobs []map[string]any) *httptest.Resp
 	t.Helper()
 	return send(t, e, http.MethodPost, "/api/spaces/my-space/interventions/batch",
 		map[string]any{"interventions": jobs})
+}
+
+// sendRaw makes a request with a raw body, for the malformed-JSON cases.
+func sendRaw(t *testing.T, e *echo.Echo, method, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	return rec
+}
+
+// A body that is not JSON is refused with 400 and stores nothing.
+func TestBatchLog_MalformedJSON(t *testing.T) {
+	e, _, _ := newTestServer(t)
+	rec := sendRaw(t, e, http.MethodPost, "/api/spaces/my-space/interventions/batch", `{"interventions": [`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("malformed JSON: expected 400, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if list := listSpaceInterventions(t, e); len(list) != 0 {
+		t.Errorf("interventions after the refused batch = %d, want 0", len(list))
+	}
 }
 
 // batchRefusal decodes the answer of a refused batch: the reason and the

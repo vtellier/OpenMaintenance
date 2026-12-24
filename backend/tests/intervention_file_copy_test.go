@@ -183,3 +183,25 @@ func TestInterventionFileCopy_EmptyListCopiesNothing(t *testing.T) {
 		t.Errorf("copied %d files, want none", len(copies))
 	}
 }
+
+// A body that is not JSON is refused with 400 and copies nothing.
+func TestInterventionFileCopy_MalformedJSON(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	taskID := seedTask(t, h, eqID)
+	source := seedIntervention(t, h, eqID, taskID)
+	target := seedIntervention(t, h, eqID, taskID)
+	rec := uploadPhoto(t, e, source, "before.png", pngBytes)
+	uploaded := decode[generated.FileInfo](t, rec, http.StatusCreated)
+
+	rec = sendRaw(t, e, http.MethodPost,
+		fmt.Sprintf("/api/interventions/%d/files/%s/copy", source, uploaded.Name), `{"intervention_ids": [`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("malformed JSON: expected 400, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	remaining := decode[[]generated.FileInfo](t, send(t, e, http.MethodGet,
+		fmt.Sprintf("/api/interventions/%d/files", target), nil), http.StatusOK)
+	if len(remaining) != 0 {
+		t.Errorf("files on the target after the refused copy = %+v, want none", remaining)
+	}
+}

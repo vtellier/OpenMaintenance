@@ -723,6 +723,19 @@ func TestUndoBatch_ExceptionalJob(t *testing.T) {
 	}
 }
 
+// A body that is not JSON is refused with 400 and changes nothing.
+func TestUndoBatch_MalformedJSON(t *testing.T) {
+	f := logUndoableBatch(t)
+	rec := sendRaw(t, f.e, http.MethodPost, "/api/spaces/my-space/interventions/undo", `{"interventions": [`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("malformed JSON: expected 400, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if list := listSpaceInterventions(t, f.e); len(list) != 3 {
+		t.Errorf("interventions after the refused undo = %d, want the 3 logged", len(list))
+	}
+	assertReading(t, (&meterFixture{t: t, e: f.e}).equipment(f.eqID), 150)
+}
+
 // The values an undo writes back are checked like the routes that may set
 // them: a forged token cannot store what no route would accept.
 func TestUndoBatch_RefusesForgedBeforeValues(t *testing.T) {
