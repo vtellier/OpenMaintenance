@@ -1,6 +1,7 @@
 package logic
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -48,6 +49,31 @@ func TestNormalizeFoldsDecomposedAccentsAndHangul(t *testing.T) {
 		t.Run(tt.in, func(t *testing.T) {
 			if got := Normalize(tt.in); got != tt.want {
 				t.Errorf("Normalize(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+// The map back to the original text, one entry per folded rune: the index
+// of the rune of the original it comes from. A combining mark leaves no
+// entry of its own, and a Hangul syllable's jamo all point at the syllable,
+// so the passage cuts the original text where the match was found.
+func TestNormalizeMappedOrigins(t *testing.T) {
+	tests := []struct {
+		in      string
+		want    string
+		origins []int
+	}{
+		{"Hélice", "helice", []int{0, 1, 2, 3, 4, 5}},
+		{"He\u0301lice", "helice", []int{0, 1, 3, 4, 5, 6}},
+		{"한눈", "한눈", []int{0, 0, 0, 1, 1, 1}},
+		{"Oil change", "oil change", []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.in, func(t *testing.T) {
+			got, origins := normalizeMapped(tt.in)
+			if got != tt.want || !slices.Equal(origins, tt.origins) {
+				t.Errorf("normalizeMapped(%q) = %q, %v, want %q, %v", tt.in, got, origins, tt.want, tt.origins)
 			}
 		})
 	}

@@ -10,26 +10,44 @@ import (
 )
 
 // Normalize folds s to its search form: lower case, accents dropped
-// (doc/gui/search.md, "What it searches"): "helice" finds "Hélice". One rune
-// in, one rune out, so a position in the result is the same position in s:
-// the passage cuts the original text where the match was found.
+// (doc/gui/search.md, "What it searches"): "helice" finds "Hélice", written
+// with one rune per letter or with a combining accent. A combining mark
+// leaves no rune of its own, so a position in the result is a position in s
+// except where s holds one; Passage reads the map normalizeMapped builds to
+// cut the original text where the match was found.
 func Normalize(s string) string {
-	runes := make([]rune, 0, len(s))
-	for _, r := range s {
-		runes = append(runes, normalizeRune(r))
-	}
-	return string(runes)
+	folded, _ := normalizeMapped(s)
+	return folded
 }
 
-// normalizeRune returns the search form of one rune: the first letter of its
-// canonical decomposition, lower case, the accents NFD splits off dropped.
-func normalizeRune(r rune) rune {
-	for _, d := range norm.NFD.String(string(r)) {
-		if !unicode.Is(unicode.Mn, d) {
-			return unicode.ToLower(d)
+// normalizeMapped returns the search form of s and, for each rune of it, the
+// index of the rune of s it comes from.
+func normalizeMapped(s string) (string, []int) {
+	original := []rune(s)
+	folded := make([]rune, 0, len(original))
+	origins := make([]int, 0, len(original))
+	for i, r := range original {
+		for _, d := range normalizeRune(r) {
+			folded = append(folded, d)
+			origins = append(origins, i)
 		}
 	}
-	return unicode.ToLower(r)
+	return string(folded), origins
+}
+
+// normalizeRune returns the search form of one rune: its canonical
+// decomposition, lower case, the marks NFD splits off dropped. An accented
+// letter gives its base letter ("é" gives "e"), a Hangul syllable all its
+// jamo ("한" gives "한") — keeping only the first would fold different
+// syllables to the same form — and a combining mark nothing at all.
+func normalizeRune(r rune) []rune {
+	var out []rune
+	for _, d := range norm.NFD.String(string(r)) {
+		if !unicode.Is(unicode.Mn, d) {
+			out = append(out, unicode.ToLower(d))
+		}
+	}
+	return out
 }
 
 // Words splits a query into the words to look for, normalized.
@@ -93,19 +111,22 @@ func Passage(query string, fields ...string) []models.SearchPiece {
 	}
 	for _, field := range fields {
 		original := []rune(field)
-		normalized := []rune(Normalize(field))
+		normalized, origins := normalizeMapped(field)
+		folded := []rune(normalized)
 		first := -1
 		for _, w := range words {
-			if i := indexRunes(normalized, []rune(w)); i >= 0 && (first < 0 || i < first) {
+			if i := indexRunes(folded, []rune(w)); i >= 0 && (first < 0 || i < first) {
 				first = i
 			}
 		}
 		if first < 0 {
 			continue
 		}
+		// The window is cut in the original text, around the first match's
+		// position in it.
 		start, end := 0, len(original)
 		if len(original) > passageLength {
-			start = first - passageContext
+			start = origins[first] - passageContext
 			if start < 0 {
 				start = 0
 			}
@@ -118,11 +139,16 @@ func Passage(query string, fields ...string) []models.SearchPiece {
 		marked := make([]bool, end-start)
 		for _, w := range words {
 			wr := []rune(w)
-			for i := start; i+len(wr) <= end; i++ {
-				if runesEqualAt(normalized, i, wr) {
-					for k := i; k < i+len(wr); k++ {
-						marked[k-start] = true
-					}
+			for i := 0; i+len(wr) <= len(folded); i++ {
+				if !runesEqualAt(folded, i, wr) {
+					continue
+				}
+				from, to := origins[i], origins[i+len(wr)-1]+1
+				if from < start || to > end {
+					continue
+				}
+				for k := from; k < to; k++ {
+					marked[k-start] = true
 				}
 			}
 		}
