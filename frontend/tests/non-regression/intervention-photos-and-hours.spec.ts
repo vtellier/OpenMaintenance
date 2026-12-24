@@ -38,7 +38,7 @@ test('a photo added to a past intervention shows in its grid and in the history,
   const viewer = page.locator('.photo-viewer')
   await expect(viewer.getByRole('img', { name: 'photo-flow-drum.png' })).toBeVisible()
   // A click beside the photo closes it.
-  await viewer.click({ position: { x: 5, y: 5 } })
+  await viewer.click({ position: { x: 5, y: 300 } })
   await expect(viewer).toHaveCount(0)
 
   await modal.getByRole('button', { name: 'Cancel' }).click()
@@ -48,7 +48,7 @@ test('a photo added to a past intervention shows in its grid and in the history,
   await row.getByRole('button', { name: 'Edit' }).click()
   await modal.getByTitle('Delete photo').click()
   const confirm = page.locator('.photo-confirm')
-  await expect(confirm).toContainText('Delete this photo? This cannot be undone.')
+  await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(modal.getByRole('img', { name: 'photo-flow-drum.png' })).toHaveCount(0)
   await expect(modal.getByText('No photos yet.')).toBeVisible()

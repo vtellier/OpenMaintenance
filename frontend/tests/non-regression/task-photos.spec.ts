@@ -47,7 +47,7 @@ test('a photo added to a task shows in its grid and as a count on its row, survi
   await expect(modal.getByRole('img', { name: 'task-photo-drum.png' })).toBeVisible()
   await modal.getByTitle('Delete photo').click()
   const confirm = page.locator('.photo-confirm')
-  await expect(confirm).toContainText('Delete this photo? This cannot be undone.')
+  await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(modal.getByText('No photos yet.')).toBeVisible()
   await modal.getByRole('button', { name: 'Cancel' }).click()
