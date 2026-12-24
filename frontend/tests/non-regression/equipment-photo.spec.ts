@@ -161,6 +161,9 @@ test('the viewer\'s Delete photo removes the photo from where it comes from, aft
   const viewer = page.locator('.photo-viewer')
   await viewer.getByRole('button', { name: 'More actions for delete-own.png' }).click()
   await expect(viewer.getByRole('menu').getByRole('menuitem')).toHaveText(['Download', 'Delete photo'])
+  // Escape closes the menu first; the viewer stays.
+  await page.keyboard.press('Escape')
+  await expect(viewer.getByRole('menu')).toHaveCount(0)
   await viewer.getByRole('button', { name: 'Close' }).click()
   await expect(viewer).toHaveCount(0)
 

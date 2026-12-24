@@ -4,6 +4,7 @@ import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import { apiConfig, uploadConfig } from '@/api/config'
 import { downloadMarkdownFile } from '@/download'
+import { ConfirmPhotoDelete } from '@/components/ConfirmPhotoDelete'
 import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { DocumentRow } from '@/components/DocumentRow'
@@ -12,6 +13,7 @@ import { HistoryList } from '@/components/HistoryList'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Icon } from '@/components/icons'
 import { ListRow } from '@/components/ListRow'
+import { Message } from '@/components/Message'
 import { PageTopBar } from '@/components/PageTopBar'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
@@ -26,16 +28,19 @@ import {
 } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
 import { addingDocumentText, deleteDocument, deleteDocumentQuestion, documentViewUrl, uploadDocument } from '@/lib/equipmentDocuments'
+import { canUseAsEquipmentPhoto, deleteSourcedPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { shownIcon } from '@/lib/equipmentForm'
 import { COMMISSIONED_AT_HASH, hasNoReading, lacksCommissioningDate } from '@/lib/incomplete'
 import type { InterventionFormSource } from '@/lib/interventionForm'
 import { equipmentInterventions, interventionTaskLabel } from '@/lib/interventions'
 import { isReplacement, replacedEquipmentIds } from '@/lib/meterReplacement'
-import { photoThumbnailUrl } from '@/lib/photos'
+import type { MenuItem } from '@/lib/menuItems'
+import { copyAsEquipmentPhoto, photoThumbnailUrl } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, FileRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
+import { signInUrl } from '@/lib/signIn'
 import { spacePath } from '@/lib/spaceAddress'
 import { descriptionParts, wasTaskDeleted } from '@/lib/taskPage'
 import { dueIndicator } from '@/lib/taskRow'
@@ -58,8 +63,10 @@ const groupApi = new GroupApi(apiConfig)
  * `…/info`) open the page at Done before, Documents and About, the address
  * unchanged. `tab` is the old tab the URL names: '' for the page itself.
  * Adding a task, exporting, logging and editing work and the documents stay
- * here; a task's own edit, delete and log-work live on its page, and the
- * photo flows and the ⋯ menu are other slices of #322.
+ * here; a task's own edit, delete and log-work live on its page, and the ⋯
+ * menu is another slice of #322. The equipment's photo is set from part 1
+ * (Add its photo when there is none) and from the viewer of the Photos part
+ * (Use as the equipment's photo, Delete photo), each saved at once.
  */
 export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; equipmentId: number; tab: DetailTab }) {
   const [equipment, setEquipment] = useState<EquipmentRow | null>(null)
@@ -105,6 +112,20 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // and the stored name of the photo open in the viewer.
   const [showAllPhotos, setShowAllPhotos] = useState(false)
   const [viewingPhotoName, setViewingPhotoName] = useState<string | null>(null)
+
+  // The equipment's own photo, set from part 1 (Add its photo) and from the
+  // viewer (Use as the equipment's photo, Delete photo), each saved at once.
+  const [addingPhoto, setAddingPhoto] = useState(false)
+  const [pictureError, setPictureError] = useState<string | null>(null)
+  const [photosError, setPhotosError] = useState<string | null>(null)
+  // A refusal in the viewer, e.g. a failed copy as the equipment's photo.
+  const [viewerError, setViewerError] = useState<string | null>(null)
+  // The message at the bottom, e.g. once a photo is copied as the equipment's.
+  const [photoMessage, setPhotoMessage] = useState<string | null>(null)
+  // The photo of the grid whose delete is being confirmed, and the delete in
+  // flight.
+  const [deletePhotoTarget, setDeletePhotoTarget] = useState<EquipmentPhoto | null>(null)
+  const [deletingPhoto, setDeletingPhoto] = useState(false)
 
   // Two reloads can overlap (a save, then a delete before the save's reload
   // has landed), and the older one's response can land last. Each reload
@@ -259,6 +280,67 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     await reloadDocuments()
   }
 
+  // ── The equipment's photo ──
+
+  // Part 1's Add its photo: saved at once on its own route, then the page
+  // reloads, which shows the photo where the emoji stood.
+  async function onPictureChange(e: ChangeEvent<HTMLInputElement>) {
+    // Read before the first await: React clears currentTarget once the
+    // handler returns, and emptying the field empties its live FileList.
+    const input = e.currentTarget
+    const file = input.files?.[0]
+    if (!file || addingPhoto) return
+    setAddingPhoto(true)
+    setPictureError(null)
+    const result = await uploadEquipmentPhoto(file, equipmentId, equipmentApi)
+    if ('error' in result) setPictureError(result.error)
+    else await reload()
+    setAddingPhoto(false)
+    input.value = ''
+  }
+
+  // The viewer's Use as the equipment's photo: a copy, so deleting the
+  // original later changes nothing (doc/gui/photos.md, "Equipment photo").
+  async function onUseAsEquipmentPhoto(photo: EquipmentPhoto) {
+    const result = await copyAsEquipmentPhoto(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, photo.url)
+    if (result.kind === 'sign-in') {
+      // As the API client's own calls answer a 401 (src/api/config.ts).
+      window.location.assign(signInUrl(window.location.pathname, window.location.search))
+      return
+    }
+    if (result.kind === 'error') {
+      setViewerError(result.message)
+      return
+    }
+    setViewerError(null)
+    setPhotoMessage('Used as the equipment\'s photo.')
+    await reload()
+  }
+
+  // The viewer's Delete photo: the photo goes from where it comes from — the
+  // equipment's own, a task's or an intervention's.
+  async function onPhotoDeleted() {
+    const target = deletePhotoTarget
+    if (!target || deletingPhoto) return
+    setDeletingPhoto(true)
+    setPhotosError(null)
+    const failure = await deleteSourcedPhoto(target, { equipments: equipmentApi, tasks: taskApi, interventions: interventionApi })
+    setDeletingPhoto(false)
+    if (failure !== null) {
+      setPhotosError(failure)
+      return
+    }
+    if (viewingPhotoName === target.name) {
+      // The viewer closes too: pop the history entry it pushed, as its own
+      // close ways do.
+      history.back()
+      setViewingPhotoName(null)
+      setViewerError(null)
+    }
+    setDeletePhotoTarget(null)
+    await reload()
+  }
+
   let content: ReactNode
   let actions: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
@@ -288,6 +370,16 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     const viewerImages: ViewerImage[] = viewablePhotos.map(p => ({ name: p.name, url: p.url, originalName: p.originalName }))
     const viewerIndex = viewingPhotoName == null ? -1 : viewablePhotos.findIndex(p => p.name === viewingPhotoName)
     const viewedPhoto = viewerIndex >= 0 ? viewablePhotos[viewerIndex] : null
+    // The viewer's ⋯ menu: Use as the equipment's photo for a task's or an
+    // intervention's photo — the equipment's own already is it — Download,
+    // and Delete photo last.
+    const viewerMenuItems: MenuItem[] = viewedPhoto == null ? [] : [
+      ...(canUseAsEquipmentPhoto(viewedPhoto)
+        ? [{ label: 'Use as the equipment\'s photo', onSelect: () => onUseAsEquipmentPhoto(viewedPhoto) }]
+        : []),
+      { label: 'Download', href: viewedPhoto.url, download: viewedPhoto.originalName },
+      { label: 'Delete photo', danger: true, onSelect: () => setDeletePhotoTarget(viewedPhoto) },
+    ]
 
     // The top bar's actions until the ⋯ menu of slice 4 replaces them.
     actions = (
@@ -305,12 +397,21 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         {exportNotice && <div className="flash flash--success" role="status">{exportNotice}</div>}
         <div className="equipment-columns">
           <div className="equipment-main">
-            {/* Part 1: the picture. Adding, changing and removing it are slice 3. */}
+            {/* Part 1: the picture, with Add its photo when there is none. */}
             <div className="equipment-picture">
               {picture != null
                 ? <img src={photoThumbnailUrl(picture.url)} alt={eq.name ?? ''} />
                 : <span className="equipment-picture__emoji" aria-hidden="true">{shownIcon(eq.icon)}</span>}
             </div>
+            {picture == null && (
+              <>
+                <label className="photo-add">
+                  {addingPhoto ? 'Adding...' : 'Add its photo'}
+                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={onPictureChange} disabled={addingPhoto} />
+                </label>
+                {pictureError && <div className="flash flash--error">{pictureError}</div>}
+              </>
+            )}
             {/* Part 2: the name, then the notes, and out of service when it is. */}
             <h1>{eq.name}</h1>
             {notes.length > 0 && (
@@ -363,6 +464,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             {/* Part 6: Photos — its own, its tasks' and its past work's. */}
             <section className="equipment-part" id="photos">
               <h2>Photos</h2>
+              {photosError && <div className="flash flash--error">{photosError}</div>}
               {photos.length === 0 ? (
                 <p className="page__empty">No photos yet. Those you add to tasks and past work appear here too.</p>
               ) : (
@@ -494,8 +596,18 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             images={viewerImages}
             index={viewerIndex}
             onIndexChange={i => setViewingPhotoName(viewablePhotos[i]?.name ?? null)}
-            onClose={() => setViewingPhotoName(null)}
-            menuItems={[{ label: 'Download', href: viewedPhoto.url, download: viewedPhoto.originalName }]}
+            onClose={() => { setViewingPhotoName(null); setViewerError(null) }}
+            menuItems={viewerMenuItems}
+            error={viewerError}
+            suspended={deletePhotoTarget !== null}
+          />
+        )}
+        {deletePhotoTarget && (
+          <ConfirmPhotoDelete
+            photo={deletePhotoTarget}
+            deleting={deletingPhoto}
+            onCancel={() => setDeletePhotoTarget(null)}
+            onDelete={onPhotoDeleted}
           />
         )}
         {viewingDoc != null && (
@@ -507,6 +619,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             menuItems={[{ label: 'Download', href: viewingDoc.url, download: viewingDoc.originalName }]}
           />
         )}
+        <Message text={photoMessage} onExpire={() => setPhotoMessage(null)} />
       </>
     )
   }
