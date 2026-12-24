@@ -26,15 +26,15 @@ test('an interval that is not a whole number of 1 or more is refused, never roun
   await expect(refused).toHaveCount(1)
   await expect(save).toBeDisabled()
   // The message is the field's own: a screen reader announces it with it.
-  await expect(modal.getByLabel('Months interval')).toHaveAttribute('aria-invalid', 'true')
-  await expect(modal.getByLabel('Months interval')).toHaveAccessibleDescription('A whole number, 1 or more.')
+  await expect(modal.getByLabel('Every, in months')).toHaveAttribute('aria-invalid', 'true')
+  await expect(modal.getByLabel('Every, in months')).toHaveAccessibleDescription('A whole number, 1 or more.')
 
   await months.clear()
   await hours.pressSequentially('-3')
   await expect(hours).toHaveValue('-3')
   await expect(refused).toHaveCount(1)
   await expect(save).toBeDisabled()
-  await expect(modal.getByLabel('Hours interval')).toHaveAccessibleDescription('A whole number, 1 or more.')
+  await expect(modal.getByLabel('Or every, in hours')).toHaveAccessibleDescription('A whole number, 1 or more.')
   await expect(months).not.toHaveAttribute('aria-invalid')
 
   // A valid interval beside a refused one does not save it alone.
@@ -74,5 +74,8 @@ test('an interval that is not a whole number of 1 or more is refused, never roun
   const request = page.waitForRequest(r => new URL(r.url()).pathname === '/api/spaces/my-space/tasks' && r.method() === 'POST')
   await save.click()
   expect((await request).postDataJSON()).toMatchObject({ hours_interval: 7, months_interval: 5 })
-  await expect(page.locator('.task-row__interval')).toHaveText('Every 7 h or 5 months')
+
+  // Saving a new task opens its page, which states the interval saved.
+  await expect(page).toHaveURL(/\/s\/my-space\/tasks\/\d+$/)
+  await expect(page.locator('.facts__row').filter({ hasText: 'Maintenance program' })).toContainText('Every 7 h or 5 months')
 })
