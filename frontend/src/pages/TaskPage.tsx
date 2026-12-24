@@ -317,7 +317,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                     : part.text))}
                 </p>
               )}
-            <Photos owner="task" ownerId={taskId} equipmentId={equipmentId} />
+            <Photos owner="task" ownerId={taskId} ownerName={task.name ?? ''} equipmentId={equipmentId} />
           </section>
         </div>
 
