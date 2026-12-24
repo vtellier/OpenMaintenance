@@ -155,6 +155,12 @@ func EquipmentDocuments(equipmentID int) Owner {
 	return Owner{kind: Document, id: equipmentID, equipmentID: equipmentID}
 }
 
+// EquipmentPhotoOwner names the photo of an equipment, kept under the
+// equipment itself.
+func EquipmentPhotoOwner(equipmentID int) Owner {
+	return Owner{kind: EquipmentPhoto, id: equipmentID, equipmentID: equipmentID}
+}
+
 // InterventionPhotos names the photos of an intervention, kept under the
 // equipment it belongs to.
 func InterventionPhotos(equipmentID, interventionID int) Owner {
