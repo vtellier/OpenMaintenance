@@ -51,14 +51,21 @@ test('several photos chosen at once are all added with their progress, and a ref
   releaseFirst()
 
   // The text file is refused, and the two photos around it are still added.
-  await expect(modal.getByRole('img', { name: 'grid-deck-1.png' })).toBeVisible()
-  await expect(modal.getByRole('img', { name: 'grid-deck-2.png' })).toBeVisible()
-  await expect(modal.getByRole('img', { name: 'grid-notes.jpg' })).toHaveCount(0)
+  const deck1 = modal.locator('.photo-thumb__img[data-original-name="grid-deck-1.png"]')
+  const deck2 = modal.locator('.photo-thumb__img[data-original-name="grid-deck-2.png"]')
+  await expect(deck1).toBeVisible()
+  await expect(deck2).toBeVisible()
+  await expect(modal.locator('.photo-thumb__img[data-original-name="grid-notes.jpg"]')).toHaveCount(0)
   await expect(page.locator('.photo-thumb')).toHaveCount(2)
 
+  // The alt text says what the photo belongs to, not its file name
+  // (doc/gui/design.md, "Accessibility").
+  await expect(deck1).toHaveAttribute('alt', /^Photo \d+ of Photo Grid Winch service$/)
+  await expect(deck2).toHaveAttribute('alt', /^Photo \d+ of Photo Grid Winch service$/)
+
   // The thumbnails come from the small copies, not the originals.
-  await expect(modal.getByRole('img', { name: 'grid-deck-1.png' })).toHaveAttribute('src', /\?size=small$/)
-  await expect(modal.getByRole('img', { name: 'grid-deck-2.png' })).toHaveAttribute('src', /\?size=small$/)
+  await expect(deck1).toHaveAttribute('src', /\?size=small$/)
+  await expect(deck2).toHaveAttribute('src', /\?size=small$/)
 
   // The refusal keeps the backend's reason under the grid.
   await expect(page.locator('.photo-section').locator('.flash--error'))
@@ -80,15 +87,20 @@ test('the grid works with the keyboard: a thumbnail is a button, Enter opens the
   await page.goto('/s/my-space/history')
   await page.locator('.history-item').filter({ hasText: 'Photo Grid Keys Winch service' }).getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')
-  await expect(modal.getByRole('img', { name: 'keys-deck.png' })).toBeVisible()
+  const img = modal.locator('.photo-thumb__img[data-original-name="keys-deck.png"]')
+  await expect(img).toBeVisible()
+  // The alt text says what the photo belongs to (doc/gui/design.md, "Accessibility").
+  await expect(img).toHaveAttribute('alt', 'Photo 1 of Photo Grid Keys Winch service')
 
   // A thumbnail is a button, not an <img onClick>: the keyboard reaches it.
-  const thumb = modal.getByRole('button', { name: 'keys-deck.png' })
+  const thumb = modal.locator('.photo-thumb__button')
   await expect(thumb).toBeVisible()
   await thumb.focus()
   await expect(thumb).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('.photo-viewer')).toBeVisible()
+  // The viewer's photo keeps the same alt text.
+  await expect(page.locator('.photo-viewer__img')).toHaveAttribute('alt', 'Photo 1 of Photo Grid Keys Winch service')
   await page.keyboard.press('Escape')
   await expect(page.locator('.photo-viewer')).toHaveCount(0)
 

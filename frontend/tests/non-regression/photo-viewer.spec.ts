@@ -1,5 +1,5 @@
 import { API, apiPost, expect, failedRequest, test } from '../fixtures'
-import type { Page } from '../fixtures'
+import type { Page, Locator } from '../fixtures'
 
 /**
  * Flow, not a bug: the photo viewer of the forms (doc/gui/photos.md,
@@ -33,14 +33,21 @@ async function openFormWithPhotos(page: Page, name: string, photoNames: string[]
   await page.goto('/s/my-space/history')
   await page.locator('.history-item').filter({ hasText: `${name} service` }).getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')
-  for (const photoName of photoNames) await expect(modal.getByRole('img', { name: photoName })).toBeVisible()
+  for (const photoName of photoNames) {
+    await expect(modal.locator(`.photo-thumb__img[data-original-name="${photoName}"]`)).toBeVisible()
+  }
   return { eq, inv, modal }
+}
+
+/** The grid thumbnail button of the named photo, the img being identified by its src. */
+function thumbButton(modal: Locator, photoName: string): Locator {
+  return modal.locator('.photo-thumb').filter({ has: modal.locator(`.photo-thumb__img[data-original-name="${photoName}"]`) }).locator('.photo-thumb__button')
 }
 
 test('the viewer shows the original photo full screen, goes through the grid by buttons and arrow keys, and closes', async ({ page }) => {
   const { modal } = await openFormWithPhotos(page, 'Viewer Winch', ['viewer-deck-1.png', 'viewer-deck-2.png'])
 
-  await modal.getByRole('img', { name: 'viewer-deck-1.png' }).click()
+  await thumbButton(modal, 'viewer-deck-1.png').click()
   const viewer = page.locator('.photo-viewer')
   await expect(viewer).toBeVisible()
   // Full screen, on a dark background. The exact shade is the viewer's own
@@ -49,9 +56,11 @@ test('the viewer shows the original photo full screen, goes through the grid by 
   const channels = (bg.match(/\d+/g) ?? []).map(Number)
   expect(Math.max(...channels.slice(0, 3))).toBeLessThan(128)
   // The original photo, not the grid's small copy.
-  const first = viewer.getByRole('img', { name: 'viewer-deck-1.png' })
+  const first = viewer.locator('.photo-viewer__img')
   await expect(first).toBeVisible()
   await expect(first).toHaveAttribute('src', /^\/api\/interventions\/\d+\/files\/[^?]+$/)
+  // The alt text says what the photo belongs to (doc/gui/design.md, "Accessibility").
+  await expect(first).toHaveAttribute('alt', 'Photo 1 of Viewer Winch service')
   // Where it is among the grid's photos.
   await expect(viewer).toContainText('1 of 2')
 
@@ -61,7 +70,7 @@ test('the viewer shows the original photo full screen, goes through the grid by 
   await expect(previous).toBeDisabled()
   await next.click()
   await expect(viewer).toContainText('2 of 2')
-  await expect(viewer.getByRole('img', { name: 'viewer-deck-2.png' })).toBeVisible()
+  await expect(first).toHaveAttribute('alt', 'Photo 2 of Viewer Winch service')
   await expect(next).toBeDisabled()
   await previous.click()
   await expect(viewer).toContainText('1 of 2')
@@ -75,15 +84,15 @@ test('the viewer shows the original photo full screen, goes through the grid by 
   // Escape closes, and the form is still there, at the same place.
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
-  await expect(modal.getByRole('img', { name: 'viewer-deck-1.png' })).toBeVisible()
+  await expect(modal.locator('.photo-thumb__img[data-original-name="viewer-deck-1.png"]')).toBeVisible()
 
   // Close does too.
-  await modal.getByRole('img', { name: 'viewer-deck-1.png' }).click()
+  await thumbButton(modal, 'viewer-deck-1.png').click()
   await viewer.getByRole('button', { name: 'Close' }).click()
   await expect(viewer).toHaveCount(0)
 
   // A click beside the photo closes it as well.
-  await modal.getByRole('img', { name: 'viewer-deck-1.png' }).click()
+  await thumbButton(modal, 'viewer-deck-1.png').click()
   await viewer.click({ position: { x: 5, y: 300 } })
   await expect(viewer).toHaveCount(0)
 })
@@ -91,9 +100,9 @@ test('the viewer shows the original photo full screen, goes through the grid by 
 test('the viewer\'s ⋯ menu copies the photo as the equipment\'s photo, downloads it, and deletes it after the confirmation', async ({ page }) => {
   const { eq, modal } = await openFormWithPhotos(page, 'Viewer Menu Winch', ['viewer-menu-1.png', 'viewer-menu-2.png'])
 
-  await modal.getByRole('img', { name: 'viewer-menu-1.png' }).click()
+  await thumbButton(modal, 'viewer-menu-1.png').click()
   const viewer = page.locator('.photo-viewer')
-  const photoUrl = await viewer.getByRole('img', { name: 'viewer-menu-1.png' }).getAttribute('src')
+  const photoUrl = await viewer.locator('.photo-viewer__img').getAttribute('src')
   expect(photoUrl).toBeTruthy()
 
   await viewer.getByRole('button', { name: 'More actions for viewer-menu-1.png' }).click()
@@ -128,14 +137,14 @@ test('the viewer\'s ⋯ menu copies the photo as the equipment\'s photo, downloa
   await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(viewer).toHaveCount(0)
-  await expect(modal.getByRole('img', { name: 'viewer-menu-1.png' })).toHaveCount(0)
-  await expect(modal.getByRole('img', { name: 'viewer-menu-2.png' })).toBeVisible()
+  await expect(modal.locator('.photo-thumb__img[data-original-name="viewer-menu-1.png"]')).toHaveCount(0)
+  await expect(modal.locator('.photo-thumb__img[data-original-name="viewer-menu-2.png"]')).toBeVisible()
 })
 
 test('the delete confirmation is the shared confirm: Keep it focused, Escape keeps the photo', async ({ page }) => {
   const { modal } = await openFormWithPhotos(page, 'Viewer Confirm Winch', ['viewer-confirm-1.png'])
 
-  await modal.getByRole('img', { name: 'viewer-confirm-1.png' }).click()
+  await thumbButton(modal, 'viewer-confirm-1.png').click()
   const viewer = page.locator('.photo-viewer')
   await viewer.getByRole('button', { name: 'More actions for viewer-confirm-1.png' }).click()
   await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
@@ -146,10 +155,12 @@ test('the delete confirmation is the shared confirm: Keep it focused, Escape kee
   await expect(confirm.getByRole('button', { name: 'Keep it' })).toBeFocused()
 
   // Escape keeps the photo: the confirm closes, the viewer and the photo stay.
+  // The confirmation's preview is a photo too, with the same text.
+  await expect(confirm.locator('.photo-confirm__preview')).toHaveAttribute('alt', 'Photo 1 of Viewer Confirm Winch service')
   await page.keyboard.press('Escape')
   await expect(confirm).toHaveCount(0)
   await expect(viewer).toBeVisible()
-  await expect(modal.locator('.photo-grid').getByRole('img', { name: 'viewer-confirm-1.png' })).toBeVisible()
+  await expect(modal.locator('.photo-thumb__img[data-original-name="viewer-confirm-1.png"]')).toBeVisible()
 })
 
 test('a failed delete shows its reason in the confirmation, which stays open', async ({ page, expectErrors }) => {
@@ -161,7 +172,7 @@ test('a failed delete shows its reason in the confirmation, which stays open', a
       : route.fallback(),
   )
 
-  await modal.getByRole('img', { name: 'viewer-fail-1.png' }).click()
+  await thumbButton(modal, 'viewer-fail-1.png').click()
   const viewer = page.locator('.photo-viewer')
   await viewer.getByRole('button', { name: 'More actions for viewer-fail-1.png' }).click()
   await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
@@ -172,13 +183,13 @@ test('a failed delete shows its reason in the confirmation, which stays open', a
   await expect(confirm).toContainText('Failed to delete photo')
   await expect(confirm).toBeVisible()
   await expect(viewer).toBeVisible()
-  await expect(modal.locator('.photo-grid').getByRole('img', { name: 'viewer-fail-1.png' })).toBeVisible()
+  await expect(modal.locator('.photo-thumb__img[data-original-name="viewer-fail-1.png"]')).toBeVisible()
 })
 
 test('Back closes the confirmation and the viewer together', async ({ page }) => {
   const { modal } = await openFormWithPhotos(page, 'Viewer Confirm Back Winch', ['viewer-cback-1.png'])
 
-  await modal.getByRole('img', { name: 'viewer-cback-1.png' }).click()
+  await thumbButton(modal, 'viewer-cback-1.png').click()
   const viewer = page.locator('.photo-viewer')
   await viewer.getByRole('button', { name: 'More actions for viewer-cback-1.png' }).click()
   await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
@@ -189,7 +200,7 @@ test('Back closes the confirmation and the viewer together', async ({ page }) =>
   await page.evaluate(() => window.history.back())
   await expect(viewer).toHaveCount(0)
   await expect(confirm).toHaveCount(0)
-  await expect(modal.getByRole('img', { name: 'viewer-cback-1.png' })).toBeVisible()
+  await expect(modal.locator('.photo-thumb__img[data-original-name="viewer-cback-1.png"]')).toBeVisible()
 })
 
 test('the viewer pushes one history entry and closing pops it, so Back leaves the page', async ({ page }) => {
@@ -198,7 +209,7 @@ test('the viewer pushes one history entry and closing pops it, so Back leaves th
   const { modal } = await openFormWithPhotos(page, 'Viewer History Winch', ['viewer-hist-1.png', 'viewer-hist-2.png'])
   const before = await page.evaluate(() => history.length)
 
-  await modal.getByRole('img', { name: 'viewer-hist-1.png' }).click()
+  await thumbButton(modal, 'viewer-hist-1.png').click()
   const viewer = page.locator('.photo-viewer')
   await expect(viewer).toBeVisible()
   // One entry for the viewer, and no more when it re-renders.
@@ -221,7 +232,7 @@ test('the viewer pushes one history entry and closing pops it, so Back leaves th
 test('the viewer takes the focus and keeps Tab inside it', async ({ page }) => {
   const { modal } = await openFormWithPhotos(page, 'Viewer Focus Winch', ['viewer-focus-1.png', 'viewer-focus-2.png'])
 
-  await modal.getByRole('img', { name: 'viewer-focus-1.png' }).click()
+  await thumbButton(modal, 'viewer-focus-1.png').click()
   const viewer = page.locator('.photo-viewer')
   await expect(viewer).toBeVisible()
   // A dialog that says it is modal (doc/gui/design.md, "Accessibility").
@@ -245,9 +256,9 @@ test('the viewer takes the focus and keeps Tab inside it', async ({ page }) => {
 test('a double click zooms the photo and unzooms it', async ({ page }) => {
   const { modal } = await openFormWithPhotos(page, 'Viewer Zoom Winch', ['viewer-zoom-1.png'])
 
-  await modal.getByRole('img', { name: 'viewer-zoom-1.png' }).click()
+  await thumbButton(modal, 'viewer-zoom-1.png').click()
   const viewer = page.locator('.photo-viewer')
-  const img = viewer.getByRole('img', { name: 'viewer-zoom-1.png' })
+  const img = viewer.locator('.photo-viewer__img')
   await expect(img).not.toHaveClass(/zoomed/)
 
   await img.dblclick()

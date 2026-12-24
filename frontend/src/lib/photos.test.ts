@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
-import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoThumbnailUrl, swipeStep, taskPhotos, uploadPhotos, viewerPositionText } from '@/lib/photos'
+import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoAltText, photoThumbnailUrl, swipeStep, taskPhotos, uploadPhotos, viewerPositionText } from '@/lib/photos'
 
 // The photos of an intervention (doc/gui/interventions.md, "Photos") and of a
 // task (doc/gui/tasks.md, "Photos"): one section, whose owner is the only
@@ -109,6 +109,17 @@ describe('addingText', () => {
     expect(addingText({ finished: 0, total: 3 })).toBe('Adding 1 of 3...')
     expect(addingText({ finished: 1, total: 3 })).toBe('Adding 2 of 3...')
     expect(addingText({ finished: 3, total: 3 })).toBe('Adding 3 of 3...')
+  })
+})
+
+describe('photoAltText', () => {
+  it('says what the photo belongs to, not its file name (doc/gui/design.md, "Accessibility")', () => {
+    expect(photoAltText(0, 'Engine oil & filter change')).toBe('Photo 1 of Engine oil & filter change')
+    expect(photoAltText(1, 'Engine oil & filter change')).toBe('Photo 2 of Engine oil & filter change')
+  })
+
+  it('stops at the number when what it belongs to has no name yet', () => {
+    expect(photoAltText(0, '')).toBe('Photo 1')
   })
 })
 

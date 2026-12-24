@@ -30,13 +30,16 @@ test('a photo added to a past intervention shows in its grid and in the history,
   await modal.getByLabel('Add a photo', { exact: true }).setInputFiles({
     name: 'photo-flow-drum.png', mimeType: 'image/png', buffer: PNG,
   })
-  const thumb = modal.getByRole('img', { name: 'photo-flow-drum.png' })
+  const thumb = modal.locator('.photo-thumb__img[data-original-name="photo-flow-drum.png"]')
   await expect(thumb).toBeVisible()
+  // The alt text says what the photo belongs to: the task's name
+  // (doc/gui/design.md, "Accessibility").
+  await expect(thumb).toHaveAttribute('alt', 'Photo 1 of Photo Flow Service winch')
   await expect(modal.getByText('No photos yet.')).toHaveCount(0)
 
-  await thumb.click()
+  await modal.locator('.photo-thumb__button').click()
   const viewer = page.locator('.photo-viewer')
-  await expect(viewer.getByRole('img', { name: 'photo-flow-drum.png' })).toBeVisible()
+  await expect(viewer.locator('.photo-viewer__img')).toBeVisible()
   // A click beside the photo closes it.
   await viewer.click({ position: { x: 5, y: 300 } })
   await expect(viewer).toHaveCount(0)
@@ -54,7 +57,7 @@ test('a photo added to a past intervention shows in its grid and in the history,
   const confirm = page.locator('.photo-confirm')
   await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
-  await expect(modal.getByRole('img', { name: 'photo-flow-drum.png' })).toHaveCount(0)
+  await expect(modal.locator('.photo-thumb__img[data-original-name="photo-flow-drum.png"]')).toHaveCount(0)
   await expect(modal.getByText('No photos yet.')).toBeVisible()
 })
 

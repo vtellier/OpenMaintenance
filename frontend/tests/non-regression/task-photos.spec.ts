@@ -34,7 +34,11 @@ test('a photo added to a task shows in its grid and as a count on its row, survi
   await modal.getByLabel('Add a photo', { exact: true }).setInputFiles({
     name: 'task-photo-drum.png', mimeType: 'image/png', buffer: PNG,
   })
-  await expect(modal.getByRole('img', { name: 'task-photo-drum.png' })).toBeVisible()
+  const thumb = modal.locator('.photo-thumb__img[data-original-name="task-photo-drum.png"]')
+  await expect(thumb).toBeVisible()
+  // The alt text says what the photo belongs to: the task's name
+  // (doc/gui/design.md, "Accessibility").
+  await expect(thumb).toHaveAttribute('alt', 'Photo 1 of Task Photo Grease drum')
 
   // Cancel keeps the photo, and the row follows once the form closes.
   await modal.getByRole('button', { name: 'Cancel' }).click()
@@ -44,7 +48,7 @@ test('a photo added to a task shows in its grid and as a count on its row, survi
   await expect(row).toContainText('📷 1 photo')
 
   await row.getByRole('button', { name: 'Edit' }).click()
-  await expect(modal.getByRole('img', { name: 'task-photo-drum.png' })).toBeVisible()
+  await expect(modal.locator('.photo-thumb__img[data-original-name="task-photo-drum.png"]')).toBeVisible()
   // A present photo is deleted from the viewer's ⋯ (doc/gui/photos.md, "Photo grid").
   await modal.locator('.photo-thumb__button').click()
   const viewer = page.locator('.photo-viewer')
