@@ -822,6 +822,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/search:
+    get:
+      operationId: searchSpace
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+        - in: query
+          name: q
+          schema:
+            type: string
+          required: false
+          description: >
+            The words to find, absent reads as empty. Every word must appear
+            in at least one of the row's fields, as part of a longer word too,
+            in any order; capitals and accents do not matter. From 2
+            characters on, 100 at most.
+        - $ref: '#/components/parameters/Today'
+        - in: query
+          name: section
+          schema:
+            type: string
+            enum:
+              - tasks
+              - equipments
+              - documents
+              - interventions
+          required: false
+          description: >
+            One of the four sections' names: the answer holds all of that
+            section's items, without the limit of 20. Any other value changes
+            nothing.
+      summary: Search everything written in a space
+      description: >
+        The rows of the space with this slug that match the words, in four
+        sections — `tasks`, `equipments`, `documents`, `interventions` — each
+        with the first 20 of its rows and the total of all of them. The rows
+        whose name matches come first; within each group, tasks by urgency,
+        equipments by name, past work and documents by date, newest first.
+        Decommissioned equipments and what belongs to them are found too,
+        marked by `decommissioned_at`. A slug that is not one of the caller's
+        spaces answers `404`. See doc/gui/search.md.
+      tags:
+        - Search
+      responses:
+        '200':
+          description: The matching rows, in four sections
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResults'
+        '400':
+          description: >
+            `q` is shorter than 2 characters (`Type at least 2 characters`),
+            over 100 characters (`Type at most 100 characters`), or `today` is
+            not a `YYYY-MM-DD` date
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /tasks/{id}:
     get:
       operationId: getTask
@@ -3796,6 +3860,159 @@ components:
           type: string
           format: date
           description: The intervention's day. Present on an intervention source only.
+    SearchPiece:
+      type: object
+      required:
+        - text
+        - match
+      properties:
+        text:
+          type: string
+          description: The text of this piece, as stored (capitals and accents kept)
+        match:
+          type: boolean
+          description: True when this piece matches the query's words; the client highlights it
+    SearchItem:
+      type: object
+      required:
+        - name
+        - passage
+      properties:
+        id:
+          type: integer
+          description: >
+            The row's id: a task's, an equipment's, an intervention's. Absent
+            for a document, which `url` names.
+        url:
+          type: string
+          description: >
+            A document's address, what its row opens. Present for a document
+            only.
+        name:
+          type: string
+          description: >
+            The row's name: the task's or the equipment's name, the document's
+            file name, the one-off repair's label or its task's name.
+        equipment_id:
+          type: integer
+          description: The id of the row's equipment. Absent on an equipment's own row.
+        equipment_name:
+          type: string
+          description: The name of the row's equipment. Absent on an equipment's own row.
+        photo_url:
+          type: string
+          description: >
+            The address of the row's picture. A task's row: its first photo,
+            else its equipment's. An equipment's row: its own. A document's
+            row: its equipment's. A past work's row: its first photo only —
+            a past work without one shows a check mark, not its equipment's
+            photo. Absent when the row shows no photo: it then shows its
+            equipment's emoji (`icon`). A photo whose file is gone from the
+            server is never sent.
+        icon:
+          type: string
+          description: >
+            The equipment's emoji, what the row shows when it has no picture
+            (doc/gui/photos.md, "Equipment photo"): an equipment's own row, a
+            task's or a document's whose equipment has no photo. Absent when
+            the row shows a photo, and on a past work's row, whose picture is
+            a check mark.
+        mime_type:
+          type: string
+          description: >
+            A document's type, sniffed from its leading bytes, so its row
+            opens it as from its equipment (doc/gui/photos.md, "Documents"):
+            a PDF in the browser, an image in the viewer, any other file
+            downloaded. Present on a document's row only.
+        file_missing:
+          type: boolean
+          description: >
+            A document's file is gone from the server: its row shows "File
+            missing on the server" and does not open. Present on a document's
+            row only.
+        due_status:
+          type: string
+          description: A task's computed due status, as on a task. Absent on the other rows.
+          enum:
+            - overdue
+            - incomplete
+            - due_soon
+            - ok
+        missing:
+          type: array
+          items:
+            type: string
+          description: What an incomplete task lacks, as on a task.
+        next_due_date:
+          type: string
+          format: date
+          description: A task's next due date, as on a task.
+        next_due_hours:
+          type: number
+          description: A task's next hour-meter threshold, as on a task.
+        due_trigger:
+          type: string
+          description: The rule that drives a task's due status, as on a task.
+          enum:
+            - months
+            - hours
+            - expiry
+        due_in_days:
+          type: integer
+          description: A task's whole days to its next due date, as on a task.
+        due_in_hours:
+          type: number
+          description: A task's hours to its next threshold, as on a task.
+        urgency:
+          type: number
+          description: A task's urgency, as on a task.
+        date:
+          type: string
+          format: date
+          description: A past work's day. Present on an intervention's row only.
+        decommissioned_at:
+          type: string
+          format: date
+          description: >
+            The decommissioning date of the row's equipment, present when it is
+            out of service: the row is marked "Out of service".
+        passage:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchPiece'
+          description: >
+            The text around the first match, cut to about 100 characters, in
+            pieces that mark the matched words.
+    SearchSection:
+      type: object
+      required:
+        - total
+        - items
+      properties:
+        total:
+          type: integer
+          description: All the matching rows of the section, before the limit of 20
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchItem'
+          description: The matching rows, in the order of doc/gui/search.md, the first 20 unless a section parameter names this section
+    SearchResults:
+      type: object
+      required:
+        - tasks
+        - equipments
+        - documents
+        - interventions
+      properties:
+        tasks:
+          $ref: '#/components/schemas/SearchSection'
+        equipments:
+          $ref: '#/components/schemas/SearchSection'
+        documents:
+          $ref: '#/components/schemas/SearchSection'
+        interventions:
+          $ref: '#/components/schemas/SearchSection'
     FileInfo:
       type: object
       required:
