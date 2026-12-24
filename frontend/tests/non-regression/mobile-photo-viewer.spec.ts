@@ -39,9 +39,9 @@ async function openFormWithPhotos(page: Page, name: string, photoNames: string[]
   return { eq, inv, modal }
 }
 
-/** The grid thumbnail button of the named photo, the img being identified by its src. */
+/** The grid thumbnail button of the named photo. */
 function thumbButton(modal: Locator, photoName: string): Locator {
-  return modal.locator('.photo-thumb').filter({ has: modal.locator(`.photo-thumb__img[data-original-name="${photoName}"]`) }).locator('.photo-thumb__button')
+  return modal.locator(`.photo-thumb__button:has([data-original-name="${photoName}"])`)
 }
 
 /** A one-finger drag across the screen, through real touch events. */

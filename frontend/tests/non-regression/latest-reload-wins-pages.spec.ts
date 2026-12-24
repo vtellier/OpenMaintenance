@@ -77,7 +77,7 @@ test('Photos: a photo deleted while an older reload is still loading does not co
   // Delete x: the reload after it gets y, held back.
   const hold = await holdNextGet(page, `**${filesPath}`)
   const confirm = page.locator('.photo-confirm')
-  await modal.locator('.photo-thumb').filter({ has: modal.locator('.photo-thumb__img[data-original-name="latest-reload-x.png"]') }).locator('.photo-thumb__button').click()
+  await modal.locator('.photo-thumb__button:has([data-original-name="latest-reload-x.png"])').click()
   const viewer = page.locator('.photo-viewer')
   await viewer.getByRole('button', { name: 'More actions for latest-reload-x.png' }).click()
   await page.getByRole('menuitem', { name: 'Delete photo' }).click()
@@ -86,7 +86,7 @@ test('Photos: a photo deleted while an older reload is still loading does not co
   await hold.answered
 
   // Delete y: its reload lands first and shows no photo.
-  await modal.locator('.photo-thumb').filter({ has: modal.locator('.photo-thumb__img[data-original-name="latest-reload-y.png"]') }).locator('.photo-thumb__button').click()
+  await modal.locator('.photo-thumb__button:has([data-original-name="latest-reload-y.png"])').click()
   await viewer.getByRole('button', { name: 'More actions for latest-reload-y.png' }).click()
   await page.getByRole('menuitem', { name: 'Delete photo' }).click()
   await confirm.getByRole('button', { name: 'Delete' }).click()

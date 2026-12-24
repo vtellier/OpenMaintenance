@@ -64,7 +64,7 @@ test('a document deleted while an older reload is still loading does not come ba
 
   // Delete A: the reload after it gets B, held back.
   const hold = await holdNextGet(page, `**${filesPath}`)
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Delete file' })
   await docA.getByRole('button', { name: 'More actions for latest-reload-a.pdf' }).click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await modal.getByRole('button', { name: 'Delete' }).click()
