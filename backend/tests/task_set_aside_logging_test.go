@@ -142,25 +142,12 @@ func TestSetAside_ExceptionalInterventionEndsNothing(t *testing.T) {
 // with the equipment; an older one, backfilled, leaves it stored, and it
 // comes back when the equipment does.
 func TestSetAside_LoggingOnDecommissionedEquipment(t *testing.T) {
-	decommission := func(t *testing.T, e *echo.Echo, eqID int) {
-		t.Helper()
-		expectJSON(t, send(t, e, http.MethodPut, "/api/equipments/"+itoa(eqID), map[string]any{
-			"name": "Boat", "decommissioned_at": day(-1),
-		}), http.StatusOK, "decommission")
-	}
-	backInService := func(t *testing.T, e *echo.Echo, eqID int) {
-		t.Helper()
-		expectJSON(t, send(t, e, http.MethodPut, "/api/equipments/"+itoa(eqID), map[string]any{
-			"name": "Boat",
-		}), http.StatusOK, "back in service")
-	}
-
 	t.Run("work logged on or after since ends it, and it does not come back", func(t *testing.T) {
 		e, h, eqID, taskID := asideServer(t)
 		expectJSON(t, send(t, e, http.MethodPut, "/api/tasks/"+itoa(taskID)+"/set-aside?today="+day(0), map[string]any{
 			"reason": "part", "since": day(-2),
 		}), http.StatusOK, "set aside")
-		decommission(t, e, eqID)
+		decommissionEquipment(t, e, eqID, "Boat")
 
 		logIntervention(t, e, taskID, day(0))
 
@@ -168,7 +155,7 @@ func TestSetAside_LoggingOnDecommissionedEquipment(t *testing.T) {
 		if reason.Valid || since.Valid {
 			t.Errorf("columns = %q, %q, want all NULL once the work is logged", reason.String, since.String)
 		}
-		backInService(t, e, eqID)
+		backInService(t, e, eqID, "Boat")
 		task := expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read")
 		if sa := setAsideOf(task); sa != nil {
 			t.Errorf("set_aside = %v back in service, want none: the work ended it", sa)
@@ -180,7 +167,7 @@ func TestSetAside_LoggingOnDecommissionedEquipment(t *testing.T) {
 		expectJSON(t, send(t, e, http.MethodPut, "/api/tasks/"+itoa(taskID)+"/set-aside?today="+day(0), map[string]any{
 			"reason": "part", "since": day(-2),
 		}), http.StatusOK, "set aside")
-		decommission(t, e, eqID)
+		decommissionEquipment(t, e, eqID, "Boat")
 
 		logIntervention(t, e, taskID, day(-3))
 
@@ -192,7 +179,7 @@ func TestSetAside_LoggingOnDecommissionedEquipment(t *testing.T) {
 		if sa := setAsideOf(task); sa != nil {
 			t.Errorf("set_aside = %v while decommissioned, want none returned", sa)
 		}
-		backInService(t, e, eqID)
+		backInService(t, e, eqID, "Boat")
 		task = expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read back in service")
 		if sa := setAsideOf(task); sa == nil || sa["reason"] != "part" || sa["since"] != day(-2) {
 			t.Errorf("set_aside = %v back in service, want the stored one back", sa)

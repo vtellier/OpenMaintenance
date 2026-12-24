@@ -52,6 +52,22 @@ func setAsideOf(task map[string]any) map[string]any {
 	return sa
 }
 
+// decommissionEquipment puts an equipment out of service as of yesterday.
+func decommissionEquipment(t *testing.T, e *echo.Echo, eqID int, name string) {
+	t.Helper()
+	expectJSON(t, send(t, e, http.MethodPut, "/api/equipments/"+itoa(eqID), map[string]any{
+		"name": name, "decommissioned_at": day(-1),
+	}), http.StatusOK, "decommission")
+}
+
+// backInService returns a decommissioned equipment to service.
+func backInService(t *testing.T, e *echo.Echo, eqID int, name string) {
+	t.Helper()
+	expectJSON(t, send(t, e, http.MethodPut, "/api/equipments/"+itoa(eqID), map[string]any{
+		"name": name,
+	}), http.StatusOK, "back in service")
+}
+
 // Issue #315: PUT sets the task aside and answers it; every route that
 // answers the task shows the same set_aside, and the due fields are
 // unchanged: a set-aside task still says how late it is (ADR 0014).
@@ -426,10 +442,7 @@ func TestSetAside_BringBackOnDecommissionedEquipment(t *testing.T) {
 		"reason": "part", "since": day(-2),
 	}), http.StatusOK, "set aside")
 
-	eqPath := "/api/equipments/" + itoa(eqID)
-	expectJSON(t, send(t, e, http.MethodPut, eqPath, map[string]any{
-		"name": "Boat", "decommissioned_at": day(-1),
-	}), http.StatusOK, "decommission")
+	decommissionEquipment(t, e, eqID, "Boat")
 
 	answer := expectJSON(t, send(t, e, http.MethodDelete, base+"?today="+day(0), nil), http.StatusOK, "bring back")
 	if sa := setAsideOf(answer); sa != nil {
@@ -441,7 +454,7 @@ func TestSetAside_BringBackOnDecommissionedEquipment(t *testing.T) {
 	}
 
 	// Back in service, nothing comes back: the set-aside was cleared.
-	expectJSON(t, send(t, e, http.MethodPut, eqPath, map[string]any{"name": "Boat"}), http.StatusOK, "back in service")
+	backInService(t, e, eqID, "Boat")
 	task := expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read")
 	if sa := setAsideOf(task); sa != nil {
 		t.Errorf("set_aside = %v back in service, want none", sa)
@@ -470,10 +483,7 @@ func TestSetAside_DecommissionedEquipment(t *testing.T) {
 		"reason": "part", "since": day(-2),
 	}), http.StatusOK, "set aside")
 
-	eqPath := "/api/equipments/" + itoa(eqID)
-	expectJSON(t, send(t, e, http.MethodPut, eqPath, map[string]any{
-		"name": "Boat", "decommissioned_at": day(-1),
-	}), http.StatusOK, "decommission")
+	decommissionEquipment(t, e, eqID, "Boat")
 
 	task := expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read")
 	if sa := setAsideOf(task); sa != nil {
@@ -494,7 +504,7 @@ func TestSetAside_DecommissionedEquipment(t *testing.T) {
 	}
 
 	// Back in service, the set-aside comes back.
-	expectJSON(t, send(t, e, http.MethodPut, eqPath, map[string]any{"name": "Boat"}), http.StatusOK, "back in service")
+	backInService(t, e, eqID, "Boat")
 	task = expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read again")
 	if sa := setAsideOf(task); sa == nil || sa["reason"] != "part" || sa["since"] != day(-2) {
 		t.Errorf("set_aside = %v, want the stored one back", sa)
