@@ -100,7 +100,7 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
       }
     }
     case 'equipments':
-      return { description: 'All equipments', title: 'Equipments | OpenMaintenance', view: shell(<EquipmentsPage slug={slug} />) }
+      return { description: 'All equipment', title: 'Equipment | OpenMaintenance', view: shell(<EquipmentsPage slug={slug} />) }
     case 'history':
       return { description: 'Global intervention history', title: 'History | OpenMaintenance', view: shell(<HistoryPage slug={slug} />) }
     case 'space':

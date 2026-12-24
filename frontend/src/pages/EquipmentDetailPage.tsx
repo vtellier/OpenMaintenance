@@ -278,7 +278,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <div className="detail-header__title">
               <IconPicker current={eq.icon ?? ''} onSelect={changeIcon} variant="avatar" />
               <h1>{eq.name}</h1>
-              {isDecommissioned(eq) && <span className="due-indicator due-indicator--decommissioned">Decommissioned</span>}
+              {isDecommissioned(eq) && <span className="due-indicator due-indicator--decommissioned">Out of service</span>}
               {incompleteBadge && <span className={incompleteBadge.className}>{incompleteBadge.label}</span>}
             </div>
             <div className="detail-header__actions">
@@ -302,7 +302,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                 )}
             </div>
           )}
-          {eq.commissionedAt ? <div className="detail-header__meta">Commissioned {formatCalendarDate(eq.commissionedAt)}</div> : null}
+          {eq.commissionedAt ? <div className="detail-header__meta">In service since {formatCalendarDate(eq.commissionedAt)}</div> : null}
           {iconError && <div className="flash flash--error">{iconError}</div>}
         </div>
 
@@ -622,18 +622,18 @@ function InfoTab({ equipment: eq, setDateHref }: InfoTabProps) {
       </div>
       {eq.commissionedAt ? (
         <div className="form-field">
-          <label className="form-field__label">Date of commissioning</label>
+          <label className="form-field__label">In service since</label>
           <p>{formatCalendarDate(eq.commissionedAt)}</p>
         </div>
       ) : setDateHref && (
         <div className="form-field">
-          <label className="form-field__label">Date of commissioning</label>
+          <label className="form-field__label">In service since</label>
           <p>Not set <span className={incomplete.className}>{incomplete.label}</span>{' '}<a className="btn btn--small" href={setDateHref}>Set date</a></p>
         </div>
       )}
       {isDecommissioned(eq) && (
         <div className="form-field">
-          <label className="form-field__label">Date of decommissioning</label>
+          <label className="form-field__label">Out of service since</label>
           <p>{formatCalendarDate(eq.decommissionedAt)}</p>
         </div>
       )}

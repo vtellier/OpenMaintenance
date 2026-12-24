@@ -193,11 +193,11 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   return (
     <section className="page page--fab">
       <div className="page__header">
-        <h1>Equipments</h1>
+        <h1>Equipment</h1>
         <div className="page__header-actions">
           {decommissioned > 0 && (
             <label className="form-field__checkbox-label">
-              <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> Show decommissioned ({decommissioned})
+              <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> Show out of service ({decommissioned})
             </label>
           )}
           <button className="btn btn--accent page__header-add" onClick={onAddClick}>+ Add equipment</button>
@@ -415,7 +415,7 @@ function EquipmentCard({ slug, eq, tasks, interventions }: EquipmentCardProps) {
       <div className="equipment-card__meta">{lastInterventionText(latestEquipmentIntervention(interventions, eq.id!, tasks), tasks)}</div>
       {isDecommissioned(eq) && (
         <div className="equipment-card__due">
-          <span className="due-indicator due-indicator--decommissioned">Decommissioned</span> {formatCalendarDate(eq.decommissionedAt)}
+          <span className="due-indicator due-indicator--decommissioned">Out of service since</span> {formatCalendarDate(eq.decommissionedAt)}
         </div>
       )}
       {badge && statusLine && (
@@ -466,8 +466,8 @@ function AddEquipmentModal({ slug, form, groups, error, adding, onChange, onGrou
           <GroupPicker slug={slug} groups={groups} current={form.groupId} onSelect={groupId => set({ groupId })} onCreated={onGroupCreated} />
         </div>
         <div className="form-field">
-          <label className="form-field__label">Date of commissioning</label>
-          <input type="date" aria-label="Date of commissioning" value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
+          <label className="form-field__label">In service since</label>
+          <input type="date" aria-label="In service since" value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
         </div>
         <div className="toggle-row">
           <span className="toggle-row__label">This equipment has an hour-meter</span>

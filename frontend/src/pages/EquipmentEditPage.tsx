@@ -163,12 +163,12 @@ function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGro
         />
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="commissioned-at">Date of commissioning</label>
+        <label className="form-field__label" htmlFor="commissioned-at">In service since</label>
         {/* "Set date" opens the form here. The form shows once loaded, too late for the browser to follow the hash itself. */}
         <input id="commissioned-at" type="date" autoFocus={window.location.hash === COMMISSIONED_AT_HASH} value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="decommissioned-at">Decommissioned on</label>
+        <label className="form-field__label" htmlFor="decommissioned-at">Out of service since</label>
         <input
           id="decommissioned-at"
           type="date"
