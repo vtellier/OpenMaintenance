@@ -368,6 +368,66 @@ func TestSearchSpace_OrdersNamesFirstThenTheRest(t *testing.T) {
 	}
 }
 
+// Issue #318, review: a past work whose name matches comes before a newer
+// one that matches only by its comment — the name match first, then the
+// date, newest first (doc/gui/search.md, "Results").
+func TestSearchSpace_OrdersPastWorkNameMatchFirst(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	useTestClock(h)
+	eq := seedSearchEquipment(t, h, "Engine", "", nil, nil)
+	eqID := eq.ID
+	older := "Oil filter"
+	seedSearchIntervention(t, h, &models.Intervention{EquipmentID: &eqID, ExceptionalLabel: &older, Date: daysBefore(10)})
+	label, comments := "Fix", "oil everywhere"
+	seedSearchIntervention(t, h, &models.Intervention{EquipmentID: &eqID, ExceptionalLabel: &label, Date: today(), Comments: &comments})
+
+	got := search(t, e, nil, "my-space", url.Values{"q": {"oil"}})
+	if len(got.Interventions.Items) != 2 {
+		t.Fatalf("past work = %+v, want the two rows", got.Interventions)
+	}
+	// The older row matches by its name, the newer one only by its comment.
+	if want := []string{"Oil filter", "Fix"}; !slices.Equal(itemNames(got.Interventions.Items), want) {
+		t.Errorf("past work order = %v, want %v: the name match before the newer row", itemNames(got.Interventions.Items), want)
+	}
+}
+
+// Issue #318, review: the tasks that match by name are ordered by urgency —
+// overdue, then incomplete, then due soon, then ok (doc/data-model.md,
+// "Ranking tasks by urgency").
+func TestSearchSpace_OrdersTasksByUrgency(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	useTestClock(h)
+
+	// Overdue: commissioned long ago, a 6-month interval never performed.
+	commissioned := daysBefore(400)
+	eqOverdue := seedSearchEquipment(t, h, "Engine A", "", &commissioned, nil)
+	seedSearchTask(t, h, eqOverdue.ID, "Oil overdue", "", 6)
+	// Incomplete: no commissioning date and never performed, so no baseline.
+	eqIncomplete := seedSearchEquipment(t, h, "Engine B", "", nil, nil)
+	seedSearchTask(t, h, eqIncomplete.ID, "Oil incomplete", "", 6)
+	// Due soon: an expiry task whose date is 10 days away.
+	eqDueSoon := seedSearchEquipment(t, h, "Engine C", "", nil, nil)
+	expiry := testClock.AddDate(0, 0, 10).Format(time.DateOnly)
+	task := models.Task{EquipmentID: eqDueSoon.ID, Name: "Oil due soon", Kind: models.KindExpiry, CurrentExpiryDate: &expiry}
+	if err := db.CreateTask(h.DB, openSpace(t, h.DB).ID, &task); err != nil {
+		t.Fatalf("CreateTask: %v", err)
+	}
+	// Ok: commissioned recently, a 12-month interval.
+	recent := daysBefore(10)
+	eqOk := seedSearchEquipment(t, h, "Engine D", "", &recent, nil)
+	seedSearchTask(t, h, eqOk.ID, "Oil ok", "", 12)
+
+	got := search(t, e, nil, "my-space", url.Values{"q": {"oil"}})
+	if want := []string{"Oil overdue", "Oil incomplete", "Oil due soon", "Oil ok"}; !slices.Equal(itemNames(got.Tasks.Items), want) {
+		t.Errorf("tasks order = %v, want %v (overdue, incomplete, due soon, ok)", itemNames(got.Tasks.Items), want)
+	}
+	for i, status := range []string{"overdue", "incomplete", "due_soon", "ok"} {
+		if i < len(got.Tasks.Items) && got.Tasks.Items[i].DueStatus != status {
+			t.Errorf("task %q: due_status = %q, want %q", got.Tasks.Items[i].Name, got.Tasks.Items[i].DueStatus, status)
+		}
+	}
+}
+
 // itemNames returns the names of a section's items, for order assertions.
 func itemNames(items []searchItem) []string {
 	out := make([]string, 0, len(items))
@@ -375,6 +435,22 @@ func itemNames(items []searchItem) []string {
 		out = append(out, it.Name)
 	}
 	return out
+}
+
+// namedSection is one of the four sections of an answer, with its name.
+type namedSection struct {
+	name    string
+	section searchSection
+}
+
+// searchSections returns the four sections of an answer, in the spec's order.
+func searchSections(got searchResults) []namedSection {
+	return []namedSection{
+		{"tasks", got.Tasks},
+		{"equipments", got.Equipments},
+		{"documents", got.Documents},
+		{"interventions", got.Interventions},
+	}
 }
 
 // Issue #318, review: "by name" ignores capitals and accents, as everywhere
@@ -396,39 +472,59 @@ func TestSearchSpace_OrdersEquipmentByNormalizedName(t *testing.T) {
 }
 
 // Each section answers the first 20 of its rows and the total of all of them;
-// a section parameter answers all of the named section's items.
+// a section parameter naming one of the four answers all of that section's
+// items, the others keeping their limit of 20.
 func TestSearchSpace_LimitsSectionsTo20(t *testing.T) {
-	e, h, _ := newTestServer(t)
+	e, h, dir := newTestServer(t)
 	useTestClock(h)
 	eq := seedSearchEquipment(t, h, "Engine", "", nil, nil)
 	for i := 1; i <= 25; i++ {
 		seedSearchTask(t, h, eq.ID, fmt.Sprintf("Oil change %02d", i), "", 6)
+		seedSearchEquipment(t, h, fmt.Sprintf("Oil equipment %02d", i), "", nil, nil)
+		seedSearchDocument(t, h, dir, eq.ID, fmt.Sprintf("doc%02d.pdf", i), fmt.Sprintf("oil doc %02d.pdf", i),
+			testClock.Add(-time.Duration(i)*time.Hour))
+		label, comments := fmt.Sprintf("Fix %02d", i), fmt.Sprintf("oil note %02d", i)
+		seedSearchIntervention(t, h, &models.Intervention{EquipmentID: &eq.ID, ExceptionalLabel: &label, Date: daysBefore(i), Comments: &comments})
 	}
 
+	// The default answer: each section's total and its first 20.
 	got := search(t, e, nil, "my-space", url.Values{"q": {"oil"}})
-	if got.Tasks.Total != 25 || len(got.Tasks.Items) != 20 {
-		t.Errorf("tasks = total %d, %d items, want total 25 and the first 20", got.Tasks.Total, len(got.Tasks.Items))
+	for _, s := range searchSections(got) {
+		if s.section.Total != 25 || len(s.section.Items) != 20 {
+			t.Errorf("%s: total %d, %d items, want total 25 and the first 20", s.name, s.section.Total, len(s.section.Items))
+		}
 	}
 
-	got = search(t, e, nil, "my-space", url.Values{"q": {"oil"}, "section": {"tasks"}})
-	if got.Tasks.Total != 25 || len(got.Tasks.Items) != 25 {
-		t.Errorf("section=tasks: total %d, %d items, want all 25", got.Tasks.Total, len(got.Tasks.Items))
-	}
-	if got.Equipments.Total != 0 || got.Documents.Total != 0 || got.Interventions.Total != 0 {
-		t.Errorf("section=tasks: the other sections answer too: %+v", got)
+	// Each section named by the parameter answers all of its items; the
+	// others keep their limit of 20.
+	for _, name := range []string{"tasks", "equipments", "documents", "interventions"} {
+		got := search(t, e, nil, "my-space", url.Values{"q": {"oil"}, "section": {name}})
+		for _, s := range searchSections(got) {
+			want := 20
+			if s.name == name {
+				want = 25
+			}
+			if s.section.Total != 25 || len(s.section.Items) != want {
+				t.Errorf("section=%s: %s answers total %d, %d items, want total 25 and %d",
+					name, s.name, s.section.Total, len(s.section.Items), want)
+			}
+		}
 	}
 
 	// A section name that is not one of the four changes nothing.
 	got = search(t, e, nil, "my-space", url.Values{"q": {"oil"}, "section": {"bogus"}})
-	if len(got.Tasks.Items) != 20 {
-		t.Errorf("section=bogus: %d items, want the limit of 20 kept", len(got.Tasks.Items))
+	for _, s := range searchSections(got) {
+		if s.section.Total != 25 || len(s.section.Items) != 20 {
+			t.Errorf("section=bogus: %s answers total %d, %d items, want total 25 and 20", s.name, s.section.Total, len(s.section.Items))
+		}
 	}
 }
 
-// A decommissioned equipment and what belongs to it are found too, marked as
-// out of service; its tasks are never due.
+// A decommissioned equipment and what belongs to it — its tasks, documents
+// and past work — are found too, each marked as out of service; its tasks
+// are never due.
 func TestSearchSpace_FindsDecommissionedMarked(t *testing.T) {
-	e, h, _ := newTestServer(t)
+	e, h, dir := newTestServer(t)
 	useTestClock(h)
 	commissioned, decommissioned := daysBefore(365), daysBefore(1)
 	eq := models.Equipment{Name: "Old engine", CommissionedAt: &commissioned, DecommissionedAt: &decommissioned}
@@ -436,41 +532,76 @@ func TestSearchSpace_FindsDecommissionedMarked(t *testing.T) {
 		t.Fatalf("CreateEquipment: %v", err)
 	}
 	seedSearchTask(t, h, eq.ID, "Oil old", "", 6)
+	seedSearchDocument(t, h, dir, eq.ID, "old.pdf", "old manual.pdf", testClock)
+	label, eqID := "Old fix", eq.ID
+	seedSearchIntervention(t, h, &models.Intervention{EquipmentID: &eqID, ExceptionalLabel: &label, Date: daysBefore(1)})
 
-	got := search(t, e, nil, "my-space", url.Values{"q": {"oil"}})
-	if got.Tasks.Total != 1 {
-		t.Fatalf("tasks = %+v, want the decommissioned equipment's task found too", got.Tasks)
+	got := search(t, e, nil, "my-space", url.Values{"q": {"old"}})
+	wantNames := map[string]string{
+		"tasks": "Oil old", "equipments": "Old engine",
+		"documents": "old manual.pdf", "interventions": "Old fix",
 	}
-	item := got.Tasks.Items[0]
-	if item.DecommissionedAt == nil || *item.DecommissionedAt != decommissioned {
-		t.Errorf("task item's decommissioned_at = %v, want %q (out of service)", item.DecommissionedAt, decommissioned)
+	for _, s := range searchSections(got) {
+		if s.section.Total != 1 || len(s.section.Items) != 1 {
+			t.Errorf("%s = %+v, want the one row of the decommissioned equipment", s.name, s.section)
+			continue
+		}
+		item := s.section.Items[0]
+		if item.Name != wantNames[s.name] {
+			t.Errorf("%s item's name = %q, want %q", s.name, item.Name, wantNames[s.name])
+		}
+		if item.DecommissionedAt == nil || *item.DecommissionedAt != decommissioned {
+			t.Errorf("%s item's decommissioned_at = %v, want %q (out of service)", s.name, item.DecommissionedAt, decommissioned)
+		}
 	}
-	if item.DueStatus != "" {
-		t.Errorf("task item's due_status = %q, want none: a decommissioned equipment is never due", item.DueStatus)
-	}
-
-	got = search(t, e, nil, "my-space", url.Values{"q": {"old"}})
-	if got.Equipments.Total != 1 || got.Equipments.Items[0].DecommissionedAt == nil {
-		t.Errorf("equipments = %+v, want Old engine marked out of service", got.Equipments)
+	// A decommissioned equipment's task is never due.
+	if got.Tasks.Total == 1 && got.Tasks.Items[0].DueStatus != "" {
+		t.Errorf("task item's due_status = %q, want none: a decommissioned equipment is never due", got.Tasks.Items[0].DueStatus)
 	}
 }
 
 // Issue #318, "Done when": a search finds nothing of another space. Bob's
-// space holds a text of its own; alice's search for it finds nothing, and bob
-// searching his own space finds it (accents ignored).
+// space holds a row of every kind, each found by its own word; alice's
+// searches for those words find nothing in any section, and bob searching
+// his own space finds them (accents ignored).
 func TestSearchSpace_NothingFromAnotherSpace(t *testing.T) {
 	e, h, alice, bob := twoSpaces(t)
 	useTestClock(h)
 	asCreate(t, e, bob, "/api/spaces/bobs-boat/equipments", map[string]any{"name": "Hélice"})
+	eq := asCreate(t, e, bob, "/api/spaces/bobs-boat/equipments", map[string]any{"name": "Engine"})
+	eqID := int(eq["id"].(float64))
+	asCreate(t, e, bob, "/api/spaces/bobs-boat/tasks", map[string]any{"equipment_id": eqID, "name": "Oil change", "months_interval": 6})
+	asCreate(t, e, bob, "/api/spaces/bobs-boat/interventions", map[string]any{
+		"equipment_id": eqID, "exceptional_label": "Repair", "date": daysBefore(1), "comments": "oil everywhere",
+	})
+	rec := uploadMethod(e, bob, http.MethodPost, "/api/equipments/"+itoa(eqID)+"/files", "manual.pdf", []byte("%PDF-1.4 manual"))
+	decode[map[string]any](t, rec, http.StatusCreated)
 
-	got := search(t, e, alice, "my-space", url.Values{"q": {"helice"}})
-	if got.Tasks.Total != 0 || got.Equipments.Total != 0 || got.Documents.Total != 0 || got.Interventions.Total != 0 {
-		t.Errorf("alice's search for bob's text = %+v, want nothing in any section", got)
+	// Alice's searches find nothing of bob's, in any of the four sections.
+	for _, q := range []string{"helice", "oil", "manual"} {
+		got := search(t, e, alice, "my-space", url.Values{"q": {q}})
+		if got.Tasks.Total != 0 || got.Equipments.Total != 0 || got.Documents.Total != 0 || got.Interventions.Total != 0 {
+			t.Errorf("alice's search for %q = %+v, want nothing in any section", q, got)
+		}
 	}
 
-	got = search(t, e, bob, "bobs-boat", url.Values{"q": {"helice"}})
+	// Bob finds his own rows: the equipment by its name, accents ignored, the
+	// task and the past work by "oil" (the past work by its comment), the
+	// document by its file name.
+	got := search(t, e, bob, "bobs-boat", url.Values{"q": {"helice"}})
 	if got.Equipments.Total != 1 || got.Equipments.Items[0].Name != "Hélice" {
-		t.Errorf("bob's search of his own space = %+v, want Hélice", got.Equipments)
+		t.Errorf("bob's search for helice = %+v, want Hélice", got.Equipments)
+	}
+	got = search(t, e, bob, "bobs-boat", url.Values{"q": {"oil"}})
+	if got.Tasks.Total != 1 || got.Tasks.Items[0].Name != "Oil change" {
+		t.Errorf("bob's search for oil: tasks = %+v, want Oil change", got.Tasks)
+	}
+	if got.Interventions.Total != 1 || got.Interventions.Items[0].Name != "Repair" {
+		t.Errorf("bob's search for oil: past work = %+v, want the Repair found by its comment", got.Interventions)
+	}
+	got = search(t, e, bob, "bobs-boat", url.Values{"q": {"manual"}})
+	if got.Documents.Total != 1 || got.Documents.Items[0].Name != "manual.pdf" {
+		t.Errorf("bob's search for manual = %+v, want the document", got.Documents)
 	}
 
 	if got := searchError(t, e, alice, "bobs-boat", url.Values{"q": {"helice"}}, http.StatusNotFound); got != "Space not found" {
@@ -568,6 +699,53 @@ func TestSearchSpace_RowPictureFallsBackToTheEquipmentIcon(t *testing.T) {
 	}
 	if item := picture("oil", func(r searchResults) searchSection { return r.Tasks }); item.PhotoURL != "" || item.Icon != "⛵" {
 		t.Errorf("task item, photo file gone: photo_url %q, icon %q, want none and ⛵", item.PhotoURL, item.Icon)
+	}
+}
+
+// Issue #318, review: a task's row shows its own first photo before its
+// equipment's, and a past work's row shows its own first photo, where it
+// would otherwise show a check mark (doc/gui/photos.md).
+func TestSearchSpace_RowPictureIsItsOwnPhoto(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	useTestClock(h)
+
+	eq := models.Equipment{Name: "Boat", Icon: "⛵"}
+	if err := db.CreateEquipment(h.DB, openSpace(t, h.DB), &eq); err != nil {
+		t.Fatalf("CreateEquipment: %v", err)
+	}
+	// The equipment's own photo: what its rows fall back to.
+	rec := uploadMethod(e, nil, http.MethodPut, "/api/equipments/"+itoa(eq.ID)+"/photo", "e.png", pngBytes)
+	decode[map[string]any](t, rec, http.StatusOK)
+
+	task := seedSearchTask(t, h, eq.ID, "Oil change", "", 6)
+	rec = uploadTaskPhoto(t, e, task.ID, "t.png", pngBytes)
+	taskPhoto := decode[map[string]any](t, rec, http.StatusCreated)["name"].(string)
+
+	label, eqID := "Boat fix", eq.ID
+	inv := seedSearchIntervention(t, h, &models.Intervention{EquipmentID: &eqID, ExceptionalLabel: &label, Date: daysBefore(1)})
+	rec = uploadPhoto(t, e, inv.ID, "i.png", pngBytes)
+	invPhoto := decode[map[string]any](t, rec, http.StatusCreated)["name"].(string)
+
+	// The task's own photo beats its equipment's.
+	got := search(t, e, nil, "my-space", url.Values{"q": {"oil"}})
+	if len(got.Tasks.Items) != 1 {
+		t.Fatalf("tasks = %+v, want the one task", got.Tasks)
+	}
+	item := got.Tasks.Items[0]
+	wantURL := "/api/tasks/" + itoa(task.ID) + "/files/" + taskPhoto
+	if item.PhotoURL != wantURL || item.Icon != "" {
+		t.Errorf("task item: photo_url %q, icon %q, want its own %q and no icon", item.PhotoURL, item.Icon, wantURL)
+	}
+
+	// The past work's own photo.
+	got = search(t, e, nil, "my-space", url.Values{"q": {"fix"}})
+	if len(got.Interventions.Items) != 1 {
+		t.Fatalf("past work = %+v, want the one row", got.Interventions)
+	}
+	item = got.Interventions.Items[0]
+	wantURL = "/api/interventions/" + itoa(inv.ID) + "/files/" + invPhoto
+	if item.PhotoURL != wantURL {
+		t.Errorf("past work item: photo_url %q, want its own %q", item.PhotoURL, wantURL)
 	}
 }
 
