@@ -140,7 +140,7 @@ Changes take effect immediately — no page reload required. The HTML `lang` att
 The following categories of text are translated into all supported languages:
 
 ### Navigation
-- Tab / navbar labels: Dashboard, Equipments, History, Settings
+- Tab / navbar labels: Home, Equipment, Log work, History, Search, Settings
 
 ### Page titles and headings
 - All screen titles and section headings
@@ -151,13 +151,12 @@ The following categories of text are translated into all supported languages:
 - Picker options (Auto, Light, Dark, Monday, Sunday, 24-hour, 12-hour, …)
 
 ### Status and relative-time strings
-- Relative time: "just now", "Xm ago", "Xh ago", "Xd ago", "Xmo ago", "Xy ago", "never"
-- Due status: "Overdue", "Incomplete", "Due soon", "OK", and the timing text "Xd ago", "today", "in Xd", "X h ago", "now", "in X h", "Expires today", "Expires in X days", "Expired X days ago", and what an incomplete task lacks: "no expiry date", "never done, no commissioning date", "no hour-meter reading" (see [gui/dashboard.md](./gui/dashboard.md#timing-text))
+- Relative time: "today", "yesterday", "12 days ago", "5 months ago"
+- Due status and timing: every text of [gui/dashboard.md](./gui/dashboard.md#timing-text), and what a task lacks
 
 ### Empty states
-- "No equipments yet. Add your first equipment."
-- "You're all caught up. Nothing due right now."
-- "No interventions logged yet. Once you mark tasks as done, they'll appear here."
+- The texts of an [empty space](./gui/dashboard.md#empty-space), of an empty maintenance program and of an empty history
+- The [tour](./gui/dashboard.md#tour)
 
 ### Confirmation and error messages
 - Delete confirmations, cascade warnings

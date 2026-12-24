@@ -22,21 +22,22 @@ A component of the maintained system (e.g. "Main Engine", "Family Car", "House H
 | `icon`            | string    | yes      | A single emoji used as the equipment's marker. Defaults to `🔧`; always has a value. |
 | `group_id`        | int       | no       | FK to [Group](#group). The group the equipment belongs to; absent (null) when it belongs to none. |
 | `space_id`        | int       | yes      | FK to the [space](./spaces.md) the equipment belongs to. Set at creation from the route's path; never changes. The API shows the space's slug instead, as `space`. |
+| `photo`           | object    | computed | The equipment's photo, a [`File`](./file-storage.md#file-object); absent when it has none. See [Visual identity](#visual-identity-icon). |
 | `missing`         | list      | computed | The values only the user can give that the equipment lacks: `hours_reading`; absent when it lacks nothing. Never stored. See [Incomplete](#incomplete). |
 | `created_at`      | timestamp | yes      | Auto                                                    |
 | `updated_at`      | timestamp | yes      | Auto                                                    |
 
 ### Visual identity (icon)
 
-Every equipment has a mandatory **`icon`** — a single emoji (default `🔧`) used as its marker wherever the equipment is referenced: the equipments list, the dashboard, and the equipment's own detail header (left of the name). It always has a value.
+An equipment is recognised by its **photo**, wherever it is shown. It has one at most, added, changed and removed on its own, never through the create or edit request ([file-storage.md](./file-storage.md#equipment-photo)).
 
-The `icon` is chosen from an emoji picker — a button (or, on the detail header, the icon itself) opens a searchable, categorized picker of all emojis (no text field), with a Reset to restore the 🔧 default. The picker's emoji data is bundled locally so it works offline. It can be set from the create/edit form, and changed directly by clicking the icon on the detail header (persisted immediately).
+Without a photo, its **`icon`** stands in: a single emoji (default `🔧`), mandatory, so an equipment always has a picture. It is chosen in the create and edit forms, from a searchable, categorized picker of all emojis (no text field), with a Reset to 🔧. The picker's emoji data is bundled locally so it works offline.
 
 ### Group membership
 
 An equipment belongs to **at most one** [group](#group), or to none.
 
-- `group_id` is set from the equipment's create and edit requests, like the other metadata. An edit replaces it: an edit that sends no `group_id` (or `null`) leaves the equipment in **no group**, just as an edit without `description` clears the description. A client that changes one field (e.g. the detail-header icon picker) sends the current `group_id` back.
+- `group_id` is set from the equipment's create and edit requests, like the other metadata. An edit replaces it: an edit that sends no `group_id` (or `null`) leaves the equipment in **no group**, just as an edit without `description` clears the description. A client that changes one field sends the current `group_id` back.
 - A `group_id` that names no existing group, or a group of another space, is rejected with the reason "Group not found", and nothing is stored.
 - Changing the group never touches the equipment's tasks, interventions, files or hour-meter.
 
@@ -44,7 +45,7 @@ An equipment belongs to **at most one** [group](#group), or to none.
 
 An equipment leaves service (sold, removed, replaced) by being **decommissioned**: it records the date it left service, `decommissioned_at`. An equipment with no `decommissioned_at` is **in service**. See [ADR 0003](./adr/0003-decommissioned-equipment.md).
 
-- `decommissioned_at` is set from the equipment's create and edit requests, like the other metadata. An edit replaces it: an edit that sends no `decommissioned_at` (or `null`, or `""`) puts the equipment **back in service**. A client that changes one field (e.g. the detail-header icon picker) sends the current `decommissioned_at` back.
+- `decommissioned_at` is set from the equipment's create and edit requests, like the other metadata. An edit replaces it: an edit that sends no `decommissioned_at` (or `null`, or `""`) puts the equipment **back in service**. A client that changes one field sends the current `decommissioned_at` back.
 - A decommissioned equipment **keeps everything**: its tasks, interventions, documents, photos, hour-meter reading and [group](#group-membership). Decommissioning or putting it back in service changes none of them.
 - Its tasks are **never due**, and it is never [incomplete](#incomplete) (see [Derived: "due" status](#derived-due-status)). Putting it back in service brings their due status back, computed from the history as usual.
 - Interventions can still be logged and edited on it, at any date: there is **no rule on the intervention date** against `decommissioned_at`.
@@ -66,31 +67,32 @@ Rules on the date, checked on create and edit; a refused request stores nothing:
 - It is only visible/editable when `tracks_hours` is true.
 - It can be updated:
   - When logging an intervention (current hours captured at that moment).
-  - Independently, from the equipment detail screen.
+  - Independently, from the equipment page and from Home.
 - **It starts empty when the user does not give a value.** The create form and the form that turns the hour-meter on prefill no `0`: an equipment that tracks hours with no reading is [incomplete](#incomplete) until the user enters one. `0` is a reading like any other, and the user must type it.
 - If `tracks_hours` is false, hour-based task intervals cannot be set on this equipment's tasks. A task that had one when tracking was turned off keeps it, hidden (see the [Task](#task) rules).
 - Its counter can be replaced or reset, which is recorded as an [hour-meter replacement](#hour-meter-replacement).
 
 #### What changes the reading
 
-The reading (`hours`) and its freshness (`hours_updated_at`) change only through the paths below. **None of them lowers the reading, except "Correct reading"**: the meter cannot go backwards, and a reading is never lowered silently.
+The reading (`hours`) and its freshness (`hours_updated_at`) change only through the paths below. On screen, "Update hours" is **Update** or **Enter the reading**, and "Correct reading" is **Correct the reading**. **None of them lowers the reading, except "Correct reading"** and undoing a log just made, which puts back the reading it raised: the meter cannot go backwards, and a reading is never lowered silently.
 
-**A reading is never negative.** Every value entered on these paths (the initial reading, "Update hours" / "Same hours", an intervention's `hours_at`) must be `0` or more; a negative value is rejected with the reason "Hours cannot be negative" and nothing is stored. A negative value is refused even where it would be ignored: an equipment `hours` sent when creating an equipment without an hour-meter, or with an edit that does not turn the hour-meter on, and an intervention's `hours_at` on an equipment that does not track hours.
+**A reading is never negative.** Every value entered on these paths (the initial reading, "Update hours", an intervention's `hours_at`) must be `0` or more; a negative value is rejected with the reason "Hours cannot be negative" and nothing is stored. A negative value is refused even where it would be ignored: an equipment `hours` sent when creating an equipment without an hour-meter, or with an edit that does not turn the hour-meter on, and an intervention's `hours_at` on an equipment that does not track hours.
 
 | Path | Reading (`hours`) | Freshness (`hours_updated_at`) |
 |------|-------------------|--------------------------------|
 | Create an equipment with `tracks_hours` on | Set to the initial value entered (none entered: no reading yet) | "now" when a value is entered |
 | Turn `tracks_hours` on for an existing equipment | Set to the initial value entered. It must be **greater than or equal to** any reading kept from an earlier tracking period; a lower value is rejected | "now" when a value is entered |
 | Turn `tracks_hours` off | Unchanged: kept, hidden while tracking is off | Unchanged |
-| Edit metadata (name, description, commissioning or decommissioning date, icon, including the detail-header icon picker) | Unchanged: an hours value sent with the edit is ignored (a negative one is still rejected) | Unchanged |
-| **"Update hours"** or **"Same hours"** | Set to the value submitted, which must be **greater than or equal to** the current one; a lower value is rejected | "now", even when the value is unchanged |
+| Edit metadata (name, description, commissioning or decommissioning date, icon) | Unchanged: an hours value sent with the edit is ignored (a negative one is still rejected) | Unchanged |
+| **"Update hours"**, for one equipment or for all the old readings from Home | Set to the value submitted, which must be **greater than or equal to** the current one; a lower value is rejected | "now", even when the value is unchanged |
 | Log or edit an intervention with `hours_at` | Raised to `hours_at` only when the intervention is in the current [counter period](#counter-periods) and `hours_at` is **strictly greater** than the current reading | "now" only when the reading is raised |
 | Log or edit an [hour-meter replacement](#hour-meter-replacement) | Unchanged. The page then asks whether the reading was taken on the new counter, and sets it to the new counter's first reading through "Correct reading" when it was not (see [Which counter the reading is on](#which-counter-the-reading-is-on)) | Unchanged |
 | Delete an intervention, or edit it to a lower `hours_at` (or none) | Unchanged. When the reading may have come from that intervention, the user is asked whether to keep or correct it (see [Reading in doubt](#reading-in-doubt)) | Unchanged |
-| **"Correct reading"** | Set to the value the user confirms, **lower included**. The only path that can lower the reading | "now" |
+| **"Correct reading"** | Set to the value the user confirms, **lower included** | "now" |
+| **Undo** of [jobs just logged](#logging-several-jobs) | Back to what it was before them, when they raised it and nothing changed it since | Back to what it was |
 
 - An intervention's `hours_at` on an equipment that does not track hours leaves the hour-meter untouched.
-- **Only readings of the counter in use now are compared with the reading.** The equipment's `hours` belongs to the last [counter period](#counter-periods). An intervention dated in an earlier counter period, and a replacement's own `hours_at` (the old counter's last reading), never raise the reading, whatever their value. "Update hours", "Same hours" and the initial reading compare as before: they are all on the counter in use now.
+- **Only readings of the counter in use now are compared with the reading.** The equipment's `hours` belongs to the last [counter period](#counter-periods). An intervention dated in an earlier counter period, and a replacement's own `hours_at` (the old counter's last reading), never raise the reading, whatever their value. "Update hours" and the initial reading compare as before: they are all on the counter in use now.
 - Deleting or editing an intervention still recomputes task due dates and hours baselines from the remaining history; only the equipment's reading is left as it is.
 
 #### Reading in doubt
@@ -125,15 +127,15 @@ The deliberate way to set a lower reading, e.g. one that was mistyped. Served by
 
 #### `hours_updated_at` (freshness tracking)
 
-- Set to "now" whenever the user **explicitly confirms** the hour-meter reading through a dedicated hour-meter update action — **even when the value is unchanged**. This lets the user dismiss the Dashboard freshness reminder for an equipment that simply has not run since the last reading.
-  - The explicit actions are the **"Update hours"** form and the Dashboard **"Same hours"** shortcut (see [gui/dashboard.md](./gui/dashboard.md)).
-  - "Same hours" confirms the current reading, so it is offered only when there is one. An equipment with no reading yet gets its first one through "Update hours"; no value is ever invented for it.
+- Set to "now" whenever the user **explicitly confirms** the hour-meter reading through a dedicated hour-meter update action — **even when the value is unchanged**. This lets the user dismiss the freshness reminder on Home for an equipment that simply has not run since the last reading.
+  - The explicit actions are the **Update** form of the equipment page and the form of [Home](./gui/dashboard.md#hour-meters), which covers every old reading at once.
+  - Both are prefilled with the current reading, so saving without a change confirms it. An equipment with no reading yet has an empty field; no value is ever invented for it.
   - The submitted value must be **greater than or equal to** the current `hours`; a lower value is rejected (the meter cannot go backwards).
   - Served by a dedicated endpoint (`PUT /equipments/{id}/hours`) so that editing other equipment metadata never affects freshness.
 - For **intervention logging** (and editing), the timestamp is updated only when the supplied `hours_at` is **strictly greater than** the current `hours`. Logging an intervention with the same or a lower reading does not reset freshness.
 - Entering the initial reading (at creation, or when turning `tracks_hours` on) also sets it to "now".
-- Used by the Dashboard to surface a CTA encouraging the user to keep the hour-meter fresh — without a fresh hour-meter, hour-based due dates cannot be trusted.
-- A **"staleness threshold"** (default: 7 days) is used to flag the oldest updates. Configurable in Settings (future). The Dashboard CTA always lists every hour-tracked equipment **in service**, but visually emphasizes those older than the threshold. A [decommissioned](#decommissioning) equipment is left out: its freshness no longer matters.
+- Used by Home to encourage the user to keep the hour-meter fresh — without a fresh hour-meter, hour-based due dates cannot be trusted.
+- A **"staleness threshold"** (default: 7 days) is used to flag the oldest updates. Configurable in Settings (future). Home reminds about every hour-tracked equipment **in service** whose reading is older than the threshold ([gui/dashboard.md](./gui/dashboard.md#hour-meters)). A [decommissioned](#decommissioning) equipment is left out: its freshness no longer matters.
 
 ### Hour-meter replacement
 
@@ -263,6 +265,8 @@ A maintenance checkpoint tied to one Equipment. Defines the maintenance program.
 | `months_interval` | int   | no       | Trigger every N months. Interval tasks only.                        |
 | `current_expiry_date` | date | no  | Expiry tasks only: the expiry date of the part already fitted when the task is created (`YYYY-MM-DD`). Used only while the task has no intervention; cleared once a replacement is logged. |
 | `photo_count`   | int     | read-only | Number of photos attached to the task (#26), computed when the task is read, not stored. `0` when there is none. |
+| `photo_url`     | string  | read-only | The address of its first photo (the oldest one whose file is there), for lists. Absent when there is none. |
+| `set_aside`     | object  | no       | Present while the task is [set aside](#set-aside): `reason`, `note`, `until`, `since`. |
 | `created_at`    | timestamp | yes   | Auto                                                                |
 | `updated_at`    | timestamp | yes   | Auto                                                                |
 
@@ -287,6 +291,32 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 - An interval task has no `current_expiry_date`.
 - An expiry task has **no** `hours_interval` and **no** `months_interval`. Its `current_expiry_date` is optional. The task form shows it only while the task has no intervention; once one exists the date comes from the interventions.
 - Saving an intervention with an `expiry_date` on an expiry task (a new one, or an edit that moves it onto that task) **clears** the task's `current_expiry_date`: that date belonged to a part that has since been replaced. Deleting every intervention later leaves the task with no expiry date, so the task form asks for it again. A task with no expiry date is [incomplete](#incomplete).
+
+### Set aside
+
+A task that cannot be done yet can be **set aside**: it needs a professional, a part, the right moment or something else first. It leaves "Do next" for "Can't do yet" on [Home](./gui/dashboard.md), so the first list holds only what can be done. See [ADR 0014](./adr/0014-set-aside-is-not-a-due-status.md).
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `reason` | enum | yes | `professional`, `part`, `moment` or `other` |
+| `note` | string | for `other` | Who or what: "Rigger", "Spring haul-out". Trimmed, 100 characters at most. |
+| `until` | date | no | The day it comes back by itself. Absent: it stays until the user brings it back. |
+| `since` | date | yes | The day it was set aside: the request's `today` by default. |
+
+- **It changes nothing about when the task is due.** `due_status`, `next_due_date`, the amounts and the urgency are computed as usual, and every place that shows the task says how late it is. Setting aside is not a new interval, nor a way to silence a task: "Can't do yet" always shows it.
+- **Any task of an equipment in service** can be set aside, whatever its status. An [incomplete](#incomplete) one still counts among those that may be overdue: what it lacks is a value.
+- **It ends**:
+  - when the user brings it back;
+  - on the `until` date: from that day on (the request's `today`), the API no longer returns `set_aside`. Nothing is rewritten in the database, and the old values are replaced or cleared at the next change;
+  - when an intervention **dated on or after `since`** is logged for the task. An older one, entered to fill the history or to give the task its starting point, does not end it.
+- **Deleting that intervention** later does not set the task aside again. [Undoing](#logging-several-jobs) it does.
+- **On a decommissioned equipment**, `set_aside` is not returned, and comes back with the equipment.
+
+**API**, each answering the task, with `today` as on every task route ([Today](#driving-trigger-and-amount)):
+
+- `PUT /api/tasks/{id}/set-aside` `{reason, note, until, since}` sets it aside, or changes it. `since` is optional: without it, it is kept while the task is still set aside, and is `today` otherwise. **Undo** of Bring back sends the four values it had. `400`, nothing stored: "reason must be professional, part, moment or other"; "Say what the task needs" (`other` with no note); "note is longer than 100 characters"; "until must be a YYYY-MM-DD date"; "until must be after today"; "since cannot be after today"; "The equipment is out of service".
+- `DELETE /api/tasks/{id}/set-aside` brings it back. On a task that is not set aside, it changes nothing and answers the same.
+- The task's create and update requests ignore `set_aside`.
 
 ## Intervention
 
@@ -315,6 +345,7 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 | `performed_by`      | string    | no       | Person or company who did the work (e.g. "Self", "Garage du Port") |
 | `comments`          | string    | no       | Free-form notes                                                  |
 | `photo_count`       | int       | read-only | Number of photos attached to the intervention, computed when it is read, not stored. `0` when there is none. |
+| `photo_url`         | string    | read-only | The address of its first photo, as on a task.                     |
 | `created_at`        | timestamp | yes      |                                                                  |
 | `updated_at`        | timestamp | yes      |                                                                  |
 
@@ -327,6 +358,24 @@ Exactly one of `task_id` or `exceptional_label` must be provided (they are mutua
 - Deleting an intervention, or lowering its `hours_at`, never lowers the equipment's `hours`; see [Reading in doubt](#reading-in-doubt).
 - For **standard** interventions: the next due date for the task is recomputed from the latest intervention. On an expiry task, it is the latest intervention's `expiry_date`: editing or deleting that intervention updates it.
 - For **exceptional** interventions: no task due-date side effect.
+
+### Logging several jobs
+
+Work is often logged at the end of a day, several tasks at once. One request does it: `POST /api/spaces/{slug}/interventions/batch`, with `interventions`, a list of 1 to 50 of what `POST /interventions` takes.
+
+- **All or nothing.** Each one is checked by the rules above, in the list's order, and all are stored in one transaction, with their effects on readings, expiry dates and [set-aside](#set-aside). When one is refused, nothing is stored: `400 {error, index}`, `index` being its place in the list, from 0.
+- **An hour-meter replacement** is refused in a batch: "Log an hour-meter replacement on its own".
+- **Two jobs for the same task** in a batch are accepted, as two requests would be.
+- **`201`** answers `interventions`, in the same order, and `undo`.
+
+**Undo.** `undo` holds the ids of the new interventions and what they changed: each equipment's reading and `hours_updated_at`, each task's `set_aside` and `current_expiry_date`, before and after. The client sends it back as it is to `POST /api/spaces/{slug}/interventions/undo`:
+
+- In one transaction, it deletes those interventions with their photos and puts the previous values back: `204`.
+- **It is refused, with nothing changed, when anything moved since**: one of the interventions was edited or deleted, or a reading, a set-aside or an expiry date is no longer what the batch left. `409` "Something changed since".
+- **It can only touch the space** named in the path: an id outside it answers `404`.
+- The server keeps nothing for it. A client could send other values than it received, but only ones it may already set through the other routes.
+
+`POST /api/spaces/{slug}/interventions` stays, for a single one with no undo.
 
 ## Derived: "due" status
 
@@ -361,7 +410,7 @@ An **equipment** in service has `missing` too, but only for what it lacks by its
 - **The hours rule with no reading** used to give no status, so a task with only an `hours_interval` read "OK" on an equipment with no reading. It is now incomplete.
 - **Hours baseline.** A task performed only without a reading has no hours baseline: that is a value the user could give, but it is not one of the three cases and the task keeps its current behaviour (no hours status). See [Hours baseline](#hours-baseline).
 - A [decommissioned](#decommissioning) equipment is never incomplete, and neither are its tasks: there is nothing left to fill in. Putting it back in service brings it back if a value is still missing.
-- Filling the value is the only way out: the task has no snooze or "ignore". A task whose equipment the user does not want to track can be edited or deleted.
+- Filling the value is the only way out: the task has no "ignore". Setting it [aside](#set-aside) does not hide what it lacks. A task whose equipment the user does not want to track can be edited or deleted.
 - There is nothing to migrate: `incomplete` and `missing` are computed on every read, like the other due fields.
 
 **API.** In `backend/api/openapi.yaml`:
@@ -374,11 +423,13 @@ An **equipment** in service has `missing` too, but only for what it lacks by its
 
 The status of an equipment, for its card and for the section header of its group, is the worst of: the statuses of its tasks, and `incomplete` when its own `missing` is not empty. From worst to best: **overdue, incomplete, due soon, OK**. An equipment with no task and nothing missing has none. A decommissioned equipment has none.
 
+A task that is [set aside](#set-aside) counts only when it is incomplete: work that cannot be done yet does not make its equipment look late. An equipment whose overdue tasks are all set aside takes the status of its other tasks, and its card says what they need ([gui/equipments.md](./gui/equipments.md#card)).
+
 ### Decommissioned equipment: never due
 
 A task of a [decommissioned](#decommissioning) equipment is **never due**. It has **none** of the computed fields: no `due_status`, `next_due_date`, `next_due_hours`, `due_trigger`, `due_in_days`, `due_in_hours`, `urgency` or `missing`, whatever its kind and history. Every rule below applies only to tasks of equipments in service.
 
-So such a task is never on the Dashboard, and it gives no status to its equipment's card or its group's section header. The equipment itself has no `missing` and is never incomplete.
+So such a task is never on Home, and it gives no status to its equipment's card or its group's section header. The equipment itself has no `missing` and is never incomplete.
 
 ### Driving trigger and amount
 
@@ -409,7 +460,7 @@ The sign of the driving amount always agrees with the status: an **overdue** tas
 
 **Calendar days, not 24-hour periods.** `due_in_days` subtracts two calendar dates: the `next_due_date` and today's date. Both are plain dates, so no timezone shifts them. A task due on the 15th is "in 5 days" all day on the 10th, and `0` all day on the 15th.
 
-**Status from the days.** A months rule or an expiry rule that has a due date takes its status from its `due_in_days`. The status is **overdue** when it is `0` or less (a task is overdue from the first moment of its due date, as the Dashboard already shows it), **due soon** from `1` to the end of its [due-soon window](#due-soon-window) (at most `30`), **OK** beyond it. There is no time of day in the rule. A rule with no due date has no days to count: it is [incomplete](#incomplete), and these boundaries never apply to it.
+**Status from the days.** A months rule or an expiry rule that has a due date takes its status from its `due_in_days`. The status is **overdue** when it is `0` or less (a task is overdue from the first moment of its due date, as Home shows it), **due soon** from `1` to the end of its [due-soon window](#due-soon-window) (at most `30`), **OK** beyond it. There is no time of day in the rule. A rule with no due date has no days to count: it is [incomplete](#incomplete), and these boundaries never apply to it.
 
 **Today** is the user's own date (#279, [ADR 0013](./adr/0013-the-client-sends-its-today.md)). The client sends it as `today=YYYY-MM-DD`, a query parameter of every route that answers tasks: the two task lists, and a task's create, read and update. The server computes `due_status`, `due_in_days` and `urgency` for that date.
 
@@ -489,9 +540,10 @@ The status comes first so the order always agrees with it: an overdue task ranks
 
 Where it applies:
 
-- **Dashboard**: the tasks of each equipment block, and the blocks themselves, ordered by their most urgent task (see [gui/dashboard.md](./gui/dashboard.md)).
-- **Equipment detail**, Tasks tab: every task (see [gui/tasks.md](./gui/tasks.md)).
-- **Equipments list**: the task each card summarises is the first in this order (see [gui/equipments.md](./gui/equipments.md)). The card's badge is the [equipment status](#equipment-status).
+- **Home**: Do next, and each section of the Can't do yet page ([gui/dashboard.md](./gui/dashboard.md)).
+- **Equipment page**: its maintenance program ([gui/tasks.md](./gui/tasks.md)).
+- **Log work**: the tasks to tick ([gui/interventions.md](./gui/interventions.md)).
+- **Equipments list**: the due-soon task a card names is the first in this order ([gui/equipments.md](./gui/equipments.md#card)).
 
 ### Date baseline precedence
 
@@ -519,6 +571,16 @@ The hour-meter baseline is the [total hours](#total-hours) at the `hours_at` of 
 
 `commissioned_at` plays no part here — an hour-meter reading, not a date, is what an hour-based interval is measured against.
 
+## Upgrade (schema 18): the redesign
+
+Schema 18 (v3.0.0) adds, with no change to any existing row:
+
+- `tasks.aside_reason`, `aside_note`, `aside_until`, `aside_since` (`TEXT`, null): no task is set aside after the upgrade;
+- the [`equipment_photos`](#equipment_photos) table, empty: every equipment keeps showing its emoji;
+- `spaces.drawing` (`TEXT`, `none`): see [spaces.md](./spaces.md#drawing).
+
+Like every migration, it runs once, after the startup backup, and an older binary refuses the upgraded database.
+
 ## File attachment tables
 
 See [file-storage.md](./file-storage.md) for the full storage design.
@@ -531,6 +593,17 @@ Documents (manuals, invoices, warranties) attached to an equipment.
 |-------|------|----------|-------|
 | `equipment_id` | int | yes | FK → equipment.id |
 | `file_path` | string | yes | PK. Relative path to the file (e.g. `files/equipments/12/files/abc123.pdf`) |
+| `original_name` | string | yes | The name the file was uploaded under |
+| `uploaded_at` | timestamp | yes | |
+
+### `equipment_photos`
+
+The photo of an equipment, one at most. Added by schema 18.
+
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| `equipment_id` | int | yes | FK → equipment.id, unique |
+| `file_path` | string | yes | PK. Relative path to the file (e.g. `files/equipments/12/photo/abc123.jpg`) |
 | `original_name` | string | yes | The name the file was uploaded under |
 | `uploaded_at` | timestamp | yes | |
 
@@ -562,7 +635,7 @@ Fields typed `date` in the tables above are **calendar dates**. Fields typed `ti
 
 | Kind | Fields | What it is |
 |------|--------|------------|
-| Calendar date | Equipment `commissioned_at`, Equipment `decommissioned_at`, Intervention `date`, Intervention `expiry_date`, Task `current_expiry_date`, a task's `next_due_date` | A day on the calendar (`YYYY-MM-DD`), with no time of day and no timezone |
+| Calendar date | Equipment `commissioned_at`, Equipment `decommissioned_at`, Intervention `date`, Intervention `expiry_date`, Task `current_expiry_date`, a task's `set_aside.until` and `since`, a task's `next_due_date` | A day on the calendar (`YYYY-MM-DD`), with no time of day and no timezone |
 | Timestamp | `created_at`, `updated_at`, `hours_updated_at`, `uploaded_at` | A moment in time |
 
 **A calendar date is a plain `YYYY-MM-DD` date end to end**: in the API (`format: date`), in storage (a `TEXT` column holding `YYYY-MM-DD`), in the backend (the date is parsed and compared as a date, month arithmetic included) and in the frontend (a `YYYY-MM-DD` string, see below). It is never converted to a moment and back. A request that sends anything else for a calendar date (a timestamp such as `2026-06-24T22:00:00Z`, a date with a time) is rejected with "`<field>` must be a YYYY-MM-DD date" and stores nothing. See [ADR 0009](./adr/0009-calendar-dates-are-plain-dates.md).

@@ -213,3 +213,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Code**: seven bug issues, #302 to #308, each fixed test-first.
 - **Decided while the maintainer was away**: an equipment or a task needs a name in the API too, as in the forms; the header does not emphasize an old reading on a decommissioned equipment, as on its card; `README.md` changes only with a feature, the installation or the configuration.
 - **Next:** these fixes are on `main`, not in a release: v2.3.1 is the maintainer's to tag.
+
+## 2026-12-24 — v3.0.0: the redesigned interface, specs (#313)
+
+- **How**: an audit of v2.3.0, three visual directions, then a clickable prototype that the maintainer tried and approved. No app code yet.
+- **Specs**: every page of `doc/gui/`, with new `design.md`, `search.md` and `photos.md`; the data model, `CONTEXT.md`, ADR 0014 (set aside is not a due status) and ADR 0015 (the server makes small copies of photos, with `golang.org/x/image`).
+- **Decided**: read pages with a separate Edit; Home is Do next, tasks that may be overdue, one line for the old hour meters, a timeline, Can't do yet; several jobs logged at once, with undo; one photo per equipment; simpler words on screen only.
+- **Left out**: part numbers, photo captions, importance levels, a whole-space report, the guided start (#312).
+- **Next:** the issues listed in #313, built on `release/v3.0.0` with `doc/agents/afk-night.md`.

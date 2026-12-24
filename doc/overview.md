@@ -4,7 +4,7 @@
 
 A minimalist, self-hostable, free and open-source web app to **track maintenance tasks** for any equipment (boats, cars, homes, appliances, etc.).
 
-Users define their own maintenance program, log interventions, and see at a glance what is due, soon-due, or overdue.
+Its first goal is to help people **respect the maintenance program of their equipment**: what the manufacturer asks for, and how often. They copy it from the manual once, log the work they do, and see what to do next, what is coming, and what is late.
 
 ## Product principles
 
@@ -21,18 +21,21 @@ In scope:
 - Manage multiple equipments
 - Define a maintenance program (tasks) per equipment
 - Log interventions and keep a full history
-- Dashboard of upcoming/overdue tasks
+- Home page: what to do next, a timeline of what is coming, and the tasks set aside until they can be done (v3.0.0)
+- Search over everything written in a space (v3.0.0)
 - Track an optional hour-meter per equipment
 - Light/dark theme
 - Optional accounts and sign-in (v2.0.0)
 - Equipment groups
-- Attachments: documents on equipments, photos on tasks and interventions ([file-storage.md](./file-storage.md))
+- Attachments: documents and a photo on equipments, photos on tasks and interventions ([file-storage.md](./file-storage.md))
 - Printable equipment report ([gui/report.md](./gui/report.md))
 - Shared spaces, keeping several owners' data apart (v2.1.0, [spaces.md](./spaces.md))
 - Optional second factor (v2.3.0)
 
 Out of scope (for now):
 - Open sign-up and email (not planned: invites cover it, #235)
+- A guided start for new users (planned, #312)
+- Part numbers and other references as fields of their own, captions on photos, importance levels, a report covering a whole space
 - CSV export (planned)
 - Notifications / reminders by email or push (planned)
 - Native mobile apps (long-term plan, ADR 0005; until then the web app is the mobile experience)

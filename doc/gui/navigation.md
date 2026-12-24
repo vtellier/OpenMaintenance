@@ -2,49 +2,47 @@
 
 ## Main sections
 
-The app has four top-level sections. The first three show the data of the [current space](../../CONTEXT.md#spaces) ([spaces.md](../spaces.md)):
+Three sections show the data of the [current space](../../CONTEXT.md#spaces) ([spaces.md](../spaces.md)), two actions are reachable from every page, and Settings holds the rest:
 
-1. **Dashboard** — Landing page. Upcoming, incomplete and overdue tasks grouped by equipment.
-2. **Equipments** — List of the space's equipments; entry point to manage each one.
-3. **History** — Intervention history across the space's equipments.
-4. **Settings** — App-wide settings (spaces, account, theme, etc.).
+1. **Home**: what to do next and what is coming ([dashboard.md](./dashboard.md)).
+2. **Equipment**: the list, and each one's page ([equipments.md](./equipments.md)).
+3. **History**: what was done ([history.md](./history.md)).
+4. **Log work**, an action ([interventions.md](./interventions.md)).
+5. **Search**, an action ([search.md](./search.md)).
+6. **Settings**: spaces, account, theme and so on ([settings.md](./settings.md)).
 
 A space's own page (name, address, members, invites) is not a section. It opens from the switcher and from Settings ([spaces.md](./spaces.md#space-page-sslugspace)).
 
 ## Navigation pattern (responsive)
 
-The navigation adapts to the device:
+The switch is on the viewport's width: **1024 px and wider** shows the top bar, narrower viewports (phones, tablets in portrait) the bottom tabs.
 
-- **Desktop / tablet (landscape)**: horizontal top navbar.
-  - Left: app name/logo (clickable, goes to `/`), then the [space switcher](#the-space-switcher) when there is one.
-  - Center or right: links to the four sections.
-  - Active section is visually highlighted.
-- **Mobile (and tablet portrait)**: bottom tab bar.
-  - Four tabs: Dashboard, Equipments, History, Settings.
-  - Each tab has an icon and a short label.
-  - Active tab is visually highlighted.
-  - Fixed to the bottom of the viewport, always reachable with the thumb.
-  - The space switcher, when there is one, is a slim bar at the top of every page.
+- **Top bar**, on the header's color: Home, Equipment, History, Settings, then the search box, then the **Log work** button. With two spaces or more, the [switcher](#the-space-switcher) comes first.
+- **Bottom tabs**: Home, Equipment, **Log work** in the middle, highlighted, History, Search. Each has an icon and a label. They stay at the bottom of the screen, above the phone's own bar. **Settings** is the gear at the top right of Home.
+- **The current section is highlighted**: Equipment on an equipment, a task and a report; History on past work; Home on the Can't do yet page.
+- **Log work hides the tabs** while it is open, on a phone, so its own button has the place. Back leaves it.
 
-The switch is on the viewport's width: **1024 px and wider** shows the top navbar, narrower viewports (phones, tablets in portrait) the tab bar.
+Home, Equipment, Log work, History and Search link to the current space's pages. On a page of no space (Settings, Change password, Second factor), the current space is the last one used on this device while it is still the account's, otherwise the first listed ([Default landing](#default-landing)).
 
-Dashboard, Equipments and History link to the current space's pages. On a page of no space (Settings, Change password, Second factor), the current space is the last one used on this device while it is still the account's, otherwise the first listed ([Default landing](#default-landing)).
+### Pages below a section
+
+Task, equipment, past work, Can't do yet and report have a top bar with **Back** and the name of where it leads. Back returns to the page the user came from when it was in the app, at the same scroll position, otherwise to the page above it: a task's equipment, the Equipment list, History, Home.
 
 ## The space switcher
 
 Shown only to an account in two spaces or more. An account in one space has none: Settings is where it creates a second space or invites people ([settings.md — Spaces](./settings.md#spaces)). An open instance has none either.
 
-- **It reads** the current space's name and ▾.
+- **It reads** the current space's name and ▾. On a phone it is the title of Home's header; the other pages do not show it.
 - **Its menu**:
   - the account's spaces, by name, the current one with ✓. Two spaces with the same name show their address after it, in grey: "Boat · boat-2";
   - **Space settings**: the current space's [page](./spaces.md#space-page-sslugspace);
   - **+ New space**: the [New space dialog](./spaces.md#new-space).
-- **Picking another space** opens the same section in it: from Equipments of "Our boat" to Equipments of "House". From an equipment's page, a space's own page, or a page of no space, it opens that space's Dashboard.
+- **Picking another space** opens the same section in it: from Equipment of "Our boat" to Equipment of "House". From a page about one thing (an equipment, a task, past work), a space's own page, or a page of no space, it opens that space's Home.
 - Escape, or a click outside the menu, closes it.
 
 ## Default landing
 
-`/` opens a space's Dashboard, and the address becomes `/s/<slug>/`. The space is:
+`/` opens a space's Home, and the address becomes `/s/<slug>/`. The space is:
 
 - the last one used on this device, if it is still one of the account's spaces;
 - otherwise the first one `GET /api/spaces` lists.
@@ -57,7 +55,8 @@ When the list cannot be read, the last space used opens; with none remembered, t
 
 - **Theme**: follows system preference by default; manual toggle in Settings.
 - **Sign-in page** when the instance has accounts ([sign-in.md](./sign-in.md)); none on an open instance. No user menu: the account is in Settings.
-- **Add buttons** are contextual to each screen, not in the global nav.
+- **Add buttons** belong to each screen. Only **Log work** is in the navigation, as the most frequent action.
+- **The tour** of the main features plays on the first visit of Home ([dashboard.md](./dashboard.md#tour)).
 
 ## URL structure
 
@@ -66,18 +65,21 @@ A space's pages live under `/s/<slug>/` ([spaces.md — Web addresses](../spaces
 | Path                                        | Screen                                 |
 |---------------------------------------------|----------------------------------------|
 | `/`                                         | Opens a space ([Default landing](#default-landing)) |
-| `/s/:slug/`                                 | Dashboard                              |
-| `/s/:slug/equipments`                       | Equipments list                        |
-| `/s/:slug/equipments/:id`                   | Equipment detail (Tasks tab)           |
-| `/s/:slug/equipments/:id/history`           | Equipment detail (History tab)         |
-| `/s/:slug/equipments/:id/documents`         | Equipment detail (Documents tab)       |
-| `/s/:slug/equipments/:id/info`              | Equipment detail (Info tab)            |
+| `/s/:slug/`                                 | [Home](./dashboard.md)                 |
+| `/s/:slug/equipments`                       | [Equipment list](./equipments.md)      |
+| `/s/:slug/equipments/:id`                   | [Equipment page](./equipments.md#equipment-page) |
+| `/s/:slug/equipments/:id/history`, `/documents`, `/info` | The equipment page, at that part (tabs of before v3.0.0) |
+| `/s/:slug/tasks/:id`                        | [Task page](./tasks.md#task-page)      |
+| `/s/:slug/set-aside`                        | [Can't do yet](./tasks.md#cant-do-yet-page) |
+| `/s/:slug/log`                              | [Log work](./interventions.md)         |
+| `/s/:slug/search`                           | [Search](./search.md)                  |
 | `/s/:slug/equipments/:id/report`            | [Equipment report](./report.md) (print, no tab) |
 | `/s/:slug/equipments/:id/edit`              | Edit equipment                         |
 | `/s/:slug/equipments/:id/edit/hours`        | Update the hour-meter                  |
 | `/s/:slug/equipments/:id/edit/hours/correct`| Correct the hour-meter                 |
 | `/s/:slug/equipments/:id/delete`            | Delete equipment                       |
-| `/s/:slug/history`                          | History                                |
+| `/s/:slug/history`                          | [History](./history.md)                |
+| `/s/:slug/history/:id`                      | [Past work](./history.md#past-work-page) |
 | `/s/:slug/space`                            | [Space page](./spaces.md#space-page-sslugspace) |
 | `/s/:slug/space/delete`                     | [Delete the space](./spaces.md#delete-page-sslugspacedelete) |
 | `/settings`                                 | Settings                               |
@@ -89,7 +91,7 @@ A space's pages live under `/s/<slug>/` ([spaces.md — Web addresses](../spaces
 
 ### Addresses that name another space
 
-- **An equipment's pages** (`/s/:slug/equipments/:id…`) load the equipment by id. When it is in another of the account's spaces, the page moves to the same page under that space's address. It also does this when the slug is old or not one of the account's. It replaces the address, so Back does not return to the wrong one.
+- **The pages of an equipment, a task or past work** load it by id. When it is in another of the account's spaces, the page moves to the same page under that space's address. It also does this when the slug is old or not one of the account's. It replaces the address, so Back does not return to the wrong one.
 - **Any other page** whose slug is not one of the account's spaces shows [Space not found](./spaces.md#space-not-found).
 
 ### Addresses from before v2.1.0
@@ -99,29 +101,24 @@ Bookmarks keep working. `/equipments`, `/history` and every `/equipments/:id…`
 ## Layout sketch
 
 ```
-+-----------------------------------------------------------------+
-|  OpenMaintenance  Our boat ▾      Dashboard  Equipments  ...    |  <- desktop top navbar
-+-----------------------------------------------------------------+
-                  +----------------------+
-                  | ✓ Our boat           |  <- the switcher's menu
-                  |   House              |
-                  |----------------------|
-                  |   Space settings     |
-                  |   + New space        |
-                  +----------------------+
-|                                                                 |
-|                     < screen content >                          |
-|                                                                 |
-+-----------------------------------------------------------------+
+Computer
++----------------------------------------------------------------------+
+| Our boat ▾  Home  Equipment  History  Settings [ Search... ] [Log work]|
+|                                                                      |
+| Our boat                                               (drawing)     |
+| Thursday 24 December                                                 |
++----------------------------------------------------------------------+
+|                         < screen content >                           |
++----------------------------------------------------------------------+
 
-Mobile:
-+---------------------+
-| Our boat ▾          |  <- the switcher, from two spaces on
-+---------------------+
-|                     |
-|   < screen content >|
-|                     |
-+---------------------+
-| 📊  📦  🕘  ⚙️       |  <- bottom tab bar
-+---------------------+
+Phone, on Home
++-----------------------------+
+| Our boat ▾              [⚙] |
+| Thursday 24 December        |
+|                   (drawing) |
++-----------------------------+
+|     < screen content >      |
++-----------------------------+
+| Home  Equip.  (+)  Hist. Search |
++-----------------------------+
 ```

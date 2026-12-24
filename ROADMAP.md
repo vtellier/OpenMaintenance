@@ -325,6 +325,13 @@ Released 2026-12-23 from the integration branch `release/v2.3.0` (PR #300).
 - [x] Server: a wrong first code is logged as the code step, and the account commands accept a username that starts with `-` (#304)
 - [x] Screens: the report prints without the space switcher (#305), second factor messages (#306), no intervention date after today (#307), four texts and styles (#308)
 
+## Milestone 35 — v3.0.0: the redesigned interface (tracking issue #313)
+
+Ships at once from `release/v3.0.0`. The issues, in order, are in the Work checklist of #313.
+
+- [x] Audit, prototype approved by the maintainer, specs (`doc/gui/`, ADR 0014, ADR 0015)
+- [ ] The issues of #313
+
 ## Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0

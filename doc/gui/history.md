@@ -1,101 +1,42 @@
 # History
 
-A **global, chronological view of all interventions** across every equipment. Reachable from the main navigation.
+Everything that was done in the space, newest first, and the page of each past work.
 
-A per-equipment history also exists inside each equipment's detail screen (History tab). The two share the same row layout.
+## History page
 
-## Purpose
+Path `/s/:slug/history`.
 
-- Browse what has been done, when, and on what.
-- Edit or correct a past intervention.
-- Manually log an intervention (e.g. backdated entry) via **"+ Log intervention"**.
+- **One section per year.** Each row: a picture (its first photo, or a check mark), what was done, its equipment and the start of its comment, and its date on the right. The title is never cut: it wraps.
+- **A row opens the [past-work page](#past-work-page).** It has no button.
+- **On a computer** (1024 px and wider), the row also shows the reading, the place and who did it, in columns that stay aligned.
+- **A one-off repair** looks like the others, with its own label as its title.
+- **An [hour-meter replacement](../data-model.md#hour-meter-replacement)** reads "1,434 h → 0 h": the old counter's last reading, then the new counter's first. Once an equipment has one, each reading is followed by its [total hours](../data-model.md#total-hours): "2 h (total 1,436 h)".
+- The page shows the first 50 rows, then **Show more**, in place.
 
-## Content
+### Filters
 
-A reverse-chronological list of interventions. Each row shows:
+- **Equipment** (all by default): "All equipment", then the [groups](../data-model.md#group) under a **Groups** heading (icon and name, alphabetically; left out when there are none), then the equipment, alphabetically.
+  - A **group** shows the past work of all its equipment **now**: membership is not recorded on interventions, so an equipment moved to another group takes its history with it.
+  - A [decommissioned](../data-model.md#decommissioning) equipment stays in the list, in its alphabetical place, marked "Old dinghy (out of service)". Its past work is never hidden.
+- **Dates** (from, to). On a phone, behind a **Dates** button that says what it holds: "Since 1 Jan 2025".
+- The filters are in the address (`?equipment=4`, `?group=2`, `?from=…&to=…`), so Back returns to them, and the equipment page can link to its own history.
+- To find a word in the history, [search](./search.md).
 
-- **Date** (primary).
-- **Equipment name**.
-- **Task name**.
-- **Hours** at the time (if applicable).
-- **Location** (if any).
-- **Comments** (truncated on a wide screen, full text on hover; shown whole on a phone).
-- Actions: **Edit**, **Delete**.
+### Empty
 
-Exceptional interventions (logged without a task) appear in the list like any other entry — they are **not** visually distinguished from standard interventions.
+- Nothing logged: "Nothing logged yet. Work you log appears here.", with **Log work**, or with **Add your first equipment** when there is none.
+- Filters that match nothing: "Nothing matches these filters.", with **Clear the filters**.
 
-[Hour-meter replacements](../data-model.md#hour-meter-replacement) are exceptional interventions too. Their *Hours* read *"1 434 h → 0 h"*: the old counter's last reading, then the new counter's first.
+## Past-work page
 
-Once an equipment has a replacement, every hours value of its rows is followed by its [total hours](../data-model.md#total-hours) (`hours_total`), e.g. *"2 h (total 1 436 h)"*, and a replacement's *"1 434 h → 0 h (total 1 434 h)"*. Rows of equipments with no replacement are unchanged.
+Path `/s/:slug/history/:id`. One intervention, to read.
 
-## Responsive layout
+1. **What was done**: the task's name or the one-off repair's label, then "Done on 24 Apr", with "· one-off repair" when it is one.
+2. **Comment**, with its line breaks. "No comment." when empty.
+3. **Photos**, with **Add a photo** ([photos.md](./photos.md)).
+4. **Facts**, each only when it has a value: Equipment, Hour meter (with the total, as in the list), Place, Done by, New expiry date.
+5. **Open the task** (not on a one-off repair, which has none) and **Open Main engine**.
 
-The history list adapts to the viewport, with a single breakpoint at **768px**:
-
-- **Tablet and desktop (≥ 768px): plain table.** A bordered table with a header row (**Date · Equipment / Task · Details**, with an empty cell above the actions; **Task** on an equipment's History tab) and a single divider between rows — no per-row card chrome. The *Details* column holds the combined meta string (hours · location · performed-by · comments · photo count), truncated with ellipsis; the full text remains available via the row's `title` on hover. Columns stay aligned across all rows.
-- **Mobile (< 768px): cards.** Each entry stays a stacked card (task + actions on top, date below, details wrapping underneath). The table header is hidden. This is the current mobile layout, unchanged.
-
-Both the global History screen and the per-equipment History tab use this same responsive behaviour.
-
-## Filters
-
-A simple filter bar above the list:
-- **Equipment** (single select, default: all). It also offers the [groups](../data-model.md#group): *"All equipments"*, then a **Groups** heading with each group (icon and name, alphabetically), then an **Equipments** heading with each equipment (alphabetically). The Groups heading is left out when there is no group.
-  - Picking an **equipment** shows its interventions.
-  - Picking a **group** shows the interventions of **all the equipments in that group now**. Group membership is not recorded on interventions: an equipment moved to another group takes its whole history with it. An empty group shows *"No interventions match your filters."*
-  - A [decommissioned](../data-model.md#decommissioning) equipment is still listed, in its alphabetical place, marked *"Old dinghy (decommissioned)"*. Its interventions stay in the list, unfiltered, and a group's include them: it keeps its group.
-- **Date range** (from / to).
-
-The per-equipment History tab has the equipment filter implicit (pinned).
-
-## Empty state
-
-- Global, no interventions and no filter set: *"No interventions logged yet. Once you mark tasks as done, they'll appear here."* + CTA **"+ Log intervention"**. When there is no equipment either, the message reads *"No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here."*, since an intervention needs an equipment; the CTA stays.
-- Global, a filter set (equipment, group or date) that matches nothing, including when nothing is logged: *"No interventions match your filters."*
-- Per equipment, no interventions: *"No history yet for this equipment."* + CTA **"+ Log intervention"**.
-
-## User flows
-
-### Flow: Inspect or edit a past intervention
-1. User opens History (global or per-equipment).
-2. Scrolls/filters to find the entry.
-3. Taps **Edit** on the row → the full form opens.
-4. On save, next-due dates are recomputed. A higher hours value, read on the counter in use now, raises the equipment's reading; a lower one never lowers it, and may ask whether to keep or correct it (see [interventions.md](./interventions.md#reading-in-doubt-after-a-delete-or-an-edit)).
-
-### Flow: Backdated intervention
-1. User taps **"+ Log intervention"** in the History screen.
-2. Full intervention form opens (see [interventions.md](./interventions.md)).
-3. User picks equipment, task, sets an older date, fills the rest, saves.
-
-## Layout sketch
-
-### Tablet / desktop (≥ 768px) — table
-
-```
-+----------------------------------------------------------------+
-|  History                                  [+ Log intervention]  |
-+----------------------------------------------------------------+
-|  Equipment: [ All ▾ ]   Date: [ — to — ]                       |
-+----------------------------------------------------------------+
-|  Date         Equipment / Task   Details                       |
-|----------------------------------------------------------------|
-|  2026-04-12   Oil change         1245 h · Marina X   [Edit][×] |
-|  2026-01-25   Filter check       1180 h              [Edit][×] |
-+----------------------------------------------------------------+
-```
-
-### Mobile (< 768px) — cards
-
-```
-+------------------------------------------+
-|  History            [+ Log intervention] |
-+------------------------------------------+
-|  Oil change                   [Edit] [×] |
-|  2026-04-12                              |
-|  1245 h · Marina X                       |
-|  ----------------------------------------|
-|  Filter check                 [Edit] [×] |
-|  2026-01-25                              |
-|  1180 h                                  |
-+------------------------------------------+
-```
+- **Edit** opens [its form](./interventions.md#edit-past-work). **⋯** holds **Edit** and **Delete this job** ([interventions.md](./interventions.md#delete-past-work)).
+- **Back** returns to the page it was opened from, History otherwise.
+- One that is gone, or in another space, behaves as a [task page](./tasks.md#task-page) does.

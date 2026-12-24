@@ -1,104 +1,116 @@
-# Tasks (Maintenance Program)
+# Tasks (the maintenance program)
 
-Tasks define **what** maintenance is required on an equipment and **when** it triggers. Tasks live inside an equipment.
+The tasks of an equipment are its **maintenance program**: what its manufacturer asks for, and how often. Respecting it is the first goal of the app. The list is on the [equipment page](./equipments.md#equipment-page); each task has its own page.
 
-## Where it lives
+## Interval text
 
-The Tasks tab inside an **equipment detail** screen. There is no global tasks view.
+How often a task comes back, in words: "Every 100 h or 6 months", "Every 12 months", "Every 250 h". An expiry task reads "Replace before its expiry date".
 
-## Purpose
+## Task row
 
-- Define the recurring maintenance items for the equipment (oil change, filter check, inspection, etc.).
-- See the current due status of each task at a glance.
+In the maintenance program of the equipment page: the task's picture, its name, its interval text, and on the right its [timing text](./dashboard.md#timing-text). A [set-aside](../data-model.md#set-aside) task adds "· set aside".
 
-## Content
+- **Order**: [urgency order](../data-model.md#ranking-tasks-by-urgency), the set-aside tasks included, in their place.
+- **On a [decommissioned](../data-model.md#decommissioning) equipment**, rows have no timing text and are in name order.
+- The row opens the task page. It has no button.
 
-A list of tasks for this equipment, each row showing:
+## Task page
 
-- **Name** of the task.
-- **Trigger summary**: e.g. *"Every 100h or 6mo"*, *"Every 12mo"*. An expiry task reads *"On expiry date"*.
-- **Urgency indicator**: color + status label + timing text, same as the dashboard (see [dashboard.md](./dashboard.md#timing-text)). An OK task shows *"OK"* only. An [incomplete](../data-model.md#incomplete) task reads *"Incomplete — "* followed by what it lacks, e.g. *"Incomplete — no expiry date"*.
-- **Fill-in links** (incomplete tasks only), one per missing value, right under the indicator, as in [Incomplete equipment](./equipments.md#incomplete-equipment): **"Set expiry date"** (opens the task's edit form), **"Set commissioning date"** (opens the equipment's edit form at the date of commissioning), **"Enter reading"** (opens the [Update hours](./equipments.md#flow-update-hour-meter) form). **Done** is a way to fill the first two as well: the intervention carries the expiry date, or is the first one.
-- **Last intervention**: its date, then its reading when it has one (*"2026-03-27 • 380 h"*), or *"never"*.
-- **Photo count**, when the task has photos: *"📷 2 photos"* (*"📷 1 photo"*), on the line of the last intervention. Nothing when there are none. It is text, not a control: the photos are opened from **Edit**.
-- Quick actions:
-  - **"Done"** → opens the intervention form prefilled to mark the task done: the task selected, today's date, the equipment's current reading (see [interventions.md](./interventions.md#opened-from-done-marking-a-task-done)). Once saved, the list refreshes with the task's new status and last date.
-  - **Edit** / **Delete** task.
+Path `/s/:slug/tasks/:id`. The page to read before and during the work.
 
-Tasks are in [urgency order](../data-model.md#ranking-tasks-by-urgency) by default: overdue first, then incomplete, then due soon, then OK, and within each the task furthest through its interval first.
+```
+Phone                               Computer
++-----------------------------+     +---------------------------------------------+
+| < Main engine       [/] [...]|    | < Main engine                      [/] [...] |
+| Engine oil & filter change  |     | Engine oil & filter      Maintenance program |
+| 32 h over. It was due at    |     | change                   Every 100 h or 12.. |
+| 480 h.                      |     | 32 h over...             Next by date 24 Apr |
+| [ Log work ] [ Set aside ]  |     | [Log work] [Set aside]   Next by hours 480 h |
+| What to do                  |     | What to do               Documents           |
+| Drain the oil warm...       |     | Drain the oil warm...      Engine manual     |
+| [photo] [photo]             |     | [photo] [photo]          Done 3 times        |
+| + Add a photo               |     | + Add a photo              24 Apr at 380 h   |
+| Every 100 h or 12 months ...|     |                            ...               |
+| Documents ...               |     |                                              |
+| Done 3 times ...            |     |                                              |
++-----------------------------+     +---------------------------------------------+
+```
 
-On a [decommissioned](../data-model.md#decommissioning) equipment, its tasks are never due: rows show **no urgency indicator**, and they are in name order. **Done**, **Edit** and **Delete** stay, so past work can still be logged.
+1. **Name**, then the task's timing, in its long form ([timing text](./dashboard.md#timing-text)).
+2. **Set-aside note**, when it is: "Can't do yet: needs a professional", then who or what and the return date, with **Bring back**.
+3. **Buttons**: **Log work** ([Log work](./interventions.md), this task ticked) and **Set aside**. On a task that may be overdue, **Give a date** (or **Give the reading**) comes first and is the main one ([below](#give-the-missing-dates)).
+4. **What to do**: the description, with its line breaks and its web addresses as links. "No description yet." when empty.
+5. **Photos** of the task, with **Add a photo** ([photos.md](./photos.md)).
+6. **Facts**: "Maintenance program" with the interval text; "Next by date" and "Next by hours", or "Expires on", each only when known. On an equipment with an hour-meter replacement, the hours say "total".
+7. **Documents** of the equipment, since the manual is what one looks for next.
+8. **Done 3 times** ("Done once", "Never logged"): the task's interventions, newest first, each with its date, its reading, its comment and its picture. A row opens the [past-work page](./history.md#past-work-page).
 
-A prominent **"+ Add task"** button on the tab.
+- **Edit** opens the [task form](#task-form). **⋯** holds **Edit** and **Delete task**.
+- **Back** follows the [common rule](./navigation.md#pages-below-a-section). Opened from outside the app, it leads to the equipment.
+- **On a decommissioned equipment**: "Main engine is out of service: this task is no longer due." in place of the timing, no Set aside, no Give a date. **Log work** stays, for past work.
+- **A task that is gone**, or in no space of the account: "Not here any more", with **Go to Home**. A task of another of the account's spaces moves to that space's address, as an equipment does ([navigation.md](./navigation.md#addresses-that-name-another-space)).
 
-## Task form (create / edit)
+## Task form
 
-Fields:
-- **Kind** (create only): **Interval** (default) or **Expiry date**, two radio buttons. The kind cannot be changed later, so the edit form does not show the choice; it shows the kind as text instead (*"Interval task"* / *"Expiry task"*). See [data-model.md](../data-model.md#task-kinds).
-- **Name** (required)
-- **Description** (optional)
-- Interval tasks:
-  - **Hours interval** (optional, integer ≥ 1) — only shown if the equipment tracks hours.
-  - **Months interval** (optional, integer ≥ 1)
-- Expiry tasks:
-  - **Current expiry date** (optional, date): the expiry date of the part already fitted. Shown only while the task has no intervention (always on create). Left empty, the task is [incomplete](../data-model.md#incomplete) until a part is logged. Logging a replacement clears it, so after every intervention is deleted the field is empty again and the task is incomplete until it is filled. Hint under the field: *"Leave empty if you don't know it yet. The task will show as incomplete until you enter it."*
+From **Add** on the maintenance program, or **Edit** on the task page. A new task's form is titled "New task in the program", with "Copy it from the maintenance schedule in the manual."
 
-Validation rules:
-- Interval task: at least one of `hours_interval` or `months_interval` must be provided, among the fields the form shows.
-- An interval is a whole number, 1 or more, written in digits. A field that holds anything else (a decimal such as `1.05` or `3.0`, `0`, a negative number such as `-05`, an exponent such as `1e3`, or a number too large to store exactly) keeps it as typed, key by key, shows *"A whole number, 1 or more."* under it, and the task cannot be saved: the form never rounds the value nor drops it. A leading zero is fine (`05` is 5).
-- If the equipment does not track hours, the hours field is hidden and cannot be set.
-- A task that had an hours interval when its equipment's hour-meter was turned off **keeps it**, hidden: Edit task neither shows it, nor checks it, nor sends it, so editing such a task never fails because of it. It does not count as the task's one interval (with no months interval the task cannot be saved until one is entered), and a stored value that is not an interval (e.g. a negative one) never blocks the save. Turning the hour-meter back on shows it again.
-- Expiry task: only the name is required.
+- **When is it due?** (new task only): **After a time or a number of hours** (default), or **On the date printed on it**. This is the [kind](../data-model.md#task-kinds), which cannot change later; the edit form shows it as text.
+- **Name** (required).
+- **What to do** (optional): the description.
+- Interval task, under "How often the manufacturer asks for it.", followed by "If you give both, the first one reached counts." when both fields show:
+  - **Every, in months** (whole number, 1 or more);
+  - **Or every, in hours** (whole number, 1 or more), only when the equipment tracks hours.
+- Expiry task: **Expiry date printed on it** (optional), only while the task has no intervention. Hint: "Leave empty if you don't know it yet. The app will remind you to give it."
 
-At the bottom of the form, after the fields, the task's [photos](#photos-issue-26): the grid once the task is saved, a hint on a new task.
+Rules:
 
-## Empty state
+- Interval task: at least one of the two intervals, among the fields the form shows.
+- An interval is a whole number, 1 or more, written in digits. A field that holds anything else (a decimal such as `1.05` or `3.0`, `0`, a negative number such as `-05`, an exponent such as `1e3`, or a number too large to store exactly) keeps it as typed, shows "A whole number, 1 or more." under it, and the task cannot be saved: the form never rounds the value nor drops it. A leading zero is fine (`05` is 5).
+- A task that had an hours interval when its equipment's hour-meter was turned off **keeps it**, hidden: the form neither shows it, nor checks it, nor sends it. It does not count as the task's one interval, and never blocks the save. Turning the hour-meter back on shows it again.
+- Saving a new task opens its page. Photos are added there, not in the form.
 
-When an equipment has no tasks yet:
-- Message: *"No maintenance tasks yet for this equipment."*
-- CTA: a link **Add the first task**.
+## Give the missing dates
 
-## User flows
+One form for every [incomplete](../data-model.md#incomplete) task it is opened with: all of the space's from [Home](./dashboard.md#tasks-that-may-be-overdue), or the one of a task page. Title "When were they last done?", or the task's name for a single one, with "A rough date is enough. Leave empty the ones you don't know, they stay on the list."
 
-### Flow: Add a task
-1. From the equipment's Tasks tab, user taps **"+ Add task"**.
-2. Task form opens.
-3. User picks the kind, fills name, optional description, and at least one interval (interval task) or, optionally, the current expiry date (expiry task).
-4. On save, the task appears in the list with status computed from the equipment's commissioning date (no interventions yet); if the equipment has no commissioning date, a time-based task is shown as incomplete (*"Incomplete — never done, no commissioning date"*). An expiry task's status comes from its current expiry date (*"Due soon — Expires in 12 days"*); without one it is shown as incomplete (*"Incomplete — no expiry date"*). A task with an hours interval on an equipment with no reading is incomplete too (*"Incomplete — no hour-meter reading"*).
+| The task lacks | Fields | What is saved |
+|---|---|---|
+| `date_baseline` | **Last done** (not after today) and, for a task that also has an hours interval, **At how many hours** (optional) | An intervention on that date, with the comment "Starting point." It is in the history, where it can be edited like any other |
+| `expiry_date` | **Expiry date printed on it** | The task's `current_expiry_date` |
+| `hours_reading` | **Hour meter now**, once per equipment | The equipment's reading ([Update hours](../data-model.md#what-changes-the-reading)) |
 
-### Flow: Edit a task
-1. User taps Edit on a task row.
-2. Same form opens, prefilled.
-3. On save, the task is updated; due status is recomputed.
+- **"Never done?"** under the Last done fields: "Give the date the equipment entered service instead", which opens the equipment's edit form at **In service since**. The app then counts from that date.
+- **A task is complete** when every value it lacks is given: its last date, its expiry date, its equipment's reading. **Save** is possible as soon as one is. What was given for a task that is not complete is saved too, and the task stays on the list for the rest. The message says how many: "2 dates saved. The app can now tell when they are due."
+- Each task is saved on its own. A refused one keeps the form open with the server's reason beside it, and the others are saved.
+- Giving a starting point does not end a [set-aside](../data-model.md#set-aside).
 
-### Flow: Delete a task
-1. User taps Delete on a task row.
-2. Confirmation modal: warns that all interventions recorded for this task will be deleted, and that the photos of the task and of those interventions go with them.
-3. On confirm, the task, its photos, its interventions and their photos are removed.
+## Set aside
 
-### Flow: Mark a task as done
-1. User taps **Done** on a task row.
-2. The intervention form opens with the task selected (the equipment picker is hidden on Equipment detail), today's date and the equipment's current reading.
-3. User taps **Save**. The form closes and the Tasks tab refreshes.
+For a task that cannot be done yet. The rules are in [data-model.md](../data-model.md#set-aside).
 
-See [interventions.md](./interventions.md#opened-from-done-marking-a-task-done).
+The form, titled **Set aside**: "Life raft service leaves “Do next” and moves to “Can't do yet”."
 
-## Photos (issue #26)
+- **What does it need first?** (required): **A professional**, **A part**, **The right moment**, **Something else**.
+- **Who or what**: a short text, 100 characters at most, such as "Rigger" or "Spring haul-out". Optional, but required for **Something else**.
+- **Bring it back on** (optional): a date after today. Hint: "Without a date, it stays there until you bring it back."
 
-A task can have photos attached (e.g. a diagram of where the part is, a reference image, the state of the part). Photos are attached in the task form once the task is saved, as for an [intervention](./interventions.md#photos-issue-25): adding a task shows a hint to save first; editing a task shows its photos. The form is the same on a [decommissioned](../data-model.md#decommissioning) equipment, whose tasks keep their photos.
+Saving shows "Set aside." with **Undo**. The form opened on a task already set aside, from its note's **Change**, is prefilled.
 
-- The task row shows a photo count badge when photos are present (e.g. *"📷 2 photos"*), see [Content](#content).
-- The task form shows, at the bottom, a **Photos** section with a photo grid and an **"+ Add photo"** button. A photo is a JPEG, PNG, WebP or GIF image of up to 10 MB. A new task shows *"Save the task to attach photos."* in its place.
-- Each photo is **saved immediately**, whatever the form's Save or Cancel, and the section says so (*"saved immediately"*): the photos belong to the saved task, not to the form. Cancel keeps them. The count on the row follows once the form closes.
-- A refused upload shows the server's reason in a red banner above the grid, e.g. *"file exceeds the 10 MB limit"* or *"only JPEG, PNG, WebP and GIF images are allowed"*. The generic *"Failed to upload photo"* shows only when the response gives no reason (e.g. the server is unreachable).
-- Each photo can be deleted individually, after a confirmation (*"Delete this photo? This cannot be undone."*).
-- Tapping a photo opens it full-screen.
-- A photo whose file is gone from the server shows a *"Photo missing on server"* placeholder instead of a broken image. It does not open full-screen and can still be deleted.
-- Task photos are not part of the [Markdown export](#export-tasks) and not printed in the [equipment report](./report.md).
+**Bring back** acts at once, with "Back with your other tasks." and **Undo**.
 
-It is the same section as the intervention form's: one component for both, which differ only by the owner whose photos they list.
+### Can't do yet page
 
-See [file-storage.md](../file-storage.md) for the storage design and the API.
+Path `/s/:slug/set-aside`, from the tiles of Home. "Each of these needs something first. They come back to “Do next” on their date, or when you bring them back."
+
+One section per reason that has tasks: **Needs a professional**, **Needs a part**, **Needs the right moment**, **Needs something else**. Each row: the task's name, its equipment, who or what, "back on 22 Feb", its timing text (so a late task still says how late it is) and **Bring back**. The row opens the task page. Rows are in urgency order. "Nothing is set aside." when there are none.
+
+## Delete a task
+
+From **⋯** on its page: "Delete this task? Its 3 logged jobs and all photos go with it. This can't be undone." On confirm, the task, its photos, its interventions and their photos are removed, and the equipment page opens with "Task deleted."
+
+## Empty program
+
+On an equipment with no task: "Copy the maintenance schedule from its manual: one task per line, with its interval. The app then tells you when each one is due.", with **Add the first task**.
 
 ## Export tasks
 
@@ -106,19 +118,19 @@ The user can copy a chosen set of the equipment's tasks, each with its last inte
 
 ### Entry point
 
-An **"Export"** button next to **"+ Add task"**. It is not shown when the equipment has no tasks. A **"Report"** link-button sits between them: it opens the [equipment report](./report.md), a printable document of the tasks to do. Like Export, it is not shown when the equipment has no tasks.
+**Export** and **Report**, under the maintenance program on the [equipment page](./equipments.md#equipment-page) and in its **⋯** menu. Neither is shown when the equipment has no tasks. **Report** opens the [equipment report](./report.md), a printable document of the tasks to do.
 
 ### Export dialog
 
 The button opens a dialog titled *"Export tasks"*:
 
-- A **shortcut bar**: **All**, **Overdue**, **Incomplete**, **Due soon**, **None**. Each one **replaces** the current selection:
+- A **shortcut bar**: **All**, **Overdue**, **May be overdue**, **Due soon**, **None**. Each one **replaces** the current selection:
   - **All** selects every task.
-  - **Overdue** selects exactly the overdue tasks, **Incomplete** exactly the incomplete ones, and **Due soon** exactly the due-soon ones. An OK task is selected by none of them.
+  - **Overdue** selects exactly the overdue tasks, **May be overdue** exactly the [incomplete](../data-model.md#incomplete) ones, and **Due soon** exactly the due-soon ones. An OK task is selected by none of them.
   - **None** clears the selection.
-- The **task list**: one checkbox per task, with its name and urgency indicator (as on the row), in the same order as the Tasks tab. The user can tick or untick any task after using a shortcut.
+- The **task list**: one checkbox per task, with its name and its [timing text](./dashboard.md#timing-text), in the order of the equipment page. The user can tick or untick any task after using a shortcut.
 - The dialog **opens with every task selected**.
-- On a [decommissioned](../data-model.md#decommissioning) equipment, its tasks have no due status: **Overdue**, **Incomplete** and **Due soon** are disabled, and no urgency indicator is shown.
+- On a [decommissioned](../data-model.md#decommissioning) equipment, its tasks have no due status: **Overdue**, **May be overdue** and **Due soon** are disabled, and no timing text is shown.
 - A footer with the count (*"2 selected"*), **Cancel** and **"Copy (2)"**. Copy is disabled while nothing is selected.
 
 ### The Markdown
@@ -130,15 +142,15 @@ A heading, a blank line, then one table row per selected task, in the dialog's o
 
 | Task | Description | Trigger | Status | Next due | Last done | Hours at last | Expiry date fitted | Location | Performed by | Comments |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Oil change | 15W40 | Every 100h or 6mo | Overdue — 3d ago | 2026-11-26 • 1 300 h | 2026-05-26 | 1 200 h |  | Marina X | Self | Filter changed too |
+| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 1 300 h | 2026-05-26 | 1 200 h |  | Marina X | Self | Filter changed too |
 ```
 
 | Column | Content |
 |--------|---------|
 | Task | The task name |
 | Description | The task description |
-| Trigger | The trigger summary, as on the row (*"Every 100h or 6mo"*, *"On expiry date"*) |
-| Status | The urgency text, as on the row (*"Overdue — 3d ago"*, *"Incomplete — no expiry date"*, *"OK"*) |
+| Trigger | The [interval text](#interval-text) (*"Every 100 h or 6 months"*, *"Replace before its expiry date"*) |
+| Status | *"Overdue"*, *"May be overdue"*, *"Due soon"* or *"OK"*, followed by the [timing text](./dashboard.md#timing-text) when it adds something: *"Overdue, 3 days late"*, *"Due soon, 15 Jan"* |
 | Next due | `next_due_date` and/or `next_due_hours`, joined by ` • `. Empty for a task that lacks them (an incomplete one with no date). `next_due_hours` is in [total hours](../data-model.md#total-hours): once the equipment has an hour-meter replacement it reads *"3 000 h total"* |
 | Last done | The date of the task's last intervention, or *"never"* |
 | Hours at last | Its `hours_at` |
@@ -147,7 +159,7 @@ A heading, a blank line, then one table row per selected task, in the dialog's o
 
 - The heading carries the equipment's icon and name, and the day of the export.
 - **A column that is empty in every exported row is left out**, e.g. the hours columns on an equipment without an hour-meter, or Status on a decommissioned one. Task and Last done are always present.
-- Dates are written YYYY-MM-DD and hours in the browser's number format, as everywhere else in the app (the display settings of [localisation.md](../localisation.md) are not built yet).
+- Dates are written YYYY-MM-DD, unlike on screen, since the table is pasted elsewhere. Hours are in the browser's number format, as on screen.
 - Cell text is made table-safe: `\` and `|` are escaped (`\\`, `\|`), and line breaks become `<br>`.
 - Photos are not exported.
 
@@ -156,38 +168,3 @@ A heading, a blank line, then one table row per selected task, in the dialog's o
 **Copy** writes the Markdown to the clipboard, closes the dialog, and shows *"Copied 2 tasks to the clipboard"*.
 
 The clipboard is only available over HTTPS or on `localhost`. When the write fails (e.g. a self-hosted instance reached over plain `http` on the LAN), the Markdown is **downloaded as a file** instead, named after the equipment (`main-engine-tasks.md`), and the message says *"Clipboard unavailable — downloaded main-engine-tasks.md"*. The file name keeps the letters and digits of the equipment's name in any script; a name with none gives `equipment-tasks.md`.
-
-## Layout sketch
-
-Desktop and tablet (≥ 640 px):
-```
-+------------------------------------------------------+
-|  ← Main Engine                                       |
-|  [ Tasks ]  History  Documents  Info                 |
-+------------------------------------------------------+
-|                                          [+ Add task]|
-|  Oil change                         [Done][Edit][Del]|
-|  🔴 Overdue — 3d ago                                 |
-|  Every 100h or 6mo  · Last: 2026-04-12               |
-|                                                      |
-|  Brake check                        [Done][Edit][Del]|
-|  🔷 Incomplete — never done, no commissioning date   |
-|  [Set commissioning date]                            |
-|  Every 12mo         · Last: never                    |
-|                                                      |
-|  Filter check                       [Done][Edit][Del]|
-|  🟡 Due soon — in 12d                                |
-|  Every 12mo         · Last: 2026-01-25               |
-+------------------------------------------------------+
-```
-
-Mobile (< 640 px) — actions wrap below the task info:
-```
-+-----------------------------+
-|  Oil change                 |
-|  🔴 Overdue — 3d ago        |
-|  Every 100h or 6mo          |
-|  Last: 2026-04-12           |
-|            [Done] [Edit][Del]|
-+-----------------------------+
-```

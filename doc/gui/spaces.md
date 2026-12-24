@@ -15,8 +15,9 @@ The screens say "address", never "slug".
 A dialog, opened from the switcher's **+ New space** and from the Spaces section of Settings.
 
 - **Name**: 1 to 100 characters, with the placeholder "Our boat".
+- **Drawing**: Boat, Car, House or None (the default), each shown small. It is in [Create your first space](#create-your-first-space) too.
 - **Create** (disabled while the name is empty) sends `POST /api/spaces`. The server makes the address from the name.
-- **`201`**: the new space's Dashboard opens (`/s/<slug>/`), empty. Its creator is its owner.
+- **`201`**: the new space's Home opens (`/s/<slug>/`), empty. Its creator is its owner.
 - **`400`**: its reason, under the field.
 - **Cancel** creates nothing.
 
@@ -39,7 +40,7 @@ What `/` shows an account in no space: one created by the admin's invite or by `
 +------------------------------------------------------+
 ```
 
-- **It shows inside the app's navigation.** Dashboard, Equipments and History lead to `/`, as there is no space to show. Settings works as everywhere, so an admin keeps the Instance section.
+- **It shows inside the app's navigation.** Home, Equipment, Log work, History and Search lead to `/`, as there is no space to show. Settings works as everywhere, so an admin keeps the Instance section.
 - **Create space** works as the New space dialog's **Create**.
 
 ## Space page (`/s/<slug>/space`)
@@ -55,8 +56,9 @@ Opened from the switcher's **Space settings**, and from a space in the Spaces se
 
 - **Name**: prefilled, 1 to 100 characters.
 - **Address**: `<this address>/s/`, then a field prefilled with the slug, and a hint: "2 to 40 characters: a–z, 0–9 and -, not at the start or the end." The browser checks these rules before sending; the server checks them again.
+- **Drawing**: Boat, Car, House or None ([spaces.md](../spaces.md#drawing)).
 - **A warning** shows while the address differs from the saved one: "Links to this space's pages will stop working. Links to an equipment keep working."
-- **Save** (enabled once something changed) sends `PUT /api/spaces/{slug}`, with the name and the address.
+- **Save** (enabled once something changed) sends `PUT /api/spaces/{slug}`, with the name, the address and the drawing.
 
   | Answer | What happens |
   |---|---|
@@ -144,7 +146,7 @@ Any page under `/s/<slug>/` whose slug is not one of the account's spaces, excep
 ## Remembered on this device
 
 - **The last space used** (`openmaintenance.lastSpace`): the slug of the last space whose page opened. Signing out forgets it. `/` opens it ([navigation.md](./navigation.md#default-landing)). The app ignores a slug that is no longer one of the account's spaces, and replaces it at the next space page.
-- **The Equipments list's collapsed groups and "Show decommissioned"** stay one setting each, for all spaces. Group ids are unique across the instance, so two spaces' collapsed groups never clash. A setting per space would be lost each time its address changed.
+- **The Equipments list's collapsed groups and "Show out of service"** stay one setting each, for all spaces. Group ids are unique across the instance, so two spaces' collapsed groups never clash. A setting per space would be lost each time its address changed.
 
 ## Layout sketch: the space page, for an owner
 

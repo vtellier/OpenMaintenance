@@ -1,147 +1,116 @@
-# Interventions (Logging a maintenance action)
+# Log work (interventions)
 
-An **intervention** is a record that a task was performed. Logging interventions is the most frequent user action, so it must be fast.
+An **intervention** records that a task was performed, or a one-off repair. The screens say **Log work** and **job**. Several are often logged together, at the end of a day's work, so one screen logs one job or many.
 
-## The intervention form
+## Where it opens from
 
-One form logs and edits every intervention. It opens from:
-- **"Done"** on a task row in the **Dashboard** or in an **equipment's Tasks tab**: the form opens prefilled to mark that task done (see below).
-- An equipment's History tab → **"+ Log intervention"**.
-- The global History screen → **"+ Log intervention"**.
+- **Log work** in the navigation: nothing ticked yet.
+- **Log work** on a task page, or on a card of Home: that task is ticked, and the screen opens at [step 2](#step-2-details).
+- **Log work** on the equipment page: step 1, showing that equipment's tasks.
 
-There is no separate quick log: **Done** opens this same form.
+Path `/s/:slug/log`, with `?task=12` or `?equipment=4`.
 
-### Opened from Done (marking a task done)
+## Step 1: choose the jobs
 
-The form is prefilled, so saving still takes one tap:
-- **Equipment**: the row's equipment, selected (on Equipment detail the equipment picker is hidden, as for any log there).
-- **Task**: the row's task, selected.
-- **Date**: today in the user's timezone.
-- **Hours** (if the equipment tracks hours): the equipment's current reading, or empty when it has no reading yet. The app never invents one.
-- **Expiry date** (expiry task only): empty, and required, so Save stays disabled until it is entered.
-- Every other field starts as for a new log: unchecked exceptional switch, empty Location, Done by and Comments.
+"Tick everything you did. You give the date and place once."
 
-Saving logs the intervention, closes the form and refreshes the page's list: the task leaves the Dashboard's due list (or is reordered), and the Tasks tab shows its new status and last date. A save the backend refuses keeps the form open and shows the backend's reason (e.g. *"intervention date cannot be in the future"*).
+- **A filter** by task or equipment name, under the title.
+- **The tasks**, each with a checkbox, its name, its equipment and its timing text, in urgency order, in three sections: **Overdue**, **Can't do yet**, **Everything else**. A last section, **Out of service**, folded, holds the tasks of the [decommissioned](../data-model.md#decommissioning) equipment: past work can still be logged.
+- **Something else?**: **One-off repair**, a text ("What did you fix?"), and the equipment it was on, those in service first. For work that is not part of a maintenance program: it goes to the history and changes no due date. It can be logged alone or with ticked tasks.
+- **Continue with 3 jobs**, always in view. The count is the ticked tasks, plus one when the one-off repair has a text. At 0 the button is disabled and reads "Tick at least one task".
 
-### Fields
+The filter never unticks a task. The button's count covers the ticked tasks it hides.
 
-The user picks the equipment and the task, unless they are pre-selected (opened from Done, or from an equipment's page). Then fields:
+## Step 2: details
 
-- **Equipment** (required, pre-selectable). The equipments in service come first, then the [decommissioned](../data-model.md#decommissioning) ones, each marked *"Old dinghy (decommissioned)"*: past work on them can still be logged.
-- **Exceptional intervention** checkbox (unchecked by default) with an `ⓘ` icon next to it. Hovering the icon shows a tooltip: _"Exceptional interventions are one-off operations not part of your maintenance plan (e.g. replacing a broken part). They appear in the history but do not affect task due dates."_
-- **Task** (required when checkbox is unchecked; greyed out and disabled when checkbox is checked)
-- **Exceptional intervention label** (text field, visible and mandatory only when the checkbox is checked; placeholder: "e.g. Replaced broken impeller")
-- **Date** (required, defaults to today in the user's timezone)
-- **Hours** (if equipment tracks hours, pre-filled with current value; empty when the equipment has no reading yet, so saving it untouched sends no reading). Whenever the selected equipment tracks hours, the value entered is sent as the intervention's reading, `0` included; an empty field, or an equipment that does not track hours, sends no reading. Editing an intervention logged without a reading shows the field empty.
-  - The reading is the one shown by the counter **in use on the intervention's date** ([counter periods](../data-model.md#counter-periods)). When the equipment has an [hour-meter replacement](../data-model.md#hour-meter-replacement) dated after the chosen date, a hint under the field says so: *"Reading of the hour-meter in use on that date, replaced on 2014-05-27 at 1 434 h."* It follows the date as the user changes it.
-- **Expiry date** (shown and required only when the selected task is an [expiry task](../data-model.md#task-kinds)): the date printed on the part fitted; when several identical parts are replaced together, the earliest one. Any date is accepted, past included (an expired part sometimes has to be fitted). Empty on a new log; editing prefills the intervention's. Sent only for an expiry task.
-- **Location** (optional, free text)
-- **Done by** (optional, free text, placeholder "e.g. Self, Garage du Port")
-- **Comments** (optional, multi-line)
-- **Save** / **Cancel**.
+Everything is prefilled, so one job on today's date takes one tap.
 
-Save is disabled until all required fields are filled: date is always required; task is required unless the checkbox is checked; when the checkbox is checked, the exceptional label is required instead; an expiry task also requires its expiry date.
+1. **The jobs**, each with its equipment. With more than one, each has **+ Comment**, which opens a "Comment for this job only". **Add or remove jobs** goes back to step 1 and loses nothing.
+2. **Date** (required, today by default, not after today: "Cannot be after today.").
+3. **Main engine, hours**: one field per equipment among the jobs that tracks hours, prefilled with its current reading, or empty when it has none. An empty field logs no reading.
+   - The reading is the one of the counter **in use on the date** ([counter periods](../data-model.md#counter-periods)). When the equipment has a [replacement](../data-model.md#hour-meter-replacement) after that date, a hint says so: "Reading of the hour meter in use on that date, replaced on 27 May 2014 at 1,434 h."
+   - A value below the current reading shows a warning and is accepted: "Lower than the current 512 h. The equipment keeps its reading." Only for a date in the current counter period.
+   - When the date is moved to the past and the prefilled reading was not touched, a hint asks to check it: "This is today's reading. What did it show that day?"
+4. **New expiry date**: one per expiry task among the jobs, required. Any date, past included; when several identical parts are replaced together, the earliest.
+5. **Photos**: **Add photos**, kept on the page until the save.
+6. **Comment** ("Comment for all jobs" with more than one), **Place** and **Done by** (all optional).
+7. "The date, photos, place, name and this comment go on every job above.", with more than one job.
+8. **Save 3 jobs**, always in view, disabled until the required fields are filled.
 
-## Validation rules
+**What each job gets**: the date, the reading of its equipment, the place, the name, and its own comment followed by the common one, on a new line.
 
-- Date cannot be in the future (after today in the user's timezone). Save is disabled while it is, and the field says *"Cannot be after today."*. The API itself refuses only a date after today in UTC+14 ([data-model.md](../data-model.md#calendar-dates-and-timestamps)).
-- There is no rule on the date against the equipment's decommissioning date: work logged after it is accepted.
-- If `hours` is provided, it must be ≥ the equipment's current `hours`. If the user enters a lower value, show an inline warning but allow it (the equipment hours will not be lowered). The warning applies only when the date is in the current [counter period](../data-model.md#counter-periods): an older reading is compared with no current value.
-- On an equipment with hour-meter replacements, a reading outside its counter period's range (below the new counter's first reading, or above the old counter's last reading at the next replacement) is refused by the backend; the form shows the reason (see [data-model.md](../data-model.md#readings-within-a-counter-period)).
+## Saving
+
+- **All the jobs are saved together, or none** ([data-model.md](../data-model.md#logging-several-jobs)). A refused save keeps everything as typed and shows the server's reason under the job concerned.
+- **Then the photos are sent**: each once, and the server copies it to the other jobs. A photo that fails does not undo the jobs: the result says "1 photo could not be added", with **Try again**.
+- **Leaving with something filled in** asks first: "Leave without saving?"
+
+### The result
+
+A dialog, "3 jobs logged": each task with its next date, "Next: 24 Apr or 612 h", or "Still 12 days late" for one logged with an old date. A one-off repair reads "In the history". **Done** returns to the page Log work was opened from, or to Home.
+
+### Undo
+
+The result has **Undo**, until it is closed. It removes these jobs and their photos, and puts back what they changed: the equipment's reading and its freshness, the tasks' set-aside and current expiry date. It then returns to step 2 with everything as it was typed.
+
+When something changed since (a job edited, a later reading), it changes nothing and says "Something changed since. Delete these jobs from the history instead."
+
+## Side effects
+
+- The next due date of each task is recomputed. On an expiry task, it is the date entered.
+- An equipment's reading is raised to the value entered when it is higher, and `hours_updated_at` becomes "now"; an equal or lower value changes neither ([What changes the reading](../data-model.md#what-changes-the-reading)).
+- A task that was [set aside](../data-model.md#set-aside) comes back when the job is dated on or after the day it was set aside.
+- A one-off repair changes no due date.
+
+## Edit past work
+
+From **Edit** on the [past-work page](./history.md#past-work-page). One intervention at a time:
+
+- **What was done**: the equipment and the task, as text, with **Change** to pick another task, another equipment, or a one-off repair instead.
+- **What was fixed** (one-off repair only, required).
+- **Date**, **Hour meter** (when the equipment tracks hours; empty for work logged without a reading), **New expiry date** (expiry task, required), **Place**, **Done by**, **Comment**, with the rules of step 2.
+
+Saving applies the same hour-meter rules as logging. On an equipment with replacements, a reading outside its counter period's range is refused by the server, and the form shows why ([data-model.md](../data-model.md#readings-within-a-counter-period)).
+
+## Delete past work
+
+From **⋯** on its page: "Delete this job? Its photos go with it, and the task's next date is worked out again. The equipment's hour meter reading is not lowered. This can't be undone."
+
+### Reading in doubt (after a delete or an edit)
+
+When the deleted intervention, or the edited one whose reading was lowered, cleared or moved to another equipment, recorded the equipment's current reading, the reading may have come from it (see [data-model.md](../data-model.md#reading-in-doubt)). Once the delete or the edit is saved, a modal asks:
+
+- Title: *"Keep the hour meter reading?"*
+- Text: *"This job recorded 500 h, the current reading of Main Engine. The reading may have come from it."*
+- **Keep the reading** (primary, focused: the default). Closes the modal; nothing changes, freshness included. Closing the modal any other way (overlay click) also keeps it.
+- **Correct the reading**: opens [Correct reading](./equipments.md#flow-correct-the-reading) for that equipment, prefilled as [data-model.md](../data-model.md#reading-in-doubt) says: the highest reading left in the current counter period, else the latest replacement's first reading, else empty.
+
+When the current reading is higher than the intervention's, nothing is asked: the reading is kept.
+
+On an equipment with hour-meter replacements, only interventions of the current counter period put the reading in doubt; moving one's date before the latest replacement counts as no longer recording the reading. The correction is then prefilled with the highest reading left in the current period, or the latest replacement's new counter's first reading.
+
+Deleting the equipment's **latest** hour-meter replacement (or moving its date before another one) puts the counter before it back in use. The same modal asks, with the text *"This replacement started the counter Main Engine's reading, 1 491 h, was read on."*; **Correct the reading** is prefilled with the replacement's old counter's last reading. The delete confirmation of a replacement reads: *"Delete this hour meter replacement? Total hours and the next dates are worked out again. The equipment's reading is not changed."*
+
+Nothing is asked either when another intervention left on the equipment still recorded the current reading (the reading is still backed by the history), or when the equipment's reading, reloaded once the change is saved, no longer equals the one in doubt (it changed meanwhile, e.g. in another tab).
 
 ## Hour-meter replacement mode
 
-The form records an [hour-meter replacement](../data-model.md#hour-meter-replacement) when opened from the equipment detail header's **"Hour-meter replaced"**, or when editing a replacement from a History list. In this mode:
+The [edit form](#edit-past-work) records an [hour-meter replacement](../data-model.md#hour-meter-replacement) when opened from **Hour meter replaced**, in the **⋯** menu of the equipment page, or when editing a replacement from its [page](./history.md#past-work-page). In this mode:
 
-- **Equipment** is fixed (hidden on Equipment detail, disabled elsewhere): a replacement cannot move.
-- **Exceptional intervention** is checked and disabled; **Task** is disabled.
-- **Exceptional intervention label** is prefilled *"Hour-meter replaced"* on a new one, and editable.
-- **Hours** is labelled **Old counter's last reading**, required; prefilled with the equipment's current reading on a new one.
+- **What was done** shows the equipment, and cannot be changed: a replacement cannot move.
+- **What was fixed** is prefilled *"Hour meter replaced"* on a new one, and editable.
+- **Hour meter** is labelled **Old counter's last reading**, required; prefilled with the equipment's current reading on a new one.
 - **New counter's first reading** (required, `0` or more, defaults to `0`) comes right after it, with the hint *"What the new or reset counter showed when it started, usually 0."*
-- Date, Location, Done by, Comments and photos are as on any intervention.
+- Date, Place, Done by and Comment are as on any past work. Photos are added on its page.
 - Save is disabled until the date, the label and both readings are filled.
 
-The form's title is *"Hour-meter replaced"* (new) or *"Edit hour-meter replacement"*. "+ Log intervention" never offers this mode.
+The form's title is *"Hour meter replaced"* (new) or *"Edit the hour meter replacement"*. Log work never offers this mode.
 
 ### Which counter is the reading on?
 
 After saving a replacement (new or edited) that is the equipment's latest, when its reading is not the new counter's first reading, a modal asks (see [data-model.md](../data-model.md#which-counter-the-reading-is-on)):
 
 - Title: *"Which counter is the reading on?"*
-- Text: *"Main Engine reads 1 491 h. Was that read on the new hour-meter, fitted on 2014-05-27?"* With no reading: *"Main Engine has no reading yet."*
+- Text: *"Main Engine reads 1 491 h. Was that read on the new hour meter, fitted on 27 May 2014?"* With no reading: *"Main Engine has no reading yet."*
 - **Keep the reading** (primary, focused: the default): *"Yes, keep 1 491 h"*. Nothing changes. Closing the modal any other way also keeps it. When there is no reading, the button reads *"Not now"*.
-- **Set it to 0 h**: the reading becomes the new counter's first reading, through `PUT /equipments/{id}/hours/correction`, and its freshness becomes "now". Used when the counter was changed today and the reading is still the old one's.
-
-## Side effects on save
-
-- A new Intervention row is created.
-- The equipment's `hours` is updated to the new value if greater than current, and its `hours_updated_at` is set to "now". An equal or lower value leaves both unchanged.
-- For **standard** interventions: the parent task's next-due is recomputed; the dashboard refreshes (the task may disappear if no longer due). On an expiry task, the next due date becomes the expiry date entered.
-- For **exceptional** interventions: no task due-date side effect; the dashboard is not affected.
-
-## Editing / deleting an intervention
-
-- Past interventions are editable and deletable from:
-  - The equipment's **History** tab.
-  - The global **History** screen.
-- Editing opens the full form prefilled, from every entry point, with the intervention's equipment: the task's equipment for a standard intervention, the intervention's own for an exceptional one. Saving an edit applies the same hour-meter rule as logging: a higher hours value, read on the counter in use now, raises the equipment's reading, an equal or lower one leaves it unchanged.
-- Deleting requires a confirmation: *"Are you sure you want to delete this intervention? Task due dates will be recomputed from the remaining history. The equipment's hour-meter reading is not lowered."* Next-due dates are recomputed from the remaining history; the equipment's reading is kept.
-
-### Reading in doubt (after a delete or an edit)
-
-When the deleted intervention, or the edited one whose reading was lowered, cleared or moved to another equipment, recorded the equipment's current reading, the reading may have come from it (see [data-model.md](../data-model.md#reading-in-doubt)). Once the delete or the edit is saved, a modal asks:
-
-- Title: *"Keep the hour-meter reading?"*
-- Text: *"This intervention recorded 500 h, the current reading of Main Engine. The reading may have come from it."*
-- **Keep the reading** (primary, focused: the default). Closes the modal; nothing changes, freshness included. Closing the modal any other way (overlay click) also keeps it.
-- **Correct the reading**: opens [Correct reading](./equipments.md#flow-correct-the-reading) for that equipment, prefilled with the highest reading left on its interventions, or empty if there is none.
-
-When the current reading is higher than the intervention's, nothing is asked: the reading is kept.
-
-On an equipment with hour-meter replacements, only interventions of the current counter period put the reading in doubt; moving one's date before the latest replacement counts as no longer recording the reading. The correction is then prefilled with the highest reading left in the current period, or the latest replacement's new counter's first reading.
-
-Deleting the equipment's **latest** hour-meter replacement (or moving its date before another one) puts the counter before it back in use. The same modal asks, with the text *"This replacement started the counter Main Engine's reading, 1 491 h, was read on."*; **Correct the reading** is prefilled with the replacement's old counter's last reading. The delete confirmation of a replacement reads: *"Are you sure you want to delete this hour-meter replacement? Total hours and task due dates will be recomputed from the remaining history. The equipment's reading is not changed."*
-
-Nothing is asked either when another intervention left on the equipment still recorded the current reading (the reading is still backed by the history), or when the equipment's reading, reloaded once the change is saved, no longer equals the one in doubt (it changed meanwhile, e.g. in another tab).
-
-## User flow: mark a task done from the dashboard
-
-1. User is on the Dashboard, sees an overdue task.
-2. Taps **"Done"**.
-3. The intervention form opens with the task's equipment and the task selected, date = today, hours = the equipment's current reading (empty when it has none yet).
-4. User taps **Save** (an expiry task first needs its expiry date).
-5. The form closes. Task disappears from the dashboard (or is reordered).
-
-## Photos (issue #25)
-
-An intervention can have photos attached (e.g. the state of a part before/after the work). Photos are attached in the intervention form once the intervention is saved: a new log (from Done or "+ Log intervention") shows a hint to save first; editing a past intervention from the History tab shows its photos.
-
-- The history list shows a photo count badge when photos are present (e.g. *"3 photos"*).
-- The intervention detail/edit view shows a photo grid at the bottom with an **"+ Add photo"** button. A photo is a JPEG, PNG, WebP or GIF image of up to 10 MB.
-- A refused upload shows the server's reason in a red banner above the grid, e.g. *"file exceeds the 10 MB limit"* or *"only JPEG, PNG, WebP and GIF images are allowed"*. The generic *"Failed to upload photo"* shows only when the response gives no reason (e.g. the server is unreachable) (issue #129).
-- Each photo can be deleted individually.
-- Tapping a photo opens it full-screen.
-- A photo whose file is gone from the server shows a *"Photo missing on server"* placeholder instead of a broken image. It does not open full-screen and can still be deleted (issue #122).
-
-See [file-storage.md](../file-storage.md) for the storage design.
-
-## Layout sketch (opened from Done)
-
-```
-+-----------------------------------+
-|  Log intervention                 |
-+-----------------------------------+
-|  Equipment [ Main Engine      ▾ ] |   (hidden on Equipment detail)
-|  [ ] Exceptional intervention ⓘ   |
-|  Task      [ Oil change       ▾ ] |
-|  Date      [ 2026-05-13       ▾ ] |
-|  Hours     [ 1245               ] |   (only if applicable)
-|  Location  [                    ] |
-|  Done by   [                    ] |
-|  Comments  [                    ] |
-|  Save the intervention to attach  |
-|  photos.                          |
-|                                   |
-|            [ Cancel ]  [ Save ]   |
-+-----------------------------------+
-```
+- **Set it to 0 h** (the button shows the new counter's first reading, whatever it is): the reading becomes the new counter's first reading, through `PUT /equipments/{id}/hours/correction`, and its freshness becomes "now". Used when the counter was changed today and the reading is still the old one's.

@@ -1,6 +1,6 @@
 # Settings
 
-App-wide settings. Kept intentionally short — OpenMaintenance is minimalist.
+App-wide settings, from the top bar on a computer and from the gear on Home on a phone. Kept intentionally short — OpenMaintenance is minimalist.
 
 ## Sections
 
@@ -31,10 +31,11 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 
 ### Appearance
 - **Theme**: Auto (follow system) / Light / Dark. Default: Auto.
+- **Show the tour**: opens Home and plays the [tour](./dashboard.md#tour) of the main features again.
 
 ### Localisation
 
-**Not built yet.** The app is in English, dates are YYYY-MM-DD and numbers follow the browser; only the [report](./report.md) has a language picker. The section will hold:
+**Not built yet.** The app is in English, dates read "24 Apr 2027" ([design.md](./design.md#dates-and-numbers)) and numbers follow the browser; only the [report](./report.md) has a language picker. The section will hold:
 
 All locale settings are independent — changing the language does not change the date format, and vice versa. See [localisation.md](../localisation.md) for detection logic, persistence keys, and the full list of translatable strings.
 
@@ -216,7 +217,7 @@ The page opens on the first of three steps, all on the same page.
 ## Future settings (out of scope for v1)
 
 - "Due soon" window (currently fixed: the last 20% of the interval, 30 days or 10 h at most).
-- Hour-meter **staleness threshold** (default: 7 days). Equipments whose `hours_updated_at` is older than this threshold are emphasized in the Dashboard freshness banner.
+- Hour-meter **staleness threshold** (default: 7 days). Equipments whose `hours_updated_at` is older than this threshold are the ones Home reminds about.
 - CSV export.
 - Notification settings.
 
@@ -239,6 +240,7 @@ The page opens on the first of three steps, all on the same page.
 |                                                      |
 |  Appearance                                          |
 |    Theme   ( ) Auto   ( ) Light   ( ) Dark           |
+|    [ Show the tour ]                                 |
 |                                                      |
 |  Localisation (not built yet)                        |
 |    Language        [ English        v ]              |
