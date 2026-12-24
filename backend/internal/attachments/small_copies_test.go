@@ -609,6 +609,39 @@ func TestOpenSizedCopyIsKeptAndRemade(t *testing.T) {
 	}
 }
 
+// Issue #317 review: a photo deleted while its copy is being made must not
+// leave the copy behind — a copy is removed with its photo
+// (doc/file-storage.md, "Small copies of photos"). The deletion lands after
+// the photo was read and its copies removed, but before the copy is renamed
+// into place: the removal finds no copy yet, and only makeCopy can take the
+// renamed copy back.
+func TestSmallCopy_PhotoDeletedMidCopyLeavesNoCopy(t *testing.T) {
+	s := newTestStore(t)
+	o := TaskPhotos(1, 7)
+	a := addSizedPhoto(t, s, o, "photo.jpg", encodeJPEG(t, testImage(400, 200)))
+	relPath := o.path(a.Name)
+	cacheAbs := copyPath(s, o, a, SizeSmall)
+
+	orig := beforeCopyRename
+	beforeCopyRename = func() {
+		// The photo is deleted, and its copies removed, while the copy is
+		// being made — after the original was read, before the rename.
+		if err := os.Remove(s.abs(relPath)); err != nil {
+			t.Errorf("remove the photo mid-copy: %v", err)
+		}
+		s.removeCopies(relPath) // finds no copy yet
+	}
+	t.Cleanup(func() { beforeCopyRename = orig })
+
+	path, ok := s.smallCopy(relPath, SizeSmall)
+	if ok {
+		t.Errorf("smallCopy = %s, true; want false, the photo being gone", path)
+	}
+	if _, err := os.Stat(cacheAbs); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a copy outlives its photo at %s", cacheAbs)
+	}
+}
+
 // One copy is made at a time: concurrent requests for the same new copy all
 // wait and get the same, complete copy (run with -race).
 func TestOpenSizedOneCopyAtATime(t *testing.T) {

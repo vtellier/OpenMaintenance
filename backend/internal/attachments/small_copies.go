@@ -78,6 +78,11 @@ const (
 // same copy waits for the first and then finds it made.
 var copyMu sync.Mutex
 
+// beforeCopyRename runs in makeCopy just before the copy is renamed into
+// place, the photo having been read. Tests swap it to delete or replace the
+// photo mid-copy (issue #317 review: a copy must not outlive its photo).
+var beforeCopyRename func()
+
 // errAlreadySmall reports a photo already smaller than the requested copy:
 // it is served as it is.
 var errAlreadySmall = errors.New("the photo is already smaller than the requested copy")
@@ -232,6 +237,9 @@ func (s *Store) makeCopy(relPath, cacheAbs string, target int) error {
 	}
 	if err := tmp.Close(); err != nil {
 		return err
+	}
+	if beforeCopyRename != nil {
+		beforeCopyRename()
 	}
 	return os.Rename(tmpName, cacheAbs)
 }
