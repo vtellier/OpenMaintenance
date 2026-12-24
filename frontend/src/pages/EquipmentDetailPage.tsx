@@ -569,7 +569,7 @@ function DocumentsTab({ documents, loaded, error, uploading, uploadError, onUplo
   else if (documents.length === 0) {
     list = (
       <p className="page__empty">No documents attached.{' '}
-        <label className="upload-inline">Add your first document<input type="file" style={{ display: 'none' }} onChange={onUpload} /></label>
+        <label className="upload-inline">Add your first document<input type="file" className="visually-hidden" onChange={onUpload} /></label>
       </p>
     )
   } else {
@@ -586,7 +586,7 @@ function DocumentsTab({ documents, loaded, error, uploading, uploadError, onUplo
         <h2>Documents</h2>
         <label className="btn btn--accent">
           {uploading ? 'Adding...' : 'Add a document'}
-          <input type="file" style={{ display: 'none' }} onChange={onUpload} disabled={uploading} />
+          <input type="file" className="visually-hidden" onChange={onUpload} disabled={uploading} />
         </label>
       </div>
       {uploadError && <div className="flash flash--error">{uploadError}</div>}

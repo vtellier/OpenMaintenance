@@ -168,7 +168,11 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
             {f.missing
               // A photo missing on the server has nothing to show full-screen (#122).
               ? <div className="photo-thumb__missing" title={f.originalName}>Photo missing on the server</div>
-              : <img className="photo-thumb__img" src={photoThumbnailUrl(f.url)} alt={f.originalName} onClick={() => setViewing(f)} />}
+              : (
+                <button type="button" className="photo-thumb__button" onClick={() => setViewing(f)}>
+                  <img className="photo-thumb__img" src={photoThumbnailUrl(f.url)} alt={f.originalName} />
+                </button>
+              )}
             <button className="photo-thumb__del" title="Delete photo" onClick={() => setConfirmDelete(f)} disabled={deletingName === f.name}>×</button>
           </div>
         ))}
@@ -186,7 +190,7 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
         <label className="photo-add">
           <Icon name="plus" />
           {adding === null ? 'Add a photo' : addingText(adding)}
-          <input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onUploadChange} disabled={adding !== null} />
+          <input type="file" accept="image/*" multiple className="visually-hidden" onChange={onUploadChange} disabled={adding !== null} />
         </label>
       </div>
       {confirmDelete && (

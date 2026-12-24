@@ -524,6 +524,12 @@ button, a { font: inherit; }
   background: var(--card-hover);
 }
 
+/* A .btn that is a label around a visually hidden file input shows the focus. */
+label.btn:focus-within {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
 .btn--accent {
   border-color: var(--accent);
   background: var(--accent-dim);
@@ -1769,6 +1775,11 @@ div.doc-row__open {
   text-decoration: underline;
 }
 
+.upload-inline:focus-within {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
 /* ── History list ── */
 
 /* Default (tablet / desktop ≥ 768px): plain table. See @media below for mobile cards. */
@@ -2050,11 +2061,20 @@ div.doc-row__open {
   }
 }
 
+.photo-thumb__button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
 .photo-thumb__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  cursor: zoom-in;
   display: block;
 }
 
@@ -2113,6 +2133,12 @@ div.doc-row__open {
   font-weight: 700;
   color: var(--link);
   cursor: pointer;
+}
+
+/* The file input is visually hidden but focusable: the label shows the focus. */
+.photo-add:focus-within {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
 }
 
 .photo-badge {
