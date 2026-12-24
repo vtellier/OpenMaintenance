@@ -10,6 +10,9 @@ import { API, expect, test, type Page } from '../fixtures'
  * The file lists are stubbed with `page.route`: the backend cannot be told to
  * lose a file from the browser. The backend side (`missing` in the list) is
  * covered by backend/tests/missing_file_test.go.
+ *
+ * The grid of #320 shows the small copy of each photo ("Photo missing on the
+ * server" for a gone one), so the stub serves the bytes of any size asked.
  */
 
 function fileInfo(name: string, originalName: string, url: string, missing: boolean, size: number) {
@@ -84,7 +87,7 @@ test('a missing photo shows a placeholder, does not open the viewer, and can be 
 
   const thumb = page.locator('.photo-thumb')
   await expect(thumb).toHaveCount(1)
-  await expect(thumb).toContainText('Photo missing on server')
+  await expect(thumb).toContainText('Photo missing on the server')
   await expect(thumb.getByRole('img')).toHaveCount(0)
 
   await thumb.locator('.photo-thumb__missing').click()
@@ -121,9 +124,9 @@ const PNG_1PX = Buffer.from(
 
 /**
  * Stubs a file list whose DELETE removes the entry from the next GET. A
- * listed file that is not missing is served as a tiny PNG: its bytes are not
- * on the backend, and a 404 for its <img> would fail the test as a console
- * error.
+ * listed file that is not missing is served as a tiny PNG, whatever size the
+ * grid asks (its bytes are not on the backend, and a 404 for its <img> would
+ * fail the test as a console error).
  */
 async function stubFileList(page: Page, base: string, initial: ReturnType<typeof fileInfo>[]) {
   let files = initial
@@ -131,7 +134,8 @@ async function stubFileList(page: Page, base: string, initial: ReturnType<typeof
     route.request().method() === 'GET' ? route.fulfill({ json: files }) : route.fallback(),
   )
   await page.route(`**${base}/*`, route => {
-    const name = route.request().url().split('/').pop()
+    // The stored name, without the size query the grid's thumbnails add.
+    const name = route.request().url().split('/').pop()?.split('?')[0]
     const method = route.request().method()
     if (method === 'GET' && files.some(f => f.name === name && !f.missing)) {
       return route.fulfill({ contentType: 'image/png', body: PNG_1PX })
@@ -203,11 +207,11 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     await expect(thumbs).toHaveCount(1)
     await expect(thumbs).not.toContainText('renderTemplate')
     if (kept.missing) {
-      await expect(thumbs).toContainText('Photo missing on server')
+      await expect(thumbs).toContainText('Photo missing on the server')
       await expect(thumbs.getByRole('img')).toHaveCount(0)
     } else {
-      await expect(thumbs).not.toContainText('Photo missing on server')
-      await expect(thumbs.getByRole('img')).toHaveAttribute('src', kept.url)
+      await expect(thumbs).not.toContainText('Photo missing on the server')
+      await expect(thumbs.getByRole('img')).toHaveAttribute('src', `${kept.url}?size=small`)
       await thumbs.getByRole('img').click()
       await expect(page.locator('.photo-viewer__img')).toHaveAttribute('src', kept.url)
     }

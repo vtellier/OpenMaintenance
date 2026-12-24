@@ -205,8 +205,8 @@ Requests to the app itself are not touched.
 | `equipment-groups.spec.ts` | Feature, not a bug: a group created from the equipment form lists its equipments, shows its worst status and stays collapsed after a reload; deleting a group keeps its equipments; the detail-header icon change keeps the group; the History filter shows a group's interventions; a group created then the form cancelled shows as an empty section without duplicating the list (issue #112) | — |
 | `decommissioned-equipment.spec.ts` | Feature, not a bug: decommissioning an equipment from the edit form shows its badge, takes it off the Dashboard (due tasks and hour-meter reminder) and the Equipments list until "Show decommissioned" shows it dimmed in its group, and the intervention form still lists it last, marked (issue #113) | — |
 | `equipment-upload-error-shows-reason.spec.ts` | A refused document upload showed "Failed to upload document" instead of the backend's reason, e.g. "file exceeds the 50 MB limit" (issue #119) | — |
-| `missing-file-says-so.spec.ts` | A document whose file was gone from the server showed "0 B" with a failing Download link, and a missing photo showed a broken image; both now say "missing on server" and can still be deleted; after a delete shifts the list, each row and photo tile still shows its own file (issue #122), and the delete logs no uncaught Arrow.js error (issue #139) | — |
-| `photo-upload-error-shows-reason.spec.ts` | A refused photo upload showed "Failed to upload photo" instead of the backend's reason, e.g. "file exceeds the 10 MB limit" or "only JPEG, PNG, WebP and GIF images are allowed"; the generic message stays when the response gives no reason (issue #129) | — |
+| `missing-file-says-so.spec.ts` | A document whose file was gone from the server showed "0 B" with a failing Download link, and a missing photo showed a broken image; both now say so ("File missing on the server", "Photo missing on the server") and can still be deleted; after a delete shifts the list, each row and photo tile still shows its own file (issue #122), and the delete logs no uncaught Arrow.js error (issue #139); the grid's thumbnails are the server's small copies (#320) | — |
+| `photo-upload-error-shows-reason.spec.ts` | A refused photo upload showed a generic message instead of the backend's reason, e.g. "file exceeds the 10 MB limit" or "only JPEG, PNG, WebP and GIF images are allowed"; the generic message ("Could not add the photo" since the grid of #320) stays when the response gives no reason (issue #129) | — |
 | `dashboard-no-same-hours-without-reading.spec.ts` | The dashboard hour-meter banner offered "Same hours" for an equipment with no reading yet, and one tap recorded 0 h the user never entered; its row now offers only Update (issue #130) | — |
 | `navigation.spec.ts` | Flow, not a bug: `/` lands on the Dashboard, each section is one click away in the navigation the viewport shows and is highlighted once open (Equipments on an equipment page too), the app name goes to the Dashboard. Runs in both projects (issue #150) | — |
 | `mobile-tab-bar.spec.ts` | Flow, not a bug, `mobile` project only: the bottom tab bar replaces the top navbar, has four tabs with an icon and a label, opens and highlights each section when tapped, and stays at the bottom while the page scrolls. The width where it switches is pinned at both edges: a portrait tablet (768 px) gets the tab bar, a landscape tablet (1024 px) the top navbar (issue #174) (issue #150) | — |
@@ -256,6 +256,7 @@ Requests to the app itself are not touched.
 | `tests/sign-in/report-print.spec.ts` | For an account in two or more spaces, the space switcher's bar printed at the top of the equipment report: in print media, at a portrait page's width, it is hidden (own instance, both projects) (issue #305) | — |
 | `detail-header-stale-reading.spec.ts` | The equipment page's header did not emphasize a reading more than 30 days old, as the card does (issue #308) | — |
 | `tests/sign-in/code-step.spec.ts` | The code step, on the sign-in and invite pages (own instance, both projects): an expired one went back to the password with no message; the field let a phone capitalise and correct a recovery code, and the invite's step said nothing of recovery codes (issue #306) | — |
+| `photo-grid.spec.ts` | Flow, not a bug: the photo grid of the forms (doc/gui/photos.md, "Photo grid") — thumbnails from the server's small copies, several photos chosen at once with their progress, and each refusal with its reason under the grid while the others of the same choice are still added (issue #320) | — |
 
 ## Flow map
 
@@ -357,7 +358,7 @@ is the bug.
 | Flow: Mark a task as done | `done-opens-full-form-prefilled.spec.ts`, `equipment-task-refresh.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts` |
 | Flow: Export tasks | `task-export.spec.ts` (the Markdown: Vitest tests of `src/lib/taskExport.ts`) |
 | Flow: Equipment report | `equipment-report.spec.ts`, `mobile-equipment-report.spec.ts`; the print of an account in two spaces: `tests/sign-in/report-print.spec.ts` (the document: Vitest tests of `src/lib/report.ts`) |
-| Photos on tasks: add, count on the row, reload, delete; save-first hint; delete modal wording | `task-photos.spec.ts` (refused upload and missing photo: the section is the intervention form's, pinned by `photo-upload-error-shows-reason.spec.ts` and `missing-file-says-so.spec.ts`) |
+| Photos on tasks: add, count on the row, reload, delete; save-first hint; delete modal wording | `task-photos.spec.ts` (refused upload and missing photo: the section is the intervention form's, pinned by `photo-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` and `photo-grid.spec.ts`) |
 
 ### Interventions (`doc/gui/interventions.md`)
 
@@ -380,6 +381,7 @@ is the bug.
 | Hour-meter replacement mode, and which counter the reading is on | `hour-meter-replacement.spec.ts` |
 | Reading in doubt: not asked when another intervention backs the reading, or the reading changed meanwhile | Uncovered here: rules in `src/lib/readingDoubt.ts`, checked by its Vitest test |
 | Photos: add, count badge, full screen, delete | `intervention-photos-and-hours.spec.ts` |
+| Photo grid: small-copy thumbnails, several at once with progress, each refusal with its reason | `photo-grid.spec.ts` |
 | Photos: save first hint, refused upload, missing photo | `done-opens-full-form-prefilled.spec.ts`, `photo-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
 
 ### History (`doc/gui/history.md`)

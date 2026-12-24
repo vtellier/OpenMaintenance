@@ -6,7 +6,7 @@ import { API, apiPost, expect, test } from '../fixtures'
  * a reading lower than the equipment's (doc/gui/interventions.md,
  * "Validation rules", "Side effects on save"). Refused uploads are pinned by
  * photo-upload-error-shows-reason.spec.ts, missing photos by
- * missing-file-says-so.spec.ts.
+ * missing-file-says-so.spec.ts, the grid itself by photo-grid.spec.ts (#320).
  * Issue: #150
  */
 
@@ -27,7 +27,7 @@ test('a photo added to a past intervention shows in its grid and in the history,
   const modal = page.locator('.modal')
   await expect(modal.getByText('No photos yet.')).toBeVisible()
 
-  await modal.getByLabel('+ Add photo', { exact: true }).setInputFiles({
+  await modal.getByLabel('Add a photo', { exact: true }).setInputFiles({
     name: 'photo-flow-drum.png', mimeType: 'image/png', buffer: PNG,
   })
   const thumb = modal.getByRole('img', { name: 'photo-flow-drum.png' })

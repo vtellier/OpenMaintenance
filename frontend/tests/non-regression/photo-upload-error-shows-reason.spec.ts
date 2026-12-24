@@ -6,6 +6,10 @@ import { API, expect, failedRequest, test, type Page } from '../fixtures'
  * not an image gave the user no clue why it was refused.
  * Issue: #129
  * Fixed in: d4f8e9a (issue #129)
+ *
+ * The grid of #320 renamed the generic message to "Could not add the photo"
+ * and shows each refusal with its reason under the grid, the others of the
+ * same choice still added (pinned by photo-grid.spec.ts).
  */
 
 /** Creates an equipment with one intervention and opens it from History. */
@@ -26,7 +30,7 @@ async function openInterventionPhotos(page: Page, name: string): Promise<number>
   return inv.id
 }
 
-const photoInput = (page: Page) => page.getByLabel('+ Add photo', { exact: true })
+const photoInput = (page: Page) => page.getByLabel('Add a photo', { exact: true })
 
 test("a file that is not an image shows the backend's reason", async ({ page, expectErrors }) => {
   const id = await openInterventionPhotos(page, 'Photo Reason Bilge Pump')
@@ -81,5 +85,5 @@ test('a refused upload with no reason falls back to the generic message', async 
     buffer: Buffer.from('stand-in for a photo'),
   })
 
-  await expect(page.locator('.photo-section').locator('.flash--error')).toHaveText('Failed to upload photo')
+  await expect(page.locator('.photo-section').locator('.flash--error')).toHaveText('Could not add the photo')
 })
