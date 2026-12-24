@@ -162,10 +162,11 @@ describe('formatCalendarDate', () => {
       const d = new Date(base + days * 86400000)
       return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0')
     }
-    // Both days land in April 2027, another calendar year: only the 120-day
-    // rule can leave the year out.
+    // All three days land in April 2027, another calendar year: only the
+    // 120-day rule can leave the year out, and it does through the 120th day.
     expect(formatCalendarDate(inDays(119))).not.toMatch(/\d{4}/)
-    expect(formatCalendarDate(inDays(120))).toMatch(/ \d{4}$/)
+    expect(formatCalendarDate(inDays(120))).not.toMatch(/\d{4}/)
+    expect(formatCalendarDate(inDays(121))).toMatch(/ \d{4}$/)
   })
 
   it('keeps the year of a past date of another year, however recent', () => {

@@ -7,7 +7,7 @@ describe('dueTimingText', () => {
     expect(dueTimingText({ dueTrigger: 'months', dueInDays: -3 })).toBe('3 days late')
     expect(dueTimingText({ dueTrigger: 'months', dueInDays: -1 })).toBe('1 day late')
     expect(dueTimingText({ dueTrigger: 'months', dueInDays: -75 })).toBe('75 days late')
-    expect(dueTimingText({ dueTrigger: 'months', dueInDays: 0 })).toBe('today')
+    expect(dueTimingText({ dueTrigger: 'months', dueInDays: 0 })).toBe('Due today')
     expect(dueTimingText({ dueTrigger: 'months', dueInDays: 1 })).toBe('in 1 day')
     expect(dueTimingText({ dueTrigger: 'months', dueInDays: 12 })).toBe('in 12 days')
   })
@@ -20,7 +20,7 @@ describe('dueTimingText', () => {
 
   it('renders the hours of an hours-driven task', () => {
     expect(dueTimingText({ dueTrigger: 'hours', dueInHours: -120 })).toBe('120 h over')
-    expect(dueTimingText({ dueTrigger: 'hours', dueInHours: 0.2 })).toBe('now')
+    expect(dueTimingText({ dueTrigger: 'hours', dueInHours: 0.2 })).toBe('Due now')
     expect(dueTimingText({ dueTrigger: 'hours', dueInHours: 8 })).toBe('in 8 h')
   })
 
@@ -41,10 +41,10 @@ describe('dueTimingText', () => {
   it('names everything an incomplete task lacks', () => {
     const incomplete = { dueStatus: 'incomplete' as const }
     expect(dueTimingText({ ...incomplete, dueTrigger: 'expiry', missing: ['expiry_date'] })).toBe('no expiry date')
-    expect(dueTimingText({ ...incomplete, dueTrigger: 'months', missing: ['date_baseline'] })).toBe('never done, no commissioning date')
+    expect(dueTimingText({ ...incomplete, dueTrigger: 'months', missing: ['date_baseline'] })).toBe('never done, no in-service date')
     expect(dueTimingText({ ...incomplete, dueTrigger: 'hours', missing: ['hours_reading'] })).toBe('no hour meter reading')
     expect(dueTimingText({ ...incomplete, dueTrigger: 'months', missing: ['date_baseline', 'hours_reading'] }))
-      .toBe('never done, no commissioning date · no hour meter reading')
+      .toBe('never done, no in-service date · no hour meter reading')
   })
 
   it('does not show the amount of the other rule as the timing of an incomplete task', () => {

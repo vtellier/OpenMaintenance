@@ -43,7 +43,7 @@ describe('the form in replacement mode', () => {
   const opened = prefill({ replacement: { equipmentId: 1 } }, ctx)
 
   it('opens with the current reading, 0 h and the label', () => {
-    expect(opened).toMatchObject({ editId: null, equipmentId: 1, taskId: null, isExceptional: true, exceptionalLabel: 'Hour meter replaced', hours: 1491, replacement: { meterStart: 0 } })
+    expect(opened).toMatchObject({ editId: null, equipmentId: 1, taskId: null, isExceptional: true, exceptionalLabel: 'Hour-meter replaced', hours: 1491, replacement: { meterStart: 0 } })
     expect(formTitle(opened)).toBe('Hour meter replaced')
     expect(prefill({ replacement: { equipmentId: 3 } }, { ...ctx, equipments: [{ id: 3, tracksHours: true }] }).hours).toBeNull()
   })
