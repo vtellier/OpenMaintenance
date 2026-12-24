@@ -283,6 +283,32 @@ func TestSetAside_AcceptsTheBoundaries(t *testing.T) {
 	}
 }
 
+// Issue #315: PUT and DELETE answer the task as stored, with the updated_at
+// their write set, not the one the task had when the request started.
+func TestSetAside_AnswersTheNewUpdatedAt(t *testing.T) {
+	e, _, _, taskID := asideServer(t)
+	base := "/api/tasks/" + itoa(taskID) + "/set-aside"
+	read := func() map[string]any {
+		return expectJSON(t, send(t, e, http.MethodGet, "/api/tasks/"+itoa(taskID)+"?today="+day(0), nil), http.StatusOK, "read")
+	}
+
+	before := read()["updated_at"]
+	put := expectJSON(t, send(t, e, http.MethodPut, base+"?today="+day(0), map[string]any{
+		"reason": "part", "since": day(-2),
+	}), http.StatusOK, "set aside")
+	if put["updated_at"] == before {
+		t.Errorf("PUT answered the old updated_at %v", before)
+	}
+	if stored := read()["updated_at"]; put["updated_at"] != stored {
+		t.Errorf("PUT answered updated_at %v, the stored one is %v", put["updated_at"], stored)
+	}
+
+	broughtBack := expectJSON(t, send(t, e, http.MethodDelete, base+"?today="+day(0), nil), http.StatusOK, "bring back")
+	if stored := read()["updated_at"]; broughtBack["updated_at"] != stored {
+		t.Errorf("DELETE answered updated_at %v, the stored one is %v", broughtBack["updated_at"], stored)
+	}
+}
+
 // Issue #315: a task that matches none answers 404 on both routes.
 func TestSetAside_UnknownTask(t *testing.T) {
 	e, _, _, _ := asideServer(t)
