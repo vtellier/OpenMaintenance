@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"log"
 	"net/http"
 	"sort"
 	"strings"
@@ -95,10 +94,15 @@ func (h *Handler) SearchSpace(ctx echo.Context, slug string, params generated.Se
 	h.attachTaskPhotos(space.ID, tasks)
 	h.attachInterventionPhotos(space.ID, interventions)
 
+	documents, err := h.searchDocuments(q, equipments, equipmentByID, unlimited == string(generated.Documents))
+	if err != nil {
+		return err
+	}
+
 	return ctx.JSON(http.StatusOK, models.SearchResults{
 		Tasks:         h.searchTasks(q, today, tasks, equipmentByID, unlimited == string(generated.Tasks)),
 		Equipments:    h.searchEquipments(q, equipments, groupName, unlimited == string(generated.Equipments)),
-		Documents:     h.searchDocuments(q, equipments, equipmentByID, unlimited == string(generated.Documents)),
+		Documents:     documents,
 		Interventions: h.searchInterventions(q, interventions, taskByID, equipmentByID, unlimited == string(generated.Interventions)),
 	})
 }
@@ -226,16 +230,16 @@ func (h *Handler) searchEquipments(q string, equipments []models.Equipment, grou
 
 // searchDocuments matches the documents of the space's equipments by their
 // file name, and answers their section: the rows whose name matches first,
-// then by date, newest first (doc/gui/search.md, "Results").
-func (h *Handler) searchDocuments(q string, equipments []models.Equipment, equipmentByID map[int]*models.Equipment, unlimited bool) models.SearchSection {
+// then by date, newest first (doc/gui/search.md, "Results"). A failed read
+// is the search's error, not an empty section.
+func (h *Handler) searchDocuments(q string, equipments []models.Equipment, equipmentByID map[int]*models.Equipment, unlimited bool) (models.SearchSection, error) {
 	ids := make([]int, 0, len(equipments))
 	for _, eq := range equipments {
 		ids = append(ids, eq.ID)
 	}
 	docs, err := h.attachments().ListByOwners(attachments.Document, ids)
 	if err != nil {
-		log.Printf("list the documents of the space: %v", err)
-		return searchSection([]models.SearchItem{}, unlimited)
+		return models.SearchSection{}, err
 	}
 	type ranked struct {
 		doc       attachments.OwnedAttachment
@@ -281,7 +285,7 @@ func (h *Handler) searchDocuments(q string, equipments []models.Equipment, equip
 		}
 		items = append(items, item)
 	}
-	return searchSection(items, unlimited)
+	return searchSection(items, unlimited), nil
 }
 
 // searchInterventions matches the past work by its comment, place, done by,
