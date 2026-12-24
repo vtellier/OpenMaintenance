@@ -37,4 +37,12 @@ describe('the icon file', () => {
     expect(html).toContain('width="30"')
     expect(html).toContain('height="30"')
   })
+
+  test('an icon takes its flex rule from the stylesheet, not an inline style', () => {
+    const html = renderToStaticMarkup(<Icon name="home" />)
+    expect(html).not.toContain('style=')
+    expect(html).toContain('class="icon"')
+    const named = renderToStaticMarkup(<Icon name="home" className="star" />)
+    expect(named).toContain('class="icon star"')
+  })
 })

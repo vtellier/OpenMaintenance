@@ -14,7 +14,9 @@ describe('the leave-without-saving question', () => {
   })
 
   test('Leave discards the changes, Keep editing is focused', () => {
-    expect(html).toMatch(/class="button button--danger"[^>]*>Leave</)
+    // Red means late and the Delete of its confirm dialog, nothing else
+    // (doc/gui/design.md, principle 4): Leave is a text-only button.
+    expect(html).toMatch(/class="button button--text"[^>]*>Leave</)
     expect(html).toMatch(/class="button button--secondary" autofocus="">Keep editing</)
   })
 })

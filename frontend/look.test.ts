@@ -248,3 +248,23 @@ describe('the focus, the sizes and the tabs of the look', () => {
     expect(blockOf('.navbar-mobile')).toContain('env(safe-area-inset-bottom)')
   })
 })
+
+// Review of #319, findings 3 and 13: red means late and the Delete of its
+// confirm dialog, nothing else; an icon's flex rule lives in the
+// stylesheet, not in an inline style.
+describe('the red and the icons of the look', () => {
+  const read = (p: string) => readFileSync(path.join(__dirname, 'src', p), 'utf8')
+
+  test('no red button outside a confirm dialog', () => {
+    // The leave question's Leave discards changes; it is not a delete.
+    expect(read('components/LeaveWithoutSaving.tsx')).not.toContain('button--danger')
+    // The Del of a task or history row opens the confirm; it is not red itself.
+    for (const p of ['components/HistoryList.tsx', 'pages/EquipmentDetailPage.tsx']) {
+      expect(read(p), p).not.toMatch(/btn--small btn--danger/)
+    }
+  })
+
+  test("an icon's flex rule lives in the stylesheet", () => {
+    expect(blockOf('.icon {')).toContain('flex: none')
+  })
+})
