@@ -85,6 +85,7 @@ func TestMigrateV18_SecondOpenChangesNothing(t *testing.T) {
 	mustExec(t, first, `UPDATE tasks SET aside_reason = 'part', aside_note = 'Rigger', aside_until = '2027-06-01', aside_since = '2026-12-24' WHERE id = 1`)
 	mustExec(t, first, `UPDATE spaces SET drawing = 'boat' WHERE slug = 'my-space'`)
 	mustExec(t, first, `INSERT INTO equipment_photos (equipment_id, file_path, original_name) VALUES (1, 'files/equipments/1/photo/a.jpg', 'a.jpg')`)
+	writeFile(t, path, "files/equipments/1/photo/a.jpg")
 	first.Close()
 
 	second := migrateFromV12(t, path)

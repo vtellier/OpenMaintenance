@@ -101,6 +101,22 @@ var TaskPhoto = &Kind{
 	},
 }
 
+// EquipmentPhoto is the photo of an equipment (#315), one at most
+// (equipment_id is unique): the same cap, types and inline serving as the
+// photos of a task and of an intervention.
+var EquipmentPhoto = &Kind{
+	table:         "equipment_photos",
+	ownerColumn:   "equipment_id",
+	ownersInSpace: `SELECT id FROM equipments WHERE space_id = ?`,
+	maxSize:       maxPhotoSize,
+	types:         photoTypes,
+	typeRefusal:   photoTypeRefusal,
+	inline:        true,
+	dir: func(equipmentID, _ int) string {
+		return equipmentDir(equipmentID) + "/photo"
+	},
+}
+
 // equipmentDir is the directory, relative to the base directory, holding
 // everything attached under an equipment: its documents and the photos of its
 // tasks and interventions.
