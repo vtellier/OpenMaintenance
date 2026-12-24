@@ -57,13 +57,18 @@ func CreateEquipment(db *sql.DB, space Space, equipment *models.Equipment) error
 	return nil
 }
 
-func GetEquipment(db *sql.DB, id int) (*models.Equipment, error) {
+// GetEquipment reads an equipment with its replacements, on its own or inside
+// the caller's transaction.
+func GetEquipment(db interface {
+	rowQuerier
+	querier
+}, id int) (*models.Equipment, error) {
 	return getEquipment(db, id)
 }
 
 // EquipmentSpaceID is the id of an equipment's space, sql.ErrNoRows when there
-// is no such equipment.
-func EquipmentSpaceID(db *sql.DB, id int) (int64, error) {
+// is no such equipment. It reads on its own or inside the caller's transaction.
+func EquipmentSpaceID(db rowQuerier, id int) (int64, error) {
 	var spaceID int64
 	err := db.QueryRow(`SELECT space_id FROM equipments WHERE id = ?`, id).Scan(&spaceID)
 	return spaceID, err
@@ -227,6 +232,19 @@ func CorrectEquipmentHours(db *sql.DB, id int, hours float64, at time.Time) erro
 	_, err := db.Exec(
 		`UPDATE equipments SET hours = ?, hours_updated_at = ?, updated_at = ? WHERE id = ?`,
 		hours, at, at, id,
+	)
+	return err
+}
+
+// RestoreEquipmentHoursTx puts back, in tx, the reading and the freshness an
+// undo token held before a batch: any values, the stored ones included, at
+// their exact timestamps. Nil clears. Only the hourmeter package calls it,
+// through RestoreUndo: an undo is the other path that can move the meter back,
+// and it restores what the batch itself left, nothing else.
+func RestoreEquipmentHoursTx(tx *sql.Tx, id int, hours *float64, hoursUpdatedAt *time.Time) error {
+	_, err := tx.Exec(
+		`UPDATE equipments SET hours = ?, hours_updated_at = ?, updated_at = ? WHERE id = ?`,
+		hours, hoursUpdatedAt, time.Now(), id,
 	)
 	return err
 }

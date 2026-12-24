@@ -371,8 +371,8 @@ Work is often logged at the end of a day, several tasks at once. One request doe
 **Undo.** `undo` holds the ids of the new interventions and what they changed: each equipment's reading and `hours_updated_at`, each task's `set_aside` and `current_expiry_date`, before and after. The client sends it back as it is to `POST /api/spaces/{slug}/interventions/undo`:
 
 - In one transaction, it deletes those interventions with their photos and puts the previous values back: `204`.
-- **It is refused, with nothing changed, when anything moved since**: one of the interventions was edited or deleted, or a reading, a set-aside or an expiry date is no longer what the batch left. `409` "Something changed since".
-- **It can only touch the space** named in the path: an id outside it answers `404`.
+- **It is refused, with nothing changed, when anything moved since**: one of the interventions was edited or deleted, a reading, a set-aside or an expiry date is no longer what the batch left, or an intervention outside the token, created after the batch, exists on a task or equipment whose values the undo would put back (a later job on a task whose set-aside or expiry date the batch cleared, a later job with `hours_at` equal to the batch's reading). `409` "Something changed since".
+- **It can only touch the space** named in the path: an equipment or task id outside it answers `404`; an intervention id outside it answers `409`, like one deleted since, so the answer does not tell whether a foreign id exists.
 - The server keeps nothing for it. A client could send other values than it received, but only ones it may already set through the other routes.
 
 `POST /api/spaces/{slug}/interventions` stays, for a single one with no undo.

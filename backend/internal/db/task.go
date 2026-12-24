@@ -74,7 +74,8 @@ func CreateTask(db *sql.DB, spaceID int64, task *models.Task) error {
 	return nil
 }
 
-func GetTask(db *sql.DB, id int) (*models.Task, error) {
+// GetTask reads a task, on its own or inside the caller's transaction.
+func GetTask(db rowQuerier, id int) (*models.Task, error) {
 	row := db.QueryRow("SELECT "+taskColumns+" FROM tasks WHERE id = ?", id)
 
 	task := &models.Task{}
@@ -133,6 +134,18 @@ func SetTaskAside(db *sql.DB, id int, reason, note, until, since *string) error 
 // ClearTaskAside brings a task back: its set-aside columns are cleared.
 func ClearTaskAside(db *sql.DB, id int) error {
 	return SetTaskAside(db, id, nil, nil, nil, nil)
+}
+
+// RestoreTaskStateTx puts back, in tx, the set-aside columns and the current
+// expiry date an undo token held before a batch. A nil value clears the
+// column. It runs inside the caller's transaction, so an undo restores the
+// tasks and deletes the jobs together or not at all.
+func RestoreTaskStateTx(tx *sql.Tx, id int, reason, note, until, since, currentExpiryDate *string) error {
+	_, err := tx.Exec(
+		"UPDATE tasks SET aside_reason = ?, aside_note = ?, aside_until = ?, aside_since = ?, current_expiry_date = ?, updated_at = ? WHERE id = ?",
+		reason, note, until, since, currentExpiryDate, time.Now(), id,
+	)
+	return err
 }
 
 func listTasks(db *sql.DB, query string, args ...any) ([]models.Task, error) {

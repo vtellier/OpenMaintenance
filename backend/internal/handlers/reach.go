@@ -146,8 +146,15 @@ func answerStaleReference(ctx echo.Context, err error) error {
 	return err
 }
 
+// dbReader is satisfied by *sql.DB and *sql.Tx, so a read can run on its own
+// or inside the transaction that writes, as a batch log's checks do.
+type dbReader interface {
+	Query(query string, args ...any) (*sql.Rows, error)
+	QueryRow(query string, args ...any) *sql.Row
+}
+
 // equipmentSpace is the id of the space of an equipment, sql.ErrNoRows when
 // there is no such equipment.
-func equipmentSpace(conn *sql.DB, equipmentID int) (int64, error) {
+func equipmentSpace(conn dbReader, equipmentID int) (int64, error) {
 	return db.EquipmentSpaceID(conn, equipmentID)
 }

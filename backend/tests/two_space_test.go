@@ -40,7 +40,7 @@ func (t target) replacer(mine target) *strings.Replacer {
 		"{slug}", t.slug, "{eq}", itoa(t.eq), "{group}", itoa(t.group), "{task}", itoa(t.task),
 		"{inv}", itoa(t.inv), "{doc}", t.doc, "{photo}", t.photo, "{task_photo}", t.taskPhoto,
 		"{my_slug}", mine.slug, "{my_eq}", itoa(mine.eq), "{my_group}", itoa(mine.group),
-		"{my_task}", itoa(mine.task), "{my_inv}", itoa(mine.inv),
+		"{my_task}", itoa(mine.task), "{my_inv}", itoa(mine.inv), "{my_photo}", mine.photo,
 	)
 }
 
@@ -100,6 +100,24 @@ var crossCases = map[string][]crossCase{
 		{method: "POST", path: "/spaces/{my_slug}/interventions", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
 			return map[string]any{"equipment_id": t.eq, "exceptional_label": "x", "date": pastDate()}
 		}},
+	},
+	"POST /spaces/{slug}/interventions/batch": {
+		{method: "POST", path: "/spaces/{slug}/interventions/batch", body: func(t, mine target) any {
+			return map[string]any{"interventions": []map[string]any{{"task_id": t.task, "date": pastDate()}}}
+		}},
+		{method: "POST", path: "/spaces/{my_slug}/interventions/batch", ref: true, wantError: "task not found", body: func(t, mine target) any {
+			return map[string]any{"interventions": []map[string]any{{"task_id": t.task, "date": pastDate()}}}
+		}},
+		{method: "POST", path: "/spaces/{my_slug}/interventions/batch", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
+			return map[string]any{"interventions": []map[string]any{{"equipment_id": t.eq, "exceptional_label": "x", "date": pastDate()}}}
+		}},
+	},
+	"POST /spaces/{slug}/interventions/undo": {
+		// A token that names nothing changes nothing, so the control on the
+		// rows' own space succeeds; the space of the path is checked first.
+		{method: "POST", path: "/spaces/{slug}/interventions/undo", body: bodyOf(map[string]any{
+			"interventions": []any{}, "equipments": []any{}, "tasks": []any{},
+		})},
 	},
 
 	"GET /equipments/{id}":    {{method: "GET", path: "/equipments/{eq}"}},
@@ -172,6 +190,17 @@ var crossCases = map[string][]crossCase{
 	"DELETE /interventions/{id}/files/{filename}": {
 		{method: "DELETE", path: "/interventions/{inv}/files/{photo}"},
 	},
+	"POST /interventions/{id}/files/{filename}/copy": {
+		// The control copies the photo onto the intervention it already
+		// belongs to, which the route allows: it is what makes the control
+		// succeed, one intervention per space being seeded.
+		{method: "POST", path: "/interventions/{inv}/files/{photo}/copy", body: func(t, mine target) any {
+			return map[string]any{"intervention_ids": []int{t.inv}}
+		}},
+		{method: "POST", path: "/interventions/{my_inv}/files/{my_photo}/copy", ref: true, wantError: "intervention not found", body: func(t, mine target) any {
+			return map[string]any{"intervention_ids": []int{t.inv}}
+		}},
+	},
 }
 
 // referenceRoutes are the routes whose body names another row: they must have
@@ -181,6 +210,8 @@ var referenceRoutes = []string{
 	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}",
 	"POST /spaces/{slug}/tasks", "PUT /tasks/{id}",
 	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}",
+	"POST /spaces/{slug}/interventions/batch",
+	"POST /interventions/{id}/files/{filename}/copy",
 }
 
 // Routes that are not data routes. A route of openapi.yaml in none of these
