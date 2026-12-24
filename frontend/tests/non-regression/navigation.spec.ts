@@ -66,6 +66,20 @@ test('Settings is one click away: a link in the top bar, the gear on Home on a p
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
 })
 
+test('the Settings gear of Home shows on a phone only, not at the top bar width', async ({ page, isMobile }) => {
+  await page.goto('/s/my-space/')
+  const gear = page.locator('.home-header__gear')
+  if (isMobile) {
+    await expect(gear).toBeVisible()
+  } else {
+    // From 1024 px up Settings is a link of the top bar, and the gear must
+    // not show beside it (review of #319: the icon button's display:grid
+    // overrode the gear's display:none at 1280 px).
+    await expect(gear).toBeHidden()
+    await expect(appNav(page).getByRole('link', { name: 'Settings' })).toBeVisible()
+  }
+})
+
 test('an equipment page highlights Equipment', async ({ page }) => {
   // Both projects create it: the page is found by its id, not its name.
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Navigation Highlight Pump' })
