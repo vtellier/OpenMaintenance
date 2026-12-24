@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CARD_TASK_NAME_MAX, cardClassName, cardHoursClassName, cardStatusLine, cropText, lastInterventionText, tasksByEquipment } from '@/lib/equipmentCard'
 
 // What an equipment's card says (doc/gui/equipments.md, "Card content").
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('cropText', () => {
   it('keeps a text of up to 30 characters whole', () => {
@@ -46,9 +50,12 @@ describe('tasksByEquipment', () => {
 
 describe('lastInterventionText', () => {
   const tasks = [{ id: 10, name: 'Oil change' }]
+  // Noon on 22 June 2026, local time: the same day in every timezone.
+  const NOW = new Date(2026, 5, 22, 12)
 
   it("names the latest intervention's task and date", () => {
-    expect(lastInterventionText({ taskId: 10, date: '2026-04-12' }, tasks)).toBe('Last: Oil change, 2026-04-12')
+    vi.useFakeTimers({ now: NOW })
+    expect(lastInterventionText({ taskId: 10, date: '2026-04-12' }, tasks)).toBe('Last: Oil change, 12 Apr')
   })
 
   it('says so when there is none', () => {
@@ -56,12 +63,19 @@ describe('lastInterventionText', () => {
   })
 
   it('is labelled with the exceptional label when there is no task (#179)', () => {
-    expect(lastInterventionText({ exceptionalLabel: 'Hull repaint', date: '2026-04-12' }, tasks)).toBe('Last: Hull repaint, 2026-04-12')
+    vi.useFakeTimers({ now: NOW })
+    expect(lastInterventionText({ exceptionalLabel: 'Hull repaint', date: '2026-04-12' }, tasks)).toBe('Last: Hull repaint, 12 Apr')
   })
 
   it('leaves the name empty for an unknown task, and the date for a missing one', () => {
-    expect(lastInterventionText({ taskId: 999, date: '2026-04-12' }, tasks)).toBe('Last: , 2026-04-12')
+    vi.useFakeTimers({ now: NOW })
+    expect(lastInterventionText({ taskId: 999, date: '2026-04-12' }, tasks)).toBe('Last: , 12 Apr')
     expect(lastInterventionText({ taskId: 10 }, tasks)).toBe('Last: Oil change, ')
+  })
+
+  it('keeps the year of a date of another year', () => {
+    vi.useFakeTimers({ now: NOW })
+    expect(lastInterventionText({ taskId: 10, date: '2025-04-12' }, tasks)).toBe('Last: Oil change, 12 Apr 2025')
   })
 })
 

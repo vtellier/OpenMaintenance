@@ -29,7 +29,7 @@ describe('the replacements of an equipment', () => {
 
 describe('the counter hint', () => {
   it('names the replacement that ends the counter period of the date', () => {
-    expect(counterHint(ctx.interventions, 1, '2014-05-26')).toBe('Reading of the hour-meter in use on that date, replaced on 2014-05-27 at 1,434 h.')
+    expect(counterHint(ctx.interventions, 1, '2014-05-26')).toBe('Reading of the hour-meter in use on that date, replaced on 27 May 2014 at 1,434 h.')
   })
 
   it('is not there from the day of the last replacement, on another equipment, or with no date', () => {

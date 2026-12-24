@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dueIndicator, lastDoneText, photoCountText, triggerText } from '@/lib/taskRow'
 
 // A task row on an equipment's Tasks tab (doc/gui/tasks.md, "Content").
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('triggerText', () => {
   it('reads both intervals with one "Every"', () => {
@@ -52,17 +56,28 @@ describe('dueIndicator', () => {
 })
 
 describe('lastDoneText', () => {
+  // Noon on 22 June 2026, local time: the same day in every timezone.
+  const NOW = new Date(2026, 5, 22, 12)
+
   it('reads the date and the reading of the last intervention', () => {
-    expect(lastDoneText({ date: '2026-03-27', hoursAt: 380 })).toBe('2026-03-27 • 380 h')
+    vi.useFakeTimers({ now: NOW })
+    expect(lastDoneText({ date: '2026-03-27', hoursAt: 380 })).toBe('27 Mar • 380 h')
   })
 
   it('reads the date alone when the intervention has no reading', () => {
-    expect(lastDoneText({ date: '2026-03-27' })).toBe('2026-03-27')
-    expect(lastDoneText({ date: '2026-03-27', hoursAt: null })).toBe('2026-03-27')
+    vi.useFakeTimers({ now: NOW })
+    expect(lastDoneText({ date: '2026-03-27' })).toBe('27 Mar')
+    expect(lastDoneText({ date: '2026-03-27', hoursAt: null })).toBe('27 Mar')
   })
 
   it('keeps a reading of 0', () => {
-    expect(lastDoneText({ date: '2026-03-27', hoursAt: 0 })).toBe('2026-03-27 • 0 h')
+    vi.useFakeTimers({ now: NOW })
+    expect(lastDoneText({ date: '2026-03-27', hoursAt: 0 })).toBe('27 Mar • 0 h')
+  })
+
+  it('keeps the year of a date of another year', () => {
+    vi.useFakeTimers({ now: NOW })
+    expect(lastDoneText({ date: '2025-03-27' })).toBe('27 Mar 2025')
   })
 
   it('reads "never" when the task was never done', () => {

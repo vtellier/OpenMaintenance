@@ -44,6 +44,12 @@ describe('lastSeenText', () => {
     expect(lastSeenText(daysAgo(1, 23), now)).toBe('Last seen yesterday')
     expect(lastSeenText(daysAgo(2), now)).toBe('Last seen 2 days ago')
     expect(lastSeenText(daysAgo(30), now)).toBe('Last seen 30 days ago')
+    expect(lastSeenText(daysAgo(60), now)).toBe('Last seen 60 days ago')
+  })
+
+  it('reads in months beyond 60 days', () => {
+    expect(lastSeenText(daysAgo(61), now)).toBe('Last seen 2 months ago')
+    expect(lastSeenText(daysAgo(400), now)).toBe('Last seen 13 months ago')
   })
 })
 
@@ -52,7 +58,7 @@ describe('accountRowOf', () => {
 
   it('reads a member who has never signed in', () => {
     expect(accountRowOf(AccountFromJSON({ ...json, password_set: false }), 'alice', now)).toEqual({
-      username: 'bob', admin: false, roleSuffix: '', you: false, createdAt: 'Created 2026-06-01', lastSeen: 'Never', passwordNotChosen: true,
+      username: 'bob', admin: false, roleSuffix: '', you: false, createdAt: 'Created 1 Jun', lastSeen: 'Never', passwordNotChosen: true,
     })
   })
 
@@ -85,7 +91,7 @@ describe('accountActionInfo', () => {
 
 describe('accountActions', () => {
   const row = (admin: boolean, you = false) => ({
-    username: 'bob', admin, roleSuffix: admin ? ' · admin' : '', you, createdAt: 'Created 2026-06-01', lastSeen: 'Never', passwordNotChosen: false,
+    username: 'bob', admin, roleSuffix: admin ? ' · admin' : '', you, createdAt: 'Created 1 Jun', lastSeen: 'Never', passwordNotChosen: false,
   })
 
   it('offers a member Make admin, Reset password and Remove', () => {
@@ -143,7 +149,7 @@ describe('inviteRowOf', () => {
   it('says who made it, when, and when it expires', () => {
     const row = inviteRowOf(InviteFromJSON(json), new Date('2026-06-23T08:00:00Z'))
     expect(row).toMatchObject({ id: 4, createdBy: 'by alice', expires: 'expires in 6 days' })
-    expect(row.createdAt).toMatch(/^created \d{4}-\d{2}-\d{2}$/)
+    expect(row.createdAt).toMatch(/^created \d{1,2} [A-Z][a-z]{2}$/)
   })
 
   it('says a removed account made it when its creator is gone', () => {
