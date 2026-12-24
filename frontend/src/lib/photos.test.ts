@@ -102,13 +102,13 @@ describe('photoThumbnailUrl', () => {
 
 describe('addingText', () => {
   it('says "Adding..." while one photo uploads', () => {
-    expect(addingText({ saved: 0, total: 1 })).toBe('Adding...')
+    expect(addingText({ finished: 0, total: 1 })).toBe('Adding...')
   })
 
   it('counts the photo in flight among the several chosen', () => {
-    expect(addingText({ saved: 0, total: 3 })).toBe('Adding 1 of 3...')
-    expect(addingText({ saved: 1, total: 3 })).toBe('Adding 2 of 3...')
-    expect(addingText({ saved: 3, total: 3 })).toBe('Adding 3 of 3...')
+    expect(addingText({ finished: 0, total: 3 })).toBe('Adding 1 of 3...')
+    expect(addingText({ finished: 1, total: 3 })).toBe('Adding 2 of 3...')
+    expect(addingText({ finished: 3, total: 3 })).toBe('Adding 3 of 3...')
   })
 })
 

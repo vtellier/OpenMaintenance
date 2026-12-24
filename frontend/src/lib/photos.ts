@@ -50,24 +50,24 @@ export function taskPhotos(taskId: number, api: TaskPhotoApi): PhotoOwner {
  * refusal: the others of the same choice are still added (doc/gui/photos.md,
  * "Photo grid"). Resolves to the reason of each refused photo, in the order
  * they were picked, as the backend gives it, or "Could not add the photo"
- * when it gives none. onProgress runs after each saved photo, with how many
- * are saved and how many were picked.
+ * when it gives none. onProgress runs after each finished photo, saved or
+ * refused, with how many are finished and how many were picked.
  */
 export async function uploadPhotos(
   files: Blob[],
   owner: PhotoOwner,
-  onProgress?: (saved: number, total: number) => void,
+  onProgress?: (finished: number, total: number) => void,
 ): Promise<string[]> {
   const refusals: string[] = []
-  let saved = 0
+  let finished = 0
   for (const file of files) {
     try {
       await owner.upload(file)
-      saved += 1
-      onProgress?.(saved, files.length)
     } catch (err: unknown) {
       refusals.push(await extractErrorMessage(err, 'Could not add the photo'))
     }
+    finished += 1
+    onProgress?.(finished, files.length)
   }
   return refusals
 }
@@ -82,9 +82,9 @@ export function photoThumbnailUrl(url: string): string {
 }
 
 /** What the Add a photo control says while the chosen photos upload: the photo in flight, among the several chosen. */
-export function addingText(adding: { saved: number; total: number }): string {
+export function addingText(adding: { finished: number; total: number }): string {
   return adding.total > 1
-    ? `Adding ${Math.min(adding.saved + 1, adding.total)} of ${adding.total}...`
+    ? `Adding ${Math.min(adding.finished + 1, adding.total)} of ${adding.total}...`
     : 'Adding...'
 }
 

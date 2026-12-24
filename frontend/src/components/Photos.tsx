@@ -45,8 +45,8 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
   const [error, setError] = useState<string | null>(null)
   // The reason of each photo the last choice refused, under the grid.
   const [refusals, setRefusals] = useState<string[]>([])
-  // The uploads of the choice in flight: how many are saved, how many were picked.
-  const [adding, setAdding] = useState<{ saved: number; total: number } | null>(null)
+  // The uploads of the choice in flight: how many are finished, how many were picked.
+  const [adding, setAdding] = useState<{ finished: number; total: number } | null>(null)
   // The stored name of the photo being deleted.
   const [deletingName, setDeletingName] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<FileRow | null>(null)
@@ -93,12 +93,12 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
     const input = e.currentTarget
     const files = input.files ? Array.from(input.files) : []
     if (adding !== null || files.length === 0) return
-    setAdding({ saved: 0, total: files.length })
+    setAdding({ finished: 0, total: files.length })
     setRefusals([])
     setError(null)
     // A refusal does not stop the others of the same choice: each keeps its
     // reason, shown under the grid.
-    const reasons = await uploadPhotos(files, photoOwner, (saved, total) => setAdding({ saved, total }))
+    const reasons = await uploadPhotos(files, photoOwner, (finished, total) => setAdding({ finished, total }))
     setAdding(null)
     setRefusals(reasons)
     if (reasons.length < files.length) await reload()
