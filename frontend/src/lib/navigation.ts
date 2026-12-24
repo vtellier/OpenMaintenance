@@ -56,6 +56,10 @@ function entries(slug: string | null, currentPath: string, withSettings: boolean
   const inside = parseSpaceAddress(currentPath)
   // The space page and its delete page are reached from Settings.
   const inSpaceSettings = inside !== null && isSpaceSettingsPage(inside.rest)
+  // The path a page highlights its section by: a task page highlights
+  // Equipment, the section its equipment belongs to (navigation.md,
+  // "Navigation pattern"); every other page highlights by its own path.
+  const highlighted = inside !== null && inside.rest.startsWith('/tasks/') ? '/equipments' + inside.rest.slice('/tasks'.length) : inside?.rest
   const list = sections
     .filter(s => withSettings || s.inSpace)
     .map(s => {
@@ -66,7 +70,7 @@ function entries(slug: string | null, currentPath: string, withSettings: boolean
         label: s.label,
         icon: s.icon,
         href: slug === null ? '/' : spacePath(slug, s.path === '/' ? '' : s.path),
-        active: isActiveSection(s.path, inside ? inside.rest : currentPath),
+        active: isActiveSection(s.path, highlighted ?? currentPath),
       }
     })
   if (slug === null) return list

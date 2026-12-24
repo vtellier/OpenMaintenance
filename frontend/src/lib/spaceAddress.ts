@@ -16,6 +16,7 @@ export type SpacePageKind =
   | { page: 'space-delete' }
   | { page: 'equipment', id: number, view: 'detail', tab: DetailTab }
   | { page: 'equipment', id: number, view: EquipmentView }
+  | { page: 'task', id: number }
 
 /**
  * The address of a page of the space: `rest` is the page's path inside the
@@ -36,6 +37,7 @@ export function parseSpaceAddress(pathname: string): { slug: string, rest: strin
 }
 
 const equipmentDetailRe = /^\/equipments\/(\d+)(?:\/(history|documents|info))?$/
+const taskRe = /^\/tasks\/(\d+)$/
 const equipmentViews: ReadonlyArray<[RegExp, EquipmentView]> = [
   [/^\/equipments\/(\d+)\/edit$/, 'edit'],
   [/^\/equipments\/(\d+)\/edit\/hours$/, 'hours'],
@@ -57,6 +59,8 @@ export function spacePage(rest: string): SpacePageKind | null {
   }
   const detail = rest.match(equipmentDetailRe)
   if (detail) return { page: 'equipment', id: Number(detail[1]), view: 'detail', tab: (detail[2] ?? '') as DetailTab }
+  const task = rest.match(taskRe)
+  if (task) return { page: 'task', id: Number(task[1]) }
   return null
 }
 
@@ -72,7 +76,9 @@ export function isSpaceSettingsPage(rest: string): boolean {
  */
 export function legacySpacePage(pathname: string): SpacePageKind | null {
   if (pathname === '/') return null
-  return isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
+  const page = isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
+  // The task page is new in v3.0.0: no address from before v2.1.0 names one.
+  return page?.page === 'task' ? null : page
 }
 
 /**

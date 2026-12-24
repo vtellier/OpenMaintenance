@@ -3261,6 +3261,76 @@ a.space-row:hover {
   margin: 0;
 }
 
+/* ── The task page (doc/gui/tasks.md, "Task page") ── */
+
+.task-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 32px 44px;
+  align-items: start;
+}
+
+.task-main,
+.task-side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.task-description {
+  margin: 0;
+  font-size: var(--text-body);
+  white-space: pre-line;
+}
+
+.text-late {
+  color: var(--late);
+}
+
+.text-warning {
+  color: var(--warning);
+}
+
+.text-muted {
+  color: var(--muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.facts > div {
+  padding: 11px 14px;
+  border-radius: var(--radius-card);
+  background: var(--soft);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.facts span {
+  display: block;
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+@media (max-width: 1023px) {
+  .task-columns {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+}
+
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
    No `size` on @page: the printer may take A4 or Letter. */
 @media print {
