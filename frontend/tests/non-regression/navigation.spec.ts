@@ -80,6 +80,39 @@ test('the Settings gear of Home shows on a phone only, not at the top bar width'
   }
 })
 
+test("Home's header is full width, joined to the top bar, with the space's name as its h1", async ({ page, isMobile }) => {
+  await page.goto('/s/my-space/')
+
+  const header = page.locator('.home-header')
+  await expect(header).toBeVisible()
+
+  // Full width: the deep background spans the screen, not the page column
+  // (review of #319: the header sat inset in the page column).
+  const box = await page.evaluate(() => {
+    const r = document.querySelector('.home-header')!.getBoundingClientRect()
+    return { left: r.left, width: r.width, top: r.top, docWidth: document.documentElement.clientWidth }
+  })
+  expect(Math.round(box.left)).toBe(0)
+  expect(Math.round(box.width)).toBe(box.docWidth)
+
+  // The space's name is the page's h1, with today's date under it; the
+  // space's drawing is not built yet (doc/gui/dashboard.md, "Header").
+  await expect(page.getByRole('heading', { name: 'My space', level: 1 })).toBeVisible()
+  await expect(header).toContainText(/\d{1,2} [A-Z][a-z]+/)
+
+  if (isMobile) {
+    await expect(page.locator('.home-header__gear')).toBeVisible()
+  } else {
+    // Joined to the top bar: no page background between the two deep blocks.
+    const joined = await page.evaluate(() => {
+      const h = document.querySelector('.home-header')!.getBoundingClientRect()
+      const bar = document.querySelector('.navbar-desktop')!.getBoundingClientRect()
+      return { headerTop: h.top, barBottom: bar.bottom }
+    })
+    expect(Math.round(joined.headerTop)).toBe(Math.round(joined.barBottom))
+  }
+})
+
 test('an equipment page highlights Equipment', async ({ page }) => {
   // Both projects create it: the page is found by its id, not its name.
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Navigation Highlight Pump' })
