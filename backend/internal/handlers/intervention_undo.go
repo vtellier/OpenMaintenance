@@ -34,9 +34,11 @@ type undoReading struct {
 }
 
 type undoEquipment struct {
-	ID     int         `json:"id"`
-	Before undoReading `json:"before"`
-	After  undoReading `json:"after"`
+	ID int `json:"id"`
+	// Before is a pointer so a token without a before object is refused
+	// rather than read as an empty one, which would clear what it names.
+	Before *undoReading `json:"before"`
+	After  undoReading  `json:"after"`
 }
 
 // undoTaskState is a task's stored set-aside and current expiry date, before
@@ -48,9 +50,9 @@ type undoTaskState struct {
 }
 
 type undoTask struct {
-	ID     int           `json:"id"`
-	Before undoTaskState `json:"before"`
-	After  undoTaskState `json:"after"`
+	ID     int            `json:"id"`
+	Before *undoTaskState `json:"before"`
+	After  undoTaskState  `json:"after"`
 }
 
 type undoToken struct {
@@ -199,14 +201,16 @@ func (c *undoCapture) token(tx *sql.Tx, jobs []models.Intervention) (undoToken, 
 		if err != nil {
 			return undoToken{}, err
 		}
-		token.Equipments = append(token.Equipments, undoEquipment{ID: id, Before: c.before[id], After: readingOf(eq)})
+		before := c.before[id]
+		token.Equipments = append(token.Equipments, undoEquipment{ID: id, Before: &before, After: readingOf(eq)})
 	}
 	for _, id := range c.taskOrder {
 		task, err := dbpackage.GetTask(tx, id)
 		if err != nil {
 			return undoToken{}, err
 		}
-		token.Tasks = append(token.Tasks, undoTask{ID: id, Before: c.tasks[id], After: taskStateOf(task)})
+		before := c.tasks[id]
+		token.Tasks = append(token.Tasks, undoTask{ID: id, Before: &before, After: taskStateOf(task)})
 	}
 	return token, nil
 }
@@ -244,7 +248,7 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 	if err := ctx.Bind(&token); err != nil {
 		return ctx.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
 	}
-	if err := validateUndoToken(&token); err != nil {
+	if err := validateUndoToken(&token, h.now()); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -265,7 +269,7 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 			}
 		}
 		for _, eq := range token.Equipments {
-			if sameReading(eq.Before, eq.After) {
+			if sameReading(*eq.Before, eq.After) {
 				continue // touched, not changed: nothing to put back
 			}
 			if err := hourmeter.RestoreUndo(tx, eq.ID, eq.Before.Hours, eq.Before.HoursUpdatedAt); err != nil {
@@ -273,7 +277,7 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 			}
 		}
 		for _, task := range token.Tasks {
-			if sameTaskState(task.Before, task.After) {
+			if sameTaskState(*task.Before, task.After) {
 				continue
 			}
 			reason, note, until, since, currentExpiryDate := task.Before.columns()
@@ -285,11 +289,14 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 	})
 	if err != nil {
 		var outside *undoOutside
+		var r refusal
 		switch {
 		case errors.Is(err, errUndoMoved):
 			return ctx.JSON(http.StatusConflict, map[string]string{"error": errUndoMoved.Error()})
 		case errors.As(err, &outside):
 			return notFound(ctx, outside.message)
+		case errors.As(err, &r):
+			return answerInvalidTask(ctx, err)
 		}
 		return err
 	}
@@ -350,10 +357,14 @@ func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 		if eq.SpaceID != spaceID {
 			return &undoOutside{errEquipmentRowNotFound}
 		}
+		// validateUndoToken has refused a missing before, so it is here.
+		if want.Before.Hours != nil && !eq.TracksHours {
+			return refusal(hourmeter.ErrNotTracked.Error())
+		}
 		if !sameReading(readingOf(eq), want.After) {
 			return errUndoMoved
 		}
-		if !sameReading(want.Before, want.After) {
+		if !sameReading(*want.Before, want.After) {
 			if later, err := laterJobOn(tx, "equipment_id", want.ID, maxJobID); err != nil {
 				return err
 			} else if later {
@@ -376,10 +387,13 @@ func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 		if err != nil {
 			return err
 		}
+		if want.Before.CurrentExpiryDate != nil && !task.IsExpiry() {
+			return refusal("current_expiry_date is only for expiry tasks")
+		}
 		if !sameTaskState(taskStateOf(task), want.After) {
 			return errUndoMoved
 		}
-		if !sameTaskState(want.Before, want.After) {
+		if !sameTaskState(*want.Before, want.After) {
 			if later, err := laterJobOn(tx, "task_id", want.ID, maxJobID); err != nil {
 				return err
 			} else if later {
@@ -409,18 +423,41 @@ func laterJobOn(tx *sql.Tx, column string, rowID, maxJobID int) (bool, error) {
 // rules of the routes that may set them (doc/data-model.md, "Logging several
 // jobs": a client could send other values than it received, but only ones it
 // may already set through the other routes). The after values are only
-// compared, never written, so they are not checked. No time-relative rule
-// applies: a value that was valid when the batch ran stays restorable.
-func validateUndoToken(token *undoToken) error {
+// compared, never written, so they are not checked. A value that was valid
+// when the batch ran stays restorable, an until now past included: only a
+// since or a freshness in the future is refused, and it never was valid. What
+// needs the row itself — the task's kind, the equipment's hour tracking — is
+// checked in checkUndoToken, inside the transaction. An explicit null reading
+// stays accepted: it clears what the batch raised. now is the request clock,
+// for the date rules; a freshness is compared on time.Now() because the
+// hourmeter package writes it on that clock, to the sub-second, where now is
+// only to the second.
+func validateUndoToken(token *undoToken, now time.Time) error {
+	utc := now.UTC()
+	today := time.Date(utc.Year(), utc.Month(), utc.Day(), 0, 0, 0, 0, time.UTC)
 	for _, eq := range token.Equipments {
-		if eq.Before.Hours != nil {
-			if err := hourmeter.CheckReading(*eq.Before.Hours); err != nil {
+		if eq.Before == nil {
+			return refusal("before is required")
+		}
+		before := eq.Before
+		if before.Hours != nil {
+			if before.HoursUpdatedAt == nil {
+				return refusal("hours_updated_at is required with a reading")
+			}
+			if err := hourmeter.CheckReading(*before.Hours); err != nil {
 				return refusal(err.Error())
 			}
 		}
+		if before.HoursUpdatedAt != nil && before.HoursUpdatedAt.After(time.Now()) {
+			return refusal("hours_updated_at cannot be in the future")
+		}
 	}
 	for _, task := range token.Tasks {
-		if sa := task.Before.SetAside; sa != nil {
+		if task.Before == nil {
+			return refusal("before is required")
+		}
+		before := task.Before
+		if sa := before.SetAside; sa != nil {
 			if !isAsideReason(sa.Reason) {
 				return refusal("reason must be professional, part, moment or other")
 			}
@@ -433,11 +470,15 @@ func validateUndoToken(token *undoToken) error {
 			if !isCalendarDate(sa.Since) {
 				return refusal("since must be a YYYY-MM-DD date")
 			}
+			sinceDate, _ := time.Parse("2006-01-02", sa.Since)
+			if sinceDate.After(today) {
+				return refusal("since cannot be after today")
+			}
 			if sa.Until != nil && !isCalendarDate(*sa.Until) {
 				return refusal("until must be a YYYY-MM-DD date")
 			}
 		}
-		if d := task.Before.CurrentExpiryDate; d != nil && !isCalendarDate(*d) {
+		if d := before.CurrentExpiryDate; d != nil && !isCalendarDate(*d) {
 			return refusal("current_expiry_date must be a YYYY-MM-DD date")
 		}
 	}
