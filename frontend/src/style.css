@@ -436,15 +436,20 @@ button, a { font: inherit; }
 
 /* ── Tab toolbar ── */
 
+/* On a narrow phone the actions go under the title, and wrap among
+   themselves, rather than run past the page margin. */
 .tab-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
 .tab-toolbar__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
