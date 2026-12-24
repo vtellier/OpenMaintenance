@@ -8,6 +8,24 @@ const (
 	KindExpiry   = "expiry"
 )
 
+// Set-aside reasons. See "Set aside" in doc/data-model.md.
+const (
+	AsideReasonProfessional = "professional"
+	AsideReasonPart         = "part"
+	AsideReasonMoment       = "moment"
+	AsideReasonOther        = "other"
+)
+
+// SetAside is a task set aside: it needs something first. It is computed
+// when the task is read, never stored as such (doc/data-model.md,
+// "Set aside").
+type SetAside struct {
+	Reason string  `json:"reason"`
+	Note   string  `json:"note,omitempty"`
+	Until  *string `json:"until,omitempty"`
+	Since  string  `json:"since"`
+}
+
 // IsExpiry reports whether the task is an expiry task.
 func (t Task) IsExpiry() bool { return t.Kind == KindExpiry }
 
@@ -22,7 +40,17 @@ type Task struct {
 	MonthsInterval *int   `db:"months_interval" json:"months_interval,omitempty"`
 	// CurrentExpiryDate is a YYYY-MM-DD calendar date, expiry tasks only.
 	CurrentExpiryDate *string `db:"current_expiry_date" json:"current_expiry_date,omitempty"`
-	DueStatus         string  `json:"due_status,omitempty"`
+	// The set-aside columns, as stored on the tasks table. The public
+	// SetAside is computed from them when the task is read: it is not
+	// returned on a decommissioned equipment, nor from its until date on.
+	AsideReason *string `db:"aside_reason" json:"-"`
+	AsideNote   *string `db:"aside_note" json:"-"`
+	AsideUntil  *string `db:"aside_until" json:"-"`
+	AsideSince  *string `db:"aside_since" json:"-"`
+	// SetAside is present while the task is set aside, computed at read
+	// time. The create and update requests ignore it (doc/data-model.md).
+	SetAside  *SetAside `db:"-" json:"set_aside,omitempty"`
+	DueStatus string    `json:"due_status,omitempty"`
 	// Missing names what an incomplete task lacks.
 	Missing      []string  `json:"missing,omitempty"`
 	NextDueDate  string    `json:"next_due_date,omitempty"`

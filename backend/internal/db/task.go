@@ -7,7 +7,7 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-const taskColumns = "id, equipment_id, name, description, kind, hours_interval, months_interval, current_expiry_date, created_at, updated_at"
+const taskColumns = "id, equipment_id, name, description, kind, hours_interval, months_interval, current_expiry_date, aside_reason, aside_note, aside_until, aside_since, created_at, updated_at"
 
 func scanTask(s interface {
 	Scan(...any) error
@@ -22,6 +22,10 @@ func scanTask(s interface {
 		&task.HoursInterval,
 		&task.MonthsInterval,
 		&currentExpiryDate,
+		&task.AsideReason,
+		&task.AsideNote,
+		&task.AsideUntil,
+		&task.AsideSince,
 		&task.CreatedAt,
 		&task.UpdatedAt,
 	)
@@ -111,6 +115,24 @@ func ListTasks(db *sql.DB, spaceID int64) ([]models.Task, error) {
 
 func ListTasksByEquipment(db *sql.DB, equipmentID int) ([]models.Task, error) {
 	return listTasks(db, "SELECT "+taskColumns+" FROM tasks WHERE equipment_id = ?", equipmentID)
+}
+
+// SetTaskAside stores the four set-aside values of a task, replacing the
+// previous ones (doc/data-model.md, "Set aside"). A nil value clears the
+// column.
+func SetTaskAside(db *sql.DB, id int, reason, note, until, since *string) error {
+	return InTx(db, func(tx *sql.Tx) error {
+		_, err := tx.Exec(
+			"UPDATE tasks SET aside_reason = ?, aside_note = ?, aside_until = ?, aside_since = ?, updated_at = ? WHERE id = ?",
+			reason, note, until, since, time.Now(), id,
+		)
+		return err
+	})
+}
+
+// ClearTaskAside brings a task back: its set-aside columns are cleared.
+func ClearTaskAside(db *sql.DB, id int) error {
+	return SetTaskAside(db, id, nil, nil, nil, nil)
 }
 
 func listTasks(db *sql.DB, query string, args ...any) ([]models.Task, error) {

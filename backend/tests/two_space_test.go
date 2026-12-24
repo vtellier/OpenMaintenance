@@ -137,6 +137,12 @@ var crossCases = map[string][]crossCase{
 	},
 	"GET /tasks/{id}/files":  {{method: "GET", path: "/tasks/{task}/files"}},
 	"POST /tasks/{id}/files": {{method: "POST", path: "/tasks/{task}/files", upload: "x.png"}},
+	"PUT /tasks/{id}/set-aside": {
+		{method: "PUT", path: "/tasks/{task}/set-aside", body: bodyOf(map[string]any{"reason": "part"})},
+	},
+	"DELETE /tasks/{id}/set-aside": {
+		{method: "DELETE", path: "/tasks/{task}/set-aside"},
+	},
 	"GET /tasks/{id}/files/{filename}": {
 		{method: "GET", path: "/tasks/{task}/files/{task_photo}"},
 	},

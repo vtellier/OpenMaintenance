@@ -4,7 +4,9 @@ import (
 	"database/sql"
 	"errors"
 	"log"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
@@ -45,8 +47,11 @@ func (h *Handler) clientToday(sent *string) (time.Time, error) {
 func (h *Handler) enrichTask(task *models.Task, today time.Time) {
 	equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
 	if err != nil {
+		// No equipment: no due fields, and no set-aside either.
+		task.SetAside = nil
 		return
 	}
+	attachSetAside(task, equipment, today)
 
 	// Without the history the status is unknown: computing it from none
 	// would count from 0 and could show the task overdue.
@@ -65,6 +70,40 @@ func (h *Handler) enrichTask(task *models.Task, today time.Time) {
 	task.DueInDays = due.DueInDays
 	task.DueInHours = due.DueInHours
 	task.Urgency = due.Urgency
+}
+
+// setAsideInEffect reports whether the stored set-aside of a task still
+// holds as of today: it has not reached its until date. From that date on
+// the API no longer returns set_aside, without rewriting anything
+// (doc/data-model.md, "Set aside").
+func setAsideInEffect(task *models.Task, today time.Time) bool {
+	if task.AsideUntil == nil {
+		return true
+	}
+	until, err := time.Parse("2006-01-02", *task.AsideUntil)
+	return err != nil || today.Before(until)
+}
+
+// attachSetAside fills a task's SetAside from its stored columns, as of
+// today: absent on a decommissioned equipment, and from the until date on.
+// It always recomputes the field, so a value bound from a request body is
+// never answered back.
+func attachSetAside(task *models.Task, equipment *models.Equipment, today time.Time) {
+	task.SetAside = nil
+	if task.AsideReason == nil || task.AsideSince == nil {
+		return
+	}
+	if equipment == nil || equipment.IsDecommissioned() {
+		return
+	}
+	if !setAsideInEffect(task, today) {
+		return
+	}
+	sa := &models.SetAside{Reason: *task.AsideReason, Since: *task.AsideSince, Until: task.AsideUntil}
+	if task.AsideNote != nil {
+		sa.Note = *task.AsideNote
+	}
+	task.SetAside = sa
 }
 
 // attachTaskPhotoCounts fills the PhotoCount of each task, all in the space
@@ -236,6 +275,12 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int, params generated.UpdateTa
 	}
 	// The body does not set it.
 	task.CreatedAt = existing.CreatedAt
+	// Nor the set-aside: the request ignores it, the stored one is kept
+	// and answered (doc/data-model.md, "Set aside").
+	task.AsideReason = existing.AsideReason
+	task.AsideNote = existing.AsideNote
+	task.AsideUntil = existing.AsideUntil
+	task.AsideSince = existing.AsideSince
 
 	h.enrichTask(task, today)
 	h.attachTaskPhotoCount(task)
@@ -340,4 +385,138 @@ func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
 		return err
 	}
 	return ctx.NoContent(204)
+}
+
+// setAsideInput is the body of PUT /api/tasks/{id}/set-aside. The fields are
+// pointers to tell an absent one from an empty one; an empty date reads as
+// absent, like current_expiry_date.
+type setAsideInput struct {
+	Reason *string `json:"reason"`
+	Note   *string `json:"note"`
+	Until  *string `json:"until"`
+	Since  *string `json:"since"`
+}
+
+// isAsideReason reports whether s is one of the four set-aside reasons.
+func isAsideReason(s string) bool {
+	switch s {
+	case models.AsideReasonProfessional, models.AsideReasonPart, models.AsideReasonMoment, models.AsideReasonOther:
+		return true
+	}
+	return false
+}
+
+// SetTaskAside sets a task aside, or changes its set-aside, and answers the
+// task (doc/data-model.md, "Set aside"). Each refusal answers 400 with its
+// reason and stores nothing.
+func (h *Handler) SetTaskAside(ctx echo.Context, id int, params generated.SetTaskAsideParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+	task, _, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
+	}
+	equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
+	if err != nil {
+		return err
+	}
+
+	in := new(setAsideInput)
+	if err := ctx.Bind(in); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+
+	// The refusals of doc/data-model.md, in their order.
+	if in.Reason == nil || !isAsideReason(*in.Reason) {
+		return ctx.JSON(400, map[string]string{"error": "reason must be professional, part, moment or other"})
+	}
+	reason := *in.Reason
+	note := ""
+	if in.Note != nil {
+		note = strings.TrimSpace(*in.Note)
+	}
+	if reason == models.AsideReasonOther && note == "" {
+		return ctx.JSON(400, map[string]string{"error": "Say what the task needs"})
+	}
+	if utf8.RuneCountInString(note) > 100 {
+		return ctx.JSON(400, map[string]string{"error": "note is longer than 100 characters"})
+	}
+	var until *string
+	if in.Until != nil && *in.Until != "" {
+		if !isCalendarDate(*in.Until) {
+			return ctx.JSON(400, map[string]string{"error": "until must be a YYYY-MM-DD date"})
+		}
+		untilDate, _ := time.Parse("2006-01-02", *in.Until)
+		if !untilDate.After(today) {
+			return ctx.JSON(400, map[string]string{"error": "until must be after today"})
+		}
+		until = in.Until
+	}
+	var since *string
+	if in.Since != nil && *in.Since != "" {
+		if !isCalendarDate(*in.Since) {
+			return ctx.JSON(400, map[string]string{"error": "since must be a YYYY-MM-DD date"})
+		}
+		sinceDate, _ := time.Parse("2006-01-02", *in.Since)
+		if sinceDate.After(today) {
+			return ctx.JSON(400, map[string]string{"error": "since cannot be after today"})
+		}
+		since = in.Since
+	} else if task.AsideSince != nil && setAsideInEffect(task, today) {
+		// Without since, it is kept while the task is still set aside.
+		since = task.AsideSince
+	} else {
+		d := today.Format("2006-01-02")
+		since = &d
+	}
+	if equipment.IsDecommissioned() {
+		return ctx.JSON(400, map[string]string{"error": "The equipment is out of service"})
+	}
+
+	var noteColumn *string
+	if note != "" {
+		noteColumn = &note
+	}
+	if err := dbpackage.SetTaskAside(h.DB, id, &reason, noteColumn, until, since); err != nil {
+		return err
+	}
+
+	// Answer the task, with the values just stored.
+	task.AsideReason = &reason
+	task.AsideNote = noteColumn
+	task.AsideUntil = until
+	task.AsideSince = since
+	h.enrichTask(task, today)
+	h.attachTaskPhotoCount(task)
+
+	return ctx.JSON(200, task)
+}
+
+// BringBackTask brings a set-aside task back and answers it. On a task that
+// is not set aside, it changes nothing and answers the same.
+func (h *Handler) BringBackTask(ctx echo.Context, id int, params generated.BringBackTaskParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+	task, _, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
+	}
+	if task.AsideReason != nil || task.AsideNote != nil || task.AsideUntil != nil || task.AsideSince != nil {
+		if err := dbpackage.ClearTaskAside(h.DB, id); err != nil {
+			return err
+		}
+		task.AsideReason = nil
+		task.AsideNote = nil
+		task.AsideUntil = nil
+		task.AsideSince = nil
+	}
+
+	h.enrichTask(task, today)
+	h.attachTaskPhotoCount(task)
+
+	return ctx.JSON(200, task)
 }
