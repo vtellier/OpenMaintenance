@@ -87,7 +87,7 @@ test('the decommissioning date can be neither after today nor before commissioni
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Decom Rules Dinghy', level: 1 })).toBeVisible()
   await expect(page.locator('.detail-header')).not.toContainText('Decommissioned')
-  await expect(page.locator('.task-row').filter({ hasText: 'Decom Rules Hull check' })).toContainText('Overdue')
+  await expect(page.locator('.task-row').filter({ hasText: 'Decom Rules Hull check' }).locator('.due-indicator--overdue')).toBeVisible()
 })
 
 test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, and Done logs work dated after the decommissioning', async ({ page }) => {
@@ -111,7 +111,13 @@ test('on a decommissioned equipment, the task rows keep Done, Edit and Delete, a
   await modal.getByRole('button', { name: 'Save' }).click()
 
   await expect(modal).toBeHidden()
-  await expect(row).toContainText(`Last: ${today}`)
+  // The Last: line shows the date in the short format ("24 Dec"), not YYYY-MM-DD.
+  const todayDisplay = await page.evaluate(d => {
+    const [y, m, dd] = d.split('-').map(Number)
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    return dd + ' ' + months[m - 1] + (y === new Date().getFullYear() ? '' : ' ' + y)
+  }, today)
+  await expect(row).toContainText(`Last: ${todayDisplay}`)
   await expect(row.locator('.due-indicator')).toHaveCount(0)
   const interventions: { date: string }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
   expect(interventions).toHaveLength(1)

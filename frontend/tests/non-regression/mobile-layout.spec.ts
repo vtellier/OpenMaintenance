@@ -85,13 +85,13 @@ test('History shows each intervention as a card, its date under its task, with n
   await page.goto('/s/my-space/history')
   const card = page.locator('.history-item').filter({ hasText: 'Mobile History Grease' })
   await expect(card).toBeVisible()
-  await expect(card).toContainText('2026-02-03')
+  await expect(card).toContainText('3 Feb')
   await expect(card).toContainText('Mobile History Pontoon')
   await expect(card.getByRole('button', { name: 'Edit' })).toBeVisible()
 
   await expect(page.locator('.history-header')).toBeHidden()
   const taskLine = card.getByText('Mobile History Winch / Mobile History Grease')
-  const dateLine = card.getByText('2026-02-03')
+  const dateLine = card.getByText('3 Feb')
   await expect.poll(async () => {
     const taskBox = await taskLine.boundingBox()
     const dateBox = await dateLine.boundingBox()

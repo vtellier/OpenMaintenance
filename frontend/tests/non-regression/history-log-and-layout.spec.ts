@@ -26,8 +26,8 @@ test('a backdated intervention logged from History is listed under its date, new
 
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Backdated Log Furler' })
   const rows = page.locator('.history-item')
-  await expect(rows.locator('.history-item__date')).toHaveText(['2026-01-10', '2025-03-14'])
-  await expect(rows.filter({ hasText: '2025-03-14' })).toContainText('Backdated Log Rigger')
+  await expect(rows.locator('.history-item__date')).toHaveText(['10 Jan', '14 Mar 2025'])
+  await expect(rows.filter({ hasText: '14 Mar 2025' })).toContainText('Backdated Log Rigger')
 })
 
 const EXCEPTIONAL_TOOLTIP = 'Exceptional interventions are one-off operations not part of your maintenance plan '
@@ -72,7 +72,7 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row').filter({ hasText: 'Exceptional Log Service' })
-  await expect(row).toContainText('Incomplete')
+  await expect(row).toContainText('May be overdue')
   await expect(row).toContainText('Last: never')
 })
 
@@ -105,12 +105,12 @@ test('the date range filter keeps the interventions from its first day to its la
   await page.goto('/s/my-space/history')
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Date Range Furnace' })
   const dates = page.locator('.history-item').locator('.history-item__date')
-  await expect(dates).toHaveText(['2025-11-01', '2025-10-31', '2025-10-01', '2025-09-30'])
+  await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025', '30 Sep 2025'])
 
   await page.getByPlaceholder('From').fill('2025-10-01')
-  await expect(dates).toHaveText(['2025-11-01', '2025-10-31', '2025-10-01'])
+  await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025'])
   await page.getByPlaceholder('To').fill('2025-10-31')
-  await expect(dates).toHaveText(['2025-10-31', '2025-10-01'])
+  await expect(dates).toHaveText(['31 Oct 2025', '1 Oct 2025'])
 })
 
 test('on a wide screen, History is a table with a header row, and a long detail is in full on hover', async ({ page }) => {
@@ -128,7 +128,7 @@ test('on a wide screen, History is a table with a header row, and a long detail 
   const row = page.locator('.history-item').filter({ hasText: 'History Table Check falls' })
   await expect(row.locator('.history-item__meta')).toHaveAttribute('title', new RegExp(comment))
   // One row: the date and the task share a line.
-  const dateCell = row.getByText('2026-02-03')
+  const dateCell = row.getByText('3 Feb')
   const taskCell = row.getByText('History Table Davit / History Table Check falls')
   await expect.poll(async () => {
     const dateBox = await dateCell.boundingBox()

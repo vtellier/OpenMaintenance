@@ -46,5 +46,5 @@ test('decommissioning an equipment takes it off the Dashboard and the list, and 
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log intervention' }).click()
   const picker = page.locator('.modal').getByLabel('Equipment', { exact: true })
-  await expect(picker.getByRole('option').last()).toHaveText('Decom Old Dinghy (decommissioned)')
+  await expect(picker.getByRole('option').last()).toHaveText('Decom Old Dinghy (out of service)')
 })

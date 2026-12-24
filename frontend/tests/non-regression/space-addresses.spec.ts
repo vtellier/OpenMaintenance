@@ -54,11 +54,11 @@ test('a space page the account cannot reach says Space not found', async ({ page
 test('the navigation links stay in the space, and Settings keeps the last space', async ({ page, isMobile }) => {
   await page.goto('/s/my-space/history')
   const nav = page.locator(isMobile ? '.navbar-mobile' : '.navbar-desktop')
-  await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/s/my-space/')
-  await expect(nav.getByRole('link', { name: 'Equipments' })).toHaveAttribute('href', '/s/my-space/equipments')
+  await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/s/my-space/')
+  await expect(nav.getByRole('link', { name: 'Equipment' })).toHaveAttribute('href', '/s/my-space/equipments')
   await expect(nav.getByRole('link', { name: 'History' })).toHaveAttribute('href', '/s/my-space/history')
 
   await nav.getByRole('link', { name: 'Settings' }).click()
   await expect(page).toHaveURL('/settings')
-  await expect(nav.getByRole('link', { name: 'Equipments' })).toHaveAttribute('href', '/s/my-space/equipments')
+  await expect(nav.getByRole('link', { name: 'Equipment' })).toHaveAttribute('href', '/s/my-space/equipments')
 })

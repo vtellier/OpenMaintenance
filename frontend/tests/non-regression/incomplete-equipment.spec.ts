@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test'
  */
 
 const row = (page: Page, task: string) => page.locator('.task-row').filter({ hasText: task })
-const headerBadge = (page: Page) => page.locator('.detail-header__title').getByText('Incomplete', { exact: true })
+const headerBadge = (page: Page) => page.locator('.detail-header__title').getByText('May be overdue', { exact: true })
 
 test('an equipment added without a reading is incomplete until each value is filled in', async ({ page }) => {
   // Add it with the hour-meter on and the reading left empty.
@@ -24,8 +24,8 @@ test('an equipment added without a reading is incomplete until each value is fil
 
   const card = page.locator('.equipment-card').filter({ hasText: 'Incomplete Outboard' })
   await expect(card).toContainText('No reading yet')
-  await expect(card).toContainText('No hour-meter reading')
-  await expect(card.locator('.due-indicator')).toHaveText('Incomplete')
+  await expect(card).toContainText('No hour meter reading')
+  await expect(card.locator('.due-indicator')).toHaveText('May be overdue')
   const list = await (await page.request.get('/api/spaces/my-space/equipments')).json()
   const eq = list.find((e: { name: string }) => e.name === 'Incomplete Outboard')
   expect(eq.hours).toBeNull()
@@ -35,8 +35,8 @@ test('an equipment added without a reading is incomplete until each value is fil
 
   // The Dashboard lists the tasks, and the banner the missing reading.
   await page.goto('/s/my-space')
-  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('Incomplete — never done, no commissioning date · no hour-meter reading')
-  await expect(row(page, 'Incomplete Cartridge')).toContainText('Incomplete — no expiry date')
+  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no commissioning date · no hour meter reading')
+  await expect(row(page, 'Incomplete Cartridge')).toContainText('May be overdue — no expiry date')
   const banner = page.locator('.hours-banner__row').filter({ hasText: 'Incomplete Outboard' })
   await expect(banner).toContainText('No reading yet')
   await expect(banner.getByRole('link', { name: 'Enter reading' })).toBeVisible()
@@ -66,7 +66,7 @@ test('an equipment added without a reading is incomplete until each value is fil
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(header).toContainText('40 h')
   await expect(header.getByRole('link', { name: 'Correct reading' })).toBeVisible()
-  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('Incomplete — never done, no commissioning date')
+  await expect(row(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no commissioning date')
   await expect(row(page, 'Incomplete Gearbox oil').getByRole('link', { name: 'Enter reading' })).toHaveCount(0)
 
   // 3. The date of commissioning, from the Info tab.
@@ -97,7 +97,7 @@ test('the Export dialog selects the incomplete tasks, and an incomplete task has
 
   await page.getByRole('button', { name: 'Export' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export tasks' })
-  await dialog.getByRole('button', { name: 'Incomplete' }).click()
+  await dialog.getByRole('button', { name: 'May be overdue' }).click()
   await expect(dialog.getByLabel('Incomplete Raft service')).toBeChecked()
   await expect(dialog.getByLabel('Raft flares')).not.toBeChecked()
 })

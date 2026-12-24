@@ -32,7 +32,7 @@ test('Delete asks first, then removes the equipment with its tasks, history and 
   // Back on the list: the card is gone, its group stays, now empty.
   await page.waitForURL('/s/my-space/equipments')
   await expect(page.locator('.equipment-group').filter({ hasText: 'Delete Eq Tenders' }))
-    .toContainText('No equipments in this group.')
+    .toContainText('No equipment in this group.')
   await expect(page.locator('.equipment-card').filter({ hasText: 'Delete Eq Dinghy' })).toHaveCount(0)
 
   expect((await page.request.get(`${API}/equipments/${eq.id}`)).status()).toBe(404)

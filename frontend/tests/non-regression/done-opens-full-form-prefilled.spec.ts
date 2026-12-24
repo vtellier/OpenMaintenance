@@ -36,7 +36,7 @@ test('Done on the Dashboard opens the full form prefilled and saves it', async (
   await row.getByRole('button', { name: 'Done' }).click()
 
   const modal = page.locator('.modal')
-  await expect(modal.getByRole('heading', { name: 'Log intervention' })).toBeVisible()
+  await expect(modal.getByRole('heading', { name: 'Log work' })).toBeVisible()
   await expect(modal.getByLabel('Equipment', { exact: true })).toHaveValue(String(eq.id))
   await expect(modal.getByLabel('Exceptional intervention')).not.toBeChecked()
   await expect(modal.getByLabel('Task', { exact: true })).toHaveValue(String(task.id))
@@ -61,12 +61,12 @@ test('Done on Equipment detail opens the full form prefilled, with no reading in
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.task-row', { hasText: taskName })
-  await expect(row).toContainText('Overdue')
+  await expect(row.locator('.due-indicator--overdue')).toBeVisible()
   const lastBefore = await row.locator('.task-row__meta', { hasText: 'Last:' }).innerText()
   await row.getByRole('button', { name: 'Done' }).click()
 
   const modal = page.locator('.modal')
-  await expect(modal.getByRole('heading', { name: 'Log intervention' })).toBeVisible()
+  await expect(modal.getByRole('heading', { name: 'Log work' })).toBeVisible()
   // Opened from the equipment's page: no equipment picker.
   await expect(modal.locator('.form-field', { hasText: 'Equipment *' })).toHaveCount(0)
   await expect(modal.getByLabel('Task', { exact: true })).toHaveValue(String(task.id))
@@ -77,7 +77,7 @@ test('Done on Equipment detail opens the full form prefilled, with no reading in
   await expect(modal).toBeHidden()
   // The Tasks tab refreshes: a new last date, no longer overdue.
   await expect(row.locator('.task-row__meta', { hasText: 'Last:' })).not.toHaveText(lastBefore)
-  await expect(row).not.toContainText('Overdue')
+  await expect(row.locator('.due-indicator--overdue')).toHaveCount(0)
 
   const interventions: { hours_at?: number | null }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
   expect(interventions).toHaveLength(2)

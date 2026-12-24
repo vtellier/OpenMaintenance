@@ -50,10 +50,9 @@ test('a task overdue by hours with a future calendar date can be the most urgent
   await page.goto('/s/my-space/equipments')
 
   const due = dueSummary(page, 'Urgency Future Date Eq')
-  await expect(due).toContainText('Overdue')
-  await expect(due).toContainText('2 tasks')
+  await expect(due).toContainText('2 overdue')
   // The hours task is the most urgent: its timing text is the one shown.
-  await expect(due).toContainText('200 h ago')
+  await expect(due).toContainText('200 h over')
 })
 
 test('hours past due are not compared as clock hours', async ({ page }) => {
@@ -68,7 +67,6 @@ test('hours past due are not compared as clock hours', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
 
   const due = dueSummary(page, 'Urgency Clock Hours Eq')
-  await expect(due).toContainText('Overdue')
-  await expect(due).toContainText('2 tasks')
-  await expect(due).toContainText('200 h ago')
+  await expect(due).toContainText('2 overdue')
+  await expect(due).toContainText('200 h over')
 })

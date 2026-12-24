@@ -58,7 +58,7 @@ test('Edit opens the task form prefilled, without the kind choice, and saves the
 
   await expect(modal).toBeHidden()
   const row = page.locator('.task-row').filter({ hasText: 'Task Edit Impeller and seals' })
-  await expect(row).toContainText('Every 100h or 12mo')
+  await expect(row).toContainText('Every 100 h or 12 months')
   const saved = await (await page.request.get(`${API}/tasks/${task.id}`)).json()
   expect(saved).toMatchObject({ name: 'Task Edit Impeller and seals', hours_interval: 100, months_interval: 12 })
 })
