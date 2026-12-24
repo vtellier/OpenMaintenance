@@ -93,7 +93,7 @@ func (h *Handler) CopyInterventionFile(ctx echo.Context, id int, filename string
 		return ctx.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
 	}
 	if len(in.InterventionIDs) > maxCopyTargets {
-		return ctx.JSON(http.StatusBadRequest, map[string]string{"error": "intervention_ids must list at most 50 interventions"})
+		return ctx.JSON(http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("intervention_ids must list at most %d interventions", maxCopyTargets)})
 	}
 
 	// Each target must exist and be in the source's space, before anything

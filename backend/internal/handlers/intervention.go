@@ -156,7 +156,7 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 	if len(in.Interventions) < 1 || len(in.Interventions) > maxBatchJobs {
-		return ctx.JSON(400, map[string]string{"error": "interventions must list 1 to 50 jobs"})
+		return ctx.JSON(400, map[string]string{"error": fmt.Sprintf("interventions must list 1 to %d jobs", maxBatchJobs)})
 	}
 
 	// Each job is checked and stored in the list's order, inside the one
