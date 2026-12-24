@@ -56,12 +56,26 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
     history.back()
   }, [])
 
+  // The latest onClose, read through a ref: the call sites pass an inline
+  // arrow, and a new one on every render must not re-run the effect below.
+  const onCloseRef = useRef(onClose)
   useEffect(() => {
-    history.pushState({ photoViewer: true }, '')
-    const onPopState = () => onClose()
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  // Back on a phone closes the viewer because opening it pushed one history
+  // entry, which Back pops. The entry is pushed once, on mount: the ref keeps
+  // StrictMode's rehearsal (effect, cleanup, effect) from pushing a second.
+  const pushed = useRef(false)
+  useEffect(() => {
+    if (!pushed.current) {
+      pushed.current = true
+      history.pushState({ photoViewer: true }, '')
+    }
+    const onPopState = () => onCloseRef.current()
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [onClose])
+  }, [])
 
   // A new photo starts unzoomed.
   useEffect(() => setZoomed(false), [index])

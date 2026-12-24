@@ -109,7 +109,8 @@ test('the viewer\'s ⋯ menu copies the photo as the equipment\'s photo, downloa
 
   // Use as the equipment's photo copies it: the equipment has a photo now.
   await menu.getByRole('menuitem', { name: 'Use as the equipment\'s photo' }).click()
-  await expect(page.getByRole('status')).toContainText('Used as the equipment\'s photo.')
+  // The nav bar keeps a status region of its own, so the message is found by its class.
+  await expect(page.locator('.message')).toContainText('Used as the equipment\'s photo.')
   const equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(equipment.photo).toBeTruthy()
 
@@ -135,14 +136,15 @@ test('the viewer pushes one history entry and closing pops it, so Back leaves th
   await expect(viewer).toBeVisible()
   // One entry for the viewer, and no more when it re-renders.
   expect(await page.evaluate(() => history.length)).toBe(before + 1)
+  expect(await page.evaluate(() => history.state?.photoViewer)).toBe(true)
   await viewer.getByRole('button', { name: 'Next' }).click()
   await expect(viewer).toContainText('2 of 2')
   expect(await page.evaluate(() => history.length)).toBe(before + 1)
 
-  // Escape closes the viewer and pops its entry.
+  // Escape closes the viewer and pops its entry: the page's entry is current again.
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
-  expect(await page.evaluate(() => history.length)).toBe(before)
+  expect(await page.evaluate(() => history.state?.photoViewer)).toBeFalsy()
 
   // Back then leaves the page, instead of popping a dead entry and seeming dead.
   await page.evaluate(() => window.history.back())
