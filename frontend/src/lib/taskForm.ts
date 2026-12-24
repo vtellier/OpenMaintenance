@@ -127,24 +127,51 @@ export interface TaskFormContext {
 
 /** The part of the generated TaskApi that the task form saves through. */
 export interface TaskSaver {
-  createTask(req: { slug: string, today: Date, taskInput: TaskInput }): Promise<unknown>
+  createTask(req: { slug: string, today: Date, taskInput: TaskInput }): Promise<{ id?: number }>
   updateTask(req: { id: number, today: Date, taskInput: TaskInput }): Promise<unknown>
 }
 
+/** What a save of the task form resolves to. */
+export interface TaskSaveResult {
+  /** Why the save failed, never the backend's reason; null when it saved. */
+  failure: string | null
+  /** The id of the task a new task created, whose page opens; null for an edit. */
+  newTaskId: number | null
+}
+
 /**
- * Saves Add task (no taskId) or Edit task. Resolves to null on success, or to
- * a fixed message on failure: the backend's reason is not shown. Call only
- * when canSaveTask.
+ * Saves Add task (no taskId) or Edit task. Resolves to what the form shows
+ * next: the reason it failed, or the id of the task created, whose page
+ * opens (doc/gui/tasks.md, "Task form"). Call only when canSaveTask.
  */
-export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, slug: string, api: TaskSaver): Promise<string | null> {
+export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, slug: string, api: TaskSaver): Promise<TaskSaveResult> {
   const { equipmentId, taskId, tracksHours } = ctx
   try {
-    if (taskId == null) await api.createTask({ slug, today: apiToday(), taskInput: toTaskInput(form, equipmentId, tracksHours) })
-    else await api.updateTask({ id: taskId, today: apiToday(), taskInput: toTaskInput(form, equipmentId, tracksHours) })
-    return null
+    if (taskId == null) {
+      const created = await api.createTask({ slug, today: apiToday(), taskInput: toTaskInput(form, equipmentId, tracksHours) })
+      return { failure: null, newTaskId: created.id ?? null }
+    }
+    await api.updateTask({ id: taskId, today: apiToday(), taskInput: toTaskInput(form, equipmentId, tracksHours) })
+    return { failure: null, newTaskId: null }
   } catch {
-    return taskId == null ? 'Failed to add task' : 'Failed to update task'
+    return { failure: taskId == null ? 'Failed to add task' : 'Failed to update task', newTaskId: null }
   }
+}
+
+/** The title of the task form: a new task's is "New task in the program" (doc/gui/tasks.md, "Task form"). */
+export function taskFormTitle(isNew: boolean): string {
+  return isNew ? 'New task in the program' : 'Edit task'
+}
+
+/**
+ * The line under which an interval task's intervals are asked. The second
+ * sentence shows only when both fields show, on an equipment that tracks
+ * hours (doc/gui/tasks.md, "Task form").
+ */
+export function howOftenText(tracksHours: boolean): string {
+  return tracksHours
+    ? 'How often the manufacturer asks for it. If you give both, the first one reached counts.'
+    : 'How often the manufacturer asks for it.'
 }
 
 /**
