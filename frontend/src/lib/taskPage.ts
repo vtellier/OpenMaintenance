@@ -1,6 +1,9 @@
 // The rules of the task page (doc/gui/tasks.md, "Task page"; navigation.md,
 // "Pages below a section"). Pages only render them.
 
+/** What a failed load of the task page says, with Try again (doc/gui/design.md, "Layout"). */
+export const TASK_LOAD_ERROR = 'Could not load the task. Try again.'
+
 /** One part of a task's description: plain text, or a web address to render as a link. */
 export interface DescriptionPart {
   text: string

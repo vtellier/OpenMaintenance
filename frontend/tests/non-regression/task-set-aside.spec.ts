@@ -1,4 +1,4 @@
-import { API, apiPost, expect, test } from '../fixtures'
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 import type { Page } from '../fixtures'
 
 /**
@@ -221,4 +221,30 @@ test('with no task set aside, the Can\'t do yet page says so', async ({ page }) 
   await expect(page.getByRole('heading', { name: "Can't do yet", level: 1 })).toBeVisible()
   await expect(page.getByText('Nothing is set aside.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Needs a professional' })).toHaveCount(0)
+})
+
+test('a failed load of the Can\'t do yet page says so, and Try again recovers', async ({ page, expectErrors }) => {
+  const { task } = await makeTask(page, 'SA Retry Boat', 'SA Retry Task')
+  await setAsideViaApi(page, task.id, { reason: 'part' })
+
+  // The first read of the tasks fails; the retry reads the real backend.
+  expectErrors(failedRequest('/api/spaces/my-space/tasks', 500))
+  let fail = true
+  await page.route(/\/api\/spaces\/[^/]+\/tasks(\?.*)?$/, route => {
+    if (fail && route.request().method() === 'GET') {
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) })
+    }
+    return route.continue()
+  })
+
+  await page.goto('/s/my-space/set-aside')
+  await expect(page.getByText('Could not load the tasks set aside. Try again.')).toBeVisible()
+
+  fail = false
+  await page.getByRole('button', { name: 'Try again' }).click()
+
+  // The page recovers: the set-aside task shows, and the failure is gone.
+  await expect(page.getByRole('heading', { name: "Can't do yet", level: 1 })).toBeVisible()
+  await expect(page.locator('.list-row').filter({ hasText: 'SA Retry Task' })).toBeVisible()
+  await expect(page.getByText('Could not load the tasks set aside. Try again.')).toHaveCount(0)
 })

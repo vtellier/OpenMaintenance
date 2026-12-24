@@ -37,7 +37,7 @@ import {
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
 import {
-  deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, taskBackHref, taskDeletedHash,
+  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, taskBackHref, taskDeletedHash,
 } from '@/lib/taskPage'
 import { triggerText } from '@/lib/taskRow'
 import { timingText } from '@/lib/timingText'
@@ -121,13 +121,14 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
       setTasks(equipmentTasks)
       setInterventions(equipmentInterventions(invs.map(toInterventionRow), equipmentId, equipmentTasks))
       setDocuments(files.map(toFileRow))
+      setLoadError(null)
       setLoaded(true)
       return fresh
     } catch (err) {
       if (signal?.aborted || call !== reloads.current) return null
       // A task that is gone (404) says so; anything else is a load failure.
       if (responseOf(err)?.status === 404) setGone(true)
-      else setLoadError('Could not load the task. Try again.')
+      else setLoadError(TASK_LOAD_ERROR)
       setLoaded(true)
       return null
     }
@@ -231,7 +232,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   if (loadError !== null || task === null || equipment === null || task.equipmentId == null || equipment.id == null) {
     return (
       <section className="page">
-        <LoadFailed message={loadError ?? 'Could not load the task. Try again.'} onRetry={() => reload()} />
+        <LoadFailed message={loadError ?? TASK_LOAD_ERROR} onRetry={() => reload()} />
       </section>
     )
   }

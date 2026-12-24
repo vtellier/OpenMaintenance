@@ -48,6 +48,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
       if (signal?.aborted || call !== reloads.current) return
       setTasks(rawTasks.map(toTaskRow))
       setEquipments(rawEquipments.map(toEquipmentRow))
+      setLoadError(null)
       setLoaded(true)
     } catch {
       if (signal?.aborted || call !== reloads.current) return

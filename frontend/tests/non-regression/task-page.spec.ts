@@ -143,3 +143,28 @@ test('a task address with an old slug moves to the task\'s space, replacing the 
   await expect(page).toHaveURL(`/s/my-space/tasks/${task.id}`)
   await expect(page.getByRole('heading', { name: 'TP Belt', level: 1 })).toBeVisible()
 })
+
+test('a failed load says so, and Try again recovers', async ({ page, expectErrors }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Retry Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Retry Task', months_interval: 12 })
+
+  // The first read of the task fails; the retry reads the real backend.
+  expectErrors(failedRequest(`/api/tasks/${task.id}`, 500))
+  let fail = true
+  await page.route(`**/api/tasks/${task.id}*`, route => {
+    if (fail && route.request().method() === 'GET') {
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) })
+    }
+    return route.continue()
+  })
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+  await expect(page.getByText('Could not load the task. Try again.')).toBeVisible()
+
+  fail = false
+  await page.getByRole('button', { name: 'Try again' }).click()
+
+  // The page recovers: the task shows, and the failure is gone.
+  await expect(page.getByRole('heading', { name: 'TP Retry Task', level: 1 })).toBeVisible()
+  await expect(page.getByText('Could not load the task. Try again.')).toHaveCount(0)
+})
