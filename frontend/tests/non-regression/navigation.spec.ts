@@ -89,19 +89,22 @@ test('Log work in the navigation opens the present form', async ({ page }) => {
   await expect(modal).toBeHidden()
 })
 
-test('logging work from the navigation saves the job, and the History shows it', async ({ page }) => {
-  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Nav Log Save Pump' })
-  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Nav Log Save Task', months_interval: 12 })
+test('logging work from the navigation saves the job, and the History shows it', async ({ page, isMobile }) => {
+  // Both projects run this spec against the same backend, so the names carry
+  // the project: the History would otherwise show the other project's job too.
+  const suffix = isMobile ? 'Phone' : 'Desktop'
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: `Nav Log Save Pump ${suffix}` })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Nav Log Save Task ${suffix}`, months_interval: 12 })
   await page.goto('/s/my-space/')
 
   await appNav(page).getByRole('button', { name: 'Log work' }).click()
   const modal = page.locator('.modal')
   await expect(modal).toBeVisible()
-  await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Nav Log Save Pump' })
-  await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Nav Log Save Task' })
+  await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: `Nav Log Save Pump ${suffix}` })
+  await modal.getByLabel('Task', { exact: true }).selectOption({ label: `Nav Log Save Task ${suffix}` })
   await modal.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(modal).toBeHidden()
 
   await page.goto('/s/my-space/history')
-  await expect(page.locator('.history-item').filter({ hasText: 'Nav Log Save Task' })).toBeVisible()
+  await expect(page.locator('.history-item').filter({ hasText: `Nav Log Save Task ${suffix}` })).toBeVisible()
 })

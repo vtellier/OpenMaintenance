@@ -35,6 +35,21 @@ export function formatCalendarDate(date: CalendarDate | null | undefined): strin
   return date
 }
 
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/**
+ * A calendar date as Home's header reads it: "Thursday 24 December"
+ * (doc/gui/dashboard.md, "Header"). The names are fixed English: the
+ * localisation settings are not built (doc/gui/design.md, "Dates and
+ * numbers"). Read at the date's UTC midnight, so the text is the same in
+ * every timezone: a calendar date has none.
+ */
+export function longDateText(date: CalendarDate): string {
+  const d = utcMidnight(date)
+  return `${WEEKDAY_NAMES[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`
+}
+
 /**
  * Orders calendar dates for sort(): earlier dates first, and a missing date
  * before any date. Sort newest first with `(a, b) => compareCalendarDates(b, a)`.

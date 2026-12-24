@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { Space } from '@generated/api/models/Space'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
-import { apiToday } from '@/lib/calendar-date'
+import { Icon } from '@/components/icons'
+import { SpaceSwitcher } from '@/components/SpaceSwitcher'
+import { apiToday, longDateText, today } from '@/lib/calendar-date'
 import { dueLine, dueTaskBlocks } from '@/lib/dashboard'
 import type { DueTaskBlock } from '@/lib/dashboard'
 import { formatHours } from '@/lib/format'
@@ -15,16 +18,27 @@ import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { relativeTime } from '@/lib/timestamp'
 import { spacePath } from '@/lib/spaceAddress'
+import { showSwitcher } from '@/lib/spaces'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
 
+interface DashboardPageProps {
+  slug: string
+  /** The current space's name, for Home's header; null when the list could not be read. */
+  spaceName: string | null
+  /** The account's spaces, for the switcher in Home's header; null when the list could not be read. */
+  spaces: ReadonlyArray<Space> | null
+}
+
 /**
- * The Dashboard: the hour-meter freshness banner, then the overdue, incomplete
- * and due soon tasks grouped by equipment, each with Done (doc/gui/dashboard.md).
+ * The Dashboard: Home's header (the space's name — the switcher with two
+ * spaces or more —, today's date, and on a phone the Settings gear), then the
+ * hour-meter freshness banner, then the overdue, incomplete and due soon tasks
+ * grouped by equipment, each with Done (doc/gui/dashboard.md).
  */
-export function DashboardPage({ slug }: { slug: string }) {
+export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
   const [tasks, setTasks] = useState<TaskRow[]>([])
   const [interventions, setInterventions] = useState<InterventionRow[]>([])
@@ -137,8 +151,27 @@ export function DashboardPage({ slug }: { slug: string }) {
     )
   }
 
+  // The switcher in Home's header, where a phone shows it (the top bar carries
+  // it from 1024 px up); the plain name shows where there is no switcher.
+  const headerSwitcher = spaces !== null && showSwitcher(spaces)
+    ? <SpaceSwitcher spaces={spaces} currentSlug={slug} currentPath={spacePath(slug)} />
+    : null
+
   return (
     <section className="page">
+      <header className={headerSwitcher !== null ? 'home-header home-header--switching' : 'home-header'}>
+        <div className="home-header__inner">
+          <div className="home-header__title">
+            {spaceName !== null && <span className="home-header__name">{spaceName}</span>}
+            {headerSwitcher}
+            <p className="home-header__date">{longDateText(today())}</p>
+          </div>
+          {/* On a phone Settings is this gear; from 1024 px up it is a link of the top bar. */}
+          <a className="icon-button home-header__gear" href="/settings" aria-label="Settings">
+            <Icon name="gear" />
+          </a>
+        </div>
+      </header>
       <h1>Dashboard</h1>
       {content}
       {doneTaskId != null && (

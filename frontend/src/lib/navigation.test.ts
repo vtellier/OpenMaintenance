@@ -64,8 +64,9 @@ describe('topBarEntries', () => {
     expect(topBarEntries('our-boat', '/s/our-boat/').find(e => e.label === 'Log work')?.active).toBe(false)
   })
 
-  it('sends the space sections to / when no space is current: / says what to do', () => {
-    expect(hrefs(null, '/')).toEqual(['/', '/', '/', '/settings', null])
+  it('sends the space sections to / when no space is current, and leaves Log work out: there is nothing to log work on', () => {
+    expect(hrefs(null, '/')).toEqual(['/', '/', '/', '/settings'])
+    expect(labels(null, '/')).toEqual(['Home', 'Equipment', 'History', 'Settings'])
   })
 })
 
@@ -97,7 +98,7 @@ describe('bottomTabEntries', () => {
     expect(active('our-boat', '/settings')).toEqual([])
   })
 
-  it('sends the space tabs to / when no space is current: / says what to do', () => {
-    expect(hrefs(null, '/')).toEqual(['/', '/', null, '/'])
+  it('sends the space tabs to / when no space is current, and leaves Log work out', () => {
+    expect(hrefs(null, '/')).toEqual(['/', '/', '/'])
   })
 })

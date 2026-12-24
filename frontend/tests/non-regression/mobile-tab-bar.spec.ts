@@ -26,7 +26,9 @@ test('the bottom tabs replace the top bar: Home, Equipment, Log work in the midd
   // middle tab, highlighted, and opens the present form (a button, not a
   // link). Settings is not a tab (the gear on Home reaches it) and
   // Search is left out until its screen exists.
-  await expect(tabBar).toHaveText(/Home\s+Equipment\s+Log work\s+History/)
+  // JSX drops the newline whitespace between the tabs, so the text runs
+  // together: match with \s* between the labels.
+  await expect(tabBar).toHaveText(/Home\s*Equipment\s*Log work\s*History/)
   for (const t of tabs) {
     const tab = tabBar.getByRole('link', { name: t.name })
     await expect(tab).toBeVisible()

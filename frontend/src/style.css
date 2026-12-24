@@ -87,8 +87,7 @@
   --sky: #1d3f56;
   --leaf: #2c4527;
   --dot: #6cc7d6;
-  --navbar-h: 56px;
-  --tabbar-h: 64px;
+  --tabbar-h: 76px;
   color-scheme: dark;
 }
 
@@ -120,8 +119,7 @@
   --sky: #cfe3f3;
   --leaf: #dcebd2;
   --dot: #1c7f93;
-  --navbar-h: 56px;
-  --tabbar-h: 64px;
+  --tabbar-h: 76px;
   color-scheme: light;
 }
 
@@ -163,67 +161,81 @@ button, a { font: inherit; }
 
 .app-content {
   flex: 1;
-  width: min(960px, calc(100vw - 32px));
+  width: min(1200px, calc(100vw - 32px));
   margin: 0 auto;
   padding: 32px 0 96px;
 }
 
-/* ── Desktop Navbar ── */
+/* ── Top bar and bottom tabs of the new look (doc/gui/navigation.md,
+   "Navigation pattern (responsive)"; NavBar.tsx) ──
+   One breakpoint, 1024 px: from it up the top bar on the header's color,
+   below it the bottom tabs. The class names stay the contract hooks the
+   specs find the navigation by. */
 
 .navbar-desktop {
-  display: flex;
-  align-items: center;
-  height: var(--navbar-h);
-  padding: 0 24px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
+  display: none;
+  background: var(--deep);
+  color: #fff;
 }
 
-.navbar__brand {
-  font-weight: 700;
-  font-size: 16px;
-  color: var(--fg);
-  text-decoration: none;
-  margin-right: 32px;
-  white-space: nowrap;
+.navbar-desktop__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .navbar__links {
   display: flex;
+  align-items: center;
   gap: 4px;
+  flex: 1;
 }
 
 .navbar__link {
-  padding: 8px 16px;
-  border-radius: 8px;
-  color: var(--muted);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-button);
+  color: #fff;
   text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-  transition: color 0.15s, background 0.15s;
+  font-weight: 600;
 }
 
 .navbar__link:hover {
-  color: var(--fg);
-  background: var(--card);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .navbar__link.active {
-  color: var(--accent);
-  background: var(--accent-dim);
+  background: rgba(255, 255, 255, 0.18);
 }
 
-/* ── Mobile Tab Bar ── */
+/* The Log work button closes the top bar, at its right end (the search box
+   the spec puts before it is left out until its screen exists). */
+.navbar__log {
+  margin-left: auto;
+}
+
+/* The switcher on the header's color, in the top bar and in Home's header. */
+.navbar-desktop .space-switcher__button,
+.home-header .space-switcher__button {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
 
 .navbar-mobile {
-  display: none;
+  display: flex;
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  height: var(--tabbar-h);
-  border-top: 1px solid var(--border);
+  padding: 6px 6px 12px;
   background: var(--bg);
+  box-shadow: 0 -4px 20px rgba(6, 40, 51, 0.16);
   z-index: 100;
 }
 
@@ -234,24 +246,139 @@ button, a { font: inherit; }
   justify-content: center;
   flex: 1;
   gap: 2px;
+  min-height: 58px;
+  border: 0;
+  background: none;
   color: var(--muted);
   text-decoration: none;
-  font-size: 11px;
-  font-weight: 500;
-  transition: color 0.15s;
-}
-
-.tabbar__tab.active {
-  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .tabbar__icon {
-  font-size: 20px;
-  line-height: 1;
+  width: 48px;
+  height: 34px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+}
+
+.tabbar__tab.active {
+  color: var(--link);
+}
+
+.tabbar__tab.active .tabbar__icon {
+  background: var(--mint);
+}
+
+/* Log work, the middle tab, highlighted (doc/gui/navigation.md). */
+.tabbar__tab--log {
+  color: var(--link);
+}
+
+.tabbar__tab--log .tabbar__icon {
+  background: var(--coral);
+  color: var(--on-coral);
 }
 
 .tabbar__label {
   line-height: 1;
+}
+
+/* While the present form Log work opens is open, the tabs hide on a phone,
+   so its own button has the place (doc/gui/navigation.md). */
+@media (max-width: 1023px) {
+  .nav--log-open .navbar-mobile {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .navbar-desktop {
+    display: block;
+  }
+
+  .navbar-mobile {
+    display: none;
+  }
+}
+
+/* ── Home's header (doc/gui/dashboard.md, "Header"; DashboardPage.tsx) ──
+   On the header's color: the space's name — the space switcher with two
+   spaces or more — and today's date. On a phone the Settings gear sits at
+   the top right and the switcher is the title; from 1024 px up the top bar
+   carries the switcher and Settings, so the header shows the plain name. */
+
+.home-header {
+  background: var(--deep);
+  color: #fff;
+}
+
+.home-header__inner {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 32px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.home-header__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-header__name {
+  font-size: var(--text-page-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.home-header__date {
+  margin: 6px 0 0;
+  color: #d3e8ec;
+  font-size: 15px;
+}
+
+.home-header__gear {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  color: #fff;
+}
+
+/* The switcher as the title of Home's header on a phone. */
+.home-header .space-switcher__button {
+  max-width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: var(--text-page-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 1023px) {
+  .home-header__inner {
+    padding: 16px 16px 12px;
+  }
+
+  .home-header--switching .home-header__name {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-header__gear {
+    display: none;
+  }
+
+  .home-header .space-switcher {
+    display: none;
+  }
 }
 
 /* ── Page ── */
@@ -1753,19 +1880,10 @@ code {
   display: none;
 }
 
-/* The bottom tab bar replaces the top navbar in every viewport narrower than
-   1024 px: on a phone and on a portrait tablet alike (doc/gui/navigation.md).
-   Wherever the tab bar shows, the floating + button takes the place of the
-   header's "+ Add equipment" (doc/gui/equipments.md). */
+/* Wherever the tab bar shows, the floating + button takes the place of the
+   header's "+ Add equipment" (doc/gui/equipments.md). The tab bar itself
+   shows below 1024 px (see the top bar and bottom tabs block above). */
 @media (max-width: 1023px) {
-  .navbar-desktop {
-    display: none;
-  }
-
-  .navbar-mobile {
-    display: flex;
-  }
-
   .fab {
     position: fixed;
     bottom: calc(var(--tabbar-h) + 16px);
@@ -2240,19 +2358,6 @@ a.menu__item {
   text-decoration: none;
 }
 
-/* The slim bar at the top of every page, which holds the switcher wherever
-   the tab bar shows (doc/gui/navigation.md). */
-.spacebar-mobile {
-  display: none;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-}
-
-.spacebar-mobile .space-switcher {
-  margin-right: 0;
-}
-
 a.space-row {
   color: inherit;
   text-decoration: none;
@@ -2273,18 +2378,6 @@ a.space-row:hover {
 .first-space__field {
   flex: 1 1 14rem;
   margin-bottom: 0;
-}
-
-/* The switcher's place in the top navbar is hidden with it, so the slim bar
-   shows on the same widths the tab bar does: the switcher would be nowhere
-   else. */
-@media (max-width: 1023px) {
-  .spacebar-mobile {
-    display: block;
-    position: sticky;
-    top: 0;
-    z-index: 40;
-  }
 }
 
 /* ── Space page ── */
@@ -3062,7 +3155,7 @@ a.space-row:hover {
 
   .navbar-desktop,
   .navbar-mobile,
-  .spacebar-mobile,
+  .home-header,
   .report-toolbar,
   .report-controls {
     display: none !important;

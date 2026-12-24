@@ -84,8 +84,10 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
   const currentPath = spacePath(slug, rest)
   const shell = (content: ReactNode) => <App currentPath={currentPath} slug={slug} spaces={spaces}>{content}</App>
   switch (page.page) {
-    case 'dashboard':
-      return { description: 'Dashboard — upcoming and overdue maintenance tasks', title: 'Dashboard | OpenMaintenance', view: shell(<DashboardPage slug={slug} />) }
+    case 'dashboard': {
+      const spaceName = spaces?.find(s => s.slug === slug)?.name ?? null
+      return { description: 'Dashboard — upcoming and overdue maintenance tasks', title: 'Dashboard | OpenMaintenance', view: shell(<DashboardPage slug={slug} spaceName={spaceName} spaces={spaces} />) }
+    }
     case 'equipments':
       return { description: 'All equipments', title: 'Equipments | OpenMaintenance', view: shell(<EquipmentsPage slug={slug} />) }
     case 'history':
