@@ -72,7 +72,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   // as on Equipment detail, #196).
   const reloads = useRef(0)
 
-  // Every load, a reload included, shows "Loading equipments..." in place of
+  // Every load, a reload included, shows "Loading equipment..." in place of
   // the list until it is done.
   const reload = useCallback(async (signal?: AbortSignal) => {
     const call = ++reloads.current
@@ -92,7 +92,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
       setTasksOf(tasksByEquipment(ts.map(toTaskRow)))
     } catch {
       if (signal?.aborted || call !== reloads.current) return
-      setError('Failed to load equipments')
+      setError('Failed to load the equipment')
     }
     setLoading(false)
   }, [slug])
@@ -204,14 +204,14 @@ export function EquipmentsPage({ slug }: { slug: string }) {
         </div>
       </div>
 
-      {loading && <p className="page__empty">Loading equipments...</p>}
+      {loading && <p className="page__empty">Loading equipment...</p>}
 
       {error && <div className="flash flash--error">{error}</div>}
 
       {groupError && <div className="flash flash--error">{groupError}</div>}
 
       {!loading && !error && equipments.length === 0 && groups.length === 0 && (
-        <p className="page__empty">No equipments yet. <a href="#" onClick={onAddClick}>Add your first equipment</a>.</p>
+        <p className="page__empty">No equipment yet. <a href="#" onClick={onAddClick}>Add your first equipment</a>.</p>
       )}
 
       {!loading && (equipments.length > 0 || groups.length > 0) && (
@@ -298,7 +298,7 @@ interface EquipmentListProps extends GroupActions {
  */
 function EquipmentList({ slug, groups, equipments, tasksOf, interventions, showDecommissioned, collapsed, menuGroupId, ...actions }: EquipmentListProps) {
   const entries = equipmentList(groups, equipments, { showDecommissioned })
-  if (entries.length === 0) return <p className="page__empty">No equipments in service.</p>
+  if (entries.length === 0) return <p className="page__empty">No equipment in service.</p>
   const cards = (list: EquipmentRow[]) => list.map(eq => (
     <EquipmentCard key={eq.id} slug={slug} eq={eq} tasks={tasksOf[eq.id!] || []} interventions={interventions} />
   ))
@@ -453,13 +453,13 @@ function AddEquipmentModal({ slug, form, groups, error, adding, onChange, onGrou
           <input placeholder="e.g. Main Engine" value={form.name} onChange={e => set({ name: e.target.value })} />
         </div>
         <div className="form-field">
-          <label className="form-field__label">Description</label>
-          <textarea placeholder="Optional description" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
+          <label className="form-field__label">Notes</label>
+          <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
         </div>
         <div className="form-field">
           <label className="form-field__label">Icon</label>
           <IconPicker current={form.icon} onSelect={icon => set({ icon })} />
-          <p className="form-field__hint">Shown in lists and the dashboard. Defaults to 🔧.</p>
+          <p className="form-field__hint">Shown in lists and on Home. Defaults to 🔧.</p>
         </div>
         <div className="form-field">
           <label className="form-field__label">Group</label>
@@ -470,11 +470,11 @@ function AddEquipmentModal({ slug, form, groups, error, adding, onChange, onGrou
           <input type="date" aria-label="In service since" value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
         </div>
         <div className="toggle-row">
-          <span className="toggle-row__label">This equipment has an hour-meter</span>
+          <span className="toggle-row__label">This equipment has an hour meter</span>
           <label className="toggle-switch">
             <input
               type="checkbox"
-              aria-label="This equipment has an hour-meter"
+              aria-label="This equipment has an hour meter"
               checked={form.tracksHours}
               onChange={() => set({ tracksHours: !form.tracksHours })}
             />

@@ -36,7 +36,7 @@ interface DashboardPageProps {
  * The Dashboard: Home's header (the space's name — the switcher with two
  * spaces or more —, today's date, and on a phone the Settings gear), then the
  * hour-meter freshness banner, then the overdue, incomplete and due soon tasks
- * grouped by equipment, each with Done (doc/gui/dashboard.md).
+ * grouped by equipment, each with Log work (doc/gui/dashboard.md).
  */
 export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
@@ -133,7 +133,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
         {stale.length + fresh.length > 0 && (
           <div className="hours-banner">
             <div className="hours-banner__header">
-              <span className="hours-banner__title">Keep your hour-meters fresh</span>
+              <span className="hours-banner__title">Keep your hour meters fresh</span>
             </div>
             <div className="hours-banner__list">
               {stale.map(eq => <BannerRow key={eq.id} eq={eq} {...rowProps} />)}
@@ -264,7 +264,7 @@ function EquipmentBlock({ slug, block, equipments, onDone }: EquipmentBlockProps
                 <p className="task-row__meta"><span className={line.className}>{line.text}</span></p>
               </div>
               <div className="task-row__actions">
-                <button className="btn btn--small" onClick={() => { if (t.id != null) onDone(t.id) }}>Done</button>
+                <button className="btn btn--small" onClick={() => { if (t.id != null) onDone(t.id) }}>Log work</button>
               </div>
             </div>
           )

@@ -105,7 +105,7 @@ export function deleteGroupText(group: Pick<GroupRow, 'id' | 'name'>, equipments
   if (n === 0) return question + 'It has no equipment.'
   return n === 1
     ? question + 'Its 1 equipment is kept and no longer belongs to a group.'
-    : question + 'Its ' + n + ' equipments are kept and no longer belong to a group.'
+    : question + 'Its ' + n + ' equipment are kept and no longer belong to a group.'
 }
 
 /**

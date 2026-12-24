@@ -116,9 +116,9 @@ An owner only: a member who opens it gets the space page instead.
 +------------------------------------------------------+
 |  Delete Our boat?                                    |
 |                                                      |
-|  This deletes 12 equipments, 48 tasks,               |
-|  230 interventions and 85 photos, with the           |
-|  equipments' documents. Its 3 members lose access;   |
+|  This deletes 12 equipment, 48 tasks,                |
+|  230 jobs and 85 photos, with the                    |
+|  equipment's documents. Its 3 members lose access;   |
 |  their accounts stay. This cannot be undone.         |
 |                                                      |
 |  Type Our boat to confirm                            |

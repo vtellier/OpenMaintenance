@@ -90,8 +90,8 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
       // width and joins the top bar), so it sits in the shell without the
       // shell's <main>.
       return {
-        description: 'Dashboard — upcoming and overdue maintenance tasks',
-        title: 'Dashboard | OpenMaintenance',
+        description: 'Home — upcoming and overdue maintenance tasks',
+        title: 'Home | OpenMaintenance',
         view: (
           <AppShell currentPath={currentPath} slug={slug} spaces={spaces}>
             <DashboardPage slug={slug} spaceName={spaceName} spaces={spaces} />
@@ -102,7 +102,7 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
     case 'equipments':
       return { description: 'All equipment', title: 'Equipment | OpenMaintenance', view: shell(<EquipmentsPage slug={slug} />) }
     case 'history':
-      return { description: 'Global intervention history', title: 'History | OpenMaintenance', view: shell(<HistoryPage slug={slug} />) }
+      return { description: 'History of all jobs', title: 'History | OpenMaintenance', view: shell(<HistoryPage slug={slug} />) }
     case 'space':
       return { description: 'Space settings', title: 'Space settings | OpenMaintenance', view: shell(<SpacePage slug={slug} />) }
     case 'space-delete':
@@ -116,9 +116,9 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
         case 'edit':
           return { description: 'Edit equipment', title: 'Edit equipment | OpenMaintenance', view: shell(<EquipmentEditPage slug={slug} equipmentId={page.id} />) }
         case 'hours':
-          return { description: 'Update hour-meter reading', title: 'Update hours | OpenMaintenance', view: shell(<EquipmentHoursPage slug={slug} equipmentId={page.id} />) }
+          return { description: 'Update hour meter reading', title: 'Update hours | OpenMaintenance', view: shell(<EquipmentHoursPage slug={slug} equipmentId={page.id} />) }
         case 'correct-hours':
-          return { description: 'Correct hour-meter reading', title: 'Correct reading | OpenMaintenance', view: shell(<EquipmentCorrectHoursPage slug={slug} equipmentId={page.id} />) }
+          return { description: 'Correct hour meter reading', title: 'Correct reading | OpenMaintenance', view: shell(<EquipmentCorrectHoursPage slug={slug} equipmentId={page.id} />) }
         case 'delete':
           return { description: 'Delete equipment', title: 'Delete equipment | OpenMaintenance', view: shell(<EquipmentDeletePage slug={slug} equipmentId={page.id} />) }
         case 'report': {
@@ -132,8 +132,8 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
 /** What an account in no space sees at `/`. */
 function noSpacePage(pathname: string, spaces: Space[] | null): Page {
   return {
-    description: 'Dashboard — upcoming and overdue maintenance tasks',
-    title: 'Dashboard | OpenMaintenance',
+    description: 'Home — upcoming and overdue maintenance tasks',
+    title: 'Home | OpenMaintenance',
     view: <App currentPath={pathname} slug={null} spaces={spaces}><NoSpacePage /></App>,
   }
 }
@@ -141,8 +141,8 @@ function noSpacePage(pathname: string, spaces: Space[] | null): Page {
 /** What `/` shows when the spaces could not be read and no space is remembered: not that the account has none. */
 function spacesUnreadablePage(pathname: string): Page {
   return {
-    description: 'Dashboard — upcoming and overdue maintenance tasks',
-    title: 'Dashboard | OpenMaintenance',
+    description: 'Home — upcoming and overdue maintenance tasks',
+    title: 'Home | OpenMaintenance',
     view: (
       <App currentPath={pathname} slug={null} spaces={null}>
         <section className="page">

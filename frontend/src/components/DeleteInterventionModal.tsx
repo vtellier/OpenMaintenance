@@ -43,11 +43,11 @@ export function DeleteInterventionModal({ intervention, context, onCancel, onDel
   return (
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onCancel() }}>
       <div className="modal">
-        <h2 className="modal__title">Delete intervention</h2>
+        <h2 className="modal__title">Delete job</h2>
         {error && <div className="flash flash--error">{error}</div>}
         <p className="confirm-text">{isReplacement(intervention)
-          ? "Are you sure you want to delete this hour-meter replacement? Total hours and task due dates will be recomputed from the remaining history. The equipment's reading is not changed."
-          : "Are you sure you want to delete this intervention? Task due dates will be recomputed from the remaining history. The equipment's hour-meter reading is not lowered."}</p>
+          ? "Delete this hour meter replacement? Total hours and the next dates are worked out again. The equipment's reading is not changed."
+          : "Delete this job? Its photos go with it, and the task's next date is worked out again. The equipment's hour meter reading is not lowered. This can't be undone."}</p>
         <div className="modal__actions">
           <button className="btn" onClick={onCancel}>Cancel</button>
           <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>

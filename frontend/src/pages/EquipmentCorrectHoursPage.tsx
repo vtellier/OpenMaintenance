@@ -73,7 +73,7 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
         {error && <div className="flash flash--error">{error}</div>}
 
         <div className="form-page">
-          <p className="confirm-text">Correcting the hour-meter reading of <strong>{name}</strong>.</p>
+          <p className="confirm-text">Correcting the hour meter reading of <strong>{name}</strong>.</p>
 
           <div className="form-field">
             <label className="form-field__label">Current reading</label>
