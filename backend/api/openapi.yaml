@@ -1337,6 +1337,60 @@ paths:
           description: Photo deleted
         '404':
           description: Photo not found
+  /interventions/{id}/files/{filename}/copy:
+    post:
+      operationId: copyInterventionFile
+      summary: Copy a photo to other interventions
+      description: >-
+        Copy one photo, sent once, to the other jobs of a batch log
+        (doc/file-storage.md, "One photo on several interventions"): the body
+        names the interventions to copy it to, and the answer is the created
+        `File`s, in that order. Each intervention has its own file, so
+        deleting one changes nothing for the others. All of them must be in
+        the same space as the source (`400` "intervention not found"), 50 at
+        most. If one copy fails, none is kept.
+      tags:
+        - Intervention
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the intervention the photo is copied from
+        - in: path
+          name: filename
+          schema:
+            type: string
+          required: true
+          description: Stored filename of the photo (the FileInfo.name value)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterventionFileCopyInput'
+      responses:
+        '201':
+          description: The created copies, in the order of intervention_ids
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FileInfo'
+        '400':
+          description: A target does not exist or is outside the source's space, or the list names more than 50 interventions; nothing is copied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The source intervention or the photo is not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /session:
     get:
       operationId: getSession
@@ -3836,6 +3890,21 @@ components:
           $ref: '#/components/schemas/UndoTaskState'
         after:
           $ref: '#/components/schemas/UndoTaskState'
+    InterventionFileCopyInput:
+      type: object
+      required:
+        - intervention_ids
+      description: >-
+        The interventions a photo is copied to (doc/file-storage.md, "One
+        photo on several interventions"). Each must exist and be in the same
+        space as the intervention the photo is copied from.
+      properties:
+        intervention_ids:
+          type: array
+          maxItems: 50
+          items:
+            type: integer
+          description: IDs of the interventions to copy the photo to, in the order the answer follows
     SpaceDrawing:
       type: string
       enum:

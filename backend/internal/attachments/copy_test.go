@@ -139,7 +139,11 @@ func TestCopy_OneFailedCopyKeepsNone(t *testing.T) {
 		t.Fatal("copy to a blocked directory: got no error, want one")
 	}
 	assertNothingStored(t, s, ok)
-	assertNothingStored(t, s, blocked)
+	// The blocked target's directory cannot even be read (a file blocks the
+	// path): only its rows can be checked.
+	if list, err := s.List(blocked); err != nil || len(list) != 0 {
+		t.Errorf("list blocked target = %+v, %v; want no row", list, err)
+	}
 	// The source is untouched.
 	if list, err := s.List(source); err != nil || len(list) != 1 {
 		t.Errorf("list source = %+v, %v; want the original alone", list, err)
