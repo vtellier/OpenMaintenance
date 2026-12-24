@@ -82,7 +82,7 @@ One form for every [incomplete](../data-model.md#incomplete) task it is opened w
 - **"Never done?"** under the Last done fields: "Give the date the equipment entered service instead", which opens the equipment's edit form at **In service since**. The app then counts from that date.
 - **A task is complete** when every value it lacks is given: its last date, its expiry date, its equipment's reading. **Save** is possible as soon as one is. What was given for a task that is not complete is saved too, and the task stays on the list for the rest. The message says how many: "2 dates saved. The app can now tell when they are due."
 - Each task is saved on its own. A refused one keeps the form open with the server's reason beside it, and the others are saved.
-- Giving a starting point does not end a [set-aside](../data-model.md#set-aside).
+- Giving a starting point dated before the set-aside began does not end a [set-aside](../data-model.md#set-aside); one dated on or after that day ends it, like any intervention.
 
 ## Set aside
 
