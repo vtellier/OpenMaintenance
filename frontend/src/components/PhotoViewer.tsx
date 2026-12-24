@@ -13,6 +13,12 @@ export interface ViewerImage {
   /** The address of the original photo. */
   url: string
   originalName: string
+  /**
+   * The alt text: what the photo belongs to (doc/gui/design.md,
+   * "Accessibility"). Falls back to the file name when absent, as for a
+   * document opened in the viewer.
+   */
+  alt?: string
 }
 
 interface PhotoViewerProps {
@@ -139,7 +145,7 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
   const position = viewerPositionText(index, images.length)
 
   return (
-    <div ref={overlayRef} className="photo-viewer" role="dialog" aria-modal="true" aria-label={current.originalName} tabIndex={-1}>
+    <div ref={overlayRef} className="photo-viewer" role="dialog" aria-modal="true" aria-label={current.alt ?? current.originalName} tabIndex={-1}>
       <div className="photo-viewer__header">
         <span className="photo-viewer__position">{position ?? ''}</span>
         {error && <div className="flash flash--error">{error}</div>}
@@ -163,7 +169,8 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
         <img
           className={zoomed ? 'photo-viewer__img photo-viewer__img--zoomed' : 'photo-viewer__img'}
           src={current.url}
-          alt={current.originalName}
+          alt={current.alt ?? current.originalName}
+          data-original-name={current.originalName}
           onDoubleClick={() => setZoomed(z => !z)}
         />
       </div>

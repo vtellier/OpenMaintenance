@@ -8,7 +8,7 @@ import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
-import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
+import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoAltText, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
 import { signInUrl } from '@/lib/signIn'
 import { toFileRow } from '@/lib/rows'
 import type { FileRow } from '@/lib/rows'
@@ -22,6 +22,8 @@ interface PhotosProps {
   owner: 'intervention' | 'task'
   /** The id of that intervention or task. */
   ownerId: number
+  /** What the photos belong to, for their alt text (doc/gui/design.md, "Accessibility"). */
+  ownerName: string
   /** The equipment the photos belong to: the viewer's ⋯ can then copy one as its photo. */
   equipmentId?: number
 }
@@ -36,7 +38,7 @@ interface PhotosProps {
  * or Cancel, so the section says so. Its state is its own, dropped when the
  * form closes.
  */
-export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
+export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) {
   const photoOwner = useMemo(
     () => (owner === 'task' ? taskPhotos(ownerId, taskApi) : interventionPhotos(ownerId, interventionApi)),
     [owner, ownerId],
@@ -131,7 +133,12 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
 
   /** The photos the viewer goes through: a missing one has nothing to show. */
   const viewable = photos.filter(f => !f.missing)
-  const viewerImages: ViewerImage[] = viewable.map(f => ({ name: f.name, url: f.url, originalName: f.originalName }))
+  const viewerImages: ViewerImage[] = viewable.map(f => ({
+    name: f.name,
+    url: f.url,
+    originalName: f.originalName,
+    alt: photoAltText(photos.findIndex(p => p.name === f.name), ownerName),
+  }))
   const viewerIndex = viewing == null ? -1 : viewable.findIndex(f => f.name === viewing.name)
 
   async function onUseAsEquipmentPhoto() {
@@ -164,7 +171,7 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
   else {
     content = (
       <div className="photo-grid">
-        {photos.map(f => (
+        {photos.map((f, i) => (
           <div key={f.name} className="photo-thumb">
             {f.missing
               // A photo missing on the server has nothing to show full-screen
@@ -180,7 +187,7 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
               )
               : (
                 <button type="button" className="photo-thumb__button" onClick={() => setViewing(f)}>
-                  <img className="photo-thumb__img" src={photoThumbnailUrl(f.url)} alt={f.originalName} />
+                  <img className="photo-thumb__img" src={photoThumbnailUrl(f.url)} alt={photoAltText(i, ownerName)} data-original-name={f.originalName} />
                 </button>
               )}
           </div>
@@ -214,7 +221,7 @@ export function Photos({ owner, ownerId, equipmentId }: PhotosProps) {
         >
           {confirmDelete.missing
             ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
-            : <img className="photo-confirm__preview" src={confirmDelete.url} alt={confirmDelete.originalName} />}
+            : <img className="photo-confirm__preview" src={confirmDelete.url} alt={photoAltText(photos.findIndex(p => p.name === confirmDelete.name), ownerName)} />}
         </ConfirmDialog>
       )}
       {viewing != null && viewerIndex >= 0 && (

@@ -89,6 +89,15 @@ export function addingText(adding: { finished: number; total: number }): string 
 }
 
 /**
+ * The alt text of a photo: what it belongs to, not its file name
+ * (doc/gui/design.md, "Accessibility": "Every photo has a text: what it
+ * belongs to"). The file name stays on the Download.
+ */
+export function photoAltText(index: number, ownerName: string): string {
+  return ownerName ? `Photo ${index + 1} of ${ownerName}` : `Photo ${index + 1}`
+}
+
+/**
  * Deletes one photo, by its stored file name. Resolves to null on success, or
  * to the message to show: always "Failed to delete photo", whatever the
  * backend says.
