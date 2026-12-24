@@ -10,6 +10,7 @@ data/
 # Runtime data created next to the DB
 backend/files/
 backend/backups/
+backend/cache/
 
 # Go build artifacts
 *.exe
