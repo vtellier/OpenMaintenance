@@ -20,12 +20,13 @@ export function isDue(task: Pick<Task, 'dueStatus'>): boolean {
 }
 
 /**
- * The tasks the equipment blocks below Do next hold: the due ones that are
- * not overdue — Do next holds the overdue ones (doc/gui/dashboard.md,
- * "Do next"). A task with no due status is never due.
+ * The tasks the equipment blocks below Do next hold: the due-soon ones — Do
+ * next holds the overdue ones, the Tasks that may be overdue block the
+ * incomplete ones (doc/gui/dashboard.md). A task with no due status is never
+ * due.
  */
 export function blockTasks<T extends DueTask>(tasks: T[]): T[] {
-  return tasks.filter(t => isDue(t) && t.dueStatus !== 'overdue')
+  return tasks.filter(t => t.dueStatus === 'due_soon')
 }
 
 /**

@@ -19,7 +19,7 @@ describe('mayBeOverdueTasks', () => {
       task({ id: 4, name: 'A unknown', dueStatus: 'incomplete' }),
       task({ id: 5, name: 'Fine', dueStatus: 'ok' }),
       // A decommissioned equipment's tasks have no due status.
-      task({ id: 6, name: 'Gone' }),
+      task({ id: 6, name: 'Gone', dueStatus: undefined }),
     ]
     expect(mayBeOverdueTasks(tasks).map(t => t.name)).toEqual(['A unknown', 'B unknown'])
   })

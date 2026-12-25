@@ -57,8 +57,8 @@ export function relativeTime(value: Timestamp): string {
 }
 
 /** Whether the last hour-meter reading is older than the staleness threshold. */
-export function isHoursStale(hoursUpdatedAt: Timestamp): boolean {
-  return olderThanDays(hoursUpdatedAt, STALE_HOURS_THRESHOLD_DAYS)
+export function isHoursStale(hoursUpdatedAt: Timestamp, now: Date = new Date()): boolean {
+  return olderThanDays(hoursUpdatedAt, STALE_HOURS_THRESHOLD_DAYS, now)
 }
 
 /** Whether the last hour-meter reading is very old (emphasized more strongly). */
@@ -76,10 +76,10 @@ export function fromApiTimestamp(value: Date | null | undefined): IsoTimestamp |
   return value.toISOString()
 }
 
-function olderThanDays(value: Timestamp, days: number): boolean {
+function olderThanDays(value: Timestamp, days: number, now: Date = new Date()): boolean {
   const d = parse(value)
   if (!d) return true
-  return (Date.now() - d.getTime()) / MS_PER_DAY > days
+  return (now.getTime() - d.getTime()) / MS_PER_DAY > days
 }
 
 function parse(value: Timestamp): Date | undefined {

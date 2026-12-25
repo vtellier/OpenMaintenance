@@ -40,7 +40,7 @@ describe('hourMetersDue', () => {
       equipment({ id: 1, name: 'Fresh', hoursUpdatedAt: daysAgo(3) }),
       equipment({ id: 2, name: 'Oldest', hoursUpdatedAt: daysAgo(41) }),
       equipment({ id: 3, name: 'Stale', hoursUpdatedAt: daysAgo(12) }),
-      equipment({ id: 4, name: 'No meter', tracksHours: false, hours: null, hoursUpdatedAt: null }),
+      equipment({ id: 4, name: 'No meter', tracksHours: false, hours: null, hoursUpdatedAt: undefined }),
       equipment({ id: 5, name: 'Out of service', hoursUpdatedAt: daysAgo(30), decommissionedAt: '2026-01-01' }),
       // Exactly 7 days old is not yet older than 7 days.
       equipment({ id: 6, name: 'Boundary', hoursUpdatedAt: daysAgo(7) }),
@@ -49,7 +49,7 @@ describe('hourMetersDue', () => {
   })
 
   it('holds an equipment with no reading yet before the others, unless one of its tasks needs the reading', () => {
-    const noReading = equipment({ id: 1, name: 'Tender outboard', hours: null, hoursUpdatedAt: null })
+    const noReading = equipment({ id: 1, name: 'Tender outboard', hours: null, hoursUpdatedAt: undefined })
     const stale = equipment({ id: 2, name: 'Main engine', hoursUpdatedAt: daysAgo(12) })
     // No task needs the reading: the equipment is here, before the stale one.
     expect(hourMetersDue([stale, noReading], [], NOW).map(e => e.name)).toEqual(['Tender outboard', 'Main engine'])
@@ -64,7 +64,7 @@ describe('hourMetersDue', () => {
 
 describe('readingAgeText', () => {
   it('reads no reading yet, then the age in days', () => {
-    expect(readingAgeText(equipment({ hours: null, hoursUpdatedAt: null }), NOW)).toBe('no reading yet')
+    expect(readingAgeText(equipment({ hours: null, hoursUpdatedAt: undefined }), NOW)).toBe('no reading yet')
     expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(41) }), NOW)).toBe('41 days ago')
     expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(1) }), NOW)).toBe('1 day ago')
   })
@@ -80,7 +80,7 @@ describe('hourMetersTitle', () => {
 describe('hourMetersText', () => {
   it('gives each equipment with the age of its reading, then why it matters', () => {
     const list = [
-      equipment({ id: 1, name: 'Tender outboard', hours: null, hoursUpdatedAt: null }),
+      equipment({ id: 1, name: 'Tender outboard', hours: null, hoursUpdatedAt: undefined }),
       equipment({ id: 2, name: 'Main engine', hoursUpdatedAt: daysAgo(12) }),
     ]
     expect(hourMetersText(list, NOW)).toBe('Tender outboard no reading yet, Main engine 12 days ago. Work counted in hours depends on it.')
@@ -102,13 +102,13 @@ describe('the form', () => {
 
   it('labels each field with the equipment and the age of its reading', () => {
     expect(meterFieldLabel(equipment({ name: 'Main engine', hoursUpdatedAt: daysAgo(12) }), NOW)).toBe('Main engine, read 12 days ago')
-    expect(meterFieldLabel(equipment({ name: 'Tender outboard', hours: null, hoursUpdatedAt: null }), NOW)).toBe('Tender outboard, no reading yet')
+    expect(meterFieldLabel(equipment({ name: 'Tender outboard', hours: null, hoursUpdatedAt: undefined }), NOW)).toBe('Tender outboard, no reading yet')
   })
 
   it('opens prefilled with the current reading, never the total hours, and empty where there is none yet', () => {
     const form = newReadMetersForm([
       equipment({ id: 1, hours: 100 }),
-      equipment({ id: 2, name: 'Tender outboard', hours: null, hoursUpdatedAt: null }),
+      equipment({ id: 2, name: 'Tender outboard', hours: null, hoursUpdatedAt: undefined }),
     ])
     expect(form.readings).toEqual({ 1: '100', 2: '' })
   })
