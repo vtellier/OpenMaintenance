@@ -14,9 +14,10 @@ import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { apiToday } from '@/lib/calendar-date'
 import { responseOf } from '@/lib/format'
 import type { InterventionFormSource } from '@/lib/interventionForm'
+import { interventionTaskLabel } from '@/lib/interventions'
 import type { MenuItem } from '@/lib/menuItems'
 import { replacedEquipmentIds } from '@/lib/meterReplacement'
-import { doneOnText, pastWorkBackHref, pastWorkFacts, pastWorkTitle } from '@/lib/pastWork'
+import { doneOnText, pastWorkBackHref, pastWorkFacts } from '@/lib/pastWork'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
@@ -190,7 +191,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
     )
   }
 
-  const title = pastWorkTitle(intervention, task?.name)
+  const title = interventionTaskLabel(intervention, tasks)
   const facts = pastWorkFacts(intervention, equipment.name, withTotal)
   const menuItems: MenuItem[] = [
     { label: 'Edit', onSelect: () => setFormSource({ edit: intervention }) },

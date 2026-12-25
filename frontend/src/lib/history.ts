@@ -186,36 +186,6 @@ export function historyYearSections<I extends { date?: CalendarDate | null }>(li
 
 // ── A row's texts (doc/gui/history.md, "History page") ──
 
-/** What was done: the task's name, or a one-off repair's own label. '' when unknown. */
-export function historyItemTitle(inv: HistoryIntervention, tasks: { id?: number; name?: string }[]): string {
-  if (inv.taskId == null) return inv.exceptionalLabel ?? ''
-  return tasks.find(t => t.id === inv.taskId)?.name ?? ''
-}
-
-/**
- * A row's "Equipment / Task" column, joined by " / ": the old History row's
- * label, kept while the screen still renders the old rows (HistoryList);
- * historyItemTitle and historyItemSubtitle replace it on the new rows.
- */
-export function historyItemLabel(
-  inv: HistoryIntervention,
-  equipments: Pick<Equipment, 'id' | 'name'>[],
-  tasks: { id?: number; name?: string; equipmentId?: number }[],
-): string {
-  const parts: string[] = []
-  if (inv.taskId == null) {
-    const eq = equipments.find(e => e.id === inv.equipmentId)
-    if (eq?.name) parts.push(eq.name)
-    if (inv.exceptionalLabel) parts.push(inv.exceptionalLabel)
-  } else {
-    const task = tasks.find(t => t.id === inv.taskId)
-    const eq = task?.equipmentId != null ? equipments.find(e => e.id === task.equipmentId) : undefined
-    if (eq?.name) parts.push(eq.name)
-    if (task?.name) parts.push(task.name)
-  }
-  return parts.join(' / ')
-}
-
 /** How many characters of a comment a row shows before the ellipsis. */
 const COMMENT_START_LENGTH = 46
 
@@ -270,19 +240,4 @@ export function historyEmptyState({ interventionCount, equipmentCount, filters }
     text: 'Nothing logged yet. Work you log appears here.',
     action: equipmentCount === 0 ? 'add-equipment' : 'log-work',
   }
-}
-
-/**
- * The old empty text, kept while the screen still renders the old empty
- * state; historyEmptyState replaces it (doc/gui/history.md, "Empty").
- */
-export function historyEmptyText({ interventionCount, equipmentCount, filters }: {
-  interventionCount: number
-  equipmentCount: number
-  filters: HistoryFilters
-}): string {
-  if (interventionCount > 0 || hasFilter(filters)) return 'No jobs match your filters.'
-  return equipmentCount === 0
-    ? "No jobs logged yet. Once you add equipment and log work, they'll appear here."
-    : "No jobs logged yet. Once you log work, they'll appear here."
 }

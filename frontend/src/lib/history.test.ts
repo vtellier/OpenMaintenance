@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  datesButtonText, filterValue, hasFilter, HISTORY_PAGE_SIZE, historyEmptyState, historyEmptyText, historyFiltersOf, historyHref,
-  historyItemLabel, historyItemSubtitle, historyItemTitle, historyList, type HistoryFilters, historyYearSections, inDateRange,
+  datesButtonText, filterValue, hasFilter, HISTORY_PAGE_SIZE, historyEmptyState, historyFiltersOf, historyHref,
+  historyItemSubtitle, historyList, type HistoryFilters, historyYearSections, inDateRange,
   parseFilterValue, stashHistoryView, stashedHistoryView, clearStashedHistoryView, visibleHistoryRows,
 } from '@/lib/history'
 
@@ -236,27 +236,6 @@ describe('visibleHistoryRows: the first 50 rows, then Show more', () => {
   })
 })
 
-describe('historyItemTitle: what was done', () => {
-  const tasks = [
-    { id: 100, name: 'Grease', equipmentId: 1 },
-    { id: 200, equipmentId: 2 },
-  ]
-
-  it("is a standard intervention's task name", () => {
-    expect(historyItemTitle({ taskId: 100, equipmentId: 1 }, tasks)).toBe('Grease')
-  })
-
-  it("is a one-off repair's own label", () => {
-    expect(historyItemTitle({ equipmentId: 1, exceptionalLabel: 'Broken pawl' }, tasks)).toBe('Broken pawl')
-  })
-
-  it('is empty when what was done is unknown', () => {
-    expect(historyItemTitle({ taskId: 999, equipmentId: 1 }, tasks)).toBe('')
-    expect(historyItemTitle({ taskId: 200, equipmentId: 2 }, tasks)).toBe('')
-    expect(historyItemTitle({ equipmentId: 1 }, tasks)).toBe('')
-  })
-})
-
 describe('historyItemSubtitle: its equipment and the start of its comment', () => {
   const equipments = [{ id: 1, name: 'Port winch' }, { id: 2, name: 'Main engine' }, { id: 3 }]
   const tasks = [
@@ -298,33 +277,6 @@ describe('historyItemSubtitle: its equipment and the start of its comment', () =
   })
 })
 
-describe('historyItemLabel: the old "Equipment / Task" column, until the screen moves to the new rows', () => {
-  const equipments = [{ id: 1, name: 'Port winch' }, { id: 2, name: 'Main engine' }, { id: 3 }]
-  const tasks = [
-    { id: 100, name: 'Grease', equipmentId: 1 },
-    { id: 200, equipmentId: 2 },
-    { id: 300, name: 'Orphan task' },
-    { id: 400, name: 'Ghost task', equipmentId: 99 },
-  ]
-
-  it("names a standard intervention's equipment, from its task, and its task", () => {
-    expect(historyItemLabel({ taskId: 100, equipmentId: 1 }, equipments, tasks)).toBe('Port winch / Grease')
-  })
-
-  it("names an exceptional intervention's equipment and its label", () => {
-    expect(historyItemLabel({ equipmentId: 2, exceptionalLabel: 'Broken belt' }, equipments, tasks)).toBe('Main engine / Broken belt')
-  })
-
-  it('leaves out what is unknown or unnamed', () => {
-    expect(historyItemLabel({ taskId: 200 }, equipments, tasks)).toBe('Main engine')
-    expect(historyItemLabel({ taskId: 300 }, equipments, tasks)).toBe('Orphan task')
-    expect(historyItemLabel({ taskId: 400 }, equipments, tasks)).toBe('Ghost task')
-    expect(historyItemLabel({ taskId: 999, equipmentId: 1 }, equipments, tasks)).toBe('')
-    expect(historyItemLabel({ equipmentId: 3, exceptionalLabel: 'Dent' }, equipments, tasks)).toBe('Dent')
-    expect(historyItemLabel({ equipmentId: 99 }, equipments, tasks)).toBe('')
-  })
-})
-
 describe('hasFilter', () => {
   it('is false with no equipment, group or date set', () => {
     expect(hasFilter({ filter: null, from: '', to: '' })).toBe(false)
@@ -335,28 +287,6 @@ describe('hasFilter', () => {
     expect(hasFilter({ filter: { groupId: 2 }, from: '', to: '' })).toBe(true)
     expect(hasFilter({ filter: null, from: '2026-01-01', to: '' })).toBe(true)
     expect(hasFilter({ filter: null, from: '', to: '2026-01-01' })).toBe(true)
-  })
-})
-
-describe('historyEmptyText: the old empty text, until the screen moves to the new empty states', () => {
-  const noFilter: HistoryFilters = { filter: null, from: '', to: '' }
-
-  it('says nothing is logged yet, and to add equipments, when there is no equipment', () => {
-    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 0, filters: noFilter })).toBe("No jobs logged yet. Once you add equipment and log work, they'll appear here.")
-  })
-
-  // #170: it said the filters match nothing.
-  it('says nothing is logged yet when there are equipments but no intervention and no filter', () => {
-    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 3, filters: noFilter })).toBe("No jobs logged yet. Once you log work, they'll appear here.")
-  })
-
-  it('says the filters match nothing when a filter is set, even with nothing logged', () => {
-    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 3, filters: { filter: { groupId: 2 }, from: '', to: '' } })).toBe('No jobs match your filters.')
-    expect(historyEmptyText({ interventionCount: 0, equipmentCount: 0, filters: { filter: null, from: '2026-01-01', to: '' } })).toBe('No jobs match your filters.')
-  })
-
-  it('says the filters match nothing when interventions exist', () => {
-    expect(historyEmptyText({ interventionCount: 5, equipmentCount: 3, filters: { filter: { equipmentId: 1 }, from: '', to: '' } })).toBe('No jobs match your filters.')
   })
 })
 

@@ -9,18 +9,6 @@ import { spacePath } from '@/lib/spaceAddress'
 // Pages only render them.
 
 /**
- * What was done: the task's name, or a one-off repair's own label. '' when
- * what was done is unknown (doc/gui/history.md, "Past-work page").
- */
-export function pastWorkTitle(
-  inv: { taskId?: number | null, exceptionalLabel?: string },
-  taskName: string | null | undefined,
-): string {
-  if (inv.taskId == null) return inv.exceptionalLabel ?? ''
-  return taskName ?? ''
-}
-
-/**
  * The line under the title: "Done on 24 Apr", with the year when it is not
  * the current one, and " · one-off repair" on a one-off repair
  * (doc/gui/history.md, "Past-work page").

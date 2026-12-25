@@ -91,8 +91,9 @@ export function taskName(tasks: NamedTask[], taskId: number | null | undefined):
 }
 
 /**
- * What an intervention was for, in a history list: its task's name, or the
- * label of an exceptional intervention.
+ * What was done: the task's name, or a one-off repair's own label; '' when
+ * what was done is unknown (doc/gui/history.md). The one rule the History
+ * rows, an equipment's History tab and the past-work page share.
  */
 export function interventionTaskLabel(inv: LinkedIntervention, tasks: NamedTask[]): string {
   return inv.taskId == null ? (inv.exceptionalLabel ?? '') : taskName(tasks, inv.taskId)

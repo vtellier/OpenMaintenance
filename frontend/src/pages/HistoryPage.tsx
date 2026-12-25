@@ -8,6 +8,7 @@ import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
 import { equipmentLabel } from '@/lib/decommissioning'
 import { byName, groupOptionLabel } from '@/lib/equipmentGroups'
 import { interventionReadingsText } from '@/lib/format'
+import { interventionTaskLabel } from '@/lib/interventions'
 import {
   datesButtonText,
   filterValue,
@@ -16,7 +17,6 @@ import {
   historyFiltersOf,
   historyHref,
   historyItemSubtitle,
-  historyItemTitle,
   historyList,
   historyYearSections,
   parseFilterValue,
@@ -70,7 +70,7 @@ function HistoryRow({ inv, equipments, tasks, replacedEquipments, href, onOpen }
           : <span className="history-item__check"><Icon name="check" /></span>}
       </span>
       <span className="history-item__text">
-        <span className="history-item__title">{historyItemTitle(inv, tasks)}</span>
+        <span className="history-item__title">{interventionTaskLabel(inv, tasks)}</span>
         <span className="history-item__subtitle">{historyItemSubtitle(inv, equipments, tasks)}</span>
       </span>
       <span className="history-item__reading">{interventionReadingsText(inv, withTotal)}</span>

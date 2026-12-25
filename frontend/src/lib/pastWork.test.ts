@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { doneOnText, pastWorkBackHref, pastWorkBackLabel, pastWorkFacts, pastWorkHref, pastWorkTitle } from '@/lib/pastWork'
+import { doneOnText, pastWorkBackHref, pastWorkBackLabel, pastWorkFacts, pastWorkHref } from '@/lib/pastWork'
 
 // The rules of the past-work page (doc/gui/history.md, "Past-work page";
 // navigation.md, "Pages below a section"). Pages only render them.
@@ -9,18 +9,6 @@ const ORIGIN = 'http://localhost:5173'
 
 /** Hours as formatHours reads them, whatever the locale. */
 const h = (n: number) => new Intl.NumberFormat().format(n) + ' h'
-
-describe('pastWorkTitle', () => {
-  it('is the task\'s name, or a one-off repair\'s own label', () => {
-    expect(pastWorkTitle({ taskId: 12 }, 'Engine oil & filter change')).toBe('Engine oil & filter change')
-    expect(pastWorkTitle({ taskId: null, exceptionalLabel: 'Replaced the pawl' }, null)).toBe('Replaced the pawl')
-  })
-
-  it('is empty when what was done is unknown', () => {
-    expect(pastWorkTitle({ taskId: 12 }, null)).toBe('')
-    expect(pastWorkTitle({ taskId: null }, undefined)).toBe('')
-  })
-})
 
 describe('doneOnText', () => {
   it('reads "Done on 24 Apr", with the year when it is not the current one', () => {

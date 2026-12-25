@@ -9,7 +9,7 @@ export interface HistoryListProps {
   interventions: InterventionRow[]
   /** The second column's heading: "Equipment / Task" on History, "Task" on an equipment's History tab. */
   taskHeading: string
-  /** The second column of a row: historyItemLabel on History, interventionTaskLabel on an equipment's tab. */
+  /** The second column of a row: interventionTaskLabel, what was done. */
   labelOf: (intervention: InterventionRow) => string
   onEdit: (intervention: InterventionRow) => void
   onDelete: (intervention: InterventionRow) => void
