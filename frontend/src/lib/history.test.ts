@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   datesButtonText, filterValue, hasFilter, HISTORY_PAGE_SIZE, historyEmptyState, historyEmptyText, historyFiltersOf, historyHref,
   historyItemLabel, historyItemSubtitle, historyItemTitle, historyList, type HistoryFilters, historyYearSections, inDateRange,
-  parseFilterValue, visibleHistoryRows,
+  parseFilterValue, stashHistoryView, stashedHistoryView, clearStashedHistoryView, visibleHistoryRows,
 } from '@/lib/history'
 
 // The History screen's list, rows and filters (doc/gui/history.md).
@@ -384,5 +384,32 @@ describe('historyEmptyState', () => {
   it('says the filters match nothing when interventions exist', () => {
     expect(historyEmptyState({ interventionCount: 5, equipmentCount: 3, filters: { filter: { equipmentId: 1 }, from: '', to: '' } }))
       .toEqual({ text: 'Nothing matches these filters.', action: 'clear-filters' })
+  })
+})
+
+describe('the view stashed over a full page load', () => {
+  // A row opens the past-work page on a full page load: the list's state is
+  // stashed before leaving and restored at the same address.
+  const store = new Map<string, string>()
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+    removeItem: (key: string) => void store.delete(key),
+  })
+
+  it('reads back what was stashed for the same address, and nothing for another', () => {
+    store.clear()
+    expect(stashedHistoryView('/s/my-space/history')).toBeNull()
+    stashHistoryView('/s/my-space/history?equipment=4', { showAll: true, scrollY: 600 })
+    expect(stashedHistoryView('/s/my-space/history?equipment=4')).toEqual({ showAll: true, scrollY: 600 })
+    expect(stashedHistoryView('/s/my-space/history')).toBeNull()
+    clearStashedHistoryView()
+    expect(stashedHistoryView('/s/my-space/history?equipment=4')).toBeNull()
+  })
+
+  it('reads a malformed stash as none', () => {
+    store.clear()
+    store.set('openmaintenance:history-view', 'not json')
+    expect(stashedHistoryView('/s/my-space/history')).toBeNull()
   })
 })

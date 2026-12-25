@@ -20,6 +20,9 @@ import {
   historyList,
   historyYearSections,
   parseFilterValue,
+  stashHistoryView,
+  stashedHistoryView,
+  clearStashedHistoryView,
   visibleHistoryRows,
 } from '@/lib/history'
 import type { HistoryFilters } from '@/lib/history'
@@ -45,6 +48,8 @@ interface HistoryRowProps {
   replacedEquipments: ReadonlySet<number>
   /** The address of the intervention's past-work page, which the row opens. */
   href: string
+  /** Called when the row is opened, before the full page load: stashes the list's state. */
+  onOpen: () => void
 }
 
 /**
@@ -55,10 +60,10 @@ interface HistoryRowProps {
  * past-work page and carries no button: Edit and Delete live on that page
  * (#324, slice 3).
  */
-function HistoryRow({ inv, equipments, tasks, replacedEquipments, href }: HistoryRowProps) {
+function HistoryRow({ inv, equipments, tasks, replacedEquipments, href, onOpen }: HistoryRowProps) {
   const withTotal = inv.equipmentId != null && replacedEquipments.has(inv.equipmentId)
   return (
-    <a className="history-item" href={href}>
+    <a className="history-item" href={href} onClick={onOpen}>
       <span className="history-item__thumb">
         {inv.photoUrl != null && inv.photoUrl !== ''
           ? <img className="history-item__photo" src={photoThumbnailUrl(inv.photoUrl)} alt="" />
@@ -154,6 +159,28 @@ export function HistoryPage({ slug }: { slug: string }) {
     }
   }, [reload])
 
+  // A row opens the past-work page on a full page load, which loses the
+  // list's state: the row stashed how many rows showed and the scroll
+  // position, and Back returns to this address. Restore them once the list
+  // is loaded — the rows Show more added first, so the scroll position has
+  // the height to land on (navigation.md, "Pages below a section").
+  const viewRestored = useRef(false)
+  useEffect(() => {
+    if (!loaded || viewRestored.current) return
+    const view = stashedHistoryView(window.location.pathname + window.location.search)
+    if (view === null) {
+      viewRestored.current = true
+      return
+    }
+    if (view.showAll && !showAll) {
+      setShowAll(true)
+      return
+    }
+    viewRestored.current = true
+    clearStashedHistoryView()
+    window.scrollTo(0, view.scrollY)
+  }, [loaded, showAll])
+
   // Back and Forward return to the filters an address carried. A popstate
   // whose address carries the same filters sets nothing: the photo viewer
   // closes by popping the history entry it pushed, and a re-render here
@@ -231,6 +258,7 @@ export function HistoryPage({ slug }: { slug: string }) {
                     tasks={tasks}
                     replacedEquipments={replaced}
                     href={pastWorkHref(slug, inv.id!)}
+                    onOpen={() => stashHistoryView(window.location.pathname + window.location.search, { showAll, scrollY: window.scrollY })}
                   />
                 ))}
               </section>

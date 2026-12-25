@@ -129,6 +129,44 @@ export function visibleHistoryRows<I>(list: I[], showAll: boolean): I[] {
   return showAll ? list : list.slice(0, HISTORY_PAGE_SIZE)
 }
 
+// ── The list's state carried over a full page load ──
+// A row opens the past-work page on a full page load, which loses the list's
+// state. The row stashes how many rows showed and the scroll position before
+// leaving, and the page restores them when it loads at the same address —
+// Back returns there (navigation.md, "Pages below a section": at the same
+// scroll position). sessionStorage keeps the stash to the tab.
+
+const VIEW_STASH_KEY = 'openmaintenance:history-view'
+
+/** How the list showed when a row was opened: all the rows or the first 50, and the scroll position. */
+export interface HistoryViewState {
+  showAll: boolean
+  scrollY: number
+}
+
+/** Stashes how the list showed at `url` (pathname + search), before a row's full page load. */
+export function stashHistoryView(url: string, view: HistoryViewState): void {
+  sessionStorage.setItem(VIEW_STASH_KEY, JSON.stringify({ url, ...view }))
+}
+
+/** The view stashed for this address, if any; a stash for another address reads as none. */
+export function stashedHistoryView(url: string): HistoryViewState | null {
+  const raw = sessionStorage.getItem(VIEW_STASH_KEY)
+  if (raw === null) return null
+  try {
+    const parsed = JSON.parse(raw) as { url?: unknown, showAll?: unknown, scrollY?: unknown }
+    if (parsed.url !== url) return null
+    return { showAll: parsed.showAll === true, scrollY: typeof parsed.scrollY === 'number' ? parsed.scrollY : 0 }
+  } catch {
+    return null
+  }
+}
+
+/** Clears the stashed view, once the page has restored it. */
+export function clearStashedHistoryView(): void {
+  sessionStorage.removeItem(VIEW_STASH_KEY)
+}
+
 /**
  * The rows of a newest-first list grouped into one section per year, newest
  * year first. The list is already sorted, so a year's rows are consecutive.

@@ -164,6 +164,39 @@ test('the page shows the first 50 rows, then Show more in place', async ({ page 
   await expect(more).toHaveCount(0)
 })
 
+test('after Show more, a row and Back keep the number of rows shown and the scroll position', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Page Back Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'History Page Back Service', months_interval: 1 })
+  const base = new Date('2026-06-30T00:00:00Z').getTime()
+  for (let i = 0; i < 51; i++) {
+    const date = new Date(base - i * 86400000).toISOString().slice(0, 10)
+    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date })
+  }
+
+  await page.goto(`/s/my-space/history?equipment=${eq.id}`)
+  await expect(page.locator('.history-item')).toHaveCount(50)
+  await page.getByRole('button', { name: 'Show more' }).click()
+  await expect(page.locator('.history-item')).toHaveCount(51)
+
+  // Scrolled to the bottom, the last row is in view and opens the past-work
+  // page on a full page load.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const scrolled = await page.evaluate(() => window.scrollY)
+  expect(scrolled).toBeGreaterThan(0)
+  await page.locator('.history-item').last().click()
+  await expect(page).toHaveURL(/\/s\/my-space\/history\/\d+$/)
+
+  // Back returns to the same address (navigation.md, "Pages below a section":
+  // at the same scroll position), with all 51 rows still shown.
+  await page.locator('.topbar__back').click()
+  await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}`)
+  await expect(page.locator('.history-item')).toHaveCount(51)
+  await expect.poll(async () => {
+    const y = await page.evaluate(() => window.scrollY)
+    return Math.abs(y - scrolled) <= 2
+  }).toBe(true)
+})
+
 test('filters that match nothing say so, and Clear the filters brings the list back', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Page Empty Boat' })
   const other = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Page Empty Other' })
