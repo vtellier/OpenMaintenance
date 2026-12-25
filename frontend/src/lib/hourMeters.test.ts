@@ -3,8 +3,8 @@ import { ResponseError } from '@generated/api/runtime'
 import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import {
   READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, hourMetersText, hourMetersTitle,
-  meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersMessage, readingAgeText,
-  saveReadMeters,
+  meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, readingAgeText,
+  saveReadMeters, withMeterReadings,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersValues } from '@/lib/hourMeters'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
@@ -178,5 +178,25 @@ describe('readMetersMessage', () => {
   it('reads Hour meter updated., then Hour meters updated.', () => {
     expect(readMetersMessage(1)).toBe('Hour meter updated.')
     expect(readMetersMessage(2)).toBe('Hour meters updated.')
+  })
+})
+
+describe('the readings to check before Read the hour meters saves (#352)', () => {
+  const engine = equipment({ id: 1, hours: 5000 })
+  const winch = equipment({ id: 2, name: 'Winch', hours: 40 })
+  const tender = equipment({ id: 3, name: 'Tender', hours: null })
+
+  it('are the fields that hold a number, typed once the user changed them; an empty one left alone sends nothing', () => {
+    const form = newReadMetersForm([engine, winch, tender])
+    expect(readMetersFieldsOf({ readings: { ...form.readings, 2: '45' } }, [engine, winch, tender], { 2: true })).toEqual([
+      { equipmentId: 1, shown: 5000, typed: false },
+      { equipmentId: 2, shown: 40, typed: true },
+    ])
+  })
+
+  it('puts the readings read again in the changed fields, empty when there is none any more', () => {
+    const form: ReadMetersValues = { readings: { 1: '5000', 2: '45' } }
+    expect(withMeterReadings(form, [1], { 1: { hours: 500 }, 2: { hours: 44 } })).toEqual({ readings: { 1: '500', 2: '45' } })
+    expect(withMeterReadings(form, [1], { 1: { hours: null } })).toEqual({ readings: { 1: '', 2: '45' } })
   })
 })

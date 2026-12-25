@@ -143,7 +143,7 @@ Reachable from the hour meter block of the equipment page and from [Home](./dash
 
 1. User taps **Update** (**Enter the reading** when there is none yet).
 2. A small form asks for the **Reading now**, prefilled with the current one (empty without one), which cannot be lower: "512 h, read 12 days ago. If it has not run since, save the same number."
-3. On save (via `PUT /equipments/{id}/hours`):
+3. On save, when the field was left as prefilled and the reading has changed elsewhere, nothing is saved yet ([the rule](./interventions.md#a-reading-that-changed-elsewhere)). Else, via `PUT /equipments/{id}/hours`:
    - The equipment's `hours` is updated.
    - `hours_updated_at` is set to "now", **even when the value is unchanged** — submitting the form is an explicit freshness confirmation, so it dismisses the reminder on Home. (Logging an intervention keeps the stricter "only when hours increase" rule; see [data-model.md](../data-model.md).)
    - Any hour-based task statuses are recomputed.

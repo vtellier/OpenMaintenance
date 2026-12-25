@@ -64,6 +64,7 @@ One quiet block, whatever the number of hour meters, when at least one is due fo
 
 - One field per hour meter, "Main engine, read 12 days ago", prefilled with the current reading, never the total hours. It cannot be lower. An equipment with no reading yet has an empty field, "Tender outboard, no reading yet", which may stay empty.
 - **Save** confirms every field that holds a number, changed or not (`PUT /equipments/{id}/hours`): the reminder goes away for a week. An emptied field is not saved, and its equipment stays in the block.
+- A reading left as prefilled that changed elsewhere is not saved: nothing is, and the field takes the new one ([the rule](./interventions.md#a-reading-that-changed-elsewhere)).
 - Each reading is saved on its own. A refused one keeps the form open with the server's reason beside it, and the others are saved.
 - The message says "Hour meter updated." or "Hour meters updated."
 

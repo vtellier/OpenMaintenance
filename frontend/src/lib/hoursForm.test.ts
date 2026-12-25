@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
   canCorrect, canUpdateHours, currentReadingText, HoursCorrector, HoursUpdater, hoursUpdateFormOf, prefilledReading, readingFromInput,
-  readingNowText, saveCorrection, saveHoursUpdate,
+  readingNowText, saveCorrection, saveHoursUpdate, updateHoursFieldsOf,
 } from '@/lib/hoursForm'
 
 const backendError = (message: string) => new ResponseError(new Response(JSON.stringify({ error: message }), { status: 400 }))
@@ -171,5 +171,13 @@ describe('Update hour meter', () => {
 
       expect(await saveHoursUpdate({ currentHours: 120, newHours: 130 }, 3, api)).toBe('Failed to update hour meter')
     })
+  })
+})
+
+describe('the Reading now to check before Update hours saves (#352)', () => {
+  it('is the prefilled reading until the user types one', () => {
+    const form = hoursUpdateFormOf({ hours: 5000 })
+    expect(updateHoursFieldsOf(form, false, 10)).toEqual([{ equipmentId: 10, shown: 5000, typed: false }])
+    expect(updateHoursFieldsOf({ ...form, newHours: 5010 }, true, 10)).toEqual([{ equipmentId: 10, shown: 5000, typed: true }])
   })
 })

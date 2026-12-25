@@ -41,11 +41,26 @@ Everything is prefilled, so one job on today's date takes one tap.
 
 ## Saving
 
+- **A reading that changed elsewhere is not put back** ([below](#a-reading-that-changed-elsewhere)).
 - **All the jobs are saved together, or none** ([data-model.md](../data-model.md#logging-several-jobs)). A refused save keeps everything as typed and shows the server's reason under the job concerned.
 - **When it is not known whether the jobs were saved** (no answer, or a 502, 503 or 504 without the server's reason, as a proxy gives), everything is kept as typed and the page says "No answer from the server. Check the history before saving again." It warns only: saving again can log the jobs twice.
 - **Then the photos are sent**: each once, and the server copies it to the other jobs. A photo that fails does not undo the jobs: the result says "1 photo could not be added", with the server's reason when it gives one, and **Try again**.
 - **Try again** first reads which photos each job already has, and sends or copies only what is missing: a photo stored while its answer was lost is not stored twice. A photo is told by its content, not its file name.
 - **Leaving with something filled in** asks first: "Leave without saving?"
+
+### A reading that changed elsewhere
+
+An hour-meter field left as prefilled holds the equipment's reading as it was when the page opened. Meanwhile it can be corrected or raised in another tab or on another device, and saving the old value would undo that.
+
+- **Just before saving**, the page reads again the equipments of the hour-meter fields.
+- **When the reading of an untouched field has changed**, nothing is saved: the field takes the new reading, and a note under it says "The reading changed to 500 h since you opened this page. Check it, then save again." ("The reading was removed since you opened this page. Check it, then save again." when there is none any more).
+- **A reading the user typed**, or cleared, is saved as typed. Its "Lower than the current..." warning compares with the reading read again.
+- **When the equipments cannot be read**, nothing is saved, everything is kept as typed, and the page says "Could not check the hour meter, so nothing was saved. Try again."
+- Nothing is read when no field is left as prefilled.
+
+A change made between that read and the save still goes unnoticed.
+
+The same rule holds for the other fields prefilled with the current reading: **Old counter's last reading** of an [hour-meter replacement](#hour-meter-replacement-mode), **Hour meter** of [past work](#edit-past-work) once another equipment is picked, [Update hours](./equipments.md#flow-update-hour-meter) and [Read the hour meters](./dashboard.md#hour-meters). A dialog's note says "since you opened this form". The reading a job was logged with, shown when editing it, is not concerned.
 
 ### The result
 
