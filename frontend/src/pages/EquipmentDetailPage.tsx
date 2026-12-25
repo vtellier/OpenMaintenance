@@ -576,6 +576,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                   interventions={doneRows}
                   taskHeading="Task"
                   labelOf={inv => interventionTaskLabel(inv, allTasks)}
+                  hrefOf={inv => pastWorkHref(slug, inv.id!)}
                   onEdit={inv => setFormSource({ edit: inv })}
                   onDelete={setDeleteInterventionTarget}
                 />
