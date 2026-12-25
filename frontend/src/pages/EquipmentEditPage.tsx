@@ -5,6 +5,7 @@ import type { FileInfo } from '@generated/api/models/FileInfo'
 import { apiConfig } from '@/api/config'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
+import { PageTopBar } from '@/components/PageTopBar'
 import { today } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
@@ -158,7 +159,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
 
   return (
     <section className="page">
-      <a href={backHref} className="back-link">&larr; Back</a>
+      {form && <PageTopBar back={{ href: backHref, label: form.name }} />}
       {content}
     </section>
   )
@@ -204,16 +205,16 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         {photo != null && !photo.missing ? (
           <div className="equipment-photo-field">
             <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url)} alt={photo.originalName} />
-            <label className="btn">
+            <label className="button button--secondary">
               {photoBusy === 'change' ? 'Changing...' : 'Change'}
               <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={photoBusy != null} />
             </label>
-            <button type="button" className="btn" onClick={onPhotoRemove} disabled={photoBusy != null}>
+            <button type="button" className="button button--secondary" onClick={onPhotoRemove} disabled={photoBusy != null}>
               {photoBusy === 'remove' ? 'Removing...' : 'Remove'}
             </button>
           </div>
         ) : (
-          <label className="btn">
+          <label className="button button--secondary">
             {photoBusy === 'add' ? 'Adding...' : 'Add its photo'}
             <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={photoBusy != null} />
           </label>
@@ -283,8 +284,8 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         </div>
       )}
       <div className="form__actions">
-        <a href={backHref} className="btn">Cancel</a>
-        <button className="btn btn--accent" onClick={onSubmit} disabled={saving || !canSaveEdit(form, today)}>
+        <a href={backHref} className="button button--secondary">Cancel</a>
+        <button className="button button--main" onClick={onSubmit} disabled={saving || !canSaveEdit(form, today)}>
           {saving ? 'Saving...' : 'Save'}
         </button>
       </div>
@@ -304,8 +305,8 @@ function ConfirmTracksModal({ onCancel, onEnable }: { onCancel: () => void, onEn
         <h2 className="modal__title">Follow the hour meter?</h2>
         <p className="confirm-text">This equipment has tasks with hour-based intervals. Enabling hour meter tracking will link those intervals to the equipment's hour meter.</p>
         <div className="modal__actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--accent" onClick={onEnable}>Enable</button>
+          <button className="button button--secondary" onClick={onCancel}>Cancel</button>
+          <button className="button button--main" onClick={onEnable}>Enable</button>
         </div>
       </div>
     </div>
@@ -325,8 +326,8 @@ function ConfirmTurnOffModal({ onCancel, onTurnOff }: { onCancel: () => void, on
         <h2 className="modal__title">Stop following the hour meter?</h2>
         <p className="confirm-text">This equipment has tasks with hour-based intervals. Turning off hour meter tracking will stop those intervals from counting until it is turned back on.</p>
         <div className="modal__actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--accent" onClick={onTurnOff}>Turn off</button>
+          <button className="button button--secondary" onClick={onCancel}>Cancel</button>
+          <button className="button button--main" onClick={onTurnOff}>Turn off</button>
         </div>
       </div>
     </div>

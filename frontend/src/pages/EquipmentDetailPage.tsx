@@ -439,16 +439,19 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                 {pictureError && <div className="flash flash--error">{pictureError}</div>}
               </>
             )}
-            {/* Part 2: the name, then the notes, and out of service when it is. */}
-            <h1>{eq.name}</h1>
-            {notes.length > 0 && (
-              <p className="equipment-notes">
-                {notes.map(part => (part.href != null
-                  ? <a key={part.start} href={part.href}>{part.text}</a>
-                  : part.text))}
-              </p>
-            )}
-            {outOfService && <p className="text-muted">{outOfServiceSinceText(eq)}</p>}
+            {/* Part 2: the name, then the notes, and out of service when it is.
+                One block, so the name sits close to its notes (review of #322). */}
+            <div>
+              <h1>{eq.name}</h1>
+              {notes.length > 0 && (
+                <p className="equipment-notes">
+                  {notes.map(part => (part.href != null
+                    ? <a key={part.start} href={part.href}>{part.text}</a>
+                    : part.text))}
+                </p>
+              )}
+              {outOfService && <p className="text-muted">{outOfServiceSinceText(eq)}</p>}
+            </div>
             {/* Part 3: the hour meter, only when it tracks hours. */}
             {eq.tracksHours && (
               <div className="hour-meter">
@@ -457,7 +460,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                   <span className="hour-meter__reading">{hourMeterReadingText(eq, hasReplacement)}</span>
                   {!noReading && <span className={hourMeterReadClassName(eq) || undefined}>{hourMeterReadText(eq)}</span>}
                 </div>
-                <a href={hoursHref} className={noReading ? 'btn btn--accent' : 'btn'}>{noReading ? 'Enter the reading' : 'Update'}</a>
+                <a href={hoursHref} className="button button--secondary">{noReading ? 'Enter the reading' : 'Update'}</a>
               </div>
             )}
             {/* Parts 4 and 5: the maintenance program, then Report and Export. */}
@@ -467,12 +470,12 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                   <h2>Maintenance program</h2>
                   <p className="equipment-part__note">What the manufacturer asks for, and how often.</p>
                 </div>
-                <button type="button" className="btn btn--accent" onClick={() => setAddingTask(true)}><Icon name="plus" />Add</button>
+                <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}><Icon name="plus" />Add</button>
               </div>
               {rows.length === 0 ? (
                 <>
                   <p className="page__empty">Copy the maintenance schedule from its manual: one task per line, with its interval. The app then tells you when each one is due.</p>
-                  <button type="button" className="btn btn--accent" onClick={() => setAddingTask(true)}>Add the first task</button>
+                  <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}>Add the first task</button>
                 </>
               ) : (
                 <>
@@ -480,8 +483,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                     {rows.map(t => <ProgramTaskRow key={t.id} slug={slug} task={t} equipment={eq} totalHours={hasReplacement} />)}
                   </div>
                   <div className="equipment-program__actions">
-                    <a className="btn" href={reportHref}>Report</a>
-                    <button type="button" className="btn" onClick={openExport}>Export</button>
+                    <a className="button button--secondary" href={reportHref}>Report</a>
+                    <button type="button" className="button button--secondary" onClick={openExport}>Export</button>
                   </div>
                 </>
               )}
@@ -524,7 +527,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                     ))}
                   </div>
                   {showsAllPhotosButton(photos.length) && !showAllPhotos && (
-                    <button type="button" className="btn" onClick={() => setShowAllPhotos(true)}>{allPhotosText(photos.length)}</button>
+                    <button type="button" className="button button--secondary" onClick={() => setShowAllPhotos(true)}>{allPhotosText(photos.length)}</button>
                   )}
                 </>
               )}
@@ -533,7 +536,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <section className="equipment-part" id="documents">
               <div className="equipment-part__head">
                 <h2>Documents</h2>
-                <label className="btn btn--accent">
+                <label className="button button--secondary">
                   {uploading ? addingDocumentText(uploadProgress) : 'Add a document'}
                   <input type="file" className="visually-hidden" onChange={onUploadChange} disabled={uploading} />
                 </label>
@@ -555,7 +558,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <section className="equipment-part" id="done-before">
               <div className="equipment-part__head">
                 <h2>Done before</h2>
-                <button type="button" className="btn btn--accent" onClick={() => setFormSource({ new: { equipmentId } })}>Log work</button>
+                <button type="button" className="button button--secondary" onClick={() => setFormSource({ new: { equipmentId } })}>Log work</button>
               </div>
               {doneRows.length === 0 ? (
                 <p className="page__empty">Nothing logged yet.</p>

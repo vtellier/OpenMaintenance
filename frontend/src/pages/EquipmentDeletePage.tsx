@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { PageTopBar } from '@/components/PageTopBar'
 import { apiToday } from '@/lib/calendar-date'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { deleteEquipment, deleteEquipmentQuestion } from '@/lib/equipmentForm'
@@ -83,11 +84,11 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
         <p className="confirm-text">{deleteEquipmentQuestion(name, taskCount)}</p>
 
         <div className="form__actions form__actions--stack">
-          <button className="btn btn--danger" onClick={onConfirm} disabled={deleting}>
+          <button className="button button--danger" onClick={onConfirm} disabled={deleting}>
             {deleting ? 'Deleting...' : 'Delete'}
           </button>
-          <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit') + DECOMMISSIONED_AT_HASH} className="btn">Set it out of service</a>
-          <a href={backHref} className="btn" ref={keepRef}>Keep it</a>
+          <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit') + DECOMMISSIONED_AT_HASH} className="button button--secondary">Set it out of service</a>
+          <a href={backHref} className="button button--secondary" ref={keepRef}>Keep it</a>
         </div>
       </>
     )
@@ -95,7 +96,7 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
 
   return (
     <section className="page">
-      <a href={backHref} className="back-link">&larr; Back</a>
+      {name !== '' && <PageTopBar back={{ href: backHref, label: name }} />}
       {content}
     </section>
   )

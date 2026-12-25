@@ -152,6 +152,9 @@ body { margin: 0; }
 
 button, a { font: inherit; }
 
+/* A plain link takes the link token, never the browser's blue (review of #322). */
+a { color: var(--link); }
+
 #app { min-height: 100vh; }
 
 /* ── App Shell ── */
@@ -471,8 +474,9 @@ button, a { font: inherit; }
   background: var(--card-hover);
 }
 
-/* A .btn that is a label around a visually hidden file input shows the focus. */
-label.btn:focus-within {
+/* A .btn or .button that is a label around a visually hidden file input shows the focus. */
+label.btn:focus-within,
+label.button:focus-within {
   outline: 3px solid var(--coral);
   outline-offset: 2px;
 }
@@ -3262,7 +3266,9 @@ a.space-row:hover {
   white-space: pre-line;
 }
 
-/* Part 3, the hour meter: the reading, when it was read, and Update. */
+/* Part 3, the hour meter: the reading, when it was read, and Update.
+   Mint like the prototype's note; its button takes the page's color so it
+   stays visible on the mint (review of #322). */
 .hour-meter {
   display: flex;
   align-items: center;
@@ -3270,7 +3276,11 @@ a.space-row:hover {
   gap: 16px;
   padding: 12px 16px;
   border-radius: var(--radius-card);
-  background: var(--soft);
+  background: var(--mint);
+}
+
+.hour-meter .button {
+  background: var(--bg);
 }
 
 .hour-meter__label {

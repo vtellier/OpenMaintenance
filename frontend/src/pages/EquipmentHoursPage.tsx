@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { PageTopBar } from '@/components/PageTopBar'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { canUpdateHours, hoursUpdateFormOf, readingFromInput, readingNowText, saveHoursUpdate } from '@/lib/hoursForm'
 import type { HoursUpdateValues } from '@/lib/hoursForm'
@@ -87,8 +88,8 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
           </div>
 
           <div className="form__actions">
-            <a href={backHref} className="btn">Cancel</a>
-            <button className="btn btn--accent" onClick={onSubmit} disabled={saving || !canUpdateHours(form)}>
+            <a href={backHref} className="button button--secondary">Cancel</a>
+            <button className="button button--main" onClick={onSubmit} disabled={saving || !canUpdateHours(form)}>
               {saving ? 'Saving...' : 'Update hours'}
             </button>
           </div>
@@ -99,7 +100,7 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
 
   return (
     <section className="page">
-      <a href={backHref} className="back-link">&larr; Back</a>
+      {name !== '' && <PageTopBar back={{ href: backHref, label: name }} />}
       {content}
     </section>
   )

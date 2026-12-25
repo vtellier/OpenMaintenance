@@ -163,7 +163,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
               <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> Show out of service ({decommissioned})
             </label>
           )}
-          <button className="btn btn--accent" onClick={onAddClick}>
+          <button className="button button--secondary" onClick={onAddClick}>
             <Icon name="plus" size={18} />
             Add
           </button>
@@ -179,7 +179,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
       {!loading && !error && equipments.length === 0 && groups.length === 0 && (
         <div className="page__empty">
           <p>Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents.</p>
-          <button className="btn btn--accent" onClick={onAddClick}>Add your first equipment</button>
+          <button className="button button--secondary" onClick={onAddClick}>Add your first equipment</button>
         </div>
       )}
 
@@ -319,7 +319,7 @@ function GroupSection({
           {line && <span className={'equipment-group__line text-' + line.color}>{line.text}</span>}
         </button>
         <div className="equipment-group__menu">
-          <button type="button" className="btn btn--small" aria-label="Group actions" title="Group actions" onClick={() => onToggleMenu(groupId)}>{'⋯'}</button>
+          <button type="button" className="icon-button" aria-label="Group actions" title="Group actions" onClick={() => onToggleMenu(groupId)}>{'⋯'}</button>
           {menuOpen && (
             <>
               <div className="menu__backdrop" onClick={onCloseMenu}></div>
