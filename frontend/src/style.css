@@ -706,11 +706,10 @@ code {
 
 .settings-section__title {
   margin: 0 0 16px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: var(--text-section-title);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .settings-field__label {
@@ -721,43 +720,33 @@ code {
   display: block;
 }
 
-.theme-picker {
+/* A segmented picker: one pressed button of a group on the mint background,
+   as the approved prototype draws the theme choice (doc/gui/design.md,
+   "Common parts"; the prototype's .seg). */
+.seg {
   display: flex;
-  gap: 8px;
-  border: none;
-  padding: 0;
-  margin: 0;
+  background: var(--mint);
+  border-radius: var(--radius-card);
+  padding: 3px;
 }
 
-.theme-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
+.seg button {
+  flex: 1;
+  border: 0;
+  background: none;
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: calc(var(--radius-card) - 3px);
+  font-weight: 600;
+  font-size: 15px;
   color: var(--muted);
-  font-size: 14px;
-  font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
 
-.theme-option:hover {
-  border-color: var(--border-hover);
-  background: var(--card-hover);
-  color: var(--fg);
-}
-
-.theme-option.active {
-  border-color: var(--accent);
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
-.theme-option input {
-  display: none;
+.seg button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--link);
+  font-weight: 700;
 }
 
 .settings-about__line {

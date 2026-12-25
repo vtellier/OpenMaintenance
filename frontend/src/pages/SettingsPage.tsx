@@ -67,14 +67,21 @@ export function SettingsPage({ slug }: SettingsPageProps) {
 
       <section className="settings-section">
         <h2 className="settings-section__title">Appearance</h2>
-        <fieldset className="theme-picker">
-          <legend className="settings-field__label">Theme</legend>
-          {themeOptions.map(o => (
-            <label key={o.value} className={'theme-option' + (theme === o.value ? ' active' : '')}>
-              <input type="radio" name="theme" value={o.value} checked={theme === o.value} onChange={() => chooseTheme(o.value)} /> {o.label}
-            </label>
-          ))}
-        </fieldset>
+        <div className="form-field">
+          <span className="form-field__label" id="theme-label">Theme</span>
+          <div className="seg" role="group" aria-labelledby="theme-label">
+            {themeOptions.map(o => (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={theme === o.value}
+                onClick={() => chooseTheme(o.value)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
         {/* Show the tour opens Home and plays it again (doc/gui/settings.md,
             "Appearance"); with no space to open, there is no Home to play it on. */}
         {slug !== null && (
