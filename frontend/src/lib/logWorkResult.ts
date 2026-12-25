@@ -14,8 +14,14 @@ import { timingText } from '@/lib/timingText'
 
 /** A line of the result dialog: one saved job, and what comes next of it. */
 export interface ResultLine {
-  /** The saved job's id, the line's key; null when the answer gave none. */
-  id: number | null
+  /**
+   * The line's key: the saved job's id when the answer gave one, else what
+   * identifies the job in the answer — its task's id, or the one-off
+   * repair's label (resultLineKey). Read only from the saved jobs, which do
+   * not change while the dialog is open, so the key is stable across its
+   * renders.
+   */
+  key: string
   /** The task's name, or the one-off repair's label; '' when the task is gone from the list. */
   name: string
   /** The equipment's name; '' when it is gone from the list. */
@@ -40,17 +46,31 @@ export function resultLines(interventions: Intervention[], tasks: TaskRow[], equ
   const equipmentNameOf = (id: number | null | undefined) => (id == null ? '' : equipmentById.get(id)?.name ?? '')
   return interventions.map(intervention => {
     const equipmentName = equipmentNameOf(intervention.equipmentId)
+    const key = resultLineKey(intervention)
     if (intervention.taskId == null) {
-      return { id: intervention.id ?? null, name: intervention.exceptionalLabel ?? '', equipmentName, text: 'In the history' }
+      return { key, name: intervention.exceptionalLabel ?? '', equipmentName, text: 'In the history' }
     }
     const task = taskById.get(intervention.taskId)
     return {
-      id: intervention.id ?? null,
+      key,
       name: task?.name ?? '',
       equipmentName,
       text: task == null ? null : nextDateText(task, now),
     }
   })
+}
+
+/**
+ * The key of a saved job's line: its id when the answer gave one, else what
+ * identifies the job in the answer — its task's id, or the one-off repair's
+ * label. Unique within a batch, which logs each task once and at most one
+ * one-off repair, and stable while the dialog is open: it reads only the
+ * saved jobs, never the task rows a reload can change under the dialog.
+ */
+function resultLineKey(intervention: Intervention): string {
+  if (intervention.id != null) return String(intervention.id)
+  if (intervention.taskId != null) return `task-${intervention.taskId}`
+  return `one-off-${intervention.exceptionalLabel ?? ''}`
 }
 
 /**

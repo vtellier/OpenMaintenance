@@ -503,8 +503,8 @@ function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing
       <div ref={panelRef} className="modal" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <h2 className="modal__title">{title}</h2>
         <div className="log-work__result-lines">
-          {lines.map((line, index) => (
-            <div key={line.id ?? `job-${index}`} className="log-work__result-line">
+          {lines.map(line => (
+            <div key={line.key} className="log-work__result-line">
               <span className="list-row__text">
                 <span className="list-row__title">{line.name}</span>
                 <span className="list-row__subtitle">{line.equipmentName}</span>
