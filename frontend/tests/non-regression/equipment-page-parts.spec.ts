@@ -74,6 +74,11 @@ test('the page shows everything about the equipment on one page, with no tabs', 
   await expect(about).toContainText('Group')
   await expect(about).toContainText('Parts Tenders')
   await expect(about).toContainText('Added')
+  // Each fact is its own row, its label on a line of its own: the label and
+  // the value never run together ("In service since3 May 2009").
+  const facts = about.locator('.facts__row')
+  await expect(facts).toHaveCount(3)
+  await expect(facts.first().locator('span').first()).toHaveCSS('display', 'block')
 })
 
 test('a task row opens the task page and carries no button', async ({ page }) => {
