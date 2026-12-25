@@ -76,6 +76,10 @@ export function SearchPage({ slug, spaceName }: { slug: string, spaceName: strin
   }
 
   async function onShowAll(kind: SearchKind) {
+    // While a newer search is pending, the results on screen answer older
+    // words: Show all would mix the newer words' rows into them, so the
+    // click is ignored until the newer answer lands.
+    if (answer === null || answer.q !== words) return
     const call = ++showAllCalls.current
     const q = words
     try {
@@ -83,8 +87,8 @@ export function SearchPage({ slug, spaceName }: { slug: string, spaceName: strin
       if (call !== showAllCalls.current) return
       setExpanded(previous => ({ ...previous, [kind]: results[kind].items }))
     } catch {
-      if (call !== showAllCalls.current) return
-      setFailure({ q, message: searchFailedText() })
+      // A failed Show all keeps the results on screen: the failed state
+      // belongs to the search itself, not to one section's extra rows.
     }
   }
 

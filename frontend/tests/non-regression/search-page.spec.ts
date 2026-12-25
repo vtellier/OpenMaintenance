@@ -174,6 +174,82 @@ test('a section with more than twenty rows shows Show all and opens them all', a
   await expect(showAll).toHaveCount(0)
 })
 
+test('a failed Show all keeps the results on screen', async ({ page, expectErrors }) => {
+  for (let i = 1; i <= 21; i++) {
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Zindal Fail ${String(i).padStart(2, '0')}` })
+  }
+
+  await page.goto('/s/my-space/search')
+  await field(page).fill('zindal')
+  const equipments = section(page, 'Equipment')
+  await expect(equipments.locator('.list-row')).toHaveCount(20)
+
+  // The section's request fails: the results stay, the failed state of the
+  // search itself does not replace them.
+  expectErrors(failedRequest('/api/spaces/my-space/search', 'net::ERR_FAILED'))
+  await page.route(/\/api\/spaces\/my-space\/search\?.*section=/, route => route.abort())
+  const requestFailed = page.waitForEvent('requestfailed', r => r.url().includes('section='))
+  await page.getByRole('button', { name: 'Show all 21' }).click()
+  await requestFailed
+  // One frame and one task: the page has rendered what the failure queued.
+  await page.evaluate(() => new Promise<void>(resolve => {
+    requestAnimationFrame(() => setTimeout(resolve, 0))
+  }))
+
+  await expect(equipments.locator('.list-row')).toHaveCount(20)
+  await expect(page.getByText('Could not search. Try again.')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Show all 21' })).toBeVisible()
+})
+
+test('Show all clicked while newer words are pending is ignored', async ({ page }) => {
+  for (let i = 1; i <= 21; i++) {
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Quorvel Old ${String(i).padStart(2, '0')}` })
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Brontix New ${String(i).padStart(2, '0')}` })
+  }
+
+  // The answer for the newer words is held: while it is pending, the results
+  // on screen still answer the older ones.
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  let seen!: () => void
+  const arrived = new Promise<void>(resolve => { seen = resolve })
+  await page.route(/\/api\/spaces\/my-space\/search/, async route => {
+    const url = new URL(route.request().url())
+    if (url.searchParams.get('q') === 'brontix' && !url.searchParams.has('section')) {
+      seen()
+      await held
+    }
+    await route.continue()
+  })
+  let sectionRequests = 0
+  page.on('request', r => { if (r.url().includes('section=')) sectionRequests += 1 })
+
+  await page.goto('/s/my-space/search')
+  await field(page).fill('quorvel')
+  const equipments = section(page, 'Equipment')
+  await expect(equipments.locator('.list-row')).toHaveCount(20)
+  await expect(page.getByRole('button', { name: 'Show all 21' })).toBeVisible()
+
+  // Newer words, their answer held: the older results stay on screen.
+  await field(page).fill('brontix')
+  await arrived
+
+  // Show all now would fetch the newer words' rows into the older results.
+  await page.getByRole('button', { name: 'Show all 21' }).click()
+
+  // The click is ignored: no section request goes out while a newer search
+  // is pending.
+  const sawSection = await expect.poll(() => sectionRequests, { timeout: 3000 })
+    .toBeGreaterThan(0).then(() => true, () => false)
+  expect(sawSection).toBe(false)
+
+  // When the newer answer lands, the results are its own first twenty.
+  release()
+  await expect(equipments.getByRole('link', { name: /Brontix New 01/ })).toBeVisible()
+  await expect(equipments.locator('.list-row')).toHaveCount(20)
+  await expect(page.getByRole('button', { name: 'Show all 21' })).toBeVisible()
+})
+
 test('the field stops the typing at the API limit of 100 characters', async ({ page }) => {
   await page.goto('/s/my-space/search')
 
