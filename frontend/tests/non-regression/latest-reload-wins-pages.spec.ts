@@ -39,7 +39,7 @@ test('History: a job logged while an older reload is still loading is not missin
   // Log a first job: the reload after the save is held back, with the list as
   // the server held it then.
   const hold = await holdNextGet(page, '**/api/spaces/my-space/interventions')
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await page.getByRole('button', { name: '+ Log work' }).click()
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Latest Reload History Pump' })
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Latest Reload History Service' })
@@ -131,7 +131,7 @@ test('Dashboard: a task done while an older reload is still loading does not com
 
   // Done on Alpha: the reload after the save lacks Alpha but has Beta, held back.
   const hold = await holdNextGet(page, '**/api/spaces/my-space/tasks*')
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await alpha.getByRole('button', { name: 'Log work' }).click()
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()

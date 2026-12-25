@@ -28,7 +28,7 @@ async function seed(page: Page, name: string, taskName: string) {
 
 /** Edits the 500 h intervention down to 450 h in the open form, then Correct. */
 async function editTo450AndCorrect(page: Page, id: number) {
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   const hours = modal.getByLabel('Hour meter', { exact: true })
   await expect(hours).toHaveValue('500')
   await hours.fill('450')

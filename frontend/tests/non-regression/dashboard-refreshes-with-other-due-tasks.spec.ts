@@ -29,7 +29,7 @@ test('Done on the Dashboard removes the task while another equipment keeps its d
 
   await page.goto('/')
   await page.locator('.task-row', { hasText: done.taskName }).getByRole('button', { name: 'Log work' }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()
 

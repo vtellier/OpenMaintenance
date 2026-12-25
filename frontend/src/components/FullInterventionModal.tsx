@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import type { MouseEvent } from 'react'
 import { InterventionApi } from '@generated/api'
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { Task } from '@generated/api/models/Task'
 import { apiConfig } from '@/api/config'
 import { ExpiryDateField } from '@/components/ExpiryDateField'
+import { FormDialog } from '@/components/FormDialog'
 import { today } from '@/lib/calendar-date'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { readingFromInput } from '@/lib/hoursForm'
@@ -35,7 +35,10 @@ export interface FullInterventionModalProps {
 }
 
 /**
- * The full intervention form (log, Done and edit; doc/gui/interventions.md).
+ * The full intervention form (log, Done and edit; doc/gui/interventions.md),
+ * the shared form of the new look (FormDialog: a dialog on a computer, a
+ * full-screen sheet on a phone, Save always in view; closing with changes
+ * asks "Leave without saving?"; Escape closes).
  * It prefills itself once, when it opens, from what it opens for and the
  * page's data then; data that arrives later updates its pickers but never
  * resets what the user typed (#73). It validates and saves through
@@ -50,7 +53,10 @@ export interface FullInterventionModalProps {
  */
 export function FullInterventionModal({ slug, source, equipments, tasks, interventions, equipmentIdFixed, onClose, onSaved }: FullInterventionModalProps) {
   const ctx = { equipments, tasks, interventions }
-  const [form, setForm] = useState<InterventionFormValues>(() => prefill(source, ctx))
+  // The values the form opened with: FormDialog asks before leaving when the
+  // current ones differ from these.
+  const [initialValues] = useState<InterventionFormValues>(() => prefill(source, ctx))
+  const [form, setForm] = useState<InterventionFormValues>(initialValues)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // On an edit, what was done shows as text until Change reveals the pickers.
@@ -87,136 +93,129 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
     else await onSaved(question)
   }
 
-  // Any overlay closes the form, the photo delete confirmation's included: a
-  // click on it bubbles up to this one.
-  function onOverlayClick(e: MouseEvent) {
-    if ((e.target as HTMLElement).classList.contains('modal-overlay')) onClose()
-  }
-
   return (
-    <div className="modal-overlay" onClick={onOverlayClick}>
-      <div className="modal">
-        <h2 className="modal__title">{formTitle(form)}</h2>
-        {error && <div className="flash flash--error">{error}</div>}
+    <FormDialog
+      title={formTitle(form)}
+      initialValues={initialValues}
+      values={form}
+      saveLabel="Save"
+      saveDisabled={!canSave(form, ctx)}
+      saving={saving}
+      onSave={() => { void onSave() }}
+      onClose={onClose}
+    >
+      {error && <div className="flash flash--error">{error}</div>}
 
-        {mode !== 'pickers' && (
-          <div className="form-field">
-            <span className="form-field__label">What was done</span>
-            <p className="form-field__text">{whatWasDoneText(form, ctx)}</p>
-            {mode === 'changeable' && !changing && (
-              <button type="button" className="btn btn--small" onClick={() => setChanging(true)}>Change</button>
-            )}
-          </div>
-        )}
+      {mode !== 'pickers' && (
+        <div className="form-field">
+          <span className="form-field__label">What was done</span>
+          <p className="form-field__text">{whatWasDoneText(form, ctx)}</p>
+          {mode === 'changeable' && !changing && (
+            <button type="button" className="btn btn--small" onClick={() => setChanging(true)}>Change</button>
+          )}
+        </div>
+      )}
 
-        {pickers && (
-          <>
-            {equipmentIdFixed == null && (
-              <div className="form-field">
-                <label className="form-field__label">Equipment *</label>
-                <select aria-label="Equipment" value={form.equipmentId != null ? String(form.equipmentId) : ''} onChange={e => chooseEquipment(e.target.value)}>
-                  <option value="">-- Select equipment --</option>
-                  {equipmentChoices(equipments).map(eq => (
-                    <option key={eq.id} value={String(eq.id)}>{eq.label}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div className="form-field form-field--inline">
-              <label className="form-field__checkbox-label">
-                <input type="checkbox" checked={form.isExceptional} onChange={e => setForm(withExceptional(form, e.target.checked))} /> One-off repair
-              </label>
-              <span className="info-icon" data-tooltip="A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date.">ⓘ</span>
-            </div>
-
+      {pickers && (
+        <>
+          {equipmentIdFixed == null && (
             <div className="form-field">
-              <label className="form-field__label">Task *</label>
-              <select
-                aria-label="Task"
-                value={form.taskId != null ? String(form.taskId) : ''}
-                onChange={e => set({ taskId: e.target.value ? parseInt(e.target.value, 10) : null })}
-                disabled={form.isExceptional}
-              >
-                <option value="">-- Select task --</option>
-                {taskChoices(form, tasks).map(t => (
-                  <option key={t.id} value={String(t.id)}>{t.name}</option>
+              <label className="form-field__label">Equipment *</label>
+              <select aria-label="Equipment" value={form.equipmentId != null ? String(form.equipmentId) : ''} onChange={e => chooseEquipment(e.target.value)}>
+                <option value="">-- Select equipment --</option>
+                {equipmentChoices(equipments).map(eq => (
+                  <option key={eq.id} value={String(eq.id)}>{eq.label}</option>
                 ))}
               </select>
             </div>
-          </>
-        )}
+          )}
 
-        {form.isExceptional && (
-          <div className="form-field">
-            <label className="form-field__label">What was fixed *</label>
-            <input placeholder="e.g. Replaced broken impeller" aria-label="What was fixed" value={form.exceptionalLabel} onChange={e => set({ exceptionalLabel: e.target.value })} />
+          <div className="form-field form-field--inline">
+            <label className="form-field__checkbox-label">
+              <input type="checkbox" checked={form.isExceptional} onChange={e => setForm(withExceptional(form, e.target.checked))} /> One-off repair
+            </label>
+            <span className="info-icon" data-tooltip="A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date.">ⓘ</span>
           </div>
-        )}
 
-        <div className="form-field">
-          <label className="form-field__label">Date *</label>
-          <input type="date" aria-label="Date" max={today()} value={form.date} onChange={e => set({ date: e.target.value })} />
-          {dateAfterToday(form) && <p className="form-field__error">Cannot be after today.</p>}
-        </div>
-
-        {showsHours(form, ctx) && (
           <div className="form-field">
-            <label className="form-field__label">{hoursLabel(form)}{replacement ? ' *' : ''}</label>
-            <input
-              type="number"
-              min="0"
-              aria-label={hoursLabel(form)}
-              value={form.hours == null ? '' : String(form.hours)}
-              onChange={e => set({ hours: readingFromInput(e.target.value), hoursCurrent: false })}
-            />
-            {hint && <p className="form-field__hint">{hint}</p>}
-            {past && <p className="form-field__hint">{past}</p>}
-            {warning && <p className="form-field__warning" role="alert">{warning}</p>}
+            <label className="form-field__label">Task *</label>
+            <select
+              aria-label="Task"
+              value={form.taskId != null ? String(form.taskId) : ''}
+              onChange={e => set({ taskId: e.target.value ? parseInt(e.target.value, 10) : null })}
+              disabled={form.isExceptional}
+            >
+              <option value="">-- Select task --</option>
+              {taskChoices(form, tasks).map(t => (
+                <option key={t.id} value={String(t.id)}>{t.name}</option>
+              ))}
+            </select>
           </div>
-        )}
+        </>
+      )}
 
-        {replacement && (
-          <div className="form-field">
-            <label className="form-field__label">New counter&apos;s first reading *</label>
-            <input
-              type="number"
-              min="0"
-              aria-label="New counter's first reading"
-              value={replacement.meterStart == null ? '' : String(replacement.meterStart)}
-              onChange={e => set({ replacement: { meterStart: readingFromInput(e.target.value) } })}
-            />
-            <p className="form-field__hint">What the new or reset counter showed when it started, usually 0.</p>
-          </div>
-        )}
-
-        {isExpiryTask(form, ctx) && <ExpiryDateField value={form.expiryDate} onChange={expiryDate => set({ expiryDate })} />}
-
+      {form.isExceptional && (
         <div className="form-field">
-          <label className="form-field__label">Place</label>
-          <input placeholder="e.g. Marina X, Home garage" aria-label="Place" value={form.location} onChange={e => set({ location: e.target.value })} />
+          <label className="form-field__label">What was fixed *</label>
+          <input placeholder="e.g. Replaced broken impeller" aria-label="What was fixed" value={form.exceptionalLabel} onChange={e => set({ exceptionalLabel: e.target.value })} />
         </div>
+      )}
 
-        <div className="form-field">
-          <label className="form-field__label">Done by</label>
-          <input placeholder="e.g. Self, Garage du Port" value={form.performedBy} onChange={e => set({ performedBy: e.target.value })} />
-        </div>
-
-        <div className="form-field">
-          <label className="form-field__label">Comment</label>
-          <textarea placeholder="Optional notes" value={form.comments} onChange={e => set({ comments: e.target.value })}></textarea>
-        </div>
-
-        {/* Photos are added on the job's past-work page, not in the form. */}
-        {form.editId == null && <p className="photo-hint">Save the job to attach photos.</p>}
-
-        <div className="modal__actions">
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn--accent" onClick={onSave} disabled={saving || !canSave(form, ctx)}>
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-        </div>
+      <div className="form-field">
+        <label className="form-field__label">Date *</label>
+        <input type="date" aria-label="Date" max={today()} value={form.date} onChange={e => set({ date: e.target.value })} />
+        {dateAfterToday(form) && <p className="form-field__error">Cannot be after today.</p>}
       </div>
-    </div>
+
+      {showsHours(form, ctx) && (
+        <div className="form-field">
+          <label className="form-field__label">{hoursLabel(form)}{replacement ? ' *' : ''}</label>
+          <input
+            type="number"
+            min="0"
+            aria-label={hoursLabel(form)}
+            value={form.hours == null ? '' : String(form.hours)}
+            onChange={e => set({ hours: readingFromInput(e.target.value), hoursCurrent: false })}
+          />
+          {hint && <p className="form-field__hint">{hint}</p>}
+          {past && <p className="form-field__hint">{past}</p>}
+          {warning && <p className="form-field__warning" role="alert">{warning}</p>}
+        </div>
+      )}
+
+      {replacement && (
+        <div className="form-field">
+          <label className="form-field__label">New counter&apos;s first reading *</label>
+          <input
+            type="number"
+            min="0"
+            aria-label="New counter's first reading"
+            value={replacement.meterStart == null ? '' : String(replacement.meterStart)}
+            onChange={e => set({ replacement: { meterStart: readingFromInput(e.target.value) } })}
+          />
+          <p className="form-field__hint">What the new or reset counter showed when it started, usually 0.</p>
+        </div>
+      )}
+
+      {isExpiryTask(form, ctx) && <ExpiryDateField value={form.expiryDate} onChange={expiryDate => set({ expiryDate })} />}
+
+      <div className="form-field">
+        <label className="form-field__label">Place</label>
+        <input placeholder="e.g. Marina X, Home garage" aria-label="Place" value={form.location} onChange={e => set({ location: e.target.value })} />
+      </div>
+
+      <div className="form-field">
+        <label className="form-field__label">Done by</label>
+        <input placeholder="e.g. Self, Garage du Port" value={form.performedBy} onChange={e => set({ performedBy: e.target.value })} />
+      </div>
+
+      <div className="form-field">
+        <label className="form-field__label">Comment</label>
+        <textarea placeholder="Optional notes" value={form.comments} onChange={e => set({ comments: e.target.value })}></textarea>
+      </div>
+
+      {/* Photos are added on the job's past-work page, not in the form. */}
+      {form.editId == null && <p className="photo-hint">Save the job to attach photos.</p>}
+    </FormDialog>
   )
 }

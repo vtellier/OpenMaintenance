@@ -39,7 +39,7 @@ test('editing a standard intervention from the past-work page shows its task and
     .click()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
 
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   // What was done names the equipment and the task; Change reveals the pickers.
   await expect(modal.getByText('History Edit Engine A · History Edit Belt check A')).toBeVisible()
   await modal.getByRole('button', { name: 'Change' }).click()
@@ -59,7 +59,7 @@ test('an exceptional intervention edited from the past-work page can be saved', 
     .click()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
 
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await modal.getByPlaceholder('Optional notes').fill('History edit saved')
   const save = modal.getByRole('button', { name: 'Save' })
   await expect(save).toBeEnabled()

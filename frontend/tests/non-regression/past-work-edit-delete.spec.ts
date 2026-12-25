@@ -27,7 +27,7 @@ test('the page carries Edit and a ⋯ menu holding Edit and Delete this job', as
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Edit this job' })).toBeVisible()
   await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.locator('.modal')).toHaveCount(0)
+  await expect(page.locator('.dialog')).toHaveCount(0)
 
   // The ⋯ menu holds Edit, then Delete this job last.
   await page.getByRole('button', { name: 'More actions for Past Work Edit Menu Service' }).click()
@@ -45,7 +45,7 @@ test('the edit form shows what was done as text, and Change picks another task',
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
 
   // What was done as text, not pickers; the reading field is the Hour meter.
   await expect(modal.getByText('Past Work Edit Engine · Past Work Edit Oil change')).toBeVisible()
@@ -74,7 +74,7 @@ test('the edit form leaves the Hour meter empty for work logged without a readin
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  await expect(page.locator('.modal').getByLabel('Hour meter', { exact: true })).toHaveValue('')
+  await expect(page.locator('.dialog').getByLabel('Hour meter', { exact: true })).toHaveValue('')
   await page.getByRole('button', { name: 'Cancel' }).click()
 })
 
@@ -85,7 +85,7 @@ test('the edit form of an expiry task asks the New expiry date', async ({ page }
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  await expect(page.locator('.modal').getByLabel('New expiry date', { exact: true })).toHaveValue('2028-04-24')
+  await expect(page.locator('.dialog').getByLabel('New expiry date', { exact: true })).toHaveValue('2028-04-24')
   await page.getByRole('button', { name: 'Cancel' }).click()
 })
 
@@ -96,7 +96,7 @@ test('Change can turn the job into a one-off repair', async ({ page }) => {
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await modal.getByRole('button', { name: 'Change' }).click()
   await modal.getByLabel('One-off repair').check()
   await expect(modal.getByLabel('Task', { exact: true })).toBeDisabled()
@@ -118,7 +118,7 @@ test("an hour-meter replacement's edit form fixes the equipment, and saving the 
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await expect(modal.getByRole('heading', { name: 'Edit the hour meter replacement' })).toBeVisible()
 
   // What was done shows the equipment, and cannot change: no Change, no pickers.
@@ -195,7 +195,7 @@ test('editing the reading down asks, and Keep stays on the page', async ({ page 
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await modal.getByLabel('Hour meter', { exact: true }).fill('450')
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toHaveCount(0)

@@ -18,7 +18,7 @@ test('editing only the place keeps the stored reading once the equipment no long
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   // The reading field is hidden: the equipment no longer tracks hours.
   await expect(modal.getByLabel('Hour meter', { exact: true })).toHaveCount(0)
   await modal.getByLabel('Place', { exact: true }).fill('Marina Y')

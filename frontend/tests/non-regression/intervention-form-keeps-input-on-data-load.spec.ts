@@ -19,7 +19,7 @@ test('what the user typed survives the page data arriving while the form is open
 
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log work' }).click()
-  const comments = page.locator('.modal').getByPlaceholder('Optional notes')
+  const comments = page.locator('.dialog').getByPlaceholder('Optional notes')
   await comments.fill('Typed before the data arrived')
 
   expect(requests, 'the task list was held back').toBeGreaterThan(0)

@@ -30,12 +30,12 @@ test("a refused save from Dashboard Done keeps the form open and shows the backe
   await page.clock.setFixedTime('2100-01-01T12:00:00Z')
   await page.goto('/')
   await page.locator('.task-row', { hasText: taskName }).getByRole('button', { name: 'Log work' }).click()
-  await expect(page.locator('.modal').getByRole('heading', { name: 'Log work' })).toBeVisible()
+  await expect(page.locator('.dialog').getByRole('heading', { name: 'Log work' })).toBeVisible()
 
   // The backend refuses a future date with {"error": "intervention date cannot be in the future"}.
-  await page.locator('.modal').getByLabel('Date', { exact: true }).fill('2099-12-31')
+  await page.locator('.dialog').getByLabel('Date', { exact: true }).fill('2099-12-31')
   await page.getByRole('button', { name: 'Save' }).click()
 
-  await expect(page.locator('.modal').locator('.flash--error')).toHaveText('intervention date cannot be in the future')
-  await expect(page.locator('.modal').getByRole('heading', { name: 'Log work' })).toBeVisible()
+  await expect(page.locator('.dialog').locator('.flash--error')).toHaveText('intervention date cannot be in the future')
+  await expect(page.locator('.dialog').getByRole('heading', { name: 'Log work' })).toBeVisible()
 })

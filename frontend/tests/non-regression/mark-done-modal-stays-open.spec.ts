@@ -42,11 +42,11 @@ test('the intervention form stays open when clicking an input (equipment page)',
   await page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
     .locator('.history-item').filter({ hasText: taskName })
     .getByRole('button', { name: 'Edit' }).click()
-  await expect(page.locator('.modal').getByRole('heading', { name: 'Edit this job' })).toBeVisible()
+  await expect(page.locator('.dialog').getByRole('heading', { name: 'Edit this job' })).toBeVisible()
 
   // Click the Comments field — should NOT close the modal
   await page.getByPlaceholder('Optional notes').click()
-  await expect(page.locator('.modal').getByRole('heading', { name: 'Edit this job' })).toBeVisible()
+  await expect(page.locator('.dialog').getByRole('heading', { name: 'Edit this job' })).toBeVisible()
 })
 
 test('mark-done modal stays open when clicking an input (dashboard)', async ({ page }) => {
@@ -62,9 +62,9 @@ test('mark-done modal stays open when clicking an input (dashboard)', async ({ p
   await expect(doneBtn).toBeVisible()
 
   await doneBtn.click()
-  await expect(page.locator('.modal').getByRole('heading', { name: 'Log work' })).toBeVisible()
+  await expect(page.locator('.dialog').getByRole('heading', { name: 'Log work' })).toBeVisible()
 
   // Click the Comments field — should NOT close the modal
   await page.getByPlaceholder('Optional notes').click()
-  await expect(page.locator('.modal').getByRole('heading', { name: 'Log work' })).toBeVisible()
+  await expect(page.locator('.dialog').getByRole('heading', { name: 'Log work' })).toBeVisible()
 })

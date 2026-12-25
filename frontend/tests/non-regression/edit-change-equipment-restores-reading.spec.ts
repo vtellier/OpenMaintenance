@@ -17,7 +17,7 @@ test('Change to another equipment and back restores the stored reading, with the
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   const hours = modal.getByLabel('Hour meter', { exact: true })
   await expect(hours).toHaveValue('512')
 
@@ -46,7 +46,7 @@ test('a new log moved to a past date over an untouched reading asks what the cou
 
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log work' }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Edit New Log Hint Engine' })
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Edit New Log Hint Service' })
   const hours = modal.getByLabel('Hours', { exact: true })

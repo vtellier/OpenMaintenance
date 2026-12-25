@@ -17,7 +17,7 @@ test('a backdated intervention logged from History is listed under its date, new
 
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log work' }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Backdated Log Furler' })
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Backdated Log Rinse drum' })
   await modal.getByLabel('Date', { exact: true }).fill('2025-03-14')
@@ -37,7 +37,7 @@ const ONE_OFF_TOOLTIP = 'A one-off repair is not part of your maintenance progra
 test('the ⓘ next to One-off repair explains it on hover', async ({ page }) => {
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log work' }).click()
-  const icon = page.locator('.modal').getByText('ⓘ', { exact: true })
+  const icon = page.locator('.dialog').getByText('ⓘ', { exact: true })
   await expect(icon).toBeVisible()
 
   // style.css draws the tooltip after the icon, hidden until the icon is hovered.
@@ -57,7 +57,7 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
 
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log work' }).click()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Exceptional Log Pump' })
   await modal.getByLabel('One-off repair').check()
   await expect(modal.getByLabel('Task', { exact: true })).toBeDisabled()

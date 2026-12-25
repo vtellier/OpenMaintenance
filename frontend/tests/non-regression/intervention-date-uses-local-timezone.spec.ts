@@ -23,5 +23,5 @@ test('intervention form defaults to local date in a negative-UTC-offset timezone
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log work' }).click()
 
-  await expect(page.locator('.modal').getByLabel('Date', { exact: true })).toHaveValue('2026-06-21')
+  await expect(page.locator('.dialog').getByLabel('Date', { exact: true })).toHaveValue('2026-06-21')
 })

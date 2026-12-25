@@ -21,11 +21,11 @@ test('saving an intervention with a future date shows the specific backend error
   await page.getByRole('button', { name: '+ Log work' }).click()
 
   // Fill the form: equipment + exceptional label + a future date.
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await modal.getByLabel('Equipment', { exact: true }).selectOption(String(eq.id))
   await page.getByLabel('One-off repair').check()
   await page.getByPlaceholder('e.g. Replaced broken impeller').fill('Future test')
-  await page.locator('.modal').getByLabel('Date', { exact: true }).fill('2099-12-31')
+  await page.locator('.dialog').getByLabel('Date', { exact: true }).fill('2099-12-31')
 
   await page.getByRole('button', { name: 'Save' }).click()
 

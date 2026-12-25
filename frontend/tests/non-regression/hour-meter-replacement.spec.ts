@@ -37,7 +37,7 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   // What was done shows the equipment, fixed: a replacement cannot move, so
   // the form shows no pickers and no Change (doc/gui/interventions.md,
   // "Hour-meter replacement mode").
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await expect(modal.getByText('Replaced Meter Keep', { exact: true })).toBeVisible()
   await expect(modal.getByRole('button', { name: 'Change' })).toHaveCount(0)
   await expect(modal.getByLabel('One-off repair')).toHaveCount(0)
@@ -49,7 +49,7 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   await page.getByLabel('Date', { exact: true }).fill('2014-05-27')
   await page.getByLabel('Old counter\'s last reading').fill('1300')
   await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.locator('.modal').locator('.flash--error')).toContainText('outside the counter period')
+  await expect(page.locator('.dialog').locator('.flash--error')).toContainText('outside the counter period')
   await page.getByLabel('Old counter\'s last reading').fill('1434')
   await page.getByRole('button', { name: 'Save' }).click()
 
@@ -120,7 +120,7 @@ test('the past-work page edits a replacement as one, and its delete asks about t
   await row.click()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Edit the hour meter replacement' })).toBeVisible()
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   // What was done shows the equipment, fixed: no Change, no Equipment picker.
   await expect(modal.getByText('Replaced Meter History', { exact: true })).toBeVisible()
   await expect(modal.getByRole('button', { name: 'Change' })).toHaveCount(0)

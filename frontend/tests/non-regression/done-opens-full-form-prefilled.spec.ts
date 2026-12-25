@@ -39,7 +39,7 @@ test('Done on the Dashboard opens the full form prefilled and saves it', async (
   const row = page.locator('.task-row', { hasText: taskName })
   await row.getByRole('button', { name: 'Log work' }).click()
 
-  const modal = page.locator('.modal')
+  const modal = page.locator('.dialog')
   await expect(modal.getByRole('heading', { name: 'Log work' })).toBeVisible()
   await expect(modal.getByLabel('Equipment', { exact: true })).toHaveValue(String(eq.id))
   await expect(modal.getByLabel('One-off repair')).not.toBeChecked()
