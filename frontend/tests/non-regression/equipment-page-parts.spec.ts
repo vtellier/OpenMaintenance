@@ -34,7 +34,7 @@ test('the page shows everything about the equipment on one page, with no tabs', 
     group_id: group.id, tracks_hours: true, hours: 512, commissioned_at: '2009-05-03',
   })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Parts Oil change', months_interval: 6 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24', hours_at: 480 })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24', hours_at: 480 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
 
@@ -66,8 +66,15 @@ test('the page shows everything about the equipment on one page, with no tabs', 
     await expect(page.getByRole('heading', { name: heading, level: 2 })).toBeVisible()
   }
 
-  // Done before lists the job, About the metadata.
-  await expect(part(page, 'Done before')).toContainText('Parts Oil change')
+  // Done before lists the job: its title opens the past-work page (#324), and
+  // the row keeps its Edit and Del buttons. About the metadata.
+  const doneBefore = part(page, 'Done before')
+  await expect(doneBefore).toContainText('Parts Oil change')
+  const doneRow = doneBefore.locator('.history-item').filter({ hasText: 'Parts Oil change' })
+  await expect(doneRow.getByRole('link', { name: 'Parts Oil change', exact: true }))
+    .toHaveAttribute('href', `/s/my-space/history/${inv.id}`)
+  await expect(doneRow.getByRole('button', { name: 'Edit' })).toBeVisible()
+  await expect(doneRow.getByRole('button', { name: 'Del' })).toBeVisible()
   const about = part(page, 'About')
   await expect(about).toContainText('In service since')
   await expect(about).toContainText('3 May 2009')

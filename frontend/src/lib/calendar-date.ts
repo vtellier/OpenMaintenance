@@ -51,6 +51,16 @@ export function formatCalendarDate(date: CalendarDate | null | undefined, now: D
   return gap > 0 && gap <= 120 ? text : text + ' ' + year
 }
 
+/**
+ * A calendar date as "1 Jan 2025": the day, the month and the year, the year
+ * always shown (the Dates button of History says what it holds, whatever the
+ * current year is). '' for a date that is not a calendar date.
+ */
+export function dayMonthYearText(date: CalendarDate): string {
+  if (!isCalendarDate(date)) return ''
+  return Number(date.slice(8, 10)) + ' ' + MONTH_ABBREVIATIONS[Number(date.slice(5, 7)) - 1] + ' ' + date.slice(0, 4)
+}
+
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -115,7 +125,8 @@ export function apiToday(): Date {
 
 // ── Internals ──
 
-function isCalendarDate(value: string): boolean {
+/** Whether a string is a calendar date, 'YYYY-MM-DD' and a real day. */
+export function isCalendarDate(value: string): boolean {
   if (!PATTERN.test(value)) return false
   const d = new Date(value + 'T00:00:00Z')
   return !isNaN(d.getTime()) && utcDay(d) === value

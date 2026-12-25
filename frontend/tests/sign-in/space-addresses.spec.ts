@@ -104,6 +104,23 @@ test('an equipment\'s page moves to the equipment\'s space, replacing the addres
   await expect(page.getByRole('heading', { name: 'Moving Beta Pump', level: 1 })).toBeVisible()
 })
 
+test('a job\'s past-work page moves to the job\'s space, replacing the address', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const { alpha, beta, inBeta } = await accountWithTwoSpaces(page, 'MovingJob')
+  const task = await apiPost(page, `/spaces/${beta}/tasks`, { equipment_id: inBeta.id, name: 'MovingJob Beta Service', months_interval: 12 })
+  const inv = await apiPost(page, `/spaces/${beta}/interventions`, { task_id: task.id, date: '2026-04-24' })
+
+  await page.goto(`/s/${alpha}/history`)
+  await page.goto(`/s/${alpha}/history/${inv.id}`)
+  await expect(page).toHaveURL(`/s/${beta}/history/${inv.id}`)
+  await expect(page.getByRole('heading', { name: 'MovingJob Beta Service', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Not here any more' })).toHaveCount(0)
+
+  // Back skips the wrong address.
+  await page.goBack()
+  await expect(page).toHaveURL(`/s/${alpha}/history`)
+})
+
 test('an old /equipments/{id} bookmark opens the equipment in its own space', async ({ page, expectErrors }) => {
   expectErrors(failedRequest('/api/session', 401))
   const { alpha, beta, inBeta } = await accountWithTwoSpaces(page, 'Bookmark')

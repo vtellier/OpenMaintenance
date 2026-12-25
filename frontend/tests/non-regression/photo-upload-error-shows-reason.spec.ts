@@ -12,7 +12,7 @@ import { API, expect, failedRequest, test, type Page } from '../fixtures'
  * same choice still added (pinned by photo-grid.spec.ts).
  */
 
-/** Creates an equipment with one intervention and opens it from History. */
+/** Creates an equipment with one intervention and opens its past-work page. */
 async function openInterventionPhotos(page: Page, name: string): Promise<number> {
   const label = `${name} service`
   const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, {
@@ -24,8 +24,8 @@ async function openInterventionPhotos(page: Page, name: string): Promise<number>
   const inv = (await (await page.request.get(`${API}/spaces/my-space/interventions`)).json())
     .find((i: { exceptional_label?: string }) => i.exceptional_label === label)
 
-  await page.goto('/s/my-space/history')
-  await page.locator('.history-item').filter({ hasText: label }).getByRole('button', { name: 'Edit' }).click()
+  // The photos live on the past-work page since #324 slice 3.
+  await page.goto(`/s/my-space/history/${inv.id}`)
   await expect(page.getByText('No photos yet.')).toBeVisible()
   return inv.id
 }

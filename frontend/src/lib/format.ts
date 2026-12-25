@@ -1,6 +1,23 @@
 import { Intervention } from '@generated/api/models/Intervention'
 
 /**
+ * The reading of an intervention: "512 h", or the two readings of an
+ * hour-meter replacement, "1,434 h → 0 h" (the old counter's last reading,
+ * then the new counter's first). `withTotal` adds the total hours, for an
+ * equipment with a replacement: "2 h (total 1,436 h)"
+ * (doc/gui/history.md, doc/data-model.md, "Hour-meter replacement").
+ * '' when there is no reading.
+ */
+export function interventionReadingsText(
+  inv: Pick<Intervention, 'hoursAt' | 'meterStart' | 'hoursTotal'>,
+  withTotal = false,
+): string {
+  if (inv.hoursAt == null) return ''
+  const readings = [inv.hoursAt, inv.meterStart].filter(h => h != null).map(formatHours).join(' → ')
+  return withTotal && inv.hoursTotal != null ? `${readings} (total ${formatHours(inv.hoursTotal)})` : readings
+}
+
+/**
  * A row's details: hours, location, who, comments and photos. The hours of an
  * hour-meter replacement are its two readings, "1 434 h → 0 h". `withTotal`
  * adds the total hours, for an equipment with a replacement
@@ -11,10 +28,8 @@ export function buildInterventionMeta(
   withTotal = false,
 ): string {
   const parts: string[] = []
-  if (inv.hoursAt != null) {
-    const readings = [inv.hoursAt, inv.meterStart].filter(h => h != null).map(formatHours).join(' → ')
-    parts.push(withTotal && inv.hoursTotal != null ? `${readings} (total ${formatHours(inv.hoursTotal)})` : readings)
-  }
+  const readings = interventionReadingsText(inv, withTotal)
+  if (readings !== '') parts.push(readings)
   if (inv.location) parts.push(inv.location)
   if (inv.performedBy) parts.push(inv.performedBy)
   if (inv.comments) parts.push(inv.comments)

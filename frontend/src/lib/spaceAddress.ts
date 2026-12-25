@@ -12,6 +12,7 @@ export type SpacePageKind =
   | { page: 'dashboard' }
   | { page: 'equipments' }
   | { page: 'history' }
+  | { page: 'past-work', id: number }
   | { page: 'space' }
   | { page: 'space-delete' }
   | { page: 'equipment', id: number, view: 'detail', tab: DetailTab }
@@ -40,6 +41,7 @@ export function parseSpaceAddress(pathname: string): { slug: string, rest: strin
 
 const equipmentDetailRe = /^\/equipments\/(\d+)(?:\/(history|documents|info))?$/
 const taskRe = /^\/tasks\/(\d+)$/
+const pastWorkRe = /^\/history\/(\d+)$/
 const equipmentViews: ReadonlyArray<[RegExp, EquipmentView]> = [
   [/^\/equipments\/(\d+)\/edit$/, 'edit'],
   [/^\/equipments\/(\d+)\/edit\/hours$/, 'hours'],
@@ -65,6 +67,8 @@ export function spacePage(rest: string): SpacePageKind | null {
   if (detail) return { page: 'equipment', id: Number(detail[1]), view: 'detail', tab: (detail[2] ?? '') as DetailTab }
   const task = rest.match(taskRe)
   if (task) return { page: 'task', id: Number(task[1]) }
+  const pastWork = rest.match(pastWorkRe)
+  if (pastWork) return { page: 'past-work', id: Number(pastWork[1]) }
   return null
 }
 
@@ -81,9 +85,10 @@ export function isSpaceSettingsPage(rest: string): boolean {
 export function legacySpacePage(pathname: string): SpacePageKind | null {
   if (pathname === '/') return null
   const page = isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
-  // The task page, the Can't do yet page and the Log work page are new in
-  // v3.0.0: no address from before v2.1.0 names one.
-  return page?.page === 'task' || page?.page === 'set-aside' || page?.page === 'log' ? null : page
+  // The task page, the Can't do yet page, the Log work page and the
+  // past-work page are new (v3.0.0 and this release): no address from
+  // before v2.1.0 names one.
+  return page?.page === 'task' || page?.page === 'set-aside' || page?.page === 'log' || page?.page === 'past-work' ? null : page
 }
 
 /**

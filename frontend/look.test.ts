@@ -273,3 +273,33 @@ describe('the red and the icons of the look', () => {
     expect(blockOf('.icon {')).toContain('flex: none')
   })
 })
+
+// Review of #324, finding 1: the History rows take the type sizes of the
+// spec as tokens (doc/gui/design.md, "Type, shape and pictures": card title
+// 16 px, secondary text 14 px, section title 21 px), never a raw px, and the
+// check mark of a row without a photo sits on the mint square of the
+// prototype, a picture's rounded shape in a list.
+describe('the History rows of the look', () => {
+  test.each([
+    ['.history-year h2 {', 'var(--text-section-title)'],
+    ['.history-years .history-item__title {', 'var(--text-card-title)'],
+    ['.history-years .history-item__subtitle {', 'var(--text-secondary)'],
+    ['.history-years .history-item__reading {', 'var(--text-secondary)'],
+    ['.history-years .history-item__date {', 'var(--text-secondary)'],
+    ['.form-field__text {', 'var(--text-secondary)'],
+  ])('%s takes its size from the token %s', (selector, token) => {
+    expect(blockOf(selector), selector).toContain(`font-size: ${token}`)
+  })
+
+  test('the place and who did it columns take the secondary size too', () => {
+    expect(blockOf('.history-years .history-item__place')).toContain('font-size: var(--text-secondary)')
+  })
+
+  test('the check mark of a row without a photo sits on a mint square', () => {
+    expect(blockOf('.history-years .history-item__thumb {')).toContain('background: var(--mint)')
+  })
+
+  test('the row picture takes the rounded shape of a picture in a list', () => {
+    expect(blockOf('.history-years .history-item__thumb {')).toContain('border-radius: var(--radius-picture)')
+  })
+})

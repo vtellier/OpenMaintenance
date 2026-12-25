@@ -33,6 +33,27 @@ export function logWorkPageOpen(slug: string | null, currentPath: string): boole
   return slug !== null && currentPath === spacePath(slug, '/log')
 }
 
+/**
+ * Where Back on a page below a section leads (navigation.md, "Pages below a
+ * section"): the page the user came from when it was in the app, otherwise
+ * the page above it, given as `aboveHref`. A referrer of another site, the
+ * sign-in page or an address off the app leads to the page above too.
+ */
+export function backHref(referrer: string, origin: string, aboveHref: string): string {
+  if (referrer === '') return aboveHref
+  let url: URL
+  try {
+    url = new URL(referrer)
+  } catch {
+    return aboveHref
+  }
+  if (url.origin !== origin) return aboveHref
+  if (url.pathname === '/sign-in') return aboveHref
+  // `//host/path` as a link target leaves for another site.
+  if (url.pathname.startsWith('//')) return aboveHref
+  return url.pathname + url.search
+}
+
 /** An entry of the navigation: a link of the top bar or a tab of the bottom bar. */
 export interface NavEntry {
   label: string

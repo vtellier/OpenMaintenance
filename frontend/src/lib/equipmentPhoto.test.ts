@@ -144,15 +144,15 @@ describe('photoSourceLine', () => {
       .toEqual({ text: 'Engine oil & filter change', taskId: 12 })
   })
 
-  it('reads a past work\'s photo as its name and day, as plain text', () => {
+  it('reads a past work\'s photo as its name and day, opening its past-work page', () => {
     expect(photoSourceLine({ type: 'intervention', id: 34, name: 'Engine oil & filter change', date: new Date('2026-04-24T00:00:00Z') }, NOW))
-      .toEqual({ text: 'Engine oil & filter change, 24 Apr' })
+      .toEqual({ text: 'Engine oil & filter change, 24 Apr', interventionId: 34 })
     // A one-off repair reads its label, with the year of another year.
     expect(photoSourceLine({ type: 'intervention', id: 35, name: 'Hull repair', date: new Date('2025-04-24T00:00:00Z') }, NOW))
-      .toEqual({ text: 'Hull repair, 24 Apr 2025' })
+      .toEqual({ text: 'Hull repair, 24 Apr 2025', interventionId: 35 })
     // No name to read: the day alone.
     expect(photoSourceLine({ type: 'intervention', id: 36, date: new Date('2026-04-24T00:00:00Z') }, NOW))
-      .toEqual({ text: '24 Apr' })
+      .toEqual({ text: '24 Apr', interventionId: 36 })
   })
 
   it('reads the equipment\'s own photo as the equipment\'s name, as plain text', () => {

@@ -89,11 +89,8 @@ test('a missing photo shows a placeholder, does not open the viewer, and is dele
     return route.fulfill({ status: 204 })
   })
 
-  await page.goto('/s/my-space/history')
-  await page.locator('.history-item')
-    .filter({ hasText: 'Missing Photo Winch service' })
-    .getByRole('button', { name: 'Edit' })
-    .click()
+  // The photos live on the past-work page since #324 slice 3.
+  await page.goto(`/s/my-space/history/${inv.id}`)
 
   const thumb = page.locator('.photo-thumb')
   await expect(thumb).toHaveCount(1)
@@ -224,8 +221,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
     const [first, kept] = deleteFirst === 'missing' ? [missing, present] : [present, missing]
     await stubFileList(page, base, [first, kept])
 
-    await page.goto('/s/my-space/history')
-    await page.locator('.history-item').filter({ hasText: label }).getByRole('button', { name: 'Edit' }).click()
+    await page.goto(`/s/my-space/history/${inv.id}`)
 
     const thumbs = page.locator('.photo-thumb')
     await expect(thumbs).toHaveCount(2)

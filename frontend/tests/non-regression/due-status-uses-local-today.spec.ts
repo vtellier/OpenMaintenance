@@ -50,7 +50,7 @@ test('the due status follows the date of the device, not the UTC date', async ({
   await page.goto('/s/my-space/equipments')
   await expect(page.getByText('Local Today Boat')).toBeVisible()
   await page.goto('/s/my-space/history')
-  await expect(page.getByRole('button', { name: '+ Log work' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '+ Log work' })).toBeVisible()
   await page.goto(`/s/my-space/equipments/${eq.id}/report`)
   await expect(page.locator('main')).toContainText(task)
 

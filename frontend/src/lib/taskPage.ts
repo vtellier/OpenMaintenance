@@ -4,8 +4,10 @@ import { parseSpaceAddress } from '@/lib/spaceAddress'
 import { timingText } from '@/lib/timingText'
 import type { TimingInput, TimingText } from '@/lib/timingText'
 
-// The rules of the task page (doc/gui/tasks.md, "Task page"; navigation.md,
-// "Pages below a section"). Pages only render them.
+// The rules of the task page (doc/gui/tasks.md, "Task page"). Pages only
+// render them. Where Back leads is the common rule of navigation.md,
+// "Pages below a section", kept with the other navigation rules in
+// navigation.ts; the name this page gives Back stays here.
 
 /** What a failed load of the task page says, with Try again (doc/gui/design.md, "Layout"). */
 export const TASK_LOAD_ERROR = 'Could not load the task. Try again.'
@@ -16,27 +18,6 @@ export interface DescriptionPart {
   href: string | null
   /** Where the part starts in the description: its key when the page renders the parts. */
   start: number
-}
-
-/**
- * Where Back on the task page leads (navigation.md, "Pages below a section"):
- * the page the user came from when it was in the app, otherwise the page
- * above it, the task's equipment. A referrer of another site, the sign-in
- * page or an address off the app leads to the equipment too.
- */
-export function taskBackHref(referrer: string, origin: string, equipmentHref: string): string {
-  if (referrer === '') return equipmentHref
-  let url: URL
-  try {
-    url = new URL(referrer)
-  } catch {
-    return equipmentHref
-  }
-  if (url.origin !== origin) return equipmentHref
-  if (url.pathname === '/sign-in') return equipmentHref
-  // `//host/path` as a link target leaves for another site.
-  if (url.pathname.startsWith('//')) return equipmentHref
-  return url.pathname + url.search
 }
 
 /**

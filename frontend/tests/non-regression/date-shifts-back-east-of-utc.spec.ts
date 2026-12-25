@@ -1,4 +1,5 @@
 import { API, expect, test } from '../fixtures'
+import { taskRow } from '../log-work-helpers'
 
 /**
  * Bug: east of UTC, a saved calendar date displays one day early, and each
@@ -24,21 +25,24 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
       data: { equipment_id: eq.id, name: task, months_interval: 6 },
     })
 
-    // Log the intervention from the global History page.
+    // Log the intervention from the global History page: "+ Log work" goes
+    // to the Log work screen (#324).
     await page.goto('/s/my-space/history')
-    await page.getByRole('button', { name: '+ Log work' }).click()
-    const form = page.locator('.modal')
-    await form.getByLabel('Equipment', { exact: true }).selectOption({ label: equipment })
-    await form.getByLabel('Task', { exact: true }).selectOption({ label: task })
-    await form.getByLabel('Date', { exact: true }).fill('2026-05-13')
-    await form.getByRole('button', { name: 'Save' }).click()
-    await expect(form).toBeHidden()
+    await page.getByRole('link', { name: '+ Log work' }).click()
+    await page.waitForURL('/s/my-space/log')
+    await taskRow(page, task).getByRole('checkbox').check()
+    await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+    await page.getByLabel('Date', { exact: true }).fill('2026-05-13')
+    await page.getByRole('button', { name: 'Save 1 job' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
 
+    await page.goto('/s/my-space/history')
     const historyRow = page.locator('.history-item').filter({ hasText: task })
     await expect(historyRow.locator('.history-item__date')).toHaveText('13 May')
 
     // Edit it from Done before — the old History address opens the page there — and save without changes.
     await page.goto(`/s/my-space/equipments/${eq.id}/history`)
+    const form = page.locator('.dialog')
     const detailRow = page.locator('.history-item').filter({ hasText: task })
     await expect(detailRow.locator('.history-item__date')).toHaveText('13 May')
     await detailRow.getByRole('button', { name: 'Edit' }).click()

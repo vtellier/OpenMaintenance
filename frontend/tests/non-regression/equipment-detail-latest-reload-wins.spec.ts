@@ -31,8 +31,8 @@ test('a job deleted while an older reload is still loading does not come back wh
   // Edit a job: the reload after the save gets the two jobs, held back.
   const hold = await holdNextGet(page, `**${interventionsPath}*`)
   await firstJob.getByRole('button', { name: 'Edit' }).click()
-  const modal = page.locator('.modal')
-  await expect(modal.getByRole('heading', { name: 'Edit job' })).toBeVisible()
+  const modal = page.locator('.dialog')
+  await expect(modal.getByRole('heading', { name: 'Edit this job' })).toBeVisible()
   await modal.getByLabel('Date', { exact: true }).fill('2026-01-12')
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()
@@ -40,8 +40,9 @@ test('a job deleted while an older reload is still loading does not come back wh
 
   // Delete the second job: its reload lands first and shows it gone.
   await secondJob.getByRole('button', { name: 'Del' }).click()
-  await modal.getByRole('button', { name: 'Delete' }).click()
-  await expect(modal).toBeHidden()
+  const confirm = page.locator('.dialog')
+  await confirm.getByRole('button', { name: 'Delete' }).click()
+  await expect(confirm).toBeHidden()
   await expect(firstJob).toBeVisible()
   await expect(secondJob).toHaveCount(0)
 

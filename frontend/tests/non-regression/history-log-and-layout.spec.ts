@@ -1,11 +1,15 @@
 import { apiPost, expect, test } from '../fixtures'
+import { taskRow } from '../log-work-helpers'
 
 /**
  * Flow, not a bug: logging from the global History screen, a backdated
- * standard intervention and an exceptional one, and the History table on a
- * wide screen (doc/gui/history.md, "Flow: Backdated intervention" and
- * "Responsive layout"; doc/gui/interventions.md, "Fields", "Side effects on
- * save"). The phone layout is pinned by mobile-layout.spec.ts.
+ * standard intervention and an exceptional one (doc/gui/history.md,
+ * doc/gui/interventions.md, "Fields", "Side effects on save"). Since #324
+ * the History page's "+ Log work" is a link to the Log work screen, so the
+ * logging goes through its two steps. The History page's own layout — the
+ * year sections, the rows, the filters in the address, Show more — is
+ * pinned by history-page.spec.ts, and the phone layout by
+ * mobile-layout.spec.ts.
  * Issue: #150
  */
 
@@ -15,15 +19,16 @@ test('a backdated intervention logged from History is listed under its date, new
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10' })
 
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log work' }).click()
-  const modal = page.locator('.modal')
-  await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Backdated Log Furler' })
-  await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Backdated Log Rinse drum' })
-  await modal.getByLabel('Date', { exact: true }).fill('2025-03-14')
-  await modal.getByPlaceholder('e.g. Self, Garage du Port').fill('Backdated Log Rigger')
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
+  await page.getByRole('link', { name: '+ Log work' }).click()
+  await page.waitForURL('/s/my-space/log')
+  await taskRow(page, 'Backdated Log Rinse drum').getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  await page.getByLabel('Date', { exact: true }).fill('2025-03-14')
+  await page.getByLabel('Done by', { exact: true }).fill('Backdated Log Rigger')
+  await page.getByRole('button', { name: 'Save 1 job' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
 
+  await page.goto('/s/my-space/history')
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Backdated Log Furler' })
   const rows = page.locator('.history-item')
   await expect(rows.locator('.history-item__date')).toHaveText(['10 Jan', '14 Mar 2025'])
@@ -34,9 +39,18 @@ const ONE_OFF_TOOLTIP = 'A one-off repair is not part of your maintenance progra
   + 'It appears in the history but changes no due date.'
 
 test('the ⓘ next to One-off repair explains it on hover', async ({ page }) => {
-  await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log work' }).click()
-  const icon = page.locator('.modal').getByText('ⓘ', { exact: true })
+  // The ⓘ lives in the full intervention form, which since #324 the History
+  // page no longer opens: it is reached from a job's past-work page, where
+  // Edit then Change reveals the pickers.
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Tooltip Log Furler' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Tooltip Log Rinse drum', months_interval: 12 })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10' })
+
+  await page.goto(`/s/my-space/history/${inv.id}`)
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  const dialog = page.locator('.dialog')
+  await dialog.getByRole('button', { name: 'Change' }).click()
+  const icon = dialog.getByText('ⓘ', { exact: true })
   await expect(icon).toBeVisible()
 
   // style.css draws the tooltip after the icon, hidden until the icon is hovered.
@@ -55,18 +69,20 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Exceptional Log Service', months_interval: 12 })
 
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log work' }).click()
-  const modal = page.locator('.modal')
-  await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Exceptional Log Pump' })
-  await modal.getByLabel('One-off repair').check()
-  await expect(modal.getByLabel('Task', { exact: true })).toBeDisabled()
-  const save = modal.getByRole('button', { name: 'Save' })
-  await expect(save).toBeDisabled()
-  await modal.getByPlaceholder('e.g. Replaced broken impeller').fill('Exceptional Log Replaced cracked housing')
-  await expect(save).toBeEnabled()
-  await save.click()
-  await expect(modal).toBeHidden()
+  await page.getByRole('link', { name: '+ Log work' }).click()
+  await page.waitForURL('/s/my-space/log')
+  // Nothing ticked and no one-off repair: Continue asks for a job.
+  const continueButton = page.getByRole('button', { name: /^(Tick at least one task|Continue with \d+ jobs?)$/ })
+  await expect(continueButton).toBeDisabled()
+  await expect(continueButton).toHaveText('Tick at least one task')
+  await page.getByLabel('One-off repair', { exact: true }).fill('Exceptional Log Replaced cracked housing')
+  await page.getByLabel('On', { exact: true }).selectOption({ label: 'Exceptional Log Pump' })
+  await expect(continueButton).toHaveText('Continue with 1 job')
+  await continueButton.click()
+  await page.getByRole('button', { name: 'Save 1 job' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
 
+  await page.goto('/s/my-space/history')
   await expect(page.locator('.history-item').filter({ hasText: 'Exceptional Log Replaced cracked housing' }))
     .toContainText('Exceptional Log Pump')
 
@@ -111,32 +127,8 @@ test('the date range filter keeps the interventions from its first day to its la
   const dates = page.locator('.history-item').locator('.history-item__date')
   await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025', '30 Sep 2025'])
 
-  await page.getByPlaceholder('From').fill('2025-10-01')
+  await page.getByLabel('From', { exact: true }).fill('2025-10-01')
   await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025'])
-  await page.getByPlaceholder('To').fill('2025-10-31')
+  await page.getByLabel('To', { exact: true }).fill('2025-10-31')
   await expect(dates).toHaveText(['31 Oct 2025', '1 Oct 2025'])
-})
-
-test('on a wide screen, History is a table with a header row, and a long detail is in full on hover', async ({ page }) => {
-  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Table Davit' })
-  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'History Table Check falls', months_interval: 12 })
-  const comment = 'History Table a long comment about the falls, the blocks, the shackles and the cleats, longer than its column'
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', comments: comment })
-
-  await page.goto('/s/my-space/history')
-  const header = page.locator('.history-header')
-  await expect(header).toBeVisible()
-  await expect(header).toContainText('Date')
-  await expect(header).toContainText('Details')
-
-  const row = page.locator('.history-item').filter({ hasText: 'History Table Check falls' })
-  await expect(row.locator('.history-item__meta')).toHaveAttribute('title', new RegExp(comment))
-  // One row: the date and the task share a line.
-  const dateCell = row.getByText('3 Feb')
-  const taskCell = row.getByText('History Table Davit / History Table Check falls')
-  await expect.poll(async () => {
-    const dateBox = await dateCell.boundingBox()
-    const taskBox = await taskCell.boundingBox()
-    return dateBox !== null && taskBox !== null && Math.abs(dateBox.y - taskBox.y) < taskBox.height
-  }, { message: 'the date and the task share a line' }).toBe(true)
 })

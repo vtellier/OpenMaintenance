@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { InterventionApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { deleteIntervention } from '@/lib/interventionForm'
 import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionReading, ReadingDoubt, ReadingDoubtContext } from '@/lib/readingDoubt'
@@ -17,9 +18,11 @@ export interface DeleteInterventionModalProps {
 }
 
 /**
- * The confirmation before an intervention is deleted, from History or an
- * equipment's History tab (doc/gui/interventions.md, "Editing / deleting an
- * intervention"). It deletes through deleteIntervention; the page closes it
+ * The confirmation before an intervention is deleted, the shared confirm of
+ * the new look (ConfirmDialog; doc/gui/design.md, "Common parts": Delete in
+ * red, Keep it focused, Escape and a click outside keep the job), from History
+ * or an equipment's History tab (doc/gui/interventions.md, "Editing / deleting
+ * an intervention"). It deletes through deleteIntervention; the page closes it
  * and reloads once it has deleted. A refused delete keeps it open, with the
  * reason.
  */
@@ -41,20 +44,15 @@ export function DeleteInterventionModal({ intervention, context, onCancel, onDel
   }
 
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onCancel() }}>
-      <div className="modal">
-        <h2 className="modal__title">Delete job</h2>
-        {error && <div className="flash flash--error">{error}</div>}
-        <p className="confirm-text">{isReplacement(intervention)
-          ? "Delete this hour meter replacement? Total hours and the next dates are worked out again. The equipment's reading is not changed."
-          : "Delete this job? Its photos go with it, and the task's next date is worked out again. The equipment's hour meter reading is not lowered. This can't be undone."}</p>
-        <div className="modal__actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>
-            {deleting ? 'Deleting...' : 'Delete'}
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      title="Delete job"
+      text={isReplacement(intervention)
+        ? "Delete this hour meter replacement? Total hours and the next dates are worked out again. The equipment's reading is not changed."
+        : "Delete this job? Its photos go with it, and the task's next date is worked out again. The equipment's hour meter reading is not lowered. This can't be undone."}
+      error={error}
+      busy={deleting}
+      onKeep={onCancel}
+      onDelete={() => { void onDelete() }}
+    />
   )
 }
