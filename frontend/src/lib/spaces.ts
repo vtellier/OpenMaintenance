@@ -1,5 +1,6 @@
 import type { CreateSpaceRequest } from '@generated/api/models/CreateSpaceRequest'
 import type { Space } from '@generated/api/models/Space'
+import type { SpaceDrawing } from '@generated/api/models/SpaceDrawing'
 import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import { extractErrorMessage } from '@/lib/format'
 import type { AccountView } from '@/lib/passwordForm'
@@ -98,18 +99,32 @@ export function canCreateSpace(name: string): boolean {
 
 export const MAX_SPACE_NAME = 100
 
+/** The drawings a space's header can show, None the default (doc/spaces.md, "Drawing"). */
+export const DRAWING_OPTIONS: { value: SpaceDrawing; label: string }[] = [
+  { value: 'boat', label: 'Boat' },
+  { value: 'car', label: 'Car' },
+  { value: 'house', label: 'House' },
+  { value: 'none', label: 'None' },
+]
+
+/** The label of a drawing; an absent one is None, the default of a new space. */
+export function drawingLabel(drawing: SpaceDrawing | null | undefined): string {
+  return DRAWING_OPTIONS.find(o => o.value === drawing)?.label ?? 'None'
+}
+
 /** The part of the generated SpacesApi that creates a space. */
 export interface SpaceCreator {
   createSpace(req: { createSpaceRequest: CreateSpaceRequest }): Promise<Space>
 }
 
 /**
- * Creates the space, its name trimmed. Resolves to the space created, or to
- * the reason it failed, as the server gives it. Call only when canCreateSpace.
+ * Creates the space, its name trimmed and its drawing (none when absent).
+ * Resolves to the space created, or to the reason it failed, as the server
+ * gives it. Call only when canCreateSpace.
  */
-export async function saveNewSpace(name: string, api: SpaceCreator): Promise<{ space: Space } | { error: string }> {
+export async function saveNewSpace(name: string, api: SpaceCreator, drawing?: SpaceDrawing): Promise<{ space: Space } | { error: string }> {
   try {
-    return { space: await api.createSpace({ createSpaceRequest: { name: name.trim() } }) }
+    return { space: await api.createSpace({ createSpaceRequest: { name: name.trim(), drawing } }) }
   } catch (err: unknown) {
     return { error: await extractErrorMessage(err, 'Could not create the space. Try again.') }
   }

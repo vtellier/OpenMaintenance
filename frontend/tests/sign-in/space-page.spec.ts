@@ -221,6 +221,35 @@ test("the last owner cannot step down or leave: the server's refusal is shown un
   await expect(page).toHaveURL(`/s/${slug}/space`)
 })
 
+test('an owner picks the drawing of the space, saved with the name and the address', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const { name, slug } = await ownedSpace(page, 'drawing')
+
+  await page.goto(`/s/${slug}/space`)
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+
+  // The drawing picker shows the space's drawing, None by default.
+  const picker = page.getByRole('group', { name: 'Drawing' })
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+
+  // Picking a drawing enables Save on its own.
+  await picker.getByRole('button', { name: 'House' }).click()
+  await expect(picker.getByRole('button', { name: 'House' })).toHaveAttribute('aria-pressed', 'true')
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(page.getByText('Saved.')).toBeVisible()
+
+  // The drawing shows on Home's header.
+  await page.goto(`/s/${slug}/`)
+  await expect(page.locator('.home-header__drawing')).toBeVisible()
+
+  // Back on the space page, the picker shows the saved drawing.
+  await page.goto(`/s/${slug}/space`)
+  await expect(page.getByRole('group', { name: 'Drawing' }).getByRole('button', { name: 'House' })).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('a member sees the name and the address as text, leaves after a question, and lands on Create your first space', async ({ page, expectErrors }) => {
   expectErrors(failedRequest('/api/session', 401))
   const owner = uniqueUsername('owner')

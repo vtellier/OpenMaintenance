@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { DrawingPicker } from '@/components/DrawingPicker'
 import { useNewSpace } from '@/hooks/useNewSpace'
 import { accountViewOf } from '@/lib/passwordForm'
 import { MAX_SPACE_NAME } from '@/lib/spaces'
@@ -15,7 +16,7 @@ const accountsApi = new AccountsApi(apiConfig)
 export function NoSpacePage() {
   // The username, once the session has loaded; null before, and when it names no account.
   const [username, setUsername] = useState<string | null>(null)
-  const { name, setName, error, creating, canCreate, create } = useNewSpace()
+  const { name, setName, drawing, setDrawing, error, creating, canCreate, create } = useNewSpace()
   const fieldId = useId()
 
   useEffect(() => {
@@ -54,6 +55,10 @@ export function NoSpacePage() {
             onChange={e => setName(e.target.value)}
           />
           {error && <p className="form-field__error" role="alert">{error}</p>}
+        </div>
+        <div className="form-field first-space__field">
+          <span className="form-field__label">Drawing</span>
+          <DrawingPicker value={drawing} onChange={setDrawing} label="Drawing" />
         </div>
         <button type="submit" className="btn btn--accent" disabled={creating || !canCreate}>Create space</button>
       </form>

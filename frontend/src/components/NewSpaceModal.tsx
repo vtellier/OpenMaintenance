@@ -1,15 +1,16 @@
 import { useId } from 'react'
 import type { FormEvent } from 'react'
+import { DrawingPicker } from '@/components/DrawingPicker'
 import { useNewSpace } from '@/hooks/useNewSpace'
 import { MAX_SPACE_NAME } from '@/lib/spaces'
 
 /**
  * The New space dialog (doc/gui/spaces.md): opened from the switcher and from
- * Settings. Create sends the name and opens the new space's Dashboard;
- * Cancel creates nothing. Rendered only while open, so it opens empty.
+ * Settings. Create sends the name and the drawing and opens the new space's
+ * Dashboard; Cancel creates nothing. Rendered only while open, so it opens empty.
  */
 export function NewSpaceModal({ onClose }: { onClose: () => void }) {
-  const { name, setName, error, creating, canCreate, create } = useNewSpace()
+  const { name, setName, drawing, setDrawing, error, creating, canCreate, create } = useNewSpace()
   const fieldId = useId()
 
   function onSubmit(e: FormEvent) {
@@ -32,6 +33,10 @@ export function NewSpaceModal({ onClose }: { onClose: () => void }) {
             onChange={e => setName(e.target.value)}
           />
           {error && <p className="form-field__error" role="alert">{error}</p>}
+        </div>
+        <div className="form-field">
+          <span className="form-field__label" id="new-space-drawing-label">Drawing</span>
+          <DrawingPicker value={drawing} onChange={setDrawing} label="Drawing" />
         </div>
         <div className="modal__actions">
           <button type="button" className="btn" onClick={onClose} disabled={creating}>Cancel</button>

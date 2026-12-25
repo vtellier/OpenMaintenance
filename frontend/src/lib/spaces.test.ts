@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Space } from '@generated/api/models/Space'
 import {
+  DRAWING_OPTIONS,
   canCreateSpace,
+  drawingLabel,
   roleText,
   saveNewSpace,
   showSpacesSection,
@@ -88,6 +90,23 @@ describe('canCreateSpace', () => {
   })
 })
 
+describe('DRAWING_OPTIONS', () => {
+  it('lists Boat, Car, House and None, None the default (doc/spaces.md, "Drawing")', () => {
+    expect(DRAWING_OPTIONS.map(o => o.value)).toEqual(['boat', 'car', 'house', 'none'])
+    expect(DRAWING_OPTIONS.map(o => o.label)).toEqual(['Boat', 'Car', 'House', 'None'])
+  })
+})
+
+describe('drawingLabel', () => {
+  it('names each drawing, and none for an absent one', () => {
+    expect(drawingLabel('boat')).toBe('Boat')
+    expect(drawingLabel('car')).toBe('Car')
+    expect(drawingLabel('house')).toBe('House')
+    expect(drawingLabel('none')).toBe('None')
+    expect(drawingLabel(undefined)).toBe('None')
+  })
+})
+
 describe('saveNewSpace', () => {
   it('sends the trimmed name and resolves to the new space', async () => {
     const sent: unknown[] = []
@@ -99,6 +118,17 @@ describe('saveNewSpace', () => {
     }
     expect(await saveNewSpace('  Our boat ', api)).toEqual({ space: { slug: 'our-boat', name: 'Our boat', role: 'owner' } })
     expect(sent).toEqual([{ name: 'Our boat' }])
+  })
+  it('sends the drawing with the name', async () => {
+    const sent: unknown[] = []
+    const api = {
+      createSpace: async (req: { createSpaceRequest: { name: string, drawing?: string } }) => {
+        sent.push(req.createSpaceRequest)
+        return { slug: 'our-boat', name: 'Our boat', role: 'owner' as const, drawing: 'boat' as const }
+      },
+    }
+    expect(await saveNewSpace('Our boat', api, 'boat')).toEqual({ space: { slug: 'our-boat', name: 'Our boat', role: 'owner', drawing: 'boat' } })
+    expect(sent).toEqual([{ name: 'Our boat', drawing: 'boat' }])
   })
   it("resolves to the server's reason when it refuses", async () => {
     const api = {

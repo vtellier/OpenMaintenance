@@ -202,6 +202,35 @@ test('the switcher creates a space from its menu, and tells two spaces of one na
   await expect(page).toHaveURL(/\/s\/menu-made(-\d+)?\/$/)
 })
 
+test('the New space dialog picks a drawing, shown on the new space\'s Home header', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const username = uniqueUsername('drawing')
+  await createAccount(username)
+  await signIn(page, username)
+
+  await page.goto('/settings')
+  const section = page.locator('.settings-section').filter({ has: page.getByRole('heading', { name: 'Spaces' }) })
+  await section.getByRole('button', { name: '+ New space' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New space' })
+
+  // The drawing picker shows Boat, Car, House and None, None pressed by default.
+  const picker = dialog.getByRole('group', { name: 'Drawing' })
+  await expect(picker.getByRole('button', { name: 'Boat' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'Car' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'House' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true')
+
+  await dialog.getByLabel('Name').fill('Drawing Boat')
+  await picker.getByRole('button', { name: 'Boat' }).click()
+  await expect(picker.getByRole('button', { name: 'Boat' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'false')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+
+  await expect(page).toHaveURL(/\/s\/drawing-boat(-\d+)?\/$/)
+  // The drawing shows on Home's header.
+  await expect(page.locator('.home-header__drawing')).toBeVisible()
+})
+
 test("a refused New space shows the server's reason under the field and creates nothing", async ({ page, expectErrors }) => {
   expectErrors(failedRequest('/api/session', 401), failedRequest('/api/spaces', 400))
   await signedInWithNoSpace(page, 'refused')
