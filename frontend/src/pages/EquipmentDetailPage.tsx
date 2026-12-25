@@ -9,6 +9,7 @@ import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { DocumentRow } from '@/components/DocumentRow'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryList } from '@/components/HistoryList'
+import { LoadFailed } from '@/components/LoadFailed'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Icon } from '@/components/icons'
 import { ListRow } from '@/components/ListRow'
@@ -139,9 +140,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   // Resolves to the equipment loaded, or null when the load failed or was
   // aborted. A reload a newer one has overtaken sets nothing, and resolves to
-  // what it loaded all the same. A later success leaves a load error in
-  // place: kept on purpose (React skill, "A reload shared by the effect and
-  // the handlers"); changing it is its own issue.
+  // what it loaded all the same. A later success clears an earlier load
+  // error, so Try again can bring the page back.
   const reload = useCallback(async (signal?: AbortSignal): Promise<EquipmentRow | null> => {
     const call = ++reloads.current
     let fresh: EquipmentRow | null = null
@@ -157,6 +157,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       if (signal?.aborted) return null
       fresh = toEquipmentRow(eq)
       if (call !== reloads.current) return fresh
+      setLoadError(null)
       const equipmentTasks = ts.map(toTaskRow)
       setTasks(equipmentTasks)
       // What the last export said no longer matches the tasks.
@@ -348,7 +349,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   let content: ReactNode
   let actions: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
-  else if (loadError) content = <div className="flash flash--error">{loadError}</div>
+  else if (loadError) content = <LoadFailed message={loadError} onRetry={() => reload()} />
   else if (!equipment) content = <p className="page__empty">Equipment not found.</p>
   else {
     const eq = equipment

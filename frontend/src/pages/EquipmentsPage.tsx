@@ -7,6 +7,7 @@ import { EquipmentAvatar } from '@/components/EquipmentAvatar'
 import { GroupPicker } from '@/components/GroupPicker'
 import { Icon } from '@/components/icons'
 import { IconPicker } from '@/components/IconPicker'
+import { LoadFailed } from '@/components/LoadFailed'
 import { apiToday } from '@/lib/calendar-date'
 import { decommissionedCount, isDecommissioned } from '@/lib/decommissioning'
 import { cardStatusLine, groupHeaderLine, tasksByEquipment } from '@/lib/equipmentCard'
@@ -213,7 +214,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
 
       {loading && <p className="page__empty">Loading equipment...</p>}
 
-      {error && <div className="flash flash--error">{error}</div>}
+      {error && <LoadFailed message={error} onRetry={() => reload()} />}
 
       {groupError && <div className="flash flash--error">{groupError}</div>}
 
