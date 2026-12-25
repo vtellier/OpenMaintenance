@@ -1,0 +1,221 @@
+import { apiPost, expect, test } from '../fixtures'
+import type { Page } from '../fixtures'
+import type { Locator } from '@playwright/test'
+
+/**
+ * Flow, not a bug: the tour of Home (doc/gui/dashboard.md, "Tour") — six
+ * steps over the real screen, each lighting the part it points at with a card
+ * next to it, Next, Back and Skip, Escape skipping, "N of 6" saying where it
+ * is, the first visit of a browser opening it and ending or skipping marking
+ * it as seen, Settings → Show the tour playing it again, and an empty space
+ * pointing the steps at their sections. Issue: #327, slice 1.
+ *
+ * The whole file opts out of the seen mark the shared fixture writes
+ * (markTourSeen), so a test meets the tour as a first visit does; the replay
+ * test writes the mark itself.
+ */
+test.use({ markTourSeen: false })
+
+/** The local today plus offset days, as the app's today parameter reads it. */
+function day(offset: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + offset)
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const date = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${month}-${date}`
+}
+
+/** An equipment with one overdue task, so Do next has a card to point at. */
+async function makeOverdueTask(page: Page, equipmentName: string, taskName: string) {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: equipmentName })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: taskName, months_interval: 1 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: day(-60) })
+}
+
+/** Answers GET on the four lists the screens load; `equipments` and `tasks` are the only ones not empty. */
+async function stubLists(page: Page, equipments: unknown[] = [], tasks: unknown[] = []) {
+  await page.route(/\/api\/spaces\/[^\/]+\/(equipments|tasks|interventions|groups)(\?.*)?$/, route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const path = new URL(route.request().url()).pathname
+    const list = path.endsWith('/equipments') ? equipments : path.endsWith('/tasks') ? tasks : []
+    return route.fulfill({ json: list })
+  })
+}
+
+/** Waits for the page to have rendered and its effects to have run. */
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise<void>(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  }))
+}
+
+/**
+ * The lit hole wraps the part a step points at, snugly: the part concerned is
+ * lit, the rest darkened (doc/gui/dashboard.md, "Tour").
+ */
+async function expectHoleOver(page: Page, target: Locator) {
+  await expect.poll(async () => {
+    const hole = await page.locator('.tour__hole').boundingBox()
+    const box = await target.boundingBox()
+    if (hole === null || box === null) return false
+    const wraps = hole.x <= box.x + 1 && hole.y <= box.y + 1
+      && hole.x + hole.width >= box.x + box.width - 1
+      && hole.y + hole.height >= box.y + box.height - 1
+    const snug = hole.width - box.width < 24 && hole.height - box.height < 24
+    return wraps && snug
+  }).toBe(true)
+}
+
+test('the first Home visit shows the six steps over the real screen, and ending marks the tour as seen', async ({ page }) => {
+  await makeOverdueTask(page, 'Tour Spec Engine', 'Tour Spec Oil change')
+  await page.goto('/')
+
+  const tip = page.locator('.tour__tip')
+  await expect(tip).toBeVisible()
+  await expect(tip).toContainText('1 of 6')
+  await expect(tip).toContainText('Start here')
+  await expect(tip).toContainText('The app follows the maintenance program of each equipment')
+  // Step 1 points at the first card of Do next; Back has no place on it.
+  await expectHoleOver(page, page.locator('.do-next__grid .card').first())
+  await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(0)
+
+  // Step 2 points at the first card's Set aside button.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('2 of 6')
+  await expect(tip).toContainText("Can't do it now?")
+  await expectHoleOver(page, page.locator('.do-next__grid .card').first().getByRole('button', { name: 'Set aside' }))
+
+  // Back returns to the first step.
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(tip).toContainText('1 of 6')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('2 of 6')
+
+  // Step 3 points at Coming up.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('3 of 6')
+  await expect(tip).toContainText('See what is coming')
+  await expectHoleOver(page, page.locator('.coming-up'))
+
+  // Step 4 points at Log work in the navigation.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('4 of 6')
+  await expect(tip).toContainText('Log what you did')
+  await expectHoleOver(page, page.locator('.navbar-desktop').getByRole('link', { name: 'Log work' }))
+
+  // Step 5 points at Search.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('5 of 6')
+  await expect(tip).toContainText('Find anything')
+  await expectHoleOver(page, page.getByRole('searchbox', { name: 'Search' }))
+
+  // Step 6 points at Equipment in the navigation; Done ends the tour, and
+  // Skip has no place on the last step.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('6 of 6')
+  await expect(tip).toContainText('All your equipment')
+  await expectHoleOver(page, page.locator('.navbar-desktop').getByRole('link', { name: 'Equipment', exact: true }))
+  await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(tip).toHaveCount(0)
+
+  // Ending marked the tour as seen: a reload does not open it again.
+  expect(await page.evaluate(() => localStorage.getItem('openmaintenance.tourSeen'))).toBe('1')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Do next', exact: true })).toBeVisible()
+  await settled(page)
+  await expect(tip).toHaveCount(0)
+})
+
+test('Skip and Escape end the tour and mark it as seen', async ({ page }) => {
+  await makeOverdueTask(page, 'Tour Skip Boat', 'Tour Skip Task')
+  await page.goto('/')
+  const tip = page.locator('.tour__tip')
+  await expect(tip).toBeVisible()
+
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect(tip).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('openmaintenance.tourSeen'))).toBe('1')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Do next', exact: true })).toBeVisible()
+  await settled(page)
+  await expect(tip).toHaveCount(0)
+
+  // A browser the tour was not seen on opens it again, and Escape skips.
+  await page.evaluate(() => localStorage.removeItem('openmaintenance.tourSeen'))
+  await page.reload()
+  await expect(tip).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(tip).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('openmaintenance.tourSeen'))).toBe('1')
+})
+
+test('the tour takes the focus, keeps the keyboard inside it, and the page behind stays inert', async ({ page }) => {
+  await makeOverdueTask(page, 'Tour Keys Car', 'Tour Keys Task')
+  await page.goto('/')
+  const tip = page.locator('.tour__tip')
+  await expect(tip).toBeVisible()
+
+  // The dialog takes the focus: Next first.
+  await expect(page.getByRole('button', { name: 'Next' })).toBeFocused()
+  // Tab stays inside the dialog: Skip, then back to Next.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Skip' })).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByRole('button', { name: 'Next' })).toBeFocused()
+  // Enter works the focused button.
+  await page.keyboard.press('Enter')
+  await expect(tip).toContainText('2 of 6')
+
+  // The page behind is inert: a click on a card hits the tour's overlay.
+  const card = page.locator('.do-next__grid .card').first()
+  const box = await card.boundingBox()
+  expect(box).not.toBeNull()
+  const hitOverlay = await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y)
+    return el !== null && el.closest('.tour-overlay') !== null
+  }, { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 })
+  expect(hitOverlay).toBe(true)
+})
+
+test('Settings → Show the tour opens Home and plays the tour again', async ({ page }) => {
+  await page.goto('/settings')
+  // The tour was already seen on this browser: the replay plays it all the same.
+  await page.evaluate(() => localStorage.setItem('openmaintenance.tourSeen', '1'))
+  const link = page.getByRole('link', { name: 'Show the tour' })
+  await expect(link).toHaveAttribute('href', '/s/my-space/?tour=1')
+  await link.click()
+
+  const tip = page.locator('.tour__tip')
+  await expect(tip).toBeVisible()
+  await expect(tip).toContainText('1 of 6')
+  await expect(tip).toContainText('Start here')
+  // The address that asked for the tour is consumed, so a reload does not replay it.
+  expect(page.url()).not.toContain('tour=1')
+})
+
+test('an empty space points the steps at their sections', async ({ page }) => {
+  await stubLists(page)
+  await page.goto('/')
+
+  const tip = page.locator('.tour__tip')
+  await expect(tip).toBeVisible()
+  await expect(tip).toContainText('1 of 6')
+  await expect(tip).toContainText('Start here')
+  // No card exists: the step points at the Do next section instead.
+  await expectHoleOver(page, page.locator('.do-next'))
+
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('2 of 6')
+  await expectHoleOver(page, page.locator('.do-next'))
+
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('3 of 6')
+  await expectHoleOver(page, page.locator('.coming-up'))
+
+  // The six steps still show: the navigation's parts are on the screen.
+  for (let n = 4; n <= 6; n++) {
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(tip).toContainText(`${n} of 6`)
+  }
+})
