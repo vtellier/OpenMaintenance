@@ -45,6 +45,31 @@ test('the page opens with the cursor in the field and says what it finds', async
   await expect(page.getByText('Finds everything written in My space: names, descriptions, comments on past work and document names.')).toBeVisible()
 })
 
+test('the words in the address show a loading state until the answer lands, not the before-typing text', async ({ page }) => {
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Zephyr Loading Winch' })
+  // Hold the answer so the state before it lands is observable.
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  let seen!: () => void
+  const arrived = new Promise<void>(resolve => { seen = resolve })
+  await page.route(/\/api\/spaces\/my-space\/search/, async route => {
+    seen()
+    await held
+    await route.continue()
+  })
+
+  await page.goto('/s/my-space/search?q=zephyr')
+  await arrived
+
+  // The words stand in the address, so the page has been asked something:
+  // it waits for the answer instead of saying what it would find.
+  await expect(page.getByText('Finds everything written in My space')).toHaveCount(0)
+  await expect(page.getByText('Loading...')).toBeVisible()
+
+  release()
+  await expect(section(page, 'Equipment').getByRole('link', { name: /Zephyr Loading Winch/ })).toBeVisible()
+})
+
 test('typing "helice" finds "Hélice", highlighted, and Back from the result returns to the results', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Wobble Hélice' })
   await page.goto('/s/my-space/search')
