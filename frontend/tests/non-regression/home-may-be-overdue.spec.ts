@@ -207,3 +207,47 @@ test('Cancel after a partly refused save says what was saved and reloads Home', 
   await expect(block).not.toContainText('The app needs a date or a reading to follow them.')
   expect((await (await page.request.get(`${API}/equipments/${engine.id}`)).json()).hours).toBe(50)
 })
+
+test('a second Save clears the previous refusal while the save runs, not when it answers', async ({ page, expectErrors }) => {
+  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'MBO Clear Engine', tracks_hours: true })
+  await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: engine.id, name: 'MBO Clear Impeller', months_interval: 12, hours_interval: 100,
+  })
+  await scopeLists(page, [engine.id])
+
+  // The first intervention the form saves is refused; the reading goes through.
+  expectErrors(failedRequest('/api/spaces/my-space/interventions', 400))
+  let refused = true
+  let release: () => void = () => {}
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/spaces/my-space/interventions', async route => {
+    if (route.request().method() !== 'POST') return route.continue()
+    if (refused) {
+      refused = false
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Hours cannot be negative' }) })
+    }
+    await gate
+    return route.continue()
+  })
+
+  await page.goto('/')
+  await page.locator('.may-be-overdue').getByRole('button', { name: 'Give a date' }).click()
+  const dialog = page.getByRole('dialog', { name: 'MBO Clear Impeller' })
+
+  await dialog.getByLabel('Last done', { exact: true }).fill(day(-30))
+  await dialog.getByLabel('Hour meter now', { exact: true }).fill('50')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  // The refused value keeps the form open with its reason; the reading is saved.
+  const reason = dialog.getByText('Hours cannot be negative')
+  await expect(reason).toBeVisible()
+
+  // The next save is held at the server: the previous refusal clears when
+  // Save is clicked, not when the answer arrives.
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(reason).toHaveCount(0)
+  release()
+  await expect(dialog).toHaveCount(0)
+  // The task is complete now: the block is left out, on the reloaded data.
+  await expect(page.locator('.may-be-overdue')).toHaveCount(0)
+})

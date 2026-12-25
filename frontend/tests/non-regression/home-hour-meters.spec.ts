@@ -255,3 +255,40 @@ test('Cancel after a partly refused save says what was saved and reloads Home', 
   expect((await (await page.request.get(`${API}/equipments/${beta.id}`)).json()).hours).toBe(60)
   expect((await (await page.request.get(`${API}/equipments/${alpha.id}`)).json()).hours).toBe(100)
 })
+
+test('a second Save clears the previous refusal while the save runs, not when it answers', async ({ page, expectErrors }) => {
+  const alpha = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Clear Alpha', tracks_hours: true, hours: 100 })
+  const beta = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Clear Beta', tracks_hours: true, hours: 50 })
+  await scopeLists(page, [alpha.id, beta.id], [staleReading(alpha, 12), staleReading(beta, 12)])
+
+  await page.goto('/')
+  await page.locator('.hour-meters').getByRole('button', { name: 'Read them' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
+  const alphaField = dialog.getByLabel('HM Clear Alpha, read 12 days ago')
+
+  // Alpha's reading moves on elsewhere while the form is open: the prefilled
+  // 100 is now lower than the current reading, and the server refuses it.
+  await page.request.put(`${API}/equipments/${alpha.id}/hours`, { data: { hours: 200 } })
+  expectErrors(failedRequest(`/api/equipments/${alpha.id}/hours`, 400))
+  await dialog.getByLabel('HM Clear Beta, read 12 days ago').fill('60')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  const reason = dialog.locator('.form-field').filter({ hasText: 'HM Clear Alpha' }).locator('.flash--error')
+  await expect(reason).toHaveText('hours cannot be lower than the current reading (200 h)')
+
+  // The next save is held at the server: the previous refusal clears when
+  // Save is clicked, not when the answer arrives.
+  let release: () => void = () => {}
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route(`**/api/equipments/${alpha.id}/hours`, async route => {
+    if (route.request().method() === 'PUT') await gate
+    return route.continue()
+  })
+  await alphaField.fill('210')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(reason).toHaveCount(0)
+  release()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Hour meters updated.')).toBeVisible()
+  // Both meters are read now: the block is left out, on the reloaded data.
+  await expect(page.locator('.hour-meters')).toHaveCount(0)
+})
