@@ -37,8 +37,8 @@ export interface InterventionFormValues {
 }
 
 export interface InterventionFormContext {
-  equipments: Pick<Equipment, 'id' | 'tracksHours' | 'hours'>[]
-  tasks: Pick<Task, 'id' | 'equipmentId' | 'kind'>[]
+  equipments: Pick<Equipment, 'id' | 'name' | 'tracksHours' | 'hours'>[]
+  tasks: Pick<Task, 'id' | 'name' | 'equipmentId' | 'kind'>[]
   /** The interventions loaded, for the equipment's hour-meter replacements. */
   interventions?: InterventionReading[]
 }
@@ -129,7 +129,48 @@ export function equipmentChoices(equipments: (Pick<Equipment, 'id' | 'name'> & D
 /** The form's title: editing a job or an hour meter replacement, or logging work. */
 export function formTitle(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): string {
   if (form.replacement) return form.editId != null ? 'Edit the hour meter replacement' : 'Hour meter replaced'
-  return form.editId != null ? 'Edit job' : 'Log work'
+  return form.editId != null ? 'Edit this job' : 'Log work'
+}
+
+/**
+ * How the form shows what was done: the pickers of a new log or a task
+ * marked done, the text of an edit with Change to pick another task, another
+ * equipment or a one-off repair, or the fixed text of an hour-meter
+ * replacement, which cannot move (doc/gui/interventions.md, "Edit past work"
+ * and "Hour-meter replacement mode").
+ */
+export function whatWasDoneMode(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): 'pickers' | 'changeable' | 'fixed' {
+  if (form.replacement) return 'fixed'
+  if (form.editId != null) return 'changeable'
+  return 'pickers'
+}
+
+/**
+ * What was done as text: the equipment and the task, or the equipment and
+ * one-off repair on a one-off repair; the equipment alone on a replacement
+ * (doc/gui/interventions.md, "Edit past work" and "Hour-meter replacement
+ * mode"). What is unknown is left out.
+ */
+export function whatWasDoneText(
+  form: Pick<InterventionFormValues, 'equipmentId' | 'taskId' | 'isExceptional' | 'replacement'>,
+  ctx: InterventionFormContext,
+): string {
+  const equipment = ctx.equipments.find(e => e.id === form.equipmentId)?.name ?? ''
+  if (form.replacement) return equipment
+  const what = form.isExceptional ? 'one-off repair' : (ctx.tasks.find(t => t.id === form.taskId)?.name ?? '')
+  return [equipment, what].filter(part => part !== '').join(' · ')
+}
+
+/**
+ * The label of the reading field: Hours on a new log, Hour meter on an edit
+ * (doc/gui/interventions.md, "Edit past work"), the old counter's last
+ * reading on a replacement (doc/gui/interventions.md, "Hour-meter
+ * replacement mode").
+ */
+export function hoursLabel(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): string {
+  if (form.replacement) return "Old counter's last reading"
+  if (form.editId != null) return 'Hour meter'
+  return 'Hours'
 }
 
 /** The Task picker's options: the tasks of the equipment picked, none until one is. */
