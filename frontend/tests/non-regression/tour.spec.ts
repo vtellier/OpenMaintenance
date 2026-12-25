@@ -220,6 +220,52 @@ test('an empty space points the steps at their sections', async ({ page }) => {
   }
 })
 
+test('a step whose part is not on the screen is left out', async ({ page }) => {
+  // Review of #327: no test pinned the rule that a step none of whose parts
+  // is on the screen is left out (doc/gui/dashboard.md, "Tour"). No reachable
+  // Home state leaves one out — every section and bar renders one of its
+  // parts — so the test hides Coming up, step 3's only part, from the start
+  // of the document, before the tour resolves its steps.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (document.head === null) return
+      const style = document.createElement('style')
+      style.textContent = '.coming-up { display: none !important; }'
+      document.head.appendChild(style)
+      observer.disconnect()
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await stubLists(page)
+  await page.goto('/')
+
+  const tip = page.locator('.tour__tip')
+  await expect(tip).toBeVisible()
+  // Five steps, not six: "See what is coming" has no part to point at.
+  await expect(tip).toContainText('1 of 5')
+  await expect(tip).toContainText('Start here')
+
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('2 of 5')
+  await expect(tip).toContainText("Can't do it now?")
+
+  // The steps after the left-out one keep their order and their parts.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('3 of 5')
+  await expect(tip).toContainText('Log what you did')
+  await expectHoleOver(page, page.locator('.navbar-desktop').getByRole('link', { name: 'Log work' }))
+
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('4 of 5')
+  await expect(tip).toContainText('Find anything')
+
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('5 of 5')
+  await expect(tip).toContainText('All your equipment')
+  await expect(tip).not.toContainText('See what is coming')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(tip).toHaveCount(0)
+})
+
 test('in a short window the card sits beside the lit part when neither above nor below fits', async ({ page }) => {
   // Review of #327: at 740x360 the card covered the lit Set aside button.
   await page.setViewportSize({ width: 740, height: 360 })
