@@ -86,14 +86,14 @@ describe('dueTaskBlocks', () => {
 })
 
 describe('blockTasks', () => {
-  it('keeps the due tasks that are not overdue: Do next holds those (#325)', () => {
+  it('keeps the due-soon tasks only: Do next holds the overdue ones, the may-be-overdue block the incomplete ones (#325)', () => {
     expect(blockTasks([
       { id: 1, name: 'Late', equipmentId: 1, dueStatus: 'overdue', urgency: 1.1 },
       { id: 2, name: 'Unknown', equipmentId: 1, dueStatus: 'incomplete' },
       { id: 3, name: 'Soon', equipmentId: 1, dueStatus: 'due_soon', urgency: 0.9 },
       { id: 4, name: 'Fine', equipmentId: 1, dueStatus: 'ok', urgency: 0.2 },
       { id: 5, name: 'Gone', equipmentId: 1 },
-    ]).map(t => t.name)).toEqual(['Unknown', 'Soon'])
+    ]).map(t => t.name)).toEqual(['Soon'])
   })
 })
 
