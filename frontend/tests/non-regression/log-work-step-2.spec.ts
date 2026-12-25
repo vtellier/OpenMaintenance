@@ -200,3 +200,40 @@ test('with more than one job each has its own comment; with one job the comment 
   await expect(job(page, 'LW10 Impeller').getByRole('button', { name: '+ Comment' })).toBeVisible()
   await expect(page.getByLabel('Comment for all jobs')).toBeVisible()
 })
+
+test('the form is locked while a save runs', async ({ page }) => {
+  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'LW11 Engine', commissioned_at: '2020-01-01', tracks_hours: true, hours: 512 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'LW11 Oil change', months_interval: 1 })
+
+  // A save held back, to see the form while it runs.
+  let releaseSave: () => void = () => {}
+  const saveGate = new Promise<void>(resolve => { releaseSave = resolve })
+  let holdSave = true
+  await page.route(/\/api\/spaces\/my-space\/interventions\/batch$/, async route => {
+    if (holdSave) {
+      holdSave = false
+      await saveGate
+    }
+    return route.fallback()
+  })
+
+  await page.goto('/s/my-space/log')
+  await taskRow(page, 'LW11 Oil change').getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  await saveButton(page).click()
+
+  // While the save runs, the whole form is locked, Add or remove jobs included.
+  await expect(page.getByRole('button', { name: 'Saving...' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add or remove jobs' })).toBeDisabled()
+  await expect(page.getByLabel('Date', { exact: true })).toBeDisabled()
+  await expect(page.getByLabel('LW11 Engine, hours')).toBeDisabled()
+  await expect(page.getByLabel('Comment', { exact: true })).toBeDisabled()
+  await expect(page.getByLabel('Place', { exact: true })).toBeDisabled()
+  await expect(page.getByLabel('Done by', { exact: true })).toBeDisabled()
+
+  // The save ends: the result shows and the form unlocks.
+  releaseSave()
+  await expect(page.getByRole('dialog').getByText('1 job logged')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add or remove jobs' })).toBeEnabled()
+  await expect(page.getByLabel('Date', { exact: true })).toBeEnabled()
+})
