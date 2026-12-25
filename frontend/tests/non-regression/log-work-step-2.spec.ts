@@ -1,5 +1,5 @@
 import { apiPost, expect, test } from '../fixtures'
-import type { Page } from '../fixtures'
+import { day, job, saveButton, taskRow } from '../log-work-helpers'
 
 /**
  * Flow, not a bug: Log work's step 2, details (doc/gui/interventions.md,
@@ -10,30 +10,6 @@ import type { Page } from '../fixtures'
  * the photos, the result and undo belong to the next slices of the issue.
  * Issue: #323
  */
-
-/** The local today plus offset days, as a date field reads it. */
-function day(offset: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + offset)
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const date = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${date}`
-}
-
-/** The row of a job on step 2, by its name. */
-function job(page: Page, name: string) {
-  return page.locator('.log-work__job').filter({ hasText: name })
-}
-
-/** The row of a task to tick on step 1, by its name. */
-function taskRow(page: Page, name: string) {
-  return page.locator('.log-work__task').filter({ hasText: name })
-}
-
-/** The Save button, whatever its count says. */
-function saveButton(page: Page) {
-  return page.getByRole('button', { name: /^Save \d+ jobs?$/ })
-}
 
 test('continuing from step 1 lists the jobs, and Add or remove jobs loses nothing', async ({ page }) => {
   const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'LW5 Engine', commissioned_at: '2020-01-01' })

@@ -1,5 +1,5 @@
 import { API, apiPost, expect, failedRequest, test } from '../fixtures'
-import type { Page } from '../fixtures'
+import { PNG, day, job, jobsOf, saveButton, taskRow } from '../log-work-helpers'
 
 /**
  * Flow, not a bug: Log work's save (doc/gui/interventions.md, "Saving";
@@ -10,41 +10,6 @@ import type { Page } from '../fixtures'
  * next dates and Undo are pinned by log-work-result.spec.ts.
  * Issue: #323
  */
-
-// A 1×1 PNG.
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64',
-)
-
-/** The local today plus offset days, as a date field reads it. */
-function day(offset: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + offset)
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const date = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${date}`
-}
-
-/** The row of a job on step 2, by its name. */
-function job(page: Page, name: string) {
-  return page.locator('.log-work__job').filter({ hasText: name })
-}
-
-/** The row of a task to tick on step 1, by its name. */
-function taskRow(page: Page, name: string) {
-  return page.locator('.log-work__task').filter({ hasText: name })
-}
-
-/** The Save button, whatever its count says. */
-function saveButton(page: Page) {
-  return page.getByRole('button', { name: /^Save \d+ jobs?$/ })
-}
-
-/** The jobs of the run's list answer, by task id or one-off label. */
-function jobsOf(list: any[], ids: number[], label: string) {
-  return list.filter(j => ids.includes(j.task_id) || j.exceptional_label === label)
-}
 
 test('saving logs the jobs together, then sends each photo to every job', async ({ page }) => {
   const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'LWS Engine', commissioned_at: '2020-01-01', tracks_hours: true, hours: 512 })

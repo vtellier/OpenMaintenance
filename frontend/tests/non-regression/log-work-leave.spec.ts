@@ -1,6 +1,7 @@
 import { apiPost, expect, test } from '../fixtures'
 import type { Page } from '../fixtures'
 import type { Dialog } from '@playwright/test'
+import { day, saveButton, taskRow } from '../log-work-helpers'
 
 /**
  * Flow, not a bug: leaving the Log work page with something filled in asks
@@ -12,28 +13,9 @@ import type { Dialog } from '@playwright/test'
  * Issue: #323
  */
 
-/** The local today plus offset days, as a date field reads it. */
-function day(offset: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + offset)
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const date = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${date}`
-}
-
-/** The row of a task to tick on step 1, by its name. */
-function taskRow(page: Page, name: string) {
-  return page.locator('.log-work__task').filter({ hasText: name })
-}
-
 /** The navigation the viewport shows: the top bar, or the bottom tabs. */
 function appNav(page: Page) {
   return page.locator('.navbar-desktop').or(page.locator('.navbar-mobile')).filter({ visible: true })
-}
-
-/** The Save button, whatever its count says. */
-function saveButton(page: Page) {
-  return page.getByRole('button', { name: /^Save \d+ jobs?$/ })
 }
 
 test('a navigation link asks Leave without saving? when something is filled in', async ({ page }) => {

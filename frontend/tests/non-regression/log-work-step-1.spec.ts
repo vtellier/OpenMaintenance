@@ -1,5 +1,6 @@
 import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 import type { Page } from '../fixtures'
+import { day, taskRow } from '../log-work-helpers'
 
 /**
  * Flow, not a bug: Log work's step 1, choose the jobs (doc/gui/interventions.md,
@@ -11,15 +12,6 @@ import type { Page } from '../fixtures'
  * job (doc/gui/interventions.md, "Where it opens from").
  * Issue: #323
  */
-
-/** The local today plus offset days, as the app's today parameter reads it. */
-function day(offset: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + offset)
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const date = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${date}`
-}
 
 /**
  * The jobs of the spec, under a name prefix unique to the test (the run shares
@@ -37,11 +29,6 @@ async function makeJobs(page: Page, tag: string) {
   const res = await page.request.put(`${API}/tasks/${impeller.id}/set-aside?today=${day(0)}`, { data: { reason: 'part' } })
   expect(res.ok(), `PUT set-aside: ${await res.text()}`).toBeTruthy()
   return { engine, winch, dinghy, oil, grease, impeller, hull }
-}
-
-/** The row of a task, by its name. */
-function row(page: Page, name: string) {
-  return page.locator('.log-work__task').filter({ hasText: name })
 }
 
 /** The section a heading names. */
@@ -63,9 +50,9 @@ test('step 1 lists the tasks by section, each with its equipment and timing text
 
   const overdue = section(page, 'Overdue')
   await expect(overdue.locator('.log-work__task').filter({ hasText: 'LW1 Oil change' })).toBeVisible()
-  await expect(row(page, 'LW1 Oil change')).toContainText('LW1 Engine')
-  await expect(row(page, 'LW1 Oil change')).toContainText(/late/)
-  await expect(row(page, 'LW1 Oil change').getByRole('checkbox')).not.toBeChecked()
+  await expect(taskRow(page, 'LW1 Oil change')).toContainText('LW1 Engine')
+  await expect(taskRow(page, 'LW1 Oil change')).toContainText(/late/)
+  await expect(taskRow(page, 'LW1 Oil change').getByRole('checkbox')).not.toBeChecked()
 
   await expect(section(page, "Can't do yet").locator('.log-work__task').filter({ hasText: 'LW1 Impeller' })).toBeVisible()
   await expect(section(page, 'Everything else').locator('.log-work__task').filter({ hasText: 'LW1 Grease' })).toBeVisible()
@@ -84,14 +71,14 @@ test('the filter hides tasks without unticking them, and the count covers what i
   await makeJobs(page, 'LW2')
   await page.goto('/s/my-space/log')
 
-  await row(page, 'LW2 Oil change').getByRole('checkbox').check()
-  await row(page, 'LW2 Grease').getByRole('checkbox').check()
+  await taskRow(page, 'LW2 Oil change').getByRole('checkbox').check()
+  await taskRow(page, 'LW2 Grease').getByRole('checkbox').check()
   await expect(continueButton(page)).toHaveText('Continue with 2 jobs')
 
   const filter = page.getByLabel('Filter tasks')
   await filter.fill('lw2 winch')
-  await expect(row(page, 'LW2 Oil change')).toHaveCount(0)
-  await expect(row(page, 'LW2 Grease')).toBeVisible()
+  await expect(taskRow(page, 'LW2 Oil change')).toHaveCount(0)
+  await expect(taskRow(page, 'LW2 Grease')).toBeVisible()
   await expect(continueButton(page)).toHaveText('Continue with 2 jobs')
 
   await filter.fill('nothing matches this')
@@ -100,8 +87,8 @@ test('the filter hides tasks without unticking them, and the count covers what i
 
   // Clearing the filter brings the rows back, still ticked.
   await filter.fill('')
-  await expect(row(page, 'LW2 Oil change').getByRole('checkbox')).toBeChecked()
-  await expect(row(page, 'LW2 Grease').getByRole('checkbox')).toBeChecked()
+  await expect(taskRow(page, 'LW2 Oil change').getByRole('checkbox')).toBeChecked()
+  await expect(taskRow(page, 'LW2 Grease').getByRole('checkbox')).toBeChecked()
 })
 
 test('the one-off repair adds a job to the count, on the equipment picked', async ({ page }) => {
@@ -128,7 +115,7 @@ test('the one-off repair adds a job to the count, on the equipment picked', asyn
   await expect(continueButton(page)).toHaveText('Tick at least one task')
   await expect(continueButton(page)).toBeDisabled()
 
-  await row(page, 'LW3 Oil change').getByRole('checkbox').check()
+  await taskRow(page, 'LW3 Oil change').getByRole('checkbox').check()
   await oneOff.fill('Fixed the bilge pump')
   await expect(continueButton(page)).toHaveText('Continue with 2 jobs')
 })
@@ -150,8 +137,8 @@ test('the three ways in: nothing ticked, a task opened at step 2, an equipment\'
   // Log work on the equipment page: step 1 shows that equipment's tasks only.
   await page.goto(`/s/my-space/log?equipment=${winch.id}`)
   await expect(page.getByLabel('Filter tasks')).toHaveValue('')
-  await expect(row(page, 'LW4 Grease')).toBeVisible()
-  await expect(row(page, 'LW4 Oil change')).toHaveCount(0)
+  await expect(taskRow(page, 'LW4 Grease')).toBeVisible()
+  await expect(taskRow(page, 'LW4 Oil change')).toHaveCount(0)
 })
 
 test('an equipment way in selects by id: its tasks only, its section unfolded, the one-off On preset to it', async ({ page }) => {
@@ -165,16 +152,16 @@ test('an equipment way in selects by id: its tasks only, its section unfolded, t
 
   // The engine's tasks only: the trailer's stay out, though its name contains the engine's.
   await page.goto(`/s/my-space/log?equipment=${engine.id}`)
-  await expect(row(page, 'LW15 Oil change')).toBeVisible()
-  await expect(row(page, 'LW15 Trailer lights')).toHaveCount(0)
-  await expect(row(page, 'LW15 Hull check')).toHaveCount(0)
+  await expect(taskRow(page, 'LW15 Oil change')).toBeVisible()
+  await expect(taskRow(page, 'LW15 Trailer lights')).toHaveCount(0)
+  await expect(taskRow(page, 'LW15 Hull check')).toHaveCount(0)
   // The one-off's On is preset to the equipment.
   await expect(page.getByLabel('On', { exact: true })).toHaveValue(String(engine.id))
 
   // A decommissioned equipment: its Out of service section is unfolded and its tasks show.
   await page.goto(`/s/my-space/log?equipment=${dinghy.id}`)
-  await expect(row(page, 'LW15 Hull check')).toBeVisible()
-  await expect(row(page, 'LW15 Oil change')).toHaveCount(0)
+  await expect(taskRow(page, 'LW15 Hull check')).toBeVisible()
+  await expect(taskRow(page, 'LW15 Oil change')).toHaveCount(0)
   await expect(page.getByLabel('On', { exact: true })).toHaveValue(String(dinghy.id))
 })
 
@@ -199,6 +186,6 @@ test('a failed load says so with Try again, and a later success clears it', asyn
   fail = false
   await failed.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByLabel('Filter tasks')).toBeVisible()
-  await expect(row(page, 'LW13 Oil change')).toBeVisible()
+  await expect(taskRow(page, 'LW13 Oil change')).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
