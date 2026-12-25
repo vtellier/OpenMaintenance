@@ -61,7 +61,7 @@ export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
 function topEntry(e: NavEntry) {
   if (e.logWork) {
     return (
-      <a key={e.label} href={e.href} className="button button--main navbar__log">
+      <a key={e.label} href={e.href} className="button button--main">
         {e.label}
       </a>
     )

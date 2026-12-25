@@ -222,7 +222,8 @@ test('the box fills the bar between the links and the Log work button', async ({
     const field = document.querySelector('.navbar__search-field')!.getBoundingClientRect()
     const links = [...document.querySelectorAll('.navbar__link')].map(a => a.getBoundingClientRect())
     const last = links[links.length - 1]
-    const log = document.querySelector('.navbar__log')!.getBoundingClientRect()
+    // The Log work button by its address, not by a class (NavBar.tsx).
+    const log = document.querySelector('.navbar__links a[href="/s/my-space/log"]')!.getBoundingClientRect()
     return { before: field.left - last.right, after: log.left - field.right, width: field.width }
   })
   // As the approved prototype draws the bar: the box takes the free space
