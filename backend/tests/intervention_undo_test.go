@@ -292,6 +292,55 @@ func TestUndoBatch_PutsEverythingBack(t *testing.T) {
 	}
 }
 
+// Issue #323 (slice 4): the web client round-trips the token through
+// JavaScript Dates, which keep milliseconds only and truncate the rest. The
+// undo must still hold when the token comes back at that precision
+// (doc/data-model.md, "Logging several jobs": the client sends it back as it
+// is).
+func TestUndoBatch_TokenBackAtMillisecondPrecision(t *testing.T) {
+	f := logUndoableBatch(t)
+	rec := undoPost(t, f.e, "my-space", tokenAtMillisecondPrecision(t, f.token))
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("undo with the token back at millisecond precision: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if list := listSpaceInterventions(t, f.e); len(list) != 0 {
+		t.Errorf("interventions after the undo = %d, want 0", len(list))
+	}
+	assertReading(t, (&meterFixture{t: t, e: f.e}).equipment(f.eqID), 100)
+}
+
+// tokenAtMillisecondPrecision re-encodes a token as a web client sends it
+// back: every timestamp through a JavaScript Date, which keeps milliseconds
+// only and truncates the rest.
+func tokenAtMillisecondPrecision(t *testing.T, token json.RawMessage) json.RawMessage {
+	t.Helper()
+	var v any
+	if err := json.Unmarshal(token, &v); err != nil {
+		t.Fatalf("decode the token: %v", err)
+	}
+	truncateTimestampsToMilliseconds(v)
+	return mustJSON(t, v)
+}
+
+func truncateTimestampsToMilliseconds(v any) {
+	switch x := v.(type) {
+	case map[string]any:
+		for k, val := range x {
+			if s, ok := val.(string); ok && strings.Contains(s, "T") {
+				if parsed, err := time.Parse(time.RFC3339Nano, s); err == nil {
+					x[k] = parsed.Truncate(time.Millisecond).Format("2006-01-02T15:04:05.000Z07:00")
+					continue
+				}
+			}
+			truncateTimestampsToMilliseconds(val)
+		}
+	case []any:
+		for _, item := range x {
+			truncateTimestampsToMilliseconds(item)
+		}
+	}
+}
+
 // A job edited since the batch refuses the undo: nothing is deleted, nothing
 // is put back.
 func TestUndoBatch_RefusedWhenAJobWasEdited(t *testing.T) {
