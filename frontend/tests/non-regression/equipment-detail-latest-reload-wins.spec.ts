@@ -4,52 +4,65 @@ import { holdNextGet, markHandled, releaseAndWait } from '../held-reload'
 /**
  * Bug: on the equipment page, two reloads can overlap, and the older one's
  * response could land last and bring back what the newer one had removed: a
- * deleted job in Done before, or a deleted document, stayed on screen until
- * the next page load. Only the latest reload may set what the page shows.
- * Since #322 a task is edited and deleted on its own page, and since #323
- * logging moves to the Log work screen, so the race is pinned here with the
- * jobs of Done before, which still change on this page (edit, delete).
+ * deleted photo, or a deleted document, stayed on screen until the next page
+ * load. Only the latest reload may set what the page shows. Since #322 a task
+ * is edited and deleted on its own page, since #323 logging moves to the Log
+ * work screen and since #356 slice 3 a job is edited and deleted on its
+ * past-work page, so the race is pinned here with the photos of the grid,
+ * which still change on this page (delete), and with the documents.
  * Issue: #196
  * Fixed in: 6ee1e1b
  */
 
-test('a job deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
+// A 1×1 PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+test('a photo deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload Gearbox' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Latest Reload Alpha', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10', comments: 'Latest Reload first job' })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', comments: 'Latest Reload second job' })
-  const interventionsPath = `/api/spaces/my-space/interventions`
-  await markHandled(page, interventionsPath)
+  for (const name of ['latest-reload-a.png', 'latest-reload-b.png']) {
+    const upload = await page.request.post(`${API}/tasks/${task.id}/files`, {
+      multipart: { file: { name, mimeType: 'image/png', buffer: PNG } },
+    })
+    expect(upload.ok(), await upload.text()).toBeTruthy()
+  }
+  const photosPath = `/api/equipments/${eq.id}/photos`
+  await markHandled(page, photosPath)
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  const done = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
-  const firstJob = done.locator('.history-item').filter({ hasText: 'Latest Reload first job' })
-  const secondJob = done.locator('.history-item').filter({ hasText: 'Latest Reload second job' })
-  await expect(firstJob).toBeVisible()
-  await expect(secondJob).toBeVisible()
+  const photoA = page.locator(`.photo-thumb__button:has([data-original-name="latest-reload-a.png"])`)
+  const photoB = page.locator(`.photo-thumb__button:has([data-original-name="latest-reload-b.png"])`)
+  await expect(photoA).toBeVisible()
+  await expect(photoB).toBeVisible()
 
-  // Edit a job: the reload after the save gets the two jobs, held back.
-  const hold = await holdNextGet(page, `**${interventionsPath}*`)
-  await firstJob.getByRole('button', { name: 'Edit' }).click()
-  const modal = page.locator('.dialog')
-  await expect(modal.getByRole('heading', { name: 'Edit this job' })).toBeVisible()
-  await modal.getByLabel('Date', { exact: true }).fill('2026-01-12')
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
-  await hold.answered
-
-  // Delete the second job: its reload lands first and shows it gone.
-  await secondJob.getByRole('button', { name: 'Del' }).click()
-  const confirm = page.locator('.dialog')
+  // Delete A from the viewer: the reload after it gets the photos without A,
+  // held back.
+  const hold = await holdNextGet(page, `**${photosPath}`)
+  await photoA.click()
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for latest-reload-a.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+  const confirm = page.locator('.photo-confirm')
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(confirm).toBeHidden()
-  await expect(firstJob).toBeVisible()
-  await expect(secondJob).toHaveCount(0)
+  await hold.answered
+  await expect(viewer).toHaveCount(0)
 
-  // The editing reload lands last, with the second job in it: the page must ignore it.
+  // Delete B: its reload lands first and shows no photo.
+  await photoB.click()
+  await viewer.getByRole('button', { name: 'More actions for latest-reload-b.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+  await confirm.getByRole('button', { name: 'Delete' }).click()
+  await expect(confirm).toBeHidden()
+  await expect(page.getByText('No photos yet. Those you add to tasks and past work appear here too.')).toBeVisible()
+
+  // A's reload lands last, with B still in it: the page must ignore it.
   await releaseAndWait(page, hold.release)
-  await expect(firstJob).toBeVisible()
-  await expect(secondJob).toHaveCount(0)
+  await expect(page.getByText('No photos yet. Those you add to tasks and past work appear here too.')).toBeVisible()
+  await expect(photoB).toHaveCount(0)
 })
 
 test('a document deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {

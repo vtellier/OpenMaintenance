@@ -7,7 +7,7 @@ import type { Page } from '../fixtures'
  * wants the 1000 px one on cards, photo grids and the top of the equipment
  * page, and the 200 px one to stay on rows and the edit form's thumbnail
  * (doc/gui/photos.md, "Photo grid"). The viewer and Download keep the
- * original. Issue: #356, slice 1.
+ * original. Issue: #356, slices 1 and 3.
  */
 
 // A 1×1 PNG.
@@ -53,6 +53,12 @@ test('cards, photo grids and the top of the equipment page load the medium copy,
   for (const [name, url] of [['copy-eq.png', eqPhoto.url], ['copy-task.png', taskPhoto.url], ['copy-inv.png', invPhoto.url]] as const) {
     await expect(page.locator(`.photo-thumb__img[data-original-name="${name}"]`)).toHaveAttribute('src', `${url}?size=medium`)
   }
+
+  // The equipment page's Done before row keeps the small copy, as a row does
+  // (#356, slice 3).
+  const doneRow = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
+    .locator('.history-item').filter({ hasText: 'Copy Size Oil' })
+  await expect(doneRow.locator('.history-item__photo')).toHaveAttribute('src', `${invPhoto.url}?size=small`)
 
   // The task page: the grid loads the medium copy.
   await page.goto(`/s/my-space/tasks/${task.id}`)

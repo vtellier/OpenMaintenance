@@ -34,7 +34,7 @@ test('the page shows everything about the equipment on one page, with no tabs', 
     group_id: group.id, tracks_hours: true, hours: 512, commissioned_at: '2009-05-03',
   })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Parts Oil change', months_interval: 6 })
-  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24', hours_at: 480 })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24', hours_at: 480, comments: 'Oil changed at the yard' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
 
@@ -66,15 +66,21 @@ test('the page shows everything about the equipment on one page, with no tabs', 
     await expect(page.getByRole('heading', { name: heading, level: 2 })).toBeVisible()
   }
 
-  // Done before lists the job: its title opens the past-work page (#324), and
-  // the row keeps its Edit and Del buttons. About the metadata.
+  // Done before lists the job as History lists it (#356, slice 3): a picture
+  // (a check mark, there being no photo), what was done, the start of its
+  // comment and the date on the right. The whole row opens the past-work page
+  // and carries no button — editing and deleting live there —, and the
+  // equipment's name is left out, the page being about it.
   const doneBefore = part(page, 'Done before')
   await expect(doneBefore).toContainText('Parts Oil change')
   const doneRow = doneBefore.locator('.history-item').filter({ hasText: 'Parts Oil change' })
-  await expect(doneRow.getByRole('link', { name: 'Parts Oil change', exact: true }))
-    .toHaveAttribute('href', `/s/my-space/history/${inv.id}`)
-  await expect(doneRow.getByRole('button', { name: 'Edit' })).toBeVisible()
-  await expect(doneRow.getByRole('button', { name: 'Del' })).toBeVisible()
+  await expect(doneRow).toHaveAttribute('href', `/s/my-space/history/${inv.id}`)
+  await expect(doneRow.getByRole('button')).toHaveCount(0)
+  await expect(doneRow.locator('.history-item__check')).toBeVisible()
+  await expect(doneRow.locator('.history-item__title')).toHaveText('Parts Oil change')
+  await expect(doneRow.locator('.history-item__subtitle')).toHaveText('Oil changed at the yard')
+  await expect(doneRow.locator('.history-item__date')).toHaveText('24 Apr')
+  await expect(doneRow).not.toContainText('Parts Main Engine')
   const about = part(page, 'About')
   await expect(about).toContainText('In service since')
   await expect(about).toContainText('3 May 2009')
@@ -86,6 +92,11 @@ test('the page shows everything about the equipment on one page, with no tabs', 
   const facts = about.locator('.facts__row')
   await expect(facts).toHaveCount(3)
   await expect(facts.first().locator('span').first()).toHaveCSS('display', 'block')
+
+  // The whole row opens the past-work page, where Edit and Delete live.
+  await doneRow.click()
+  await page.waitForURL(`/s/my-space/history/${inv.id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Parts Oil change')
 })
 
 test('a task row opens the task page and carries no button', async ({ page }) => {

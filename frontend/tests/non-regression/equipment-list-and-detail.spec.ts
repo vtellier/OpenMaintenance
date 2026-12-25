@@ -58,8 +58,9 @@ test('the old History, Documents and Info addresses open the same page at their 
   await expect(page.getByRole('heading', { name: 'Tabs Detail Generator', level: 1 })).toBeVisible()
   await expect(page.locator('.sub-tabs')).toHaveCount(0)
   const row = part(page, 'Done before').locator('.history-item').filter({ hasText: 'Tabs Detail Oil service' })
+  // The row shows the job and its date; the reading it carried as meta text
+  // is gone from Done before's rows since #356 slice 3 (it shows in History).
   await expect(row).toContainText('3 Feb')
-  await expect(row).toContainText('70 h')
 
   // The old Documents address: the Documents part.
   await page.goto(`/s/my-space/equipments/${eq.id}/documents`)

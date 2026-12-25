@@ -5,9 +5,9 @@ import { API, expect, test, type Page } from '../fixtures'
  *      450 h must not lower the reading silently. Decided: the user is asked
  *      to keep or correct it, and Correct is prefilled with the highest
  *      reading left, the edited intervention's new reading included (450).
- *      Pinned on both pages that edit interventions: the equipment's Done
- *      before rows, and the past-work page a History row opens (#324,
- *      slice 3 moved the global History's editing there).
+ *      Pinned on the past-work page a row opens, from the equipment's Done
+ *      before since #356 slice 3 and from the global History since #324
+ *      slice 3.
  * Fixed in: issue #70
  */
 
@@ -21,8 +21,8 @@ async function seed(page: Page, name: string, taskName: string) {
   const task = await (await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: taskName, hours_interval: 100 },
   })).json()
-  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: daysAgo(10), hours_at: 300 } })
-  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: daysAgo(1), hours_at: 500 } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: daysAgo(10), hours_at: 300, comments: 'Reading doubt older job' } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: daysAgo(1), hours_at: 500, comments: 'Reading doubt latest job' } })
   return eq.id as number
 }
 
@@ -47,8 +47,12 @@ async function editTo450AndCorrect(page: Page, id: number) {
 test('editing the intervention that set the reading down asks, and Correct is prefilled with its new reading', async ({ page }) => {
   const id = await seed(page, 'Reading Doubt Edit', 'Reading doubt edit service')
 
-  await page.goto(`/s/my-space/equipments/${id}/history`)
-  await page.locator('.history-item').filter({ hasText: '500 h' }).getByRole('button', { name: 'Edit' }).click()
+  // From the equipment page's Done before: the row opens the past-work page,
+  // where Edit lives since #356 slice 3.
+  await page.goto(`/s/my-space/equipments/${id}`)
+  await page.locator('.history-item').filter({ hasText: 'Reading doubt latest job' }).click()
+  await page.waitForURL(/\/s\/my-space\/history\/\d+$/)
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await editTo450AndCorrect(page, id)
 })
 

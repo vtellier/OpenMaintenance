@@ -40,10 +40,13 @@ test('the intervention form stays open when clicking an input (equipment page)',
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   // Since #323 the Log work link of Done before opens the Log work screen;
-  // the form still opens from Edit on a logged job.
+  // since #356 slice 3 the form opens from Edit on the past-work page a Done
+  // before row opens.
   await page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
     .locator('.history-item').filter({ hasText: taskName })
-    .getByRole('button', { name: 'Edit' }).click()
+    .click()
+  await page.waitForURL(/\/s\/my-space\/history\/\d+$/)
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await expect(page.locator('.dialog').getByRole('heading', { name: 'Edit this job' })).toBeVisible()
 
   // Click the Comments field — should NOT close the modal
