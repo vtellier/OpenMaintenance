@@ -49,7 +49,7 @@ describe('hourMeterReadText and hourMeterReadClassName', () => {
 
   it('reads when the reading was taken', () => {
     expect(hourMeterReadText({ hoursUpdatedAt: daysAgo(12) })).toBe('read 12 days ago')
-    expect(hourMeterReadText({ hoursUpdatedAt: daysAgo(0) })).toBe('read just now')
+    expect(hourMeterReadText({ hoursUpdatedAt: daysAgo(0) })).toBe('read today')
   })
 
   it('takes the warning color after 7 days, on an equipment in service', () => {

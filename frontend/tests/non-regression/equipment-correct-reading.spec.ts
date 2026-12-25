@@ -39,7 +39,7 @@ test('Correct the reading from the equipment page\'s ⋯ menu starts empty and c
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   const hourMeter = page.locator('.hour-meter')
   await expect(hourMeter).toContainText('420 h')
-  await expect(hourMeter).toContainText('read just now')
+  await expect(hourMeter).toContainText('read today')
   const after = await reading(page, eq.id)
   expect(after.hours).toBe(420)
   expect(Date.now() - new Date(after.hours_updated_at).getTime()).toBeLessThan(60_000)

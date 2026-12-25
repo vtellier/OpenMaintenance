@@ -54,11 +54,15 @@ describe('fromApiTimestamp', () => {
 })
 
 describe('relativeTime', () => {
-  it('counts the time elapsed since the moment', () => {
+  it('counts the time elapsed since the moment, in days under 60 days', () => {
     vi.useFakeTimers({ now: NOW })
-    expect(relativeTime(ago(30 * 1000))).toBe('just now')
-    expect(relativeTime(ago(5 * 60 * 1000))).toBe('5m ago')
-    expect(relativeTime(ago(3 * MS_PER_HOUR))).toBe('3h ago')
+    // Under a day, as readingAgeText reads it (doc/gui/design.md, "Dates and
+    // numbers": time passed is in days, then in months — never an "m" that
+    // reads as months).
+    expect(relativeTime(ago(30 * 1000))).toBe('today')
+    expect(relativeTime(ago(5 * 60 * 1000))).toBe('today')
+    expect(relativeTime(ago(3 * MS_PER_HOUR))).toBe('today')
+    expect(relativeTime(ago(23 * MS_PER_HOUR))).toBe('today')
     expect(relativeTime(ago(MS_PER_DAY))).toBe('1 day ago')
     expect(relativeTime(ago(2 * MS_PER_DAY))).toBe('2 days ago')
     expect(relativeTime(new Date(ago(2 * MS_PER_DAY)))).toBe('2 days ago')

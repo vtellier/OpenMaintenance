@@ -34,25 +34,20 @@ export function formatTimestampDate(value: Timestamp, now: Date = new Date()): s
 }
 
 /**
- * Time elapsed since a timestamp: "just now", "5m ago", "3h ago", then in days
- * up to 60 days and in months beyond ("12 days ago", "5 months ago" —
- * doc/gui/design.md, "Dates and numbers"); 'never' when unknown.
+ * Time elapsed since a timestamp: "today" under a day, then in days up to 60
+ * days and in months beyond ("1 day ago", "12 days ago", "5 months ago" —
+ * doc/gui/design.md, "Dates and numbers": time passed is in days, then in
+ * months, so no "m" that reads as months); 'never' when unknown. As
+ * readingAgeText (hourMeters.ts) reads it.
  */
 export function relativeTime(value: Timestamp): string {
   const d = parse(value)
   if (!d) return 'never'
-  const diff = Date.now() - d.getTime()
-  const seconds = Math.floor(diff / 1000)
-  const minutes = Math.floor(seconds / 60)
-  const hours = Math.floor(minutes / 60)
-  const days = Math.floor(hours / 24)
-
-  if (seconds < 60) return 'just now'
-  if (minutes < 60) return minutes + 'm ago'
-  if (hours < 24) return hours + 'h ago'
-  if (days <= 60) return days + (days === 1 ? ' day ago' : ' days ago')
-  const months = Math.floor(days / 30)
-  return months + ' months ago'
+  const days = Math.floor((Date.now() - d.getTime()) / MS_PER_DAY)
+  if (days <= 0) return 'today'
+  if (days === 1) return '1 day ago'
+  if (days <= 60) return days + ' days ago'
+  return Math.floor(days / 30) + ' months ago'
 }
 
 /** Whether the last hour-meter reading is older than the staleness threshold. */
