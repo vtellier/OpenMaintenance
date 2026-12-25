@@ -21,18 +21,18 @@ function day(offset: number): string {
 }
 
 /**
- * The jobs of the spec: an overdue task and a set-aside one on an old engine,
- * an OK task on a winch commissioned today, and a task on a decommissioned
- * dinghy.
+ * The jobs of the spec, under a name prefix unique to the test (the run shares
+ * one database): an overdue task and a set-aside one on an old engine, an OK
+ * task on a winch commissioned today, and a task on a decommissioned dinghy.
  */
-async function makeJobs(page: Page) {
-  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'LW Engine', commissioned_at: '2020-01-01' })
-  const oil = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'LW Oil change', months_interval: 1 })
-  const impeller = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'LW Impeller', months_interval: 1 })
-  const winch = await apiPost(page, '/spaces/my-space/equipments', { name: 'LW Winch', commissioned_at: day(0) })
-  const grease = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: winch.id, name: 'LW Grease', months_interval: 12 })
-  const dinghy = await apiPost(page, '/spaces/my-space/equipments', { name: 'LW Old Dinghy', commissioned_at: '2020-01-01', decommissioned_at: '2021-06-01' })
-  const hull = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: dinghy.id, name: 'LW Hull check', months_interval: 12 })
+async function makeJobs(page: Page, tag: string) {
+  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: `${tag} Engine`, commissioned_at: '2020-01-01' })
+  const oil = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: `${tag} Oil change`, months_interval: 1 })
+  const impeller = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: `${tag} Impeller`, months_interval: 1 })
+  const winch = await apiPost(page, '/spaces/my-space/equipments', { name: `${tag} Winch`, commissioned_at: day(0) })
+  const grease = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: winch.id, name: `${tag} Grease`, months_interval: 12 })
+  const dinghy = await apiPost(page, '/spaces/my-space/equipments', { name: `${tag} Old Dinghy`, commissioned_at: '2020-01-01', decommissioned_at: '2021-06-01' })
+  const hull = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: dinghy.id, name: `${tag} Hull check`, months_interval: 12 })
   const res = await page.request.put(`${API}/tasks/${impeller.id}/set-aside?today=${day(0)}`, { data: { reason: 'part' } })
   expect(res.ok(), `PUT set-aside: ${await res.text()}`).toBeTruthy()
   return { engine, winch, dinghy, oil, grease, impeller, hull }
@@ -54,43 +54,43 @@ function continueButton(page: Page) {
 }
 
 test('step 1 lists the tasks by section, each with its equipment and timing text', async ({ page }) => {
-  await makeJobs(page)
+  await makeJobs(page, 'LW1')
   await page.goto('/s/my-space/log')
 
   await expect(page.getByRole('heading', { name: 'Log work', level: 1 })).toBeVisible()
   await expect(page.getByText('Tick everything you did. You give the date and place once.')).toBeVisible()
 
   const overdue = section(page, 'Overdue')
-  await expect(overdue.locator('.log-work__task').filter({ hasText: 'LW Oil change' })).toBeVisible()
-  await expect(row(page, 'LW Oil change')).toContainText('LW Engine')
-  await expect(row(page, 'LW Oil change')).toContainText(/late/)
-  await expect(row(page, 'LW Oil change').getByRole('checkbox')).not.toBeChecked()
+  await expect(overdue.locator('.log-work__task').filter({ hasText: 'LW1 Oil change' })).toBeVisible()
+  await expect(row(page, 'LW1 Oil change')).toContainText('LW1 Engine')
+  await expect(row(page, 'LW1 Oil change')).toContainText(/late/)
+  await expect(row(page, 'LW1 Oil change').getByRole('checkbox')).not.toBeChecked()
 
-  await expect(section(page, "Can't do yet").locator('.log-work__task').filter({ hasText: 'LW Impeller' })).toBeVisible()
-  await expect(section(page, 'Everything else').locator('.log-work__task').filter({ hasText: 'LW Grease' })).toBeVisible()
+  await expect(section(page, "Can't do yet").locator('.log-work__task').filter({ hasText: 'LW1 Impeller' })).toBeVisible()
+  await expect(section(page, 'Everything else').locator('.log-work__task').filter({ hasText: 'LW1 Grease' })).toBeVisible()
 
   // The tasks of the decommissioned equipment are folded away until opened.
   const outOfService = section(page, 'Out of service')
   const toggle = outOfService.getByRole('button', { name: 'Out of service' })
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  await expect(outOfService.locator('.log-work__task').filter({ hasText: 'LW Hull check' })).toHaveCount(0)
+  await expect(outOfService.locator('.log-work__task').filter({ hasText: 'LW1 Hull check' })).toHaveCount(0)
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  await expect(outOfService.locator('.log-work__task').filter({ hasText: 'LW Hull check' })).toBeVisible()
+  await expect(outOfService.locator('.log-work__task').filter({ hasText: 'LW1 Hull check' })).toBeVisible()
 })
 
 test('the filter hides tasks without unticking them, and the count covers what it hides', async ({ page }) => {
-  await makeJobs(page)
+  await makeJobs(page, 'LW2')
   await page.goto('/s/my-space/log')
 
-  await row(page, 'LW Oil change').getByRole('checkbox').check()
-  await row(page, 'LW Grease').getByRole('checkbox').check()
+  await row(page, 'LW2 Oil change').getByRole('checkbox').check()
+  await row(page, 'LW2 Grease').getByRole('checkbox').check()
   await expect(continueButton(page)).toHaveText('Continue with 2 jobs')
 
   const filter = page.getByLabel('Filter tasks')
-  await filter.fill('winch')
-  await expect(row(page, 'LW Oil change')).toHaveCount(0)
-  await expect(row(page, 'LW Grease')).toBeVisible()
+  await filter.fill('lw2 winch')
+  await expect(row(page, 'LW2 Oil change')).toHaveCount(0)
+  await expect(row(page, 'LW2 Grease')).toBeVisible()
   await expect(continueButton(page)).toHaveText('Continue with 2 jobs')
 
   await filter.fill('nothing matches this')
@@ -99,12 +99,12 @@ test('the filter hides tasks without unticking them, and the count covers what i
 
   // Clearing the filter brings the rows back, still ticked.
   await filter.fill('')
-  await expect(row(page, 'LW Oil change').getByRole('checkbox')).toBeChecked()
-  await expect(row(page, 'LW Grease').getByRole('checkbox')).toBeChecked()
+  await expect(row(page, 'LW2 Oil change').getByRole('checkbox')).toBeChecked()
+  await expect(row(page, 'LW2 Grease').getByRole('checkbox')).toBeChecked()
 })
 
 test('the one-off repair adds a job to the count, on the equipment picked', async ({ page }) => {
-  await makeJobs(page)
+  await makeJobs(page, 'LW3')
   await page.goto('/s/my-space/log')
 
   await expect(continueButton(page)).toBeDisabled()
@@ -117,21 +117,23 @@ test('the one-off repair adds a job to the count, on the equipment picked', asyn
 
   // The equipment it was on: those in service first, the decommissioned last, marked.
   const on = page.getByLabel('On', { exact: true })
-  await expect(on.getByRole('option').first()).toHaveText('LW Engine')
-  await expect(on.getByRole('option').last()).toHaveText('LW Old Dinghy (out of service)')
-  await on.selectOption({ label: 'LW Winch' })
+  const optionTexts = await on.getByRole('option').allTextContents()
+  const dinghy = optionTexts.indexOf('LW3 Old Dinghy (out of service)')
+  expect(dinghy).toBeGreaterThan(optionTexts.indexOf('LW3 Engine'))
+  expect(dinghy).toBeGreaterThan(optionTexts.indexOf('LW3 Winch'))
+  await on.selectOption({ label: 'LW3 Winch' })
 
   await oneOff.fill('')
   await expect(continueButton(page)).toHaveText('Tick at least one task')
   await expect(continueButton(page)).toBeDisabled()
 
-  await row(page, 'LW Oil change').getByRole('checkbox').check()
+  await row(page, 'LW3 Oil change').getByRole('checkbox').check()
   await oneOff.fill('Fixed the bilge pump')
   await expect(continueButton(page)).toHaveText('Continue with 2 jobs')
 })
 
 test('the three ways in: nothing ticked, a task ticked, an equipment\'s tasks shown', async ({ page }) => {
-  const { oil, winch } = await makeJobs(page)
+  const { oil, winch } = await makeJobs(page, 'LW4')
 
   // Log work in the navigation: nothing ticked yet.
   await page.goto('/s/my-space/log')
@@ -141,12 +143,12 @@ test('the three ways in: nothing ticked, a task ticked, an equipment\'s tasks sh
   // Log work on a task page or a card of Home: that task is ticked. Step 2
   // does not exist yet in this slice, so the screen stays on step 1.
   await page.goto(`/s/my-space/log?task=${oil.id}`)
-  await expect(row(page, 'LW Oil change').getByRole('checkbox')).toBeChecked()
+  await expect(row(page, 'LW4 Oil change').getByRole('checkbox')).toBeChecked()
   await expect(continueButton(page)).toHaveText('Continue with 1 job')
 
   // Log work on the equipment page: step 1 shows that equipment's tasks.
   await page.goto(`/s/my-space/log?equipment=${winch.id}`)
-  await expect(page.getByLabel('Filter tasks')).toHaveValue('LW Winch')
-  await expect(row(page, 'LW Grease')).toBeVisible()
-  await expect(row(page, 'LW Oil change')).toHaveCount(0)
+  await expect(page.getByLabel('Filter tasks')).toHaveValue('LW4 Winch')
+  await expect(row(page, 'LW4 Grease')).toBeVisible()
+  await expect(row(page, 'LW4 Oil change')).toHaveCount(0)
 })
