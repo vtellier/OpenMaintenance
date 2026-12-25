@@ -11,7 +11,7 @@ import { apiToday } from '@/lib/calendar-date'
 import { decommissionedCount, isDecommissioned } from '@/lib/decommissioning'
 import { cardStatusLine, groupHeaderLine, tasksByEquipment } from '@/lib/equipmentCard'
 import type { CardLine } from '@/lib/equipmentCard'
-import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon, EMPTY_READING_HINT } from '@/lib/equipmentForm'
+import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon, COMMISSIONED_AT_HINT, EMPTY_READING_HINT } from '@/lib/equipmentForm'
 import type { NewEquipmentValues } from '@/lib/equipmentForm'
 import { DEFAULT_GROUP_ICON, emptyGroupText, equipmentList, listBlocks } from '@/lib/equipmentGroups'
 import {
@@ -453,13 +453,14 @@ function AddEquipmentModal({ slug, form, groups, error, adding, onChange, onGrou
         <div className="form-field">
           <label className="form-field__label">In service since</label>
           <input type="date" aria-label="In service since" value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
+          <p className="form-field__hint">{COMMISSIONED_AT_HINT}</p>
         </div>
         <div className="toggle-row">
-          <span className="toggle-row__label">This equipment has an hour meter</span>
+          <span className="toggle-row__label">It has an hour meter</span>
           <label className="toggle-switch">
             <input
               type="checkbox"
-              aria-label="This equipment has an hour meter"
+              aria-label="It has an hour meter"
               checked={form.tracksHours}
               onChange={() => set({ tracksHours: !form.tracksHours })}
             />
@@ -468,8 +469,8 @@ function AddEquipmentModal({ slug, form, groups, error, adding, onChange, onGrou
         </div>
         {form.tracksHours && (
           <div className="form-field">
-            <label className="form-field__label">Initial hours</label>
-            <input type="number" min="0" aria-label="Initial hours" value={form.hours == null ? '' : String(form.hours)} onChange={e => set({ hours: readingFromInput(e.target.value) })} />
+            <label className="form-field__label">Reading now</label>
+            <input type="number" min="0" aria-label="Reading now" value={form.hours == null ? '' : String(form.hours)} onChange={e => set({ hours: readingFromInput(e.target.value) })} />
             <p className="form-field__hint">{EMPTY_READING_HINT}</p>
           </div>
         )}

@@ -8,7 +8,7 @@ import { IconPicker } from '@/components/IconPicker'
 import { today } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
-import { canSaveEdit, decommissioningInvalid, editFormOf, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
+import { canSaveEdit, decommissioningInvalid, editFormOf, COMMISSIONED_AT_HINT, DECOMMISSIONED_AT_HINT, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
 import { removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { readingFromInput } from '@/lib/hoursForm'
@@ -239,6 +239,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         <label className="form-field__label" htmlFor="commissioned-at">In service since</label>
         {/* "Set date" opens the form here. The form shows once loaded, too late for the browser to follow the hash itself. */}
         <input id="commissioned-at" type="date" autoFocus={window.location.hash === COMMISSIONED_AT_HASH} value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
+        <p className="form-field__hint">{COMMISSIONED_AT_HINT}</p>
       </div>
       <div className="form-field">
         <label className="form-field__label" htmlFor="decommissioned-at">Out of service since</label>
@@ -252,15 +253,15 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
           value={form.decommissionedAt}
           onChange={e => set({ decommissionedAt: e.target.value })}
         />
-        <p className="form-field__hint">Set when the equipment leaves service. Its tasks are no longer due; its history is kept.</p>
+        <p className="form-field__hint">{DECOMMISSIONED_AT_HINT}</p>
         {decommissioningInvalid(form, today) && <p className="form-field__error">Cannot be after today, nor before the in-service date.</p>}
       </div>
       <div className="toggle-row">
-        <span className="toggle-row__label">This equipment has an hour meter</span>
+        <span className="toggle-row__label">It has an hour meter</span>
         <label className="toggle-switch">
           <input
             type="checkbox"
-            aria-label="This equipment has an hour meter"
+            aria-label="It has an hour meter"
             checked={form.tracksHours}
             onChange={() => set({ tracksHours: !form.tracksHours })}
           />
@@ -269,10 +270,10 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
       </div>
       {turningOn(form) && (
         <div className="form-field">
-          <label className="form-field__label">Current hours</label>
+          <label className="form-field__label">Reading now</label>
           <input
             type="number"
-            aria-label="Current hours"
+            aria-label="Reading now"
             min={String(form.minHours ?? 0)}
             value={form.hours == null ? '' : String(form.hours)}
             onChange={e => set({ hours: readingFromInput(e.target.value) })}
@@ -300,7 +301,7 @@ function ConfirmTracksModal({ onCancel, onEnable }: { onCancel: () => void, onEn
   return (
     <div className="modal-overlay" onClick={onCancel}>
       <div className="modal">
-        <h2 className="modal__title">Enable hour meter tracking?</h2>
+        <h2 className="modal__title">Follow the hour meter?</h2>
         <p className="confirm-text">This equipment has tasks with hour-based intervals. Enabling hour meter tracking will link those intervals to the equipment's hour meter.</p>
         <div className="modal__actions">
           <button className="btn" onClick={onCancel}>Cancel</button>
@@ -321,7 +322,7 @@ function ConfirmTurnOffModal({ onCancel, onTurnOff }: { onCancel: () => void, on
   return (
     <div className="modal-overlay" onClick={onCancel}>
       <div className="modal">
-        <h2 className="modal__title">Turn off hour meter tracking?</h2>
+        <h2 className="modal__title">Stop following the hour meter?</h2>
         <p className="confirm-text">This equipment has tasks with hour-based intervals. Turning off hour meter tracking will stop those intervals from counting until it is turned back on.</p>
         <div className="modal__actions">
           <button className="btn" onClick={onCancel}>Cancel</button>

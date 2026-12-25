@@ -148,6 +148,12 @@ export function lastReadingHint(form: Pick<EquipmentEditValues, 'minHours'>): st
 /** What the reading field says when it may be left empty: no reading is kept from an earlier tracking period. */
 export const EMPTY_READING_HINT = "Leave empty if you don't know it yet. The app will remind you to give it."
 
+/** The hint under In service since, in the add and edit forms (doc/gui/equipments.md, "Flow: Add or edit an equipment"). */
+export const COMMISSIONED_AT_HINT = 'The app counts from this date for work never done.'
+
+/** The hint under Out of service since, in the edit form (doc/gui/equipments.md, "Flow: Decommission an equipment"). */
+export const DECOMMISSIONED_AT_HINT = 'Its tasks are no longer due; its history is kept.'
+
 /** Turning the hour-meter on with a reading below the one kept, or without it: the meter cannot go back. */
 export function hoursTooLow(form: EquipmentEditValues): boolean {
   return turningOn(form) && form.minHours != null && (form.hours == null || form.hours < form.minHours)
