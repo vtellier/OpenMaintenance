@@ -310,6 +310,7 @@ is the bug.
 | `form-leave-guard.spec.ts` | The browser's Back, a reload and a link inside a form left a form with changes without asking (issue #346) | — |
 | `lost-answer-says-so.spec.ts` | A save whose answer was lost, or replaced by a proxy's page, only said it failed, so saving again did it twice (issue #342) | — |
 | `photo-lost-answer.spec.ts` | A photo or a document stored while its answer was lost was reported as a failure: Try again on Log work stored it twice, and the grid and the documents did not show it; a refused photo of Log work gave no reason (issue #343) | — |
+| `photos-not-stored-leave.spec.ts` | Photos not stored yet were dropped without asking: from Log work's result with missing photos, during an upload of a photo or a document, and by Save on Edit equipment (issue #344) | — |
 | A space's pages live under `/s/<slug>/`; the navigation links stay in the space; Settings keeps the last one | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | An equipment's pages move to the equipment's space, replacing the address | `tests/sign-in/space-addresses.spec.ts` |
 | Addresses from before v2.1.0 open their page under `/s/<slug>/` | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
