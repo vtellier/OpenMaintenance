@@ -25,6 +25,9 @@ describe('taskBackLabel', () => {
     expect(taskBackLabel('/s/my-space/?from=home', EQUIPMENT, 'Main engine')).toBe('Home')
     expect(taskBackLabel('/s/my-space/equipments', EQUIPMENT, 'Main engine')).toBe('Equipment')
     expect(taskBackLabel('/s/my-space/history', EQUIPMENT, 'Main engine')).toBe('History')
+    // The Search page, with or without its words in the address.
+    expect(taskBackLabel('/s/my-space/search', EQUIPMENT, 'Main engine')).toBe('Search')
+    expect(taskBackLabel('/s/my-space/search?q=oil', EQUIPMENT, 'Main engine')).toBe('Search')
   })
 
   it('names a page whose own name is not loaded by its kind, and an unknown path Back', () => {

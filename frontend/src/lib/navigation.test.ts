@@ -86,20 +86,19 @@ describe('bottomTabEntries', () => {
   const hrefs = (slug: string | null, currentPath: string) => bottomTabEntries(slug, currentPath).map(e => e.href)
   const active = (slug: string | null, currentPath: string) => bottomTabEntries(slug, currentPath).filter(e => e.active).map(e => e.label)
 
-  it('names the tabs in order: Home, Equipment, Log work in the middle, History', () => {
-    expect(labels('our-boat', '/s/our-boat/')).toEqual(['Home', 'Equipment', 'Log work', 'History'])
+  it('names the tabs in order: Home, Equipment, Log work in the middle, History, Search', () => {
+    expect(labels('our-boat', '/s/our-boat/')).toEqual(['Home', 'Equipment', 'Log work', 'History', 'Search'])
   })
 
-  it('gives each tab an icon, and Log work the Log work page\'s address', () => {
+  it('gives each tab an icon, Log work the Log work page\'s address and Search the Search page\'s', () => {
     const tabs = bottomTabEntries('our-boat', '/s/our-boat/')
-    expect(tabs.map(t => t.icon)).toEqual(['home', 'box', 'plus', 'clock'])
-    expect(hrefs('our-boat', '/s/our-boat/')).toEqual(['/s/our-boat/', '/s/our-boat/equipments', '/s/our-boat/log', '/s/our-boat/history'])
+    expect(tabs.map(t => t.icon)).toEqual(['home', 'box', 'plus', 'clock', 'search'])
+    expect(hrefs('our-boat', '/s/our-boat/')).toEqual(['/s/our-boat/', '/s/our-boat/equipments', '/s/our-boat/log', '/s/our-boat/history', '/s/our-boat/search'])
     expect(tabs.find(t => t.label === 'Log work')?.logWork).toBe(true)
   })
 
-  it('leaves Settings out (the gear on Home reaches it) and Search out (no screen yet)', () => {
+  it('leaves Settings out (the gear on Home reaches it)', () => {
     expect(labels('our-boat', '/s/our-boat/')).not.toContain('Settings')
-    expect(labels('our-boat', '/s/our-boat/')).not.toContain('Search')
   })
 
   it('highlights the section of a page under the space', () => {
@@ -109,11 +108,12 @@ describe('bottomTabEntries', () => {
     expect(active('our-boat', '/s/our-boat/history')).toEqual(['History'])
     // The Can't do yet page highlights Home (navigation.md, "Navigation pattern").
     expect(active('our-boat', '/s/our-boat/set-aside')).toEqual(['Home'])
+    expect(active('our-boat', '/s/our-boat/search')).toEqual(['Search'])
     expect(active('our-boat', '/settings')).toEqual([])
   })
 
   it('sends the space tabs to / when no space is current, and leaves Log work out', () => {
-    expect(hrefs(null, '/')).toEqual(['/', '/', '/'])
+    expect(hrefs(null, '/')).toEqual(['/', '/', '/', '/'])
   })
 })
 

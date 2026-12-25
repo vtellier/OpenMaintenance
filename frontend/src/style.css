@@ -230,10 +230,54 @@ a { color: var(--link); }
   background: rgba(255, 255, 255, 0.18);
 }
 
-/* The Log work button closes the top bar, at its right end (the search box
-   the spec puts before it is left out until its screen exists). */
-.navbar__log {
-  margin-left: auto;
+/* The search box of the top bar, between the section links and the Log work
+   button that closes the bar at its right end (doc/gui/navigation.md): it
+   fills the free space, as the approved prototype draws the bar, with the
+   bar's 14 px gap on both sides — the links' 4 px gap and this margin make
+   it (TopBarSearch.tsx). */
+.navbar__search {
+  position: relative;
+  flex: 1;
+  margin: 0 10px;
+}
+
+.navbar__search-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+}
+
+/* The panel of results under the box while typing (doc/gui/search.md,
+   "Where it is"). */
+.navbar__search-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 120;
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 12px 32px rgba(6, 40, 51, 0.18);
+}
+
+.navbar__search-panel h2 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+
+.navbar__search-panel p {
+  margin: 8px 0;
 }
 
 /* The switcher on the header's color, in the top bar and in Home's header. */
@@ -4073,6 +4117,43 @@ a.space-row:hover {
   .log-work__continue-bar {
     bottom: 16px;
   }
+}
+
+/* ── Search (doc/gui/search.md) ── */
+
+/* The Search page's field (doc/gui/search.md): white with 14 px corners, as
+   the approved prototype draws it — var(--bg) is white in the light theme. */
+.search-page__field {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 24px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+/* The matched words of a passage, as the approved prototype draws them. */
+.search-page mark,
+.navbar__search-panel mark {
+  background: var(--peach);
+  color: inherit;
+  border-radius: 4px;
+}
+
+/* A document's row that opens its image in the viewer: a button styled as a row. */
+.search-page__row-button {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  font: inherit;
+  cursor: pointer;
+}
+
+.search-page__show-all {
+  margin-top: 12px;
 }
 
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──

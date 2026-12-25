@@ -5,7 +5,7 @@ import { apiPost, expect, test } from '../fixtures'
  * (doc/gui/navigation.md, "Navigation pattern (responsive)").
  * The width where it switches is pinned too: a portrait tablet gets the
  * tab bar, a landscape tablet the top bar.
- * Issue: #150, #174, #319
+ * Issue: #150, #174, #319, #326
  *
  * Runs only in the `mobile` project (playwright.config.ts).
  */
@@ -14,9 +14,10 @@ const tabs = [
   { name: 'Home', path: '/s/my-space/', h1: 'My space' },
   { name: 'Equipment', path: '/s/my-space/equipments', h1: 'Equipment' },
   { name: 'History', path: '/s/my-space/history', h1: 'History' },
+  { name: 'Search', path: '/s/my-space/search', h1: 'Search' },
 ]
 
-test('the bottom tabs replace the top bar: Home, Equipment, Log work in the middle, History', async ({ page }) => {
+test('the bottom tabs replace the top bar: Home, Equipment, Log work in the middle, History, Search', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.locator('.navbar-desktop')).toBeHidden()
@@ -24,11 +25,10 @@ test('the bottom tabs replace the top bar: Home, Equipment, Log work in the midd
   await expect(tabBar).toBeVisible()
   // The tabs in order, each with an icon and a label; Log work is the
   // middle tab, highlighted, and links to the Log work page. Settings is
-  // not a tab (the gear on Home reaches it) and Search is left out until
-  // its screen exists.
+  // not a tab (the gear on Home reaches it); Search opens the Search page.
   // JSX drops the newline whitespace between the tabs, so the text runs
   // together: match with \s* between the labels.
-  await expect(tabBar).toHaveText(/Home\s*Equipment\s*Log work\s*History/)
+  await expect(tabBar).toHaveText(/Home\s*Equipment\s*Log work\s*History\s*Search/)
   for (const t of tabs) {
     const tab = tabBar.getByRole('link', { name: t.name })
     await expect(tab).toBeVisible()
@@ -39,7 +39,7 @@ test('the bottom tabs replace the top bar: Home, Equipment, Log work in the midd
   await expect(logWork).toHaveAttribute('href', '/s/my-space/log')
   await expect(logWork.locator('.tabbar__icon')).toBeVisible()
   await expect(tabBar.getByRole('link', { name: 'Settings' })).toHaveCount(0)
-  await expect(tabBar.getByRole('link', { name: 'Search' })).toHaveCount(0)
+  await expect(tabBar.getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/s/my-space/search')
 })
 
 test('tapping a tab opens its section and highlights that tab', async ({ page }) => {
