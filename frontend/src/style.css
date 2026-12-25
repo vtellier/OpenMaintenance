@@ -3114,6 +3114,7 @@ a.space-row:hover {
 
 .dialog__actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;

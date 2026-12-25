@@ -27,7 +27,7 @@ test('an equipment added with an hour-meter opens its page, with its initial rea
   await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Add', exact: true }).click()
 
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Add equipment' })
   const save = modal.getByRole('button', { name: 'Save', exact: true })
   await expect(save).toBeDisabled()
   await modal.getByPlaceholder('e.g. Main Engine').fill('Create Flow Tender Engine')

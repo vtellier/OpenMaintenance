@@ -20,6 +20,11 @@ test('a group created from the equipment form shows its equipments, its worst li
   await expect(page.getByLabel('Group', { exact: true })).toHaveValue(/^\d+$/)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 
+  // Saving a new equipment opens its page (doc/gui/equipments.md, "Flow: Add
+  // or edit an equipment"); the list is checked back on it.
+  await page.waitForURL(/\/s\/my-space\/equipments\/\d+$/)
+  await page.goto('/s/my-space/equipments')
+
   const winches = section(page, 'Groups Winches')
   const header = winches.getByRole('button', { name: /Groups Winches/ })
   await expect(header).toContainText('1')
@@ -49,7 +54,7 @@ test('deleting a group keeps its equipments, now ungrouped', async ({ page }) =>
   await page.goto('/s/my-space/equipments')
   await section(page, 'Groups Sails').getByRole('button', { name: 'Group actions' }).click()
   await section(page, 'Groups Sails').getByRole('button', { name: 'Delete' }).click()
-  const confirm = page.locator('.modal')
+  const confirm = page.getByRole('dialog', { name: 'Delete group' })
   await expect(confirm).toContainText('Delete the group "Groups Sails"? Its 1 equipment is kept and no longer belongs to a group.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
 
@@ -107,7 +112,9 @@ test('a group created from the form, then the form cancelled, shows as an empty 
   await page.getByLabel('New group name').fill('Groups Mooring')
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(page.getByLabel('Group', { exact: true })).toHaveValue(/^\d+$/)
-  await page.locator('.modal').getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Add equipment' }).getByRole('button', { name: 'Cancel', exact: true }).click()
+  // Closing the form with changes asks first (doc/gui/design.md, "Common parts").
+  await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave' }).click()
 
   await expect(section(page, 'Groups Mooring')).toContainText('No equipment in this group.')
   // The cards around the new section are listed once each.

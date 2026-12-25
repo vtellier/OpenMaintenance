@@ -12,6 +12,8 @@ interface FormDialogProps<T> {
   children: ReactNode
   /** The label of the save button, always in view in the actions. */
   saveLabel: string
+  /** Extra content at the start of the actions row, before Cancel (the export's count). */
+  actionsStart?: ReactNode
   /** The form cannot be saved yet: the save button waits, disabled. */
   saveDisabled?: boolean
   onSave: () => void
@@ -32,6 +34,7 @@ export function FormDialog<T>({
   values,
   children,
   saveLabel,
+  actionsStart,
   saveDisabled = false,
   onSave,
   saving = false,
@@ -85,6 +88,7 @@ export function FormDialog<T>({
         <h2 className="dialog__title">{title}</h2>
         <div className="dialog__body">{children}</div>
         <div className="dialog__actions">
+          {actionsStart}
           <button type="button" className="button button--text" onClick={requestClose}>
             Cancel
           </button>

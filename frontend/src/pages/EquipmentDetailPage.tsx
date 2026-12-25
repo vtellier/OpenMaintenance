@@ -11,6 +11,7 @@ import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryList } from '@/components/HistoryList'
 import { LoadFailed } from '@/components/LoadFailed'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { FormDialog } from '@/components/FormDialog'
 import { Icon } from '@/components/icons'
 import { ListRow } from '@/components/ListRow'
 import { Message } from '@/components/Message'
@@ -760,49 +761,52 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
   }
 
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onCancel() }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Export tasks">
-        <h2 className="modal__title">Export tasks</h2>
-        <div className="export-shortcuts">
-          {exportShortcuts.map(({ shortcut, label }) => (
-            <button
-              key={shortcut}
-              className="btn btn--small"
-              disabled={shortcutDisabled(shortcut, decommissioned)}
-              onClick={() => setSelected(selectionFor(shortcut, tasks))}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="export-list">
-          {listed.map(t => {
-            // The task's timing text, the same its row shows on the page
-            // (doc/gui/tasks.md, "Export dialog"; dashboard.md, "Timing text").
-            const timing = timingText(t)
-            return (
-              <label key={t.id} className="export-task">
-                <input
-                  type="checkbox"
-                  aria-label={t.name ?? ''}
-                  checked={selected.includes(t.id)}
-                  onChange={() => toggle(t.id)}
-                />
-                <span className="export-task__name">{t.name}</span>
-                {timing && <span className={'text-' + timing.color}>{timing.short}</span>}
-              </label>
-            )
-          })}
-        </div>
-        <div className="modal__actions export-footer">
-          <span className="export-footer__count">{exportSelectionText(chosen.length)}</span>
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--accent" onClick={onCopy} disabled={copying || chosen.length === 0}>
-            Copy ({chosen.length})
+    <FormDialog
+      title="Export tasks"
+      // The export saves nothing: the same selection is passed as the opening
+      // and the current values, so closing never asks to leave without saving
+      // (doc/gui/tasks.md, "Export dialog": Cancel closes it without copying).
+      initialValues={selected}
+      values={selected}
+      saveLabel={`Copy (${chosen.length})`}
+      saveDisabled={copying || chosen.length === 0}
+      onSave={onCopy}
+      onClose={onCancel}
+      actionsStart={<span className="export-footer__count">{exportSelectionText(chosen.length)}</span>}
+    >
+      <div className="export-shortcuts">
+        {exportShortcuts.map(({ shortcut, label }) => (
+          <button
+            key={shortcut}
+            type="button"
+            className="button button--secondary"
+            disabled={shortcutDisabled(shortcut, decommissioned)}
+            onClick={() => setSelected(selectionFor(shortcut, tasks))}
+          >
+            {label}
           </button>
-        </div>
+        ))}
       </div>
-    </div>
+      <div className="export-list">
+        {listed.map(t => {
+          // The task's timing text, the same its row shows on the page
+          // (doc/gui/tasks.md, "Export dialog"; dashboard.md, "Timing text").
+          const timing = timingText(t)
+          return (
+            <label key={t.id} className="export-task">
+              <input
+                type="checkbox"
+                aria-label={t.name ?? ''}
+                checked={selected.includes(t.id)}
+                onChange={() => toggle(t.id)}
+              />
+              <span className="export-task__name">{t.name}</span>
+              {timing && <span className={'text-' + timing.color}>{timing.short}</span>}
+            </label>
+          )
+        })}
+      </div>
+    </FormDialog>
   )
 }
 

@@ -76,4 +76,23 @@ describe('the form dialog of the new look', () => {
     )
     expect(waiting).toMatch(/<button type="button" class="button button--main" disabled="">Save<\/button>/)
   })
+
+  test('actionsStart sits at the start of the actions row, before Cancel', () => {
+    const withCount = renderToStaticMarkup(
+      <FormDialog
+        title="Export tasks"
+        initialValues={{}}
+        values={{}}
+        saveLabel="Copy (2)"
+        onSave={() => {}}
+        onClose={() => {}}
+        actionsStart={<span className="export-footer__count">2 selected</span>}
+      >
+        <p>Fields</p>
+      </FormDialog>,
+    )
+    const actions = withCount.slice(withCount.indexOf('dialog__actions'))
+    expect(actions.indexOf('2 selected')).toBeLessThan(actions.indexOf('Cancel'))
+    expect(actions.indexOf('Cancel')).toBeLessThan(actions.indexOf('Copy (2)'))
+  })
 })

@@ -16,7 +16,7 @@ test('the add-equipment form fits the screen, and the new card is listed', async
   await expect(add).toBeVisible()
   await add.tap()
 
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Add equipment' })
   await expect(modal.getByRole('heading', { name: 'Add equipment' })).toBeVisible()
   const width = page.viewportSize()!.width
   await expect.poll(async () => {
@@ -26,7 +26,10 @@ test('the add-equipment form fits the screen, and the new card is listed', async
 
   await modal.getByPlaceholder('e.g. Main Engine').fill('Mobile Add Canoe')
   await modal.getByRole('button', { name: 'Save', exact: true }).tap()
-  await expect(modal).toBeHidden()
+  // Saving a new equipment opens its page (doc/gui/equipments.md, "Flow: Add
+  // or edit an equipment"); the list is checked back on it.
+  await page.waitForURL(/\/s\/my-space\/equipments\/\d+$/)
+  await page.goto('/s/my-space/equipments')
   await expect(page.locator('.card').filter({ hasText: 'Mobile Add Canoe' })).toBeVisible()
 })
 
