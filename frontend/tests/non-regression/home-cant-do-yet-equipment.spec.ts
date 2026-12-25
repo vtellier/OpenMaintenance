@@ -278,3 +278,26 @@ test('with one task Home works: Do next says nothing is late, Equipment cards it
 
   await deleteEquipments(page, [eq.id])
 })
+
+test('on a computer the content column aligns with the header and the top bar', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await stubLists(page)
+
+  await page.goto('/')
+  await expect(page.locator('.do-next__header h2')).toBeVisible()
+
+  // One column for the whole screen (the approved prototype's .wrap): the
+  // content starts where Home's header and the top bar start, at 72 px on a
+  // 1280 px viewport — not 32 px left of them.
+  const lefts = await page.evaluate(() => {
+    const left = (selector: string) => Math.round(document.querySelector(selector)!.getBoundingClientRect().left)
+    return {
+      content: left('.do-next__header h2'),
+      header: left('.home-header__name'),
+      topBar: left('.navbar-desktop .navbar__link'),
+    }
+  })
+  expect(lefts.content).toBe(72)
+  expect(lefts.content).toBe(lefts.header)
+  expect(lefts.content).toBe(lefts.topBar)
+})

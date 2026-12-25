@@ -172,6 +172,17 @@ a { color: var(--link); }
   padding: 32px 0 96px;
 }
 
+@media screen and (min-width: 1024px) {
+  /* One column for the whole screen (the approved prototype's .wrap): the
+     content starts where the top bar and Home's header start — the same
+     1200 px column and 32 px padding — not 32 px to their left. The report
+     page keeps its own widened column (doc/gui/report.md). */
+  .app-content:not(:has(.report-page)) {
+    width: min(1200px, 100%);
+    padding: 32px 32px 96px;
+  }
+}
+
 /* ── Top bar and bottom tabs of the new look (doc/gui/navigation.md,
    "Navigation pattern (responsive)"; NavBar.tsx) ──
    One breakpoint, 1024 px: from it up the top bar on the header's color,
