@@ -130,7 +130,7 @@ test('on a decommissioned equipment, the task page keeps Edit, Delete and Log wo
   await expect(modal).toBeHidden()
   // The job is logged: the task page lists it under Done once.
   await expect(page.getByRole('heading', { name: 'Done once' })).toBeVisible()
-  await expect(page.locator('.done-row')).toContainText('15 Jul 2025')
+  await expect(page.locator('.list-row')).toContainText('15 Jul 2025')
   const interventions: { date: string }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
   expect(interventions).toHaveLength(1)
   expect(interventions[0].date).toMatch(/^2025-07-15/)

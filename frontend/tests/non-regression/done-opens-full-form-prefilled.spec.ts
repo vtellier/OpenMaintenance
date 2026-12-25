@@ -85,7 +85,7 @@ test('Done from Equipment detail opens the full form prefilled, with no reading 
   await expect(modal).toBeHidden()
   // The task page has refreshed: the job joins its done list.
   await expect(page.getByRole('heading', { name: 'Done 2 times' })).toBeVisible()
-  await expect(page.locator('.done-row')).toHaveCount(2)
+  await expect(page.locator('.list-row')).toHaveCount(2)
 
   // Back on the equipment page, the program shows the task is no longer overdue.
   await page.goto(`/s/my-space/equipments/${eq.id}`)
