@@ -183,6 +183,10 @@ test('tasks counted in hours are lines under the timeline, and a task counted in
   const belt = await apiPost(page, '/spaces/my-space/tasks', {
     equipment_id: engine.id, name: 'Coming Up Belt', hours_interval: 100, months_interval: 1,
   })
+  // Counted in both, but its date is past the 3 months the timeline starts on.
+  const farBelt = await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: engine.id, name: 'Coming Up Far belt', hours_interval: 100, months_interval: 6,
+  })
   await scopeLists(page, [engine.id])
 
   await page.goto('/')
@@ -199,6 +203,13 @@ test('tasks counted in hours are lines under the timeline, and a task counted in
   await expect(srLinks(page).nth(0)).toContainText('Coming Up Belt')
   await expect(srLinks(page).nth(0)).toContainText(' or 50 h')
   await expect(srLinks(page).nth(0)).toHaveAttribute('href', `/s/my-space/tasks/${belt.id}`)
+
+  // Counted in both with its date past the period: no dot in the period, but
+  // its hours still show, as a line under the timeline.
+  const farHoursLine = section.getByRole('link', { name: 'By hour meter: Coming Up Far belt (Coming Up Engine), 50 h left' })
+  await expect(farHoursLine).toBeVisible()
+  await expect(farHoursLine).toHaveAttribute('href', `/s/my-space/tasks/${farBelt.id}`)
+  await expect(srLinks(page)).toHaveCount(1)
 
   await deleteEquipments(page, [engine.id])
 })

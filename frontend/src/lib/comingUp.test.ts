@@ -150,7 +150,6 @@ describe('comingUpTimeline, the dated lines', () => {
   it('puts a task counted in both on one line: its dot, and its hours with the date', () => {
     const tasks: ComingUpTask[] = [
       { id: 1, name: 'Raw-water pump impeller', equipmentName: 'Main engine', dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 17, dueInHours: 118, nextDueDate: '2026-04-01', urgency: 0.9 },
-      { id: 2, name: 'Far date', dueStatus: 'ok', dueTrigger: 'months', dueInHours: 5, nextDueDate: '2026-09-01', urgency: 0.4 },
     ]
     const { lines, hoursLines } = comingUpTimeline(tasks, options())
     expect(lines.map(l => l.id)).toEqual([1])
@@ -159,6 +158,23 @@ describe('comingUpTimeline, the dated lines', () => {
     expect(lines[0].text).toBe('1 Apr or 118 h')
     expect(lines[0].color).toBe('warning')
     expect(hoursLines).toEqual([])
+  })
+
+  it('shows a task counted in both whose date is past the period as a line under the timeline', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Far date', equipmentName: 'Main engine', dueStatus: 'ok', dueTrigger: 'months', dueInHours: 5, nextDueDate: '2026-09-01', urgency: 0.4 },
+      { id: 2, name: 'Far date, soon by hours', equipmentName: 'Main engine', dueStatus: 'due_soon', dueTrigger: 'hours', dueInHours: 8, nextDueDate: '2026-09-01', urgency: 0.95 },
+      { id: 3, name: 'Far date, no hours', equipmentName: 'Main engine', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-09-01', urgency: 0.3 },
+    ]
+    const { lines, hoursLines } = comingUpTimeline(tasks, options())
+    // No dot in the period, but the hours still say something: a line under
+    // the timeline. A task with no hours and a date past the period stays out.
+    expect(lines).toEqual([])
+    expect(hoursLines.map(l => l.id)).toEqual([2, 1])
+    expect(hoursLines[0].text).toBe('By hour meter: Far date, soon by hours (Main engine), 8 h left')
+    expect(hoursLines[0].color).toBe('warning')
+    expect(hoursLines[1].text).toBe('By hour meter: Far date (Main engine), 5 h left')
+    expect(hoursLines[1].color).toBe('muted')
   })
 
   it('reads an expiry task as every screen does, with what the date is', () => {

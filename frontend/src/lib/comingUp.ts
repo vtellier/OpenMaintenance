@@ -50,7 +50,7 @@ export interface ComingUpLine {
   color: TimingColor
 }
 
-/** A task counted in hours only, as a line under the timeline. */
+/** A task counted in hours with no date in the period, as a line under the timeline. */
 export interface ComingUpHoursLine {
   id: number
   text: string
@@ -79,8 +79,8 @@ export interface ComingUp {
  * of Do next come first when shown, each with a bar from its due date to
  * today — a dot on today for one overdue by its hours, which has no date —
  * then one line per task by date, a dot at its next due date, or a hollow one
- * at a set-aside task's return date. Tasks counted in hours only are lines
- * under the timeline. The axis runs from today to the period's end, or from
+ * at a set-aside task's return date. A task counted in hours with no date in
+ * the period — none, or one past it — is a line under the timeline. The axis runs from today to the period's end, or from
  * the oldest late due date, 75 days back at most.
  */
 export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions): ComingUp {
@@ -162,8 +162,10 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
           ? formatCalendarDate(date, now) + ' or ' + formatHours(hours)
           : (timingText(task, { now })?.short ?? formatCalendarDate(date, now))
       dated.push({ date, line: { ...base, kind: 'due', dot: position(date), textAt: position(date), text, color } })
-    } else if (date == null && hours != null) {
-      // Counted in hours only: nobody knows when the hours will be reached.
+    } else if (hours != null) {
+      // Counted in hours with no date in the period — no date, or one past
+      // it: nobody knows when the hours will be reached, a line under the
+      // timeline.
       metered.push({
         task,
         line: { id: task.id, text: `By hour meter: ${base.name} (${base.equipmentName}), ${formatHours(hours)} left`, color },
