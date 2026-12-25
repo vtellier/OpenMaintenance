@@ -62,8 +62,10 @@ export function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpi
     if (result.newTaskId != null) {
       release()
       window.location.href = spacePath(slug, '/tasks/' + result.newTaskId)
-      return
     }
+    // The form closes and the page reloads either way: a page that holds
+    // something else may ask before the new task's page opens, and the user
+    // stay.
     await onSaved()
   }
 

@@ -27,7 +27,9 @@ export function NewSpaceModal({ onClose }: { onClose: () => void }) {
       values={{ name, drawing }}
       saveLabel="Create"
       saveDisabled={!canCreate}
-      onSave={create}
+      // Closed before the Dashboard opens: a page that holds something else may
+      // ask first, and the user stay.
+      onSave={release => create(() => { release(); onClose() })}
       saving={creating}
       onClose={onClose}
     >
