@@ -1911,9 +1911,19 @@ div.doc-row__open {
 
 .form__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 24px;
+}
+
+/* On a phone, stacked full-width actions rather than a bad wrap (the delete
+   page's three actions, review of #322). */
+@media (max-width: 1023px) {
+  .form__actions--stack {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .btn--danger {

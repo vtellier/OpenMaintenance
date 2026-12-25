@@ -82,3 +82,44 @@ test('the delete confirmation warns that what is attached is deleted too', async
   await expect(warning).toContainText(/\bphotos\b/i)
   await expect(warning).toContainText('can\'t be undone')
 })
+
+// Review of #322: Keep it is the safe choice, so it takes the focus when the
+// page opens (doc/gui/design.md, "Common parts": Keep it focused).
+test('Keep it is focused when the delete page opens', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Delete Eq Focused Kayak' })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}/delete`)
+  await expect(page.getByRole('heading', { name: 'Delete equipment' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Keep it' })).toBeFocused()
+})
+
+// Review of #322: at 360 px the three actions wrapped badly, past the page
+// margin (doc/gui/design.md, "Layout": from 360 px wide, nothing scrolls
+// sideways).
+test.describe('on a 360 px wide phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+
+  test("the delete page's three actions stack inside the page margins", async ({ page }) => {
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Delete Eq Narrow Dinghy' })
+
+    await page.goto(`/s/my-space/equipments/${eq.id}/delete`)
+    const heading = page.getByRole('heading', { name: 'Delete equipment' })
+    await expect(heading).toBeVisible()
+    const margin = (await heading.boundingBox())!.x
+
+    let previousBottom = 0
+    for (const control of [
+      page.getByRole('button', { name: 'Delete', exact: true }),
+      page.getByRole('link', { name: 'Set it out of service' }),
+      page.getByRole('link', { name: 'Keep it' }),
+    ]) {
+      const box = (await control.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(margin)
+      expect(box.x + box.width).toBeLessThanOrEqual(360 - margin)
+      // Each on its own row, in order, none overlapping the previous.
+      expect(box.y).toBeGreaterThanOrEqual(previousBottom - 1)
+      previousBottom = box.y + box.height
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= 360)).toBe(true)
+  })
+})

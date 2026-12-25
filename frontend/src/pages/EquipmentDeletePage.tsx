@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -27,6 +27,13 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
   const [loadError, setLoadError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const keepRef = useRef<HTMLAnchorElement>(null)
+
+  // Keep it takes the focus once the page has loaded: autoFocus on a link
+  // that mounts after the load does not take it (review of #322).
+  useEffect(() => {
+    if (loaded && !loadError) keepRef.current?.focus()
+  }, [loaded, loadError])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -75,12 +82,12 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
 
         <p className="confirm-text">{deleteEquipmentQuestion(name, taskCount)}</p>
 
-        <div className="form__actions">
+        <div className="form__actions form__actions--stack">
           <button className="btn btn--danger" onClick={onConfirm} disabled={deleting}>
             {deleting ? 'Deleting...' : 'Delete'}
           </button>
           <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit') + DECOMMISSIONED_AT_HASH} className="btn">Set it out of service</a>
-          <a href={backHref} className="btn" autoFocus>Keep it</a>
+          <a href={backHref} className="btn" ref={keepRef}>Keep it</a>
         </div>
       </>
     )
