@@ -32,7 +32,7 @@ test('a job deleted while an older reload is still loading does not come back wh
   const hold = await holdNextGet(page, `**${interventionsPath}*`)
   await firstJob.getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')
-  await expect(modal.getByRole('heading', { name: 'Edit job' })).toBeVisible()
+  await expect(modal.getByRole('heading', { name: 'Edit this job' })).toBeVisible()
   await modal.getByLabel('Date', { exact: true }).fill('2026-01-12')
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()

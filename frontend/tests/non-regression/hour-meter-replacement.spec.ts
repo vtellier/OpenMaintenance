@@ -34,8 +34,14 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   await page.getByRole('button', { name: 'More actions for Replaced Meter Keep' }).click()
   await page.getByRole('menuitem', { name: 'Hour meter replaced' }).click()
   await expect(page.getByRole('heading', { name: 'Hour meter replaced' })).toBeVisible()
-  await expect(page.getByLabel('One-off repair')).toBeChecked()
-  await expect(page.getByLabel('One-off repair')).toBeDisabled()
+  // What was done shows the equipment, fixed: a replacement cannot move, so
+  // the form shows no pickers and no Change (doc/gui/interventions.md,
+  // "Hour-meter replacement mode").
+  const modal = page.locator('.modal')
+  await expect(modal.getByText('Replaced Meter Keep', { exact: true })).toBeVisible()
+  await expect(modal.getByRole('button', { name: 'Change' })).toHaveCount(0)
+  await expect(modal.getByLabel('One-off repair')).toHaveCount(0)
+  await expect(modal.getByLabel('What was fixed')).toHaveValue('Hour-meter replaced')
   await expect(page.getByLabel('Old counter\'s last reading')).toHaveValue('1491')
   await expect(page.getByLabel('New counter\'s first reading')).toHaveValue('0')
 
@@ -101,19 +107,28 @@ test('with no reading yet, the question can be left for later', async ({ page })
   expect(await reading(page, id)).toBeNull()
 })
 
-test('History edits a replacement as one, and its delete asks about the reading', async ({ page }) => {
+test('the past-work page edits a replacement as one, and its delete asks about the reading', async ({ page }) => {
   const id = await seedEngine(page, 'Replaced Meter History', 1491)
   await logWork(page, id, replacement)
-  await page.goto('/s/my-space/history')
+  // Scoped to its equipment: the run shares one database, and the page shows
+  // the first 50 rows of the whole list.
+  await page.goto(`/s/my-space/history?equipment=${id}`)
   const row = page.locator('.history-item').filter({ hasText: 'Replaced Meter History' })
   await expect(row).toContainText('1,434 h → 0 h (total 1,434 h)')
 
-  await row.getByRole('button', { name: 'Edit' }).click()
+  // The row opens the past-work page, which carries Edit and the ⋯ menu.
+  await row.click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Edit the hour meter replacement' })).toBeVisible()
-  await expect(page.locator('.modal').getByLabel('Equipment')).toBeDisabled()
+  const modal = page.locator('.modal')
+  // What was done shows the equipment, fixed: no Change, no Equipment picker.
+  await expect(modal.getByText('Replaced Meter History', { exact: true })).toBeVisible()
+  await expect(modal.getByRole('button', { name: 'Change' })).toHaveCount(0)
+  await expect(modal.getByLabel('Equipment', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Cancel' }).click()
 
-  await row.getByRole('button', { name: 'Del' }).click()
+  await page.getByRole('button', { name: 'More actions for Hour-meter replaced' }).click()
+  await page.getByRole('menuitem', { name: 'Delete this job' }).click()
   await expect(page.getByText('Delete this hour meter replacement?')).toBeVisible()
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.locator('.modal')).toContainText('This replacement started the counter')
