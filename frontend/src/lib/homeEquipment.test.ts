@@ -96,8 +96,9 @@ describe('homeEquipmentCards', () => {
 })
 
 describe('seeAllText', () => {
-  it('reads the count of every equipment', () => {
-    expect(seeAllText(10)).toBe('See all 10')
-    expect(seeAllText(1)).toBe('See all 1')
+  it('counts the equipments in service, not the out-of-service ones the list hides', () => {
+    expect(seeAllText([eq(1, 'Alpha', {}), eq(2, 'Beta', {})])).toBe('See all 2')
+    expect(seeAllText([eq(1, 'Alpha', {}), eq(2, 'Old', { decommissionedAt: '2025-01-01' })])).toBe('See all 1')
+    expect(seeAllText([eq(1, 'Old', { decommissionedAt: '2025-01-01' })])).toBe('See all 0')
   })
 })

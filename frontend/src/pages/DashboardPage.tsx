@@ -358,7 +358,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
         <div className="home-equipment__header">
           <h2>Equipment</h2>
           <a className="home-equipment__all" href={spacePath(slug, '/equipments')}>
-            {seeAllText(equipments.length)}
+            {seeAllText(equipments)}
           </a>
         </div>
         <div className="equipment-grid">

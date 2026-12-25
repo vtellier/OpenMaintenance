@@ -11,9 +11,14 @@ import type { EquipmentRow, TaskRow } from '@/lib/rows'
 export const HOME_EQUIPMENT_CARDS_PHONE = 4
 export const HOME_EQUIPMENT_CARDS_COMPUTER = 5
 
-/** The "See all N" link of the section's header (doc/gui/dashboard.md, "Equipment"). */
-export function seeAllText(count: number): string {
-  return `See all ${count}`
+/**
+ * The "See all N" link of the section's header (doc/gui/dashboard.md,
+ * "Equipment"): N counts the equipments in service, the ones Home's cards
+ * and the Equipments list show by default, never the out-of-service ones
+ * both hide (doc/gui/equipments.md, "Equipments list").
+ */
+export function seeAllText(equipments: EquipmentRow[]): string {
+  return `See all ${equipments.filter(e => !isDecommissioned(e)).length}`
 }
 
 // The rank of a status, worst first (doc/data-model.md, "Equipment status":

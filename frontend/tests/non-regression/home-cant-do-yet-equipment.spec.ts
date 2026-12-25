@@ -152,7 +152,9 @@ test('Equipment cards the in-service equipments worst status first then by name,
   await page.goto('/')
   const section = page.locator('.home-equipment')
   await expect(section.getByRole('heading', { name: 'Equipment' })).toBeVisible()
-  await expect(section.getByRole('link', { name: 'See all 7' })).toHaveAttribute('href', '/s/my-space/equipments')
+  // See all counts the equipments in service: the out-of-service one is not
+  // counted, as Home's cards and the Equipments list hide it by default.
+  await expect(section.getByRole('link', { name: 'See all 6' })).toHaveAttribute('href', '/s/my-space/equipments')
 
   // The worst status first — overdue, incomplete, due soon, OK — then the
   // equipments with no status by name; the sixth is past the five cards, and
