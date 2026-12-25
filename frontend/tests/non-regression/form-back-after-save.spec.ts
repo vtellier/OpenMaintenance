@@ -44,7 +44,7 @@ test('Back after a new task is saved shows a page that can be used', async ({ pa
   await form.getByLabel('Name *').fill('FBS Task')
   await form.getByLabel('Every, in months').fill('6')
   await form.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByRole('heading', { name: 'FBS Task', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'FBS Task', level: 1, exact: true })).toBeVisible()
 
   await back(page)
 
