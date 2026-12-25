@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { Icon } from '@/components/icons'
 import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
 import { equipmentLabel } from '@/lib/decommissioning'
@@ -20,13 +19,13 @@ import {
   historyList,
   historyYearSections,
   parseFilterValue,
+  sameFilters,
   stashHistoryView,
   stashedHistoryView,
   clearStashedHistoryView,
   visibleHistoryRows,
 } from '@/lib/history'
 import type { HistoryFilters } from '@/lib/history'
-import type { InterventionFormSource } from '@/lib/interventionForm'
 import { logWorkHref } from '@/lib/logWorkStep1'
 import { replacedEquipmentIds } from '@/lib/meterReplacement'
 import { pastWorkHref } from '@/lib/pastWork'
@@ -81,16 +80,12 @@ function HistoryRow({ inv, equipments, tasks, replacedEquipments, href, onOpen }
   )
 }
 
-/** Whether two filter sets name the same equipment or group and the same days. */
-function sameFilters(a: HistoryFilters, b: HistoryFilters): boolean {
-  return filterValue(a.filter) === filterValue(b.filter) && a.from === b.from && a.to === b.to
-}
-
 /**
  * History: every intervention, newest first, one section per year, with the
- * equipment (or group) and date filters in the address, "+ Log work", and
- * rows that open the past-work page (doc/gui/history.md). Editing and
- * deleting a job live on that page (#324, slice 3).
+ * equipment (or group) and date filters in the address, "+ Log work" — a link
+ * to the Log work screen —, and rows that open the past-work page
+ * (doc/gui/history.md). Logging, editing and deleting a job live on those
+ * pages (#324).
  */
 export function HistoryPage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
@@ -109,10 +104,6 @@ export function HistoryPage({ slug }: { slug: string }) {
   const [showAll, setShowAll] = useState(false)
   // On a phone the date inputs hide behind the Dates button until it is opened.
   const [datesOpen, setDatesOpen] = useState(false)
-
-  // What the intervention form is open for; null while it is closed. A new
-  // log only: editing and deleting a job live on its past-work page.
-  const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
 
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state; leaving the page
@@ -211,12 +202,6 @@ export function HistoryPage({ slug }: { slug: string }) {
     else window.history.pushState(null, '', href)
   }
 
-  // Once a new log is saved: close the form and reload the list.
-  async function onFormSaved() {
-    setFormSource(null)
-    await reload()
-  }
-
   let listContent: ReactNode = null
   if (loaded && !loadError) {
     const list = historyList(interventions, filters, equipments, tasks)
@@ -230,17 +215,17 @@ export function HistoryPage({ slug }: { slug: string }) {
         <div className="page__empty">
           <p>{empty.text}</p>
           {empty.action === 'clear-filters' && (
-            <button className="btn" style={{ marginTop: '12px' }} onClick={() => applyFilters({ filter: null, from: '', to: '' })}>
+            <button className="btn page__empty-action" onClick={() => applyFilters({ filter: null, from: '', to: '' })}>
               Clear the filters
             </button>
           )}
           {empty.action === 'log-work' && (
-            <a className="btn" style={{ marginTop: '12px', display: 'inline-flex' }} href={logWorkHref(slug, { taskId: null, equipmentId: null })}>
+            <a className="btn page__empty-action" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>
               Log work
             </a>
           )}
           {empty.action === 'add-equipment' && (
-            <a className="btn" style={{ marginTop: '12px', display: 'inline-flex' }} href={spacePath(slug, '/equipments')}>
+            <a className="btn page__empty-action" href={spacePath(slug, '/equipments')}>
               Add your first equipment
             </a>
           )}
@@ -281,7 +266,7 @@ export function HistoryPage({ slug }: { slug: string }) {
     <section className="page">
       <div className="page__header">
         <h1>History</h1>
-        <button className="btn btn--accent" onClick={() => setFormSource({ new: { equipmentId: null } })}>+ Log work</button>
+        <a className="btn btn--accent" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>+ Log work</a>
       </div>
 
       <div className="history-body">
@@ -327,18 +312,6 @@ export function HistoryPage({ slug }: { slug: string }) {
         {loadError && <div className="flash flash--error">{loadError}</div>}
         {listContent}
       </div>
-
-      {formSource && (
-        <FullInterventionModal
-          slug={slug}
-          source={formSource}
-          equipments={equipments}
-          tasks={tasks}
-          interventions={interventions}
-          onClose={() => setFormSource(null)}
-          onSaved={onFormSaved}
-        />
-      )}
     </section>
   )
 }

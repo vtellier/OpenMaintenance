@@ -443,6 +443,11 @@ a { color: var(--link); }
   text-align: center;
 }
 
+/* The action an empty state offers, under its text. */
+.page__empty-action {
+  margin-top: 12px;
+}
+
 /* ── Back Link ── */
 
 .back-link {

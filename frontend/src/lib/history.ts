@@ -1,6 +1,5 @@
 import { Equipment } from '@generated/api/models/Equipment'
-import { isCalendarDate } from '@/lib/calendar-date'
-import { CalendarDate, dayMonthYearText } from '@/lib/calendar-date'
+import { isCalendarDate, CalendarDate, dayMonthYearText } from '@/lib/calendar-date'
 import { HistoryFilter, interventionsFor } from '@/lib/equipmentGroups'
 import { newestFirst } from '@/lib/interventions'
 import { spacePath } from '@/lib/spaceAddress'
@@ -92,6 +91,11 @@ export function historyFiltersOf(search: string): HistoryFilters {
     from: dateParam(params.get('from')),
     to: dateParam(params.get('to')),
   }
+}
+
+/** Whether two filter sets name the same equipment or group and the same days. */
+export function sameFilters(a: HistoryFilters, b: HistoryFilters): boolean {
+  return filterValue(a.filter) === filterValue(b.filter) && a.from === b.from && a.to === b.to
 }
 
 /** The address of the History page with these filters; historyFiltersOf reads it back. */
