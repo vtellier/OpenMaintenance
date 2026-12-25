@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest'
+import type { EquipmentRow, TaskRow } from '@/lib/rows'
+import {
+  continueLabel, equipmentFilterPreset, jobCount, logWorkEntry, logWorkSections, taskMatchesFilter,
+} from '@/lib/logWorkStep1'
+
+// The rules of Log work's step 1, choose the jobs (doc/gui/interventions.md,
+// "Step 1: choose the jobs"): the tasks by section, the filter, the one-off
+// repair, the count on the Continue button, and the three ways in. Pages only
+// render them.
+
+function task(fields: Partial<TaskRow> & { id: number, name: string }): TaskRow {
+  return { equipmentId: 10, dueStatus: 'ok', ...fields } as TaskRow
+}
+
+function equipment(fields: Partial<EquipmentRow> & { id: number, name: string }): EquipmentRow {
+  return { decommissionedAt: null, ...fields } as EquipmentRow
+}
+
+const engine = equipment({ id: 10, name: 'Main Engine' })
+const winch = equipment({ id: 11, name: 'Port Winch' })
+const oldDinghy = equipment({ id: 12, name: 'Old Dinghy', decommissionedAt: '2025-06-01' })
+
+const names = (sections: ReturnType<typeof logWorkSections>) =>
+  sections.map(s => [s.heading, s.tasks.map(t => t.name)])
+
+describe('logWorkSections: the tasks by section', () => {
+  it('puts overdue tasks in Overdue, set-aside ones in Can\'t do yet, the rest in Everything else', () => {
+    const sections = logWorkSections([
+      task({ id: 1, name: 'OK task', dueStatus: 'ok', urgency: 0.2 }),
+      task({ id: 2, name: 'Late task', dueStatus: 'overdue', urgency: 1.5 }),
+      task({ id: 3, name: 'Aside task', dueStatus: 'overdue', urgency: 2, setAside: { reason: 'part', since: '2026-12-20' } }),
+      task({ id: 4, name: 'Soon task', dueStatus: 'due_soon', urgency: 0.9 }),
+    ], [engine], '')
+    expect(names(sections)).toEqual([
+      ['Overdue', ['Late task']],
+      ["Can't do yet", ['Aside task']],
+      ['Everything else', ['Soon task', 'OK task']],
+    ])
+  })
+
+  it('keeps the urgency order within a section', () => {
+    const sections = logWorkSections([
+      task({ id: 1, name: 'Least late', dueStatus: 'overdue', urgency: 1.01 }),
+      task({ id: 2, name: 'Most late', dueStatus: 'overdue', urgency: 2.2 }),
+    ], [engine], '')
+    expect(names(sections)).toEqual([['Overdue', ['Most late', 'Least late']]])
+  })
+
+  it('holds the tasks of a decommissioned equipment in Out of service, in name order', () => {
+    const sections = logWorkSections([
+      task({ id: 1, equipmentId: 12, name: 'Zinc anodes', dueStatus: undefined }),
+      task({ id: 2, equipmentId: 12, name: 'Hull check', dueStatus: undefined }),
+      task({ id: 3, equipmentId: 10, name: 'Oil change', dueStatus: 'overdue', urgency: 1.5 }),
+    ], [engine, oldDinghy], '')
+    expect(names(sections)).toEqual([
+      ['Overdue', ['Oil change']],
+      ['Out of service', ['Hull check', 'Zinc anodes']],
+    ])
+  })
+
+  it('leaves out the sections with no task, in the spec\'s order', () => {
+    const sections = logWorkSections([
+      task({ id: 1, name: 'OK task', dueStatus: 'ok' }),
+      task({ id: 2, equipmentId: 12, name: 'Hull check', dueStatus: undefined }),
+    ], [engine, oldDinghy], '')
+    expect(sections.map(s => s.heading)).toEqual(['Everything else', 'Out of service'])
+    expect(logWorkSections([], [engine], '')).toEqual([])
+  })
+
+  it('filters by task or equipment name, in every section, and never by status', () => {
+    const tasks = [
+      task({ id: 1, name: 'Oil change', dueStatus: 'overdue', urgency: 1.5 }),
+      task({ id: 2, equipmentId: 11, name: 'Strip and grease', dueStatus: 'ok' }),
+      task({ id: 3, equipmentId: 12, name: 'Hull check', dueStatus: undefined }),
+    ]
+    expect(names(logWorkSections(tasks, [engine, winch, oldDinghy], 'oil'))).toEqual([['Overdue', ['Oil change']]])
+    expect(names(logWorkSections(tasks, [engine, winch, oldDinghy], 'winch'))).toEqual([['Everything else', ['Strip and grease']]])
+    expect(names(logWorkSections(tasks, [engine, winch, oldDinghy], 'dinghy'))).toEqual([['Out of service', ['Hull check']]])
+    expect(logWorkSections(tasks, [engine, winch, oldDinghy], 'nothing matches')).toEqual([])
+  })
+})
+
+describe('taskMatchesFilter: the filter by task or equipment name', () => {
+  it('matches everything when empty or blank', () => {
+    expect(taskMatchesFilter({ name: 'Oil change' }, 'Main Engine', '')).toBe(true)
+    expect(taskMatchesFilter({ name: 'Oil change' }, 'Main Engine', '   ')).toBe(true)
+  })
+
+  it('matches the task name or the equipment name, ignoring case', () => {
+    expect(taskMatchesFilter({ name: 'Oil change' }, 'Main Engine', 'OIL')).toBe(true)
+    expect(taskMatchesFilter({ name: 'Oil change' }, 'Main Engine', 'engine')).toBe(true)
+    expect(taskMatchesFilter({ name: 'Oil change' }, 'Main Engine', 'winch')).toBe(false)
+  })
+})
+
+describe('jobCount: the count on the Continue button', () => {
+  const tasks = [task({ id: 1, name: 'A' }), task({ id: 2, name: 'B' })]
+
+  it('is the ticked tasks, plus one when the one-off repair has a text', () => {
+    expect(jobCount(new Set(), tasks, '')).toBe(0)
+    expect(jobCount(new Set([1]), tasks, '')).toBe(1)
+    expect(jobCount(new Set([1, 2]), tasks, '')).toBe(2)
+    expect(jobCount(new Set(), tasks, 'Fixed the bilge pump')).toBe(1)
+    expect(jobCount(new Set([1, 2]), tasks, 'Fixed the bilge pump')).toBe(3)
+  })
+
+  it('counts a one-off repair only when its text is not blank', () => {
+    expect(jobCount(new Set(), tasks, '   ')).toBe(0)
+  })
+
+  it('counts only the ticked tasks the space has', () => {
+    expect(jobCount(new Set([1, 99]), tasks, '')).toBe(1)
+  })
+})
+
+describe('continueLabel: the button\'s text', () => {
+  it('asks for a task at 0, and names the count of jobs otherwise', () => {
+    expect(continueLabel(0)).toBe('Tick at least one task')
+    expect(continueLabel(1)).toBe('Continue with 1 job')
+    expect(continueLabel(3)).toBe('Continue with 3 jobs')
+  })
+})
+
+describe('logWorkEntry: the three ways in, read from the address', () => {
+  it('reads no task and no equipment from a plain address', () => {
+    expect(logWorkEntry('')).toEqual({ taskId: null, equipmentId: null })
+    expect(logWorkEntry('?')).toEqual({ taskId: null, equipmentId: null })
+  })
+
+  it('reads the task of a task page or a Home card, and the equipment of an equipment page', () => {
+    expect(logWorkEntry('?task=12')).toEqual({ taskId: 12, equipmentId: null })
+    expect(logWorkEntry('?equipment=4')).toEqual({ taskId: null, equipmentId: 4 })
+  })
+
+  it('ignores a value that is not a positive integer', () => {
+    expect(logWorkEntry('?task=abc')).toEqual({ taskId: null, equipmentId: null })
+    expect(logWorkEntry('?task=-3')).toEqual({ taskId: null, equipmentId: null })
+    expect(logWorkEntry('?equipment=0')).toEqual({ taskId: null, equipmentId: null })
+  })
+})
+
+describe('equipmentFilterPreset: the filter an equipment page opens with', () => {
+  it('is the equipment\'s name, so step 1 shows its tasks', () => {
+    expect(equipmentFilterPreset(10, [engine, winch])).toBe('Main Engine')
+  })
+
+  it('is empty when the equipment is not in the space', () => {
+    expect(equipmentFilterPreset(99, [engine])).toBe('')
+  })
+})
