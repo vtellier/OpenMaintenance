@@ -258,14 +258,17 @@ export interface InterventionRequest {
 
 /**
  * The request the form saves. The reading is sent whenever the equipment
- * tracks hours and one is entered, 0 included, and always for a replacement. The expiry date is sent only
- * for an expiry task. Call only when canSave.
+ * tracks hours and one is entered, 0 included, always for a replacement, and
+ * on an edit whenever the form holds one: the field is hidden when the
+ * equipment no longer tracks hours, and the PUT replaces the whole row, so
+ * the stored reading goes back rather than being erased. The expiry date is
+ * sent only for an expiry task. Call only when canSave.
  */
 export function toRequest(form: InterventionFormValues, ctx: InterventionFormContext): InterventionRequest {
   const tracksHours = ctx.equipments.find(e => e.id === form.equipmentId)?.tracksHours ?? false
   const common = {
     date: toApiDate(form.date as CalendarDate),
-    hoursAt: (tracksHours || form.replacement) && form.hours != null ? form.hours : undefined,
+    hoursAt: (tracksHours || form.replacement || form.editId != null) && form.hours != null ? form.hours : undefined,
     location: form.location.trim() || undefined,
     performedBy: form.performedBy.trim() || undefined,
     comments: form.comments.trim() || undefined,

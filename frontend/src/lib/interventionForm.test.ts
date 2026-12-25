@@ -200,6 +200,17 @@ describe('toRequest', () => {
     expect(toRequest({ ...standard, equipmentId: 2, hours: 50 }, ctx).interventionInput.hoursAt).toBeUndefined()
   })
 
+  // Issue #324 review: an edit whose equipment no longer tracks hours hides
+  // the reading field, and the save must still send the stored reading back —
+  // the PUT replaces the whole row, so omitting it would erase it.
+  it('an edit sends the stored reading back once the equipment no longer tracks hours', () => {
+    const untracked = { ...ctx, equipments: ctx.equipments.map(e => (e.id === 1 ? { ...e, tracksHours: false } : e)) }
+    const form = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-05-03', hoursAt: 110 } }, untracked)
+
+    expect(showsHours(form, untracked)).toBe(false)
+    expect(toRequest(form, untracked).interventionInput.hoursAt).toBe(110)
+  })
+
   it('an exceptional intervention sends its equipment and label instead of a task', () => {
     const req = toRequest({ ...exceptional, exceptionalLabel: ' Replaced impeller ' }, ctx)
 
