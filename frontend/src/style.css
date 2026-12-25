@@ -3617,6 +3617,11 @@ a.space-row:hover {
   gap: 14px;
 }
 
+/* Locked while the form saves (FormDialog). */
+.dialog__body[inert] {
+  opacity: 0.6;
+}
+
 .dialog__actions {
   display: flex;
   align-items: center;

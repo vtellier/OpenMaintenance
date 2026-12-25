@@ -17,6 +17,7 @@ interface FormDialogProps<T> {
   /** The form cannot be saved yet: the save button waits, disabled. */
   saveDisabled?: boolean
   onSave: () => void
+  /** A save is running: the fields are locked and the form cannot be closed. */
   saving?: boolean
   onClose: () => void
 }
@@ -25,7 +26,8 @@ interface FormDialogProps<T> {
  * The form of the new look (doc/gui/design.md, "Common parts"): a dialog on
  * a computer, a full-screen sheet on a phone (the dialog--sheet classes),
  * with Save always in view — the body scrolls, the actions do not. Closing
- * it with changes asks first: "Leave without saving?". The dialog takes the
+ * it with changes asks first: "Leave without saving?". While it saves, the
+ * fields are locked and it cannot be closed. The dialog takes the
  * focus and keeps it inside, closes with Escape and gives the focus back.
  */
 export function FormDialog<T>({
@@ -45,7 +47,11 @@ export function FormDialog<T>({
   const panelRef = useRef<HTMLDivElement>(null)
   useDialogFocus(overlayRef)
 
+  // A leave question open when a save starts has nothing left to ask.
+  if (saving && confirmingLeave) setConfirmingLeave(false)
+
   function requestClose() {
+    if (saving) return
     if (isDirty(initialValues, values)) setConfirmingLeave(true)
     else onClose()
   }
@@ -86,10 +92,10 @@ export function FormDialog<T>({
         tabIndex={-1}
       >
         <h2 className="dialog__title">{title}</h2>
-        <div className="dialog__body">{children}</div>
+        <div className="dialog__body" inert={saving}>{children}</div>
         <div className="dialog__actions">
           {actionsStart}
-          <button type="button" className="button button--text" onClick={requestClose}>
+          <button type="button" className="button button--text" onClick={requestClose} disabled={saving}>
             Cancel
           </button>
           <button type="button" className="button button--main" onClick={onSave} disabled={saving || saveDisabled}>
