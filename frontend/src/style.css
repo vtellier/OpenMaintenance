@@ -2898,6 +2898,26 @@ a.space-row:hover {
   margin-bottom: 0;
 }
 
+/* The Settings gear of Create your first space (doc/gui/spaces.md): on a
+   phone it reaches Settings as Home's gear does — without it an account in
+   no space has no way to Settings, and so no Sign out. From 1024 px up the
+   top bar carries Settings, so the gear hides (two classes, as Home's). */
+.first-space {
+  position: relative;
+}
+
+.first-space__gear {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+@media (min-width: 1024px) {
+  .first-space .first-space__gear {
+    display: none;
+  }
+}
+
 /* ── Space page ── */
 
 /* The drawing picker of the New space dialog and the space page

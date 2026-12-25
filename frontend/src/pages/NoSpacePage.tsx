@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { DrawingPicker } from '@/components/DrawingPicker'
+import { Icon } from '@/components/icons'
 import { useNewSpace } from '@/hooks/useNewSpace'
 import { accountViewOf } from '@/lib/passwordForm'
 import { MAX_SPACE_NAME } from '@/lib/spaces'
@@ -42,6 +43,13 @@ export function NoSpacePage() {
 
   return (
     <section className="page first-space">
+      {/* On a phone Settings is this gear, as on Home (doc/gui/navigation.md,
+          "Navigation pattern"): without it an account in no space has no way
+          to Settings, and so no Sign out. From 1024 px up the top bar carries
+          Settings, so the gear hides. */}
+      <a className="icon-button first-space__gear" href="/settings" aria-label="Settings">
+        <Icon name="gear" />
+      </a>
       <h1>{username === null ? 'Welcome.' : 'Welcome, ' + username + '.'}</h1>
       <p>You are not in any space yet. A space holds equipment and their maintenance, shared with the people you invite.</p>
       <form className="first-space__form" onSubmit={onSubmit}>

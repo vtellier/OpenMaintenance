@@ -28,7 +28,7 @@ interface NavBarProps {
  * the Log work page of the current space. While that page is open the tabs
  * hide on a phone, so its own button has the place (logWorkPageOpen). The
  * search box searches the current space; with none (an account in none) it is
- * left out, like the Log work button.
+ * left out — the Search tab leads to `/` instead.
  */
 export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
   const top = topBarEntries(slug, currentPath)

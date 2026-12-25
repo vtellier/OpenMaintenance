@@ -62,6 +62,30 @@ test('an account in no space creates its first space from /, and lands on its em
   await expect(page.getByRole('button', { name: 'Our first boat' })).toHaveCount(0)
 })
 
+test('an account in no space keeps Log work in both bars and reaches Settings on a phone', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  await signedInWithNoSpace(page, 'nav')
+
+  // Home, Equipment, Log work, History and Search lead to `/`, as there is
+  // no space to show (doc/gui/spaces.md, "Create your first space").
+  if (test.info().project.name === 'sign-in-mobile') {
+    const tabs = page.locator('.navbar-mobile')
+    await expect(tabs.getByRole('link', { name: 'Log work' })).toHaveAttribute('href', '/')
+    // Settings works as everywhere: on a phone it is the gear at the top
+    // right, which Home has and this page must have too, or there is no way
+    // to Settings — and so no Sign out.
+    const gear = page.getByRole('link', { name: 'Settings' })
+    await expect(gear).toBeVisible()
+    await gear.click()
+    await expect(page).toHaveURL('/settings')
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  } else {
+    const bar = page.locator('.navbar-desktop')
+    await expect(bar.getByRole('link', { name: 'Log work' })).toHaveAttribute('href', '/')
+    await expect(bar.getByRole('link', { name: 'Settings' })).toBeVisible()
+  }
+})
+
 test('Settings lists the spaces with their role and creates a second one, which brings the switcher', async ({ page, expectErrors }) => {
   expectErrors(failedRequest('/api/session', 401))
   const username = uniqueUsername('settings')
