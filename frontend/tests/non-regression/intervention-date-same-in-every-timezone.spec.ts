@@ -1,5 +1,6 @@
 import { API, expect, test } from '../fixtures'
 import type { Page } from '../fixtures'
+import { taskRow } from '../log-work-helpers'
 
 /**
  * Flow, not a bug: an intervention date is a plain calendar date from the
@@ -25,17 +26,19 @@ async function logEditAndCheck(page: Page, label: string) {
   })
   const taskId = (await taskRes.json()).id
 
+  // Log it from the global History page: "+ Log work" goes to the Log work
+  // screen (#324).
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log work' }).click()
-  const form = page.locator('.dialog')
-  await form.getByLabel('Equipment', { exact: true }).selectOption({ label: equipment })
-  await form.getByLabel('Task', { exact: true }).selectOption({ label: task })
-  await form.getByLabel('Date', { exact: true }).fill('2026-06-25')
-  await form.getByRole('button', { name: 'Save' }).click()
-  await expect(form).toBeHidden()
+  await page.getByRole('link', { name: '+ Log work' }).click()
+  await page.waitForURL('/s/my-space/log')
+  await taskRow(page, task).getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  await page.getByLabel('Date', { exact: true }).fill('2026-06-25')
+  await page.getByRole('button', { name: 'Save 1 job' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
 
-  // After a reload everything comes from the database.
-  await page.reload()
+  // A fresh load: everything comes from the database.
+  await page.goto('/s/my-space/history')
   const historyRow = page.locator('.history-item').filter({ hasText: task })
   await expect(historyRow.locator('.history-item__date')).toHaveText('25 Jun')
   await page.goto(`/s/my-space/equipments/${eq.id}`)
@@ -48,6 +51,7 @@ async function logEditAndCheck(page: Page, label: string) {
   // Edit it and save without touching the date.
   const detailRow = doneBefore.locator('.history-item').filter({ hasText: task })
   await detailRow.getByRole('button', { name: 'Edit' }).click()
+  const form = page.locator('.dialog')
   await expect(form.getByLabel('Date', { exact: true })).toHaveValue('2026-06-25')
   await form.getByRole('button', { name: 'Save' }).click()
   await expect(form).toBeHidden()

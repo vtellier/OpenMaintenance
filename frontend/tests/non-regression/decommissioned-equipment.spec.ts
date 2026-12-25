@@ -42,9 +42,9 @@ test('decommissioning an equipment takes it off the Dashboard and the list, and 
   await expect(page.locator('.equipment-block').filter({ hasText: 'Decom Old Dinghy' })).toHaveCount(0)
   await expect(page.getByText('Decom Old Dinghy')).toHaveCount(0)
 
-  // The intervention form still offers it, marked and after the equipments in service.
-  await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log work' }).click()
-  const picker = page.locator('.dialog').getByLabel('Equipment', { exact: true })
+  // The Log work screen still offers it, marked and after the equipments in
+  // service (the History page's "+ Log work" goes there since #324).
+  await page.goto('/s/my-space/log')
+  const picker = page.getByLabel('On', { exact: true })
   await expect(picker.getByRole('option').last()).toHaveText('Decom Old Dinghy (out of service)')
 })

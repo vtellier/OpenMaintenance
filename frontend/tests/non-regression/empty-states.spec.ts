@@ -70,7 +70,7 @@ test('with no equipment, History says nothing is logged yet and offers to add th
   await page.goto('/s/my-space/history')
   await expect(page.getByText('Nothing logged yet. Work you log appears here.', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add your first equipment' })).toHaveAttribute('href', '/s/my-space/equipments')
-  await expect(page.getByRole('button', { name: '+ Log work' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '+ Log work' })).toHaveAttribute('href', '/s/my-space/log')
 })
 
 // It said "No interventions match your filters." with no filter set (#170).
@@ -81,5 +81,5 @@ test('with equipments but no intervention, History says nothing is logged yet an
   await expect(page.getByText('Nothing logged yet. Work you log appears here.', { exact: true })).toBeVisible()
   await expect(page.locator('.page__empty').getByRole('link', { name: 'Log work' })).toHaveAttribute('href', '/s/my-space/log')
   await expect(page.getByText('Nothing matches these filters.')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '+ Log work' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '+ Log work' })).toHaveAttribute('href', '/s/my-space/log')
 })

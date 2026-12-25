@@ -1,4 +1,5 @@
 import { API, apiPost, expect, test } from '../fixtures'
+import { taskRow } from '../log-work-helpers'
 
 /**
  * Bug: on an edit, Change to another equipment and back left the equipment's
@@ -44,19 +45,20 @@ test('a new log moved to a past date over an untouched reading asks what the cou
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Edit New Log Hint Engine', tracks_hours: true, hours: 512 })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Edit New Log Hint Service', months_interval: 12 })
 
+  // "+ Log work" on History goes to the Log work screen (#324).
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log work' }).click()
-  const modal = page.locator('.dialog')
-  await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Edit New Log Hint Engine' })
-  await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Edit New Log Hint Service' })
-  const hours = modal.getByLabel('Hours', { exact: true })
+  await page.getByRole('link', { name: '+ Log work' }).click()
+  await page.waitForURL('/s/my-space/log')
+  await taskRow(page, 'Edit New Log Hint Service').getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  const hours = page.getByLabel('Edit New Log Hint Engine, hours', { exact: true })
   await expect(hours).toHaveValue('512')
 
   // The date moves to the past, the reading untouched: the hint asks.
-  await modal.getByLabel('Date', { exact: true }).fill('2026-04-24')
-  await expect(modal.getByText('This is today\'s reading. What did it show that day?')).toBeVisible()
+  await page.getByLabel('Date', { exact: true }).fill('2026-04-24')
+  await expect(page.getByText('This is today\'s reading. What did it show that day?')).toBeVisible()
 
   // The field edited, the hint goes.
   await hours.fill('510')
-  await expect(modal.getByText('This is today\'s reading. What did it show that day?')).toHaveCount(0)
+  await expect(page.getByText('This is today\'s reading. What did it show that day?')).toHaveCount(0)
 })

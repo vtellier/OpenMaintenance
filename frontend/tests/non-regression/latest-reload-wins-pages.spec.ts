@@ -7,9 +7,6 @@ import { holdNextGet, markHandled, releaseAndWait } from '../held-reload'
  * could land last and show stale data: a deleted intervention or photo came
  * back, a task just done was due again, a new equipment was missing. Only the
  * latest reload may set what the page shows (as on Equipment detail, #196).
- * Since #324 slice 3 a History row carries no Edit or Del: the race on
- * History is pinned with its remaining change, the "+ Log work" save, and the
- * photos race on the past-work page the row opens.
  * Issue: #214
  * Fixed in: 89d525c
  *
@@ -18,6 +15,13 @@ import { holdNextGet, markHandled, releaseAndWait } from '../held-reload'
  * "Loading equipment...") no second list mutation is reachable any more —
  * the header's Add navigates away. The race it pinned can no longer happen;
  * the latest-reload guard stays in EquipmentsPage.
+ *
+ * The History test was removed in #324: a row carries no Edit or Del (they
+ * live on the past-work page), and "+ Log work" is now a link to the Log
+ * work screen, so nothing on History saves any more — a reload there runs
+ * only on mount and no second mutation can overlap it. The race it pinned
+ * can no longer happen; the latest-reload guard stays in HistoryPage. The
+ * photos race is pinned on the past-work page the row opens.
  */
 
 // A 1×1 PNG.
@@ -25,47 +29,6 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
 )
-
-test('History: a job logged while an older reload is still loading is not missing when that reload lands', async ({ page }) => {
-  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload History Pump' })
-  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Latest Reload History Service', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10', location: 'Alpha place' })
-  await markHandled(page, '/api/spaces/my-space/interventions')
-
-  await page.goto('/s/my-space/history')
-  const alpha = page.locator('.history-item').filter({ hasText: 'Alpha place' })
-  await expect(alpha).toBeVisible()
-
-  // Log a first job: the reload after the save is held back, with the list as
-  // the server held it then.
-  const hold = await holdNextGet(page, '**/api/spaces/my-space/interventions')
-  const modal = page.locator('.dialog')
-  await page.getByRole('button', { name: '+ Log work' }).click()
-  await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Latest Reload History Pump' })
-  await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Latest Reload History Service' })
-  await modal.getByPlaceholder('Optional notes').fill('Latest Reload first log')
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
-  await hold.answered
-
-  // Log a second job: its reload lands first and shows both logged jobs.
-  await page.getByRole('button', { name: '+ Log work' }).click()
-  await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Latest Reload History Pump' })
-  await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Latest Reload History Service' })
-  await modal.getByPlaceholder('Optional notes').fill('Latest Reload second log')
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
-  const first = page.locator('.history-item').filter({ hasText: 'Latest Reload first log' })
-  const second = page.locator('.history-item').filter({ hasText: 'Latest Reload second log' })
-  await expect(first).toBeVisible()
-  await expect(second).toBeVisible()
-
-  // The first save's reload lands last, without the second job: the page must ignore it.
-  await releaseAndWait(page, hold.release)
-  await expect(alpha).toBeVisible()
-  await expect(first).toBeVisible()
-  await expect(second).toBeVisible()
-})
 
 test('Photos: a photo deleted while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload Photo Winch' })
