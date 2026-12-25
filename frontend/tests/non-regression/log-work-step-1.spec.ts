@@ -1,4 +1,4 @@
-import { API, apiPost, expect, test } from '../fixtures'
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 import type { Page } from '../fixtures'
 
 /**
@@ -152,4 +152,29 @@ test('the three ways in: nothing ticked, a task opened at step 2, an equipment\'
   await expect(page.getByLabel('Filter tasks')).toHaveValue('LW4 Winch')
   await expect(row(page, 'LW4 Grease')).toBeVisible()
   await expect(row(page, 'LW4 Oil change')).toHaveCount(0)
+})
+
+test('a failed load says so with Try again, and a later success clears it', async ({ page, expectErrors }) => {
+  await makeJobs(page, 'LW13')
+  expectErrors(failedRequest('/api/spaces/my-space/tasks', 500))
+  let fail = true
+  await page.route(/\/api\/spaces\/my-space\/tasks/, route => {
+    if (fail && route.request().method() === 'GET') {
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) })
+    }
+    return route.continue()
+  })
+
+  await page.goto('/s/my-space/log')
+  // A load that fails says so in place, with Try again (doc/gui/design.md, "Layout").
+  const failed = page.getByRole('alert')
+  await expect(failed).toContainText('Could not load the tasks. Try again.')
+  await expect(failed.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+  // Try again loads the page: a later success clears the error, and step 1 shows.
+  fail = false
+  await failed.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByLabel('Filter tasks')).toBeVisible()
+  await expect(row(page, 'LW13 Oil change')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
