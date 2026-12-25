@@ -302,6 +302,7 @@ Requests to the app itself are not touched.
 | `form-back-after-save.spec.ts` | Back to a page left by a save or by Leave showed it as it was left: a form locked on "Saving...", or "Leave without saving?" still open. Runs with the back/forward cache on, in full Chromium (issue #345) | — |
 | `reading-changed-elsewhere.spec.ts` | A form left open put back an hour-meter reading corrected elsewhere: its untouched field sent the reading it had prefilled. Log work, Update hours, Read the hour meters, an hour-meter replacement and past work moved to another equipment now read it again before saving (issue #352) | — |
 | `photo-copy-sizes.spec.ts` | Photos were blurry: every screen asked for the 200 px copy of a photo. Cards, photo grids and the top of the equipment page now ask for the 1000 px one, rows and the edit form's thumbnail keep the 200 px one, and the viewer keeps the original (issue #356, slice 1) | — |
+| `photo-crop-centred.spec.ts` | Photos were cropped from the top: on Do next cards, wide equipment cards and the top of the equipment page the frame showed the top of the photo instead of its centre. The image's box now equals its frame's, and the emoji stays centred (issue #356, slice 2) | — |
 
 ## Flow map
 
