@@ -520,7 +520,8 @@ interface DoNextCardProps {
 function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps) {
   if (task.id == null) return null
   const timing = timingText(task)
-  const thumbnail = equipmentThumbnail(equipment)
+  // A card shows the medium copy (doc/file-storage.md, "Small copies of photos").
+  const thumbnail = equipmentThumbnail(equipment, 'medium')
   return (
     <Card
       href={spacePath(slug, '/tasks/' + task.id)}
@@ -557,7 +558,8 @@ interface DoNextRowProps {
 function DoNextRow({ slug, task, equipment }: DoNextRowProps) {
   if (task.id == null) return null
   const timing = timingText(task)
-  const thumbnail = equipmentThumbnail(equipment)
+  // A row keeps the small copy (doc/file-storage.md, "Small copies of photos").
+  const thumbnail = equipmentThumbnail(equipment, 'small')
   return (
     <ListRow
       href={spacePath(slug, '/tasks/' + task.id)}

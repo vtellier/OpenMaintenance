@@ -20,7 +20,8 @@ interface EquipmentCardProps {
  */
 export function EquipmentCard({ slug, eq, tasks }: EquipmentCardProps) {
   const line = cardStatusLine(tasks, eq)
-  const thumbnail = equipmentThumbnail(eq)
+  // A card shows the medium copy (doc/file-storage.md, "Small copies of photos").
+  const thumbnail = equipmentThumbnail(eq, 'medium')
 
   return (
     <Card

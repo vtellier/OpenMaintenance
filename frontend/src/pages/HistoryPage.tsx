@@ -65,7 +65,7 @@ function HistoryRow({ inv, equipments, tasks, replacedEquipments, href, onOpen }
     <a className="history-item" href={href} onClick={onOpen}>
       <span className="history-item__thumb">
         {inv.photoUrl != null && inv.photoUrl !== ''
-          ? <img className="history-item__photo" src={photoThumbnailUrl(inv.photoUrl)} alt="" />
+          ? <img className="history-item__photo" src={photoThumbnailUrl(inv.photoUrl, 'small')} alt="" />
           : <span className="history-item__check"><Icon name="check" /></span>}
       </span>
       <span className="history-item__text">

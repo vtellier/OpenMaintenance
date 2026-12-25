@@ -381,7 +381,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     const historyHref = spacePath(slug, '/history') + '?equipment=' + equipmentId
     const groupName = groups.find(g => g.id === eq.groupId)?.name ?? null
     const notes = descriptionParts(eq.description)
-    const thumbnail = equipmentThumbnail(eq)
+    // The top of the page shows the medium copy (doc/file-storage.md, "Small copies of photos").
+    const thumbnail = equipmentThumbnail(eq, 'medium')
     // The photos the grid shows, and the ones the viewer goes through: a
     // missing one has nothing to show full-screen.
     const visiblePhotos = photoGridVisible(photos, showAllPhotos)
@@ -530,7 +531,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                             <button type="button" className="photo-thumb__button" onClick={() => setViewingPhotoName(p.name)}>
                               <img
                                 className="photo-thumb__img"
-                                src={photoThumbnailUrl(p.url)}
+                                src={photoThumbnailUrl(p.url, 'medium')}
                                 alt={photoAltText(i, eq.name ?? '')}
                                 data-original-name={p.originalName}
                               />
@@ -732,7 +733,8 @@ interface ProgramTaskRowProps {
  * page; it carries no button.
  */
 function ProgramTaskRow({ slug, task, equipment, totalHours }: ProgramTaskRowProps) {
-  const thumbnail = taskRowThumbnail(task, equipment)
+  // A row keeps the small copy (doc/file-storage.md, "Small copies of photos").
+  const thumbnail = taskRowThumbnail(task, equipment, 'small')
   const timing = timingText(task, { totalHours })
   return (
     <ListRow

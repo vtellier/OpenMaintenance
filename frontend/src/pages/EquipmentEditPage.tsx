@@ -224,7 +224,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         <label className="form-field__label">Photo</label>
         {photo != null && !photo.missing ? (
           <div className="equipment-photo-field">
-            <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url)} alt={photo.originalName} />
+            <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url, 'small')} alt={photo.originalName} />
             <label className="button button--secondary">
               {photoBusy === 'change' ? 'Changing...' : 'Change'}
               <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />

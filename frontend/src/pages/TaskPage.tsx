@@ -567,7 +567,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
               <a key={inv.id} className="list-row done-row" href={pastWorkHref(slug, inv.id!)}>
                 <span className="list-row__thumb">
                   {inv.photoUrl != null
-                    ? <img src={photoThumbnailUrl(inv.photoUrl)} alt="" />
+                    ? <img src={photoThumbnailUrl(inv.photoUrl, 'small')} alt="" />
                     : <Icon name="check" />}
                 </span>
                 <span className="list-row__text">

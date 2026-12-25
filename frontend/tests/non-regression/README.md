@@ -301,6 +301,7 @@ Requests to the app itself are not touched.
 | `equipment-edit-keeps-input.spec.ts` | Edit equipment lost what was typed: after a failed save, clearing the name replaced the form with the error, and Cancel, links, Back and reload left the changed page without asking (issue #348) | — |
 | `form-back-after-save.spec.ts` | Back to a page left by a save or by Leave showed it as it was left: a form locked on "Saving...", or "Leave without saving?" still open. Runs with the back/forward cache on, in full Chromium (issue #345) | — |
 | `reading-changed-elsewhere.spec.ts` | A form left open put back an hour-meter reading corrected elsewhere: its untouched field sent the reading it had prefilled. Log work, Update hours, Read the hour meters, an hour-meter replacement and past work moved to another equipment now read it again before saving (issue #352) | — |
+| `photo-copy-sizes.spec.ts` | Photos were blurry: every screen asked for the 200 px copy of a photo. Cards, photo grids and the top of the equipment page now ask for the 1000 px one, rows and the edit form's thumbnail keep the 200 px one, and the viewer keeps the original (issue #356, slice 1) | — |
 
 ## Flow map
 

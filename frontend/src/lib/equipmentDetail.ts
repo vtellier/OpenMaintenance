@@ -8,6 +8,7 @@ import { responseOf, formatHours } from '@/lib/format'
 import { hasNoReading, NO_READING_TEXT } from '@/lib/incomplete'
 import { newestFirst } from '@/lib/interventions'
 import { photoThumbnailUrl } from '@/lib/photos'
+import type { PhotoCopySize } from '@/lib/photos'
 import { triggerText } from '@/lib/taskRow'
 import { formatTimestampDate, isHoursStale, relativeTime, Timestamp } from '@/lib/timestamp'
 import { byUrgency } from '@/lib/urgency'
@@ -101,10 +102,15 @@ export type EquipmentThumbnail = { kind: 'equipment-photo'; url: string } | { ki
 /**
  * The picture of an equipment (doc/gui/photos.md, "Where they show"): its
  * photo, or its emoji without one. A photo missing on the server falls back
- * to the emoji, as no photo would. The url is the small copy a grid shows.
+ * to the emoji, as no photo would. The url is the copy at the size the
+ * screen shows the picture at: small on rows, medium on cards and the top
+ * of the equipment page.
  */
-export function equipmentThumbnail(eq?: { photo?: Pick<FileInfo, 'url' | 'missing'> | null }): EquipmentThumbnail {
-  if (eq?.photo != null && !eq.photo.missing) return { kind: 'equipment-photo', url: photoThumbnailUrl(eq.photo.url) }
+export function equipmentThumbnail(
+  eq: { photo?: Pick<FileInfo, 'url' | 'missing'> | null } | undefined,
+  size: PhotoCopySize,
+): EquipmentThumbnail {
+  if (eq?.photo != null && !eq.photo.missing) return { kind: 'equipment-photo', url: photoThumbnailUrl(eq.photo.url, size) }
   return { kind: 'emoji' }
 }
 
@@ -115,14 +121,16 @@ export type TaskRowThumbnail = { kind: 'task-photo' | 'equipment-photo', url: st
  * The picture of a task row (doc/gui/photos.md, "Where they show"): the
  * task's first photo, or its equipment's picture — the photo, or the emoji
  * without one. A photo missing on the server falls back to the emoji, as no
- * photo would. The urls are the small copies a grid shows.
+ * photo would. The urls are the copies at the size the screen shows the
+ * picture at.
  */
 export function taskRowThumbnail(
   task: Pick<Task, 'photoUrl'>,
   eq: { photo?: Pick<FileInfo, 'url' | 'missing'> | null },
+  size: PhotoCopySize,
 ): TaskRowThumbnail {
-  if (task.photoUrl != null && task.photoUrl !== '') return { kind: 'task-photo', url: photoThumbnailUrl(task.photoUrl) }
-  return equipmentThumbnail(eq)
+  if (task.photoUrl != null && task.photoUrl !== '') return { kind: 'task-photo', url: photoThumbnailUrl(task.photoUrl, size) }
+  return equipmentThumbnail(eq, size)
 }
 
 // ── Done before (part 8) ──

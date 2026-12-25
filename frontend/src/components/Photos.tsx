@@ -186,7 +186,8 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
               )
               : (
                 <button type="button" className="photo-thumb__button" onClick={() => setViewing(f)}>
-                  <img className="photo-thumb__img" src={photoThumbnailUrl(f.url)} alt={photoAltText(i, ownerName)} data-original-name={f.originalName} />
+                  {/* A grid shows the medium copy (doc/file-storage.md, "Small copies of photos"). */}
+                  <img className="photo-thumb__img" src={photoThumbnailUrl(f.url, 'medium')} alt={photoAltText(i, ownerName)} data-original-name={f.originalName} />
                 </button>
               )}
           </div>
