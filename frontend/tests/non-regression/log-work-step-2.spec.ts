@@ -237,3 +237,30 @@ test('the form is locked while a save runs', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Add or remove jobs' })).toBeEnabled()
   await expect(page.getByLabel('Date', { exact: true })).toBeEnabled()
 })
+
+test('a step change goes to the top of the page and focuses the step\'s title', async ({ page }) => {
+  // Enough tasks for both steps to be taller than the screen.
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'LW14 Boat', commissioned_at: '2020-01-01' })
+  for (let i = 1; i <= 12; i++) {
+    await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `LW14 Task ${String(i).padStart(2, '0')}`, months_interval: 12 })
+  }
+
+  await page.goto('/s/my-space/log')
+  for (let i = 1; i <= 12; i++) {
+    await taskRow(page, `LW14 Task ${String(i).padStart(2, '0')}`).getByRole('checkbox').check()
+  }
+
+  // Scrolled down step 1, Continue opens step 2 at its top, the title focused.
+  await page.evaluate(() => window.scrollTo(0, 300))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Continue with 12 jobs' }).click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(page.getByRole('heading', { name: 'Log work', level: 1 })).toBeFocused()
+
+  // Scrolled down step 2, Add or remove jobs opens step 1 at its top too.
+  await page.evaluate(() => window.scrollTo(0, 300))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Add or remove jobs' }).click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(page.getByRole('heading', { name: 'Log work', level: 1 })).toBeFocused()
+})
