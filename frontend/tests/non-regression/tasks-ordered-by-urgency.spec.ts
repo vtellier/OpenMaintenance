@@ -76,9 +76,12 @@ test('Dashboard and Equipment detail list tasks in urgency order', async ({ page
   ])
 
   await page.goto('/')
-  // The overdue tasks moved to Do next (#325): the block keeps the due-soon task.
-  const block = page.locator('.equipment-block').filter({ hasText: 'Urgency Order Eq' })
-  await expect(block.locator('.task-row__name')).toHaveText(['Order Due Soon'])
+  // The overdue tasks moved to Do next (#325), and since slice 5 the due-soon
+  // tasks stand on the Coming up timeline, the equipment blocks being gone:
+  // counted in hours only, this one is a line under the timeline.
+  await expect(
+    page.locator('.coming-up').getByRole('link', { name: 'By hour meter: Order Due Soon (Urgency Order Eq), 5 h left' }),
+  ).toBeVisible()
 
   // Do next holds the overdue tasks in urgency order: 3 times its interval,
   // then 14 months past 12, then 13.
