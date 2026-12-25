@@ -56,9 +56,9 @@ test('Done on the Dashboard opens the Log work screen prefilled and saves it', a
   await page.getByRole('button', { name: 'Save 1 job' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('1 job logged')).toBeVisible()
-  // Done returns to the task page, the way in the address names.
+  // Done returns Home, the page Log work was opened from being a card of Home.
   await dialog.getByRole('button', { name: 'Done' }).click()
-  await page.waitForURL(`/s/my-space/tasks/${task.id}`)
+  await page.waitForURL(/\/s\/my-space\/$/)
 
   // The task is done today: it leaves Do next.
   await page.goto('/')

@@ -40,7 +40,8 @@ test('Done on the Dashboard removes the task while another equipment keeps its d
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('1 job logged')).toBeVisible()
   await dialog.getByRole('button', { name: 'Done' }).click()
-  await page.waitForURL(`/s/my-space/tasks/${done.task.id}`)
+  // Done returns Home, the page Log work was opened from being a card of Home.
+  await page.waitForURL(/\/s\/my-space\/$/)
 
   await page.goto('/')
   // The saved task left Do next, and the page shows the fresh list.

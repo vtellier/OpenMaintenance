@@ -6,6 +6,7 @@ import { responseOf } from '@/lib/format'
 import type { LogWorkEntry } from '@/lib/logWorkStep1'
 import { jobEquipmentId, jobKey } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
+import { backHref } from '@/lib/navigation'
 import type { EquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 
@@ -160,12 +161,20 @@ export function resultTitle(count: number): string {
 }
 
 /**
- * Where Done returns: the page Log work was opened from — the task page of
- * `?task=`, the equipment page of `?equipment=` —, or Home
- * (doc/gui/interventions.md, "The result").
+ * Where Done returns: the page Log work was opened from (doc/gui/
+ * interventions.md, "The result"). A task page and a card of Home open the
+ * same `?task=` address, so the referrer says which of the two it was, read
+ * as Back reads it (doc/gui/navigation.md, "Pages below a section"): Home
+ * for a card, the task page otherwise, and the task page when no referrer
+ * names the opener. An equipment page's `?equipment=` returns to the
+ * equipment page, and the navigation's plain address to Home.
  */
-export function doneDestination(slug: string, entry: LogWorkEntry): string {
-  if (entry.taskId !== null) return spacePath(slug, `/tasks/${entry.taskId}`)
+export function doneDestination(slug: string, entry: LogWorkEntry, referrer: string, origin: string): string {
+  const home = spacePath(slug, '/')
+  if (entry.taskId !== null) {
+    const opened = backHref(referrer, origin, '').split('?')[0]
+    return opened === home ? home : spacePath(slug, `/tasks/${entry.taskId}`)
+  }
   if (entry.equipmentId !== null) return spacePath(slug, `/equipments/${entry.equipmentId}`)
-  return spacePath(slug, '/')
+  return home
 }

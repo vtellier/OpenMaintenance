@@ -43,7 +43,8 @@ test('Dashboard Done defaults to the local date, not the UTC date', async ({ pag
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('1 job logged')).toBeVisible()
   await dialog.getByRole('button', { name: 'Done' }).click()
-  await page.waitForURL(`/s/my-space/tasks/${t.id}`)
+  // Done returns Home, the page Log work was opened from being a card of Home.
+  await page.waitForURL(/\/s\/my-space\/$/)
 
   await page.goto(`/s/my-space/equipments/${eq.id}/history`)
   await expect(page.locator('.history-item__date').filter({ hasText: '22 Jun' })).toHaveCount(1)
