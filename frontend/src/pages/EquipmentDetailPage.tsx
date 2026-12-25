@@ -4,7 +4,6 @@ import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import { apiConfig, uploadConfig } from '@/api/config'
 import { downloadMarkdownFile } from '@/download'
-import { ConfirmPhotoDelete } from '@/components/ConfirmPhotoDelete'
 import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { DocumentRow } from '@/components/DocumentRow'
@@ -611,19 +610,25 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             images={viewerImages}
             index={viewerIndex}
             onIndexChange={i => setViewingPhotoName(viewablePhotos[i]?.name ?? null)}
-            onClose={() => { setViewingPhotoName(null); setViewerError(null) }}
+            onClose={() => { setViewingPhotoName(null); setViewerError(null); setDeletePhotoTarget(null) }}
             menuItems={viewerMenuItems}
             error={viewerError}
             suspended={deletePhotoTarget !== null}
           />
         )}
         {deletePhotoTarget && (
-          <ConfirmPhotoDelete
-            photo={deletePhotoTarget}
-            deleting={deletingPhoto}
-            onCancel={() => setDeletePhotoTarget(null)}
+          <ConfirmDialog
+            title="Delete photo"
+            text="Delete this photo? This can't be undone."
+            overlayClassName="photo-confirm"
+            busy={deletingPhoto}
+            onKeep={() => setDeletePhotoTarget(null)}
             onDelete={onPhotoDeleted}
-          />
+          >
+            {deletePhotoTarget.missing
+              ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
+              : <img className="photo-confirm__preview" src={deletePhotoTarget.url} alt={deletePhotoTarget.originalName} />}
+          </ConfirmDialog>
         )}
         {viewingDoc != null && (
           <PhotoViewer

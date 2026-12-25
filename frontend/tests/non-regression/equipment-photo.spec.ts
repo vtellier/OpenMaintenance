@@ -191,3 +191,36 @@ test('the viewer\'s Delete photo removes the photo from where it comes from, aft
   await expect(page.locator('.equipment-picture')).toContainText('⛵')
   await expect(page.getByText('Add its photo', { exact: true })).toBeVisible()
 })
+
+test('the delete confirmation is the shared dialog over the viewer, and Back closes both', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Confirm Engine', icon: '⛵' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Confirm Oil', months_interval: 6 })
+  const up = await page.request.post(`${API}/tasks/${task.id}/files`, {
+    multipart: { file: { name: 'confirm-task.png', mimeType: 'image/png', buffer: PNG } },
+  })
+  expect(up.ok(), await up.text()).toBeTruthy()
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await photosPart(page).getByRole('img', { name: 'confirm-task.png' }).click()
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for confirm-task.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+
+  // The shared confirm (doc/gui/design.md, "Common parts"): a dialog that takes
+  // the focus, over the viewer — not behind it, where Delete is unusable.
+  const confirm = page.getByRole('dialog', { name: 'Delete photo' })
+  await expect(confirm).toBeVisible()
+  await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
+  await expect(confirm.getByRole('button', { name: 'Keep it' })).toBeFocused()
+  await confirm.getByRole('button', { name: 'Keep it' }).click()
+  await expect(confirm).toHaveCount(0)
+  await expect(viewer).toBeVisible()
+
+  // Back pops the viewer's history entry: the confirm must not stay open over a closed viewer.
+  await viewer.getByRole('button', { name: 'More actions for confirm-task.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+  await expect(confirm).toBeVisible()
+  await page.evaluate(() => window.history.back())
+  await expect(viewer).toHaveCount(0)
+  await expect(confirm).toHaveCount(0)
+})
