@@ -125,6 +125,8 @@ export function LogWorkPage({ slug }: { slug: string }) {
         entryStepChecked.current = true
         if (entry.taskId !== null && !rawTasks.some(t => t.id === entry.taskId)) setStep(1)
       }
+      // A later success clears the error Try again was shown for.
+      setLoadError(null)
       setLoaded(true)
     } catch {
       if (signal?.aborted || call !== reloads.current) return
