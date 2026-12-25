@@ -1,6 +1,6 @@
 import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 import type { ErrorMatcher, Page } from '../fixtures'
-import { saveButton } from '../log-work-helpers'
+import { PNG, saveButton } from '../log-work-helpers'
 import { createAccountWithSpace, PASSWORD, uniqueUsername } from './instance'
 
 /**
@@ -74,6 +74,38 @@ for (const answer of ['stay', 'leave'] as const) {
     expect(await savedComments(page, slug)).toEqual(['Typed before the session ended'])
   })
 }
+
+// The session ends between the batch and its photos: the reload Log work makes
+// for the next dates is a step of the save, so it must not leave the page.
+test('Log work shows the photos missing when the session ends while they are sent', async ({ page, expectErrors }) => {
+  const { username, slug, task } = await signedInWithATask(page, 'lw-photos')
+  const askings: string[] = []
+  page.on('dialog', dialog => {
+    askings.push(dialog.type())
+    void dialog.dismiss()
+  })
+  expectErrors(failedRequest(new RegExp(`^/api/(spaces/${slug}/(tasks|equipments|interventions)|interventions/\\d+/files)$`), 401))
+  // The server saves the batch, then the session ends before the answer arrives.
+  await page.route(`**/api/spaces/${slug}/interventions/batch`, async route => {
+    const saved = await route.fetch({ headers: { ...route.request().headers(), 'sec-fetch-site': 'same-origin' } })
+    expect(saved.status()).toBe(201)
+    await page.context().clearCookies()
+    await route.fulfill({ response: saved })
+  })
+
+  await page.goto(`/s/${slug}/log?task=${task.id}`)
+  await page.getByLabel('Add photos').setInputFiles([1, 2].map(n => ({ name: `lw-${n}.png`, mimeType: 'image/png', buffer: PNG })))
+  await saveButton(page).click()
+
+  const result = page.getByRole('dialog', { name: '1 job logged' })
+  await expect(result.getByText('2 photos could not be added')).toBeVisible()
+  await expect(result.getByText(SIGNED_OUT)).toBeVisible()
+  expect(askings).toEqual([])
+
+  await signInInAnotherTab(page, username, expectErrors)
+  await result.getByRole('button', { name: 'Try again' }).click()
+  await expect(result.getByText('2 photos could not be added')).toHaveCount(0)
+})
 
 test('Edit past work keeps what was typed when the session has ended', async ({ page, expectErrors }) => {
   const { username, slug, task } = await signedInWithATask(page, 'edit-past')
