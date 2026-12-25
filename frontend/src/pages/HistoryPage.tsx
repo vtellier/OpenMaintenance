@@ -199,11 +199,16 @@ export function HistoryPage({ slug }: { slug: string }) {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-  function applyFilters(next: HistoryFilters) {
+  function applyFilters(next: HistoryFilters, replace = false) {
     filtersRef.current = next
     setFilters(next)
     setShowAll(false)
-    window.history.pushState(null, '', historyHref(slug, next))
+    // A date input changes keystroke by keystroke: its changes replace the
+    // address, so typing pushes no browser history entry per keystroke. The
+    // equipment filter, a single choice, pushes one, so Back returns to it.
+    const href = historyHref(slug, next)
+    if (replace) window.history.replaceState(null, '', href)
+    else window.history.pushState(null, '', href)
   }
 
   // Once a new log is saved: close the form and reload the list.
@@ -309,10 +314,12 @@ export function HistoryPage({ slug }: { slug: string }) {
           </button>
           <div className={datesOpen ? 'history-dates history-dates--open' : 'history-dates'}>
             <div className="form-field">
-              <input type="date" value={filters.from} onChange={e => applyFilters({ ...filters, from: e.target.value })} placeholder="From" />
+              <label className="form-field__label" htmlFor="history-from">From</label>
+              <input id="history-from" type="date" value={filters.from} onChange={e => applyFilters({ ...filters, from: e.target.value }, true)} />
             </div>
             <div className="form-field">
-              <input type="date" value={filters.to} onChange={e => applyFilters({ ...filters, to: e.target.value })} placeholder="To" />
+              <label className="form-field__label" htmlFor="history-to">To</label>
+              <input id="history-to" type="date" value={filters.to} onChange={e => applyFilters({ ...filters, to: e.target.value }, true)} />
             </div>
           </div>
         </div>

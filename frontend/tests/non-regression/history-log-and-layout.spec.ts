@@ -112,8 +112,8 @@ test('the date range filter keeps the interventions from its first day to its la
   const dates = page.locator('.history-item').locator('.history-item__date')
   await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025', '30 Sep 2025'])
 
-  await page.getByPlaceholder('From').fill('2025-10-01')
+  await page.getByLabel('From', { exact: true }).fill('2025-10-01')
   await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025'])
-  await page.getByPlaceholder('To').fill('2025-10-31')
+  await page.getByLabel('To', { exact: true }).fill('2025-10-31')
   await expect(dates).toHaveText(['31 Oct 2025', '1 Oct 2025'])
 })

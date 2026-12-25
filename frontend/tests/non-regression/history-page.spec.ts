@@ -157,15 +157,41 @@ test('the date range is in the address too', async ({ page }) => {
   }
 
   await page.goto(`/s/my-space/history?equipment=${eq.id}`)
-  await page.getByPlaceholder('From').fill('2025-10-01')
+  await page.getByLabel('From', { exact: true }).fill('2025-10-01')
   await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}&from=2025-10-01`)
   const rows = page.locator('.history-item')
   await expect(rows).toHaveCount(2)
   await expect(rows.filter({ hasText: '30 Sep' })).toHaveCount(0)
 
-  await page.getByPlaceholder('To').fill('2025-10-31')
+  await page.getByLabel('To', { exact: true }).fill('2025-10-31')
   await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}&from=2025-10-01&to=2025-10-31`)
   await expect(rows).toHaveCount(1)
+})
+
+test('the date inputs have visible From and To labels, and changing a date replaces the address, adding no history entry per change', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Page Date Entry Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'History Page Date Entry Service', months_interval: 1 })
+  for (const day of ['2025-09-30', '2025-10-15', '2025-11-01']) {
+    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: day })
+  }
+
+  await page.goto(`/s/my-space/history?equipment=${eq.id}`)
+  await expect(page.locator('.history-item')).toHaveCount(3)
+  const from = page.getByLabel('From', { exact: true })
+  const to = page.getByLabel('To', { exact: true })
+  await expect(from).toBeVisible()
+  await expect(to).toBeVisible()
+
+  // Typing a date goes keystroke by keystroke: each change replaces the
+  // address instead of pushing a browser history entry of its own.
+  const before = await page.evaluate(() => window.history.length)
+  await from.fill('2025-10-01')
+  await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}&from=2025-10-01`)
+  await from.fill('2025-10-02')
+  await from.fill('2025-10-03')
+  await to.fill('2025-10-31')
+  expect(await page.evaluate(() => window.history.length)).toBe(before)
+  await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}&from=2025-10-03&to=2025-10-31`)
 })
 
 test('the page shows the first 50 rows, then Show more in place', async ({ page }) => {
@@ -253,10 +279,10 @@ test('below 1024 px the reading, place and who are hidden, and the dates hide be
 
   const dates = page.getByRole('button', { name: 'Dates', exact: true })
   await expect(dates).toBeVisible()
-  await expect(page.getByPlaceholder('From')).toBeHidden()
+  await expect(page.getByLabel('From', { exact: true })).toBeHidden()
   await dates.click()
-  await expect(page.getByPlaceholder('From')).toBeVisible()
-  await page.getByPlaceholder('From').fill('2025-01-01')
+  await expect(page.getByLabel('From', { exact: true })).toBeVisible()
+  await page.getByLabel('From', { exact: true }).fill('2025-01-01')
   await expect(page.getByRole('button', { name: 'Since 1 Jan 2025' })).toBeVisible()
   await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}&from=2025-01-01`)
 })
