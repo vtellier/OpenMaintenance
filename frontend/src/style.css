@@ -665,6 +665,13 @@ a { color: var(--link); }
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  /* A button keeps its words whole beside a long text; .button--named is for
+     the ones that hold a name the user typed. */
+  overflow-wrap: break-word;
+}
+
+.button--named {
+  overflow-wrap: anywhere;
 }
 
 .button--main {

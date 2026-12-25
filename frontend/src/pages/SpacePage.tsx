@@ -234,8 +234,8 @@ export function SpacePage({ slug }: { slug: string }) {
         )}
 
         <div className="form__actions space-danger">
-          <button type="button" className="button button--secondary" onClick={() => setConfirmLeave(true)} disabled={acting}>Leave {space.name}</button>
-          {iAmOwner && <a className="button button--danger" href={spacePath(slug, '/space/delete')}>Delete {space.name}</a>}
+          <button type="button" className="button button--secondary button--named" onClick={() => setConfirmLeave(true)} disabled={acting}>Leave {space.name}</button>
+          {iAmOwner && <a className="button button--danger button--named" href={spacePath(slug, '/space/delete')}>Delete {space.name}</a>}
         </div>
 
         {confirmLeave && (

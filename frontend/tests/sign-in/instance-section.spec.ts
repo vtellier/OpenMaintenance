@@ -277,6 +277,15 @@ test('the Instance section fits the screen, even with the longest username and a
   const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth)
   await expect.poll(pageWidth, { message: 'the list is no wider than the screen' }).toBeLessThanOrEqual(width)
 
+  // A button's word is never cut in two to make room for the text beside it
+  // (#327): at 360 px a pending invite's Cancel stays on one line.
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.getByRole('button', { name: 'Create invite' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  const cancel = await page.getByRole('button', { name: 'Cancel', exact: true }).first().boundingBox()
+  expect(cancel!.height).toBeLessThanOrEqual(48)
+  await page.setViewportSize({ width, height: 780 })
+
   await row.getByRole('button', { name: `Actions for ${longName}` }).click()
   await expect(page.getByRole('button', { name: 'Reset password' })).toBeVisible()
   await expect.poll(pageWidth, { message: 'the menu is no wider than the screen' }).toBeLessThanOrEqual(width)
