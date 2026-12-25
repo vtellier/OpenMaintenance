@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, save,
-  selectEquipment, showsHours, taskChoices, toRequest, withExceptional,
+  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursLabel, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, save,
+  selectEquipment, showsHours, taskChoices, toRequest, whatWasDoneMode, whatWasDoneText, withExceptional,
 } from '@/lib/interventionForm'
 
 const engine = { id: 1, name: 'Engine', tracksHours: true, hours: 120 }
@@ -352,9 +352,65 @@ describe('equipmentChoices', () => {
 })
 
 describe('formTitle', () => {
-  it('reads "Edit job" for a job being edited, "Log work" otherwise', () => {
-    expect(formTitle({ editId: 7 })).toBe('Edit job')
+  it('reads "Edit this job" for a job being edited, "Log work" otherwise', () => {
+    expect(formTitle({ editId: 7 })).toBe('Edit this job')
     expect(formTitle({ editId: null })).toBe('Log work')
+  })
+
+  it('reads "Edit the hour meter replacement" or "Hour meter replaced" in replacement mode', () => {
+    expect(formTitle({ editId: 7, replacement: { meterStart: 0 } })).toBe('Edit the hour meter replacement')
+    expect(formTitle({ editId: null, replacement: { meterStart: 0 } })).toBe('Hour meter replaced')
+  })
+})
+
+// The edit form shows what was done as text, with Change to pick another
+// task, equipment or one-off repair (doc/gui/interventions.md, "Edit past
+// work"); a replacement's text cannot change, it cannot move
+// (doc/gui/interventions.md, "Hour-meter replacement mode").
+describe('whatWasDoneMode', () => {
+  it('shows the pickers on a new log, the text with Change on an edit', () => {
+    expect(whatWasDoneMode({ editId: null })).toBe('pickers')
+    expect(whatWasDoneMode({ editId: 7 })).toBe('changeable')
+  })
+
+  it('fixes the text on an hour-meter replacement, new or edited', () => {
+    expect(whatWasDoneMode({ editId: null, replacement: { meterStart: 0 } })).toBe('fixed')
+    expect(whatWasDoneMode({ editId: 7, replacement: { meterStart: null } })).toBe('fixed')
+  })
+})
+
+describe('whatWasDoneText', () => {
+  it('reads the equipment and the task', () => {
+    expect(whatWasDoneText({ equipmentId: 1, taskId: 10, isExceptional: false }, ctx)).toBe('Engine · Oil change')
+  })
+
+  it('reads the equipment and one-off repair on a one-off repair', () => {
+    expect(whatWasDoneText({ equipmentId: 1, taskId: null, isExceptional: true }, ctx)).toBe('Engine · one-off repair')
+  })
+
+  it('reads the equipment alone on a replacement', () => {
+    expect(whatWasDoneText({ equipmentId: 1, taskId: null, isExceptional: true, replacement: { meterStart: 0 } }, ctx)).toBe('Engine')
+  })
+
+  it('omits what is unknown', () => {
+    expect(whatWasDoneText({ equipmentId: null, taskId: 10, isExceptional: false }, ctx)).toBe('Oil change')
+    expect(whatWasDoneText({ equipmentId: 99, taskId: null, isExceptional: false }, ctx)).toBe('')
+  })
+})
+
+// The reading field's label: Hours on a new log, Hour meter on an edit
+// (doc/gui/interventions.md, "Edit past work"), the old counter's last
+// reading on a replacement (doc/gui/interventions.md, "Hour-meter
+// replacement mode").
+describe('hoursLabel', () => {
+  it('reads Hours on a new log, Hour meter on an edit', () => {
+    expect(hoursLabel({ editId: null })).toBe('Hours')
+    expect(hoursLabel({ editId: 7 })).toBe('Hour meter')
+  })
+
+  it("reads Old counter's last reading on a replacement, new or edited", () => {
+    expect(hoursLabel({ editId: null, replacement: { meterStart: 0 } })).toBe("Old counter's last reading")
+    expect(hoursLabel({ editId: 7, replacement: { meterStart: 0 } })).toBe("Old counter's last reading")
   })
 })
 
