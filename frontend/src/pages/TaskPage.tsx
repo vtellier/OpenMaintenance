@@ -26,6 +26,7 @@ import type { FilledValue, GiveDatesApi, GiveDatesFailure, GiveDatesValues } fro
 import { equipmentInterventions, newestFirst, taskInterventions } from '@/lib/interventions'
 import { logWorkHref } from '@/lib/logWorkStep1'
 import type { MenuItem } from '@/lib/menuItems'
+import { backHref } from '@/lib/navigation'
 import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toFileRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, FileRow, InterventionRow, SetAsideRow, TaskRow } from '@/lib/rows'
@@ -37,8 +38,8 @@ import type { SetAsideFormValues } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
 import {
-  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, mayBeOverdue, outOfServiceText, readsTotalHours, taskBackHref,
-  taskBackLabel, taskDeletedHash, taskPageTiming,
+  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, mayBeOverdue, outOfServiceText, readsTotalHours, taskBackLabel,
+  taskDeletedHash, taskPageTiming,
 } from '@/lib/taskPage'
 import { triggerText } from '@/lib/taskRow'
 import { atHours } from '@/lib/timingText'
@@ -476,7 +477,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   const timing = taskPageTiming(task, totalHours, outOfService)
   const parts = descriptionParts(task.description)
   const equipmentHref = spacePath(slug, '/equipments/' + equipmentId)
-  const backHref = taskBackHref(document.referrer, window.location.origin, equipmentHref)
+  const back = backHref(document.referrer, window.location.origin, equipmentHref)
 
   const menuItems: MenuItem[] = [
     { label: 'Edit', onSelect: () => setEditing(true) },
@@ -487,7 +488,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
     <section className="page">
       {deleteError && <div className="flash flash--error" role="alert">{deleteError}</div>}
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
-      <PageTopBar back={{ href: backHref, label: taskBackLabel(backHref, equipmentHref, eq.name ?? '') }}>
+      <PageTopBar back={{ href: back, label: taskBackLabel(back, equipmentHref, eq.name ?? '') }}>
         <button type="button" className="icon-button" aria-label="Edit" onClick={() => setEditing(true)}>
           <Icon name="edit" />
         </button>

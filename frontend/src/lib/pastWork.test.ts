@@ -48,7 +48,7 @@ describe('pastWorkFacts', () => {
 
   it('leaves out every fact that has no value', () => {
     expect(pastWorkFacts({}, null, false, NOW)).toEqual([])
-    expect(pastWorkFacts({ hoursAt: null, location: '', performedBy: '', expiryDate: null }, '', false, NOW)).toEqual([])
+    expect(pastWorkFacts({ hoursAt: null, location: '', performedBy: '' }, '', false, NOW)).toEqual([])
   })
 
   it('reads an hour-meter replacement as its two readings, with the total as in the list', () => {
