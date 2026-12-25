@@ -3454,6 +3454,27 @@ a.space-row:hover {
   width: 100%;
 }
 
+/* The result dialog's lines (LogWorkPage.tsx, "The result"): each saved job,
+   its name and equipment, and what comes next of it on the right. */
+.log-work__result-line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.log-work__result-line:last-child {
+  border-bottom: 0;
+}
+
+.log-work__result-next {
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+
 @media (min-width: 1024px) {
   .log-work__continue-bar {
     bottom: 16px;

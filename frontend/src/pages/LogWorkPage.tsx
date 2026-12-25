@@ -18,6 +18,8 @@ import {
   batchInputOf, doneDestination, photoFailureText, resultTitle, saveBatch, sendPhotos,
 } from '@/lib/logWorkSave'
 import type { PendingPhoto, PickedPhoto } from '@/lib/logWorkSave'
+import { resultLines, undoBatch } from '@/lib/logWorkResult'
+import type { ResultLine } from '@/lib/logWorkResult'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { timingText } from '@/lib/timingText'
@@ -40,8 +42,8 @@ const interventionApi = new InterventionApi(apiConfig)
  * whose tasks step 1 shows through the filter, preset to the equipment's
  * name. The page holds both steps' state, so Add or remove jobs and Continue
  * lose nothing, and the save's state: the photos picked, the refusal, and
- * the result of a saved batch (doc/gui/interventions.md, "Saving"). The
- * result's next dates and Undo belong to the next slice of the issue.
+ * the result of a saved batch (doc/gui/interventions.md, "Saving"), with its
+ * lines and its Undo (doc/gui/interventions.md, "The result" and "Undo").
  */
 export function LogWorkPage({ slug }: { slug: string }) {
   const [tasks, setTasks] = useState<TaskRow[]>([])
@@ -73,6 +75,9 @@ export function LogWorkPage({ slug }: { slug: string }) {
     photoFailures: PendingPhoto[]
   } | null>(null)
   const [retrying, setRetrying] = useState(false)
+  // The undo of the result, running, and its refusal when something changed since.
+  const [undoing, setUndoing] = useState(false)
+  const [undoRefusal, setUndoRefusal] = useState<string | null>(null)
 
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state.
@@ -120,6 +125,28 @@ export function LogWorkPage({ slug }: { slug: string }) {
       reloads.current += 1
     }
   }, [reload])
+
+  /**
+   * A refresh after a save or an undo, quiet: it sets the rows it loads and
+   * leaves the page as it is when a request fails, so a failed refresh never
+   * hides the result dialog or the form held in state. The result's next
+   * dates are read from the tasks it loads, and step 2 after an undo from the
+   * rows it puts back.
+   */
+  const refresh = useCallback(async () => {
+    const call = ++reloads.current
+    try {
+      const [rawTasks, rawEquipments, rawInterventions] = await Promise.all([
+        taskApi.listTasks({ slug, today: apiToday() }),
+        equipmentApi.listEquipments({ slug }),
+        interventionApi.listInterventions({ slug }),
+      ])
+      if (call !== reloads.current) return
+      setTasks(rawTasks.map(toTaskRow))
+      setEquipments(rawEquipments.map(toEquipmentRow))
+      setInterventions(rawInterventions.map(toInterventionRow))
+    } catch { /* quiet: the rows stay as they are */ }
+  }, [slug])
 
   function onToggle(task: TaskRow) {
     if (task.id == null) return
@@ -171,6 +198,8 @@ export function LogWorkPage({ slug }: { slug: string }) {
     }
     const ids = saved.result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
     const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file })), ids, interventionApi)
+    // The result's next dates are read from the tasks as the save left them.
+    await refresh()
     setResult({ count: jobs.length, interventions: saved.result.interventions, undo: saved.result.undo, photoFailures })
     setSaving(false)
   }
@@ -183,6 +212,24 @@ export function LogWorkPage({ slug }: { slug: string }) {
     const photoFailures = await sendPhotos(result.photoFailures, ids, interventionApi)
     setResult({ ...result, photoFailures })
     setRetrying(false)
+  }
+
+  // Undo (doc/gui/interventions.md, "Undo"): the token sent back as it is
+  // takes the jobs and their photos back and puts back what they changed;
+  // the page then returns to step 2 with everything as typed. Refused when
+  // something changed since, it changes nothing and says so in the dialog.
+  async function onUndo() {
+    if (result === null || undoing) return
+    setUndoing(true)
+    setUndoRefusal(null)
+    const failure = await undoBatch(slug, result.undo, interventionApi)
+    if (failure === null) {
+      await refresh()
+      setResult(null)
+    } else {
+      setUndoRefusal(failure)
+    }
+    setUndoing(false)
   }
 
   if (step === 2) {
@@ -207,9 +254,13 @@ export function LogWorkPage({ slug }: { slug: string }) {
         {result !== null && (
           <LogWorkResult
             title={resultTitle(result.count)}
+            lines={resultLines(result.interventions, tasks, equipments)}
             photoFailures={result.photoFailures.length}
             retrying={retrying}
             onRetry={onRetryPhotos}
+            undoing={undoing}
+            undoRefusal={undoRefusal}
+            onUndo={onUndo}
             onDone={() => { window.location.href = doneDestination(slug, entry) }}
           />
         )}
@@ -304,22 +355,39 @@ export function LogWorkPage({ slug }: { slug: string }) {
 }
 
 /**
- * The result of a saved batch (doc/gui/interventions.md, "Saving"): the count
- * of jobs logged, a photo that could not be added with Try again, and Done,
- * which returns to the page Log work was opened from, or to Home. The next
- * dates and Undo belong to the next slice of the issue.
+ * The result of a saved batch (doc/gui/interventions.md, "The result" and
+ * "Undo"): the count of jobs logged, each saved job with its name, its
+ * equipment and what comes next of it — a task's next date or how late it
+ * still is, a one-off repair in the history —, a photo that could not be
+ * added with Try again, Undo until the dialog is closed, and Done, which
+ * returns to the page Log work was opened from, or to Home.
  */
-function LogWorkResult({ title, photoFailures, retrying, onRetry, onDone }: {
+function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing, undoRefusal, onUndo, onDone }: {
   title: string
+  lines: ResultLine[]
   photoFailures: number
   retrying: boolean
   onRetry: () => void
+  undoing: boolean
+  undoRefusal: string | null
+  onUndo: () => void
   onDone: () => void
 }) {
   return (
     <div className="modal-overlay">
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <h2 className="modal__title">{title}</h2>
+        <div className="log-work__result-lines">
+          {lines.map((line, index) => (
+            <div key={line.id ?? `job-${index}`} className="log-work__result-line">
+              <span className="list-row__text">
+                <span className="list-row__title">{line.name}</span>
+                <span className="list-row__subtitle">{line.equipmentName}</span>
+              </span>
+              {line.text !== null && <span className="log-work__result-next">{line.text}</span>}
+            </div>
+          ))}
+        </div>
         {photoFailures > 0 && (
           <div className="flash flash--error">
             {photoFailureText(photoFailures)}{' '}
@@ -328,8 +396,12 @@ function LogWorkResult({ title, photoFailures, retrying, onRetry, onDone }: {
             </button>
           </div>
         )}
+        {undoRefusal !== null && <div className="flash flash--error">{undoRefusal}</div>}
         <div className="modal__actions">
           <button type="button" className="button button--main" onClick={onDone}>Done</button>
+          <button type="button" className="button button--secondary" onClick={onUndo} disabled={undoing}>
+            {undoing ? 'Undoing...' : 'Undo'}
+          </button>
         </div>
       </div>
     </div>
