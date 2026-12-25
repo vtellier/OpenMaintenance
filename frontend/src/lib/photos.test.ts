@@ -91,12 +91,17 @@ describe.each(owners)('uploadPhotos, for a %s', which => {
 })
 
 describe('photoThumbnailUrl', () => {
-  it('asks the server for the small copy of a photo, the thumbnail a grid shows (#320)', () => {
-    expect(photoThumbnailUrl('/api/interventions/7/files/abc.jpg')).toBe('/api/interventions/7/files/abc.jpg?size=small')
+  it('asks for the small copy on rows and the edit form thumbnail', () => {
+    expect(photoThumbnailUrl('/api/interventions/7/files/abc.jpg', 'small')).toBe('/api/interventions/7/files/abc.jpg?size=small')
+  })
+
+  it('asks for the medium copy on cards, photo grids and the top of the equipment page (#356)', () => {
+    expect(photoThumbnailUrl('/api/interventions/7/files/abc.jpg', 'medium')).toBe('/api/interventions/7/files/abc.jpg?size=medium')
   })
 
   it('adds the size to an address that already carries a query', () => {
-    expect(photoThumbnailUrl('/api/equipments/3/photo/abc.jpg?view=1')).toBe('/api/equipments/3/photo/abc.jpg?view=1&size=small')
+    expect(photoThumbnailUrl('/api/equipments/3/photo/abc.jpg?view=1', 'small')).toBe('/api/equipments/3/photo/abc.jpg?view=1&size=small')
+    expect(photoThumbnailUrl('/api/equipments/3/photo/abc.jpg?view=1', 'medium')).toBe('/api/equipments/3/photo/abc.jpg?view=1&size=medium')
   })
 })
 

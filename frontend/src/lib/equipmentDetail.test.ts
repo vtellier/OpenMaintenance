@@ -102,27 +102,38 @@ describe('taskRowsInOrder', () => {
 
 describe('taskRowThumbnail', () => {
   it("takes the task's first photo when it has one", () => {
-    expect(taskRowThumbnail({ photoUrl: '/api/tasks/4/files/a.png' }, {})).toEqual({ kind: 'task-photo', url: '/api/tasks/4/files/a.png?size=small' })
+    expect(taskRowThumbnail({ photoUrl: '/api/tasks/4/files/a.png' }, {}, 'small')).toEqual({ kind: 'task-photo', url: '/api/tasks/4/files/a.png?size=small' })
   })
 
   it("falls back to the equipment's photo, then to its emoji", () => {
-    expect(taskRowThumbnail({}, { photo: { url: '/api/equipments/4/photo/b.png', missing: false } }))
+    expect(taskRowThumbnail({}, { photo: { url: '/api/equipments/4/photo/b.png', missing: false } }, 'small'))
       .toEqual({ kind: 'equipment-photo', url: '/api/equipments/4/photo/b.png?size=small' })
     // A photo missing on the server falls back to the emoji, as no photo would.
-    expect(taskRowThumbnail({}, { photo: { url: '/api/equipments/4/photo/b.png', missing: true } })).toEqual({ kind: 'emoji' })
-    expect(taskRowThumbnail({}, {})).toEqual({ kind: 'emoji' })
+    expect(taskRowThumbnail({}, { photo: { url: '/api/equipments/4/photo/b.png', missing: true } }, 'small')).toEqual({ kind: 'emoji' })
+    expect(taskRowThumbnail({}, {}, 'small')).toEqual({ kind: 'emoji' })
+  })
+
+  it('asks for the copy at the size the screen shows the row at (#356)', () => {
+    expect(taskRowThumbnail({ photoUrl: '/api/tasks/4/files/a.png' }, {}, 'medium')).toEqual({ kind: 'task-photo', url: '/api/tasks/4/files/a.png?size=medium' })
+    expect(taskRowThumbnail({}, { photo: { url: '/api/equipments/4/photo/b.png', missing: false } }, 'medium'))
+      .toEqual({ kind: 'equipment-photo', url: '/api/equipments/4/photo/b.png?size=medium' })
   })
 })
 
 describe('equipmentThumbnail', () => {
   it("takes the equipment's photo, or its emoji without one", () => {
-    expect(equipmentThumbnail({ photo: { url: '/api/equipments/4/photo/b.png', missing: false } }))
+    expect(equipmentThumbnail({ photo: { url: '/api/equipments/4/photo/b.png', missing: false } }, 'small'))
       .toEqual({ kind: 'equipment-photo', url: '/api/equipments/4/photo/b.png?size=small' })
     // A photo missing on the server falls back to the emoji, as no photo would.
-    expect(equipmentThumbnail({ photo: { url: '/api/equipments/4/photo/b.png', missing: true } })).toEqual({ kind: 'emoji' })
-    expect(equipmentThumbnail({ photo: null })).toEqual({ kind: 'emoji' })
-    expect(equipmentThumbnail({})).toEqual({ kind: 'emoji' })
-    expect(equipmentThumbnail(undefined)).toEqual({ kind: 'emoji' })
+    expect(equipmentThumbnail({ photo: { url: '/api/equipments/4/photo/b.png', missing: true } }, 'small')).toEqual({ kind: 'emoji' })
+    expect(equipmentThumbnail({ photo: null }, 'small')).toEqual({ kind: 'emoji' })
+    expect(equipmentThumbnail({}, 'small')).toEqual({ kind: 'emoji' })
+    expect(equipmentThumbnail(undefined, 'small')).toEqual({ kind: 'emoji' })
+  })
+
+  it('asks for the medium copy on cards and the top of the equipment page (#356)', () => {
+    expect(equipmentThumbnail({ photo: { url: '/api/equipments/4/photo/b.png', missing: false } }, 'medium'))
+      .toEqual({ kind: 'equipment-photo', url: '/api/equipments/4/photo/b.png?size=medium' })
   })
 })
 
