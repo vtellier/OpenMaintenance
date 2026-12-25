@@ -77,7 +77,8 @@ export interface ComingUp {
 /**
  * The Coming up timeline (doc/gui/dashboard.md, "Coming up"). The late tasks
  * of Do next come first when shown, each with a bar from its due date to
- * today — a dot on today for one overdue by its hours, which has no date —
+ * today — a dot on today for one overdue by its hours, which has no date, or
+ * due today, whose bar would have no width —
  * then one line per task by date, a dot at its next due date, or a hollow one
  * at a set-aside task's return date. A task counted in hours with no date in
  * the period — none, or one past it — is a line under the timeline. The axis runs from today to the period's end, or from
@@ -104,7 +105,9 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
 
   const lines: ComingUpLine[] = []
   // The late tasks first, in Do next's order (doc/data-model.md, "Ranking
-  // tasks by urgency"): a bar from the due date to today, or a dot on today.
+  // tasks by urgency"): a bar from the due date to today, or a dot on today
+  // for one overdue by its hours, which has no date, or due today, whose bar
+  // would have no width.
   for (const task of late) {
     if (task.id == null) continue
     const timing = timingText(task, { now })
@@ -117,7 +120,7 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
       color: timing.color,
       textAt: todayAt,
     }
-    if (task.nextDueDate != null && task.nextDueDate <= today) {
+    if (task.nextDueDate != null && task.nextDueDate < today) {
       lines.push({ ...base, kind: 'late-bar', bar: { from: Math.max(0, position(task.nextDueDate)), to: todayAt } })
     } else {
       lines.push({ ...base, kind: 'late-dot', dot: todayAt })

@@ -240,6 +240,20 @@ describe('comingUpTimeline, the late lines', () => {
     expect(axis.start).toBe('2026-03-01')
     expect(axis.today).toBe(0)
   })
+
+  it('draws a dot on today for a late task due today, not a zero-width bar', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Due today', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: 0, nextDueDate: '2026-03-01', urgency: 1 },
+    ]
+    const { lines, axis } = comingUpTimeline(tasks, options({ today: '2026-03-01', showLate: true }))
+    expect(axis.start).toBe('2026-03-01')
+    expect(lines.map(l => l.kind)).toEqual(['late-dot'])
+    expect(lines[0].dot).toBe(axis.today)
+    expect(lines[0].bar).toBeUndefined()
+    expect(lines[0].textAt).toBe(axis.today)
+    expect(lines[0].text).toBe('Due today')
+    expect(lines[0].color).toBe('late')
+  })
 })
 
 describe('comingUpTimeline, the hour-meter lines', () => {

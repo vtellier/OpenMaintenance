@@ -24,6 +24,26 @@ function day(offset: number): string {
   return `${d.getFullYear()}-${month}-${date}`
 }
 
+/** A date plus calendar months, on the same day or the target month's last day: the backend's addMonths. */
+function addMonths(date: Date, months: number): Date {
+  const first = new Date(date.getFullYear(), date.getMonth() + months, 1)
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), lastDay))
+}
+
+/** A done date and a months interval whose next due date is today, found by the backend's addMonths round trip. */
+function dueToday(): { doneDate: string; monthsInterval: number } {
+  const today = new Date()
+  for (let k = 1; k <= 12; k++) {
+    const baseline = addMonths(today, -k)
+    if (addMonths(baseline, k).toDateString() !== today.toDateString()) continue
+    const month = String(baseline.getMonth() + 1).padStart(2, '0')
+    const date = String(baseline.getDate()).padStart(2, '0')
+    return { doneDate: `${baseline.getFullYear()}-${month}-${date}`, monthsInterval: k }
+  }
+  throw new Error('no done date due today found')
+}
+
 /**
  * Answers the equipment and task lists with only the given equipments' own
  * data, read through to the real API: the page shows this test's tasks alone.
@@ -132,6 +152,30 @@ test('on a computer the late tasks show checked by default, each with its bar, a
 
   await checkbox.check()
   await expect(srLinks(page)).toHaveCount(2)
+
+  await deleteEquipments(page, [boat.id])
+})
+
+test('a late task due today gets a dot on today, not a zero-width bar', async ({ page }) => {
+  const boat = await apiPost(page, '/spaces/my-space/equipments', { name: 'Coming Up Today Boat' })
+  const { doneDate, monthsInterval } = dueToday()
+  const task = await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: boat.id, name: 'Coming Up Due today', months_interval: monthsInterval,
+  })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: doneDate })
+  await scopeLists(page, [boat.id])
+
+  await page.goto('/')
+  const section = page.locator('.coming-up')
+  // Due today is overdue: it leads the timeline when the late tasks show.
+  await expect(page.getByRole('checkbox', { name: 'Show late tasks', exact: true })).toBeChecked()
+  const links = srLinks(page)
+  await expect(links).toHaveCount(1)
+  await expect(links.nth(0)).toContainText('Coming Up Due today')
+  await expect(links.nth(0)).toContainText('Due today')
+  const row = section.locator('.coming-up__row').filter({ hasText: 'Coming Up Due today' })
+  await expect(row.locator('.coming-up__dot--late')).toHaveCount(1)
+  await expect(row.locator('.coming-up__bar')).toHaveCount(0)
 
   await deleteEquipments(page, [boat.id])
 })
