@@ -85,8 +85,8 @@ fewer hours are left than shown.
 **The reminder** is a line at the top of the section. The section never has a second one.
 
 - **An equipment is due for a reading** when its reading is older than 7 days, or when it has none, unless the [block above](#tasks-that-may-be-overdue) already asks for it.
-- **Text**: "Main engine is due for a reading. If it has run since, fewer hours are left than shown.", or "2 are due for a reading. If they have run since, fewer hours are left than shown." When all of them have no reading yet, only the first sentence.
-- **One button**, **Read it** or **Read them**, opens one form for all those due, the ones not unfolded included, oldest reading first.
+- **Text**: "Main engine is due for a reading. If it has run since, fewer hours are left than shown.", or "2 are due for a reading. If they have run since, fewer hours are left than shown." When none of them shows hours left, only the first sentence.
+- **One button**, **Read it** or **Read them**, opens one form for all those due, the ones not unfolded included: those with no reading yet first, then the oldest reading.
 - **Nothing due**: the line goes away, and **Update** beside the title opens the same form for every equipment of the section.
 
 **The form**, titled "Read the hour meters": "Leave the number as it is when it has not run since."
