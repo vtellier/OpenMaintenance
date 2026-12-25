@@ -269,6 +269,7 @@ Requests to the app itself are not touched.
 | `equipment-photo.spec.ts` | Flow, not a bug: the photo of an equipment (doc/gui/photos.md, "Equipment photo"; doc/gui/equipments.md, "Equipment page" part 1, "Flow: Add or edit an equipment") — the emoji without one, Add its photo on the page and in the edit form, Change and Remove there, each saved at once, and the viewer of the Photos part with Use as the equipment's photo (a copy: deleting the original changes nothing) and Delete photo from where the photo comes from (issue #322) | — |
 | `equipment-page-menu.spec.ts` | Flow, not a bug: the equipment page's top bar of the new look (doc/gui/equipments.md, "Equipment page"; doc/gui/tasks.md, "Export tasks") — Edit, and the ⋯ menu with Edit, Report, Export tasks, Correct the reading, Hour meter replaced and Delete equipment, each only when it applies: Report and Export tasks only while the equipment has tasks, the hour-meter actions only when it tracks hours, Correct the reading only when it has a reading (issue #322) | — |
 | `equipment-new-look.spec.ts` | Review of #322: the equipment screens' look against the approved prototype (doc/gui/design.md, "Look" and "Common parts") — the page top bar on the edit, delete and hours pages instead of a "← Back" link; on the equipment page, round mint buttons, no underlined button-links, the hour-meter block mint, the name close to its notes, no browser-blue links; on the list, a round mint Add and the group menu a round icon button | — |
+| `log-work-step-1.spec.ts` | Flow, not a bug: Log work's step 1, choose the jobs (doc/gui/interventions.md, "Step 1: choose the jobs") — the tasks by section in urgency order with the out-of-service ones folded, the filter that never unticks, the one-off repair and its equipment, the count on the Continue button, and the three ways in (issue #323) | — |
 
 ## Flow map
 
@@ -383,6 +384,7 @@ is the bug.
 
 | Flow | Spec |
 |---|---|
+| Step 1, choose the jobs: the tasks by section, the filter, the one-off repair, the count on the Continue button, the three ways in | `log-work-step-1.spec.ts` |
 | Opened from Done, prefilled | `done-opens-full-form-prefilled.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Opened from "+ Log intervention" (equipment History tab, global History) | `equipment-history-appears-after-add.spec.ts`, `history-log-and-layout.spec.ts`, `intervention-form-keeps-input-on-data-load.spec.ts` |
 | Fields: equipment list with decommissioned last | `decommissioned-equipment.spec.ts` |
