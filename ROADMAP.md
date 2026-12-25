@@ -330,7 +330,7 @@ Released 2026-12-23 from the integration branch `release/v2.3.0` (PR #300).
 Ships at once from `release/v3.0.0`. The issues, in order, are in the Work checklist of #313.
 
 - [x] Audit, prototype approved by the maintainer, specs (`doc/gui/`, ADR 0014, ADR 0015)
-- [ ] The issues of #313
+- [x] The issues of #313 (#315–#327, PRs #328–#340); release PR into `main` open
 
 ## Released
 
