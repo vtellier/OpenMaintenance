@@ -43,10 +43,14 @@ test('the due status follows the date of the device, not the UTC date', async ({
   })
 
   await page.goto('/')
-  // Unfold the overdue tasks past the three cards, when there are any, then
-  // read the text where the task stands.
-  const more = page.getByRole('button', { name: /See \d+ more overdue/ })
-  if (await more.count() > 0) await more.click()
+  if (!west) {
+    // Unfold the overdue tasks past the three cards, when there are any. Wait
+    // for Do next first: count() does not wait, and finds no button on a Home
+    // that is still loading.
+    await expect(page.getByRole('heading', { name: 'Do next', exact: true })).toBeVisible()
+    const more = page.getByRole('button', { name: /See \d+ more overdue/ })
+    if (await more.count() > 0) await more.click()
+  }
   const home = west
     ? page.locator('.coming-up__row').filter({ hasText: task })
     : page.locator('.do-next').filter({ hasText: task })
