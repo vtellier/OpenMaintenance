@@ -188,6 +188,19 @@ export function searchRowOf(kind: SearchKind, item: SearchItem, slug: string): S
   }
 }
 
+/**
+ * Whether the passage is the row's own name, so the row shows the name once
+ * (doc/gui/search.md, "Results": a row shows its name and the passage that
+ * matches): the API cuts the passage from the first of the row's texts that
+ * holds a word, the name first, so a passage that reads exactly the name
+ * means the name matched — the title then carries the highlight and the
+ * repeated line under it is dropped. A passage cut from another field, or a
+ * window of a name longer than the passage, keeps the line.
+ */
+export function passageIsName(row: SearchRow): boolean {
+  return row.name !== '' && row.passage.map(piece => piece.text).join('') === row.name
+}
+
 /** One section of the results, with its rows. */
 export interface SearchSectionView {
   kind: SearchKind

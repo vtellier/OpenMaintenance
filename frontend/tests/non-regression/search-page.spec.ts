@@ -378,3 +378,27 @@ test('an out-of-service equipment and what belongs to it are found, marked', asy
   await expect(section(page, 'Tasks').getByRole('link', { name: /Yarrow Hull check/ }))
     .toContainText('Out of service since 3 Mar 2024')
 })
+
+test('a row whose name matches shows it once, highlighted in the title; a row found by another field keeps its passage line', async ({ page }) => {
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Titlecase Hélice' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Descfind Engine' })
+  await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: eq.id, name: 'Descfind Task', description: 'Uses helice oil', months_interval: 12,
+  })
+
+  await page.goto('/s/my-space/search')
+  await field(page).fill('helice')
+
+  // The name matched: the title carries the highlight, and the name is not
+  // repeated on a passage line under it.
+  const equipmentRow = section(page, 'Equipment').getByRole('link', { name: /Titlecase Hélice/ })
+  await expect(equipmentRow.locator('.list-row__title')).toHaveText('Titlecase Hélice')
+  await expect(equipmentRow.locator('.list-row__title').locator('mark')).toHaveText('Hélice')
+  await expect(equipmentRow.locator('.list-row__subtitle')).toHaveCount(0)
+
+  // Found by its description: the name stays plain, the passage line shows.
+  const taskRow = section(page, 'Tasks').getByRole('link', { name: /Descfind Task/ })
+  await expect(taskRow.locator('.list-row__title')).toHaveText('Descfind Task')
+  await expect(taskRow.locator('.list-row__title').locator('mark')).toHaveCount(0)
+  await expect(taskRow.locator('.list-row__subtitle').locator('mark')).toHaveText('helice')
+})

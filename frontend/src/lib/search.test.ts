@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SearchItem, SearchResults } from '@generated/api'
 import {
-  SEARCH_KINDS, isSearchFocusKey, nothingFound, nothingFoundText, searchFailedText, searchHref,
+  SEARCH_KINDS, isSearchFocusKey, nothingFound, nothingFoundText, passageIsName, searchFailedText, searchHref,
   searchIntroText, searchMaxQuery, searchOpenHref, searchQueryOf, searchRowOf, searchSectionsOf, showAllText,
 } from '@/lib/search'
 
@@ -175,6 +175,32 @@ describe('the `/` key of the top bar search box', () => {
     expect(isSearchFocusKey('/', noModifier, false, true)).toBe(false)
     expect(isSearchFocusKey('a', noModifier, false, false)).toBe(false)
     expect(isSearchFocusKey('Enter', noModifier, false, false)).toBe(false)
+  })
+})
+
+describe('passageIsName', () => {
+  it('reads the passage as the name when the name matched', () => {
+    const row = searchRowOf('equipments', item({
+      id: 3,
+      name: 'Wobble Hélice',
+      passage: [{ text: 'Wobble ', match: false }, { text: 'Hélice', match: true }],
+    }), 'my-space')
+    expect(passageIsName(row)).toBe(true)
+  })
+
+  it('does not when the passage is cut from another field, or is a window of a longer name', () => {
+    const described = searchRowOf('tasks', item({
+      id: 4,
+      name: 'Oil change',
+      passage: [{ text: 'Uses ', match: false }, { text: 'helice', match: true }, { text: ' oil', match: false }],
+    }), 'my-space')
+    expect(passageIsName(described)).toBe(false)
+    const long = searchRowOf('equipments', item({
+      id: 5,
+      name: 'A'.repeat(120),
+      passage: [{ text: 'A'.repeat(100), match: true }],
+    }), 'my-space')
+    expect(passageIsName(long)).toBe(false)
   })
 })
 
