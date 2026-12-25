@@ -90,7 +90,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
       <PageTopBar back={{ href: spacePath(slug), label: 'Home' }} />
       <h1>Can't do yet</h1>
-      <p>{SET_ASIDE_PAGE_INTRO}</p>
+      <p className="text-muted">{SET_ASIDE_PAGE_INTRO}</p>
       {sections.length === 0
         ? <p>{NOTHING_SET_ASIDE_TEXT}</p>
         : sections.map(section => (
@@ -100,15 +100,15 @@ export function SetAsidePage({ slug }: { slug: string }) {
               const timing = timingText(task)
               return (
                 <div key={task.id} className="list-row">
-                  <span className="list-row__text">
-                    <a className="list-row__title" href={spacePath(slug, '/tasks/' + task.id)}>{task.name}</a>
+                  <a className="list-row__text list-row__link" href={spacePath(slug, '/tasks/' + task.id)}>
+                    <span className="list-row__title">{task.name}</span>
                     {task.setAside != null && (
                       <span className="list-row__subtitle">{setAsideRowSubtitle(task.setAside, equipmentNameOf(task))}</span>
                     )}
                     {timing != null && (
                       <span className={`list-row__subtitle text-${timing.color}`}>{timing.short}</span>
                     )}
-                  </span>
+                  </a>
                   <button type="button" className="button button--secondary" onClick={() => void onBringBack(task)}>
                     Bring back
                   </button>

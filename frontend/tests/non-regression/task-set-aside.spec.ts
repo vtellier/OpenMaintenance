@@ -30,6 +30,18 @@ async function setAsideViaApi(page: Page, taskId: number, input: Record<string, 
   expect(res.ok(), `PUT set-aside: ${await res.text()}`).toBeTruthy()
 }
 
+/** The computed color of a CSS token, read through a probe element. */
+async function tokenColor(page: Page, token: string): Promise<string> {
+  return page.evaluate(t => {
+    const probe = document.createElement('span')
+    probe.style.color = `var(${t})`
+    document.body.appendChild(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  }, token)
+}
+
 test('Set aside on the task page shows the note, and Undo takes it back', async ({ page }) => {
   const { task } = await makeTask(page, 'SA Form Boat', 'SA Life raft service')
   await page.goto(`/s/my-space/tasks/${task.id}`)
@@ -227,6 +239,32 @@ test('the Can\'t do yet page lists the set-aside tasks by reason, and a row open
   // The row opens the task page.
   await row.getByRole('link', { name: 'SA Page Engine oil' }).click()
   await expect(page).toHaveURL(`/s/my-space/tasks/${task.id}`)
+})
+
+test('a row\'s whole text block links to the task in plain text color, and the intro is muted', async ({ page }) => {
+  const { task } = await makeTask(page, 'SA Link Boat', 'SA Link Task')
+  await setAsideViaApi(page, task.id, { reason: 'professional', note: 'Rigger', until: day(60) })
+
+  await page.goto('/s/my-space/set-aside')
+
+  // The intro is muted.
+  const intro = page.getByText(/Each of these needs something first\./)
+  await expect(intro).toBeVisible()
+  expect(await intro.evaluate(el => getComputedStyle(el).color)).toBe(await tokenColor(page, '--muted'))
+
+  // The whole text block is one link: the name and the lines under it.
+  const row = page.locator('.list-row').filter({ hasText: 'SA Link Task' })
+  const link = row.getByRole('link')
+  await expect(link).toHaveAttribute('href', `/s/my-space/tasks/${task.id}`)
+  await expect(link).toContainText('SA Link Task')
+  await expect(link).toContainText('SA Link Boat')
+  await expect(link).toContainText('Rigger')
+  await expect(link).toContainText(/back on \d{1,2} [A-Z][a-z]{2}/)
+
+  // Plain text color, not the browser's link blue, and no underline.
+  const rowColor = await row.evaluate(el => getComputedStyle(el).color)
+  expect(await link.evaluate(el => getComputedStyle(el).color)).toBe(rowColor)
+  expect(await link.evaluate(el => getComputedStyle(el).textDecorationLine)).toBe('none')
 })
 
 test('Bring back on a row acts at once, and Undo puts the row back', async ({ page }) => {
