@@ -2,11 +2,15 @@ import { formatCalendarDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { interventionReadingsText } from '@/lib/format'
 import { backHref } from '@/lib/navigation'
+import { taskBackLabel } from '@/lib/taskPage'
 import type { InterventionRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 
 // The rules of the past-work page (doc/gui/history.md, "Past-work page").
 // Pages only render them.
+
+/** What a failed load of the past-work page says, with Try again (doc/gui/design.md, "Layout"). */
+export const PAST_WORK_LOAD_ERROR = 'Could not load the job. Try again.'
 
 /**
  * The line under the title: "Done on 24 Apr", with the year when it is not
@@ -58,4 +62,22 @@ export function pastWorkHref(slug: string, id: number): string {
  */
 export function pastWorkBackHref(slug: string, referrer: string, origin: string): string {
   return backHref(referrer, origin, spacePath(slug, '/history'))
+}
+
+/**
+ * The name Back on the past-work page gives where it leads (navigation.md,
+ * "Pages below a section", as taskBackLabel does): the task's name when it
+ * leads to the job's task page, the equipment's name when it leads to its
+ * page, and the section's name otherwise.
+ */
+export function pastWorkBackLabel(
+  href: string,
+  taskHref: string | null,
+  taskName: string | null,
+  equipmentHref: string,
+  equipmentName: string,
+): string {
+  const path = href.split(/[?#]/)[0]
+  if (taskHref != null && taskName != null && path === taskHref.split(/[?#]/)[0]) return taskName
+  return taskBackLabel(href, equipmentHref, equipmentName)
 }

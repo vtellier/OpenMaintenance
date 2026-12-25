@@ -6,6 +6,7 @@ import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { Icon } from '@/components/icons'
 import { LoadFailed } from '@/components/LoadFailed'
+import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
 import { PageLoading } from '@/components/PageLoading'
 import { PageTopBar } from '@/components/PageTopBar'
@@ -16,8 +17,9 @@ import { responseOf } from '@/lib/format'
 import type { InterventionFormSource } from '@/lib/interventionForm'
 import { interventionTaskLabel } from '@/lib/interventions'
 import type { MenuItem } from '@/lib/menuItems'
+import { stashMessage } from '@/lib/message'
 import { replacedEquipmentIds } from '@/lib/meterReplacement'
-import { doneOnText, pastWorkBackHref, pastWorkFacts } from '@/lib/pastWork'
+import { PAST_WORK_LOAD_ERROR, doneOnText, pastWorkBackHref, pastWorkBackLabel, pastWorkFacts } from '@/lib/pastWork'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
@@ -63,6 +65,8 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
   const [loaded, setLoaded] = useState(false)
   const [gone, setGone] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // The message of the new look: "Saved." once an edit is saved.
+  const [message, setMessage] = useState<string | null>(null)
 
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
@@ -105,12 +109,13 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
       setInterventions(invs.map(toInterventionRow))
       setTask(taskRaw !== null ? toTaskRow(taskRaw) : null)
       setWithTotal(replacedEquipmentIds(invs.map(toInterventionRow)).has(equipmentId))
+      setLoadError(null)
       setLoaded(true)
     } catch (err) {
       if (signal?.aborted || call !== reloads.current) return null
       // A job that is gone (404) says so; anything else is a load failure.
       if (responseOf(err)?.status === 404) setGone(true)
-      else setLoadError('Could not load the job. Try again.')
+      else setLoadError(PAST_WORK_LOAD_ERROR)
       setLoaded(true)
     }
     return fresh
@@ -129,12 +134,13 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
   // opened from when that was in the app, History otherwise.
   const back = pastWorkBackHref(slug, document.referrer, window.location.origin)
 
-  // Once the edit is saved: reload the page on the edited job, then ask about
-  // the reading it may have left in doubt, against the reloaded equipments
-  // (the ones held before, if the reload failed).
+  // Once the edit is saved: reload the page on the edited job, say so, then
+  // ask about the reading it may have left in doubt, against the reloaded
+  // equipments (the ones held before, if the reload failed).
   async function onFormSaved(before: ReadingQuestion | null) {
     setFormSource(null)
     const fresh = await reload()
+    if (fresh !== null) setMessage('Saved.')
     setQuestion(stillAsked(before, fresh ?? equipments))
   }
 
@@ -148,6 +154,14 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
     }
   }
 
+  // A deleted job leaves the page for Back once any question on the reading
+  // is answered. The leave is a full page load, which loses the state, so the
+  // message is stashed for the page landed on to show.
+  function leaveDeleted() {
+    stashMessage('Job deleted.')
+    window.location.href = back
+  }
+
   async function onDeleted(doubt: ReadingDoubt | null) {
     setDeleteTarget(null)
     const asked = stillAsked(doubt, (await reloadEquipments()) ?? equipments)
@@ -155,7 +169,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
       setQuestion(asked)
       setLeaveForBack(true)
     } else {
-      window.location.href = back
+      leaveDeleted()
     }
   }
 
@@ -163,12 +177,17 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
     setQuestion(null)
     if (leaveForBack) {
       setLeaveForBack(false)
-      window.location.href = back
+      leaveDeleted()
     }
   }
 
   async function onReadingSet() {
     setQuestion(null)
+    if (leaveForBack) {
+      setLeaveForBack(false)
+      leaveDeleted()
+      return
+    }
     await reload()
   }
 
@@ -186,12 +205,21 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
   if (loadError !== null || intervention === null || equipment === null || equipment.id == null) {
     return (
       <section className="page">
-        <LoadFailed message={loadError ?? 'Could not load the job. Try again.'} onRetry={() => reload()} />
+        <LoadFailed message={loadError ?? PAST_WORK_LOAD_ERROR} onRetry={() => reload()} />
       </section>
     )
   }
 
   const title = interventionTaskLabel(intervention, tasks)
+  // Back names where it leads: the task's name on its task page, the
+  // equipment's on its page, the section's otherwise.
+  const backLabel = pastWorkBackLabel(
+    back,
+    intervention.taskId != null ? spacePath(slug, '/tasks/' + intervention.taskId) : null,
+    task?.name ?? null,
+    spacePath(slug, '/equipments/' + equipment.id),
+    equipment.name ?? '',
+  )
   const facts = pastWorkFacts(intervention, equipment.name, withTotal)
   const menuItems: MenuItem[] = [
     { label: 'Edit', onSelect: () => setFormSource({ edit: intervention }) },
@@ -200,7 +228,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
 
   return (
     <section className="page">
-      <PageTopBar back={{ href: back, label: 'History' }}>
+      <PageTopBar back={{ href: back, label: backLabel }}>
         <button type="button" className="icon-button" aria-label="Edit" onClick={() => setFormSource({ edit: intervention })}>
           <Icon name="edit" />
         </button>
@@ -257,6 +285,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
       {question && (isCounterQuestion(question)
         ? <CounterQuestionModal question={question} onKeep={onQuestionKeep} onSet={onReadingSet} />
         : <ReadingDoubtModal slug={slug} doubt={question} onKeep={onQuestionKeep} />)}
+      <Message text={message} onExpire={() => setMessage(null)} />
     </section>
   )
 }
