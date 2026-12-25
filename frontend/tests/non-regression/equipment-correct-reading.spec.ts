@@ -67,7 +67,7 @@ test('Cancel changes nothing, not even the freshness', async ({ page }) => {
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours/correct?hours=300`)
   await expect(page.getByLabel('Corrected reading')).toHaveValue('300')
-  await page.getByRole('link', { name: 'Cancel' }).click()
+  await page.getByRole('link', { name: 'Cancel', exact: true }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.hour-meter')).toContainText('500 h')

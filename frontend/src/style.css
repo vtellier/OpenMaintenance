@@ -148,7 +148,20 @@
 
 .hidden { display: none !important; }
 
-body { margin: 0; }
+/* A name typed without a space breaks rather than scroll the page sideways
+   (doc/gui/design.md, "Layout"). The navigation, the pickers and the
+   report's sheet keep their words whole. */
+body { margin: 0; overflow-wrap: anywhere; }
+nav, .seg, .report-doc { overflow-wrap: normal; }
+
+::placeholder { color: var(--muted); opacity: 1; }
+
+/* The keyboard's focus is scrolled clear of what stays at the bottom: the
+   bottom tabs, and Log work's Continue or Save bar above them. */
+@media (max-width: 1023px) {
+  html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+html:has(.log-work__continue-bar) { scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 
 button, a { font: inherit; }
 
@@ -643,7 +656,7 @@ a { color: var(--link); }
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 20px;
+  padding: 6px 20px;
   border: 0;
   border-radius: var(--radius-button);
   background: none;
@@ -749,7 +762,7 @@ code {
   flex: 1;
   border: 0;
   background: none;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 13px;
   border-radius: calc(var(--radius-card) - 3px);
   font-weight: 600;
@@ -3494,6 +3507,7 @@ a.space-row:hover {
 }
 
 .topbar__back {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;

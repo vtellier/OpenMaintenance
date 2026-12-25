@@ -341,3 +341,15 @@ describe('the one button system (#327)', () => {
     }
   })
 })
+
+// Issue #327, slice 3, the last pass over every screen (doc/gui/design.md:
+// "A button is 44 px high at least", "Text has a contrast of 4.5:1 or more").
+describe('the last pass (#327)', () => {
+  test('a choice of the segmented picker is 44px high', () => {
+    expect(blockOf('.seg button {')).toContain('min-height: 44px')
+  })
+
+  test('a placeholder takes the muted text, which keeps its contrast, not the browser grey', () => {
+    expect(blockOf('::placeholder {')).toContain('color: var(--muted)')
+  })
+})

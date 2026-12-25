@@ -29,6 +29,7 @@ test.describe('the pages below the equipment section have the page top bar', () 
     ['edit', 'Edit equipment', 'edit'],
     ['delete', 'Delete equipment', 'delete'],
     ['edit/hours', 'Update hours', 'hours'],
+    ['edit/hours/correct', 'Correct reading', 'correct'],
   ] as const) {
     test(`the ${heading} page: Back names the equipment it leads to, no "← Back" link`, async ({ page }) => {
       const eq = await apiPost(page, '/spaces/my-space/equipments', { name: `Look Topbar ${tag}`, tracks_hours: true, hours: 100 })

@@ -8,6 +8,7 @@ import { toEquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 import { formatTimestampDate } from '@/lib/timestamp'
 import type { IsoTimestamp } from '@/lib/timestamp'
+import { PageTopBar } from '@/components/PageTopBar'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 
@@ -113,7 +114,7 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
 
   return (
     <section className="page">
-      <a href={backHref} className="back-link">&larr; Back</a>
+      {name !== '' && <PageTopBar back={{ href: backHref, label: name }} />}
       {content}
     </section>
   )
