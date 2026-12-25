@@ -62,6 +62,29 @@ test('an account in no space creates its first space from /, and lands on its em
   await expect(page.getByRole('button', { name: 'Our first boat' })).toHaveCount(0)
 })
 
+test('Create your first space picks a drawing, shown on the new space\'s Home header', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  await signedInWithNoSpace(page, 'firstdrawing')
+
+  // The picker shows Boat, Car, House and None, None pressed by default.
+  const picker = page.getByRole('group', { name: 'Drawing' })
+  await expect(picker.getByRole('button', { name: 'Boat' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'Car' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'House' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByLabel('Name').fill('First Drawing Boat')
+  await picker.getByRole('button', { name: 'Boat' }).click()
+  await expect(picker.getByRole('button', { name: 'Boat' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Create space' }).click()
+
+  // Both projects run this on one database: the address may carry a number.
+  await expect(page).toHaveURL(/\/s\/first-drawing-boat(-\d+)?\/$/)
+  // The drawing shows on Home's header.
+  await expect(page.locator('.home-header__drawing')).toBeVisible()
+})
+
 test('an account in no space keeps Log work in both bars and reaches Settings on a phone', async ({ page, expectErrors }) => {
   expectErrors(failedRequest('/api/session', 401))
   await signedInWithNoSpace(page, 'nav')
