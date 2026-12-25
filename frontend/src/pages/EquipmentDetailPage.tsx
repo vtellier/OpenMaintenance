@@ -567,7 +567,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               <h2>About</h2>
               <div className="facts">
                 {aboutRows(eq, groupName, lacksCommissioningDate(tasks), commissioningHref).map(row => (
-                  <div key={row.label}>
+                  <div key={row.label} className="facts__row">
                     <span>{row.label}</span>
                     {row.value}{row.action != null && <> <a href={row.action.href}>{row.action.label}</a></>}
                   </div>
