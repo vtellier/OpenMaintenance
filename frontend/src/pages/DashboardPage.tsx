@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Space } from '@generated/api/models/Space'
-import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
+import { EquipmentApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { Card } from '@/components/Card'
-import { EquipmentAvatar } from '@/components/EquipmentAvatar'
-import { FullInterventionModal } from '@/components/FullInterventionModal'
+import { EquipmentCard } from '@/components/EquipmentCard'
 import { GiveDatesModal } from '@/components/GiveDatesModal'
 import { HomeDrawing } from '@/components/HomeDrawing'
 import { Icon } from '@/components/icons'
@@ -19,12 +18,16 @@ import type { ComingUp, ComingUpAxis, ComingUpLine, ComingUpPeriod, ComingUpTask
 import {
   COMING_UP_PERIODS, readComingUpPeriod, readShowLate, showLateOrDefault, writeComingUpPeriod, writeShowLate,
 } from '@/lib/comingUpPrefs'
-import { blockTasks, dueLine, dueTaskBlocks } from '@/lib/dashboard'
-import type { DueTaskBlock } from '@/lib/dashboard'
 import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, mayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
+import {
+  EMPTY_CANT_DO_YET_TEXT, EMPTY_COMING_UP_TEXT, EMPTY_DO_NEXT_TEXT, EMPTY_EQUIPMENT_TEXT, emptySpaceAdd, isEmptySpace,
+} from '@/lib/emptySpace'
 import { shownIcon } from '@/lib/equipmentForm'
+import { tasksByEquipment } from '@/lib/equipmentCard'
 import { giveDatesButtonLabel, giveDatesMessage } from '@/lib/giveDates'
-import { formatHours } from '@/lib/format'
+import {
+  HOME_EQUIPMENT_CARDS_COMPUTER, HOME_EQUIPMENT_CARDS_PHONE, homeEquipmentCards, seeAllText,
+} from '@/lib/homeEquipment'
 import {
   READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, hourMetersText, hourMetersTitle,
   meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersMessage, saveReadMeters,
@@ -33,16 +36,17 @@ import type { ReadMetersApi, ReadMetersFailure, ReadMetersValues } from '@/lib/h
 import { logWorkHref } from '@/lib/logWorkStep1'
 import { MAY_BE_OVERDUE_LINKS, mayBeOverdueMissingText, mayBeOverdueTasks, mayBeOverdueTitle } from '@/lib/mayBeOverdue'
 import { photoThumbnailUrl } from '@/lib/photos'
-import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
-import type { EquipmentRow, InterventionRow, SetAsideRow, TaskRow } from '@/lib/rows'
-import { SET_ASIDE_MESSAGE, bringBack, saveSetAside, setAsideInputOfRow } from '@/lib/setAside'
+import { toEquipmentRow, toTaskRow } from '@/lib/rows'
+import type { EquipmentRow, SetAsideRow, TaskRow } from '@/lib/rows'
+import {
+  CANT_DO_YET_SUBTITLE, CANT_DO_YET_TITLE, SET_ASIDE_MESSAGE, bringBack, cantDoYetTiles, saveSetAside, setAsideInputOfRow,
+} from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { showSwitcher } from '@/lib/spaces'
 import { timingText } from '@/lib/timingText'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
-const interventionApi = new InterventionApi(apiConfig)
 
 interface DashboardPageProps {
   slug: string
@@ -58,17 +62,17 @@ interface DashboardPageProps {
  * Settings gear), then Do next (the overdue tasks not set aside, the first
  * three as cards, the rest unfolded as rows), then the Tasks that may be
  * overdue block and the Hour meters block, each with one form for all of
- * what it holds, then the Coming up timeline, then the due tasks that are
- * not overdue, grouped by equipment (doc/gui/dashboard.md).
+ * what it holds, then the Coming up timeline, then Can't do yet (one tile per
+ * reason that has tasks) and Equipment (the in-service equipments worst
+ * status first, as cards). A space with no equipment yet or no task yet is
+ * the empty space: the four sections stay, each with one line (doc/gui/
+ * dashboard.md).
  */
 export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
   const [tasks, setTasks] = useState<TaskRow[]>([])
-  const [interventions, setInterventions] = useState<InterventionRow[]>([])
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  // The task Done opened the intervention form for; null while it is closed.
-  const [doneTaskId, setDoneTaskId] = useState<number | null>(null)
   // The rest of Do next unfolded as rows, past the cards.
   const [unfolded, setUnfolded] = useState(false)
   // The task the Set aside form is open on; null while it is closed.
@@ -98,15 +102,13 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const reload = useCallback(async (signal?: AbortSignal) => {
     const call = ++reloads.current
     try {
-      const [eqs, ts, invs] = await Promise.all([
+      const [eqs, ts] = await Promise.all([
         equipmentApi.listEquipments({ slug }, { signal }),
         taskApi.listTasks({ slug, today: apiToday() }, { signal }),
-        interventionApi.listInterventions({ slug }, { signal }),
       ])
       if (signal?.aborted || call !== reloads.current) return
       setEquipments(eqs.map(toEquipmentRow))
       setTasks(ts.map(toTaskRow))
-      setInterventions(invs.map(toInterventionRow))
     } catch {
       if (signal?.aborted || call !== reloads.current) return
       setLoadError('Failed to load data')
@@ -122,12 +124,6 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       reloads.current += 1
     }
   }, [reload])
-
-  // A new log never leaves the reading in doubt: nothing to ask.
-  async function onDoneFormSaved() {
-    setDoneTaskId(null)
-    await reload()
-  }
 
   async function onSetAsideSaved(saved: TaskRow, previous: SetAsideRow | null) {
     setSetAsideTarget(null)
@@ -182,13 +178,27 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     const overdue = doNextTasks(tasks)
     const cards = overdue.slice(0, DO_NEXT_CARDS)
     const rest = overdue.slice(DO_NEXT_CARDS)
-    // The blocks below hold the due tasks that are not overdue.
-    const blocks = dueTaskBlocks(blockTasks(tasks))
     const equipmentOf = (task: TaskRow) => equipments.find(e => e.id === task.equipmentId)
 
-    // A space with no equipment yet keeps its old empty state until the empty
-    // space of #325 slice 5 replaces it; Do next answers once there is one.
-    const doNext = equipments.length > 0 && (
+    // The empty space: no equipment yet, or no task yet. The four sections
+    // stay, each with one line that says what will be there (doc/gui/
+    // dashboard.md, "Empty space").
+    const empty = isEmptySpace(equipments, tasks)
+    const add = emptySpaceAdd(slug, equipments)
+
+    const doNext = empty ? (
+      <section className="do-next">
+        <div className="do-next__header">
+          <div>
+            <h2>Do next</h2>
+          </div>
+        </div>
+        <p className="do-next__empty">{EMPTY_DO_NEXT_TEXT}</p>
+        <a className="btn do-next__add" href={add.href}>
+          {add.label}
+        </a>
+      </section>
+    ) : (
       <section className="do-next">
         <div className="do-next__header">
           <div>
@@ -280,14 +290,18 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     )
 
     // Coming up: the timeline of the next due dates over every equipment
-    // (doc/gui/dashboard.md, "Coming up"). The section stays out while the
-    // space has no task; the empty space's own line comes with #325 slice 5.
+    // (doc/gui/dashboard.md, "Coming up"); in the empty space, its own line.
     const comingUpTasks: ComingUpTask[] = tasks.map(task => ({
       ...task,
       equipmentName: equipments.find(e => e.id === task.equipmentId)?.name ?? '',
     }))
     const timeline = comingUpTimeline(comingUpTasks, { period: comingUpPeriod, today: today(), showLate })
-    const comingUpBlock = tasks.length > 0 && (
+    const comingUpBlock = empty ? (
+      <section className="coming-up">
+        <h2>Coming up</h2>
+        <p className="coming-up__empty">{EMPTY_COMING_UP_TEXT}</p>
+      </section>
+    ) : (
       <ComingUpSection
         slug={slug}
         timeline={timeline}
@@ -299,25 +313,58 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       />
     )
 
-    let dueTasks: ReactNode
-    if (blocks.length > 0) {
-      dueTasks = (
-        <div className="dashboard-tasks">
-          {blocks.map(block => (
-            <EquipmentBlock key={block.equipmentId} slug={slug} block={block} equipments={equipments} onDone={setDoneTaskId} />
+    // Can't do yet: one tile per reason that has tasks, each opening the
+    // Can't do yet page (doc/gui/dashboard.md, "Can't do yet"); in the empty
+    // space, its own line.
+    const tiles = cantDoYetTiles(tasks)
+    const cantDoYetBlock = empty ? (
+      <section className="cant-do-yet">
+        <h2>{CANT_DO_YET_TITLE}</h2>
+        <p className="cant-do-yet__empty">{EMPTY_CANT_DO_YET_TEXT}</p>
+      </section>
+    ) : tiles.length > 0 ? (
+      <section className="cant-do-yet">
+        <div className="cant-do-yet__header">
+          <h2>{CANT_DO_YET_TITLE}</h2>
+          <p className="cant-do-yet__subtitle">{CANT_DO_YET_SUBTITLE}</p>
+        </div>
+        <div className="tiles">
+          {tiles.map(tile => (
+            <a key={tile.reason} className={'tile tile--' + tile.reason} href={spacePath(slug, '/set-aside')}>
+              <b>{tile.count}</b>{' '}{tile.need}
+            </a>
           ))}
         </div>
-      )
-    } else if (equipments.length === 0) {
-      dueTasks = (
-        <p className="page__empty">
-          You're all caught up. Nothing due right now.<br />
-          <a href={spacePath(slug, '/equipments')} className="btn" style={{ marginTop: '12px', display: 'inline-flex' }}>Add your first equipment</a>
-        </p>
-      )
-    } else {
-      dueTasks = null
-    }
+      </section>
+    ) : null
+
+    // Equipment: the in-service equipments worst status first, then by name,
+    // as cards, under a See all link (doc/gui/dashboard.md, "Equipment");
+    // in the empty space, its own line.
+    const tasksOf = tasksByEquipment(tasks)
+    const equipmentCards = homeEquipmentCards(
+      equipments, tasks, isPhone ? HOME_EQUIPMENT_CARDS_PHONE : HOME_EQUIPMENT_CARDS_COMPUTER,
+    )
+    const equipmentBlock = empty ? (
+      <section className="home-equipment">
+        <h2>Equipment</h2>
+        <p className="home-equipment__empty">{EMPTY_EQUIPMENT_TEXT}</p>
+      </section>
+    ) : equipmentCards.length > 0 ? (
+      <section className="home-equipment">
+        <div className="home-equipment__header">
+          <h2>Equipment</h2>
+          <a className="home-equipment__all" href={spacePath(slug, '/equipments')}>
+            {seeAllText(equipments.length)}
+          </a>
+        </div>
+        <div className="equipment-grid">
+          {equipmentCards.map(eq => (
+            <EquipmentCard key={eq.id} slug={slug} eq={eq} tasks={tasksOf[eq.id ?? 0] ?? []} />
+          ))}
+        </div>
+      </section>
+    ) : null
 
     content = (
       <>
@@ -325,7 +372,8 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
         {mayBeOverdueBlock}
         {hourMetersBlock}
         {comingUpBlock}
-        {dueTasks}
+        {cantDoYetBlock}
+        {equipmentBlock}
       </>
     )
   }
@@ -365,17 +413,6 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
         <section className="page">
           {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
           {content}
-          {doneTaskId != null && (
-            <FullInterventionModal
-              slug={slug}
-              source={{ done: { taskId: doneTaskId } }}
-              equipments={equipments}
-              tasks={tasks}
-              interventions={interventions}
-              onClose={() => setDoneTaskId(null)}
-              onSaved={onDoneFormSaved}
-            />
-          )}
           {setAsideTarget != null && (
             <SetAsideFormModal
               task={setAsideTarget}
@@ -696,42 +733,3 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
   )
 }
 
-interface EquipmentBlockProps {
-  slug: string
-  block: DueTaskBlock<TaskRow>
-  equipments: EquipmentRow[]
-  onDone: (taskId: number) => void
-}
-
-/** An equipment's due tasks that are not overdue, most urgent first, each with Log work. */
-function EquipmentBlock({ slug, block, equipments, onDone }: EquipmentBlockProps) {
-  const eq = equipments.find(e => e.id === block.equipmentId)
-  if (!eq) {
-    console.warn(`DashboardPage: tasks reference unknown equipment ${block.equipmentId}`)
-    return null
-  }
-  return (
-    <div className="equipment-block">
-      <div className="equipment-block__header">
-        <a href={spacePath(slug, '/equipments/' + block.equipmentId)} className="equipment-block__name"><EquipmentAvatar icon={eq.icon} /><span>{eq.name}</span></a>
-        {eq.tracksHours && <span className="equipment-block__hours">{formatHours(eq.hours)}</span>}
-      </div>
-      <div className="task-list-compact">
-        {block.tasks.map(t => {
-          const line = dueLine(t)
-          return (
-            <div key={t.id} className="task-row">
-              <div className="task-row__info">
-                <p className="task-row__name">{t.name}</p>
-                <p className="task-row__meta"><span className={line.className}>{line.text}</span></p>
-              </div>
-              <div className="task-row__actions">
-                <button className="btn btn--small" onClick={() => { if (t.id != null) onDone(t.id) }}>Log work</button>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}

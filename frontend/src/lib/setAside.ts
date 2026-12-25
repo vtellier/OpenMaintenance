@@ -235,7 +235,9 @@ export const CANT_DO_YET_SUBTITLE = 'Set aside until you have what they need.'
 export interface CantDoYetTile {
   reason: SetAsideReason
   count: number
-  /** "1 needs a professional", "3 need a part". */
+  /** "need a professional", "needs a part": what the tasks need, the verb agreeing with the count. */
+  need: string
+  /** "1 needs a professional", "3 need a part": the tile as it reads. */
   text: string
 }
 
@@ -249,7 +251,8 @@ export function cantDoYetTiles(tasks: readonly TaskRow[]): CantDoYetTile[] {
   for (const reason of SET_ASIDE_REASONS) {
     const count = tasks.filter(t => t.setAside?.reason === reason).length
     if (count > 0) {
-      tiles.push({ reason, count, text: `${count} ${count === 1 ? 'needs' : 'need'} ${reasonNeed(reason)}` })
+      const need = `${count === 1 ? 'needs' : 'need'} ${reasonNeed(reason)}`
+      tiles.push({ reason, count, need, text: `${count} ${need}` })
     }
   }
   return tiles

@@ -256,6 +256,12 @@ describe("the tiles of Home's Can't do yet section", () => {
       '1 needs the right moment',
       '1 needs something else',
     ])
+    expect(tiles.map(t => t.need)).toEqual([
+      'need a professional',
+      'needs a part',
+      'needs the right moment',
+      'needs something else',
+    ])
     expect(cantDoYetTiles([task(1, 'professional')]).map(t => t.text)).toEqual(['1 needs a professional'])
   })
 

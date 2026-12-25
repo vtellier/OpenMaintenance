@@ -451,6 +451,11 @@ a { color: var(--link); }
   margin: 14px 0 0;
 }
 
+.do-next__add {
+  display: inline-flex;
+  margin-top: 12px;
+}
+
 .do-next__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1109,38 +1114,105 @@ code {
   }
 }
 
-.dashboard-tasks {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* ── Can't do yet (doc/gui/dashboard.md, "Can't do yet"; DashboardPage.tsx) ── */
+
+.cant-do-yet {
+  margin: 24px 0;
 }
 
-.equipment-block {
-  margin-bottom: 8px;
+.cant-do-yet__header h2,
+.cant-do-yet > h2 {
+  margin: 0;
 }
 
-.equipment-block__header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 0 4px;
-}
-
-.equipment-block__name {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.equipment-block__name:hover {
-  color: var(--accent);
-}
-
-.equipment-block__hours {
-  font-size: 13px;
+.cant-do-yet__subtitle {
+  margin: 4px 0 0;
   color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.cant-do-yet__empty,
+.home-equipment__empty {
+  margin: 14px 0 0;
+  color: var(--muted);
+}
+
+/* One tile per reason that has tasks, each a link to the Can't do yet page
+   (the approved prototype): the count large above what the tasks need. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.tile {
+  display: block;
+  padding: 12px 13px;
+  border-radius: 18px;
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.25;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tile b {
+  display: block;
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.tile--professional {
+  background: var(--sky);
+}
+
+.tile--part {
+  background: var(--peach);
+}
+
+.tile--moment {
+  background: var(--leaf);
+}
+
+.tile--other {
+  background: var(--mint);
+}
+
+@media (max-width: 899px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Equipment (doc/gui/dashboard.md, "Equipment"; DashboardPage.tsx) ── */
+
+.home-equipment {
+  margin: 24px 0;
+}
+
+.home-equipment__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.home-equipment__header h2,
+.home-equipment > h2 {
+  margin: 0;
+}
+
+.home-equipment__all {
+  font-size: var(--text-secondary);
+  font-weight: 600;
+}
+
+.home-equipment .equipment-grid {
+  margin-top: 14px;
 }
 
 /* ── Mobile ── */
@@ -1405,12 +1477,6 @@ code {
 
 .equipment-avatar--lg .equipment-avatar__emoji {
   font-size: 30px;
-}
-
-.equipment-block__name {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .form-field__hint {
@@ -1806,49 +1872,6 @@ code {
   background: rgba(34, 197, 94, 0.1);
   color: #22c55e;
   border: 1px solid rgba(34, 197, 94, 0.2);
-}
-
-/* ── Task list in detail page ── */
-
-.task-list-compact {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.task-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  gap: 12px;
-}
-
-.task-row__info {
-  flex: 1;
-  min-width: 0;
-}
-
-.task-row__name {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0 0 2px;
-}
-
-.task-row__meta {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 4px 0 0;
-}
-
-.task-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
 }
 
 .btn--small {
@@ -2249,23 +2272,10 @@ div.doc-row__open {
   }
 }
 
-/* Phone widths: the content itself narrows. A portrait tablet keeps the
-   wide-screen task rows; only under this boundary do their actions wrap
-   below the info (doc/gui/tasks.md). */
+/* Phone widths: the content itself narrows. */
 @media (max-width: 640px) {
   .app-content {
     padding: 24px 16px 96px;
-  }
-
-  .task-row {
-    flex-wrap: wrap;
-  }
-
-  .task-row__actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 6px;
-    width: 100%;
   }
 }
 
