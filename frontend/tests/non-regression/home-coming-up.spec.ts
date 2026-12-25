@@ -284,6 +284,19 @@ test('on a phone the late tasks start hidden under a "Late tasks" label, and not
   // Nothing scrolls sideways at 360 px.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
+  // The named months never overlap on the axis, even near a month end.
+  const boxes = await section
+    .locator('.coming-up__month')
+    .evaluateAll(spans =>
+      spans
+        .map(s => s.getBoundingClientRect())
+        .map(r => ({ left: r.left, right: r.right }))
+        .sort((a, b) => a.left - b.left),
+    )
+  for (let index = 1; index < boxes.length; index++) {
+    expect(boxes[index].left >= boxes[index - 1].right, `month labels ${index - 1} and ${index} overlap`).toBe(true)
+  }
+
   await deleteEquipments(page, [boat.id])
 })
 

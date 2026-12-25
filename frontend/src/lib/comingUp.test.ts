@@ -313,33 +313,38 @@ describe('LATE_AXIS_MAX_DAYS', () => {
 })
 
 describe('namedAxisMonths', () => {
-  const months = (count: number): ComingUpAxis['months'] =>
-    Array.from({ length: count }, (_, index) => ({ label: 'M' + index, position: index / count }))
+  const months = (positions: number[]): ComingUpAxis['months'] =>
+    positions.map((position, index) => ({ label: 'M' + index, position }))
+  const span = (count: number) => Array.from({ length: count }, (_, index) => index / count)
 
-  it('names every month on a computer', () => {
-    expect(namedAxisMonths(months(13), false).map(m => m.label)).toEqual(months(13).map(m => m.label))
+  it('names every month on a computer while they are far enough apart', () => {
+    // 13 months over a year: about 0.08 of the axis between two 1sts.
+    expect(namedAxisMonths(months(span(13)), false).map(m => m.label)).toEqual(months(span(13)).map(m => m.label))
   })
 
   it('names every month on a phone while they do not touch', () => {
-    expect(namedAxisMonths(months(4), true).map(m => m.label)).toEqual(['M0', 'M1', 'M2', 'M3'])
-    expect(namedAxisMonths(months(7), true).map(m => m.label)).toEqual(['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6'])
+    expect(namedAxisMonths(months(span(4)), true).map(m => m.label)).toEqual(['M0', 'M1', 'M2', 'M3'])
+    expect(namedAxisMonths(months(span(7)), true).map(m => m.label)).toEqual(['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6'])
+    // 8 months are 0.125 of the axis apart: they do not touch, so all are named.
+    expect(namedAxisMonths(months(span(8)), true).map(m => m.label)).toEqual(months(span(8)).map(m => m.label))
   })
 
-  it('names every second month on a phone when they would touch', () => {
-    expect(namedAxisMonths(months(8), true).map(m => m.label)).toEqual(['M0', 'M2', 'M4', 'M6'])
-    expect(namedAxisMonths(months(9), true).map(m => m.label)).toEqual(['M0', 'M2', 'M4', 'M6', 'M8'])
+  it('skips by distance on the axis, not by month count: a 1st days after the start would touch it', () => {
+    // The start near a month end: the start's month at 0, the next 1st two days later.
+    const near = months([0, 2 / 90, 33 / 90, 61 / 90])
+    expect(namedAxisMonths(near, true).map(m => m.label)).toEqual(['M0', 'M2', 'M3'])
+    expect(namedAxisMonths(near, false).map(m => m.label)).toEqual(['M0', 'M2', 'M3'])
   })
 
-  it('names every third month on a phone when even that would touch', () => {
-    expect(namedAxisMonths(months(10), true).map(m => m.label)).toEqual(['M0', 'M3', 'M6', 'M9'])
-    expect(namedAxisMonths(months(13), true).map(m => m.label)).toEqual(['M0', 'M3', 'M6', 'M9', 'M12'])
+  it('names every second month on a phone over a year, where the 1sts would touch', () => {
+    expect(namedAxisMonths(months(span(13)), true).map(m => m.label)).toEqual(['M0', 'M2', 'M4', 'M6', 'M8', 'M10', 'M12'])
   })
 
   it('always names the start month, and keeps the positions', () => {
-    const named = namedAxisMonths(months(13), true)
+    const named = namedAxisMonths(months(span(13)), true)
     expect(named[0].label).toBe('M0')
     expect(named[0].position).toBe(0)
-    expect(named.map(m => m.position)).toEqual([0, 3 / 13, 6 / 13, 9 / 13, 12 / 13])
+    expect(named.map(m => m.position)).toEqual([0, 2 / 13, 4 / 13, 6 / 13, 8 / 13, 10 / 13, 12 / 13])
   })
 })
 

@@ -240,13 +240,21 @@ function nowOf(today: CalendarDate): Date {
 }
 
 /**
- * The months the axis names (doc/gui/dashboard.md, "Coming up"): all of them
- * on a computer, every second or third on a phone when they would touch. The
- * start's month is always named.
+ * The months the axis names (doc/gui/dashboard.md, "Coming up"): every one
+ * while they do not touch, and past that only those far enough apart — a 1st
+ * that falls days after the start would touch the start's month, so the
+ * distance on the axis decides, not the month count. The start's month is
+ * always named. The gap is a fraction of the axis: a label with its margin
+ * is about 30 px wide, the track about 300 px on a phone (a 360 px screen)
+ * and 560 px on a computer (from the 900 px breakpoint).
  */
 export function namedAxisMonths(months: ComingUpAxis['months'], isPhone: boolean): ComingUpAxis['months'] {
-  const skip = !isPhone ? 1 : months.length > 9 ? 3 : months.length > 7 ? 2 : 1
-  return months.filter((_, index) => index % skip === 0)
+  const minGap = isPhone ? 30 / 300 : 30 / 560
+  const named: ComingUpAxis['months'] = []
+  for (const month of months) {
+    if (named.length === 0 || month.position - named[named.length - 1].position >= minGap) named.push(month)
+  }
+  return named
 }
 
 /**
