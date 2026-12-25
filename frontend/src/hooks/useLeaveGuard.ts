@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 /**
  * Asks before the page is left while something is unsaved (LogWorkPage,
- * FormDialog). A link to another page of the app sets `pendingLeave`, and the
+ * FormDialog, EquipmentEditPage). A link to another page of the app sets `pendingLeave`, and the
  * caller renders "Leave without saving?" for it, answered by `leave` or
  * `keep`. Back, reload and a closed tab get the browser's own asking, which no
  * page can replace. `release` lets the next page load through: a save that

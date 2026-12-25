@@ -5,13 +5,16 @@ import type { FileInfo } from '@generated/api/models/FileInfo'
 import { apiConfig, saveStepConfig } from '@/api/config'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
-import { LeaveGuard } from '@/components/LeaveGuard'
+import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
 import { PageTopBar } from '@/components/PageTopBar'
+import { useEscapeToClose } from '@/hooks/useEscapeToClose'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { today } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { canSaveEdit, decommissioningInvalid, editFormOf, COMMISSIONED_AT_HINT, DECOMMISSIONED_AT_HINT, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
+import { isDirty } from '@/lib/formDialog'
 import { removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { readingFromInput } from '@/lib/hoursForm'
 import { COMMISSIONED_AT_HASH, DECOMMISSIONED_AT_HASH } from '@/lib/incomplete'
@@ -31,12 +34,14 @@ const groupApi = new GroupApi(apiConfig)
  * (doc/gui/equipments.md). Its photo sits between the notes and the icon —
  * Add its photo, or Change and Remove — each saved at once on its own route,
  * whatever the form's Save or Cancel does (doc/gui/photos.md, "Equipment
- * photo").
+ * photo"). With something changed, leaving the page asks first.
  */
 export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
   const backHref = spacePath(slug, '/equipments/' + equipmentId)
   // Null until the equipment has loaded.
   const [form, setForm] = useState<EquipmentEditValues | null>(null)
+  // The form's values as it opened, to tell whether something changed.
+  const [opened, setOpened] = useState<EquipmentEditValues | null>(null)
   const [groups, setGroups] = useState<GroupRow[]>([])
   // The equipment's photo, and the change in flight, if any.
   const [photo, setPhoto] = useState<FileInfo | null>(null)
@@ -59,7 +64,9 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
         if (signal.aborted) return
         const row = toEquipmentRow(equipment)
         setGroups(loadedGroups.map(toGroupRow))
-        setForm(editFormOf(row))
+        const values = editFormOf(row)
+        setOpened(values)
+        setForm(values)
         setPhoto(row.photo ?? null)
       } catch (err: unknown) {
         if (signal.aborted) return
@@ -72,6 +79,11 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   }, [slug, equipmentId])
 
   const todayDate = today()
+
+  // Leaving asks while the form holds changes, or its photo is not stored yet.
+  const unsaved = isDirty(opened, form) || photoBusy === 'add' || photoBusy === 'change'
+  const { pendingLeave, leave, keep, release } = useLeaveGuard(unsaved)
+  useEscapeToClose(pendingLeave !== null, keep)
 
   // The photo is saved at once, on its own route: the form's Save or Cancel
   // never carries it.
@@ -108,6 +120,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     setError(null)
     const result = await saveEdit(form, equipmentId, { equipments: equipmentApi, tasks: taskApi }, confirmed)
     if ('saved' in result) {
+      release()
       window.location.href = backHref
       return
     }
@@ -118,7 +131,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
 
   let content: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
-  else if (!form || (error && !form.name)) content = <div className="flash flash--error">{error}</div>
+  else if (!form) content = <div className="flash flash--error">{error}</div>
   else {
     content = (
       <>
@@ -164,7 +177,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     <section className="page">
       {form && <PageTopBar back={{ href: backHref, label: form.name }} />}
       {content}
-      <LeaveGuard unsaved={photoBusy === 'add' || photoBusy === 'change'} />
+      {pendingLeave !== null && <LeaveWithoutSaving onLeave={leave} onKeep={keep} />}
     </section>
   )
 }
