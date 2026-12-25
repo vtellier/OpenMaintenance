@@ -261,6 +261,33 @@ test('Done before lists the 6 latest jobs, with Log work and the link to its his
     .toHaveAttribute('href', `/s/my-space/history?equipment=${eq.id}`)
 })
 
+test('a long title wraps in Done before, never cut', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Wrap Done Engine' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: eq.id,
+    name: 'Wrap Done Check the port winch drum, the falls, the blocks and the shackles before every season',
+    months_interval: 12,
+  })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const title = part(page, 'Done before').locator('.history-item__title').filter({ hasText: 'Wrap Done Check' })
+  await expect(title).toBeVisible()
+  const metrics = await title.evaluate(el => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    height: el.getBoundingClientRect().height,
+    fontSize: parseFloat(getComputedStyle(el).fontSize),
+  }))
+  // Not cut: no hidden overflow, and the title wraps onto several lines
+  // (doc/gui/history.md, "History page": the title is never cut, it wraps).
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1)
+  expect(metrics.height).toBeGreaterThan(metrics.fontSize * 1.5)
+  // Nothing scrolls sideways from 360 px wide (doc/gui/design.md, "Layout").
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= 360)).toBe(true)
+})
+
 test('Done before and Documents say so when they are empty', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Done Empty Engine' })
   await page.goto(`/s/my-space/equipments/${eq.id}`)
