@@ -1802,8 +1802,15 @@ div.doc-row__open {
 }
 
 /* On a computer (1024 px and wider) the reading, the place and who did it
-   show in columns that stay aligned from row to row. */
-.history-years .history-item__reading,
+   show in columns that stay aligned from row to row. The reading is never
+   cut: its column sizes to the widest reading (the shared grid below). The
+   place and who did it keep their fixed columns, cut with an ellipsis. */
+.history-years .history-item__reading {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .history-years .history-item__place,
 .history-years .history-item__by {
   font-size: 12px;
@@ -1813,7 +1820,6 @@ div.doc-row__open {
   text-overflow: ellipsis;
 }
 
-.history-years .history-item__reading { flex: 0 0 90px; }
 .history-years .history-item__place { flex: 0 0 140px; }
 .history-years .history-item__by { flex: 0 0 110px; }
 
@@ -1839,6 +1845,43 @@ div.doc-row__open {
   .history-years .history-item__place,
   .history-years .history-item__by {
     display: none;
+  }
+}
+
+/* On a computer (1024 px and wider) the rows share one grid, so a column
+   sizes to its widest content across every row: the reading is never cut,
+   and the columns stay aligned from row to row (doc/gui/history.md). Each
+   row spans all the columns and takes them as a subgrid; the year sections
+   step out of the way (display: contents) so their rows join the grid. The
+   12 px between columns is baked into the tracks and the cells' padding
+   rather than a gap, which a subgrid would not honor predictably. */
+@media (min-width: 1024px) {
+  .history-years {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto 152px 122px 90px;
+  }
+
+  .history-year {
+    display: contents;
+  }
+
+  .history-year h2 {
+    grid-column: 1 / -1;
+  }
+
+  .history-years .history-item {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    gap: 0;
+  }
+
+  /* The picture keeps its 40 px at the start of its 52 px track. */
+  .history-years .history-item__text,
+  .history-years .history-item__reading,
+  .history-years .history-item__place,
+  .history-years .history-item__by {
+    padding-right: 12px;
   }
 }
 

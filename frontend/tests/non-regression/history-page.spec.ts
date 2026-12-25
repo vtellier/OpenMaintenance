@@ -84,6 +84,28 @@ test('on a computer the row also shows the reading, the place and who did it, in
   }
 })
 
+test('a long reading — an hour-meter replacement with its total — is never cut, and the columns stay aligned', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Page Long Reading Engine', tracks_hours: true, hours: 1491 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'History Page Long Reading Service', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-15', hours_at: 490 })
+  await apiPost(page, '/spaces/my-space/interventions', {
+    equipment_id: eq.id, exceptional_label: 'History Page Long Reading Meter swap', date: '2026-02-03', hours_at: 1434, meter_start: 0,
+  })
+
+  await page.goto(`/s/my-space/history?equipment=${eq.id}`)
+  const row = page.locator('.history-item').filter({ hasText: 'History Page Long Reading Meter swap' })
+  const reading = row.locator('.history-item__reading')
+  await expect(reading).toContainText('1,434 h → 0 h (total ')
+  // Never cut: the whole reading fits its column, ellipsis or not.
+  expect(await reading.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  // The columns stay aligned from row to row, whatever their content.
+  for (const cls of ['.history-item__reading', '.history-item__place', '.history-item__by', '.history-item__date']) {
+    const xs = await page.locator(cls).evaluateAll(all => all.map(el => el.getBoundingClientRect().x))
+    expect(xs.length).toBe(2)
+    expect(xs[0]).toBe(xs[1])
+  }
+})
+
 test('the filters are in the address, and Back returns to them', async ({ page }) => {
   const eqA = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Page Filter Boat A' })
   const eqB = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Page Filter Boat B' })
