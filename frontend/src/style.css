@@ -299,6 +299,13 @@ a { color: var(--link); }
   .nav--log-open .navbar-mobile {
     display: none;
   }
+
+  /* The tabs being hidden, the Continue and Save bars no longer clear them:
+     they sit at the bottom of the screen, the home indicator excepted, and
+     no form shows in the place the tabs held. */
+  .app-shell:has(.nav--log-open) .log-work__continue-bar {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+  }
 }
 
 @media (min-width: 1024px) {
