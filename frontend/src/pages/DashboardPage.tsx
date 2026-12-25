@@ -14,6 +14,11 @@ import { Message } from '@/components/Message'
 import { SetAsideFormModal } from '@/components/SetAsideFormModal'
 import { SpaceSwitcher } from '@/components/SpaceSwitcher'
 import { apiToday, longDateText, today } from '@/lib/calendar-date'
+import { comingUpLineLabel, comingUpTimeline, namedAxisMonths, textSideOf } from '@/lib/comingUp'
+import type { ComingUp, ComingUpAxis, ComingUpLine, ComingUpPeriod, ComingUpTask } from '@/lib/comingUp'
+import {
+  COMING_UP_PERIODS, readComingUpPeriod, readShowLate, showLateOrDefault, writeComingUpPeriod, writeShowLate,
+} from '@/lib/comingUpPrefs'
 import { blockTasks, dueLine, dueTaskBlocks } from '@/lib/dashboard'
 import type { DueTaskBlock } from '@/lib/dashboard'
 import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, mayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
@@ -53,8 +58,8 @@ interface DashboardPageProps {
  * Settings gear), then Do next (the overdue tasks not set aside, the first
  * three as cards, the rest unfolded as rows), then the Tasks that may be
  * overdue block and the Hour meters block, each with one form for all of
- * what it holds, then the due tasks that are not overdue, grouped by
- * equipment (doc/gui/dashboard.md).
+ * what it holds, then the Coming up timeline, then the due tasks that are
+ * not overdue, grouped by equipment (doc/gui/dashboard.md).
  */
 export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
@@ -72,6 +77,12 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [givingDates, setGivingDates] = useState(false)
   // The Read the hour meters form, opened from the Hour meters block.
   const [readingMeters, setReadingMeters] = useState(false)
+  // Coming up's choices, remembered per browser (doc/gui/dashboard.md, "Coming up").
+  const [comingUpPeriod, setComingUpPeriod] = useState<ComingUpPeriod>(() => readComingUpPeriod())
+  const [showLateKept, setShowLateKept] = useState<boolean | null>(() => readShowLate())
+  // A phone starts with the late tasks hidden, a computer with them shown.
+  const [isPhone] = useState(() => window.matchMedia('(max-width: 899px)').matches)
+  const showLate = showLateOrDefault(showLateKept, isPhone)
   const [message, setMessage] = useState<{ text: string; onUndo?: () => void } | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -148,6 +159,19 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   // (doc/gui/dashboard.md, "Tasks that may be overdue" and "Hour meters").
   const incomplete = mayBeOverdueTasks(tasks)
   const meters = hourMetersDue(equipments, tasks)
+
+  // Coming up's choices live outside React too: the handler that sets the
+  // state writes them, as chooseTheme does (React skill, "Event handlers").
+  function chooseComingUpPeriod(next: ComingUpPeriod) {
+    setComingUpPeriod(next)
+    writeComingUpPeriod(next)
+  }
+
+  function toggleShowLate() {
+    const next = !showLate
+    setShowLateKept(next)
+    writeShowLate(next)
+  }
 
   let content: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
@@ -255,6 +279,26 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       </section>
     )
 
+    // Coming up: the timeline of the next due dates over every equipment
+    // (doc/gui/dashboard.md, "Coming up"). The section stays out while the
+    // space has no task; the empty space's own line comes with #325 slice 5.
+    const comingUpTasks: ComingUpTask[] = tasks.map(task => ({
+      ...task,
+      equipmentName: equipments.find(e => e.id === task.equipmentId)?.name ?? '',
+    }))
+    const timeline = comingUpTimeline(comingUpTasks, { period: comingUpPeriod, today: today(), showLate })
+    const comingUpBlock = tasks.length > 0 && (
+      <ComingUpSection
+        slug={slug}
+        timeline={timeline}
+        period={comingUpPeriod}
+        showLate={showLate}
+        isPhone={isPhone}
+        onChoosePeriod={chooseComingUpPeriod}
+        onToggleLate={toggleShowLate}
+      />
+    )
+
     let dueTasks: ReactNode
     if (blocks.length > 0) {
       dueTasks = (
@@ -280,6 +324,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
         {doNext}
         {mayBeOverdueBlock}
         {hourMetersBlock}
+        {comingUpBlock}
         {dueTasks}
       </>
     )
@@ -434,10 +479,135 @@ function DoNextRow({ slug, task, equipment }: DoNextRowProps) {
   )
 }
 
+interface ComingUpSectionProps {
+  slug: string
+  timeline: ComingUp
+  period: ComingUpPeriod
+  showLate: boolean
+  /** A phone names fewer months and starts with the late tasks hidden. */
+  isPhone: boolean
+  onChoosePeriod: (period: ComingUpPeriod) => void
+  onToggleLate: () => void
+}
+
+/**
+ * Home's Coming up timeline (doc/gui/dashboard.md, "Coming up"): the period
+ * and late-task choices, the lines by date with their dots and the late bars
+ * on the axis, the hour-meter lines under it, and a list of the same lines
+ * for screen readers. Every position comes from the lib; the section renders
+ * it and decides no date itself. The visual timeline is hidden from screen
+ * readers, which get the list instead; its rows stay clickable for a mouse
+ * but out of the tab order, which the list's links keep.
+ */
+function ComingUpSection({ slug, timeline, period, showLate, isPhone, onChoosePeriod, onToggleLate }: ComingUpSectionProps) {
+  const { lines, hoursLines, axis } = timeline
+  const named = namedAxisMonths(axis.months, isPhone)
+  const pct = (fraction: number) => `${fraction * 100}%`
+  return (
+    <section className="coming-up">
+      <div className="coming-up__header">
+        <h2>Coming up</h2>
+        <div className="coming-up__choices">
+          {/* The label reads "Late tasks" on a phone, "Show late tasks" elsewhere. */}
+          <label className="coming-up__late">
+            <input type="checkbox" checked={showLate} onChange={onToggleLate} />
+            <span className="coming-up__late-wide">Show late tasks</span>
+            <span className="coming-up__late-phone">Late tasks</span>
+          </label>
+          <div className="coming-up__periods" role="group" aria-label="How far ahead">
+            {COMING_UP_PERIODS.map(option => (
+              <button
+                key={option.value}
+                type="button"
+                className="coming-up__period"
+                aria-pressed={period === option.value}
+                onClick={() => onChoosePeriod(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      {lines.length === 0 ? (
+        <p className="coming-up__empty">Nothing in this period.</p>
+      ) : (
+        <>
+          <div className="coming-up__timeline" aria-hidden="true">
+            <div className="coming-up__axis">
+              {named.map(month => (
+                <span key={month.label + month.position} className="coming-up__month" style={{ left: pct(month.position) }}>
+                  {month.label}
+                </span>
+              ))}
+            </div>
+            {lines.map(line => (
+              <ComingUpRow key={line.id} slug={slug} line={line} axis={axis} />
+            ))}
+          </div>
+          <ul className="visually-hidden coming-up__sr">
+            {lines.map(line => (
+              <li key={line.id}>
+                <a href={spacePath(slug, '/tasks/' + line.id)}>{comingUpLineLabel(line)}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {hoursLines.map(line => (
+        <a key={line.id} className={'coming-up__hours text-' + line.color} href={spacePath(slug, '/tasks/' + line.id)}>
+          {line.text}
+        </a>
+      ))}
+    </section>
+  )
+}
+
+interface ComingUpRowProps {
+  slug: string
+  line: ComingUpLine
+  axis: ComingUpAxis
+}
+
+/** A line of the visual timeline: the task and its equipment, then the track with its grid, its bar or dot, and its text. */
+function ComingUpRow({ slug, line, axis }: ComingUpRowProps) {
+  const pct = (fraction: number) => `${fraction * 100}%`
+  // Near the right edge the text sits left of its mark, so it is never cut.
+  const textStyle = textSideOf(line.textAt) === 'left'
+    ? { right: pct(1 - line.textAt), marginRight: 13 }
+    : { left: pct(line.textAt), marginLeft: 13 }
+  return (
+    <a className="coming-up__row" href={spacePath(slug, '/tasks/' + line.id)} tabIndex={-1}>
+      <span className="coming-up__name">{line.name} <span className="coming-up__equipment">{line.equipmentName}</span></span>
+      <span className="coming-up__track">
+        {axis.months.slice(1).map(month => (
+          <span key={month.label + month.position} className="coming-up__gridline" style={{ left: pct(month.position) }} />
+        ))}
+        <span className="coming-up__gridline coming-up__gridline--today" style={{ left: pct(axis.today) }} />
+        {line.bar != null && (
+          <span className="coming-up__bar" style={{ left: pct(line.bar.from), width: pct(line.bar.to - line.bar.from) }} />
+        )}
+        {line.dot != null && (
+          <span
+            className={
+              'coming-up__dot' +
+              (line.kind === 'return' ? ' coming-up__dot--hollow' : '') +
+              (line.kind === 'late-dot' ? ' coming-up__dot--late' : '')
+            }
+            style={{ left: pct(line.dot) }}
+          />
+        )}
+        <span className={'coming-up__text text-' + line.color} style={textStyle}>
+          {line.text}
+        </span>
+      </span>
+    </a>
+  )
+}
+
 const readMetersApi: ReadMetersApi = {
   updateEquipmentHours: req => equipmentApi.updateEquipmentHours(req),
 }
-
 /**
  * The form's values kept to what a refused save left: the readings that
  * saved are cleared, so a second Save does not save them again.

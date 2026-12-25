@@ -856,6 +856,259 @@ code {
   }
 }
 
+/* ── Coming up (doc/gui/dashboard.md, "Coming up"; DashboardPage.tsx) ── */
+
+.coming-up {
+  margin: 24px 0;
+}
+
+.coming-up__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.coming-up__header h2 {
+  margin: 0;
+}
+
+.coming-up__choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+
+.coming-up__late {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.coming-up__late input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--link);
+}
+
+/* The label reads "Late tasks" on a phone, "Show late tasks" elsewhere. */
+.coming-up__late-phone {
+  display: none;
+}
+
+.coming-up__periods {
+  display: flex;
+  background: var(--mint);
+  border-radius: 22px;
+  padding: 3px;
+}
+
+.coming-up__period {
+  border: 0;
+  background: none;
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 15px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.coming-up__period[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--link);
+  font-weight: 700;
+}
+
+/* The visual timeline: a soft card whose rows carry the grid, the marks and
+   the texts at their fractions of the axis. Overflow is hidden so a long
+   text near the edge is cut by the card, never scrolling the page. */
+.coming-up__timeline {
+  margin-top: 14px;
+  border-radius: 22px;
+  background: var(--soft);
+  padding: 12px 14px 6px;
+  overflow: hidden;
+}
+
+.coming-up__axis {
+  position: relative;
+  height: 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.coming-up__month {
+  position: absolute;
+  transform: translateX(4px);
+}
+
+.coming-up__row {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+  padding: 7px 0 0;
+}
+
+.coming-up__name {
+  display: block;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.coming-up__equipment {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.coming-up__track {
+  position: relative;
+  display: block;
+  height: 28px;
+}
+
+.coming-up__gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.coming-up__gridline--today {
+  width: 2px;
+  background: var(--coral);
+}
+
+.coming-up__dot {
+  position: absolute;
+  top: 7px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 7px;
+  background: var(--dot);
+}
+
+.coming-up__dot--hollow {
+  background: var(--soft);
+  border: 2px solid var(--muted);
+}
+
+.coming-up__dot--late {
+  background: var(--late);
+}
+
+.coming-up__bar {
+  position: absolute;
+  top: 9px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--late);
+}
+
+.coming-up__text {
+  position: absolute;
+  top: 3px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.coming-up__empty {
+  margin: 14px 0 0;
+  color: var(--muted);
+}
+
+.coming-up__hours {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--text-secondary);
+}
+
+/* The list screen readers get appears when one of its links takes focus, so
+   a keyboard user never tabs to an invisible link. */
+.coming-up__sr:focus-within {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 8px 0 0;
+  clip: auto;
+  overflow: visible;
+}
+
+@media (max-width: 899px) {
+  .coming-up__choices {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .coming-up__late-wide {
+    display: none;
+  }
+
+  .coming-up__late-phone {
+    display: inline;
+  }
+
+  .coming-up__period {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+}
+
+/* On a computer the name sits in its own column left of the track, and the
+   axis aligns with the track. */
+@media (min-width: 900px) {
+  .coming-up__timeline {
+    padding: 14px 20px 8px;
+  }
+
+  .coming-up__axis {
+    margin-left: 270px;
+  }
+
+  .coming-up__row {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    align-items: center;
+    padding: 0;
+  }
+
+  .coming-up__name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 12px;
+  }
+
+  .coming-up__track {
+    height: 42px;
+  }
+
+  .coming-up__dot {
+    top: 14px;
+  }
+
+  .coming-up__bar {
+    top: 16px;
+  }
+
+  .coming-up__text {
+    top: 10px;
+  }
+}
+
 .dashboard-tasks {
   display: flex;
   flex-direction: column;
