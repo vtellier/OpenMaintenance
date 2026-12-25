@@ -133,6 +133,14 @@ describe('when the form can be saved', () => {
     expect(canSaveGiveDates(form({ atHours: { 1: '480' } }), t, eqs, TODAY)).toBe(false)
     expect(canSaveGiveDates(form({ lastDone: { 1: '2026-12-01' }, atHours: { 1: '480' } }), t, eqs, TODAY)).toBe(true)
   })
+
+  it('cannot be saved while a task has hours but no date, which would drop them', () => {
+    const t = [task({ missing: ['date_baseline', 'hours_reading'], hoursInterval: 100 })]
+    const eqs = [equipment({ tracksHours: true })]
+    expect(canSaveGiveDates(form({ atHours: { 1: '420' }, meterNow: { 10: '500' } }), t, eqs, TODAY)).toBe(false)
+    expect(canSaveGiveDates(form({ atHours: { 1: '' }, meterNow: { 10: '500' } }), t, eqs, TODAY)).toBe(true)
+    expect(canSaveGiveDates(form({ lastDone: { 1: '2026-12-01' }, atHours: { 1: '420' }, meterNow: { 10: '500' } }), t, eqs, TODAY)).toBe(true)
+  })
 })
 
 describe('saveGivenDates', () => {

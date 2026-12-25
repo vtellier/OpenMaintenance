@@ -174,6 +174,8 @@ test('Cancel after a partly refused save says what was saved and reloads Home', 
   // Cancel closes the form, says what was saved, and reloads Home: the task
   // still lacks its last done date, and no longer the reading.
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  // The refused date is not saved: closing asks first (#347).
+  await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
   await expect(block).toContainText("The app doesn't know when they were last done.")
