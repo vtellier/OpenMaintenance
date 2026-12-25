@@ -33,7 +33,8 @@ test('with no equipment, the Dashboard is all caught up and points to adding the
   await page.goto('/')
   await expect(page.getByText("You're all caught up. Nothing due right now.")).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add your first equipment' })).toHaveAttribute('href', '/s/my-space/equipments')
-  await expect(page.locator('.hours-banner')).toHaveCount(0)
+  await expect(page.locator('.may-be-overdue')).toHaveCount(0)
+  await expect(page.locator('.hour-meters')).toHaveCount(0)
 })
 
 test('with equipments and nothing due, Do next says nothing is late, with no call to add one', async ({ page }) => {
