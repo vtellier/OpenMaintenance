@@ -275,6 +275,7 @@ Requests to the app itself are not touched.
 | `log-work-save.spec.ts` | Flow, not a bug: Log work's save (doc/gui/interventions.md, "Saving"; doc/data-model.md, "Logging several jobs") — the jobs saved together or none, a refusal shown under the job concerned with everything kept as typed, then the photos sent once each and copied to the other jobs, a failed photo that does not undo the jobs, with Try again, a save with no answer from the server saying to check the history before saving again, and a refusal under a job off-screen at Save scrolling to it; the result's next dates and Undo are pinned by `log-work-result.spec.ts` (issue #323) | — |
 | `log-work-result.spec.ts` | Flow, not a bug: Log work's result and Undo (doc/gui/interventions.md, "The result" and "Undo"; doc/data-model.md, "Logging several jobs") — the result dialog's lines, each task with its next date or how late it still is, a one-off repair in the history, Done back to the page Log work was opened from, and Undo: the jobs and their photos taken back, what they changed put back, step 2 with everything as typed, refused with its words when something changed since, Undo, Done and Try again waiting while a retry or an undo runs, and the dialog taking the focus with Escape answering Done (issue #323) | — |
 | `log-work-leave.spec.ts` | Flow, not a bug: leaving Log work with something filled in asks first (doc/gui/interventions.md, "Saving") — a navigation link gets "Leave without saving?" with Keep editing and Leave, Back and reload get the browser's own asking, a save running counts as filled in, the result dialog open asks nothing, and leaving with nothing filled in asks nothing (issue #323) | — |
+| `past-work-page.spec.ts` | Flow, not a bug: the past-work page `/s/:slug/history/:id` (doc/gui/history.md, "Past-work page") — what was done and its Done on line, the comment with its line breaks, the photos with Add a photo, the facts each only when it has a value, Open the task and Open the equipment, Back to the page it was opened from, History otherwise, a job that is gone, and no title cut at 360 px; a History row and a task page's done row open it. Edit and Delete on the page belong to the next slice (issue #324) | — |
 
 ## Flow map
 
@@ -367,6 +368,7 @@ is the bug.
 |---|---|
 | Row: name, trigger summary, urgency, last intervention | `interval-display-deduplication.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Task page: what it shows, Back, Edit, ⋯ with Delete; a task gone, an address that names another space | `task-page.spec.ts` |
+| Task page: a done row opens the past-work page | `past-work-page.spec.ts` |
 | Set aside: the form, the note with Bring back and Change, Undo | `task-set-aside.spec.ts` |
 | Can't do yet page: the sections by reason, the rows and Bring back with Undo, Back to Home, the empty state | `task-set-aside.spec.ts` |
 | Give the missing dates: the Give a date / Give the reading button of an incomplete task, the form's fields per what it lacks, the Starting point intervention, a partial give, a refused value | `task-give-dates.spec.ts`; opened from Home with all of the space's tasks: the Home issue (#325), the rules for several tasks in `src/lib/giveDates.test.ts` |
@@ -418,9 +420,11 @@ is the bug.
 
 | Flow | Spec |
 |---|---|
-| Rows: date, equipment, task, hours, location, comments, Edit, Delete | `history-log-and-layout.spec.ts`, `mobile-layout.spec.ts`, `history-edit-keeps-equipment.spec.ts`, `safedate-shows-nan.spec.ts` |
+| One section per year; a row's picture, what was done, its equipment and the start of its comment, its date on the right; on a computer the reading, the place and who did it in columns that stay aligned; Edit and Del stay on the rows until #324 slice 3 moves them to the past-work page | `history-page.spec.ts`, `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts` |
+| A row opens the past-work page | `past-work-page.spec.ts` |
+| The first 50 rows, then Show more; no title cut at 360 px | `history-page.spec.ts` |
+| Past-work page: what was done and its Done on line, the comment with its line breaks, the photos with Add a photo, the facts each only when it has a value, Open the task and Open the equipment, Back, a job that is gone | `past-work-page.spec.ts` |
 | Exceptional interventions listed like any other entry | `history-log-and-layout.spec.ts` |
-| Table on a wide screen, full detail on hover | `history-log-and-layout.spec.ts` |
 | Cards on a phone | `mobile-layout.spec.ts` |
 | Filter: equipment | `history-filters-refresh.spec.ts` |
 | Filter: group, decommissioned equipment listed | `equipment-groups.spec.ts`, `decommissioned-equipment.spec.ts` |
