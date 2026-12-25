@@ -57,10 +57,10 @@ export interface KeyModifiers {
  * Whether a key press is the `/` shortcut that moves the focus to the top
  * bar's search box (doc/gui/search.md, "Where it is"): the key alone, with no
  * modifier held, outside any field being typed in — in a field, `/` types
- * into it instead.
+ * into it instead — and while no dialog is open, which keeps its keys.
  */
-export function isSearchFocusKey(key: string, modifiers: KeyModifiers, inField: boolean): boolean {
-  return key === '/' && !modifiers.ctrlKey && !modifiers.metaKey && !modifiers.altKey && !inField
+export function isSearchFocusKey(key: string, modifiers: KeyModifiers, inField: boolean, dialogOpen: boolean): boolean {
+  return key === '/' && !modifiers.ctrlKey && !modifiers.metaKey && !modifiers.altKey && !inField && !dialogOpen
 }
 
 /** What the page says before typing (doc/gui/search.md, "Results"). */

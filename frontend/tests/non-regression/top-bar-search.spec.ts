@@ -1,4 +1,4 @@
-import { apiPost, expect, test } from '../fixtures'
+import { API, apiPost, expect, test } from '../fixtures'
 import type { Page } from '../fixtures'
 
 /**
@@ -22,6 +22,19 @@ function box(page: Page) {
 /** The panel of results under the box. */
 function panel(page: Page) {
   return page.locator('.navbar__search-panel')
+}
+
+// A 1×1 PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+async function uploadDocument(page: Page, equipmentId: number, name: string, mimeType: string, buffer: Buffer) {
+  const res = await page.request.post(`${API}/equipments/${equipmentId}/files`, {
+    multipart: { file: { name, mimeType, buffer } },
+  })
+  expect(res.ok(), await res.text()).toBeTruthy()
 }
 
 test('typing shows the results in a panel under the box, without leaving the page', async ({ page }) => {
@@ -117,6 +130,28 @@ test('the `/` key moves the focus to the box, except while typing in a field', a
   await expect(pageField).toHaveValue('/')
   await expect(pageField).toBeFocused()
   await expect(box(page)).not.toBeFocused()
+})
+
+test('the `/` key leaves the focus alone while a dialog is open', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Slash Viewer Engine' })
+  await uploadDocument(page, eq.id, 'slash-viewer.png', 'image/png', PNG)
+  await page.goto('/s/my-space/')
+
+  // A dialog opens from the panel: the document viewer.
+  await box(page).fill('slash')
+  await panel(page).getByRole('button', { name: /slash-viewer\.png/ }).click()
+  const viewer = page.getByRole('dialog', { name: 'slash-viewer.png' })
+  await expect(viewer).toBeVisible()
+
+  // A dialog keeps its keys: `/` must not move the focus out of it.
+  await page.keyboard.press('/')
+  await expect(box(page)).not.toBeFocused()
+
+  // Once the dialog is closed, the shortcut works again.
+  await viewer.getByRole('button', { name: 'Close' }).click()
+  await expect(viewer).toHaveCount(0)
+  await page.keyboard.press('/')
+  await expect(box(page)).toBeFocused()
 })
 
 // Set on <html> once the page has read a search answer's JSON (see below).

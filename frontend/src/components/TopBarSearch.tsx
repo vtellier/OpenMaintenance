@@ -70,7 +70,9 @@ export function TopBarSearch({ slug }: { slug: string }) {
       const target = e.target
       const inField = target instanceof HTMLElement
         && (target.isContentEditable || target.closest('input, textarea, select, [contenteditable]') !== null)
-      if (!isSearchFocusKey(e.key, e, inField)) return
+      // A dialog keeps its keys: the shortcut stays out of its way.
+      const dialogOpen = document.querySelector('[role="dialog"]') !== null
+      if (!isSearchFocusKey(e.key, e, inField, dialogOpen)) return
       if (!window.matchMedia('(min-width: 1024px)').matches) return
       e.preventDefault()
       boxRef.current?.focus()

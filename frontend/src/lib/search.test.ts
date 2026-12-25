@@ -160,16 +160,17 @@ describe('the `/` key of the top bar search box', () => {
   const noModifier = { ctrlKey: false, metaKey: false, altKey: false }
 
   it('moves the focus to the box when pressed alone, outside any field', () => {
-    expect(isSearchFocusKey('/', noModifier, false)).toBe(true)
+    expect(isSearchFocusKey('/', noModifier, false, false)).toBe(true)
   })
 
-  it('does not move it with a modifier held, in a field, or on another key', () => {
-    expect(isSearchFocusKey('/', { ...noModifier, ctrlKey: true }, false)).toBe(false)
-    expect(isSearchFocusKey('/', { ...noModifier, metaKey: true }, false)).toBe(false)
-    expect(isSearchFocusKey('/', { ...noModifier, altKey: true }, false)).toBe(false)
-    expect(isSearchFocusKey('/', noModifier, true)).toBe(false)
-    expect(isSearchFocusKey('a', noModifier, false)).toBe(false)
-    expect(isSearchFocusKey('Enter', noModifier, false)).toBe(false)
+  it('does not move it with a modifier held, in a field, behind a dialog, or on another key', () => {
+    expect(isSearchFocusKey('/', { ...noModifier, ctrlKey: true }, false, false)).toBe(false)
+    expect(isSearchFocusKey('/', { ...noModifier, metaKey: true }, false, false)).toBe(false)
+    expect(isSearchFocusKey('/', { ...noModifier, altKey: true }, false, false)).toBe(false)
+    expect(isSearchFocusKey('/', noModifier, true, false)).toBe(false)
+    expect(isSearchFocusKey('/', noModifier, false, true)).toBe(false)
+    expect(isSearchFocusKey('a', noModifier, false, false)).toBe(false)
+    expect(isSearchFocusKey('Enter', noModifier, false, false)).toBe(false)
   })
 })
 
