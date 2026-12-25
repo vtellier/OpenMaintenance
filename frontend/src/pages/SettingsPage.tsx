@@ -9,6 +9,7 @@ import { instanceAccess } from '@/lib/instance'
 import { accountViewOf } from '@/lib/passwordForm'
 import type { AccountView } from '@/lib/passwordForm'
 import { showSpacesSection } from '@/lib/spaces'
+import { spacePath } from '@/lib/spaceAddress'
 import { applyTheme, getStoredTheme, setStoredTheme } from '@/theme'
 import type { Theme } from '@/theme'
 
@@ -20,8 +21,13 @@ const themeOptions: { value: Theme, label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
-/** Settings: Spaces, Account, the theme, the Instance section and About (doc/gui/settings.md). */
-export function SettingsPage() {
+interface SettingsPageProps {
+  /** The space Home opens, for Show the tour; null when there is none to open. */
+  slug: string | null
+}
+
+/** Settings: Spaces, Account, the theme, Show the tour, the Instance section and About (doc/gui/settings.md). */
+export function SettingsPage({ slug }: SettingsPageProps) {
   const [theme, setTheme] = useState<Theme>(getStoredTheme)
   // Null until the session has loaded: the sections it decides stay hidden.
   const [view, setView] = useState<AccountView | null>(null)
@@ -69,6 +75,13 @@ export function SettingsPage() {
             </label>
           ))}
         </fieldset>
+        {/* Show the tour opens Home and plays it again (doc/gui/settings.md,
+            "Appearance"); with no space to open, there is no Home to play it on. */}
+        {slug !== null && (
+          <p className="settings-section__tour">
+            <a className="button button--secondary" href={spacePath(slug) + '?tour=1'}>Show the tour</a>
+          </p>
+        )}
       </section>
 
       {access.instance && <InstanceSection access={access} me={view?.kind === 'signed-in' ? view.username : null} />}

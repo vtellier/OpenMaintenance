@@ -14,6 +14,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { Message } from '@/components/Message'
 import { SetAsideFormModal } from '@/components/SetAsideFormModal'
 import { SpaceSwitcher } from '@/components/SpaceSwitcher'
+import { Tour } from '@/components/Tour'
 import { apiToday, longDateText, today } from '@/lib/calendar-date'
 import { comingUpLineLabel, comingUpTimeline, namedAxisMonths, textSideOf } from '@/lib/comingUp'
 import type { ComingUp, ComingUpAxis, ComingUpLine, ComingUpPeriod, ComingUpTask } from '@/lib/comingUp'
@@ -47,6 +48,7 @@ import {
 import { spacePath } from '@/lib/spaceAddress'
 import { showSwitcher } from '@/lib/spaces'
 import { timingText } from '@/lib/timingText'
+import { TOUR_TARGET, tourSeen, writeTourSeen } from '@/lib/tour'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -94,6 +96,12 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const showLate = showLateOrDefault(showLateKept, isPhone)
   const [message, setMessage] = useState<{ text: string; onUndo?: () => void } | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  // The tour of Home, open over the real screen (doc/gui/dashboard.md, "Tour").
+  const [tourOpen, setTourOpen] = useState(false)
+  // Whether the address asked for the tour (Settings → Show the tour), and
+  // whether the tour has started on this page load.
+  const tourAsked = useRef(false)
+  const tourStarted = useRef(false)
 
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state; leaving the page
@@ -129,6 +137,31 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       reloads.current += 1
     }
   }, [reload])
+
+  // The tour opens on the first Home visit of a browser, and when the address
+  // asks for it (Settings → Show the tour), once the screen is loaded. It
+  // never opens over another dialog (doc/gui/dashboard.md, "Tour").
+  useEffect(() => {
+    if (!loaded || loadError !== null || tourStarted.current) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('tour') === '1') {
+      // The ask is consumed here, so a reload does not play the tour again.
+      tourAsked.current = true
+      params.delete('tour')
+      const rest = params.toString()
+      window.history.replaceState(null, '', window.location.pathname + (rest === '' ? '' : `?${rest}`) + window.location.hash)
+    }
+    if (!tourAsked.current && tourSeen()) return
+    if (setAsideTarget !== null || givingDates || readingMeters) return
+    tourStarted.current = true
+    setTourOpen(true)
+  }, [loaded, loadError, setAsideTarget, givingDates, readingMeters])
+
+  // Ending or skipping marks the tour as seen (doc/gui/dashboard.md, "Tour").
+  const closeTour = useCallback(() => {
+    writeTourSeen()
+    setTourOpen(false)
+  }, [])
 
   async function onSetAsideSaved(saved: TaskRow, previous: SetAsideRow | null) {
     setSetAsideTarget(null)
@@ -192,7 +225,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     const add = emptySpaceAdd(slug, equipments)
 
     const doNext = empty ? (
-      <section className="do-next">
+      <section className="do-next" data-tour={TOUR_TARGET.doNext}>
         <div className="do-next__header">
           <div>
             <h2>Do next</h2>
@@ -204,7 +237,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
         </a>
       </section>
     ) : (
-      <section className="do-next">
+      <section className="do-next" data-tour={TOUR_TARGET.doNext}>
         <div className="do-next__header">
           <div>
             <h2>Do next</h2>
@@ -302,7 +335,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     }))
     const timeline = comingUpTimeline(comingUpTasks, { period: comingUpPeriod, today: today(), showLate, unfolded })
     const comingUpBlock = empty ? (
-      <section className="coming-up">
+      <section className="coming-up" data-tour={TOUR_TARGET.comingUp}>
         <h2>Coming up</h2>
         <p className="coming-up__empty">{EMPTY_COMING_UP_TEXT}</p>
       </section>
@@ -452,6 +485,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           <Message text={message?.text ?? null} onUndo={message?.onUndo} onExpire={() => setMessage(null)} />
         </section>
       </main>
+      {tourOpen && <Tour onClose={closeTour} />}
     </>
   )
 }
@@ -479,6 +513,7 @@ function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps
   return (
     <Card
       href={spacePath(slug, '/tasks/' + task.id)}
+      tour={main ? TOUR_TARGET.doNextCard : undefined}
       picture={thumbnail.kind === 'equipment-photo'
         ? <img src={thumbnail.url} alt={equipment?.name ?? ''} />
         : <span className="card__emoji" aria-hidden="true">{shownIcon(equipment?.icon)}</span>}
@@ -488,7 +523,12 @@ function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps
       <a className={main ? 'button button--main' : 'button button--secondary'} href={logWorkHref(slug, { taskId: task.id, equipmentId: null })}>
         Log work
       </a>
-      <button type="button" className="button button--secondary" onClick={() => onSetAside(task)}>
+      <button
+        type="button"
+        className="button button--secondary"
+        data-tour={main ? TOUR_TARGET.setAsideButton : undefined}
+        onClick={() => onSetAside(task)}
+      >
         Set aside
       </button>
     </Card>
@@ -545,7 +585,7 @@ function ComingUpSection({ slug, timeline, period, showLate, isPhone, onChoosePe
   const named = namedAxisMonths(axis.months, isPhone)
   const pct = (fraction: number) => `${fraction * 100}%`
   return (
-    <section className="coming-up">
+    <section className="coming-up" data-tour={TOUR_TARGET.comingUp}>
       <div className="coming-up__header">
         <h2>Coming up</h2>
         <div className="coming-up__choices">

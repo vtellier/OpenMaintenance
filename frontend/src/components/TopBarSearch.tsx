@@ -10,6 +10,7 @@ import {
   showAllText,
 } from '@/lib/search'
 import type { SearchRowDocument } from '@/lib/search'
+import { TOUR_TARGET } from '@/lib/tour'
 
 /**
  * The search box of the top bar (doc/gui/search.md, "Where it is"; the top bar
@@ -102,6 +103,7 @@ export function TopBarSearch({ slug }: { slug: string }) {
         aria-label="Search"
         placeholder="Search tasks, comments, documents"
         maxLength={searchMaxQuery}
+        data-tour={TOUR_TARGET.searchBox}
         value={query}
         onChange={e => setQuery(e.target.value)}
         onKeyDown={onKeyDown}

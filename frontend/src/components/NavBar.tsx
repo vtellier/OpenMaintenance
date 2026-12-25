@@ -61,13 +61,13 @@ export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
 function topEntry(e: NavEntry) {
   if (e.logWork) {
     return (
-      <a key={e.label} href={e.href} className="button button--main">
+      <a key={e.label} href={e.href} className="button button--main" data-tour={e.tour}>
         {e.label}
       </a>
     )
   }
   return (
-    <a key={e.label} href={e.href} className={'navbar__link' + (e.active ? ' active' : '')} aria-current={e.active ? 'page' : undefined}>
+    <a key={e.label} href={e.href} className={'navbar__link' + (e.active ? ' active' : '')} aria-current={e.active ? 'page' : undefined} data-tour={e.tour}>
       {e.label}
     </a>
   )
@@ -77,14 +77,14 @@ function topEntry(e: NavEntry) {
 function tabEntry(e: NavEntry) {
   if (e.logWork) {
     return (
-      <a key={e.label} href={e.href} className="tabbar__tab tabbar__tab--log">
+      <a key={e.label} href={e.href} className="tabbar__tab tabbar__tab--log" data-tour={e.tour}>
         <span className="tabbar__icon"><Icon name={e.icon} /></span>
         <span className="tabbar__label">{e.label}</span>
       </a>
     )
   }
   return (
-    <a key={e.label} href={e.href} className={'tabbar__tab' + (e.active ? ' active' : '')} aria-current={e.active ? 'page' : undefined}>
+    <a key={e.label} href={e.href} className={'tabbar__tab' + (e.active ? ' active' : '')} aria-current={e.active ? 'page' : undefined} data-tour={e.tour}>
       <span className="tabbar__icon"><Icon name={e.icon} /></span>
       <span className="tabbar__label">{e.label}</span>
     </a>

@@ -3642,6 +3642,65 @@ a.space-row:hover {
   }
 }
 
+/* The tour of Home (doc/gui/dashboard.md, "Tour"; Tour.tsx): the overlay
+   covers the screen so the page behind is inert; the hole lights the part a
+   step points at, its shadow darkening the rest, and the card next to it
+   explains the step. Above every dialog and the message. */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+}
+
+.tour__hole {
+  position: fixed;
+  border-radius: var(--radius-card);
+  box-shadow: 0 0 0 200vmax rgba(5, 25, 32, 0.72);
+  outline: 3px solid var(--coral);
+  pointer-events: none;
+}
+
+.tour__tip {
+  position: fixed;
+  width: min(400px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 18px 14px;
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 8px 30px rgba(5, 25, 32, 0.35);
+}
+
+.tour__position {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.tour__title {
+  margin: 0;
+  font-size: var(--text-section-title);
+  line-height: 1.2;
+}
+
+.tour__text {
+  margin: 0;
+}
+
+.tour__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* Settings → Show the tour (doc/gui/settings.md, "Appearance"; SettingsPage.tsx). */
+.settings-section__tour {
+  margin: 14px 0 0;
+}
+
 /* Loading and failed states (PageLoading.tsx, LoadFailed.tsx): while a page
    loads, its title and grey shapes of its content show, never a blank page;
    a load that fails says so in place, with Try again. */

@@ -365,10 +365,11 @@ export async function routeToPage(url: string): Promise<Page> {
 
   if (pathname === '/settings') {
     const spaces = await loadSpaces()
+    const slug = chooseSpace(spaces)
     return {
       description: 'App settings',
       title: 'Settings | OpenMaintenance',
-      view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SettingsPage /></App>,
+      view: <App currentPath={pathname} slug={slug} spaces={spaces}><SettingsPage slug={slug} /></App>,
     }
   }
 

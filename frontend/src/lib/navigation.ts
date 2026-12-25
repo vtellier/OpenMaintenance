@@ -1,5 +1,6 @@
 import type { IconName } from '@/components/icons'
 import { isSpaceSettingsPage, parseSpaceAddress, spacePath } from '@/lib/spaceAddress'
+import { TOUR_TARGET } from '@/lib/tour'
 
 // The entries of the navigation of the new look (doc/gui/navigation.md,
 // "Navigation pattern (responsive)"; the words of doc/gui/design.md, "Words on
@@ -64,19 +65,21 @@ export interface NavEntry {
   active: boolean
   /** The Log work entry, which the bars style as the action it is (doc/gui/navigation.md). */
   logWork?: boolean
+  /** The tour step that points at this entry, as a `data-tour` key (doc/gui/dashboard.md, "Tour"). */
+  tour?: string
 }
 
 // `path` is the section's page inside the space, or, for Settings, its own address.
-const sections: ReadonlyArray<{ path: string, label: string, icon: IconName, inSpace: boolean }> = [
+const sections: ReadonlyArray<{ path: string, label: string, icon: IconName, inSpace: boolean, tour?: string }> = [
   { path: '/', label: 'Home', icon: 'home', inSpace: true },
-  { path: '/equipments', label: 'Equipment', icon: 'box', inSpace: true },
+  { path: '/equipments', label: 'Equipment', icon: 'box', inSpace: true, tour: TOUR_TARGET.equipmentNav },
   { path: '/history', label: 'History', icon: 'clock', inSpace: true },
   { path: '/settings', label: 'Settings', icon: 'gear', inSpace: false },
 ]
 
 /** The Log work action, after the sections of the top bar and in the middle of the bottom tabs: a link to the space's Log work page. */
 function logWork(slug: string): NavEntry {
-  return { label: 'Log work', icon: 'plus', href: spacePath(slug, '/log'), active: false, logWork: true }
+  return { label: 'Log work', icon: 'plus', href: spacePath(slug, '/log'), active: false, logWork: true, tour: TOUR_TARGET.logWork }
 }
 
 /**
@@ -113,6 +116,7 @@ function entries(slug: string | null, currentPath: string, withSettings: boolean
         icon: s.icon,
         href: slug === null ? '/' : spacePath(slug, s.path === '/' ? '' : s.path),
         active: isActiveSection(s.path, highlighted ?? currentPath),
+        tour: s.tour,
       }
     })
   if (withSettings) return slug === null ? list : [...list, logWork(slug)]
@@ -124,6 +128,7 @@ function entries(slug: string | null, currentPath: string, withSettings: boolean
     icon: 'search',
     href: slug === null ? '/' : spacePath(slug, '/search'),
     active: isActiveSection('/search', highlighted ?? currentPath),
+    tour: TOUR_TARGET.searchTab,
   }
   return [...tabs, search]
 }
