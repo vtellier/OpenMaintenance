@@ -103,3 +103,31 @@ test('a leave question open when a save starts closes', async ({ page }) => {
   release()
   await expect(page).toHaveURL(/\/s\/my-space\/tasks\/\d+$/)
 })
+
+// Edit equipment is a page, not a dialog: it locks the same way, its photo's
+// controls and its Cancel included.
+test('Edit equipment takes nothing while it saves, so nothing is lost', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'FLS Edit Boat' })
+  const release = await holdSave(page, new RegExp(`/api/equipments/${eq.id}$`), 'PUT')
+
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
+  const notes = page.getByPlaceholder('Optional notes')
+  await notes.fill('FLS before Save')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Saving...')).toBeVisible()
+
+  await expect(page.getByLabel('Add its photo')).toBeDisabled()
+  await notes.focus()
+  await page.keyboard.type(' and after')
+  await expect(notes).toHaveValue('FLS before Save')
+  // The mouse itself, as the link takes no click while the save runs.
+  const cancel = await page.getByText('Cancel', { exact: true }).boundingBox()
+  await page.mouse.click(cancel!.x + cancel!.width / 2, cancel!.y + cancel!.height / 2)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page).toHaveURL(new RegExp(`/equipments/${eq.id}/edit$`))
+
+  release()
+  await expect(page).toHaveURL(new RegExp(`/equipments/${eq.id}$`))
+  const saved = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(saved.description).toBe('FLS before Save')
+})
