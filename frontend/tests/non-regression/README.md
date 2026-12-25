@@ -271,6 +271,7 @@ Requests to the app itself are not touched.
 | `equipment-new-look.spec.ts` | Review of #322: the equipment screens' look against the approved prototype (doc/gui/design.md, "Look" and "Common parts") — the page top bar on the edit, delete and hours pages instead of a "← Back" link; on the equipment page, round mint buttons, no underlined button-links, the hour-meter block mint, the name close to its notes, no browser-blue links; on the list, a round mint Add and the group menu a round icon button | — |
 | `log-work-step-1.spec.ts` | Flow, not a bug: Log work's step 1, choose the jobs (doc/gui/interventions.md, "Step 1: choose the jobs") — the tasks by section in urgency order with the out-of-service ones folded, the filter that never unticks, the one-off repair and its equipment, the count on the Continue button, and the three ways in (issue #323) | — |
 | `log-work-step-2.spec.ts` | Flow, not a bug: Log work's step 2, details (doc/gui/interventions.md, "Step 2: details") — the jobs each with its equipment, Add or remove jobs losing nothing, the date and its refusal, one hour-meter field per equipment with the spec's hints and warning, the new expiry dates, a comment per job and one for all, place and done by, and the Save button's disabled rule; saving belongs to the next slices (issue #323) | — |
+| `log-work-save.spec.ts` | Flow, not a bug: Log work's save (doc/gui/interventions.md, "Saving"; doc/data-model.md, "Logging several jobs") — the jobs saved together or none, a refusal shown under the job concerned with everything kept as typed, then the photos sent once each and copied to the other jobs, a failed photo that does not undo the jobs, with Try again; the result's next dates and Undo belong to the next slice (issue #323) | — |
 
 ## Flow map
 
@@ -387,6 +388,7 @@ is the bug.
 |---|---|
 | Step 1, choose the jobs: the tasks by section, the filter, the one-off repair, the count on the Continue button, the three ways in | `log-work-step-1.spec.ts` |
 | Step 2, details: the jobs, the date, one hour-meter field per equipment with its warnings, the new expiry dates, a comment per job and one for all, place and done by, the Save button's disabled rule | `log-work-step-2.spec.ts` |
+| Saving: the jobs saved together or none, the refusal under the job concerned, the photos sent once each and copied to the other jobs, a failed photo with Try again | `log-work-save.spec.ts` |
 | Opened from Done, prefilled | `done-opens-full-form-prefilled.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Opened from "+ Log intervention" (equipment History tab, global History) | `equipment-history-appears-after-add.spec.ts`, `history-log-and-layout.spec.ts`, `intervention-form-keeps-input-on-data-load.spec.ts` |
 | Fields: equipment list with decommissioned last | `decommissioned-equipment.spec.ts` |
