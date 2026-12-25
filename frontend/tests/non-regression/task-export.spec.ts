@@ -65,6 +65,13 @@ test('the Export dialog selects tasks by shortcut and copies them as a Markdown 
   await expect(dialog.getByText('3 selected')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Copy (3)' })).toBeEnabled()
 
+  // Each task shows its timing text (doc/gui/dashboard.md, "Timing text"),
+  // the same text its row shows on the page.
+  const rowOf = (name: string) => dialog.locator('.export-task').filter({ hasText: name })
+  await expect(rowOf('Export Copy Eq Late').locator('span.text-late')).toHaveText(/^\d+ days late$/)
+  await expect(rowOf('Export Copy Eq Soon').locator('span.text-warning')).toHaveText('5 h left')
+  await expect(rowOf('Export Copy Eq Fine').locator('span.text-muted')).toHaveText(/^\d{1,2} \w{3} \d{4}$/)
+
   // Each shortcut replaces the selection.
   await dialog.getByRole('button', { name: 'Overdue', exact: true }).click()
   await expect(late).toBeChecked()
@@ -98,7 +105,7 @@ test('the Export dialog selects tasks by shortcut and copies them as a Markdown 
   expect(lines).toHaveLength(6)
   // The overdue task first, with its description's pipe escaped; the OK task is not in it.
   expect(lines[4]).toMatch(/^\| Export Copy Eq Late \| a \\\| b \| Every 12 months \| Overdue, .* \| .* \| never \|$/)
-  expect(lines[5]).toMatch(/^\| Export Copy Eq Soon \|  \| Every 305 h \| Due soon, in 5 h \| .* \| never \|$/)
+  expect(lines[5]).toMatch(/^\| Export Copy Eq Soon \|  \| Every 305 h \| Due soon, 5 h left \| .* \| never \|$/)
 })
 
 test('the "Copied" notice goes when the task list reloads', async ({ page, context }) => {
@@ -170,5 +177,7 @@ test('on a decommissioned equipment, Overdue and Due soon are disabled', async (
   await expect(dialog.getByRole('button', { name: 'Due soon' })).toBeDisabled()
   await expect(dialog.getByRole('button', { name: 'All' })).toBeEnabled()
   await expect(dialog.getByRole('button', { name: 'None' })).toBeEnabled()
-  await expect(dialog.locator('.due-indicator')).toHaveCount(0)
+  // No timing text is shown: its tasks have no due status.
+  await expect(dialog.locator('.export-task')).toHaveCount(1)
+  await expect(dialog.locator('.export-task span')).toHaveCount(1)
 })
