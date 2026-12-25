@@ -259,6 +259,18 @@ test('the field stops the typing at the API limit of 100 characters', async ({ p
   await expect(field(page)).toHaveValue('a'.repeat(100))
 })
 
+test('the page field is white with 14 px corners, as the prototype draws it', async ({ page }) => {
+  await page.goto('/s/my-space/search')
+  await expect(page.locator(':root')).toHaveAttribute('data-theme', 'light')
+
+  const style = await field(page).evaluate(el => {
+    const cs = getComputedStyle(el)
+    return { background: cs.backgroundColor, radius: cs.borderTopLeftRadius }
+  })
+  expect(style.background).toBe('rgb(255, 255, 255)')
+  expect(style.radius).toBe('14px')
+})
+
 test('nothing found says so, with the words', async ({ page }) => {
   await page.goto('/s/my-space/search')
   await field(page).fill('gaskett')

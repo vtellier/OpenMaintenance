@@ -230,17 +230,19 @@ a { color: var(--link); }
   background: rgba(255, 255, 255, 0.18);
 }
 
-/* The search box of the top bar, before the Log work button that closes the
-   bar at its right end (doc/gui/navigation.md); its auto margin takes the free
-   space, so the box and the button sit together at the right end
-   (TopBarSearch.tsx). */
+/* The search box of the top bar, between the section links and the Log work
+   button that closes the bar at its right end (doc/gui/navigation.md): it
+   fills the free space, as the approved prototype draws the bar, with the
+   bar's 14 px gap on both sides — the links' 4 px gap and this margin make
+   it (TopBarSearch.tsx). */
 .navbar__search {
   position: relative;
-  margin-left: auto;
+  flex: 1;
+  margin: 0 10px;
 }
 
 .navbar__search-field {
-  width: 280px;
+  width: 100%;
   min-height: 44px;
   padding: 0 18px;
   border: 0;
@@ -4119,14 +4121,16 @@ a.space-row:hover {
 
 /* ── Search (doc/gui/search.md) ── */
 
+/* The Search page's field (doc/gui/search.md): white with 14 px corners, as
+   the approved prototype draws it — var(--bg) is white in the light theme. */
 .search-page__field {
   width: 100%;
   min-height: 48px;
   margin-bottom: 24px;
   padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
+  border-radius: 14px;
+  background: var(--bg);
   color: var(--fg);
   font: inherit;
 }

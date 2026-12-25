@@ -163,6 +163,37 @@ test('the box stops the typing at the API limit of 100 characters', async ({ pag
   await expect(box(page)).toHaveValue('a'.repeat(100))
 })
 
+test('the box fills the bar between the links and the Log work button', async ({ page }) => {
+  await page.goto('/s/my-space/')
+
+  const layout = await page.evaluate(() => {
+    const field = document.querySelector('.navbar__search-field')!.getBoundingClientRect()
+    const links = [...document.querySelectorAll('.navbar__link')].map(a => a.getBoundingClientRect())
+    const last = links[links.length - 1]
+    const log = document.querySelector('.navbar__log')!.getBoundingClientRect()
+    return { before: field.left - last.right, after: log.left - field.right, width: field.width }
+  })
+  // As the approved prototype draws the bar: the box takes the free space
+  // instead of a fixed width, with the bar's 14 px gap on both sides.
+  expect(layout.before).toBeGreaterThanOrEqual(12)
+  expect(layout.before).toBeLessThanOrEqual(16)
+  expect(layout.after).toBeGreaterThanOrEqual(12)
+  expect(layout.after).toBeLessThanOrEqual(16)
+  expect(layout.width).toBeGreaterThan(400)
+
+  // The placeholder is not cut.
+  const fits = await page.evaluate(async () => {
+    await document.fonts.ready
+    const i = document.querySelector('.navbar__search-field') as HTMLInputElement
+    const cs = getComputedStyle(i)
+    const ctx = document.createElement('canvas').getContext('2d')!
+    ctx.font = cs.font
+    const available = i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    return ctx.measureText(i.placeholder ?? '').width <= available
+  })
+  expect(fits).toBe(true)
+})
+
 test('a click inside the panel does not close it under the click', async ({ page }) => {
   await page.goto('/s/my-space/')
   await box(page).fill('zzqxv')
