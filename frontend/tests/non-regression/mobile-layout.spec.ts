@@ -54,6 +54,8 @@ test('scrolled to the end, the tab bar leaves the last card uncovered', async ({
 })
 
 test('History shows each intervention as a row that wraps: its picture, what was done, its equipment, and its date on the right', async ({ page }) => {
+  // At 360 px, the narrowest the app supports (doc/gui/design.md, "Layout").
+  await page.setViewportSize({ width: 360, height: 740 })
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Mobile History Winch' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Mobile History Grease', months_interval: 12 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', location: 'Mobile History Pontoon' })
@@ -66,6 +68,13 @@ test('History shows each intervention as a row that wraps: its picture, what was
   await expect(row.locator('.history-item__title')).toHaveText('Mobile History Grease')
   await expect(row.locator('.history-item__subtitle')).toHaveText('Mobile History Winch')
   await expect(row.locator('.history-item__date')).toContainText('3 Feb')
+  // The date stays on the right, on the same line as the picture: it does not
+  // drop under it when the row is too narrow for its text's basis.
+  const thumbBox = await row.locator('.history-item__thumb').boundingBox()
+  const dateBox = await row.locator('.history-item__date').boundingBox()
+  expect(thumbBox).not.toBeNull()
+  expect(dateBox).not.toBeNull()
+  expect(dateBox!.x).toBeGreaterThan(thumbBox!.x + thumbBox!.width)
   // A row carries no button since #324 slice 3: it opens the past-work page,
   // which holds Edit and Delete.
 

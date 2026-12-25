@@ -1776,7 +1776,11 @@ div.doc-row__open {
 }
 
 .history-years .history-item__text {
-  flex: 1 1 200px;
+  /* A basis small enough that the picture, the text and the date fit on one
+     line from 360 px up (40 + 12 + 120 + 12 + 90 = 274 px): the date stays on
+     the right instead of dropping under the picture. The text grows into the
+     free width and wraps its title, never cut. */
+  flex: 1 1 120px;
   min-width: 0;
   display: flex;
   flex-direction: column;
