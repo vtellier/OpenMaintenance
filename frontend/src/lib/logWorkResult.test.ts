@@ -49,7 +49,7 @@ describe('nextDateText: the right-hand text of a saved task', () => {
   it('falls back to the timing text when there is no next date, and to nothing for a task never due', () => {
     const incomplete = task({ id: 1, name: 'A', dueStatus: 'incomplete', missing: ['expiry_date'] })
     expect(nextDateText(incomplete, NOW)).toBe('May be overdue')
-    const noDate = task({ id: 1, name: 'A', dueStatus: 'ok', dueTrigger: null })
+    const noDate = task({ id: 1, name: 'A', dueStatus: 'ok' })
     expect(nextDateText(noDate, NOW)).toBe('No date yet')
     const neverDue = task({ id: 1, name: 'A' })
     expect(nextDateText(neverDue, NOW)).toBeNull()
