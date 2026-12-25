@@ -4,11 +4,11 @@ import type { TaskInput } from '@generated/api/models/TaskInput'
 import type { TaskMissingEnum } from '@generated/api/models/Task'
 import { apiToday, toApiDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
-import { extractErrorMessage } from '@/lib/format'
 import { readingFromInput } from '@/lib/hoursForm'
 import { COMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
+import { writeFailureMessage } from '@/lib/writeFailure'
 
 // The rules of the Give the missing dates form (doc/gui/tasks.md, "Give the
 // missing dates"; doc/data-model.md, "Incomplete"): one form for every
@@ -24,6 +24,9 @@ export const NEVER_DONE_LINK_TEXT = 'Give the date the equipment entered service
 
 /** The comment of the intervention a Last done saves (doc/gui/tasks.md, "Give the missing dates"). */
 export const STARTING_POINT_COMMENT = 'Starting point.'
+
+/** Said under At how many hours while it is filled and its Last done is not (doc/gui/tasks.md, "Give the missing dates"). */
+export const AT_HOURS_NEEDS_DATE = 'Give the Last done date too, or leave this empty.'
 
 // ── The button that opens the form, and its title ──
 
@@ -105,10 +108,18 @@ export function newGiveDatesForm(): GiveDatesValues {
 }
 
 /**
+ * Whether a task has At how many hours filled and no Last done: an
+ * intervention needs its date, so a save would drop the hours.
+ */
+export function atHoursLacksDate(form: GiveDatesValues, taskId: number): boolean {
+  return !form.lastDone[taskId] && readingFromInput(form.atHours[taskId] ?? '') != null
+}
+
+/**
  * Whether the form can be saved: at least one value given — a Last done, an
- * expiry date, or a reading — and no Last done after today
- * (doc/gui/tasks.md, "Give the missing dates"). At how many hours alone
- * saves nothing: it rides along with its Last done.
+ * expiry date, or a reading — no Last done after today, and no task with
+ * hours but no date, which the save would drop (doc/gui/tasks.md, "Give the
+ * missing dates").
  */
 export function canSaveGiveDates(
   form: GiveDatesValues,
@@ -122,6 +133,7 @@ export function canSaveGiveDates(
     const eq = equipments.find(e => e.id === task.equipmentId)
     const fields = taskDateFields(task, eq)
     const lastDone = form.lastDone[task.id]
+    if (fields.atHours && atHoursLacksDate(form, task.id)) return false
     if (fields.lastDone && lastDone) {
       if (lastDone > today) return false
       given = true
@@ -185,7 +197,8 @@ function expiryDateTaskInput(task: TaskRow, equipmentId: number, expiryDate: Cal
  * point comment, an expiry date as the task's current one, and a reading as
  * the equipment's, once per equipment and before the interventions, so an
  * hours_at cannot raise the reading a reading field has just set below it.
- * A refused one keeps its reason beside it; the others are saved. Resolves
+ * A refused one keeps its reason beside it, as does one whose answer is lost,
+ * with where to check; the others are saved. Resolves
  * to the values stored — a saved intervention with a reading fills
  * hours_reading too, like any intervention with hours_at (doc/data-model.md,
  * "What changes the reading") — and the refusals.
@@ -218,7 +231,7 @@ export async function saveGivenDates(
       await api.updateEquipmentHours({ id: eq.id, equipmentHoursInput: { hours } })
       creditReading(eq.id)
     } catch (err: unknown) {
-      failures.push({ kind: 'equipment', equipmentId: eq.id, reason: await extractErrorMessage(err, 'Failed to save the reading') })
+      failures.push({ kind: 'equipment', equipmentId: eq.id, reason: await writeFailureMessage(err, 'Failed to save the reading', 'the hour meter') })
     }
   }
 
@@ -244,14 +257,14 @@ export async function saveGivenDates(
         filled.push({ taskId: task.id, code: 'date_baseline' })
         if (hoursAt != null) creditReading(task.equipmentId)
       } catch (err: unknown) {
-        failures.push({ kind: 'task', taskId: task.id, reason: await extractErrorMessage(err, 'Failed to save the date') })
+        failures.push({ kind: 'task', taskId: task.id, reason: await writeFailureMessage(err, 'Failed to save the date', 'the history') })
       }
     } else if (fields.expiryDate && expiryDate) {
       try {
         await api.updateTask({ id: task.id, today: apiToday(), taskInput: expiryDateTaskInput(task, task.equipmentId, expiryDate) })
         filled.push({ taskId: task.id, code: 'expiry_date' })
       } catch (err: unknown) {
-        failures.push({ kind: 'task', taskId: task.id, reason: await extractErrorMessage(err, 'Failed to save the expiry date') })
+        failures.push({ kind: 'task', taskId: task.id, reason: await writeFailureMessage(err, 'Failed to save the expiry date', 'the task') })
       }
     }
   }

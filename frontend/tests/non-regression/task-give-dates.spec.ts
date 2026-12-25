@@ -217,8 +217,10 @@ test('Cancel after a partly refused save says what was saved and reloads', async
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('Hours cannot be negative')).toBeVisible()
 
-  // Cancel closes the form, says what was saved, and reloads the page.
+  // The refused date is not saved: closing asks first (#347). Leave closes the
+  // form, says what was saved, and reloads the page.
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
 

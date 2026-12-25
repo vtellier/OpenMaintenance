@@ -20,7 +20,7 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
 +--------------------------------------+
 ```
 
-- **When it opens**: any API call that answers `401` loads `/sign-in?next=<path and query of the current page>`. The sign-in request's own `401` (wrong credentials) does not.
+- **When it opens**: a **read** (`GET`) that answers `401` loads `/sign-in?next=<path and query of the current page>`. A `401` to a **write** (any other method) does not: the page is kept, and the call fails ([Signed out from elsewhere](#signed-out-from-elsewhere)). A read that is a step of a save counts as part of the write: the tasks the edit form of an equipment reads before turning the hour meter on or off, what Log work reloads after a save or an Undo, and each job's photos, which its **Try again** reads before sending what is missing.
 - **The guard**: a `401` that comes while the browser is on `/sign-in`, `/set-password` or `/invite` (any query or sub-path) does not redirect, and a `next` that names one of those pages is ignored (the page goes to `/`). So the pages that sign in never send the browser to themselves.
 - **Fields**:
   - **Username**: `autocomplete="username"`; no autocapitalise or autocorrect on phones.
@@ -184,4 +184,7 @@ When this browser is already signed in:
 
 ## Signed out from elsewhere
 
-A session can end away from this browser: the password was changed on another device, the second factor was turned on from another device, the operator removed the second factor, the operator or an admin reset the password, an admin removed the account, or 90 days passed without use. The next API call then answers `401`, and the UI loads the sign-in page with `next`, as above. A form being filled in at that moment is lost.
+A session can end away from this browser: the password was changed on another device, the second factor was turned on from another device, the operator removed the second factor, the operator or an admin reset the password, an admin removed the account, or 90 days passed without use. The next API call then answers `401`.
+
+- **On a read**, the UI loads the sign-in page with `next`, as above.
+- **On a write** (saving a form, deleting, uploading a file), the page stays. A form unlocks with everything as typed, and where the failure shows it says "You are signed out. Sign in in another tab, then save again." Saving again after signing in in another tab of the same browser saves it.

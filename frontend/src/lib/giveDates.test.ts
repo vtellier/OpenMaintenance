@@ -133,6 +133,14 @@ describe('when the form can be saved', () => {
     expect(canSaveGiveDates(form({ atHours: { 1: '480' } }), t, eqs, TODAY)).toBe(false)
     expect(canSaveGiveDates(form({ lastDone: { 1: '2026-12-01' }, atHours: { 1: '480' } }), t, eqs, TODAY)).toBe(true)
   })
+
+  it('cannot be saved while a task has hours but no date, which would drop them', () => {
+    const t = [task({ missing: ['date_baseline', 'hours_reading'], hoursInterval: 100 })]
+    const eqs = [equipment({ tracksHours: true })]
+    expect(canSaveGiveDates(form({ atHours: { 1: '420' }, meterNow: { 10: '500' } }), t, eqs, TODAY)).toBe(false)
+    expect(canSaveGiveDates(form({ atHours: { 1: '' }, meterNow: { 10: '500' } }), t, eqs, TODAY)).toBe(true)
+    expect(canSaveGiveDates(form({ lastDone: { 1: '2026-12-01' }, atHours: { 1: '420' }, meterNow: { 10: '500' } }), t, eqs, TODAY)).toBe(true)
+  })
 })
 
 describe('saveGivenDates', () => {
@@ -254,6 +262,26 @@ describe('saveGivenDates', () => {
     expect(result).toEqual({
       filled: [{ taskId: 1, code: 'date_baseline' }],
       failures: [{ kind: 'task', taskId: 2, reason: 'Hours cannot be negative' }],
+    })
+  })
+
+  it('says no answer came beside each value whose save may have gone through, and where to check (#342)', async () => {
+    const { api } = fakeApi(() => new Error('network'))
+    const tasks = [
+      task({ missing: ['date_baseline', 'hours_reading'], hoursInterval: 100 }),
+      task({ id: 2, kind: 'expiry', monthsInterval: undefined, missing: ['expiry_date'] }),
+    ]
+    const eqs = [equipment({ tracksHours: true })]
+    const result = await saveGivenDates(
+      form({ lastDone: { 1: '2026-12-01' }, expiryDate: { 2: '2027-06-30' }, meterNow: { 10: '500' } }), tasks, eqs, 'my-space', api,
+    )
+    expect(result).toEqual({
+      filled: [],
+      failures: [
+        { kind: 'equipment', equipmentId: 10, reason: 'No answer from the server. Check the hour meter before saving again.' },
+        { kind: 'task', taskId: 1, reason: 'No answer from the server. Check the history before saving again.' },
+        { kind: 'task', taskId: 2, reason: 'No answer from the server. Check the task before saving again.' },
+      ],
     })
   })
 

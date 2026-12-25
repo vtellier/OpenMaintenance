@@ -13,6 +13,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormDialog } from '@/components/FormDialog'
 import { Icon } from '@/components/icons'
+import { LeaveQuestion } from '@/components/LeaveGuard'
 import { ListRow } from '@/components/ListRow'
 import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
@@ -21,7 +22,9 @@ import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { TaskFormModal } from '@/components/TaskFormModal'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { apiToday, today } from '@/lib/calendar-date'
+import { signedOutMessage } from '@/lib/format'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
 import {
   aboutRows, allPhotosText, doneBeforeRows, equipmentLoadError, equipmentPageMenu, equipmentThumbnail, hourMeterReadClassName,
@@ -45,7 +48,6 @@ import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, FileRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
-import { signInUrl } from '@/lib/signIn'
 import { spacePath } from '@/lib/spaceAddress'
 import { descriptionParts, taskBackLabel, wasTaskDeleted } from '@/lib/taskPage'
 import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
@@ -134,6 +136,10 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   const [deletePhotoTarget, setDeletePhotoTarget] = useState<EquipmentPhoto | null>(null)
   const [deletingPhoto, setDeletingPhoto] = useState(false)
 
+  // Leaving asks while a document or the equipment's photo uploads. The
+  // question shows over a viewer, whose keys do nothing meanwhile.
+  const { pendingLeave, leave, keep } = useLeaveGuard(uploading || addingPhoto)
+
   // Two reloads can overlap (a save, then a delete before the save's reload
   // has landed), and the older one's response can land last. Each reload
   // counts itself, and only the latest one sets state, so an older response
@@ -184,7 +190,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   }, [slug, equipmentId])
 
   // The documents load apart from the page: an upload reloads them alone.
-  const reloadDocuments = useCallback(async (signal?: AbortSignal) => {
+  // Quiet, a failed reload leaves the list as it is.
+  const reloadDocuments = useCallback(async (signal?: AbortSignal, quiet = false) => {
     const call = ++documentReloads.current
     try {
       const files = await equipmentApi.listEquipmentFiles({ equipmentId }, { signal })
@@ -192,7 +199,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       setDocuments(files.map(toFileRow))
       setDocumentsError(null)
     } catch {
-      if (signal?.aborted || call !== documentReloads.current) return
+      if (signal?.aborted || call !== documentReloads.current || quiet) return
       setDocumentsError('Failed to load documents')
     }
     setDocumentsLoaded(true)
@@ -280,8 +287,11 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     // A client of its own: it reports this upload's progress.
     const uploader = new EquipmentApi(uploadConfig((sent, total) => setUploadProgress({ sent, total })))
     const failure = await uploadDocument(equipmentId, file, uploader)
-    if (failure === null) await reloadDocuments()
-    else setUploadError(failure)
+    setUploadError(failure)
+    // Reloaded after a failure too: the answer can be lost once the document
+    // is stored (#343). Not when signed out: a read answered 401 leaves the
+    // page (#349).
+    if (failure !== signedOutMessage) await reloadDocuments(undefined, failure !== null)
     setUploading(false)
     input.value = ''
   }
@@ -314,11 +324,6 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // original later changes nothing (doc/gui/photos.md, "Equipment photo").
   async function onUseAsEquipmentPhoto(photo: EquipmentPhoto) {
     const result = await copyAsEquipmentPhoto(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, photo.url)
-    if (result.kind === 'sign-in') {
-      // As the API client's own calls answer a 401 (src/api/config.ts).
-      window.location.assign(signInUrl(window.location.pathname, window.location.search))
-      return
-    }
     if (result.kind === 'error') {
       setViewerError(result.message)
       return
@@ -656,7 +661,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             onClose={() => { setViewingPhotoName(null); setViewerError(null); setDeletePhotoTarget(null); setPhotoConfirmError(null) }}
             menuItems={viewerMenuItems}
             error={viewerError}
-            suspended={deletePhotoTarget !== null}
+            suspended={deletePhotoTarget !== null || pendingLeave !== null}
           />
         )}
         {deletePhotoTarget && (
@@ -687,6 +692,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             onIndexChange={() => {}}
             onClose={() => setViewingDoc(null)}
             menuItems={[{ label: 'Download', href: viewingDoc.url, download: viewingDoc.originalName }]}
+            suspended={pendingLeave !== null}
           />
         )}
         <Message text={photoMessage} onExpire={() => setPhotoMessage(null)} />
@@ -706,6 +712,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         {actions}
       </PageTopBar>
       {content}
+      {pendingLeave !== null && <LeaveQuestion onLeave={leave} onKeep={keep} />}
     </section>
   )
 }

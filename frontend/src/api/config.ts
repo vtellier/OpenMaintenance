@@ -6,17 +6,16 @@ import { shouldGoToSignIn, signInUrl } from '@/lib/signIn';
 export const apiConfig = new Configuration({
   basePath: '/api',
   middleware: [{
-    // Any API call that answers 401 loads the sign-in page, which returns to
-    // this page afterwards (doc/gui/sign-in.md). The page is on its way out,
-    // so the call never resolves: no error flashes in the meantime. Any other
-    // answer returns nothing, so the client goes on with its own response
-    // (returning the context's clone would replace it).
-    post: async ({ url, init, response }) => {
+    // A read that answers 401 loads the sign-in page, which returns to this
+    // page afterwards (doc/gui/sign-in.md). The page is on its way out, so the
+    // call never resolves: no error flashes in the meantime. Any other answer,
+    // a write's 401 included, returns nothing, so the client goes on with its
+    // own response (returning the context's clone would replace it).
+    post: async ({ init, response }) => {
       const { pathname, search } = window.location
       const goToSignIn = shouldGoToSignIn({
         status: response.status,
         method: init.method ?? 'GET',
-        requestPath: new URL(url, window.location.origin).pathname,
         currentPath: pathname,
       })
       if (!goToSignIn) return
@@ -25,6 +24,13 @@ export const apiConfig = new Configuration({
     },
   }],
 });
+
+/**
+ * For a read that is a step of a save (the tasks Edit equipment reads before it
+ * saves, what Log work reads after it): a 401 fails it, as it fails the write,
+ * instead of leaving the page with what was typed.
+ */
+export const saveStepConfig = new Configuration({ basePath: apiConfig.basePath });
 
 /** The same configuration, for an upload that reports how much of it is sent. */
 export function uploadConfig(onProgress: (sent: number, total: number) => void) {

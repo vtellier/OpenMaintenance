@@ -1,6 +1,7 @@
 import { extractErrorMessage, formatFileSize } from '@/lib/format'
 import { formatTimestampDate, Timestamp } from '@/lib/timestamp'
 import { withQuery } from '@/lib/url'
+import { signedOutOr } from '@/lib/writeFailure'
 
 // An equipment's Documents (doc/gui/photos.md, "Documents"): what a row says,
 // what tapping it does, and the upload and the delete.
@@ -121,7 +122,7 @@ export async function deleteDocument(equipmentId: number, filename: string, api:
   try {
     await api.deleteEquipmentFile({ equipmentId, filename })
     return null
-  } catch {
-    return 'Failed to delete document'
+  } catch (err: unknown) {
+    return signedOutOr(err, 'Failed to delete document')
   }
 }

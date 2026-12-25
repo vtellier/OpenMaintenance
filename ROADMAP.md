@@ -331,6 +331,7 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 
 - [x] Audit, prototype approved by the maintainer, specs (`doc/gui/`, ADR 0014, ADR 0015)
 - [x] The issues of #313 (#315–#327, PRs #328–#340); release PR into `main` open
+- [x] Data loss and double saves found before the release (#342–#349), into `release/v3.0.0`
 
 ## Released
 

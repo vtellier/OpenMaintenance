@@ -48,7 +48,7 @@ export function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpi
   const hoursError = intervalError(form.hoursInterval)
   const monthsError = intervalError(form.monthsInterval)
 
-  async function onSave() {
+  async function onSave(release: () => void) {
     if (saving || !canSaveTask(form, tracksHours)) return
     setSaving(true)
     setError(null)
@@ -60,9 +60,12 @@ export function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpi
     }
     // A new task opens its page; an edit stays and reloads.
     if (result.newTaskId != null) {
+      release()
       window.location.href = spacePath(slug, '/tasks/' + result.newTaskId)
-      return
     }
+    // The form closes and the page reloads either way: a page that holds
+    // something else may ask before the new task's page opens, and the user
+    // stay.
     await onSaved()
   }
 

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
-import { apiConfig } from '@/api/config'
+import { apiConfig, saveStepConfig } from '@/api/config'
 import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
 import { LoadFailed } from '@/components/LoadFailed'
 import { LogWorkStep2 } from '@/components/LogWorkStep2'
 import { PageLoading } from '@/components/PageLoading'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { useEscapeToClose } from '@/hooks/useEscapeToClose'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { apiToday } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { byName } from '@/lib/equipmentGroups'
@@ -22,7 +24,7 @@ import {
 import { canSaveDetails, expiryTasksOf, initialDetailsValues, step2Jobs } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues } from '@/lib/logWorkStep2'
 import {
-  batchInputOf, doneDestination, photoFailureText, resultTitle, saveBatch, sendPhotos,
+  batchInputOf, doneDestination, photoFailureReasons, photoFailureText, resultTitle, saveBatch, sendPhotos,
 } from '@/lib/logWorkSave'
 import type { PendingPhoto, PickedPhoto } from '@/lib/logWorkSave'
 import { resultLines, undoBatch } from '@/lib/logWorkResult'
@@ -34,6 +36,12 @@ import { timingText } from '@/lib/timingText'
 const taskApi = new TaskApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
+// What a save reads is a step of it: a 401 fails the read, as it fails a
+// write, instead of leaving the page. The reload after a save or an undo, and
+// the photos' files Try again lists.
+const stepTaskApi = new TaskApi(saveStepConfig)
+const stepEquipmentApi = new EquipmentApi(saveStepConfig)
+const stepInterventionApi = new InterventionApi(saveStepConfig)
 
 /**
  * The Log work page `/s/:slug/log`, step 1, choose the jobs
@@ -55,7 +63,8 @@ const interventionApi = new InterventionApi(apiConfig)
  * "The result" and "Undo").
  * Leaving with something filled in asks first: a navigation link gets the
  * "Leave without saving?" question, and Back, reload and a closed tab get
- * the browser's own asking.
+ * the browser's own asking. So does leaving the result while photos are
+ * missing, by Done or Escape too.
  */
 export function LogWorkPage({ slug }: { slug: string }) {
   const [tasks, setTasks] = useState<TaskRow[]>([])
@@ -162,8 +171,9 @@ export function LogWorkPage({ slug }: { slug: string }) {
 
   /**
    * A refresh after a save or an undo, quiet: it sets the rows it loads and
-   * leaves the page as it is when a request fails, so a failed refresh never
-   * hides the result dialog or the form held in state. The result's next
+   * leaves the page as it is when a request fails, a session ended meanwhile
+   * included, so a failed refresh never hides the result dialog or the form
+   * held in state. The result's next
    * dates are read from the tasks it loads, and step 2 after an undo from the
    * rows it puts back.
    */
@@ -171,9 +181,9 @@ export function LogWorkPage({ slug }: { slug: string }) {
     const call = ++reloads.current
     try {
       const [rawTasks, rawEquipments, rawInterventions] = await Promise.all([
-        taskApi.listTasks({ slug, today: apiToday() }),
-        equipmentApi.listEquipments({ slug }),
-        interventionApi.listInterventions({ slug }),
+        stepTaskApi.listTasks({ slug, today: apiToday() }),
+        stepEquipmentApi.listEquipments({ slug }),
+        stepInterventionApi.listInterventions({ slug }),
       ])
       if (call !== reloads.current) return
       setTasks(rawTasks.map(toTaskRow))
@@ -183,64 +193,27 @@ export function LogWorkPage({ slug }: { slug: string }) {
   }, [slug])
 
   // Leaving with something filled in asks first (doc/gui/interventions.md,
-  // "Saving"). A navigation link gets the question rendered below; Back,
-  // reload and a closed tab get the browser's own asking, which no page can
-  // replace. A save, a photo retry or an undo running counts as filled in:
+  // "Saving"). A save, a photo retry or an undo running counts as filled in:
   // leaving would cut it off. The result dialog open means the jobs are
-  // saved, so leaving then drops only the dialog and asks nothing.
-  const [pendingLeave, setPendingLeave] = useState<string | null>(null)
-  const leaveApproved = useRef(false)
+  // saved, so leaving then drops only the dialog, and asks only while photos
+  // could not be added: they are kept here alone.
   const busy = saving || retrying || undoing
   const draft: LogWorkDraft = { ticked, oneOffText, filter, photoCount: photos.length, details }
   const openedWith: LogWorkDraft = {
     ticked: initialTicked, oneOffText: '', filter: '', photoCount: 0, details: initialDetails,
   }
-  const unsaved = busy || (result === null && logWorkUnsaved(openedWith, draft))
-
-  useEffect(() => {
-    if (!unsaved) return
-    function onBeforeUnload(e: BeforeUnloadEvent) {
-      // A Leave the user approved lets the navigation through, once.
-      if (leaveApproved.current) {
-        leaveApproved.current = false
-        return
-      }
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    function onClickCapture(e: MouseEvent) {
-      if (leaveApproved.current || e.defaultPrevented) return
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-      const target = e.target
-      if (!(target instanceof Element)) return
-      const link = target.closest('a[href]')
-      if (!(link instanceof HTMLAnchorElement)) return
-      if (link.target !== '' || link.hasAttribute('download')) return
-      const url = new URL(link.href, window.location.href)
-      if (url.origin !== window.location.origin) return
-      // A hash change on this page unloads nothing; anything else does.
-      if (url.pathname === window.location.pathname && url.search === window.location.search
-        && url.hash !== window.location.hash) return
-      e.preventDefault()
-      setPendingLeave(url.pathname + url.search + url.hash)
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    document.addEventListener('click', onClickCapture, true)
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload)
-      document.removeEventListener('click', onClickCapture, true)
-    }
-  }, [unsaved])
+  const unsaved = busy || (result === null ? logWorkUnsaved(openedWith, draft) : result.photoFailures.length > 0)
+  const { pendingLeave, go, leave, keep } = useLeaveGuard(unsaved)
 
   // Escape answers Keep editing on the leave question.
   useEffect(() => {
     if (pendingLeave === null) return
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setPendingLeave(null)
+      if (e.key === 'Escape') keep()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [pendingLeave])
+  }, [pendingLeave, keep])
 
   // A step change goes to the top of the page and focuses the step's title,
   // so the new step is seen and announced from its start. The first render
@@ -277,17 +250,9 @@ export function LogWorkPage({ slug }: { slug: string }) {
 
   const sections = logWorkSections(tasks, equipments, filter, entry.equipmentId)
   const count = jobCount(ticked, tasks, oneOffText)
-  // The leave question a navigation link gets; Back, reload and a closed tab
-  // get the browser's own asking.
-  const leaveQuestion = pendingLeave !== null && (
-    <LeaveWithoutSaving
-      onLeave={() => {
-        leaveApproved.current = true
-        window.location.href = pendingLeave
-      }}
-      onKeep={() => setPendingLeave(null)}
-    />
-  )
+  // The leave question a navigation link gets, and Done on a result with
+  // photos missing; Back, reload and a closed tab get the browser's own asking.
+  const leaveQuestion = pendingLeave !== null && <LeaveWithoutSaving onLeave={leave} onKeep={keep} />
   const equipmentNameOf = (task: TaskRow) => equipments.find(e => e.id === task.equipmentId)?.name ?? ''
   // The equipment a one-off repair was on: those in service first, then the
   // decommissioned ones, marked (lib/interventionForm.ts).
@@ -317,7 +282,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
       return
     }
     const ids = saved.result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
-    const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file })), ids, interventionApi)
+    const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file })), ids, stepInterventionApi)
     // The result's next dates are read from the tasks as the save left them.
     await refresh()
     setResult({ count: jobs.length, interventions: saved.result.interventions, undo: saved.result.undo, photoFailures })
@@ -331,7 +296,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
     if (result === null || retrying || undoing) return
     setRetrying(true)
     const ids = result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
-    const photoFailures = await sendPhotos(result.photoFailures, ids, interventionApi)
+    const photoFailures = await sendPhotos(result.photoFailures, ids, stepInterventionApi)
     setResult({ ...result, photoFailures })
     setRetrying(false)
   }
@@ -379,15 +344,17 @@ export function LogWorkPage({ slug }: { slug: string }) {
             title={resultTitle(result.count)}
             lines={resultLines(result.interventions, tasks, equipments)}
             photoFailures={result.photoFailures.length}
+            photoReasons={photoFailureReasons(result.photoFailures)}
             retrying={retrying}
             onRetry={onRetryPhotos}
             undoing={undoing}
             undoRefusal={undoRefusal}
             onUndo={onUndo}
-            onDone={() => { window.location.href = doneDestination(slug, entry, document.referrer, window.location.origin) }}
+            onDone={() => go(doneDestination(slug, entry, document.referrer, window.location.origin))}
+            question={leaveQuestion}
           />
         )}
-        {leaveQuestion}
+        {result === null && leaveQuestion}
       </>
     )
   }
@@ -484,33 +451,39 @@ export function LogWorkPage({ slug }: { slug: string }) {
  * "Undo"): the count of jobs logged, each saved job with its name, its
  * equipment and what comes next of it — a task's next date or how late it
  * still is, a one-off repair in the history —, a photo that could not be
- * added with Try again, Undo until the dialog is closed, and Done, which
+ * added with Try again and the server's reason, Undo until the dialog is closed, and Done, which
  * returns to the page Log work was opened from, or to Home. While a retry or
  * an undo runs, Try again, Undo and Done wait: none may cut the other off.
  * The dialog takes the focus and keeps it inside, and Escape answers Done,
- * as the app's other dialogs do (FormDialog, ConfirmDialog).
+ * as the app's other dialogs do (FormDialog, ConfirmDialog). The page's
+ * leave question is asked inside it, so it takes the keys.
  */
-function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing, undoRefusal, onUndo, onDone }: {
+function LogWorkResult({ title, lines, photoFailures, photoReasons, retrying, onRetry, undoing, undoRefusal, onUndo, onDone, question }: {
   title: string
   lines: ResultLine[]
   photoFailures: number
+  photoReasons: string[]
   retrying: boolean
   onRetry: () => void
   undoing: boolean
   undoRefusal: string | null
   onUndo: () => void
   onDone: () => void
+  question: ReactNode
 }) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   useDialogFocus(overlayRef)
-  // The dialog takes the focus when it opens.
+  const asking = Boolean(question)
+  // The dialog takes the focus when it opens, and takes it back when the
+  // leave question closes.
   useEffect(() => {
-    if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus()
-  }, [])
+    if (!asking && !panelRef.current?.contains(document.activeElement)) panelRef.current?.focus()
+  }, [asking])
   // Escape answers Done, unless a retry or an undo runs: none may cut the
-  // other off, as the buttons wait too.
-  useEscapeToClose(!(retrying || undoing), onDone)
+  // other off, as the buttons wait too. While the question is asked, Escape
+  // is its own.
+  useEscapeToClose(!(retrying || undoing || asking), onDone)
 
   return (
     <div ref={overlayRef} className="modal-overlay">
@@ -533,6 +506,7 @@ function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing
             <button type="button" className="button button--text" onClick={onRetry} disabled={retrying || undoing}>
               {retrying ? 'Trying again...' : 'Try again'}
             </button>
+            {photoReasons.map(reason => <div key={reason}>{reason}</div>)}
           </div>
         )}
         {undoRefusal !== null && <div className="flash flash--error">{undoRefusal}</div>}
@@ -543,6 +517,7 @@ function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing
           </button>
         </div>
       </div>
+      {question}
     </div>
   )
 }

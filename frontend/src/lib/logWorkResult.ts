@@ -1,7 +1,7 @@
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
 import { formatCalendarDate } from '@/lib/calendar-date'
-import { formatHours, responseOf } from '@/lib/format'
+import { formatHours, responseOf, signedOutMessage } from '@/lib/format'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { timingText } from '@/lib/timingText'
 
@@ -118,6 +118,7 @@ export async function undoBatch(slug: string, undo: InterventionUndo, api: LogWo
   } catch (err: unknown) {
     const response = responseOf(err)
     if (response?.status === 409) return UNDO_CHANGED_SINCE
+    if (response?.status === 401) return signedOutMessage
     if (response !== null) {
       try {
         const body = await response.json() as { error?: unknown }

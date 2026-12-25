@@ -2369,6 +2369,11 @@ div.doc-row__open {
   max-width: 480px;
 }
 
+/* Locked while the form saves (Edit equipment). */
+.form-page[inert] {
+  opacity: 0.6;
+}
+
 .form__actions {
   display: flex;
   flex-wrap: wrap;
@@ -2623,8 +2628,10 @@ a.photo-viewer__source {
   font-style: italic;
 }
 
-/* The photo delete confirmation (ConfirmDialog) stacks over the viewer. */
-.dialog-overlay.photo-confirm {
+/* The photo delete confirmation (ConfirmDialog) stacks over the viewer, and
+   so does the leave question, which a photo's link to its page can ask. */
+.dialog-overlay.photo-confirm,
+.dialog-overlay.leave-question {
   z-index: 400;
 }
 
@@ -3615,6 +3622,11 @@ a.space-row:hover {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Locked while the form saves (FormDialog). */
+.dialog__body[inert] {
+  opacity: 0.6;
 }
 
 .dialog__actions {

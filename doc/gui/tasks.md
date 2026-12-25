@@ -68,6 +68,7 @@ Rules:
 - An interval is a whole number, 1 or more, written in digits. A field that holds anything else (a decimal such as `1.05` or `3.0`, `0`, a negative number such as `-05`, an exponent such as `1e3`, or a number too large to store exactly) keeps it as typed, shows "A whole number, 1 or more." under it, and the task cannot be saved: the form never rounds the value nor drops it. A leading zero is fine (`05` is 5).
 - A task that had an hours interval when its equipment's hour-meter was turned off **keeps it**, hidden: the form neither shows it, nor checks it, nor sends it. It does not count as the task's one interval, and never blocks the save. Turning the hour-meter back on shows it again.
 - Saving a new task opens its page. Photos are added there, not in the form.
+- When it is not known whether the task was saved (no answer, or a 502, 503 or 504 without the server's reason), the form keeps what was typed and says "No answer from the server. Check the maintenance program before saving again." for a new task, "Check the task" for an edit.
 
 ## Give the missing dates
 
@@ -79,9 +80,11 @@ One form for every [incomplete](../data-model.md#incomplete) task it is opened w
 | `expiry_date` | **Expiry date printed on it** | The task's `current_expiry_date` |
 | `hours_reading` | **Hour meter now**, once per equipment | The equipment's reading ([Update hours](../data-model.md#what-changes-the-reading)) |
 
+- **At how many hours** goes with its **Last done**: while a task has hours and no date, **Save** is disabled and the field says "Give the Last done date too, or leave this empty."
 - **"Never done?"** under the Last done fields: "Give the date the equipment entered service instead", which opens the equipment's edit form at **In service since**. The app then counts from that date.
 - **A task is complete** when every value it lacks is given: its last date, its expiry date, its equipment's reading. **Save** is possible as soon as one is. What was given for a task that is not complete is saved too, and the task stays on the list for the rest. The message says how many: "2 dates saved. The app can now tell when they are due."
 - Each task is saved on its own. A refused one keeps the form open with the server's reason beside it, and the others are saved.
+- When it is not known whether a value was saved (no answer, or a 502, 503 or 504 without the server's reason), the form stays open the same way and says beside it "No answer from the server. Check the history before saving again." for a Last done, "Check the task" for an expiry date, "Check the hour meter" for a reading.
 - Giving a starting point dated before the set-aside began does not end a [set-aside](../data-model.md#set-aside); one dated on or after that day ends it, like any intervention.
 
 ## Set aside

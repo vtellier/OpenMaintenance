@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { isDirty } from '@/lib/formDialog'
 
 interface FormDialogProps<T> {
@@ -16,7 +17,9 @@ interface FormDialogProps<T> {
   actionsStart?: ReactNode
   /** The form cannot be saved yet: the save button waits, disabled. */
   saveDisabled?: boolean
-  onSave: () => void
+  /** `release` is for a save that opens another page: called just before, so nothing asks. */
+  onSave: (release: () => void) => void
+  /** A save is running: the fields are locked and the form cannot be closed. */
   saving?: boolean
   onClose: () => void
 }
@@ -25,7 +28,9 @@ interface FormDialogProps<T> {
  * The form of the new look (doc/gui/design.md, "Common parts"): a dialog on
  * a computer, a full-screen sheet on a phone (the dialog--sheet classes),
  * with Save always in view — the body scrolls, the actions do not. Closing
- * it with changes asks first: "Leave without saving?". The dialog takes the
+ * it with changes asks first: "Leave without saving?". While it saves, the
+ * fields are locked and it cannot be closed. With changes, leaving the page
+ * asks too (useLeaveGuard). The dialog takes the
  * focus and keeps it inside, closes with Escape and gives the focus back.
  */
 export function FormDialog<T>({
@@ -44,9 +49,19 @@ export function FormDialog<T>({
   const overlayRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   useDialogFocus(overlayRef)
+  const dirty = isDirty(initialValues, values)
+  const { pendingLeave, leave, keep, release } = useLeaveGuard(dirty)
+  const asking = confirmingLeave || pendingLeave !== null
+
+  // A leave question open when a save starts has nothing left to ask.
+  if (saving && asking) {
+    setConfirmingLeave(false)
+    keep()
+  }
 
   function requestClose() {
-    if (isDirty(initialValues, values)) setConfirmingLeave(true)
+    if (saving) return
+    if (dirty) setConfirmingLeave(true)
     else onClose()
   }
 
@@ -58,18 +73,20 @@ export function FormDialog<T>({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
-      if (confirmingLeave) setConfirmingLeave(false)
-      else requestCloseRef.current()
+      if (asking) {
+        setConfirmingLeave(false)
+        keep()
+      } else requestCloseRef.current()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [confirmingLeave])
+  }, [asking, keep])
 
   // The dialog takes the focus, and takes it back when the leave question
   // closes — unless a field of the form already holds it (its autoFocus).
   useEffect(() => {
-    if (!confirmingLeave && !panelRef.current?.contains(document.activeElement)) panelRef.current?.focus()
-  }, [confirmingLeave])
+    if (!asking && !panelRef.current?.contains(document.activeElement)) panelRef.current?.focus()
+  }, [asking])
 
   return (
     <div
@@ -86,13 +103,13 @@ export function FormDialog<T>({
         tabIndex={-1}
       >
         <h2 className="dialog__title">{title}</h2>
-        <div className="dialog__body">{children}</div>
+        <div className="dialog__body" inert={saving}>{children}</div>
         <div className="dialog__actions">
           {actionsStart}
-          <button type="button" className="button button--text" onClick={requestClose}>
+          <button type="button" className="button button--text" onClick={requestClose} disabled={saving}>
             Cancel
           </button>
-          <button type="button" className="button button--main" onClick={onSave} disabled={saving || saveDisabled}>
+          <button type="button" className="button button--main" onClick={() => onSave(release)} disabled={saving || saveDisabled}>
             {saving ? 'Saving...' : saveLabel}
           </button>
         </div>
@@ -100,6 +117,7 @@ export function FormDialog<T>({
       {confirmingLeave && (
         <LeaveWithoutSaving onLeave={onClose} onKeep={() => setConfirmingLeave(false)} />
       )}
+      {pendingLeave !== null && <LeaveWithoutSaving onLeave={leave} onKeep={keep} />}
     </div>
   )
 }

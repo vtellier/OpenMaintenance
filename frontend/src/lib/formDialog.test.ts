@@ -25,4 +25,18 @@ describe('the rules of the form dialog', () => {
     expect(isDirty({ a: 1 }, { a: 1, b: 2 })).toBe(true)
     expect(isDirty({ a: 1, b: 2 }, { a: 1 })).toBe(true)
   })
+
+  test('a field filled and then emptied is not dirty', () => {
+    expect(isDirty({ lastDone: {} }, { lastDone: { 3: '' } })).toBe(false)
+    expect(isDirty({ readings: { 3: '' } }, { readings: {} })).toBe(false)
+  })
+
+  test('a field emptied of the value it opened with is dirty', () => {
+    expect(isDirty({ name: 'Oil' }, { name: '' })).toBe(true)
+    expect(isDirty({ readings: { 3: '150' } }, { readings: {} })).toBe(true)
+  })
+
+  test('only an empty text counts as no field: a cleared reading is null, and dirty', () => {
+    expect(isDirty({ hours: {} }, { hours: { 3: null } })).toBe(true)
+  })
 })

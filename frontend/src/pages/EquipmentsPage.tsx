@@ -361,7 +361,7 @@ function AddEquipmentModal({ slug, groups, onGroupCreated, onClose, onSaved }: A
 
   const set = (fields: Partial<NewEquipmentValues>) => setForm({ ...form, ...fields })
 
-  async function onSave() {
+  async function onSave(release: () => void) {
     if (adding || !canAddEquipment(form)) return
     setAdding(true)
     setError(null)
@@ -376,6 +376,7 @@ function AddEquipmentModal({ slug, groups, onGroupCreated, onClose, onSaved }: A
     // Add or edit an equipment"); the reload is the fallback when the answer
     // carries no id.
     if (result.id != null) {
+      release()
       window.location.href = spacePath(slug, '/equipments/' + result.id)
       return
     }

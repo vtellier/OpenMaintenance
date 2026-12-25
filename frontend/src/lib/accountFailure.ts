@@ -1,4 +1,4 @@
-import { extractErrorMessage, responseOf, serverUnreachableMessage } from '@/lib/format'
+import { extractErrorMessage, responseOf, serverUnreachableMessage, signedOutMessage } from '@/lib/format'
 
 // How the account requests (sign in, set a password, change it) turn a
 // failure into the text the page shows (doc/gui/sign-in.md, doc/gui/settings.md).
@@ -57,6 +57,7 @@ export async function failureOf(err: unknown, options: FailureOptions): Promise<
   const { status } = response
   const chosen = options.byStatus?.[status]
   if (chosen !== undefined) return { status, message: chosen, code: null }
+  if (status === 401) return { status, message: signedOutMessage, code: null }
   if (status === 429) return { status, message: tooManyAttemptsMessage(response.headers.get('Retry-After')), code: null }
   if (status === 403 && options.https !== undefined) return { status, message: options.https, code: null }
   const code = await codeOf(response) // before the message: reading that one uses up the body

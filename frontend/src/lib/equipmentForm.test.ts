@@ -95,9 +95,15 @@ describe('Add equipment', () => {
     })
 
     it('resolves to a fallback without one', async () => {
-      const { api } = fakeApi(new Error('network'))
+      const { api } = fakeApi(new ResponseError(new Response('oops', { status: 500 })))
 
       expect(await saveNewEquipment(engine, 'our-boat', api)).toBe('Failed to add equipment')
+    })
+
+    it('says no answer came when the equipment may have been added, and where to check (#342)', async () => {
+      const { api } = fakeApi(new Error('network'))
+
+      expect(await saveNewEquipment(engine, 'our-boat', api)).toBe('No answer from the server. Check the equipment list before saving again.')
     })
   })
 })

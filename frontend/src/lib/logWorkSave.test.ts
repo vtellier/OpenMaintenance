@@ -7,7 +7,7 @@ import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { initialDetailsValues } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
 import {
-  batchInputOf, doneDestination, photoFailureText, resultTitle, saveBatch, sendPhotos,
+  batchInputOf, doneDestination, photoFailureReasons, photoFailureText, resultTitle, saveBatch, sendPhotos,
 } from '@/lib/logWorkSave'
 import type { LogWorkBatchApi, LogWorkPhotoApi, PendingPhoto } from '@/lib/logWorkSave'
 
@@ -142,6 +142,22 @@ describe('saveBatch: the batch, all or nothing', () => {
     })
   })
 
+  it.each([502, 503, 504])('says no answer came when a proxy answers %i with a page of its own (#342)', async status => {
+    const proxied: LogWorkBatchApi = {
+      createInterventionBatch: async () => { throw new ResponseError(new Response('<html>Gateway</html>', { status })) },
+    }
+    expect(await saveBatch('my-space', [input], proxied)).toEqual({
+      kind: 'refused', index: null, reason: 'No answer from the server. Check the history before saving again.',
+    })
+  })
+
+  it('keeps the reason the API gives with a 503: it was refused (#342)', async () => {
+    const busy: LogWorkBatchApi = {
+      createInterventionBatch: async () => { throw new ResponseError(new Response(JSON.stringify({ error: 'the server is busy' }), { status: 503 })) },
+    }
+    expect(await saveBatch('my-space', [input], busy)).toEqual({ kind: 'refused', index: null, reason: 'the server is busy' })
+  })
+
   it('keeps the fallback reason when an answer arrives without one', async () => {
     const answered: LogWorkBatchApi = {
       createInterventionBatch: async () => {
@@ -161,6 +177,7 @@ describe('sendPhotos: each photo once, copied to the other jobs', () => {
     const calls: Call[] = []
     let uploads = 0
     const api: LogWorkPhotoApi = {
+      listInterventionFiles: async () => [],
       uploadInterventionFile: async req => {
         const call: Call = { kind: 'upload', id: req.id }
         calls.push(call)
@@ -231,7 +248,119 @@ describe('sendPhotos: each photo once, copied to the other jobs', () => {
   })
 })
 
+describe('sendPhotos again: only what a job does not have yet (#343)', () => {
+  const photo = (content: string) => new Blob([content], { type: 'image/png' })
+
+  /**
+   * A server that keeps the photos of each job. The calls `lose` picks are
+   * carried out, then their answer is lost; the ones `refuse` picks are not.
+   */
+  function photoServer({ lose = () => false, refuse = () => false }: {
+    lose?: (kind: 'upload' | 'copy') => boolean
+    refuse?: (kind: 'upload' | 'copy') => boolean
+  }) {
+    const jobs = new Map<number, { name: string, blob: Blob }[]>()
+    let stored = 0
+    const store = (id: number, blob: Blob) => {
+      const name = `stored-${++stored}.png`
+      jobs.set(id, [...jobs.get(id) ?? [], { name, blob }])
+      return name
+    }
+    const api: LogWorkPhotoApi = {
+      listInterventionFiles: async ({ id }) => (jobs.get(id) ?? [])
+        .map(file => ({ name: file.name, size: file.blob.size, url: `/files/${file.name}` })),
+      uploadInterventionFile: async ({ id, file }) => {
+        if (refuse('upload')) throw new Error('refused')
+        const name = store(id, file)
+        if (lose('upload')) throw new Error('network')
+        return { name }
+      },
+      copyInterventionFile: async ({ id, filename, interventionFileCopyInput }) => {
+        if (refuse('copy')) throw new Error('refused')
+        const source = jobs.get(id)!.find(file => file.name === filename)!
+        for (const target of interventionFileCopyInput.interventionIds) store(target, source.blob)
+        if (lose('copy')) throw new Error('network')
+        return []
+      },
+    }
+    const fetchFn = (async (url: string) => {
+      const file = [...jobs.values()].flat().find(f => url === `/files/${f.name}`)!
+      return new Response(file.blob)
+    }) as typeof fetch
+    const contents = (id: number) => Promise.all((jobs.get(id) ?? []).map(file => file.blob.text()))
+    return { api, fetchFn, contents }
+  }
+
+  const once = () => { let done = false; return () => !done && (done = true) }
+
+  /** The save, then Try again. */
+  async function sendTwice(photos: Blob[], ids: number[], server: ReturnType<typeof photoServer>) {
+    const failed = await sendPhotos(photos.map(file => ({ file })), ids, server.api, server.fetchFn)
+    expect(failed.length).toBeGreaterThan(0)
+    return sendPhotos(failed, ids, server.api, server.fetchFn)
+  }
+
+  it('does not upload again a photo whose answer was lost', async () => {
+    const lostOnce = once()
+    const server = photoServer({ lose: kind => kind === 'upload' && lostOnce() })
+    expect(await sendTwice([photo('oil filter')], [41, 42], server)).toEqual([])
+    expect(await server.contents(41)).toEqual(['oil filter'])
+    expect(await server.contents(42)).toEqual(['oil filter'])
+  })
+
+  it('does not copy again a photo whose copy answer was lost', async () => {
+    const lostOnce = once()
+    const server = photoServer({ lose: kind => kind === 'copy' && lostOnce() })
+    expect(await sendTwice([photo('oil filter')], [41, 42, 43], server)).toEqual([])
+    for (const id of [41, 42, 43]) expect(await server.contents(id)).toEqual(['oil filter'])
+  })
+
+  it('sends a second photo of the same size that no job has yet', async () => {
+    // Two photos of one size: what tells them apart is their content, as
+    // their name would not.
+    let uploads = 0
+    const server = photoServer({ refuse: kind => kind === 'upload' && ++uploads === 2 })
+    expect(await sendTwice([photo('photo A'), photo('photo B')], [41, 42], server)).toEqual([])
+    expect(await server.contents(41)).toEqual(['photo A', 'photo B'])
+    expect(await server.contents(42)).toEqual(['photo A', 'photo B'])
+  })
+})
+
+describe('sendPhotos: why a photo was refused (#343)', () => {
+  function refusingWith(failure: () => Error): LogWorkPhotoApi {
+    return {
+      listInterventionFiles: async () => [],
+      uploadInterventionFile: async () => { throw failure() },
+      copyInterventionFile: async () => [],
+    }
+  }
+  const reasonOf = async (failure: () => Error) => {
+    const [failed] = await sendPhotos([{ file: new Blob(['x']) }], [41], refusingWith(failure))
+    return failed.reason
+  }
+  const answer = (status: number, body: string) => () => new ResponseError(new Response(body, { status }))
+
+  it('keeps the server\'s reason of a refused photo', async () => {
+    expect(await reasonOf(answer(413, JSON.stringify({ error: 'file exceeds the 10 MB limit' })))).toBe('file exceeds the 10 MB limit')
+  })
+
+  it('says the browser is signed out on a 401', async () => {
+    expect(await reasonOf(answer(401, ''))).toBe('You are signed out. Sign in in another tab, then save again.')
+  })
+
+  it('has no reason when the server gives none, or nothing answers', async () => {
+    expect(await reasonOf(answer(500, 'oops'))).toBeUndefined()
+    expect(await reasonOf(() => new Error('network'))).toBeUndefined()
+  })
+})
+
 describe('the words of the save', () => {
+  it('says each reason of the refused photos once (#343)', () => {
+    const file = new Blob(['x'])
+    expect(photoFailureReasons([{ file, reason: 'too big' }, { file }, { file, reason: 'too big' }, { file, reason: 'disk full' }]))
+      .toEqual(['too big', 'disk full'])
+  })
+
   it('says how many photos could not be added', () => {
     expect(photoFailureText(1)).toBe('1 photo could not be added')
     expect(photoFailureText(2)).toBe('2 photos could not be added')

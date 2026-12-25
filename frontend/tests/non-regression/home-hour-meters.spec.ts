@@ -215,9 +215,11 @@ test('Cancel after a partly refused save says what was saved and reloads Home', 
   await expect(dialog.locator('.form-field').filter({ hasText: 'HM Cancel Alpha' }).locator('.flash--error'))
     .toHaveText('hours cannot be lower than the current reading (200 h)')
 
-  // Cancel closes the form, says what was saved, and reloads Home: the saved
-  // reading left the block, the refused one keeps its equipment there.
+  // The refused reading is not saved: closing asks first (#347). Leave closes
+  // the form, says what was saved, and reloads Home: the saved reading left
+  // the block, the refused one keeps its equipment there.
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Hour meter updated.')).toBeVisible()
   await expect(block.getByRole('heading', { name: "HM Cancel Alpha's hour meter is due for a reading" })).toBeVisible()

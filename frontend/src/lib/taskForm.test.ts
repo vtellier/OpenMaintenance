@@ -201,7 +201,17 @@ describe('saveTask', () => {
 
     expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', fakeApi(reason).api)).toEqual({ failure: 'Failed to add task', newTaskId: null })
     expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', fakeApi(reason).api)).toEqual({ failure: 'Failed to update task', newTaskId: null })
-    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', fakeApi(new Error('network')).api)).toEqual({ failure: 'Failed to update task', newTaskId: null })
+  })
+
+  it('says no answer came when the save may have gone through, and where to check (#342)', async () => {
+    const dropped = fakeApi(new Error('network')).api
+    const proxied = () => fakeApi(new ResponseError(new Response('<html>Gateway</html>', { status: 504 }))).api
+    const added = { failure: 'No answer from the server. Check the maintenance program before saving again.', newTaskId: null }
+    const edited = { failure: 'No answer from the server. Check the task before saving again.', newTaskId: null }
+
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', dropped)).toEqual(added)
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: null, tracksHours: true }, 'our-boat', proxied())).toEqual(added)
+    expect(await saveTask(oilChange, { equipmentId: 7, taskId: 12, tracksHours: true }, 'our-boat', dropped)).toEqual(edited)
   })
 })
 
