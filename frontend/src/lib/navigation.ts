@@ -8,8 +8,9 @@ import { isSpaceSettingsPage, parseSpaceAddress, spacePath } from '@/lib/spaceAd
 // The switch is on the viewport's width, 1024 px: from it up the top bar, below
 // it the bottom tabs. Search is left out of both until its screen exists; on a
 // phone Settings is the gear at the top right of Home, not a tab. Log work is
-// an action, not a link: until its screen exists it opens the present form, so
-// its entry has no address.
+// an action, styled as one, but a link like the others: it opens the Log work
+// page of the current space. While that page is open the tabs hide on a phone,
+// so its own button has the place (logWorkPageOpen).
 
 /**
  * Whether the section at `sectionPath` is the one to highlight on the page at
@@ -22,13 +23,25 @@ export function isActiveSection(sectionPath: string, currentPath: string): boole
   return currentPath.startsWith(sectionPath)
 }
 
+/**
+ * Whether the page at `currentPath` is the current space's Log work page,
+ * whose own button takes the place of the bottom tabs on a phone while it is
+ * open (doc/gui/navigation.md): the component hides the tabs by this rule.
+ * Back leaves the page, and the tabs come back.
+ */
+export function logWorkPageOpen(slug: string | null, currentPath: string): boolean {
+  return slug !== null && currentPath === spacePath(slug, '/log')
+}
+
 /** An entry of the navigation: a link of the top bar or a tab of the bottom bar. */
 export interface NavEntry {
   label: string
   icon: IconName
-  /** The link's address; null for the Log work action, which opens the present form. */
-  href: string | null
+  /** The link's address. */
+  href: string
   active: boolean
+  /** The Log work entry, which the bars style as the action it is (doc/gui/navigation.md). */
+  logWork?: boolean
 }
 
 // `path` is the section's page inside the space, or, for Settings, its own address.
@@ -39,8 +52,10 @@ const sections: ReadonlyArray<{ path: string, label: string, icon: IconName, inS
   { path: '/settings', label: 'Settings', icon: 'gear', inSpace: false },
 ]
 
-/** The Log work action, after the sections of the top bar and in the middle of the bottom tabs. */
-const logWork: NavEntry = { label: 'Log work', icon: 'plus', href: null, active: false }
+/** The Log work action, after the sections of the top bar and in the middle of the bottom tabs: a link to the space's Log work page. */
+function logWork(slug: string): NavEntry {
+  return { label: 'Log work', icon: 'plus', href: spacePath(slug, '/log'), active: false, logWork: true }
+}
 
 /**
  * The entries of the navigation for the page at `currentPath`
@@ -79,12 +94,14 @@ function entries(slug: string | null, currentPath: string, withSettings: boolean
       }
     })
   if (slug === null) return list
-  return withSettings ? [...list, logWork] : [list[0], list[1], logWork, list[2]]
+  const action = logWork(slug)
+  return withSettings ? [...list, action] : [list[0], list[1], action, list[2]]
 }
 
 /**
  * The top bar's entries, 1024 px and wider (doc/gui/navigation.md): Home,
- * Equipment, History, Settings, then the Log work button. The space switcher
+ * Equipment, History, Settings, then the Log work button, a link to the
+ * space's Log work page. The space switcher
  * comes first when the account has two spaces or more, and the search box
  * after Settings — left out until its screen exists. The component renders
  * them; the switcher and the search box are not entries here.
@@ -97,7 +114,8 @@ export function topBarEntries(slug: string | null, currentPath: string): NavEntr
  * The bottom tabs' entries, narrower than 1024 px (doc/gui/navigation.md):
  * Home, Equipment, Log work in the middle, History. Settings is the gear at
  * the top right of Home and Search is left out until its screen exists, so
- * neither is a tab. Log work is highlighted, as the spec asks.
+ * neither is a tab. Log work links to the space's Log work page, styled
+ * highlighted as the spec asks, and is never the highlighted section.
  */
 export function bottomTabEntries(slug: string | null, currentPath: string): NavEntry[] {
   return entries(slug, currentPath, false)
