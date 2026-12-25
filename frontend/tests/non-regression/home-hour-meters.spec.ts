@@ -117,10 +117,13 @@ test('one form saves every meter on its own: a refused reading keeps the form op
   await expect(alphaField).toHaveValue('100')
   await expect(betaField).toHaveValue('50')
 
-  // Alpha's reading moves on elsewhere while the form is open: the prefilled
-  // 100 is now lower than the current reading, and the server refuses it.
+  // Alpha's reading moves on elsewhere while the form is open: the 150 typed
+  // is now lower than the current reading, and the server refuses it. A typed
+  // reading is saved as typed; one left as prefilled is read again first
+  // (reading-changed-elsewhere.spec.ts).
   await page.request.put(`${API}/equipments/${alpha.id}/hours`, { data: { hours: 200 } })
   expectErrors(failedRequest(`/api/equipments/${alpha.id}/hours`, 400))
+  await alphaField.fill('150')
   await betaField.fill('60')
   await dialog.getByRole('button', { name: 'Save' }).click()
 
@@ -129,7 +132,7 @@ test('one form saves every meter on its own: a refused reading keeps the form op
   await expect(dialog).toBeVisible()
   await expect(dialog.locator('.form-field').filter({ hasText: 'HM Multi Alpha' }).locator('.flash--error'))
     .toHaveText('hours cannot be lower than the current reading (200 h)')
-  await expect(alphaField).toHaveValue('100')
+  await expect(alphaField).toHaveValue('150')
   await expect(betaField).toHaveValue('')
   await expect(page.getByText('Hour meter updated.')).toHaveCount(0)
 
@@ -238,10 +241,11 @@ test('a second Save clears the previous refusal while the save runs, not when it
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   const alphaField = dialog.getByLabel('HM Clear Alpha, read 12 days ago')
 
-  // Alpha's reading moves on elsewhere while the form is open: the prefilled
-  // 100 is now lower than the current reading, and the server refuses it.
+  // Alpha's reading moves on elsewhere while the form is open: the 150 typed
+  // is now lower than the current reading, and the server refuses it.
   await page.request.put(`${API}/equipments/${alpha.id}/hours`, { data: { hours: 200 } })
   expectErrors(failedRequest(`/api/equipments/${alpha.id}/hours`, 400))
+  await alphaField.fill('150')
   await dialog.getByLabel('HM Clear Beta, read 12 days ago').fill('60')
   await dialog.getByRole('button', { name: 'Save' }).click()
   const reason = dialog.locator('.form-field').filter({ hasText: 'HM Clear Alpha' }).locator('.flash--error')

@@ -5,6 +5,7 @@ import { extractErrorMessage } from '@/lib/format'
 import { asksMeterNow } from '@/lib/giveDates'
 import { readingFromInput } from '@/lib/hoursForm'
 import { hasNoReading } from '@/lib/incomplete'
+import type { ReadingField, ReadingNow } from '@/lib/readingChanged'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { isHoursStale } from '@/lib/timestamp'
 
@@ -114,6 +115,33 @@ export function canSaveReadMeters(form: ReadMetersValues, list: readonly MeterEq
     given = true
   }
   return given
+}
+
+/**
+ * The form's fields to read again just before the save (lib/readingChanged.ts):
+ * those the user typed in, and those left as prefilled that hold a number. An
+ * empty one left alone sends nothing.
+ */
+export function readMetersFieldsOf(
+  form: ReadMetersValues,
+  list: readonly MeterEquipment[],
+  typed: Readonly<Record<number, boolean>>,
+): ReadingField[] {
+  return list.flatMap(eq => {
+    if (eq.id == null || (!typed[eq.id] && readingFromInput(form.readings[eq.id] ?? '') == null)) return []
+    return [{ equipmentId: eq.id, shown: eq.hours ?? null, typed: typed[eq.id] === true }]
+  })
+}
+
+/** The form with the readings read again in the fields of `changed`. */
+export function withMeterReadings(
+  form: ReadMetersValues,
+  changed: readonly number[],
+  readings: Record<number, ReadingNow>,
+): ReadMetersValues {
+  const next = { ...form.readings }
+  for (const id of changed) next[id] = String(readings[id].hours ?? '')
+  return { readings: next }
 }
 
 /** A save refused, with the reason to show beside its field. */

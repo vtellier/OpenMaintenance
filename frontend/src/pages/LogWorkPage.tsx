@@ -24,9 +24,10 @@ import {
 import { canSaveDetails, expiryTasksOf, initialDetailsValues, step2Jobs } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues } from '@/lib/logWorkStep2'
 import {
-  batchInputOf, doneDestination, photoFailureReasons, photoFailureText, resultTitle, saveBatch, sendPhotos,
+  batchInputOf, doneDestination, photoFailureReasons, photoFailureText, readingFieldsOf, resultTitle, saveBatch, sendPhotos,
 } from '@/lib/logWorkSave'
 import type { PendingPhoto, PickedPhoto } from '@/lib/logWorkSave'
+import { changedNotes, checkReadings, withReadings } from '@/lib/readingChanged'
 import { resultLines, undoBatch } from '@/lib/logWorkResult'
 import type { ResultLine } from '@/lib/logWorkResult'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
@@ -37,8 +38,9 @@ const taskApi = new TaskApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
 // What a save reads is a step of it: a 401 fails the read, as it fails a
-// write, instead of leaving the page. The reload after a save or an undo, and
-// the photos' files Try again lists.
+// write, instead of leaving the page. The hour-meter readings read again
+// before the save, the reload after a save or an undo, and the photos' files
+// Try again lists.
 const stepTaskApi = new TaskApi(saveStepConfig)
 const stepEquipmentApi = new EquipmentApi(saveStepConfig)
 const stepInterventionApi = new InterventionApi(saveStepConfig)
@@ -58,7 +60,7 @@ const stepInterventionApi = new InterventionApi(saveStepConfig)
  * service section unfolded when it is decommissioned, and the one-off's On
  * preset to it. The page holds both steps' state, so Add or remove jobs and
  * Continue lose nothing, and the save's state: the photos picked, the
- * refusal, and the result of a saved batch (doc/gui/interventions.md,
+ * refusal, the note of a reading that changed elsewhere, and the result of a saved batch (doc/gui/interventions.md,
  * "Saving"), with its lines and its Undo (doc/gui/interventions.md,
  * "The result" and "Undo").
  * Leaving with something filled in asks first: a navigation link gets the
@@ -93,6 +95,8 @@ export function LogWorkPage({ slug }: { slug: string }) {
   const [saving, setSaving] = useState(false)
   // The last refusal: the server's reason, and the refused job's place when the answer names it.
   const [refusal, setRefusal] = useState<{ index: number | null, reason: string } | null>(null)
+  // The notes under the hour-meter fields whose reading changed elsewhere, by equipment.
+  const [readingNotes, setReadingNotes] = useState<Record<number, string>>({})
   // The result of a saved batch, until Done leaves the page.
   const [result, setResult] = useState<{
     count: number
@@ -266,7 +270,8 @@ export function LogWorkPage({ slug }: { slug: string }) {
     setPhotos(previous => [...previous, ...files.map(file => ({ file, url: URL.createObjectURL(file) }))])
   }
 
-  // The save (doc/gui/interventions.md, "Saving"): the jobs in one batch, all
+  // The save (doc/gui/interventions.md, "Saving"): the readings read again,
+  // and nothing saved when an untouched one changed; then the jobs in one batch, all
   // or nothing; a refusal keeps everything as typed and names the job concerned;
   // then the photos, each sent once and copied to the other jobs.
   async function onSave() {
@@ -275,6 +280,19 @@ export function LogWorkPage({ slug }: { slug: string }) {
     if (jobs.length === 0 || !canSaveDetails(details, expiryTasksOf(jobs))) return
     setSaving(true)
     setRefusal(null)
+    setReadingNotes({})
+    const check = await checkReadings(readingFieldsOf(jobs, details, equipments), stepEquipmentApi)
+    if (check.kind === 'failed') {
+      setRefusal({ index: null, reason: check.reason })
+      setSaving(false)
+      return
+    }
+    if (check.changed.length > 0) {
+      setEquipments(current => withReadings(current, check.readings))
+      setReadingNotes(changedNotes(check.changed, check.readings, 'page'))
+      setSaving(false)
+      return
+    }
     const saved = await saveBatch(slug, batchInputOf(jobs, details, equipments), interventionApi)
     if (saved.kind === 'refused') {
       setRefusal({ index: saved.index, reason: saved.reason })
@@ -331,6 +349,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
           titleRef={stepTitle}
           onBack={() => {
             setRefusal(null)
+            setReadingNotes({})
             setStep(1)
           }}
           photos={photos}
@@ -338,6 +357,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
           onSave={onSave}
           saving={saving}
           refusal={refusal}
+          readingNotes={readingNotes}
         />
         {result !== null && (
           <LogWorkResult

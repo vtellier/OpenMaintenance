@@ -7,7 +7,7 @@ import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { initialDetailsValues } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
 import {
-  batchInputOf, doneDestination, photoFailureReasons, photoFailureText, resultTitle, saveBatch, sendPhotos,
+  batchInputOf, doneDestination, photoFailureReasons, photoFailureText, readingFieldsOf, resultTitle, saveBatch, sendPhotos,
 } from '@/lib/logWorkSave'
 import type { LogWorkBatchApi, LogWorkPhotoApi, PendingPhoto } from '@/lib/logWorkSave'
 
@@ -99,6 +99,18 @@ describe('batchInputOf: the batch\'s jobs built from step 2\'s values', () => {
     const empty = batchInputOf([jobTask(1)], values({ place: '   ', doneBy: '' }), [engine, winch])
     expect(empty[0].location).toBeUndefined()
     expect(empty[0].performedBy).toBeUndefined()
+  })
+})
+
+describe('readingFieldsOf: the hour-meter fields to check before the save (#352)', () => {
+  it('gives one field per equipment that tracks hours, typed once entered or cleared', () => {
+    const jobs = [jobTask(1, { equipmentId: 10 }), jobTask(2, { equipmentId: 10 }), jobTask(3, { equipmentId: 11 }), jobTask(4, { equipmentId: 12 })]
+    expect(readingFieldsOf(jobs, values(), [engine, winch, tender])).toEqual([
+      { equipmentId: 10, shown: 512, typed: false },
+      { equipmentId: 12, shown: null, typed: false },
+    ])
+    expect(readingFieldsOf(jobs, values({ hours: { 10: 600, 12: null } }), [engine, winch, tender]).map(f => f.typed))
+      .toEqual([true, true])
   })
 })
 

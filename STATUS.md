@@ -237,3 +237,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Decided:** choices where the specs were silent are listed in the PR.
 - **Watch:** `due-status-uses-local-today` fails in a full run after 12:00 UTC, on `release/v3.0.0` too (it counts the folded tasks before Home has loaded).
 - **Next:** the maintainer reads the decisions, merges into the release branch and closes the issues.
+
+## 2026-12-25 — A reading corrected elsewhere is not put back (#352)
+
+- **Landed on the branch** `fix/issue-352-log-work-reading`, one PR into `main`, test-first.
+- **Decided:** just before saving, an untouched prefilled reading is read again; if it changed, nothing is saved and the field takes the new one. Log work, Update hours, Read the hour meters, replacement and past work moved to another equipment.
+- **Not changed:** editing a job sends its stored reading, and the server raises the equipment to it, even after "Correct the reading". That is a server rule, for its own issue.
+- **Next:** the maintainer reads the PR and merges it.
+

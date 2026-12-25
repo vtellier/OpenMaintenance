@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursLabel, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, readingHint, save,
-  selectEquipment, showsHours, taskChoices, toRequest, whatWasDoneMode, whatWasDoneText, withExceptional,
+  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursLabel, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, readingFieldsOf, readingHint, save,
+  selectEquipment, showsHours, taskChoices, toRequest, whatWasDoneMode, whatWasDoneText, withExceptional, withReadingNow,
 } from '@/lib/interventionForm'
+import type { InterventionRow } from '@/lib/rows'
 
 const engine = { id: 1, name: 'Engine', tracksHours: true, hours: 120 }
 const trailer = { id: 2, name: 'Trailer', tracksHours: false }
@@ -381,6 +382,29 @@ describe('selectEquipment', () => {
 // Issue #113: the equipment picker still offers decommissioned equipments, so
 // past work on them can be logged, marked and after the ones in service
 // (doc/gui/interventions.md, "Fields").
+describe('the reading to check before the save (#352)', () => {
+  const replacement = prefill({ replacement: { equipmentId: 1 } }, ctx)
+
+  it('is the current reading the form put in the field and the user left: a replacement, another equipment picked on an edit', () => {
+    expect(readingFieldsOf(replacement)).toEqual([{ equipmentId: 1, shown: 120, typed: false }])
+    const edit = prefill({ edit: { id: 7, equipmentId: 2, exceptionalLabel: 'Fixed', date: '2026-04-24' } as InterventionRow }, ctx)
+    const moved = { ...edit }
+    selectEquipment(moved, 1, ctx)
+    expect(readingFieldsOf(moved)).toEqual([{ equipmentId: 1, shown: 120, typed: false }])
+  })
+
+  it('is none once typed, nor for the reading a job was logged with, nor without a reading', () => {
+    expect(readingFieldsOf({ ...replacement, hours: 130, hoursCurrent: false })).toEqual([])
+    expect(readingFieldsOf(prefill({ edit: { id: 7, equipmentId: 1, hoursAt: 90 } as InterventionRow }, ctx))).toEqual([])
+    expect(readingFieldsOf(prefill({ replacement: { equipmentId: 3 } }, ctx))).toEqual([])
+  })
+
+  it('leaves the field holding the reading read again, still as prefilled', () => {
+    expect(withReadingNow(replacement, 80)).toMatchObject({ hours: 80, hoursCurrent: true })
+    expect(withReadingNow(replacement, null)).toMatchObject({ hours: null, hoursCurrent: false })
+  })
+})
+
 describe('equipmentChoices', () => {
   it('lists the equipments in service first, then the decommissioned ones, marked', () => {
     expect(equipmentChoices([

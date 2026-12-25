@@ -1,21 +1,26 @@
 import { useState } from 'react'
-import { InterventionApi } from '@generated/api'
+import { EquipmentApi, InterventionApi } from '@generated/api'
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { Task } from '@generated/api/models/Task'
-import { apiConfig } from '@/api/config'
+import { apiConfig, saveStepConfig } from '@/api/config'
 import { ExpiryDateField } from '@/components/ExpiryDateField'
 import { FormDialog } from '@/components/FormDialog'
+import { ReadingNote } from '@/components/ReadingNote'
 import { today } from '@/lib/calendar-date'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { readingFromInput } from '@/lib/hoursForm'
 import {
-  canSave, dateAfterToday, equipmentChoices, formTitle, hoursLabel, hoursWarning, isExpiryTask, prefill, questionAfterSave, readingHint, save, selectEquipment, showsHours, taskChoices, whatWasDoneMode, whatWasDoneText, withExceptional,
+  canSave, dateAfterToday, equipmentChoices, formTitle, hoursLabel, hoursWarning, isExpiryTask, prefill, questionAfterSave, readingFieldsOf, readingHint, save, selectEquipment, showsHours, taskChoices, whatWasDoneMode, whatWasDoneText, withExceptional, withReadingNow,
 } from '@/lib/interventionForm'
 import type { InterventionFormSource, InterventionFormValues } from '@/lib/interventionForm'
 import { counterHint } from '@/lib/meterReplacement'
+import { changedNotes, checkReadings, withReadings } from '@/lib/readingChanged'
+import type { ReadingNow } from '@/lib/readingChanged'
 import type { InterventionReading, ReadingQuestion } from '@/lib/readingDoubt'
 
 const interventionApi = new InterventionApi(apiConfig)
+// The read before the save is a step of it: a 401 fails it instead of leaving the page.
+const stepEquipmentApi = new EquipmentApi(saveStepConfig)
 
 export interface FullInterventionModalProps {
   /** The space the intervention is logged in. */
@@ -50,15 +55,23 @@ export interface FullInterventionModalProps {
  * equipment or a one-off repair instead, or the fixed text of an hour-meter
  * replacement, which cannot move. Photos are added on the job's past-work
  * page, not in the form.
+ *
+ * An equipment's current reading that the form put in the field and the user
+ * left is read again before the save: when it changed elsewhere, nothing is
+ * saved and the field takes the new one (doc/gui/interventions.md, "A reading
+ * that changed elsewhere").
  */
 export function FullInterventionModal({ slug, source, equipments, tasks, interventions, equipmentIdFixed, onClose, onSaved }: FullInterventionModalProps) {
-  const ctx = { equipments, tasks, interventions }
+  // The readings read again, when one had changed elsewhere, over the page's.
+  const [readNow, setReadNow] = useState<Record<number, ReadingNow>>({})
+  const ctx = { equipments: withReadings(equipments, readNow), tasks, interventions }
   // The values the form opened with: FormDialog asks before leaving when the
   // current ones differ from these.
-  const [initialValues] = useState<InterventionFormValues>(() => prefill(source, ctx))
+  const [initialValues, setInitialValues] = useState<InterventionFormValues>(() => prefill(source, ctx))
   const [form, setForm] = useState<InterventionFormValues>(initialValues)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [readingNote, setReadingNote] = useState<string | null>(null)
   // On an edit, what was done shows as text until Change reveals the pickers.
   const [changing, setChanging] = useState(false)
 
@@ -79,12 +92,32 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
     const next = { ...form }
     selectEquipment(next, value ? parseInt(value, 10) : null, ctx)
     setForm(next)
+    setReadingNote(null)
   }
 
   async function onSave() {
     if (saving || !canSave(form, ctx)) return
     setSaving(true)
     setError(null)
+    setReadingNote(null)
+    const check = await checkReadings(readingFieldsOf(form), stepEquipmentApi)
+    if (check.kind === 'failed') {
+      setError(check.reason)
+      setSaving(false)
+      return
+    }
+    const [changed] = check.changed
+    if (changed !== undefined) {
+      const { hours } = check.readings[changed]
+      setReadNow(now => ({ ...now, ...check.readings }))
+      // In the values the form opened with too, when it opened with that
+      // reading: nothing was typed in the field.
+      setInitialValues(values => (values.hoursCurrent && values.equipmentId === changed ? withReadingNow(values, hours) : values))
+      setForm(withReadingNow(form, hours))
+      setReadingNote(changedNotes(check.changed, check.readings, 'form')[changed])
+      setSaving(false)
+      return
+    }
     // From the reading and the interventions as they are before the save.
     const question = questionAfterSave(source, form, ctx)
     const failure = await save(form, ctx, slug, interventionApi)
@@ -180,6 +213,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
           {hint && <p className="form-field__hint">{hint}</p>}
           {past && <p className="form-field__hint">{past}</p>}
           {warning && <p className="form-field__warning" role="alert">{warning}</p>}
+          {readingNote !== null && <ReadingNote text={readingNote} />}
         </div>
       )}
 

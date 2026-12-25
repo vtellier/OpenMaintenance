@@ -300,6 +300,7 @@ Requests to the app itself are not touched.
 | `refused-values-still-ask.spec.ts` | Give the missing dates and Read the hour meters dropped typed values without a word: a refused value was taken as the form's starting point, so closing asked nothing, and At how many hours without its Last done was dropped by a save (issue #347) | — |
 | `equipment-edit-keeps-input.spec.ts` | Edit equipment lost what was typed: after a failed save, clearing the name replaced the form with the error, and Cancel, links, Back and reload left the changed page without asking (issue #348) | — |
 | `form-back-after-save.spec.ts` | Back to a page left by a save or by Leave showed it as it was left: a form locked on "Saving...", or "Leave without saving?" still open. Runs with the back/forward cache on, in full Chromium (issue #345) | — |
+| `reading-changed-elsewhere.spec.ts` | A form left open put back an hour-meter reading corrected elsewhere: its untouched field sent the reading it had prefilled. Log work, Update hours, Read the hour meters, an hour-meter replacement and past work moved to another equipment now read it again before saving (issue #352) | — |
 
 ## Flow map
 
@@ -421,6 +422,7 @@ is the bug.
 | Step 1, choose the jobs: the tasks by section, the filter, the one-off repair, the count on the Continue button, the three ways in | `log-work-step-1.spec.ts`; the ways in through their entry points since #323: `navigation.spec.ts`, `task-page.spec.ts`, `equipment-page-parts.spec.ts` |
 | Step 2, details: the jobs, the date, one hour-meter field per equipment with its warnings, the new expiry dates, a comment per job and one for all, place and done by, the Save button's disabled rule, the form locked while a save runs | `log-work-step-2.spec.ts` |
 | Saving: the jobs saved together or none, the refusal under the job concerned, the photos sent once each and copied to the other jobs, a failed photo with Try again, a save with no answer saying to check the history, leaving with something filled in asking first | `log-work-save.spec.ts`, `log-work-leave.spec.ts` |
+| A reading that changed elsewhere, on every form prefilled with the current reading | `reading-changed-elsewhere.spec.ts` |
 | The result and Undo: each task with its next date or how late it still is, a one-off repair in the history, Done back to the page Log work was opened from, Undo back to step 2 with everything as typed, refused with its words when something changed since, the dialog's buttons waiting while a retry or an undo runs | `log-work-result.spec.ts` |
 | Opened from Done, prefilled | `done-opens-full-form-prefilled.spec.ts` (the Dashboard card; the task page's Log work opens the Log work screen since #323) |
 | Opened from "+ Log intervention" (global History) | `history-log-and-layout.spec.ts`, `intervention-form-keeps-input-on-data-load.spec.ts` |
