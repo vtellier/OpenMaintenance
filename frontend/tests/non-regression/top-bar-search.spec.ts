@@ -154,6 +154,21 @@ test('the `/` key leaves the focus alone while a dialog is open', async ({ page 
   await expect(box(page)).toBeFocused()
 })
 
+test('a click inside the panel does not close it under the click', async ({ page }) => {
+  await page.goto('/s/my-space/')
+  await box(page).fill('zzqxv')
+  const p = panel(page)
+  const nothing = p.getByText('Nothing found for \u201Czzqxv\u201D')
+  await expect(nothing).toBeVisible()
+
+  // A mousedown on the panel's own text blurs the box with relatedTarget
+  // null (Safari does this on every mousedown, which is how a click on a
+  // result lost its panel there): the panel must not unmount under the click.
+  await nothing.click()
+  await expect(p).toBeVisible()
+  await expect(box(page)).toBeFocused()
+})
+
 // Set on <html> once the page has read a search answer's JSON (see below).
 const SEARCH_HANDLED = 'data-search-handled'
 

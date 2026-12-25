@@ -129,7 +129,10 @@ export function TopBarSearch({ slug }: { slug: string }) {
         onKeyDown={onKeyDown}
       />
       {open && words.length >= 2 && content !== null && (
-        <div className="navbar__search-panel">{content}</div>
+        // A mousedown in the panel must not move the focus: Safari blurs the
+        // box with relatedTarget null on any mousedown, and the blur would
+        // unmount the panel before the click lands on a result.
+        <div className="navbar__search-panel" onMouseDown={e => e.preventDefault()}>{content}</div>
       )}
       {viewingDoc !== null && <SearchDocumentViewer doc={viewingDoc} onClose={() => setViewingDoc(null)} />}
     </div>
