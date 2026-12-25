@@ -105,14 +105,18 @@ export async function saveBatch(slug: string, interventions: InterventionInput[]
 /** The reason of a refused batch, and the refused job's place when the answer carries it. */
 async function batchRefusalOf(err: unknown): Promise<{ index: number | null, reason: string }> {
   const response = responseOf(err)
-  if (response !== null) {
-    try {
-      const body = await response.json() as { error?: unknown, index?: unknown }
-      if (typeof body?.error === 'string') {
-        return { index: typeof body.index === 'number' ? body.index : null, reason: body.error }
-      }
-    } catch { /* no reason given */ }
+  // No answer at all: the save may have gone through before the connection
+  // dropped, so a second Save could log the jobs twice. Say to check the
+  // history first.
+  if (response === null) {
+    return { index: null, reason: 'No answer from the server. Check the history before saving again.' }
   }
+  try {
+    const body = await response.json() as { error?: unknown, index?: unknown }
+    if (typeof body?.error === 'string') {
+      return { index: typeof body.index === 'number' ? body.index : null, reason: body.error }
+    }
+  } catch { /* no reason given */ }
   return { index: null, reason: 'Failed to save the jobs' }
 }
 
