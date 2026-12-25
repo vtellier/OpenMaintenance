@@ -7,11 +7,12 @@ import { spacePath } from '@/lib/spaceAddress'
 import { timingText } from '@/lib/timingText'
 import type { TimingColor, TimingInput } from '@/lib/timingText'
 
-// The Search page `/s/:slug/search` (doc/gui/search.md): the words in the
-// address, the texts of its empty and failed states, and the rows of its four
-// sections. The API answers the passages already cut into pieces that mark the
-// matched words, so no client works out positions in the text. Pages only
-// render.
+// The Search page `/s/:slug/search` and the top bar's search box
+// (doc/gui/search.md): the words in the address, the texts of the empty and
+// failed states, the rows of the four sections, and the box's `/` shortcut
+// and Enter address. The API answers the passages already cut into pieces
+// that mark the matched words, so no client works out positions in the text.
+// Pages only render.
 
 /** The four kinds of result, in the order of the spec's table. */
 export type SearchKind = 'tasks' | 'equipments' | 'documents' | 'interventions'
@@ -33,6 +34,33 @@ export function searchQueryOf(search: string): string {
 export function searchHref(slug: string, q: string): string {
   const words = q.trim()
   return spacePath(slug, '/search') + (words === '' ? '' : '?q=' + encodeURIComponent(words))
+}
+
+/**
+ * The address Enter in the top bar's search box opens the results on, or null
+ * when the words are too short to search (doc/gui/search.md, "What it
+ * searches": from 2 characters on), so Enter then does nothing.
+ */
+export function searchOpenHref(slug: string, q: string): string | null {
+  const words = q.trim()
+  return words.length < 2 ? null : searchHref(slug, words)
+}
+
+/** The modifier keys of a key press, for `isSearchFocusKey`. */
+export interface KeyModifiers {
+  ctrlKey: boolean
+  metaKey: boolean
+  altKey: boolean
+}
+
+/**
+ * Whether a key press is the `/` shortcut that moves the focus to the top
+ * bar's search box (doc/gui/search.md, "Where it is"): the key alone, with no
+ * modifier held, outside any field being typed in — in a field, `/` types
+ * into it instead.
+ */
+export function isSearchFocusKey(key: string, modifiers: KeyModifiers, inField: boolean): boolean {
+  return key === '/' && !modifiers.ctrlKey && !modifiers.metaKey && !modifiers.altKey && !inField
 }
 
 /** What the page says before typing (doc/gui/search.md, "Results"). */
