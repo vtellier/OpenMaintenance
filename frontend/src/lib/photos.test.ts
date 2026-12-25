@@ -232,9 +232,10 @@ describe('copyAsEquipmentPhoto', () => {
     expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Could not use the photo' })
   })
 
-  it('asks the page to sign in on a 401 (#320)', async () => {
+  it('says the browser is signed out on a 401: a write keeps the page (#349)', async () => {
     const fetchFn = (async () => new Response('', { status: 401 })) as typeof fetch
 
-    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'sign-in' })
+    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn))
+      .toEqual({ kind: 'error', message: 'You are signed out. Sign in in another tab, then save again.' })
   })
 })

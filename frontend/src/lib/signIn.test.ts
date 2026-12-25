@@ -57,16 +57,17 @@ describe('signInUrl', () => {
 })
 
 describe('shouldGoToSignIn', () => {
-  const base = { status: 401, method: 'GET', requestPath: '/api/equipments', currentPath: '/equipments' }
+  const base = { status: 401, method: 'GET', currentPath: '/equipments' }
 
-  it('is true for a 401 on any API call', () => {
+  it('is true for a 401 on a read', () => {
     expect(shouldGoToSignIn(base)).toBe(true)
-    expect(shouldGoToSignIn({ ...base, method: 'DELETE', requestPath: '/api/session' })).toBe(true)
-    expect(shouldGoToSignIn({ ...base, requestPath: '/api/session' })).toBe(true)
+    expect(shouldGoToSignIn({ ...base, method: 'get' })).toBe(true)
   })
 
-  it("is false for the sign-in request's own 401 (wrong credentials)", () => {
-    expect(shouldGoToSignIn({ ...base, method: 'POST', requestPath: '/api/session' })).toBe(false)
+  it('is false for a 401 on a write, which keeps the page and what was typed (#349)', () => {
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      expect(shouldGoToSignIn({ ...base, method })).toBe(false)
+    }
   })
 
   it('is false for any other status', () => {

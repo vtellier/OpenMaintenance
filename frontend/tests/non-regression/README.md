@@ -508,4 +508,5 @@ is the bug.
 | Set-password page: link, checks, expired link | `tests/sign-in/set-password.spec.ts` |
 | Invite page: link, username and password checks, taken username, refused password, used or unknown invite, signed-in browser | `tests/sign-in/invite.spec.ts` |
 | Signed out from elsewhere (another device changed the password) | `tests/sign-in/settings-account.spec.ts` |
+| Saving after the session has ended keeps the page and what was typed (issue #349) | `tests/sign-in/signed-out-save.spec.ts` |
 | Code step: app code, recovery code, after a set-password link, expired, wrong code, the field on phones, on the sign-in and invite pages | `tests/sign-in/second-factor.spec.ts`, `tests/sign-in/code-step.spec.ts` |
