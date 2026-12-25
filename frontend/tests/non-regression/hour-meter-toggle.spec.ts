@@ -63,8 +63,13 @@ test('turning the hour-meter off warns about the tasks with an hours interval, a
 })
 
 test('turning the hour-meter on asks to follow it first, when a task has an hours interval', async ({ page }) => {
-  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Toggle Hours On Engine' })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Toggle Hours On Engine', tracks_hours: true, hours: 50 })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Toggle Hours On Oil service', hours_interval: 100 })
+  // Tracking off again, the task kept: the API refuses no such update.
+  const off = await page.request.put(`${API}/equipments/${eq.id}`, {
+    data: { name: 'Toggle Hours On Engine', tracks_hours: false },
+  })
+  expect(off.ok(), await off.text()).toBeTruthy()
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await page.getByRole('checkbox', { name: HOUR_METER }).check()
