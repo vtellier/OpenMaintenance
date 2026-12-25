@@ -72,8 +72,10 @@ describe('doNextEmptyText', () => {
 
 describe('mayBeOverdue', () => {
   it('is true when some task is incomplete, set aside or not', () => {
+    // A variable, not a literal: a task row carries more than its due status.
+    const parked = [{ dueStatus: 'incomplete' as const, setAside: { reason: 'part', since: '2026-01-01' } }]
     expect(mayBeOverdue([{ dueStatus: 'overdue' }, { dueStatus: 'incomplete' }])).toBe(true)
-    expect(mayBeOverdue([{ dueStatus: 'incomplete', setAside: { reason: 'part', since: '2026-01-01' } }])).toBe(true)
+    expect(mayBeOverdue(parked)).toBe(true)
     expect(mayBeOverdue([{ dueStatus: 'overdue' }, { dueStatus: 'due_soon' }, { dueStatus: 'ok' }, {}])).toBe(false)
     expect(mayBeOverdue([])).toBe(false)
   })
