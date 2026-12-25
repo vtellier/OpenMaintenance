@@ -4,8 +4,8 @@ import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
 import {
   canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, deleteEquipmentQuestion, editFormOf, EMPTY_READING_HINT, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
-  EquipmentUpdater, hasHoursInterval, hoursTooLow, iconChanged, iconChangeInput, lastReadingHint, newEquipmentForm, NewEquipmentValues, saveEdit,
-  saveIcon, saveNewEquipment, shownIcon, toEquipmentEditInput, toNewEquipmentInput, turningOff, turningOn,
+  hasHoursInterval, hoursTooLow, lastReadingHint, newEquipmentForm, NewEquipmentValues, saveEdit,
+  saveNewEquipment, shownIcon, toEquipmentEditInput, toNewEquipmentInput, turningOff, turningOn,
 } from '@/lib/equipmentForm'
 
 const utc = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d))
@@ -374,29 +374,6 @@ describe('saveEdit', () => {
   })
 })
 
-describe('iconChangeInput', () => {
-  it('sends the icon and every other field back as it stands, and no reading', () => {
-    expect(iconChangeInput({
-      id: 1, name: 'Main engine', description: 'Yanmar', icon: '🔧', groupId: 4,
-      commissionedAt: '2020-05-01', decommissionedAt: '2026-01-31', tracksHours: true, hours: 120,
-    }, '⚙️')).toEqual({
-      name: 'Main engine', description: 'Yanmar', icon: '⚙️', groupId: 4,
-      commissionedAt: utc(2020, 5, 1), decommissionedAt: utc(2026, 1, 31), tracksHours: true,
-    })
-  })
-
-  it('sends no group as null, and no description or dates when there are none', () => {
-    expect(iconChangeInput({ id: 1, name: 'Dinghy', description: '', tracksHours: false }, '⛵')).toEqual({
-      name: 'Dinghy', description: undefined, icon: '⛵', groupId: null,
-      commissionedAt: undefined, decommissionedAt: undefined, tracksHours: false,
-    })
-  })
-
-  it('sends the description as it stands, untrimmed', () => {
-    expect(iconChangeInput({ id: 1, name: 'Dinghy', description: ' Tender ' }, '⛵').description).toBe(' Tender ')
-  })
-})
-
 describe('deleteEquipment', () => {
   function fakeApi(failure?: Error) {
     const calls: { id: number }[] = []
@@ -420,45 +397,6 @@ describe('deleteEquipment', () => {
     const response = new Response(JSON.stringify({ error: 'database is locked' }), { status: 500 })
     expect(await deleteEquipment(7, fakeApi(new ResponseError(response)).api)).toBe('Failed to delete equipment')
     expect(await deleteEquipment(7, fakeApi(new Error('network')).api)).toBe('Failed to delete equipment')
-  })
-})
-
-describe('iconChanged', () => {
-  it('is false for the icon the equipment has: nothing to save', () => {
-    expect(iconChanged({ icon: '⚓' }, '⚓')).toBe(false)
-  })
-
-  it('is true for another icon, and for any icon on an equipment with none', () => {
-    expect(iconChanged({ icon: '⚓' }, '⛵')).toBe(true)
-    expect(iconChanged({}, '🔧')).toBe(true)
-  })
-})
-
-describe('saveIcon', () => {
-  const engine = { id: 3, name: 'Main engine', description: 'Yanmar', icon: '🔧', groupId: 4, decommissionedAt: '2026-01-31', tracksHours: true, hours: 120 }
-  function fakeApi(failure?: Error) {
-    const calls: { id: number, equipmentInput: EquipmentInput }[] = []
-    const api: EquipmentUpdater = {
-      async updateEquipment(req) {
-        calls.push(req)
-        if (failure) throw failure
-      },
-    }
-    return { api, calls }
-  }
-
-  it('saves the icon with the rest of the equipment as it stands, and resolves to null', async () => {
-    const { api, calls } = fakeApi()
-
-    expect(await saveIcon(engine, '⚓', api)).toBeNull()
-    expect(calls).toEqual([{ id: 3, equipmentInput: iconChangeInput(engine, '⚓') }])
-  })
-
-  it('resolves to "Failed to update icon", whatever the backend says', async () => {
-    const refused = new ResponseError(new Response(JSON.stringify({ error: 'name is required' }), { status: 400 }))
-
-    expect(await saveIcon(engine, '⚓', fakeApi(refused).api)).toBe('Failed to update icon')
-    expect(await saveIcon(engine, '⚓', fakeApi(new Error('network')).api)).toBe('Failed to update icon')
   })
 })
 

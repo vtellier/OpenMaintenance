@@ -9,6 +9,7 @@ import { instanceAccess } from '@/lib/instance'
 import { accountViewOf } from '@/lib/passwordForm'
 import type { AccountView } from '@/lib/passwordForm'
 import { showSpacesSection } from '@/lib/spaces'
+import { spacePath } from '@/lib/spaceAddress'
 import { applyTheme, getStoredTheme, setStoredTheme } from '@/theme'
 import type { Theme } from '@/theme'
 
@@ -20,8 +21,13 @@ const themeOptions: { value: Theme, label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
-/** Settings: Spaces, Account, the theme, the Instance section and About (doc/gui/settings.md). */
-export function SettingsPage() {
+interface SettingsPageProps {
+  /** The space Home opens, for Show the tour; null when there is none to open. */
+  slug: string | null
+}
+
+/** Settings: Spaces, Account, the theme, Show the tour, the Instance section and About (doc/gui/settings.md). */
+export function SettingsPage({ slug }: SettingsPageProps) {
   const [theme, setTheme] = useState<Theme>(getStoredTheme)
   // Null until the session has loaded: the sections it decides stay hidden.
   const [view, setView] = useState<AccountView | null>(null)
@@ -61,14 +67,28 @@ export function SettingsPage() {
 
       <section className="settings-section">
         <h2 className="settings-section__title">Appearance</h2>
-        <fieldset className="theme-picker">
-          <legend className="settings-field__label">Theme</legend>
-          {themeOptions.map(o => (
-            <label key={o.value} className={'theme-option' + (theme === o.value ? ' active' : '')}>
-              <input type="radio" name="theme" value={o.value} checked={theme === o.value} onChange={() => chooseTheme(o.value)} /> {o.label}
-            </label>
-          ))}
-        </fieldset>
+        <div className="form-field">
+          <span className="form-field__label" id="theme-label">Theme</span>
+          <div className="seg" role="group" aria-labelledby="theme-label">
+            {themeOptions.map(o => (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={theme === o.value}
+                onClick={() => chooseTheme(o.value)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* Show the tour opens Home and plays it again (doc/gui/settings.md,
+            "Appearance"); with no space to open, there is no Home to play it on. */}
+        {slug !== null && (
+          <p className="settings-section__tour">
+            <a className="button button--secondary" href={spacePath(slug) + '?tour=1'}>Show the tour</a>
+          </p>
+        )}
       </section>
 
       {access.instance && <InstanceSection access={access} me={view?.kind === 'signed-in' ? view.username : null} />}

@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"time"
@@ -129,6 +130,9 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 	carOil := createTask(map[string]any{"equipment_id": car, "name": "Engine oil change", "description": "Oil and filter service.", "months_interval": 12})
 	createIntervention(map[string]any{"task_id": carOil, "date": plainDate(monthsAgo(25)), "location": "Garage Dupont", "performed_by": "Garage Dupont"})
 	createIntervention(map[string]any{"task_id": carOil, "date": plainDate(monthsAgo(13)), "location": "Garage Dupont", "performed_by": "Garage Dupont", "comments": "Used 5W-30 long-life."})
+	// Set aside (#327): overdue, but waiting for a part, so it stands under
+	// "Can't do yet".
+	s.setAside(carOil, map[string]any{"reason": "part", "note": "Oil filter on order"})
 
 	// OK: tire rotation 2 months into a 6-month interval.
 	tires := createTask(map[string]any{"equipment_id": car, "name": "Tire rotation", "months_interval": 6})
@@ -164,6 +168,9 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 		winch := createEquipment(map[string]any{"name": w.name, "icon": "🪢", "group_id": winches})
 		grease := createTask(map[string]any{"equipment_id": winch, "name": "Strip, clean and grease", "months_interval": 12})
 		createIntervention(map[string]any{"task_id": grease, "date": plainDate(monthsAgo(w.doneAgo)), "location": "Home marina", "performed_by": "Owner"})
+		if w.name == "Port winch" {
+			s.setPhoto(winch, winchPhoto)
+		}
 	}
 
 	// A decommissioned equipment (#113): sold two months ago, kept for its
@@ -196,7 +203,7 @@ func run(baseURL string, client *http.Client, out io.Writer) error {
 	if s.err != nil {
 		return s.err
 	}
-	fmt.Fprintf(out, "\n✓ Seed complete — 1 group, 7 equipments (1 decommissioned, 1 incomplete), 13 tasks, 16 interventions.\n  Open %s to see Overdue / Incomplete / Due-soon / OK statuses.\n", baseURL)
+	fmt.Fprintf(out, "\n✓ Seed complete — 1 group, 7 equipments (1 decommissioned, 1 incomplete), 13 tasks (1 set aside), 16 interventions, 1 photo.\n  Open %s to see Overdue / Incomplete / Due-soon / OK statuses.\n", baseURL)
 	return nil
 }
 
@@ -309,6 +316,67 @@ func (s *seeder) createIntervention(body map[string]any) int {
 	}
 	s.logf("      intervention #%d  %v\n", id, label)
 	return id
+}
+
+// setAside sets a task aside. Like post, it does nothing after a failure.
+func (s *seeder) setAside(taskID int, body map[string]any) {
+	if s.err != nil {
+		return
+	}
+	payload, err := json.Marshal(body)
+	if err != nil {
+		s.err = err
+		return
+	}
+	s.put(fmt.Sprintf("/api/tasks/%d/set-aside", taskID), "application/json", payload)
+	s.logf("      set aside: %v\n", body["note"])
+}
+
+// setPhoto uploads the equipment's photo, drawn by draw.
+func (s *seeder) setPhoto(equipmentID int, draw func() ([]byte, error)) {
+	if s.err != nil {
+		return
+	}
+	photo, err := draw()
+	if err != nil {
+		s.err = err
+		return
+	}
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, err := form.CreateFormFile("file", "winch.jpg")
+	if err == nil {
+		_, err = part.Write(photo)
+	}
+	if err == nil {
+		err = form.Close()
+	}
+	if err != nil {
+		s.err = err
+		return
+	}
+	s.put(fmt.Sprintf("/api/equipments/%d/photo", equipmentID), form.FormDataContentType(), body.Bytes())
+	s.logf("      photo\n")
+}
+
+// put sends a PUT and keeps the failure, as post does.
+func (s *seeder) put(path, contentType string, body []byte) {
+	req, err := http.NewRequest(http.MethodPut, s.baseURL+path, bytes.NewReader(body))
+	if err != nil {
+		s.err = err
+		return
+	}
+	req.Header.Set("Content-Type", contentType)
+	resp, err := s.client.Do(req)
+	if err != nil {
+		s.err = fmt.Errorf("PUT %s: %w", path, err)
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		data, _ := io.ReadAll(resp.Body)
+		s.err = fmt.Errorf("PUT %s → %d: %s", path, resp.StatusCode, data)
+	}
 }
 
 // logf prints a progress line, unless an earlier request failed.

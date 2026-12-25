@@ -12,15 +12,17 @@ interface CardProps {
   dimmed?: boolean
   /** The actions under the text, outside the link, e.g. the main button. */
   children?: ReactNode
+  /** The tour step that points at this card, as a `data-tour` key (doc/gui/dashboard.md, "Tour"). */
+  tour?: string
 }
 
 /**
  * A card of the new look (doc/gui/design.md, "Common parts"): picture on
  * top, title, one line.
  */
-export function Card({ href, picture, title, line, dimmed, children }: CardProps) {
+export function Card({ href, picture, title, line, dimmed, children, tour }: CardProps) {
   return (
-    <article className={dimmed ? 'card card--dimmed' : 'card'}>
+    <article className={dimmed ? 'card card--dimmed' : 'card'} data-tour={tour}>
       <a className="card__link" href={href}>
         <span className="card__picture">{picture}</span>
         <div className="card__body">

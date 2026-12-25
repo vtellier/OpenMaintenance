@@ -157,7 +157,7 @@ export function InvitePage() {
     return (
       <AuthPage>
         <p className="auth-card__lead">{alreadyMemberMessage(spaceName)}</p>
-        <a className="btn btn--accent auth-card__submit" href={spacePath(alreadyIn)}>Open {spaceName}</a>
+        <a className="button button--main auth-card__submit" href={spacePath(alreadyIn)}>Open {spaceName}</a>
       </AuthPage>
     )
   }
@@ -167,7 +167,7 @@ export function InvitePage() {
       return (
         <AuthPage>
           <p className="auth-card__lead">You are signed in as <strong>{signedInAs}</strong>. Sign out to use this invite.</p>
-          <button type="button" className="btn btn--accent auth-card__submit" onClick={onSignOut}>Sign out</button>
+          <button type="button" className="button button--main auth-card__submit" onClick={onSignOut}>Sign out</button>
           {error && <div className="flash flash--error" role="alert">{error}</div>}
         </AuthPage>
       )
@@ -176,10 +176,10 @@ export function InvitePage() {
       <AuthPage>
         <InviteLead spaceName={spaceName} />
         <p className="auth-card__lead">You are signed in as <strong>{signedInAs}</strong>.</p>
-        <button type="button" className="btn btn--accent auth-card__submit" onClick={onJoin} disabled={saving}>
+        <button type="button" className="button button--main auth-card__submit" onClick={onJoin} disabled={saving}>
           {saving ? 'Joining...' : `Join ${spaceName}`}
         </button>
-        <button type="button" className="btn auth-card__submit" onClick={onSignOut} disabled={saving}>Not you? Sign out</button>
+        <button type="button" className="button button--secondary auth-card__submit" onClick={onSignOut} disabled={saving}>Not you? Sign out</button>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
       </AuthPage>
     )
@@ -207,7 +207,7 @@ export function InvitePage() {
             />
           </div>
           {error && <div className="flash flash--error" role="alert">{error}</div>}
-          <button type="submit" className="btn btn--accent auth-card__submit" disabled={saving || code === ''}>
+          <button type="submit" className="button button--main auth-card__submit" disabled={saving || code === ''}>
             {saving ? 'Checking…' : 'Verify'}
           </button>
         </form>
@@ -238,7 +238,7 @@ export function InvitePage() {
           </div>
           <PasswordField label="Password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="current-password" reveal />
           {error && <div className="flash flash--error" role="alert">{error}</div>}
-          <button type="submit" className="btn btn--accent auth-card__submit" disabled={saving}>
+          <button type="submit" className="button button--main auth-card__submit" disabled={saving}>
             {saving ? 'Signing in...' : 'Sign in and join'}
           </button>
         </form>
@@ -271,7 +271,7 @@ export function InvitePage() {
         <PasswordField label="Password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="new-password" reveal />
         <PasswordField label="Repeat" value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint} />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
-        <button type="submit" className="btn btn--accent auth-card__submit" disabled={saving}>
+        <button type="submit" className="button button--main auth-card__submit" disabled={saving}>
           {saving ? 'Creating...' : 'Create account'}
         </button>
       </form>

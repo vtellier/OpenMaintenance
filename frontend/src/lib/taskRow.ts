@@ -1,5 +1,4 @@
 import { Task } from '@generated/api/models/Task'
-import { CalendarDate, formatCalendarDate } from '@/lib/calendar-date'
 import { dueLine, isDue } from '@/lib/dashboard'
 import { statusBadge } from '@/lib/equipmentGroups'
 import { formatHours } from '@/lib/format'
@@ -36,24 +35,4 @@ export function dueIndicator(task: Pick<Task, 'dueStatus' | 'missing' | 'dueTrig
     return { className: badge.className, text: badge.label }
   }
   return null
-}
-
-/**
- * What follows "Last: " on the row, from the task's last intervention
- * (lastInterventionOfTask in interventions.ts): its date, and its reading
- * when it has one ("2026-03-27 • 380 h"), or "never".
- */
-export function lastDoneText(last: { date?: CalendarDate | null; hoursAt?: number | null } | null): string {
-  if (!last) return 'never'
-  return formatCalendarDate(last.date) + (last.hoursAt != null ? ' • ' + formatHours(last.hoursAt) : '')
-}
-
-/**
- * The photo count on the row's "Last:" line: "📷 1 photo", "📷 2 photos".
- * None when the task has no photo. It is text, not a control (doc/gui/tasks.md,
- * "Content").
- */
-export function photoCountText(photoCount: number | undefined): string | null {
-  if (!photoCount) return null
-  return `📷 ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`
 }

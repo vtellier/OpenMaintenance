@@ -62,6 +62,53 @@ test('an account in no space creates its first space from /, and lands on its em
   await expect(page.getByRole('button', { name: 'Our first boat' })).toHaveCount(0)
 })
 
+test('Create your first space picks a drawing, shown on the new space\'s Home header', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  await signedInWithNoSpace(page, 'firstdrawing')
+
+  // The picker shows Boat, Car, House and None, None pressed by default.
+  const picker = page.getByRole('group', { name: 'Drawing' })
+  await expect(picker.getByRole('button', { name: 'Boat' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'Car' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'House' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByLabel('Name').fill('First Drawing Boat')
+  await picker.getByRole('button', { name: 'Boat' }).click()
+  await expect(picker.getByRole('button', { name: 'Boat' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Create space' }).click()
+
+  // Both projects run this on one database: the address may carry a number.
+  await expect(page).toHaveURL(/\/s\/first-drawing-boat(-\d+)?\/$/)
+  // The drawing shows on Home's header.
+  await expect(page.locator('.home-header__drawing')).toBeVisible()
+})
+
+test('an account in no space keeps Log work in both bars and reaches Settings on a phone', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  await signedInWithNoSpace(page, 'nav')
+
+  // Home, Equipment, Log work, History and Search lead to `/`, as there is
+  // no space to show (doc/gui/spaces.md, "Create your first space").
+  if (test.info().project.name === 'sign-in-mobile') {
+    const tabs = page.locator('.navbar-mobile')
+    await expect(tabs.getByRole('link', { name: 'Log work' })).toHaveAttribute('href', '/')
+    // Settings works as everywhere: on a phone it is the gear at the top
+    // right, which Home has and this page must have too, or there is no way
+    // to Settings — and so no Sign out.
+    const gear = page.getByRole('link', { name: 'Settings' })
+    await expect(gear).toBeVisible()
+    await gear.click()
+    await expect(page).toHaveURL('/settings')
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  } else {
+    const bar = page.locator('.navbar-desktop')
+    await expect(bar.getByRole('link', { name: 'Log work' })).toHaveAttribute('href', '/')
+    await expect(bar.getByRole('link', { name: 'Settings' })).toBeVisible()
+  }
+})
+
 test('Settings lists the spaces with their role and creates a second one, which brings the switcher', async ({ page, expectErrors }) => {
   expectErrors(failedRequest('/api/session', 401))
   const username = uniqueUsername('settings')
@@ -189,7 +236,11 @@ test('the switcher creates a space from its menu, and tells two spaces of one na
   const create = dialog.getByRole('button', { name: 'Create' })
   await expect(create).toBeDisabled()
   await dialog.getByLabel('Name').fill('Menu Made')
+  // Cancel with changes asks first (doc/gui/design.md, "Common parts"), and
+  // Leave creates nothing.
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('alertdialog', { name: 'Leave without saving?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Leave' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page).toHaveURL(`/s/${first}/`)
 
@@ -200,6 +251,35 @@ test('the switcher creates a space from its menu, and tells two spaces of one na
   await page.getByRole('dialog', { name: 'New space' }).getByLabel('Name').fill('Menu Made')
   await page.getByRole('dialog', { name: 'New space' }).getByRole('button', { name: 'Create' }).click()
   await expect(page).toHaveURL(/\/s\/menu-made(-\d+)?\/$/)
+})
+
+test('the New space dialog picks a drawing, shown on the new space\'s Home header', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const username = uniqueUsername('drawing')
+  await createAccount(username)
+  await signIn(page, username)
+
+  await page.goto('/settings')
+  const section = page.locator('.settings-section').filter({ has: page.getByRole('heading', { name: 'Spaces' }) })
+  await section.getByRole('button', { name: '+ New space' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New space' })
+
+  // The drawing picker shows Boat, Car, House and None, None pressed by default.
+  const picker = dialog.getByRole('group', { name: 'Drawing' })
+  await expect(picker.getByRole('button', { name: 'Boat' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'Car' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'House' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true')
+
+  await dialog.getByLabel('Name').fill('Drawing Boat')
+  await picker.getByRole('button', { name: 'Boat' }).click()
+  await expect(picker.getByRole('button', { name: 'Boat' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'false')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+
+  await expect(page).toHaveURL(/\/s\/drawing-boat(-\d+)?\/$/)
+  // The drawing shows on Home's header.
+  await expect(page.locator('.home-header__drawing')).toBeVisible()
 })
 
 test("a refused New space shows the server's reason under the field and creates nothing", async ({ page, expectErrors }) => {
@@ -215,4 +295,63 @@ test("a refused New space shows the server's reason under the field and creates 
   await expect(page.locator('.form-field').filter({ has: page.getByLabel('Name') }).getByText('Name is too long')).toBeVisible()
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('button', { name: 'Create space' })).toBeEnabled()
+})
+
+test('the New space dialog is the shared form of the new look: Escape, the focus kept inside, changes asked about', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const username = uniqueUsername('form')
+  await createAccount(username)
+  await signIn(page, username)
+
+  await page.goto('/settings')
+  const section = page.locator('.settings-section').filter({ has: page.getByRole('heading', { name: 'Spaces' }) })
+  await section.getByRole('button', { name: '+ New space' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New space' })
+  await expect(dialog).toBeVisible()
+  // The dialog takes the focus: the Name field, its autoFocus.
+  await expect(dialog.getByLabel('Name')).toBeFocused()
+
+  // Tab goes round the dialog's controls and never leaves it.
+  for (let i = 0; i < 9; i++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true)
+  }
+
+  // Escape closes a clean form at once.
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  // With changes, Escape asks first; Keep editing keeps them, Leave drops them.
+  await section.getByRole('button', { name: '+ New space' }).click()
+  await dialog.getByLabel('Name').fill('Form Boat')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('alertdialog', { name: 'Leave without saving?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(dialog.getByLabel('Name')).toHaveValue('Form Boat')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Leave' }).click()
+  await expect(dialog).toHaveCount(0)
+})
+
+test.describe('on a 360 px wide phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+
+  test('the New space dialog is a full-screen sheet with Create in view', async ({ page, expectErrors }) => {
+    expectErrors(failedRequest('/api/session', 401))
+    const username = uniqueUsername('sheet')
+    await createAccount(username)
+    await signIn(page, username)
+
+    await page.goto('/settings')
+    const section = page.locator('.settings-section').filter({ has: page.getByRole('heading', { name: 'Spaces' }) })
+    await section.getByRole('button', { name: '+ New space' }).click()
+    const sheet = page.locator('.dialog--sheet')
+    await expect(sheet).toBeVisible()
+    const box = await sheet.boundingBox()
+    expect(box?.x).toBe(0)
+    expect(box?.y).toBe(0)
+    expect(box?.width).toBe(360)
+    expect(box?.height).toBe(740)
+    await expect(sheet.getByRole('button', { name: 'Create' })).toBeInViewport()
+  })
 })

@@ -3,7 +3,7 @@
 // in src/style.css, the single source the app is built from; this test reads
 // that file, so a token cannot drift from the spec table or lose its contrast
 // without failing here.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { blockOf, contrast, css, tokensOf } from './look-helpers'
@@ -68,7 +68,6 @@ describe('the color tokens of the look', () => {
       ['.due-indicator--incomplete', 'var(--warning)'],
       ['.due-indicator--due-soon', 'var(--warning)'],
       ['.due-indicator--ok', 'var(--muted)'],
-      ['.no-reading', 'var(--warning)'],
       // Home's Tasks that may be overdue block: its warning sign (#325 slice 2).
       ['.may-be-overdue > svg', 'var(--warning)'],
       ['.text-late', 'var(--late)'],
@@ -196,7 +195,7 @@ describe('the focus, the sizes and the tabs of the look', () => {
   })
 
   test('a button is at least 44px high', () => {
-    expect(blockOf('.btn {')).toContain('min-height: 44px')
+    expect(blockOf('.button {')).toContain('min-height: 44px')
   })
 
   test('no screen text is smaller than 12px', () => {
@@ -267,7 +266,7 @@ describe('the red and the icons of the look', () => {
     expect(read('components/LeaveWithoutSaving.tsx')).not.toContain('button--danger')
     // The Del of a task or history row opens the confirm; it is not red itself.
     for (const p of ['components/HistoryList.tsx', 'pages/EquipmentDetailPage.tsx']) {
-      expect(read(p), p).not.toMatch(/btn--small btn--danger/)
+      expect(read(p), p).not.toContain('button--danger')
     }
   })
 
@@ -303,5 +302,54 @@ describe('the History rows of the look', () => {
 
   test('the row picture takes the rounded shape of a picture in a list', () => {
     expect(blockOf('.history-years .history-item__thumb {')).toContain('border-radius: var(--radius-picture)')
+  })
+})
+
+// Issue #327, slice 2: the sign-in and report pages take the new look — the
+// card's rounded shape and the button system of design.md ("Common parts").
+describe('the sign-in and report pages of the new look (#327)', () => {
+  const read = (p: string) => readFileSync(path.join(__dirname, 'src', p), 'utf8')
+
+  test('the auth card has the 22px radius of the spec', () => {
+    expect(blockOf('.auth-card {')).toContain('border-radius: var(--radius-card)')
+  })
+
+  test('the sign-in pages name the button system, not the old .btn classes', () => {
+    for (const p of ['pages/SignInPage.tsx', 'pages/SetPasswordPage.tsx', 'pages/InvitePage.tsx']) {
+      const source = read(p)
+      expect(source, p).not.toMatch(/className="btn[ "]/)
+      expect(source, p).not.toContain('btn--accent')
+    }
+  })
+
+  test('the report page names the button system, not the old .btn classes', () => {
+    const source = read('pages/EquipmentReportPage.tsx')
+    expect(source).not.toMatch(/className="btn[ "]/)
+    expect(source).not.toContain('btn--accent')
+    expect(source).not.toContain('btn--small')
+  })
+})
+
+// Issue #327, slice 3: one button system. The old .btn classes are gone from
+// every screen and from the stylesheet.
+describe('the one button system (#327)', () => {
+  test('no source and no style rule names the old .btn classes', () => {
+    const sources = readdirSync(path.join(__dirname, 'src'), { recursive: true, encoding: 'utf8' })
+      .filter(p => /\.(tsx?|css)$/.test(p) && !/\.test\./.test(p))
+    for (const p of sources) {
+      expect(readFileSync(path.join(__dirname, 'src', p), 'utf8'), p).not.toMatch(/(?<![\w-])btn(?![\w])/)
+    }
+  })
+})
+
+// Issue #327, slice 3, the last pass over every screen (doc/gui/design.md:
+// "A button is 44 px high at least", "Text has a contrast of 4.5:1 or more").
+describe('the last pass (#327)', () => {
+  test('a choice of the segmented picker is 44px high', () => {
+    expect(blockOf('.seg button {')).toContain('min-height: 44px')
+  })
+
+  test('a placeholder takes the muted text, which keeps its contrast, not the browser grey', () => {
+    expect(blockOf('::placeholder {')).toContain('color: var(--muted)')
   })
 })

@@ -1,5 +1,6 @@
 import type { IconName } from '@/components/icons'
 import { isSpaceSettingsPage, parseSpaceAddress, spacePath } from '@/lib/spaceAddress'
+import { TOUR_TARGET } from '@/lib/tour'
 
 // The entries of the navigation of the new look (doc/gui/navigation.md,
 // "Navigation pattern (responsive)"; the words of doc/gui/design.md, "Words on
@@ -10,8 +11,8 @@ import { isSpaceSettingsPage, parseSpaceAddress, spacePath } from '@/lib/spaceAd
 // space's Search page; the top bar's search box is not one of these entries.
 // On a phone Settings is the gear at the top right of Home, not a tab. Log work
 // is an action, styled as one, but a link like the others: it opens the Log work
-// page of the current space. While that page is open the tabs hide on a phone,
-// so its own button has the place (logWorkPageOpen).
+// page of the current space, or `/` with no current space. While that page is
+// open the tabs hide on a phone, so its own button has the place (logWorkPageOpen).
 
 /**
  * Whether the section at `sectionPath` is the one to highlight on the page at
@@ -64,19 +65,21 @@ export interface NavEntry {
   active: boolean
   /** The Log work entry, which the bars style as the action it is (doc/gui/navigation.md). */
   logWork?: boolean
+  /** The tour step that points at this entry, as a `data-tour` key (doc/gui/dashboard.md, "Tour"). */
+  tour?: string
 }
 
 // `path` is the section's page inside the space, or, for Settings, its own address.
-const sections: ReadonlyArray<{ path: string, label: string, icon: IconName, inSpace: boolean }> = [
+const sections: ReadonlyArray<{ path: string, label: string, icon: IconName, inSpace: boolean, tour?: string }> = [
   { path: '/', label: 'Home', icon: 'home', inSpace: true },
-  { path: '/equipments', label: 'Equipment', icon: 'box', inSpace: true },
+  { path: '/equipments', label: 'Equipment', icon: 'box', inSpace: true, tour: TOUR_TARGET.equipmentNav },
   { path: '/history', label: 'History', icon: 'clock', inSpace: true },
   { path: '/settings', label: 'Settings', icon: 'gear', inSpace: false },
 ]
 
-/** The Log work action, after the sections of the top bar and in the middle of the bottom tabs: a link to the space's Log work page. */
-function logWork(slug: string): NavEntry {
-  return { label: 'Log work', icon: 'plus', href: spacePath(slug, '/log'), active: false, logWork: true }
+/** The Log work action, after the sections of the top bar and in the middle of the bottom tabs: a link to the space's Log work page, or to `/` with no current space (doc/gui/spaces.md, "Create your first space"). */
+function logWork(slug: string | null): NavEntry {
+  return { label: 'Log work', icon: 'plus', href: slug === null ? '/' : spacePath(slug, '/log'), active: false, logWork: true, tour: TOUR_TARGET.logWork }
 }
 
 /**
@@ -87,7 +90,8 @@ function logWork(slug: string): NavEntry {
  * page under `/s/<slug>/` highlights the section its path inside the space
  * starts like; the space page and its delete page highlight Settings. Log work
  * is never the highlighted section: it is an action, and with no current space
- * (an account in none) it is left out: there is nothing to log work on.
+ * (an account in none) it leads to `/`, as the space sections do
+ * (doc/gui/spaces.md, "Create your first space").
  */
 function entries(slug: string | null, currentPath: string, withSettings: boolean): NavEntry[] {
   const inside = parseSpaceAddress(currentPath)
@@ -113,17 +117,19 @@ function entries(slug: string | null, currentPath: string, withSettings: boolean
         icon: s.icon,
         href: slug === null ? '/' : spacePath(slug, s.path === '/' ? '' : s.path),
         active: isActiveSection(s.path, highlighted ?? currentPath),
+        tour: s.tour,
       }
     })
-  if (withSettings) return slug === null ? list : [...list, logWork(slug)]
+  if (withSettings) return [...list, logWork(slug)]
   // The bottom tabs: Home, Equipment, Log work in the middle, History, and
   // Search, which opens the space's Search page (doc/gui/navigation.md).
-  const tabs = slug === null ? list : [list[0], list[1], logWork(slug), list[2]]
+  const tabs = [list[0], list[1], logWork(slug), list[2]]
   const search: NavEntry = {
     label: 'Search',
     icon: 'search',
     href: slug === null ? '/' : spacePath(slug, '/search'),
     active: isActiveSection('/search', highlighted ?? currentPath),
+    tour: TOUR_TARGET.searchTab,
   }
   return [...tabs, search]
 }

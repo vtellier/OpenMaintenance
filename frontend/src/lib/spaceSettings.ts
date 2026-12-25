@@ -1,4 +1,5 @@
 import type { Space } from '@generated/api/models/Space'
+import type { SpaceDrawing } from '@generated/api/models/SpaceDrawing'
 import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import type { UpdateSpaceRequest } from '@generated/api/models/UpdateSpaceRequest'
 import { failureOf } from '@/lib/accountFailure'
@@ -36,15 +37,17 @@ export function isValidSlug(slug: string): boolean {
 export interface SpaceForm {
   name: string
   slug: string
+  drawing: SpaceDrawing
 }
 
 export function spaceFormOf(space: Space): SpaceForm {
-  return { name: space.name, slug: space.slug }
+  return { name: space.name, slug: space.slug, drawing: space.drawing ?? 'none' }
 }
 
 /** Save is enabled once something changed, and what changed follows the rules. */
 export function canSaveSpace(saved: Space, form: SpaceForm): boolean {
-  const changed = form.name !== saved.name || form.slug !== saved.slug
+  const savedDrawing = saved.drawing ?? 'none'
+  const changed = form.name !== saved.name || form.slug !== saved.slug || form.drawing !== savedDrawing
   return changed && form.name.trim() !== '' && isValidSlug(form.slug)
 }
 
@@ -67,13 +70,13 @@ export type SaveSpaceResult =
   | { lost: 'not-owner' | 'not-found' }
 
 /**
- * Saves the name and the address of the space at `slug`. Resolves to the space
- * saved, the reason and the field to show it under, or `lost`. Call only when
- * canSaveSpace.
+ * Saves the name, the address and the drawing of the space at `slug`.
+ * Resolves to the space saved, the reason and the field to show it under, or
+ * `lost`. Call only when canSaveSpace.
  */
 export async function saveSpace(slug: string, form: SpaceForm, api: SpaceUpdater): Promise<SaveSpaceResult> {
   try {
-    return { space: await api.updateSpace({ slug, updateSpaceRequest: { name: form.name.trim(), slug: form.slug } }) }
+    return { space: await api.updateSpace({ slug, updateSpaceRequest: { name: form.name.trim(), slug: form.slug, drawing: form.drawing } }) }
   } catch (err: unknown) {
     const failure = await failureOf(err, { fallback: 'Could not save the space. Try again.' })
     if (failure.status === 403) return { lost: 'not-owner' }

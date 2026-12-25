@@ -4,20 +4,16 @@ import { expect, test, type Page } from '../fixtures'
  * Flow, not a bug: the Settings screen's Appearance, Backup and About
  * sections (doc/gui/settings.md). The update check is pinned by
  * manual-update-check.spec.ts and update-status-not-shown-when-check-pending.spec.ts.
- * Issue: #150
+ * Issue: #150, new look #327
  */
 
-/** A theme choice: the radio itself is hidden, its label is what the user clicks. */
+/** A theme choice of the segmented picker: a button with aria-pressed. */
 function themeOption(page: Page, name: 'Auto' | 'Light' | 'Dark') {
-  return {
-    label: page.locator('.theme-option').filter({ hasText: name }),
-    radio: page.getByRole('radio', { name, includeHidden: true }),
-  }
+  return page.getByRole('button', { name, exact: true })
 }
 
 async function expectChosen(page: Page, name: 'Auto' | 'Light' | 'Dark') {
-  await expect(themeOption(page, name).radio).toBeChecked()
-  await expect(themeOption(page, name).label).toHaveClass(/(^|\s)active(\s|$)/)
+  await expect(themeOption(page, name)).toHaveAttribute('aria-pressed', 'true')
 }
 
 test('the theme follows the system by default, and a choice applies at once and stays after a reload', async ({ page }) => {
@@ -30,7 +26,7 @@ test('the theme follows the system by default, and a choice applies at once and 
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(root).toHaveAttribute('data-theme', 'light')
 
-  await themeOption(page, 'Dark').label.click()
+  await themeOption(page, 'Dark').click()
   await expectChosen(page, 'Dark')
   await expect(root).toHaveAttribute('data-theme', 'dark')
 
@@ -38,9 +34,18 @@ test('the theme follows the system by default, and a choice applies at once and 
   await expectChosen(page, 'Dark')
   await expect(root).toHaveAttribute('data-theme', 'dark')
 
-  await themeOption(page, 'Light').label.click()
+  await themeOption(page, 'Light').click()
   await expectChosen(page, 'Light')
   await expect(root).toHaveAttribute('data-theme', 'light')
+})
+
+test('the Settings sections show their titles at the section-title size of the new look', async ({ page }) => {
+  await page.goto('/settings')
+  const title = page.getByRole('heading', { name: 'Appearance' })
+  await expect(title).toBeVisible()
+  const size = await title.evaluate(el => getComputedStyle(el).fontSize)
+  // doc/gui/design.md, "Type, shape and pictures": section title 21 px.
+  expect(size).toBe('21px')
 })
 
 test('the Backup section shows the configuration and the backup files, newest first', async ({ page }) => {

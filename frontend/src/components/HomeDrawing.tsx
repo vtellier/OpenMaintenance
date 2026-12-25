@@ -8,7 +8,7 @@ import type { SpaceDrawing } from '@generated/api/models/SpaceDrawing'
 // prototype; the car and the house are drawn in the same flat style, the
 // prototype drawing the boat only.
 
-const DRAWINGS: Record<Exclude<SpaceDrawing, 'none'>, ReactNode> = {
+export const DRAWINGS: Record<Exclude<SpaceDrawing, 'none'>, ReactNode> = {
   boat: (
     <>
       <circle cx="150" cy="38" r="20" fill="#ffd27a" />

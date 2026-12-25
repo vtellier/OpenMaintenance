@@ -259,7 +259,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
           {intervention.taskId != null && (
             <a className="button button--secondary" href={spacePath(slug, '/tasks/' + intervention.taskId)}>Open the task</a>
           )}
-          <a className="button button--secondary" href={spacePath(slug, '/equipments/' + equipment.id)}>Open {equipment.name}</a>
+          <a className="button button--secondary button--named" href={spacePath(slug, '/equipments/' + equipment.id)}>Open {equipment.name}</a>
         </div>
       </div>
 

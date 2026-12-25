@@ -33,7 +33,7 @@ export function PasswordField({ label, value, onChange, autoComplete, reveal = f
         {reveal && (
           <button
             type="button"
-            className="btn btn--small password-field__toggle"
+            className="button button--text password-field__toggle"
             aria-label={shown ? 'Hide password' : 'Show password'}
             aria-pressed={shown}
             onClick={() => setShown(!shown)}

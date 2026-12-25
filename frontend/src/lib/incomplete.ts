@@ -28,11 +28,6 @@ export function lacksReading(eq: MissingEquipment): boolean {
   return eq.missing?.includes('hours_reading') ?? false
 }
 
-/** Whether the equipment shows its Incomplete badge: it lacks a value itself, or one of its tasks is incomplete. */
-export function isIncomplete(eq: MissingEquipment, tasks: MissingTask[]): boolean {
-  return lacksReading(eq) || tasks.some(t => t.dueStatus === 'incomplete')
-}
-
 /** Whether a months task lacks its starting point, which the equipment's date of commissioning gives. */
 export function lacksCommissioningDate(tasks: MissingTask[]): boolean {
   return tasks.some(t => t.missing?.includes('date_baseline'))
@@ -44,23 +39,6 @@ export const NO_READING_TEXT = 'No reading yet'
 /** Whether the hour-meter has no reading, in service or not. */
 export function hasNoReading(eq: Pick<Equipment, 'tracksHours' | 'hours'>): boolean {
   return eq.tracksHours === true && eq.hours == null
-}
-
-/** One way to fill in a value a task lacks: its label on the Tasks tab, and where it is filled in. */
-export interface FillIn {
-  missing: MissingValue
-  label: string
-}
-
-const FILL_IN_LABELS: Record<MissingValue, string> = {
-  expiry_date: 'Set expiry date',
-  date_baseline: 'Give the date',
-  hours_reading: 'Enter reading',
-}
-
-/** The fill-in links under an incomplete task's indicator, one per missing value (doc/gui/tasks.md, "Content"). */
-export function fillIns(task: Pick<Task, 'missing'>): FillIn[] {
-  return (task.missing ?? []).map(missing => ({ missing, label: FILL_IN_LABELS[missing] }))
 }
 
 /** The part of the edit form's address that opens it at the date of commissioning. */

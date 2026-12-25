@@ -148,7 +148,20 @@
 
 .hidden { display: none !important; }
 
-body { margin: 0; }
+/* A name typed without a space breaks rather than scroll the page sideways
+   (doc/gui/design.md, "Layout"). The navigation, the pickers and the
+   report's sheet keep their words whole. */
+body { margin: 0; overflow-wrap: anywhere; }
+nav, .seg, .report-doc { overflow-wrap: normal; }
+
+::placeholder { color: var(--muted); opacity: 1; }
+
+/* The keyboard's focus is scrolled clear of what stays at the bottom: the
+   bottom tabs, and Log work's Continue or Save bar above them. */
+@media (max-width: 1023px) {
+  html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+html:has(.log-work__continue-bar) { scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 
 button, a { font: inherit; }
 
@@ -454,8 +467,9 @@ a { color: var(--link); }
 }
 
 /* The space's drawing, on the right of the deep background (doc/spaces.md,
-   "Drawing"); the header keeps the height the drawing needs, and the gear
-   stays above it. */
+   "Drawing"); the header keeps the height the drawing needs. Below 1024 px
+   it stays clear of the Settings gear, which the media query below places
+   left of. */
 .home-header--drawn .home-header__inner {
   min-height: 150px;
 }
@@ -472,8 +486,12 @@ a { color: var(--link); }
 }
 
 @media (max-width: 1023px) {
+  /* Clear of the Settings gear (44 px wide at right: 16 px, plus a 16 px
+     gap): at 360 px the white gear sat on the boat's yellow sun, under the
+     3:1 icons need (doc/gui/design.md, "Accessibility"; review of #327).
+     The drawing stays left of the gear, as the approved prototype draws it. */
   .home-header__drawing {
-    right: 16px;
+    right: 76px;
   }
 }
 
@@ -633,43 +651,65 @@ a { color: var(--link); }
 
 /* ── Button ── */
 
-.btn {
+/* Button: main (coral), secondary (mint), text only; 44 px high at least,
+   fully round. The delete button is red only in the dialog that confirms
+   the delete (principle 4): it takes the late red, with the page's color
+   on it, which keeps 4.5:1 in both themes. */
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--fg);
-  font-size: 14px;
-  font-weight: 500;
+  padding: 6px 20px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  /* A button keeps its words whole beside a long text; .button--named is for
+     the ones that hold a name the user typed. */
+  overflow-wrap: break-word;
 }
 
-.btn:hover {
-  border-color: var(--border-hover);
-  background: var(--card-hover);
+.button--named {
+  overflow-wrap: anywhere;
 }
 
-/* A .btn or .button that is a label around a visually hidden file input shows the focus. */
-label.btn:focus-within,
+.button--main {
+  background: var(--coral);
+  color: var(--on-coral);
+}
+
+.button--secondary {
+  background: var(--mint);
+  color: var(--link);
+}
+
+.button--text {
+  background: none;
+  padding: 0 10px;
+  color: var(--link);
+}
+
+.button--danger {
+  background: var(--late);
+  color: var(--bg);
+}
+
+.button:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* A button that is a label around a visually hidden file input shows the focus. */
 label.button:focus-within {
   outline: 3px solid var(--coral);
   outline-offset: 2px;
-}
-
-.btn--accent {
-  border-color: var(--accent);
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
-.btn--accent:hover {
-  background: var(--accent-hover);
 }
 
 /* ── Not Found ── */
@@ -706,11 +746,10 @@ code {
 
 .settings-section__title {
   margin: 0 0 16px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: var(--text-section-title);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .settings-field__label {
@@ -721,43 +760,33 @@ code {
   display: block;
 }
 
-.theme-picker {
+/* A segmented picker: one pressed button of a group on the mint background,
+   as the approved prototype draws the theme choice (doc/gui/design.md,
+   "Common parts"; the prototype's .seg). */
+.seg {
   display: flex;
-  gap: 8px;
-  border: none;
-  padding: 0;
-  margin: 0;
+  background: var(--mint);
+  border-radius: var(--radius-card);
+  padding: 3px;
 }
 
-.theme-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
+.seg button {
+  flex: 1;
+  border: 0;
+  background: none;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: calc(var(--radius-card) - 3px);
+  font-weight: 600;
+  font-size: 15px;
   color: var(--muted);
-  font-size: 14px;
-  font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
 
-.theme-option:hover {
-  border-color: var(--border-hover);
-  background: var(--card-hover);
-  color: var(--fg);
-}
-
-.theme-option.active {
-  border-color: var(--accent);
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
-.theme-option input {
-  display: none;
+.seg button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--link);
+  font-weight: 700;
 }
 
 .settings-about__line {
@@ -1718,10 +1747,6 @@ code {
   font-weight: 500;
 }
 
-.export-footer {
-  align-items: center;
-}
-
 .export-footer__count {
   margin-right: auto;
   font-size: 13px;
@@ -1946,28 +1971,6 @@ code {
   background: rgba(34, 197, 94, 0.1);
   color: #22c55e;
   border: 1px solid rgba(34, 197, 94, 0.2);
-}
-
-.btn--small {
-  padding: 4px 10px;
-  font-size: 12px;
-}
-
-.btn--ghost {
-  background: transparent;
-  border-color: transparent;
-  color: var(--muted);
-}
-
-.btn--ghost:hover {
-  background: var(--card-hover);
-  border-color: var(--border);
-  color: var(--fg);
-}
-
-.btn--ghost:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 /* ── Documents list ── */
@@ -2383,25 +2386,6 @@ div.doc-row__open {
   }
 }
 
-.btn--danger {
-  background: #ef4444;
-  color: #fff;
-  border: none;
-}
-
-.btn--danger:hover {
-  background: #dc2626;
-}
-
-[data-theme="light"] .btn--danger {
-  background: #ef4444;
-  color: #fff;
-}
-
-[data-theme="light"] .btn--danger:hover {
-  background: #dc2626;
-}
-
 /* ── Photos of an intervention or a task ── */
 
 .photo-section {
@@ -2688,7 +2672,7 @@ a.photo-viewer__source {
   width: min(400px, 100%);
   padding: 24px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--card);
 }
 
@@ -2919,7 +2903,73 @@ a.space-row:hover {
   margin-bottom: 0;
 }
 
+/* The Settings gear of Create your first space (doc/gui/spaces.md): on a
+   phone it reaches Settings as Home's gear does — without it an account in
+   no space has no way to Settings, and so no Sign out. From 1024 px up the
+   top bar carries Settings, so the gear hides (two classes, as Home's). */
+.first-space {
+  position: relative;
+}
+
+.first-space__gear {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+@media (min-width: 1024px) {
+  .first-space .first-space__gear {
+    display: none;
+  }
+}
+
 /* ── Space page ── */
+
+/* The drawing picker of the New space dialog and the space page
+   (doc/gui/spaces.md): one button per drawing, each shown small on the deep
+   background its drawing is drawn for. */
+.drawing-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.drawing-picker__option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-picture);
+  background: none;
+  cursor: pointer;
+}
+
+.drawing-picker__option[aria-pressed="true"] {
+  border-color: var(--coral);
+}
+
+.drawing-picker__preview {
+  display: block;
+  width: 48px;
+  height: 38px;
+  border-radius: calc(var(--radius-picture) - 4px);
+}
+
+.drawing-picker__none {
+  display: block;
+  width: 48px;
+  height: 38px;
+  border: 1px dashed var(--line);
+  border-radius: calc(var(--radius-picture) - 4px);
+}
+
+.drawing-picker__label {
+  font-size: var(--text-secondary);
+  font-weight: 600;
+  color: var(--ink);
+}
 
 .flash--warning {
   margin: 8px 0 0;
@@ -3079,7 +3129,7 @@ a.space-row:hover {
 }
 
 .report-task__handle,
-.report-task__move {
+.button.report-task__move {
   flex: none;
   min-width: 32px;
   min-height: 32px;
@@ -3094,13 +3144,13 @@ a.space-row:hover {
   touch-action: none;
 }
 
-/* Narrow screens: the shortcut and sort buttons are as tall as the handle and
-   the move buttons, so a finger lands on them; the global .btn--small is
-   untouched, and the rule never applies to paper. */
-@media screen and (max-width: 640px) {
-  .report-controls .btn--small {
-    min-height: 32px;
-  }
+/* The shortcut and sort buttons stay compact inside the controls, at the
+   32 px of the report spec ("Narrow screens") and the 14 px secondary text,
+   while naming the button system of the new look. */
+.button.report-shortcut {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: var(--text-secondary);
 }
 
 /* The preview keeps its printed width and scrolls inside its own container. */
@@ -3258,57 +3308,7 @@ a.space-row:hover {
 }
 
 /* ── Common parts of the new look (doc/gui/design.md, "Common parts") ──
-   Additive next to the present classes: the slices that adapt the screens
-   switch to these parts, and the present pages keep working meanwhile.
    parts.test.ts pins the rules the spec states for them. */
-
-/* Button: main (coral), secondary (mint), text only; 44 px high at least,
-   fully round. The delete button is red only in the dialog that confirms
-   the delete (principle 4): it takes the late red, with the page's color
-   on it, which keeps 4.5:1 in both themes. */
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--radius-button);
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.button--main {
-  background: var(--coral);
-  color: var(--on-coral);
-}
-
-.button--secondary {
-  background: var(--mint);
-  color: var(--link);
-}
-
-.button--text {
-  background: none;
-  padding: 0 10px;
-  color: var(--link);
-}
-
-.button--danger {
-  background: var(--late);
-  color: var(--bg);
-}
-
-.button:disabled {
-  background: var(--line);
-  color: var(--muted);
-  cursor: default;
-}
 
 /* An icon button: a 44 px square, fully round, named by its aria-label. */
 .icon-button {
@@ -3539,6 +3539,7 @@ a.space-row:hover {
 }
 
 .topbar__back {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -3640,6 +3641,65 @@ a.space-row:hover {
     max-height: none;
     border-radius: 0;
   }
+}
+
+/* The tour of Home (doc/gui/dashboard.md, "Tour"; Tour.tsx): the overlay
+   covers the screen so the page behind is inert; the hole lights the part a
+   step points at, its shadow darkening the rest, and the card next to it
+   explains the step. Above every dialog and the message. */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+}
+
+.tour__hole {
+  position: fixed;
+  border-radius: var(--radius-card);
+  box-shadow: 0 0 0 200vmax rgba(5, 25, 32, 0.72);
+  outline: 3px solid var(--coral);
+  pointer-events: none;
+}
+
+.tour__tip {
+  position: fixed;
+  width: min(400px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 18px 14px;
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 8px 30px rgba(5, 25, 32, 0.35);
+}
+
+.tour__position {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.tour__title {
+  margin: 0;
+  font-size: var(--text-section-title);
+  line-height: 1.2;
+}
+
+.tour__text {
+  margin: 0;
+}
+
+.tour__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* Settings → Show the tour (doc/gui/settings.md, "Appearance"; SettingsPage.tsx). */
+.settings-section__tour {
+  margin: 14px 0 0;
 }
 
 /* Loading and failed states (PageLoading.tsx, LoadFailed.tsx): while a page
@@ -4070,12 +4130,6 @@ a.space-row:hover {
 .log-work__back {
   width: 100%;
   margin-bottom: 24px;
-}
-
-.log-work__note {
-  margin: 0 0 16px;
-  color: var(--muted);
-  font-size: var(--text-secondary);
 }
 
 /* The Continue and Save buttons, always in view: sticky at the bottom, above

@@ -216,8 +216,8 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
       <div className="report-toolbar">
         <a href={spacePath(slug, '/equipments/' + equipment.id)} className="back-link">&larr; {defaultTitle}</a>
         <div className="report-toolbar__actions">
-          <button className="btn" onClick={reset}>Reset</button>
-          <button className="btn btn--accent" onClick={() => window.print()}>Print</button>
+          <button className="button button--secondary" onClick={reset}>Reset</button>
+          <button className="button button--main" onClick={() => window.print()}>Print</button>
         </div>
       </div>
       <div className="report-layout">
@@ -252,7 +252,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
               {exportShortcuts.map(({ shortcut, label }) => (
                 <button
                   key={shortcut}
-                  className="btn btn--small"
+                  className="button button--secondary report-shortcut"
                   disabled={reportShortcutDisabled(shortcut, tasks, decommissioned)}
                   onClick={() => change({ selected: selectionFor(shortcut, tasks) })}
                 >
@@ -265,7 +265,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
               {sorts.map(({ sort, label }) => (
                 <button
                   key={sort}
-                  className="btn btn--small"
+                  className="button button--secondary report-shortcut"
                   onClick={() => change({ order: sortedOrder(sort, tasks, interventions) })}
                 >
                   {label}
@@ -306,7 +306,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
                     </button>
                     <button
                       type="button"
-                      className="btn btn--small report-task__move"
+                      className="button button--text report-task__move"
                       data-control="up"
                       aria-label={`Move ${name} up`}
                       disabled={i === 0}
@@ -316,7 +316,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
                     </button>
                     <button
                       type="button"
-                      className="btn btn--small report-task__move"
+                      className="button button--text report-task__move"
                       data-control="down"
                       aria-label={`Move ${name} down`}
                       disabled={i === listed.length - 1}

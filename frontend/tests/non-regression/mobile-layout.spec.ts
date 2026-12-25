@@ -109,6 +109,31 @@ test.describe('on a 360 px wide phone', () => {
     }
   })
 
+  // Review of #327: at 360 px the white Settings gear sat on the boat
+  // drawing's yellow sun — icons need 3:1 (doc/gui/design.md,
+  // "Accessibility"). The drawing keeps left of the gear, as the approved
+  // prototype draws it.
+  test('the header drawing stays left of the Settings gear', async ({ page }) => {
+    // The open instance's space cannot carry a drawing (doc/spaces.md,
+    // "Drawing"), so the list is stubbed with one that does.
+    await page.route(/\/api\/spaces$/, route => route.request().method() === 'GET'
+      ? route.fulfill({ json: [{ slug: 'my-space', name: 'My space', drawing: 'boat', role: null }] })
+      : route.fallback())
+    await page.goto('/s/my-space/')
+
+    const gear = page.locator('.home-header__gear')
+    const drawing = page.locator('.home-header__drawing')
+    await expect(gear).toBeVisible()
+    await expect(drawing).toBeVisible()
+    await expect.poll(async () => {
+      const g = await gear.boundingBox()
+      const d = await drawing.boundingBox()
+      if (g === null || d === null) return false
+      // The boxes do not meet: the drawing is left of the gear.
+      return d.x + d.width <= g.x || g.x + g.width <= d.x || d.y + d.height <= g.y || g.y + g.height <= d.y
+    }, { message: 'the drawing stays clear of the gear' }).toBe(true)
+  })
+
   // Review of #322: at 360 px the group's status line squeezed the name, which
   // was cut with an ellipsis (doc/gui/design.md, "Layout": from 360 px wide,
   // nothing scrolls sideways).
@@ -155,4 +180,54 @@ test.describe('on a 360 px wide phone', () => {
     // Nothing scrolls sideways (doc/gui/design.md, "Layout").
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= 360)).toBe(true)
   })
+})
+
+// Issue #327, slice 3 (doc/gui/design.md, "Layout"): from 360 px wide nothing
+// scrolls sideways, whatever the length of a name typed by the user.
+test('a long unbroken name never makes a page scroll sideways at 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  const long = 'Supercalifragilisticexpialidocious_port_side_windlass_controller'
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: long, description: long, tracks_hours: true, hours: 10 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: long, months_interval: 1 })
+  const job = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2025-01-01', comments: long, location: long, performed_by: long })
+
+  for (const [path, ready] of [
+    [`equipments/${eq.id}`, '.equipment-picture'],
+    [`equipments/${eq.id}/edit`, '.topbar__back'],
+    [`equipments/${eq.id}/edit/hours`, '.topbar__back'],
+    [`equipments/${eq.id}/delete`, '.topbar__back'],
+    [`equipments/${eq.id}/report`, '.report-controls'],
+    [`tasks/${task.id}`, '.topbar__back'],
+    [`history/${job.id}`, '.topbar__back'],
+    ['log', '.log-work__filter'],
+    [`search?q=${long.slice(0, 10)}`, '.list-row'],
+    [long, '.not-found'],
+  ]) {
+    await page.goto(`/s/my-space/${path}`)
+    await expect(page.locator(ready).first()).toBeVisible()
+    await expect.poll(
+      () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      { message: `${path} scrolls sideways` },
+    ).toBeLessThanOrEqual(0)
+  }
+})
+
+// Issue #327, slice 3 (doc/gui/design.md, "Accessibility"): the focus stays in
+// sight with the keyboard, not under the bottom tabs or a sticky button.
+test('the keyboard never leaves the focused field under the bars at the bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Zz Mobile Focus' })
+  for (let i = 1; i <= 10; i++) {
+    await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Zz Focus ${i}`, months_interval: 12 })
+  }
+  await page.goto(`/s/my-space/log?equipment=${eq.id}`)
+  const bar = page.locator('.log-work__continue-bar')
+  await expect(page.getByRole('checkbox').first()).toBeVisible()
+  await page.locator('.log-work__filter').focus()
+  for (let i = 1; i <= 10; i++) {
+    await page.keyboard.press('Tab')
+    const focused = await page.locator(':focus').boundingBox()
+    const top = (await bar.boundingBox())!.y
+    expect(focused!.y + focused!.height, `Tab ${i} hides the focus under the bar`).toBeLessThanOrEqual(top)
+  }
 })

@@ -166,7 +166,7 @@ test('Remove asks first, in the danger style, then the member is gone and loses 
     await memberRow(page, carol).getByRole('button', { name: `Actions for ${carol}` }).click()
     await memberRow(page, carol).locator('.menu').getByRole('button', { name: 'Remove' }).click()
     const remove = dialog.getByRole('button', { name: 'Remove', exact: true })
-    await expect(remove).toHaveClass(/btn--danger/)
+    await expect(remove).toHaveClass(/button--danger/)
     await remove.click()
     await expect(dialog).toHaveCount(0)
     await expect(memberRow(page, carol)).toHaveCount(0)
@@ -221,6 +221,35 @@ test("the last owner cannot step down or leave: the server's refusal is shown un
   await expect(page).toHaveURL(`/s/${slug}/space`)
 })
 
+test('an owner picks the drawing of the space, saved with the name and the address', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const { name, slug } = await ownedSpace(page, 'drawing')
+
+  await page.goto(`/s/${slug}/space`)
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+
+  // The drawing picker shows the space's drawing, None by default.
+  const picker = page.getByRole('group', { name: 'Drawing' })
+  await expect(picker.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+
+  // Picking a drawing enables Save on its own.
+  await picker.getByRole('button', { name: 'House' }).click()
+  await expect(picker.getByRole('button', { name: 'House' })).toHaveAttribute('aria-pressed', 'true')
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(page.getByText('Saved.')).toBeVisible()
+
+  // The drawing shows on Home's header.
+  await page.goto(`/s/${slug}/`)
+  await expect(page.locator('.home-header__drawing')).toBeVisible()
+
+  // Back on the space page, the picker shows the saved drawing.
+  await page.goto(`/s/${slug}/space`)
+  await expect(page.getByRole('group', { name: 'Drawing' }).getByRole('button', { name: 'House' })).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('a member sees the name and the address as text, leaves after a question, and lands on Create your first space', async ({ page, expectErrors }) => {
   expectErrors(failedRequest('/api/session', 401))
   const owner = uniqueUsername('owner')
@@ -250,7 +279,7 @@ test('a member sees the name and the address as text, leaves after a question, a
   await expect(dialog).toHaveCount(0)
   await page.getByRole('button', { name: `Leave ${name}` }).click()
   // Leave sends the same DELETE as Remove, which is in the danger style.
-  await expect(dialog.getByRole('button', { name: 'Leave' })).toHaveClass(/btn--danger/)
+  await expect(dialog.getByRole('button', { name: 'Leave' })).toHaveClass(/button--danger/)
   await dialog.getByRole('button', { name: 'Leave' }).click()
 
   await expect(page).toHaveURL('/')
@@ -274,7 +303,7 @@ test('Delete counts what goes, asks for the name, then deletes the space and ope
 
   const field = page.getByLabel(`Type ${name} to confirm`)
   const del = page.getByRole('button', { name: 'Delete space' })
-  await expect(del).toHaveClass(/btn--danger/)
+  await expect(del).toHaveClass(/button--danger/)
   await expect(del).toBeDisabled()
   await field.fill('something else')
   await expect(del).toBeDisabled()

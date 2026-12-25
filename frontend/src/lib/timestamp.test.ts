@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatTimestampDate, fromApiTimestamp, isHoursStale, isHoursVeryStale, relativeTime } from '@/lib/timestamp'
+import { formatTimestampDate, fromApiTimestamp, isHoursStale, relativeTime } from '@/lib/timestamp'
 
 // 22:30 UTC on 21 June 2026 is already 22 June east of UTC.
 const LATE_UTC = '2026-06-21T22:30:00Z'
@@ -54,11 +54,15 @@ describe('fromApiTimestamp', () => {
 })
 
 describe('relativeTime', () => {
-  it('counts the time elapsed since the moment', () => {
+  it('counts the time elapsed since the moment, in days under 60 days', () => {
     vi.useFakeTimers({ now: NOW })
-    expect(relativeTime(ago(30 * 1000))).toBe('just now')
-    expect(relativeTime(ago(5 * 60 * 1000))).toBe('5m ago')
-    expect(relativeTime(ago(3 * MS_PER_HOUR))).toBe('3h ago')
+    // Under a day, as readingAgeText reads it (doc/gui/design.md, "Dates and
+    // numbers": time passed is in days, then in months — never an "m" that
+    // reads as months).
+    expect(relativeTime(ago(30 * 1000))).toBe('today')
+    expect(relativeTime(ago(5 * 60 * 1000))).toBe('today')
+    expect(relativeTime(ago(3 * MS_PER_HOUR))).toBe('today')
+    expect(relativeTime(ago(23 * MS_PER_HOUR))).toBe('today')
     expect(relativeTime(ago(MS_PER_DAY))).toBe('1 day ago')
     expect(relativeTime(ago(2 * MS_PER_DAY))).toBe('2 days ago')
     expect(relativeTime(new Date(ago(2 * MS_PER_DAY)))).toBe('2 days ago')
@@ -80,16 +84,13 @@ describe('relativeTime', () => {
 })
 
 describe('hour-meter freshness', () => {
-  it('is stale after 7 days and very stale after 30', () => {
+  it('is stale after 7 days', () => {
     vi.useFakeTimers({ now: NOW })
     expect(isHoursStale(ago(6 * MS_PER_DAY))).toBe(false)
     expect(isHoursStale(ago(8 * MS_PER_DAY))).toBe(true)
-    expect(isHoursVeryStale(ago(29 * MS_PER_DAY))).toBe(false)
-    expect(isHoursVeryStale(ago(31 * MS_PER_DAY))).toBe(true)
   })
 
   it('is stale when the hour-meter was never read', () => {
     expect(isHoursStale(undefined)).toBe(true)
-    expect(isHoursVeryStale(null)).toBe(true)
   })
 })

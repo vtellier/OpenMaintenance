@@ -236,7 +236,7 @@ function TurnOnFlow(props: {
         <PasswordField label="Current password" value={password} onChange={props.onPasswordChange} autoComplete="current-password" autoFocus />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="btn btn--accent" disabled={busy || !password}>{busy ? 'Checking…' : 'Continue'}</button>
+          <button type="submit" className="button button--main" disabled={busy || !password}>{busy ? 'Checking…' : 'Continue'}</button>
         </div>
       </form>
     )
@@ -256,7 +256,7 @@ function TurnOnFlow(props: {
             <p className="recovery-key">
               Can't scan it? Enter this key:{' '}
               <code className="recovery-key__value">{setup ? keyInGroupsOf4(setup.key) : ''}</code>{' '}
-              <button type="button" className="btn btn--small" onClick={() => navigator.clipboard?.writeText(setup.key)}>Copy</button>
+              <button type="button" className="button button--secondary" onClick={() => navigator.clipboard?.writeText(setup.key)}>Copy</button>
             </p>
           </>
         )}
@@ -275,7 +275,7 @@ function TurnOnFlow(props: {
         </div>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="btn btn--accent" disabled={busy || !isAppCode(code)}>{busy ? 'Checking…' : 'Turn on'}</button>
+          <button type="submit" className="button button--main" disabled={busy || !isAppCode(code)}>{busy ? 'Checking…' : 'Turn on'}</button>
         </div>
       </form>
     )
@@ -286,7 +286,7 @@ function TurnOnFlow(props: {
       {error && <div className="flash flash--error" role="alert">{error}</div>}
       <RecoveryCodesGrid codes={codes} onCopy={props.onCopy} onDownload={props.onDownload} />
       <div className="form__actions">
-        <button type="button" className="btn btn--accent" onClick={props.onDone}>I have saved them</button>
+        <button type="button" className="button button--main" onClick={props.onDone}>I have saved them</button>
       </div>
     </div>
   )
@@ -320,7 +320,7 @@ function SecondFactorOn(props: {
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <RecoveryCodesGrid codes={codes} onCopy={props.onCopy} onDownload={props.onDownload} />
         <div className="form__actions">
-          <button type="button" className="btn btn--accent" onClick={props.onDone}>I have saved them</button>
+          <button type="button" className="button button--main" onClick={props.onDone}>I have saved them</button>
         </div>
       </div>
     )
@@ -332,7 +332,7 @@ function SecondFactorOn(props: {
         <PasswordField label="Current password" value={password} onChange={props.onPasswordChange} autoComplete="current-password" autoFocus />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="btn btn--accent" disabled={busy || !password}>{busy ? 'Checking…' : 'Make new codes'}</button>
+          <button type="submit" className="button button--main" disabled={busy || !password}>{busy ? 'Checking…' : 'Make new codes'}</button>
         </div>
       </form>
     )
@@ -354,7 +354,7 @@ function SecondFactorOn(props: {
         </div>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="btn btn--danger" disabled={busy || !password || code === ''}>{busy ? 'Checking…' : 'Turn off'}</button>
+          <button type="submit" className="button button--danger" disabled={busy || !password || code === ''}>{busy ? 'Checking…' : 'Turn off'}</button>
         </div>
       </form>
     )
@@ -370,8 +370,8 @@ function SecondFactorOn(props: {
       </p>
       {error && <div className="flash flash--error" role="alert">{error}</div>}
       <div className="form__actions">
-        <button type="button" className="btn" onClick={props.onNewCodesStart}>New recovery codes</button>
-        <button type="button" className="btn btn--danger" onClick={props.onTurnOffStart}>Turn off</button>
+        <button type="button" className="button button--secondary" onClick={props.onNewCodesStart}>New recovery codes</button>
+        <button type="button" className="button button--danger" onClick={props.onTurnOffStart}>Turn off</button>
       </div>
     </div>
   )
@@ -388,8 +388,8 @@ function RecoveryCodesGrid(props: { codes: string[] | null, onCopy: () => void, 
         {codes.map(c => <li key={c} className="recovery-codes__code">{c}</li>)}
       </ul>
       <div className="account-actions">
-        <button type="button" className="btn btn--small" onClick={onCopy}>Copy</button>
-        <button type="button" className="btn btn--small" onClick={onDownload}>Download</button>
+        <button type="button" className="button button--secondary" onClick={onCopy}>Copy</button>
+        <button type="button" className="button button--secondary" onClick={onDownload}>Download</button>
       </div>
     </>
   )

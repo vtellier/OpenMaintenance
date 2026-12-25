@@ -117,7 +117,7 @@ export function AccountsPanel({ me }: { me: string }) {
                 <div className="instance-row__menu">
                   <button
                     type="button"
-                    className="btn btn--small"
+                    className="icon-button"
                     aria-label={'Actions for ' + row.username}
                     aria-expanded={menuFor === row.username}
                     onClick={() => setMenuFor(menuFor === row.username ? null : row.username)}

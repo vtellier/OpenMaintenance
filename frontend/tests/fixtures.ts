@@ -64,6 +64,14 @@ type Fixtures = {
   /** Declares the errors this test provokes on purpose. */
   expectErrors: (...matchers: ErrorMatcher[]) => void
   _expectedErrors: Declared[]
+  /**
+   * Whether the browser context marks the tour of Home as seen before any
+   * page script runs (doc/gui/dashboard.md, "Tour": it opens on the first
+   * Home visit of a browser). True for every spec but the tour's own, so no
+   * spec meets a dialog it does not test; the tour's specs set it to false
+   * with `test.use({ markTourSeen: false })`.
+   */
+  markTourSeen: boolean
 }
 
 function declare(matcher: ErrorMatcher): Declared {
@@ -160,13 +168,15 @@ export const test = base.extend<Fixtures>({
     await use([])
   },
 
+  markTourSeen: [true, { option: true }],
+
   expectErrors: async ({ _expectedErrors }, use) => {
     await use((...matchers) => {
       _expectedErrors.push(...matchers.map(declare))
     })
   },
 
-  context: async ({ context, _expectedErrors }, use) => {
+  context: async ({ context, _expectedErrors, markTourSeen }, use) => {
     const logged: LoggedError[] = []
     context.on('weberror', webError => {
       const err = webError.error()
@@ -180,6 +190,17 @@ export const test = base.extend<Fixtures>({
     })
     await stayOffline(context)
     await ownClientAddress(context)
+    // The tour opens on the first Home visit of a browser (doc/gui/
+    // dashboard.md, "Tour"), so every spec but the tour's own marks it as
+    // seen here, before any page script runs. The key is the one of
+    // src/lib/tour.ts (TOUR_SEEN_KEY); a spec never reads the mark back.
+    if (markTourSeen) {
+      await context.addInitScript(() => {
+        try {
+          localStorage.setItem('openmaintenance.tourSeen', '1')
+        } catch { /* storage unavailable: nothing is marked */ }
+      })
+    }
 
     await use(context)
 

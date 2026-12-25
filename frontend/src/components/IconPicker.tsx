@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { DetailedHTMLProps, HTMLAttributes } from 'react'
+import type { DetailedHTMLProps } from 'react'
 import 'emoji-picker-element'
 import type { EmojiClickEvent } from 'emoji-picker-element/shared'
 // Bundle the emoji data locally so the picker works fully offline (this app is
@@ -85,7 +85,7 @@ export function IconPicker({ current, onSelect, variant = 'button', defaultIcon 
           <div className="icon-picker__backdrop" onClick={() => setOpen(false)}></div>
           <div className="icon-picker__popover">
             <emoji-picker data-source={emojiDataUrl} onemoji-click={onEmojiClick}></emoji-picker>
-            <button type="button" className="btn btn--small icon-picker__reset" onClick={onReset}>Reset to {defaultIcon}</button>
+            <button type="button" className="button button--secondary icon-picker__reset" onClick={onReset}>Reset to {defaultIcon}</button>
           </div>
         </>
       )}

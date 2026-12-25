@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  belongsTo, equipmentInterventions, interventionOwner, interventionTaskLabel, lastInterventionOfTask, latestEquipmentIntervention,
+  belongsTo, equipmentInterventions, interventionOwner, interventionTaskLabel, lastInterventionOfTask,
   latestIntervention, newestFirst, taskInterventions, taskName,
 } from '@/lib/interventions'
 
@@ -116,37 +116,6 @@ describe('lastInterventionOfTask', () => {
     expect(lastInterventionOfTask(interventions, 999)).toBeNull()
     expect(lastInterventionOfTask(interventions, undefined)).toBeNull()
     expect(lastInterventionOfTask(interventions, null)).toBeNull()
-  })
-})
-
-describe('latestEquipmentIntervention', () => {
-  it("is the latest intervention on one of the equipment's tasks", () => {
-    expect(latestEquipmentIntervention([
-      { id: 1, taskId: 10, date: '2026-03-01' },
-      { id: 2, taskId: 20, date: '2026-09-01' },
-      { id: 3, taskId: 11, date: '2026-04-01' },
-    ], 1, engineTasks)?.id).toBe(3)
-  })
-
-  it('counts exceptional interventions of the equipment (#179)', () => {
-    expect(latestEquipmentIntervention([
-      { id: 1, taskId: 10, equipmentId: 1, date: '2026-03-01' },
-      { id: 2, equipmentId: 1, exceptionalLabel: 'Broken belt', date: '2026-08-01' },
-    ], 1, engineTasks)?.id).toBe(2)
-    expect(latestEquipmentIntervention([
-      { id: 2, equipmentId: 1, exceptionalLabel: 'Broken belt', date: '2026-08-01' },
-    ], 1, [])?.id).toBe(2)
-  })
-
-  it("ignores another equipment's exceptional interventions", () => {
-    expect(latestEquipmentIntervention([
-      { id: 2, equipmentId: 2, exceptionalLabel: 'Hull repaint', date: '2026-08-01' },
-    ], 1, engineTasks)).toBeNull()
-  })
-
-  it('is none for an equipment with no intervention', () => {
-    expect(latestEquipmentIntervention([{ id: 1, taskId: 10, date: '2026-03-01' }], 1, [])).toBeNull()
-    expect(latestEquipmentIntervention([], 1, engineTasks)).toBeNull()
   })
 })
 

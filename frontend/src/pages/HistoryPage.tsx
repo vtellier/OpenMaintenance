@@ -215,17 +215,17 @@ export function HistoryPage({ slug }: { slug: string }) {
         <div className="page__empty">
           <p>{empty.text}</p>
           {empty.action === 'clear-filters' && (
-            <button className="btn page__empty-action" onClick={() => applyFilters({ filter: null, from: '', to: '' })}>
+            <button className="button button--secondary page__empty-action" onClick={() => applyFilters({ filter: null, from: '', to: '' })}>
               Clear the filters
             </button>
           )}
           {empty.action === 'log-work' && (
-            <a className="btn page__empty-action" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>
+            <a className="button button--secondary page__empty-action" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>
               Log work
             </a>
           )}
           {empty.action === 'add-equipment' && (
-            <a className="btn page__empty-action" href={spacePath(slug, '/equipments')}>
+            <a className="button button--secondary page__empty-action" href={spacePath(slug, '/equipments')}>
               Add your first equipment
             </a>
           )}
@@ -255,7 +255,7 @@ export function HistoryPage({ slug }: { slug: string }) {
             ))}
           </div>
           {list.length > HISTORY_PAGE_SIZE && !showAll && (
-            <button className="btn history-more" onClick={() => setShowAll(true)}>Show more</button>
+            <button className="button button--secondary history-more" onClick={() => setShowAll(true)}>Show more</button>
           )}
         </>
       )
@@ -266,7 +266,7 @@ export function HistoryPage({ slug }: { slug: string }) {
     <section className="page">
       <div className="page__header">
         <h1>History</h1>
-        <a className="btn btn--accent" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>+ Log work</a>
+        <a className="button button--main" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>+ Log work</a>
       </div>
 
       <div className="history-body">
@@ -291,7 +291,7 @@ export function HistoryPage({ slug }: { slug: string }) {
           </div>
           <button
             type="button"
-            className="btn history-dates__toggle"
+            className="button button--secondary history-dates__toggle"
             aria-expanded={datesOpen}
             onClick={() => setDatesOpen(open => !open)}
           >

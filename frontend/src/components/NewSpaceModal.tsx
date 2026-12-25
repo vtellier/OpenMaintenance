@@ -1,43 +1,52 @@
 import { useId } from 'react'
-import type { FormEvent } from 'react'
+import type { SpaceDrawing } from '@generated/api/models/SpaceDrawing'
+import { DrawingPicker } from '@/components/DrawingPicker'
+import { FormDialog } from '@/components/FormDialog'
 import { useNewSpace } from '@/hooks/useNewSpace'
 import { MAX_SPACE_NAME } from '@/lib/spaces'
 
 /**
  * The New space dialog (doc/gui/spaces.md): opened from the switcher and from
- * Settings. Create sends the name and opens the new space's Dashboard;
- * Cancel creates nothing. Rendered only while open, so it opens empty.
+ * Settings. Create sends the name and the drawing and opens the new space's
+ * Dashboard; Cancel creates nothing. It is the shared FormDialog (doc/gui/
+ * design.md, "Common parts"): a dialog on a computer, a full-screen sheet on
+ * a phone, Escape and Cancel asking Leave without saving? when a field
+ * changed, and the focus taken and kept inside. Rendered only while open, so
+ * it opens empty.
  */
 export function NewSpaceModal({ onClose }: { onClose: () => void }) {
-  const { name, setName, error, creating, canCreate, create } = useNewSpace()
+  const { name, setName, drawing, setDrawing, error, creating, canCreate, create } = useNewSpace()
   const fieldId = useId()
-
-  function onSubmit(e: FormEvent) {
-    e.preventDefault()
-    create()
-  }
+  // The values the form opened with: closing with changes asks first.
+  const opened: { name: string; drawing: SpaceDrawing } = { name: '', drawing: 'none' }
 
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget && !creating) onClose() }}>
-      <form className="modal" role="dialog" aria-modal="true" aria-label="New space" onSubmit={onSubmit}>
-        <h2 className="modal__title">New space</h2>
-        <div className="form-field">
-          <label className="form-field__label" htmlFor={fieldId}>Name</label>
-          <input
-            id={fieldId}
-            value={name}
-            maxLength={MAX_SPACE_NAME}
-            placeholder="Our boat"
-            autoFocus
-            onChange={e => setName(e.target.value)}
-          />
-          {error && <p className="form-field__error" role="alert">{error}</p>}
-        </div>
-        <div className="modal__actions">
-          <button type="button" className="btn" onClick={onClose} disabled={creating}>Cancel</button>
-          <button type="submit" className="btn btn--accent" disabled={creating || !canCreate}>Create</button>
-        </div>
-      </form>
-    </div>
+    <FormDialog
+      title="New space"
+      initialValues={opened}
+      values={{ name, drawing }}
+      saveLabel="Create"
+      saveDisabled={!canCreate}
+      onSave={create}
+      saving={creating}
+      onClose={onClose}
+    >
+      <div className="form-field">
+        <label className="form-field__label" htmlFor={fieldId}>Name</label>
+        <input
+          id={fieldId}
+          value={name}
+          maxLength={MAX_SPACE_NAME}
+          placeholder="Our boat"
+          autoFocus
+          onChange={e => setName(e.target.value)}
+        />
+        {error && <p className="form-field__error" role="alert">{error}</p>}
+      </div>
+      <div className="form-field">
+        <span className="form-field__label" id="new-space-drawing-label">Drawing</span>
+        <DrawingPicker value={drawing} onChange={setDrawing} label="Drawing" />
+      </div>
+    </FormDialog>
   )
 }

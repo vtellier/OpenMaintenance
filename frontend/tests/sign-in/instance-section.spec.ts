@@ -172,7 +172,7 @@ test('Remove asks first, in the danger style, and the account leaves the list', 
   await row.getByRole('button', { name: `Actions for ${member}` }).click()
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   const remove = dialog.getByRole('button', { name: 'Remove', exact: true })
-  await expect(remove).toHaveClass(/btn--danger/)
+  await expect(remove).toHaveClass(/button--danger/)
   await remove.click()
   await expect(dialog).toHaveCount(0)
   await expect(row).toHaveCount(0)
@@ -276,6 +276,15 @@ test('the Instance section fits the screen, even with the longest username and a
   const width = page.viewportSize()!.width
   const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth)
   await expect.poll(pageWidth, { message: 'the list is no wider than the screen' }).toBeLessThanOrEqual(width)
+
+  // A button's word is never cut in two to make room for the text beside it
+  // (#327): at 360 px a pending invite's Cancel stays on one line.
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.getByRole('button', { name: 'Create invite' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  const cancel = await page.getByRole('button', { name: 'Cancel', exact: true }).first().boundingBox()
+  expect(cancel!.height).toBeLessThanOrEqual(48)
+  await page.setViewportSize({ width, height: 780 })
 
   await row.getByRole('button', { name: `Actions for ${longName}` }).click()
   await expect(page.getByRole('button', { name: 'Reset password' })).toBeVisible()
