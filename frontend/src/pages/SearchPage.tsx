@@ -4,15 +4,14 @@ import { SearchApi } from '@generated/api'
 import type { SearchItem, SearchResults } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { LoadFailed } from '@/components/LoadFailed'
-import { PhotoViewer } from '@/components/PhotoViewer'
-import { Icon } from '@/components/icons'
+import { SearchDocumentViewer } from '@/components/SearchDocumentViewer'
+import { SearchRowView } from '@/components/SearchRowView'
 import { apiToday } from '@/lib/calendar-date'
-import { documentViewUrl } from '@/lib/equipmentDocuments'
 import {
   nothingFound, nothingFoundText, searchFailedText, searchHref, searchIntroText,
   searchQueryOf, searchSectionsOf, showAllText,
 } from '@/lib/search'
-import type { SearchKind, SearchRow, SearchRowDocument } from '@/lib/search'
+import type { SearchKind, SearchRowDocument } from '@/lib/search'
 
 const searchApi = new SearchApi(apiConfig)
 
@@ -135,73 +134,8 @@ export function SearchPage({ slug, spaceName }: { slug: string, spaceName: strin
         autoFocus
       />
       {content}
-      {viewingDoc !== null && (
-        <PhotoViewer
-          images={[{
-            name: viewingDoc.url.split('/').pop() ?? viewingDoc.name,
-            url: documentViewUrl(viewingDoc.url),
-            originalName: viewingDoc.name,
-          }]}
-          index={0}
-          onIndexChange={() => {}}
-          onClose={() => setViewingDoc(null)}
-          menuItems={[{ label: 'Download', href: viewingDoc.url, download: viewingDoc.name }]}
-        />
-      )}
+      {viewingDoc !== null && <SearchDocumentViewer doc={viewingDoc} onClose={() => setViewingDoc(null)} />}
     </section>
   )
 }
 
-interface SearchRowViewProps {
-  row: SearchRow
-  /** Opens a document's image in the viewer. */
-  onOpenDocument: (doc: SearchRowDocument) => void
-}
-
-/**
- * One row of the results (doc/gui/search.md, "Results"): its picture, its
- * name, its equipment and the passage that matches, with the matched words
- * highlighted; a task's timing text or a past work's date on the right. The
- * whole row opens what it names; a document's row opens by its own rule
- * (doc/gui/photos.md, "Documents").
- */
-function SearchRowView({ row, onOpenDocument }: SearchRowViewProps) {
-  const thumbnail = row.photoUrl !== null
-    ? <img src={row.photoUrl} alt="" />
-    : row.icon !== null && row.icon !== ''
-      ? <span className="list-row__emoji" aria-hidden="true">{row.icon}</span>
-      : row.checkMark
-        ? <Icon name="check" size={24} />
-        : null
-  const body = (
-    <>
-      {thumbnail !== null && <span className="list-row__thumb">{thumbnail}</span>}
-      <span className="list-row__text">
-        <span className="list-row__title">{row.name}</span>
-        {row.equipmentLine !== '' && <span className="list-row__subtitle">{row.equipmentLine}</span>}
-        <span className="list-row__subtitle">
-          {row.passage.map((piece, i) => piece.match ? <mark key={i}>{piece.text}</mark> : piece.text)}
-        </span>
-      </span>
-      {row.value !== null && (
-        <span className={'list-row__value' + (row.value.color != null ? ' text-' + row.value.color : '')}>{row.value.text}</span>
-      )}
-    </>
-  )
-
-  if (row.document !== null) {
-    const doc = row.document
-    if (doc.openKind === 'pdf') {
-      return <a className="list-row" href={documentViewUrl(doc.url)} target="_blank" rel="noopener noreferrer">{body}</a>
-    }
-    if (doc.openKind === 'image') {
-      return <button type="button" className="list-row search-page__row-button" onClick={() => onOpenDocument(doc)}>{body}</button>
-    }
-    if (doc.openKind === 'download') {
-      return <a className="list-row" href={doc.url} download={doc.name}>{body}</a>
-    }
-    return <div className="list-row">{body}</div>
-  }
-  if (row.href === null) return <div className="list-row">{body}</div>
-  return <a className="list-row" href={row.href}>{body}</a>
-}
