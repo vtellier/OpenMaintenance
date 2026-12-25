@@ -33,13 +33,19 @@ export function hourMetersDue<E extends MeterEquipment>(equipments: E[], tasks: 
     .sort((a, b) => Number(hasNoReading(b)) - Number(hasNoReading(a)) || updatedTime(a) - updatedTime(b))
 }
 
-/** The age of an equipment's reading in words: "no reading yet", "1 day ago", "41 days ago". */
+/**
+ * The age of an equipment's reading in words: "no reading yet", "today",
+ * "1 day ago", "41 days ago", and in months past 60 days, "3 months ago"
+ * (doc/gui/design.md, "Dates and numbers", as relativeTime reads it).
+ */
 export function readingAgeText(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): string {
   if (hasNoReading(eq)) return 'no reading yet'
   const then = eq.hoursUpdatedAt == null ? NaN : new Date(eq.hoursUpdatedAt).getTime()
   const days = Number.isFinite(then) ? Math.max(0, Math.floor((now.getTime() - then) / MS_PER_DAY)) : 0
   if (days === 0) return 'today'
-  return days === 1 ? '1 day ago' : `${days} days ago`
+  if (days === 1) return '1 day ago'
+  if (days <= 60) return `${days} days ago`
+  return `${Math.floor(days / 30)} months ago`
 }
 
 /** The block's title: the one meter named, then the count. */

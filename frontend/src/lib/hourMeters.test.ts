@@ -68,6 +68,12 @@ describe('readingAgeText', () => {
     expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(41) }), NOW)).toBe('41 days ago')
     expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(1) }), NOW)).toBe('1 day ago')
   })
+
+  it('reads the age in months past 60 days, as relativeTime does (doc/gui/design.md, "Dates and numbers")', () => {
+    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(60) }), NOW)).toBe('60 days ago')
+    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(61) }), NOW)).toBe('2 months ago')
+    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(95) }), NOW)).toBe('3 months ago')
+  })
 })
 
 describe('hourMetersTitle', () => {
