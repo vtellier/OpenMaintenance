@@ -51,20 +51,14 @@ interface HistoryRowProps {
  * One row of the History page (doc/gui/history.md, "History page"): its
  * picture (first photo, or a check mark), what was done, its equipment and
  * the start of its comment, its date on the right, and on a computer the
- * reading, the place and who did it. The row opens the past-work page and
- * carries no button: Edit and Delete live on that page (#324, slice 3).
+ * reading, the place and who did it. The row is a link that opens the
+ * past-work page and carries no button: Edit and Delete live on that page
+ * (#324, slice 3).
  */
 function HistoryRow({ inv, equipments, tasks, replacedEquipments, href }: HistoryRowProps) {
   const withTotal = inv.equipmentId != null && replacedEquipments.has(inv.equipmentId)
-  const open = () => { window.location.href = href }
   return (
-    <div
-      className="history-item"
-      role="link"
-      tabIndex={0}
-      onClick={open}
-      onKeyDown={e => { if (e.key === 'Enter') open() }}
-    >
+    <a className="history-item" href={href}>
       <span className="history-item__thumb">
         {inv.photoUrl != null && inv.photoUrl !== ''
           ? <img className="history-item__photo" src={photoThumbnailUrl(inv.photoUrl)} alt="" />
@@ -78,7 +72,7 @@ function HistoryRow({ inv, equipments, tasks, replacedEquipments, href }: Histor
       <span className="history-item__place">{inv.location ?? ''}</span>
       <span className="history-item__by">{inv.performedBy ?? ''}</span>
       <span className="history-item__date">{formatCalendarDate(inv.date)}</span>
-    </div>
+    </a>
   )
 }
 

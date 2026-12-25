@@ -1746,7 +1746,9 @@ div.doc-row__open {
   gap: 2px 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
-  /* The row opens the past-work page (#324). */
+  /* The row is a link that opens the past-work page (#324): no link styling. */
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 

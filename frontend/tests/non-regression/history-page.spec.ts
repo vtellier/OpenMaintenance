@@ -29,7 +29,7 @@ test('one section per year, newest year first, each row under its year', async (
 test('a row shows its picture, what was done, its equipment and the start of its comment, and its date on the right', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Page Row Winch', tracks_hours: true, hours: 600 })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'History Page Row Grease', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', {
+  const inv = await apiPost(page, '/spaces/my-space/interventions', {
     task_id: task.id, date: '2026-02-03', hours_at: 512,
     location: 'History Page Row Pontoon', performed_by: 'History Page Row Rigger',
     comments: 'Greased the drum and the falls',
@@ -42,6 +42,9 @@ test('a row shows its picture, what was done, its equipment and the start of its
 
   await page.goto(`/s/my-space/history?equipment=${eq.id}`)
   const row = page.locator('.history-item').filter({ hasText: 'History Page Row Grease' })
+  // The row is a real link to the past-work page, not a div made to look like one.
+  expect(await row.evaluate(el => el.tagName)).toBe('A')
+  await expect(row).toHaveAttribute('href', `/s/my-space/history/${inv.id}`)
   await expect(row.locator('.history-item__title')).toHaveText('History Page Row Grease')
   await expect(row.locator('.history-item__subtitle')).toHaveText('History Page Row Winch · Greased the drum and the falls')
   await expect(row.locator('.history-item__date')).toContainText('3 Feb')
