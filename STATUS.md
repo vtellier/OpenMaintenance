@@ -245,3 +245,10 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Not changed:** editing a job sends its stored reading, and the server raises the equipment to it, even after "Correct the reading". That is a server rule, for its own issue.
 - **Next:** the maintainer reads the PR and merges it.
 
+## 2026-12-25 — Review fixes of #356 (photos and Done before)
+
+- **Landed on the branch** `fix/issue-356-photos-and-done-before`: the equipment page's unreachable `ReadingDoubtModal` removed (its intervention form opens only for a replacement, so only the counter question can show), a sentence in `doc/gui/equipments.md` on what a Done before row holds, and a spec that a long title wraps there, never cut.
+- **Verified:** the wrap spec fails when the title is cut (nowrap and ellipsis tried by hand on `.history-item__title`) and passes otherwise; `pnpm lint`, `pnpm run typecheck`, `pnpm run build` and `make check-docs` pass.
+- **Blocked:** the write to `.agents/skills/react/SKILL.md` (its stale `HistoryList` references) was denied by a policy hook; left for the maintainer.
+- **Next:** the maintainer applies the skill fix, reads the branch and opens the PR for v3.0.2.
+
