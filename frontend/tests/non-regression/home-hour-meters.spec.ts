@@ -1,5 +1,5 @@
 import { API, apiPost, expect, failedRequest, test } from '../fixtures'
-import type { Page } from '../fixtures'
+import { scopeLists, type StaleReading } from '../home-helpers'
 
 /**
  * Flow, not a bug: Home's Hour meters block and its one form for all the
@@ -13,36 +13,6 @@ import type { Page } from '../fixtures'
  * than it is by rewriting hours_updated_at in the list answer, as long as it
  * is the stored one: a reading saved through the form passes through.
  */
-
-interface StaleReading {
-  id: number
-  /** The stored hours_updated_at, which the rewrite replaces while it is still the stored one. */
-  updatedAt: string
-  shownAs: string
-}
-
-/**
- * Answers the equipment and task lists with only the given equipments' own
- * data, read through to the real API, optionally showing some readings older
- * than they are.
- */
-async function scopeLists(page: Page, equipmentIds: number[], stale: StaleReading[] = []) {
-  await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/, async route => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    const response = await route.fetch()
-    const list = await response.json()
-    const path = new URL(route.request().url()).pathname
-    if (path.endsWith('/equipments')) {
-      const scoped = list.filter((e: { id: number }) => equipmentIds.includes(e.id))
-      for (const e of scoped) {
-        const s = stale.find(x => x.id === e.id)
-        if (s != null && e.hours_updated_at === s.updatedAt) e.hours_updated_at = s.shownAs
-      }
-      return route.fulfill({ response, json: scoped })
-    }
-    return route.fulfill({ response, json: list.filter((t: { equipment_id: number }) => equipmentIds.includes(t.equipment_id)) })
-  })
-}
 
 /** A reading shown `days` old, as long as it is still the stored one. */
 function staleReading(eq: { id: number; hours_updated_at: string }, days: number): StaleReading {

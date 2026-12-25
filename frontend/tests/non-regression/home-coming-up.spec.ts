@@ -1,5 +1,6 @@
 import { API, apiPost, expect, test } from '../fixtures'
 import type { Page } from '../fixtures'
+import { day, scopeLists } from '../home-helpers'
 
 /**
  * Flow, not a bug: Home's Coming up timeline (doc/gui/dashboard.md, "Coming
@@ -14,15 +15,6 @@ import type { Page } from '../fixtures'
  * when done: an overdue task left behind would hold one of Do next's three
  * card slots for the files that run after this one.
  */
-
-/** The local today plus offset days, as the app's today parameter reads it. */
-function day(offset: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + offset)
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const date = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${date}`
-}
 
 /** A date plus calendar months, on the same day or the target month's last day: the backend's addMonths. */
 function addMonths(date: Date, months: number): Date {
@@ -42,23 +34,6 @@ function dueToday(): { doneDate: string; monthsInterval: number } {
     return { doneDate: `${baseline.getFullYear()}-${month}-${date}`, monthsInterval: k }
   }
   throw new Error('no done date due today found')
-}
-
-/**
- * Answers the equipment and task lists with only the given equipments' own
- * data, read through to the real API: the page shows this test's tasks alone.
- */
-async function scopeLists(page: Page, equipmentIds: number[]) {
-  await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/, async route => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    const response = await route.fetch()
-    const list = await response.json()
-    const path = new URL(route.request().url()).pathname
-    const scoped = path.endsWith('/equipments')
-      ? list.filter((e: { id: number }) => equipmentIds.includes(e.id))
-      : list.filter((t: { equipment_id: number }) => equipmentIds.includes(t.equipment_id))
-    return route.fulfill({ response, json: scoped })
-  })
 }
 
 /** Deletes the test's equipments, tasks and interventions with them. */

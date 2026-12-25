@@ -1,5 +1,5 @@
 import { apiPost, expect, test } from '../fixtures'
-import type { Page } from '../fixtures'
+import { scopeLists } from '../home-helpers'
 
 /**
  * Bug: clicking "Same hours" on the dashboard freshness reminder keeps the stale
@@ -11,35 +11,13 @@ import type { Page } from '../fixtures'
  * (doc/gui/dashboard.md, "Hour meters").
  */
 
-/**
- * Answers the equipment and task lists with only the given equipment's own
- * data, read through to the real API, showing its reading 10 days old as long
- * as it is the stored one: the reading saved below passes through unchanged.
- */
-async function scopeLists(page: Page, eq: { id: number; hours_updated_at: string }) {
-  const staleAt = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
-  await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/, async route => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    const response = await route.fetch()
-    const list = await response.json()
-    const path = new URL(route.request().url()).pathname
-    if (path.endsWith('/equipments')) {
-      const scoped = list.filter((e: { id: number }) => e.id === eq.id)
-      for (const e of scoped) {
-        if (e.hours_updated_at === eq.hours_updated_at) e.hours_updated_at = staleAt
-      }
-      return route.fulfill({ response, json: scoped })
-    }
-    return route.fulfill({ response, json: list.filter((t: { equipment_id: number }) => t.equipment_id === eq.id) })
-  })
-}
-
 test('saving the same reading takes the equipment out of the block immediately, without a page reload', async ({ page }) => {
   // Arrange: equipment with a reading, shown 10 days old. Entering it marked
   // it fresh, so the browser is shown that first reading as stale. The
   // reading the form saves passes through unchanged.
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Freshness Dismiss Equipment', tracks_hours: true, hours: 120 })
-  await scopeLists(page, eq)
+  const staleAt = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
+  await scopeLists(page, [eq.id], [{ id: eq.id, updatedAt: eq.hours_updated_at, shownAs: staleAt }])
 
   await page.goto('/')
 

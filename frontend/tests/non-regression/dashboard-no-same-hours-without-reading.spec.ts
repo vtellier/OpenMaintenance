@@ -1,5 +1,5 @@
 import { API, apiPost, expect, test } from '../fixtures'
-import type { Page } from '../fixtures'
+import { scopeLists } from '../home-helpers'
 
 /**
  * Bug: the dashboard hour-meter banner offered "Same hours" for an equipment
@@ -11,23 +11,6 @@ import type { Page } from '../fixtures'
  * saves nothing, and no one-tap confirm exists (doc/gui/dashboard.md,
  * "Hour meters").
  */
-
-/**
- * Answers the equipment and task lists with only the given equipments' own
- * data, read through to the real API: the run shares one database.
- */
-async function scopeLists(page: Page, equipmentIds: number[]) {
-  await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/, async route => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    const response = await route.fetch()
-    const list = await response.json()
-    const path = new URL(route.request().url()).pathname
-    const scoped = path.endsWith('/equipments')
-      ? list.filter((e: { id: number }) => equipmentIds.includes(e.id))
-      : list.filter((t: { equipment_id: number }) => equipmentIds.includes(t.equipment_id))
-    return route.fulfill({ response, json: scoped })
-  })
-}
 
 test('an equipment with no reading yet gets an empty field, not a one-tap confirm', async ({ page }) => {
   // Arrange: tracks hours, no initial reading entered, no task needing it.

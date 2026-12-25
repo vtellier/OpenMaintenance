@@ -1,4 +1,5 @@
 import { API, apiPost, expect, test, type Page } from '../fixtures'
+import { scopeLists } from '../home-helpers'
 
 /**
  * Flow, not a bug: "Update hours", from the equipment page's hour-meter block
@@ -10,30 +11,6 @@ import { API, apiPost, expect, test, type Page } from '../fixtures'
 
 async function reading(page: Page, id: number): Promise<{ hours: number; hours_updated_at: string }> {
   return (await page.request.get(`${API}/equipments/${id}`)).json()
-}
-
-/**
- * Answers the equipment and task lists with only the given equipment's own
- * data, read through to the real API, showing its reading 10 days old as long
- * as it is the stored one: the reading saved below passes through unchanged.
- * The run shares one database.
- */
-async function scopeLists(page: Page, eq: { id: number; hours_updated_at: string }) {
-  const staleAt = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
-  await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/, async route => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    const response = await route.fetch()
-    const list = await response.json()
-    const path = new URL(route.request().url()).pathname
-    if (path.endsWith('/equipments')) {
-      const scoped = list.filter((e: { id: number }) => e.id === eq.id)
-      for (const e of scoped) {
-        if (e.hours_updated_at === eq.hours_updated_at) e.hours_updated_at = staleAt
-      }
-      return route.fulfill({ response, json: scoped })
-    }
-    return route.fulfill({ response, json: list.filter((t: { equipment_id: number }) => t.equipment_id === eq.id) })
-  })
 }
 
 test('Update hours from the hour-meter block saves a higher reading and returns to the equipment', async ({ page }) => {
@@ -96,7 +73,11 @@ test('saving the same reading confirms it: the reading stays and is fresh again'
 test('a stale meter on Home is read through the Hour meters block form, and the saved reading leaves the block', async ({ page }) => {
   const name = 'Update Hours Banner Engine'
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name, tracks_hours: true, hours: 200 })
-  await scopeLists(page, eq)
+  // The lists answer with this equipment alone, its reading shown 10 days old
+  // as long as it is the stored one: the reading saved below passes through
+  // unchanged (the run shares one database).
+  const staleAt = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
+  await scopeLists(page, [eq.id], [{ id: eq.id, updatedAt: eq.hours_updated_at, shownAs: staleAt }])
 
   await page.goto('/')
   const block = page.locator('.hour-meters')

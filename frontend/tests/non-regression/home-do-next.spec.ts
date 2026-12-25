@@ -1,5 +1,6 @@
 import { API, apiPost, expect, test } from '../fixtures'
 import type { Page } from '../fixtures'
+import { day } from '../home-helpers'
 
 /**
  * Flow, not a bug: Home's header drawing and Do next (doc/gui/dashboard.md,
@@ -18,15 +19,6 @@ import type { Page } from '../fixtures'
  * 30-day month can outrank an older one in a 31-day month: the dates below
  * keep wide margins. The count is read back from the API.
  */
-
-/** The local today plus offset days, as the app's today parameter reads it. */
-function day(offset: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + offset)
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const date = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${date}`
-}
 
 /** An equipment with one overdue task; `doneDate` old enough to hold a card slot. */
 async function makeOverdueTask(page: Page, equipmentName: string, taskName: string, doneDate: string) {

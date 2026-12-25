@@ -1,4 +1,5 @@
 import { apiPost, expect, test, type Page } from '../fixtures'
+import { scopeLists } from '../home-helpers'
 
 /**
  * Feature: an equipment or a task that lacks a value only the user can give is
@@ -16,24 +17,6 @@ function part(page: Page, heading: string) {
 
 /** A task row of the equipment page's maintenance program. */
 const programRow = (page: Page, task: string) => part(page, 'Maintenance program').locator('.list-row').filter({ hasText: task })
-
-/**
- * Answers the equipment and task lists with only the given equipment's own
- * data, read through to the real API: the run shares one database, and Home's
- * blocks must show this test's tasks alone.
- */
-async function scopeLists(page: Page, equipmentId: number) {
-  await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/, async route => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    const response = await route.fetch()
-    const list = await response.json()
-    const path = new URL(route.request().url()).pathname
-    const scoped = path.endsWith('/equipments')
-      ? list.filter((e: { id: number }) => e.id === equipmentId)
-      : list.filter((t: { equipment_id: number }) => t.equipment_id === equipmentId)
-    return route.fulfill({ response, json: scoped })
-  })
-}
 
 test('an equipment added without a reading is incomplete until each value is filled in', async ({ page }) => {
   // Add it with the hour-meter on and the reading left empty.
@@ -63,7 +46,7 @@ test('an equipment added without a reading is incomplete until each value is fil
   // offers the missing reading; the equipment is not in the Hour meters
   // block, which the block above covers (#325 slice 2). The lists are scoped
   // to this equipment, as the run shares one database.
-  await scopeLists(page, eq.id)
+  await scopeLists(page, [eq.id])
   await page.goto('/s/my-space')
   const block = page.locator('.may-be-overdue')
   await expect(block.getByRole('heading', { name: '2 tasks may be overdue' })).toBeVisible()

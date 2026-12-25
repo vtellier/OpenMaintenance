@@ -1,5 +1,6 @@
 import { API, apiPost, expect, test } from '../fixtures'
 import type { Page } from '../fixtures'
+import { day, scopeLists } from '../home-helpers'
 
 /**
  * Flow, not a bug: Home's Can't do yet tiles, Equipment section and empty
@@ -15,32 +16,6 @@ import type { Page } from '../fixtures'
  * equipments when done: a task left behind would hold one of Do next's
  * three card slots for the files that run after this one.
  */
-
-/** The local today plus offset days, as the app's today parameter reads it. */
-function day(offset: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + offset)
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const date = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${month}-${date}`
-}
-
-/**
- * Answers the equipment and task lists with only the given equipments' own
- * data, read through to the real API: the page shows this test's tasks alone.
- */
-async function scopeLists(page: Page, equipmentIds: number[]) {
-  await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/, async route => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    const response = await route.fetch()
-    const list = await response.json()
-    const path = new URL(route.request().url()).pathname
-    const scoped = path.endsWith('/equipments')
-      ? list.filter((e: { id: number }) => equipmentIds.includes(e.id))
-      : list.filter((t: { equipment_id: number }) => equipmentIds.includes(t.equipment_id))
-    return route.fulfill({ response, json: scoped })
-  })
-}
 
 /** Answers every list the page loads with the given equipments and tasks. */
 async function stubLists(page: Page, equipments: unknown[] = [], tasks: unknown[] = []) {
