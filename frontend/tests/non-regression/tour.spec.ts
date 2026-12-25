@@ -226,14 +226,20 @@ test('a step whose part is not on the screen is left out', async ({ page }) => {
   // Home state leaves one out — every section and bar renders one of its
   // parts — so the test hides Coming up, step 3's only part, from the start
   // of the document, before the tour resolves its steps.
+  // Hidden through the style attribute, not an inline <style> element: the
+  // binary's Content-Security-Policy blocks a <style> element (style-src-elem)
+  // but allows style attributes (style-src-attr 'unsafe-inline'), as the
+  // tour's own positioning uses. The Vite dev server sends no policy, which
+  // is why an injected <style> passed in pnpm test and failed in test:prod.
   await page.addInitScript(() => {
-    new MutationObserver((_, observer) => {
-      if (document.head === null) return
-      const style = document.createElement('style')
-      style.textContent = '.coming-up { display: none !important; }'
-      document.head.appendChild(style)
-      observer.disconnect()
-    }).observe(document, { childList: true, subtree: true })
+    const hide = () => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-tour="coming-up"]')) {
+        el.style.setProperty('display', 'none', 'important')
+      }
+    }
+    // Kept connected: a re-render that replaces the section hides it again.
+    new MutationObserver(hide).observe(document, { childList: true, subtree: true })
+    hide()
   })
   await stubLists(page)
   await page.goto('/')
