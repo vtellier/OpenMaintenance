@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   apiToday,
   compareCalendarDates,
+  dayMonthYearText,
   formatCalendarDate,
   fromApiDate,
   longDateText,
@@ -202,5 +203,18 @@ describe('compareCalendarDates', () => {
     const sorted = rows.sort((a, b) => compareCalendarDates(a.date, b.date)).map(r => r.date)
     expect(sorted).toEqual([undefined, '2025-12-31', '2026-01-01', '2026-05-13'])
     expect(compareCalendarDates('2026-05-13', '2026-05-13')).toBe(0)
+  })
+})
+
+describe('dayMonthYearText', () => {
+  it('reads the day, the month and the year, always: "1 Jan 2025"', () => {
+    expect(dayMonthYearText('2025-01-01')).toBe('1 Jan 2025')
+    expect(dayMonthYearText('2026-12-31')).toBe('31 Dec 2026')
+    expect(dayMonthYearText('2024-02-29')).toBe('29 Feb 2024')
+  })
+
+  it('shows nothing for an invalid date', () => {
+    expect(dayMonthYearText('2026-02-30')).toBe('')
+    expect(dayMonthYearText('not a date')).toBe('')
   })
 })
