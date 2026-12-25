@@ -162,7 +162,7 @@ describe('taskName', () => {
   })
 })
 
-describe('interventionTaskLabel', () => {
+describe('interventionTaskLabel: what was done, the one rule the History rows, an equipment\'s tab and the past-work page share', () => {
   it("is the task's name for a standard intervention", () => {
     expect(interventionTaskLabel({ taskId: 10 }, allTasks)).toBe('Oil change')
   })
@@ -172,8 +172,9 @@ describe('interventionTaskLabel', () => {
     expect(interventionTaskLabel({ equipmentId: 1 }, allTasks)).toBe('')
   })
 
-  it('is empty for an unknown task', () => {
+  it('is empty for an unknown task, or a task with no name', () => {
     expect(interventionTaskLabel({ taskId: 999 }, allTasks)).toBe('')
+    expect(interventionTaskLabel({ taskId: 30 }, [{ id: 30 }])).toBe('')
   })
 })
 
