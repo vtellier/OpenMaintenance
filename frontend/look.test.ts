@@ -57,9 +57,11 @@ describe('the color tokens of the look', () => {
   })
 
   // The status colors of the present screens (review of #319): late for what
-  // is overdue, warning for due soon, may be overdue and an old hour meter,
-  // muted for OK — the spec's tokens, never a hardcoded value that can fail
-  // the contrast the spec requires.
+  // is overdue, warning for due soon and may be overdue, muted for OK — the
+  // spec's tokens, never a hardcoded value that can fail the contrast the
+  // spec requires. The old hour-meter banner's stale colors went with the
+  // banner itself (#325 slice 2): Home's Hour meters block shows the age of
+  // a reading in the muted text.
   test('the status colors name the tokens of the spec', () => {
     const statuses: [string, string][] = [
       ['.due-indicator--overdue', 'var(--late)'],
@@ -67,8 +69,8 @@ describe('the color tokens of the look', () => {
       ['.due-indicator--due-soon', 'var(--warning)'],
       ['.due-indicator--ok', 'var(--muted)'],
       ['.no-reading', 'var(--warning)'],
-      ['.hours-banner__updated.stale', 'var(--warning)'],
-      ['.hours-banner__updated.very-stale', 'var(--warning)'],
+      // Home's Tasks that may be overdue block: its warning sign (#325 slice 2).
+      ['.may-be-overdue > svg', 'var(--warning)'],
       ['.text-late', 'var(--late)'],
       ['.text-warning', 'var(--warning)'],
       ['.text-muted', 'var(--muted)'],

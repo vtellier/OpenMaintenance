@@ -2,17 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { Card } from '@/components/Card'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
+import { EquipmentCard } from '@/components/EquipmentCard'
 import { FormDialog } from '@/components/FormDialog'
 import { GroupPicker } from '@/components/GroupPicker'
 import { Icon } from '@/components/icons'
 import { IconPicker } from '@/components/IconPicker'
 import { LoadFailed } from '@/components/LoadFailed'
 import { apiToday } from '@/lib/calendar-date'
-import { decommissionedCount, isDecommissioned } from '@/lib/decommissioning'
-import { cardStatusLine, groupHeaderLine, tasksByEquipment } from '@/lib/equipmentCard'
+import { decommissionedCount } from '@/lib/decommissioning'
+import { groupHeaderLine, tasksByEquipment } from '@/lib/equipmentCard'
 import type { CardLine } from '@/lib/equipmentCard'
 import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon, COMMISSIONED_AT_HINT, EMPTY_READING_HINT } from '@/lib/equipmentForm'
 import type { NewEquipmentValues } from '@/lib/equipmentForm'
@@ -23,7 +23,6 @@ import {
 import type { CollapsedGroups } from '@/lib/equipmentsListPrefs'
 import { canRenameGroup, changeGroupIcon, deleteGroup, deleteGroupText, iconUnchanged, renameGroup } from '@/lib/groupForm'
 import { readingFromInput } from '@/lib/hoursForm'
-import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toGroupRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -336,35 +335,6 @@ function GroupSection({
         ? <div className="equipment-grid">{children}</div>
         : <p className="equipment-group__empty">{emptyGroupText(hidden)}</p>)}
     </section>
-  )
-}
-
-interface EquipmentCardProps {
-  slug: string
-  eq: EquipmentRow
-  /** The equipment's tasks. */
-  tasks: TaskRow[]
-}
-
-/**
- * An equipment's card (doc/gui/equipments.md, "Card"): its photo or emoji,
- * its name and the one line on how it stands; it opens the equipment page.
- */
-function EquipmentCard({ slug, eq, tasks }: EquipmentCardProps) {
-  const line = cardStatusLine(tasks, eq)
-  // A photo missing on the server falls back to the emoji, as no photo would.
-  const photo = eq.photo != null && !eq.photo.missing ? eq.photo : null
-
-  return (
-    <Card
-      href={spacePath(slug, '/equipments/' + eq.id)}
-      picture={photo != null
-        ? <img src={photoThumbnailUrl(photo.url)} alt={eq.name ?? ''} />
-        : <span className="card__emoji" aria-hidden="true">{shownIcon(eq.icon)}</span>}
-      title={eq.name ?? ''}
-      line={<span className={'text-' + line.color}>{line.text}</span>}
-      dimmed={isDecommissioned(eq)}
-    />
   )
 }
 

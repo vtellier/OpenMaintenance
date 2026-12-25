@@ -224,3 +224,36 @@ export function setAsideRowSubtitle(aside: SetAsideRow, equipmentName: string, n
   if (aside.until) parts.push('back on ' + formatCalendarDate(aside.until, now))
   return parts.join(' · ')
 }
+
+// ── Home's Can't do yet section ──
+
+/** The title and subtitle of Home's Can't do yet section (doc/gui/dashboard.md, "Can't do yet"). */
+export const CANT_DO_YET_TITLE = "Can't do yet"
+export const CANT_DO_YET_SUBTITLE = 'Set aside until you have what they need.'
+
+/** One tile of Home's Can't do yet section: a reason that has tasks, and how many. */
+export interface CantDoYetTile {
+  reason: SetAsideReason
+  count: number
+  /** "need a professional", "needs a part": what the tasks need, the verb agreeing with the count. */
+  need: string
+  /** "1 needs a professional", "3 need a part": the tile as it reads. */
+  text: string
+}
+
+/**
+ * The tiles of Home's Can't do yet section: one per reason that has tasks,
+ * in the reasons' order (doc/gui/dashboard.md, "Can't do yet"). A task not
+ * set aside is in none.
+ */
+export function cantDoYetTiles(tasks: readonly TaskRow[]): CantDoYetTile[] {
+  const tiles: CantDoYetTile[] = []
+  for (const reason of SET_ASIDE_REASONS) {
+    const count = tasks.filter(t => t.setAside?.reason === reason).length
+    if (count > 0) {
+      const need = `${count === 1 ? 'needs' : 'need'} ${reasonNeed(reason)}`
+      tiles.push({ reason, count, need, text: `${count} ${need}` })
+    }
+  }
+  return tiles
+}

@@ -1,19 +1,19 @@
 import { apiPost, expect, test, type Page } from '../fixtures'
+import { scopeLists } from '../home-helpers'
 
 /**
  * Feature: an equipment or a task that lacks a value only the user can give is
  *      Incomplete, not overdue, and each screen offers the way to fill it in
  *      (doc/gui/equipments.md, "Incomplete equipment").
  * Added in: issue #103
+ * Since #325 slice 2 Home offers it in the Tasks that may be overdue block
+ * and its one form (doc/gui/dashboard.md, "Tasks that may be overdue").
  */
 
 /** A part of the equipment page, scoped by its heading. */
 function part(page: Page, heading: string) {
   return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
 }
-
-/** A due-task row on Home, which still lists them as .task-row. */
-const homeRow = (page: Page, task: string) => page.locator('.task-row').filter({ hasText: task })
 
 /** A task row of the equipment page's maintenance program. */
 const programRow = (page: Page, task: string) => part(page, 'Maintenance program').locator('.list-row').filter({ hasText: task })
@@ -42,13 +42,24 @@ test('an equipment added without a reading is incomplete until each value is fil
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Incomplete Gearbox oil', hours_interval: 100, months_interval: 12 })
   const cartridge = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Incomplete Cartridge', kind: 'expiry' })
 
-  // The Dashboard lists the tasks, and the banner the missing reading.
+  // Home's Tasks that may be overdue block lists the tasks, and its one form
+  // offers the missing reading; the equipment is not in the Hour meters
+  // block, which the block above covers (#325 slice 2). The lists are scoped
+  // to this equipment, as the run shares one database.
+  await scopeLists(page, [eq.id])
   await page.goto('/s/my-space')
-  await expect(homeRow(page, 'Incomplete Gearbox oil')).toContainText('May be overdue — never done, no in-service date · no hour meter reading')
-  await expect(homeRow(page, 'Incomplete Cartridge')).toContainText('May be overdue — no expiry date')
-  const banner = page.locator('.hours-banner__row').filter({ hasText: 'Incomplete Outboard' })
-  await expect(banner).toContainText('No reading yet')
-  await expect(banner.getByRole('link', { name: 'Enter reading' })).toBeVisible()
+  const block = page.locator('.may-be-overdue')
+  await expect(block.getByRole('heading', { name: '2 tasks may be overdue' })).toBeVisible()
+  await expect(block.getByRole('link', { name: 'Incomplete Gearbox oil' })).toBeVisible()
+  await expect(block.getByRole('link', { name: 'Incomplete Cartridge' })).toBeVisible()
+  await expect(page.locator('.hour-meters')).toHaveCount(0)
+  await block.getByRole('button', { name: 'Give dates' }).click()
+  const giveDialog = page.getByRole('dialog', { name: 'When were they last done?' })
+  await expect(giveDialog.getByLabel('Last done', { exact: true })).toBeVisible()
+  await expect(giveDialog.getByLabel('Expiry date printed on it', { exact: true })).toBeVisible()
+  await expect(giveDialog.getByLabel('Hour meter now', { exact: true })).toBeVisible()
+  await giveDialog.getByRole('button', { name: 'Cancel' }).click()
+  await page.unroute(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/)
 
   // The equipment page: the hour-meter block offers Enter the reading, the
   // program rows say may be overdue, and there is no reading to correct yet.
@@ -139,13 +150,14 @@ test('the Export dialog selects the incomplete tasks, and an incomplete task has
   await expect(dialog.getByLabel('Raft flares')).not.toBeChecked()
 })
 
-test('on a phone, the banner row of an equipment with no reading still shows its name', async ({ page }) => {
+test('on a phone, the Hour meters block of an equipment with no reading still shows its name', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Phone Banner Outboard', tracks_hours: true })
 
   await page.goto('/s/my-space')
-  const name = page.locator('.hours-banner__row').getByRole('link', { name: 'Phone Banner Outboard' })
-  await expect(name).toBeAttached()
-  // The name is not cut: it has the width its text needs.
-  expect(await name.evaluate(el => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth)).toBe(true)
+  const block = page.locator('.hour-meters')
+  // The name is in the block's text, whole: the line wraps, nothing is cut.
+  await expect(block).toContainText('Phone Banner Outboard no reading yet')
+  // Nothing scrolls sideways at 390 px.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })

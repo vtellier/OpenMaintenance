@@ -1,11 +1,11 @@
 import { API, apiPost, expect, test, type Page } from '../fixtures'
+import { scopeLists } from '../home-helpers'
 
 /**
  * Flow, not a bug: "Update hours", from the equipment page's hour-meter block
- * and from the Dashboard's hour-meter banner (doc/gui/equipments.md, "Flow:
- * Update hour-meter"; doc/gui/dashboard.md, "Flow: Update an hour-meter from
- * the dashboard banner"). The refused save is pinned by
- * equipment-hours-error-shows-reason.spec.ts.
+ * and from Home's Hour meters block (doc/gui/equipments.md, "Flow: Update
+ * hour-meter"; doc/gui/dashboard.md, "Hour meters"). The refused save is
+ * pinned by equipment-hours-error-shows-reason.spec.ts.
  * Issue: #150
  */
 
@@ -70,36 +70,29 @@ test('saving the same reading confirms it: the reading stays and is fresh again'
   expect(new Date(after.hours_updated_at).getTime()).toBeGreaterThan(new Date(before.hours_updated_at).getTime())
 })
 
-test('Update on a stale Dashboard banner row opens the hours form, and the saved reading leaves the stale list', async ({ page }) => {
+test('a stale meter on Home is read through the Hour meters block form, and the saved reading leaves the block', async ({ page }) => {
   const name = 'Update Hours Banner Engine'
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name, tracks_hours: true, hours: 200 })
-
-  // Show the browser that first reading as 10 days old, as long as it is the
-  // stored one: the reading saved below passes through unchanged.
+  // The lists answer with this equipment alone, its reading shown 10 days old
+  // as long as it is the stored one: the reading saved below passes through
+  // unchanged (the run shares one database).
   const staleAt = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
-  await page.route(/\/api\/spaces\/[^\/]+\/equipments(\?.*)?$/, async route => {
-    if (route.request().method() !== 'GET') return route.continue()
-    const response = await route.fetch()
-    const equipments = await response.json()
-    for (const e of equipments) {
-      if (e.id === eq.id && e.hours_updated_at === eq.hours_updated_at) e.hours_updated_at = staleAt
-    }
-    await route.fulfill({ response, json: equipments })
-  })
+  await scopeLists(page, [eq.id], [{ id: eq.id, updatedAt: eq.hours_updated_at, shownAs: staleAt }])
 
   await page.goto('/')
-  const staleRow = page.locator('.hours-banner__row--stale').filter({ hasText: name })
-  await expect(staleRow).toContainText('200 h')
-  await expect(staleRow).toContainText('updated 10 days ago')
-  await staleRow.getByRole('link', { name: 'Update', exact: true }).click()
+  const block = page.locator('.hour-meters')
+  await expect(block).toContainText('Update Hours Banner Engine 10 days ago')
+  await block.getByRole('button', { name: 'Read it' }).click()
 
-  await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)
-  await page.getByLabel('Reading now').fill('230')
-  await page.getByRole('button', { name: 'Update hours' }).click()
-  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
+  const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
+  const field = dialog.getByLabel('Update Hours Banner Engine, read 10 days ago')
+  await expect(field).toHaveValue('200')
+  await field.fill('230')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Hour meter updated.')).toBeVisible()
 
-  await page.goto('/')
-  await expect(page.locator('.hours-banner__fresh')).toContainText(name)
-  await expect(staleRow).toHaveCount(0)
+  // The saved reading leaves the block, without a page reload.
+  await expect(page.locator('.hour-meters')).toHaveCount(0)
   expect((await reading(page, eq.id)).hours).toBe(230)
 })

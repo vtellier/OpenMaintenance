@@ -172,6 +172,17 @@ a { color: var(--link); }
   padding: 32px 0 96px;
 }
 
+@media screen and (min-width: 1024px) {
+  /* One column for the whole screen (the approved prototype's .wrap): the
+     content starts where the top bar and Home's header start — the same
+     1200 px column and 32 px padding — not 32 px to their left. The report
+     page keeps its own widened column (doc/gui/report.md). */
+  .app-content:not(:has(.report-page)) {
+    width: min(1200px, 100%);
+    padding: 32px 32px 96px;
+  }
+}
+
 /* ── Top bar and bottom tabs of the new look (doc/gui/navigation.md,
    "Navigation pattern (responsive)"; NavBar.tsx) ──
    One breakpoint, 1024 px: from it up the top bar on the header's color,
@@ -395,6 +406,120 @@ a { color: var(--link); }
 
   .home-header .space-switcher {
     display: none;
+  }
+}
+
+/* The space's drawing, on the right of the deep background (doc/spaces.md,
+   "Drawing"); the header keeps the height the drawing needs, and the gear
+   stays above it. */
+.home-header--drawn .home-header__inner {
+  min-height: 150px;
+}
+
+.home-header__drawing {
+  position: absolute;
+  right: 32px;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.home-header__gear {
+  z-index: 1;
+}
+
+@media (max-width: 1023px) {
+  .home-header__drawing {
+    right: 16px;
+  }
+}
+
+/* ── Do next (doc/gui/dashboard.md, "Do next"; DashboardPage.tsx) ── */
+
+.do-next__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.do-next__header h2 {
+  margin: 0;
+}
+
+.do-next__subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.do-next__count {
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+/* Below the one 1024 px breakpoint the count stays on the title's line at
+   360 px, as the approved prototype has it (review of #325): the header
+   never wraps, and the title block gives way first — its subtitle wraps —
+   rather than the count taking a line of its own. */
+@media (max-width: 1023px) {
+  .do-next__header {
+    flex-wrap: nowrap;
+  }
+
+  .do-next__header > div {
+    min-width: 0;
+  }
+}
+
+.do-next__empty {
+  margin: 14px 0 0;
+}
+
+.do-next__add {
+  display: inline-flex;
+  margin-top: 12px;
+}
+
+.do-next__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+/* On a phone the first card is the largest, spanning the grid's columns,
+   and the only one that carries the buttons (doc/gui/dashboard.md, "Do next"). */
+.do-next__grid .card:first-child {
+  grid-column: 1 / -1;
+}
+
+.do-next__grid .card:not(:first-child) .card__actions {
+  display: none;
+}
+
+.do-next__more {
+  margin-top: 12px;
+}
+
+.do-next__rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+@media (min-width: 1024px) {
+  .do-next__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .do-next__grid .card:first-child {
+    grid-column: auto;
+  }
+
+  .do-next__grid .card:not(:first-child) .card__actions {
+    display: flex;
   }
 }
 
@@ -682,150 +807,442 @@ code {
 
 /* ── Dashboard ── */
 
-.hours-banner {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  margin-bottom: 24px;
-  overflow: hidden;
-}
-
-.hours-banner__header {
+/* The Tasks that may be overdue block: an orange block with a warning sign
+   (doc/gui/dashboard.md, "Tasks that may be overdue"; the approved prototype). */
+.may-be-overdue {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
+  gap: 8px 12px;
+  margin: 24px 0;
+  padding: 12px 14px;
+  background: var(--peach);
+  border-radius: var(--radius-card);
 }
 
-.hours-banner__title {
-  font-size: 14px;
+.may-be-overdue > svg {
+  color: var(--warning);
+  flex-shrink: 0;
+}
+
+.may-be-overdue__text {
+  flex: 1 1 220px;
+}
+
+.may-be-overdue__text h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+}
+
+.may-be-overdue__text p {
+  margin: 4px 0 0;
+  font-size: var(--text-secondary);
+}
+
+.may-be-overdue__text a {
+  color: inherit;
   font-weight: 600;
 }
 
-.hours-banner__fresh {
-  border-top: 1px solid var(--border);
+/* The Hour meters block: one quiet bordered block, its text left and its
+   button right on one line (doc/gui/dashboard.md, "Hour meters"; the
+   approved prototype, version C). */
+.hour-meters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 24px 0;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
 }
 
-.hours-banner__summary {
-  font-size: 12px;
-  color: var(--accent);
-  font-weight: 500;
+.hour-meters__text {
+  flex: 1 1 200px;
+}
+
+.hour-meters__text h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+}
+
+.hour-meters__text p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.hour-meters .button {
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+@media (max-width: 1023px) {
+  .may-be-overdue .button,
+  .hour-meters .button {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* ── Coming up (doc/gui/dashboard.md, "Coming up"; DashboardPage.tsx) ── */
+
+.coming-up {
+  margin: 24px 0;
+}
+
+.coming-up__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.coming-up__header h2 {
+  margin: 0;
+}
+
+.coming-up__choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+
+.coming-up__late {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
   cursor: pointer;
-  padding: 10px 16px;
-  list-style: none;
-  user-select: none;
+  font-weight: 600;
 }
 
-.hours-banner__summary::-webkit-details-marker {
+.coming-up__late input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--link);
+}
+
+/* The label reads "Late tasks" on a phone, "Show late tasks" elsewhere. */
+.coming-up__late-phone {
   display: none;
 }
 
-.hours-banner__row {
+.coming-up__periods {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  font-size: 13px;
-  border-bottom: 1px solid var(--border);
+  background: var(--mint);
+  border-radius: var(--radius-card);
+  padding: 3px;
 }
 
-.hours-banner__row:last-child {
-  border-bottom: none;
+.coming-up__period {
+  border: 0;
+  background: none;
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 15px;
+  color: inherit;
+  cursor: pointer;
 }
 
-.hours-banner__row--stale {
-  background: rgba(245, 158, 11, 0.05);
+.coming-up__period[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--link);
+  font-weight: 700;
 }
 
-/* No reading yet: a badge and a longer button. On a phone the name takes a line of its own. */
-@media (max-width: 640px) {
-  .hours-banner__row--no-reading {
-    flex-wrap: wrap;
-  }
-
-  .hours-banner__row--no-reading .hours-banner__eq-name {
-    flex: 1 0 100%;
-  }
-
-  .hours-banner__row--no-reading .btn {
-    margin-left: auto;
-  }
-}
-
-.hours-banner__eq-name {
-  color: var(--fg);
-  text-decoration: none;
-  font-weight: 500;
-  min-width: 0;
+/* The visual timeline: a soft card whose rows carry the grid, the marks and
+   the texts at their fractions of the axis. Overflow is hidden so a long
+   text near the edge is cut by the card, never scrolling the page. */
+.coming-up__timeline {
+  margin-top: 14px;
+  border-radius: var(--radius-card);
+  background: var(--soft);
+  padding: 12px 14px 6px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
 }
 
-.hours-banner__eq-name:hover {
-  color: var(--accent);
-}
-
-.hours-banner__hours {
-  color: var(--muted);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.hours-banner__updated {
-  color: var(--muted);
-  text-align: right;
-  white-space: nowrap;
-  flex-shrink: 0;
-  font-size: 12px;
-}
-
-.hours-banner__updated.stale {
-  color: var(--warning);
-  font-weight: 600;
-}
-
-/* An old hour-meter reading is the warning of the spec, never the late red,
-   which says overdue and nothing else (doc/gui/design.md, "Colors"; principle 4). */
-.hours-banner__updated.very-stale {
-  color: var(--warning);
-  font-weight: 600;
-}
-
-.dashboard-tasks {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.equipment-block {
-  margin-bottom: 8px;
-}
-
-.equipment-block__header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 0 4px;
-}
-
-.equipment-block__name {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--fg);
-  text-decoration: none;
-}
-
-.equipment-block__name:hover {
-  color: var(--accent);
-}
-
-.equipment-block__hours {
+.coming-up__axis {
+  position: relative;
+  height: 24px;
   font-size: 13px;
   color: var(--muted);
+}
+
+.coming-up__month {
+  position: absolute;
+  transform: translateX(4px);
+}
+
+.coming-up__row {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+  padding: 7px 0 0;
+}
+
+.coming-up__name {
+  display: block;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.coming-up__equipment {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.coming-up__track {
+  position: relative;
+  display: block;
+  height: 28px;
+}
+
+.coming-up__gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.coming-up__gridline--today {
+  width: 2px;
+  background: var(--coral);
+}
+
+.coming-up__dot {
+  position: absolute;
+  top: 7px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 7px;
+  background: var(--dot);
+}
+
+.coming-up__dot--hollow {
+  background: var(--soft);
+  border: 2px solid var(--muted);
+}
+
+.coming-up__dot--late {
+  background: var(--late);
+}
+
+.coming-up__bar {
+  position: absolute;
+  top: 9px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--late);
+}
+
+.coming-up__text {
+  position: absolute;
+  top: 3px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.coming-up__empty {
+  margin: 14px 0 0;
+  color: var(--muted);
+}
+
+.coming-up__hours {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--text-secondary);
+}
+
+/* The list screen readers get appears when one of its links takes focus, so
+   a keyboard user never tabs to an invisible link. */
+.coming-up__sr:focus-within {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 8px 0 0;
+  clip: auto;
+  overflow: visible;
+}
+
+@media (max-width: 1023px) {
+  .coming-up__choices {
+    width: 100%;
+    justify-content: space-between;
+    /* The prototype's phone gap: at 360 px the checkbox and the period
+       picker share the line, not two lines of their own (review of #325). */
+    gap: 4px 8px;
+  }
+
+  .coming-up__late-wide {
+    display: none;
+  }
+
+  .coming-up__late-phone {
+    display: inline;
+  }
+
+  .coming-up__period {
+    /* 2 px tighter a side than the prototype's 8 px, so the picker and the
+       checkbox fit their line at 360 px with room to spare (review of #325). */
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}
+
+/* On a computer the name sits in its own column left of the track, and the
+   axis aligns with the track. */
+@media (min-width: 1024px) {
+  .coming-up__timeline {
+    padding: 14px 20px 8px;
+  }
+
+  .coming-up__axis {
+    margin-left: 270px;
+  }
+
+  .coming-up__row {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    align-items: center;
+    padding: 0;
+  }
+
+  .coming-up__name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 12px;
+  }
+
+  .coming-up__track {
+    height: 42px;
+  }
+
+  .coming-up__dot {
+    top: 14px;
+  }
+
+  .coming-up__bar {
+    top: 16px;
+  }
+
+  .coming-up__text {
+    top: 10px;
+  }
+}
+
+/* ── Can't do yet (doc/gui/dashboard.md, "Can't do yet"; DashboardPage.tsx) ── */
+
+.cant-do-yet {
+  margin: 24px 0;
+}
+
+.cant-do-yet__header h2,
+.cant-do-yet > h2 {
+  margin: 0;
+}
+
+.cant-do-yet__subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.cant-do-yet__empty,
+.home-equipment__empty {
+  margin: 14px 0 0;
+  color: var(--muted);
+}
+
+/* One tile per reason that has tasks, each a link to the Can't do yet page
+   (the approved prototype): the count large above what the tasks need. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.tile {
+  display: block;
+  padding: 12px 13px;
+  border-radius: 18px;
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.25;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tile b {
+  display: block;
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.tile--professional {
+  background: var(--sky);
+}
+
+.tile--part {
+  background: var(--peach);
+}
+
+.tile--moment {
+  background: var(--leaf);
+}
+
+.tile--other {
+  background: var(--mint);
+}
+
+@media (max-width: 1023px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Equipment (doc/gui/dashboard.md, "Equipment"; DashboardPage.tsx) ── */
+
+.home-equipment {
+  margin: 24px 0;
+}
+
+.home-equipment__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.home-equipment__header h2,
+.home-equipment > h2 {
+  margin: 0;
+}
+
+.home-equipment__all {
+  font-size: var(--text-secondary);
+  font-weight: 600;
+}
+
+.home-equipment .equipment-grid {
+  margin-top: 14px;
 }
 
 /* ── Mobile ── */
@@ -1090,12 +1507,6 @@ code {
 
 .equipment-avatar--lg .equipment-avatar__emoji {
   font-size: 30px;
-}
-
-.equipment-block__name {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .form-field__hint {
@@ -1491,49 +1902,6 @@ code {
   background: rgba(34, 197, 94, 0.1);
   color: #22c55e;
   border: 1px solid rgba(34, 197, 94, 0.2);
-}
-
-/* ── Task list in detail page ── */
-
-.task-list-compact {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.task-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  gap: 12px;
-}
-
-.task-row__info {
-  flex: 1;
-  min-width: 0;
-}
-
-.task-row__name {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0 0 2px;
-}
-
-.task-row__meta {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 4px 0 0;
-}
-
-.task-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
 }
 
 .btn--small {
@@ -1934,23 +2302,17 @@ div.doc-row__open {
   }
 }
 
-/* Phone widths: the content itself narrows. A portrait tablet keeps the
-   wide-screen task rows; only under this boundary do their actions wrap
-   below the info (doc/gui/tasks.md). */
+/* Phone widths: the content itself narrows. */
 @media (max-width: 640px) {
   .app-content {
     padding: 24px 16px 96px;
   }
 
-  .task-row {
-    flex-wrap: wrap;
-  }
-
-  .task-row__actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 6px;
-    width: 100%;
+  /* Home takes the approved prototype's 20 px a side (16 px of the width
+     calc plus 4 px of padding), so its header lines fit at 360 px as the
+     prototype has them (review of #325). The other pages keep theirs. */
+  .app-content:has(.do-next) {
+    padding: 24px 4px 96px;
   }
 }
 

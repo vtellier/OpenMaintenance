@@ -384,7 +384,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
             undoing={undoing}
             undoRefusal={undoRefusal}
             onUndo={onUndo}
-            onDone={() => { window.location.href = doneDestination(slug, entry) }}
+            onDone={() => { window.location.href = doneDestination(slug, entry, document.referrer, window.location.origin) }}
           />
         )}
         {leaveQuestion}

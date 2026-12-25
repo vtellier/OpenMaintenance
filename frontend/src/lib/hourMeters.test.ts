@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest'
+import { ResponseError } from '@generated/api/runtime'
+import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
+import {
+  READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, hourMetersText, hourMetersTitle,
+  meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersMessage, readingAgeText,
+  saveReadMeters,
+} from '@/lib/hourMeters'
+import type { ReadMetersApi, ReadMetersValues } from '@/lib/hourMeters'
+import type { EquipmentRow, TaskRow } from '@/lib/rows'
+
+// The Hour meters block of Home and its form, Read the hour meters
+// (doc/gui/dashboard.md, "Hour meters"): one quiet block whatever the number
+// of hour meters due for a reading, one form for all of them. Pages only
+// render what these rules give.
+
+const NOW = new Date('2026-12-25T12:00:00.000Z')
+const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000).toISOString()
+
+const backendError = (message: string) => new ResponseError(new Response(JSON.stringify({ error: message }), { status: 400 }))
+
+function equipment(fields: Partial<EquipmentRow> = {}): EquipmentRow {
+  return {
+    id: 1,
+    name: 'Main engine',
+    tracksHours: true,
+    hours: 100,
+    hoursUpdatedAt: daysAgo(12),
+    ...fields,
+  } as EquipmentRow
+}
+
+function task(fields: Partial<TaskRow> = {}): TaskRow {
+  return { id: 1, equipmentId: 1, name: 'Impeller', ...fields } as TaskRow
+}
+
+describe('hourMetersDue', () => {
+  it('holds the hour-tracked equipments in service whose reading is older than 7 days, oldest first', () => {
+    const list = hourMetersDue([
+      equipment({ id: 1, name: 'Fresh', hoursUpdatedAt: daysAgo(3) }),
+      equipment({ id: 2, name: 'Oldest', hoursUpdatedAt: daysAgo(41) }),
+      equipment({ id: 3, name: 'Stale', hoursUpdatedAt: daysAgo(12) }),
+      equipment({ id: 4, name: 'No meter', tracksHours: false, hours: null, hoursUpdatedAt: undefined }),
+      equipment({ id: 5, name: 'Out of service', hoursUpdatedAt: daysAgo(30), decommissionedAt: '2026-01-01' }),
+      // Exactly 7 days old is not yet older than 7 days.
+      equipment({ id: 6, name: 'Boundary', hoursUpdatedAt: daysAgo(7) }),
+    ], [], NOW)
+    expect(list.map(e => e.name)).toEqual(['Oldest', 'Stale'])
+  })
+
+  it('holds an equipment with no reading yet before the others, unless one of its tasks needs the reading', () => {
+    const noReading = equipment({ id: 1, name: 'Tender outboard', hours: null, hoursUpdatedAt: undefined })
+    const stale = equipment({ id: 2, name: 'Main engine', hoursUpdatedAt: daysAgo(12) })
+    // No task needs the reading: the equipment is here, before the stale one.
+    expect(hourMetersDue([stale, noReading], [], NOW).map(e => e.name)).toEqual(['Tender outboard', 'Main engine'])
+    // One of its tasks lacks the reading: the block above covers it, not this one.
+    const needing = [task({ equipmentId: 1, missing: ['hours_reading'], dueStatus: 'incomplete' })]
+    expect(hourMetersDue([stale, noReading], needing, NOW).map(e => e.name)).toEqual(['Main engine'])
+    // A task that lacks another value does not cover the reading.
+    const otherMissing = [task({ equipmentId: 1, missing: ['date_baseline'], dueStatus: 'incomplete' })]
+    expect(hourMetersDue([stale, noReading], otherMissing, NOW).map(e => e.name)).toEqual(['Tender outboard', 'Main engine'])
+  })
+})
+
+describe('readingAgeText', () => {
+  it('reads no reading yet, then the age in days', () => {
+    expect(readingAgeText(equipment({ hours: null, hoursUpdatedAt: undefined }), NOW)).toBe('no reading yet')
+    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(41) }), NOW)).toBe('41 days ago')
+    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(1) }), NOW)).toBe('1 day ago')
+  })
+
+  it('reads the age in months past 60 days, as relativeTime does (doc/gui/design.md, "Dates and numbers")', () => {
+    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(60) }), NOW)).toBe('60 days ago')
+    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(61) }), NOW)).toBe('2 months ago')
+    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(95) }), NOW)).toBe('3 months ago')
+  })
+})
+
+describe('hourMetersTitle', () => {
+  it('names the one meter, then counts them', () => {
+    expect(hourMetersTitle([equipment({ name: 'Main engine' })])).toBe("Main engine's hour meter is due for a reading")
+    expect(hourMetersTitle([equipment(), equipment({ id: 2 })])).toBe('2 hour meters are due for a reading')
+  })
+})
+
+describe('hourMetersText', () => {
+  it('gives each equipment with the age of its reading, then why it matters', () => {
+    const list = [
+      equipment({ id: 1, name: 'Tender outboard', hours: null, hoursUpdatedAt: undefined }),
+      equipment({ id: 2, name: 'Main engine', hoursUpdatedAt: daysAgo(12) }),
+    ]
+    expect(hourMetersText(list, NOW)).toBe('Tender outboard no reading yet, Main engine 12 days ago. Work counted in hours depends on it.')
+  })
+})
+
+describe('readMetersButtonLabel', () => {
+  it('reads Read it for one meter, Read them for several', () => {
+    expect(readMetersButtonLabel(1)).toBe('Read it')
+    expect(readMetersButtonLabel(2)).toBe('Read them')
+  })
+})
+
+describe('the form', () => {
+  it('is titled Read the hour meters, with its hint', () => {
+    expect(READ_METERS_TITLE).toBe('Read the hour meters')
+    expect(READ_METERS_HINT).toBe('Leave the number as it is when it has not run since.')
+  })
+
+  it('labels each field with the equipment and the age of its reading', () => {
+    expect(meterFieldLabel(equipment({ name: 'Main engine', hoursUpdatedAt: daysAgo(12) }), NOW)).toBe('Main engine, read 12 days ago')
+    expect(meterFieldLabel(equipment({ name: 'Tender outboard', hours: null, hoursUpdatedAt: undefined }), NOW)).toBe('Tender outboard, no reading yet')
+  })
+
+  it('opens prefilled with the current reading, never the total hours, and empty where there is none yet', () => {
+    const form = newReadMetersForm([
+      equipment({ id: 1, hours: 100 }),
+      equipment({ id: 2, name: 'Tender outboard', hours: null, hoursUpdatedAt: undefined }),
+    ])
+    expect(form.readings).toEqual({ 1: '100', 2: '' })
+  })
+
+  it('cannot go lower than the current reading', () => {
+    expect(meterMin(equipment({ hours: 100 }))).toBe(100)
+    expect(meterMin(equipment({ hours: null }))).toBe(0)
+  })
+})
+
+describe('canSaveReadMeters', () => {
+  const list = [equipment({ id: 1, hours: 100 }), equipment({ id: 2, name: 'Beta', hours: 50 })]
+
+  it('waits while no field holds a number', () => {
+    expect(canSaveReadMeters({ readings: { 1: '', 2: '' } }, list)).toBe(false)
+    expect(canSaveReadMeters(newReadMetersForm([equipment({ id: 1, hours: null })]), [equipment({ id: 1, hours: null })])).toBe(false)
+  })
+
+  it('saves as soon as one field holds a number, changed or not', () => {
+    expect(canSaveReadMeters({ readings: { 1: '100', 2: '' } }, list)).toBe(true)
+    expect(canSaveReadMeters({ readings: { 1: '120', 2: '50' } }, list)).toBe(true)
+  })
+
+  it('refuses a field lower than its current reading, and a field that is not a number', () => {
+    expect(canSaveReadMeters({ readings: { 1: '90', 2: '60' } }, list)).toBe(false)
+    expect(canSaveReadMeters({ readings: { 1: 'abc', 2: '60' } }, list)).toBe(false)
+  })
+})
+
+describe('saveReadMeters', () => {
+  const list = [equipment({ id: 1, hours: 100 }), equipment({ id: 2, name: 'Beta', hours: 50 })]
+
+  function api(behavior: (id: number, hours: number) => void): ReadMetersApi & { calls: [number, number][] } {
+    const calls: [number, number][] = []
+    return {
+      calls,
+      updateEquipmentHours: async (req: { id: number; equipmentHoursInput: EquipmentHoursInput }) => {
+        calls.push([req.id, req.equipmentHoursInput.hours])
+        behavior(req.id, req.equipmentHoursInput.hours)
+      },
+    }
+  }
+
+  it('confirms every field that holds a number, changed or not, and skips the emptied ones', async () => {
+    const fake = api(() => {})
+    const result = await saveReadMeters({ readings: { 1: '100', 2: '' } }, list, fake)
+    expect(fake.calls).toEqual([[1, 100]])
+    expect(result).toEqual({ saved: 1, failures: [] })
+  })
+
+  it('saves each reading on its own: a refused one keeps its reason, the others are saved', async () => {
+    const fake = api(id => { if (id === 1) throw backendError('hours cannot be lower than the current reading (200 h)') })
+    const result = await saveReadMeters({ readings: { 1: '120', 2: '60' } }, list, fake)
+    expect(fake.calls).toEqual([[1, 120], [2, 60]])
+    expect(result.saved).toBe(1)
+    expect(result.failures).toEqual([{ equipmentId: 1, reason: 'hours cannot be lower than the current reading (200 h)' }])
+  })
+})
+
+describe('readMetersMessage', () => {
+  it('reads Hour meter updated., then Hour meters updated.', () => {
+    expect(readMetersMessage(1)).toBe('Hour meter updated.')
+    expect(readMetersMessage(2)).toBe('Hour meters updated.')
+  })
+})

@@ -3,8 +3,8 @@ import { ResponseError } from '@generated/api/runtime'
 import type { SetAsideInput } from '@generated/api/models/SetAsideInput'
 import type { Task } from '@generated/api/models/Task'
 import {
-  BRING_BACK_MESSAGE, NOTHING_SET_ASIDE_TEXT, SET_ASIDE_MESSAGE, SET_ASIDE_PAGE_INTRO, SET_ASIDE_REASONS,
-  bringBack, canSaveSetAside, firstReturnDate, newSetAsideForm, reasonLabel, reasonNeed, saveSetAside,
+  BRING_BACK_MESSAGE, CANT_DO_YET_SUBTITLE, CANT_DO_YET_TITLE, NOTHING_SET_ASIDE_TEXT, SET_ASIDE_MESSAGE, SET_ASIDE_PAGE_INTRO, SET_ASIDE_REASONS,
+  bringBack, canSaveSetAside, cantDoYetTiles, firstReturnDate, newSetAsideForm, reasonLabel, reasonNeed, saveSetAside,
   setAsideFormOf, setAsideInputOfRow, setAsideLead, setAsideNoteDetail, setAsideNoteError, setAsideNoteTitle,
   setAsideRowSubtitle, setAsideSectionHeading, setAsideSections, toSetAsideInput,
 } from '@/lib/setAside'
@@ -232,5 +232,46 @@ describe('saveSetAside and bringBack', () => {
     const result = await bringBack(7, api)
     expect(result.failure).toBe('The equipment is out of service')
     expect(result.task).toBeNull()
+  })
+})
+
+describe("the tiles of Home's Can't do yet section", () => {
+  const task = (id: number, reason?: SetAsideRow['reason']) =>
+    ({ id, name: 'Task ' + id, dueStatus: 'overdue', ...(reason == null ? {} : { setAside: asideRow({ reason }) }) }) as TaskRow
+
+  it('has one tile per reason that has tasks, in the reasons\' order, whatever order the tasks come in', () => {
+    const tiles = cantDoYetTiles([
+      task(1, 'other'), task(2, 'professional'), task(3, 'part'), task(4, 'professional'), task(5, 'moment'),
+      task(6, 'professional'), task(7),
+    ])
+    expect(tiles.map(t => t.reason)).toEqual(['professional', 'part', 'moment', 'other'])
+    expect(tiles.map(t => t.count)).toEqual([3, 1, 1, 1])
+  })
+
+  it('reads the count and what the tasks need, singular and plural', () => {
+    const tiles = cantDoYetTiles([task(1, 'professional'), task(2, 'professional'), task(3, 'part'), task(4, 'moment'), task(5, 'other')])
+    expect(tiles.map(t => t.text)).toEqual([
+      '2 need a professional',
+      '1 needs a part',
+      '1 needs the right moment',
+      '1 needs something else',
+    ])
+    expect(tiles.map(t => t.need)).toEqual([
+      'need a professional',
+      'needs a part',
+      'needs the right moment',
+      'needs something else',
+    ])
+    expect(cantDoYetTiles([task(1, 'professional')]).map(t => t.text)).toEqual(['1 needs a professional'])
+  })
+
+  it('has no tile for a reason with no task, and none when no task is set aside', () => {
+    expect(cantDoYetTiles([task(1), task(2)])).toEqual([])
+    expect(cantDoYetTiles([])).toEqual([])
+  })
+
+  it('titles the section and gives its subtitle', () => {
+    expect(CANT_DO_YET_TITLE).toBe("Can't do yet")
+    expect(CANT_DO_YET_SUBTITLE).toBe('Set aside until you have what they need.')
   })
 })

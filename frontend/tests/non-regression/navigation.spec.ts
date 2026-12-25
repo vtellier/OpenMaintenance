@@ -95,8 +95,10 @@ test("Home's header is full width, joined to the top bar, with the space's name 
   expect(Math.round(box.left)).toBe(0)
   expect(Math.round(box.width)).toBe(box.docWidth)
 
-  // The space's name is the page's h1, with today's date under it; the
-  // space's drawing is not built yet (doc/gui/dashboard.md, "Header").
+  // The space's name is the page's h1, with today's date under it. The open
+  // instance's drawing is always none, so the header stays plain; the
+  // drawing itself is pinned in home-do-next.spec.ts with a stubbed list
+  // (doc/gui/dashboard.md, "Header").
   await expect(page.getByRole('heading', { name: 'My space', level: 1 })).toBeVisible()
   await expect(header).toContainText(/\d{1,2} [A-Z][a-z]+/)
 

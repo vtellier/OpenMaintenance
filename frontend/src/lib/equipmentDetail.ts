@@ -95,6 +95,19 @@ export function taskRowsInOrder<T extends RankedTask>(tasks: T[], outOfService: 
   })
 }
 
+/** The picture of an equipment: what to render where it is shown. */
+export type EquipmentThumbnail = { kind: 'equipment-photo'; url: string } | { kind: 'emoji' }
+
+/**
+ * The picture of an equipment (doc/gui/photos.md, "Where they show"): its
+ * photo, or its emoji without one. A photo missing on the server falls back
+ * to the emoji, as no photo would. The url is the small copy a grid shows.
+ */
+export function equipmentThumbnail(eq?: { photo?: Pick<FileInfo, 'url' | 'missing'> | null }): EquipmentThumbnail {
+  if (eq?.photo != null && !eq.photo.missing) return { kind: 'equipment-photo', url: photoThumbnailUrl(eq.photo.url) }
+  return { kind: 'emoji' }
+}
+
 /** The picture of a task row: what to render in its thumbnail. */
 export type TaskRowThumbnail = { kind: 'task-photo' | 'equipment-photo', url: string } | { kind: 'emoji' }
 
@@ -109,8 +122,7 @@ export function taskRowThumbnail(
   eq: { photo?: Pick<FileInfo, 'url' | 'missing'> | null },
 ): TaskRowThumbnail {
   if (task.photoUrl != null && task.photoUrl !== '') return { kind: 'task-photo', url: photoThumbnailUrl(task.photoUrl) }
-  if (eq.photo != null && !eq.photo.missing) return { kind: 'equipment-photo', url: photoThumbnailUrl(eq.photo.url) }
-  return { kind: 'emoji' }
+  return equipmentThumbnail(eq)
 }
 
 // ── Done before (part 8) ──

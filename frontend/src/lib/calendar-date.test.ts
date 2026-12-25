@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  addDays,
+  addMonths,
   apiToday,
   compareCalendarDates,
   dayMonthYearText,
+  dayNumber,
+  firstOfMonth,
   formatCalendarDate,
   fromApiDate,
   longDateText,
@@ -216,5 +220,32 @@ describe('dayMonthYearText', () => {
   it('shows nothing for an invalid date', () => {
     expect(dayMonthYearText('2026-02-30')).toBe('')
     expect(dayMonthYearText('not a date')).toBe('')
+  })
+})
+
+describe('date arithmetic', () => {
+  it('counts whole days from the epoch, at UTC midnight', () => {
+    expect(dayNumber('1970-01-01')).toBe(0)
+    expect(dayNumber('1970-01-02')).toBe(1)
+    expect(dayNumber('2026-12-24') - dayNumber('2026-12-23')).toBe(1)
+  })
+
+  it('adds days across month and year boundaries', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28')
+    expect(addDays('2026-12-24', 0)).toBe('2026-12-24')
+  })
+
+  it('takes the first day of the month', () => {
+    expect(firstOfMonth('2026-12-24')).toBe('2026-12-01')
+    expect(firstOfMonth('2026-01-31')).toBe('2026-01-01')
+  })
+
+  it("adds months on the same day, or the target month's last day", () => {
+    expect(addMonths('2026-12-24', 3)).toBe('2027-03-24')
+    expect(addMonths('2026-12-24', -1)).toBe('2026-11-24')
+    expect(addMonths('2026-01-15', 12)).toBe('2027-01-15')
+    expect(addMonths('2026-01-31', 1)).toBe('2026-02-28')
+    expect(addMonths('2024-01-31', 1)).toBe('2024-02-29')
   })
 })

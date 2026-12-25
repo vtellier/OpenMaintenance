@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  deleteTaskQuestion, descriptionParts, doneHeading, mayBeOverdue, outOfServiceText, readsTotalHours, taskBackLabel,
+  deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, readsTotalHours, taskBackLabel,
   taskDeletedHash, taskPageTiming, wasTaskDeleted,
 } from '@/lib/taskPage'
 
@@ -33,18 +33,6 @@ describe('taskBackLabel', () => {
     expect(taskBackLabel('/s/my-space/history/99', EQUIPMENT, 'Main engine')).toBe('History')
     expect(taskBackLabel('/settings', EQUIPMENT, 'Main engine')).toBe('Settings')
     expect(taskBackLabel('/no-such-page', EQUIPMENT, 'Main engine')).toBe('Back')
-  })
-})
-
-describe('mayBeOverdue', () => {
-  it('opens Give the missing dates first on an incomplete task in service', () => {
-    expect(mayBeOverdue({ dueStatus: 'incomplete' }, false)).toBe(true)
-  })
-
-  it('does not on a task with a due status, nor on an out-of-service equipment', () => {
-    expect(mayBeOverdue({ dueStatus: 'overdue' }, false)).toBe(false)
-    expect(mayBeOverdue({ dueStatus: 'ok' }, false)).toBe(false)
-    expect(mayBeOverdue({ dueStatus: 'incomplete' }, true)).toBe(false)
   })
 })
 

@@ -24,8 +24,8 @@ import { TaskFormModal } from '@/components/TaskFormModal'
 import { apiToday, today } from '@/lib/calendar-date'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
 import {
-  aboutRows, allPhotosText, doneBeforeRows, equipmentLoadError, equipmentPageMenu, hourMeterReadClassName, hourMeterReadText,
-  hourMeterReadingText, partIdOfTab, photoGridVisible, showsAllPhotosButton, taskRowSubtitle, taskRowsInOrder,
+  aboutRows, allPhotosText, doneBeforeRows, equipmentLoadError, equipmentPageMenu, equipmentThumbnail, hourMeterReadClassName,
+  hourMeterReadText, hourMeterReadingText, partIdOfTab, photoGridVisible, showsAllPhotosButton, taskRowSubtitle, taskRowsInOrder,
   taskRowThumbnail,
 } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
@@ -375,8 +375,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     const historyHref = spacePath(slug, '/history') + '?equipment=' + equipmentId
     const groupName = groups.find(g => g.id === eq.groupId)?.name ?? null
     const notes = descriptionParts(eq.description)
-    // A photo missing on the server falls back to the emoji, as no photo would.
-    const picture = eq.photo != null && !eq.photo.missing ? eq.photo : null
+    const thumbnail = equipmentThumbnail(eq)
     // The photos the grid shows, and the ones the viewer goes through: a
     // missing one has nothing to show full-screen.
     const visiblePhotos = photoGridVisible(photos, showAllPhotos)
@@ -434,11 +433,11 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
           <div className="equipment-main">
             {/* Part 1: the picture, with Add its photo when there is none. */}
             <div className="equipment-picture">
-              {picture != null
-                ? <img src={photoThumbnailUrl(picture.url)} alt={eq.name ?? ''} />
+              {thumbnail.kind === 'equipment-photo'
+                ? <img src={thumbnail.url} alt={eq.name ?? ''} />
                 : <span className="equipment-picture__emoji" aria-hidden="true">{shownIcon(eq.icon)}</span>}
             </div>
-            {picture == null && (
+            {thumbnail.kind === 'emoji' && (
               <>
                 <label className="photo-add">
                   {addingPhoto ? 'Adding...' : 'Add its photo'}

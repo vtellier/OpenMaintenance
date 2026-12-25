@@ -243,8 +243,19 @@ describe('the words of the save', () => {
   })
 
   it('returns Done to the page Log work was opened from, or to Home', () => {
-    expect(doneDestination('my-space', { taskId: 12, equipmentId: null })).toBe('/s/my-space/tasks/12')
-    expect(doneDestination('my-space', { taskId: null, equipmentId: 4 })).toBe('/s/my-space/equipments/4')
-    expect(doneDestination('my-space', { taskId: null, equipmentId: null })).toBe('/s/my-space/')
+    const origin = 'https://app.example'
+    // Opened from a card of Home — the referrer is Home —: Home, not the
+    // task page the card's ?task= names.
+    expect(doneDestination('my-space', { taskId: 12, equipmentId: null }, origin + '/s/my-space/', origin)).toBe('/s/my-space/')
+    // Opened from a task page: the task page.
+    expect(doneDestination('my-space', { taskId: 12, equipmentId: null }, origin + '/s/my-space/tasks/12', origin)).toBe('/s/my-space/tasks/12')
+    // No referrer names the opener: the task page the address names.
+    expect(doneDestination('my-space', { taskId: 12, equipmentId: null }, '', origin)).toBe('/s/my-space/tasks/12')
+    expect(doneDestination('my-space', { taskId: 12, equipmentId: null }, 'https://other.example/s/my-space/', origin)).toBe('/s/my-space/tasks/12')
+    // Opened from an equipment page: the equipment page.
+    expect(doneDestination('my-space', { taskId: null, equipmentId: 4 }, origin + '/s/my-space/equipments/4', origin)).toBe('/s/my-space/equipments/4')
+    // Opened from the navigation's plain address: Home.
+    expect(doneDestination('my-space', { taskId: null, equipmentId: null }, origin + '/s/my-space/history', origin)).toBe('/s/my-space/')
+    expect(doneDestination('my-space', { taskId: null, equipmentId: null }, '', origin)).toBe('/s/my-space/')
   })
 })
