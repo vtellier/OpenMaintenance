@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"image/jpeg"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -75,6 +76,66 @@ func TestRun_EmptyDatabase_SeedsDemoData(t *testing.T) {
 	}
 	if got := b.count(t, "/api/spaces/my-space/groups"); got != 1 {
 		t.Errorf("groups = %d, want 1", got)
+	}
+}
+
+// Issue #327: the demo data shows a task set aside and a photo.
+func TestRun_EmptyDatabase_ShowsASetAsideTaskAndAPhoto(t *testing.T) {
+	b := newBackend(t)
+	if err := run(b.url, http.DefaultClient, io.Discard); err != nil {
+		t.Fatalf("run on an empty database: %v", err)
+	}
+
+	var tasks []struct {
+		SetAside *struct {
+			Reason string `json:"reason"`
+		} `json:"set_aside"`
+	}
+	b.get(t, "/api/spaces/my-space/tasks", &tasks)
+	setAside := 0
+	for _, task := range tasks {
+		if task.SetAside != nil {
+			setAside++
+		}
+	}
+	if setAside != 1 {
+		t.Errorf("tasks set aside = %d, want 1", setAside)
+	}
+
+	var equipments []struct {
+		Photo *struct {
+			URL string `json:"url"`
+		} `json:"photo"`
+	}
+	b.get(t, "/api/spaces/my-space/equipments", &equipments)
+	var urls []string
+	for _, e := range equipments {
+		if e.Photo != nil {
+			urls = append(urls, e.Photo.URL)
+		}
+	}
+	if len(urls) != 1 {
+		t.Fatalf("equipments with a photo = %d, want 1", len(urls))
+	}
+	resp, err := http.Get(b.url + urls[0])
+	if err != nil {
+		t.Fatalf("GET the photo: %v", err)
+	}
+	defer resp.Body.Close()
+	if _, err := jpeg.Decode(resp.Body); err != nil {
+		t.Errorf("the photo is not a JPEG: %v", err)
+	}
+}
+
+func (b *backend) get(t *testing.T, path string, into any) {
+	t.Helper()
+	resp, err := http.Get(b.url + path)
+	if err != nil {
+		t.Fatalf("GET %s: %v", path, err)
+	}
+	defer resp.Body.Close()
+	if err := json.NewDecoder(resp.Body).Decode(into); err != nil {
+		t.Fatalf("decode %s: %v", path, err)
 	}
 }
 
