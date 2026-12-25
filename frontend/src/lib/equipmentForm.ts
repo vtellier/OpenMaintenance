@@ -59,17 +59,17 @@ export function toNewEquipmentInput(form: NewEquipmentValues): EquipmentInput {
 
 /** The part of the generated EquipmentApi that Add equipment saves through. */
 export interface EquipmentCreator {
-  createEquipment(req: { slug: string, equipmentInput: EquipmentInput }): Promise<unknown>
+  createEquipment(req: { slug: string, equipmentInput: EquipmentInput }): Promise<{ id?: number }>
 }
 
 /**
- * Saves Add equipment. Resolves to null on success, or to the reason it
- * failed, as the backend gives it. Call only when canAddEquipment.
+ * Saves Add equipment. Resolves to the equipment created, whose page opens
+ * next, or to the reason it failed, as the backend gives it. Call only when
+ * canAddEquipment.
  */
-export async function saveNewEquipment(form: NewEquipmentValues, slug: string, api: EquipmentCreator): Promise<string | null> {
+export async function saveNewEquipment(form: NewEquipmentValues, slug: string, api: EquipmentCreator): Promise<{ id?: number } | string> {
   try {
-    await api.createEquipment({ slug, equipmentInput: toNewEquipmentInput(form) })
-    return null
+    return await api.createEquipment({ slug, equipmentInput: toNewEquipmentInput(form) })
   } catch (err: unknown) {
     return extractErrorMessage(err, 'Failed to add equipment')
   }

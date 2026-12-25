@@ -107,14 +107,21 @@ export function EquipmentsPage({ slug }: { slug: string }) {
     if (adding || !canAddEquipment(addForm)) return
     setAdding(true)
     setAddError(null)
-    const failure = await saveNewEquipment(addForm, slug, equipmentApi)
-    if (failure !== null) {
-      setAddError(failure)
+    const result = await saveNewEquipment(addForm, slug, equipmentApi)
+    if (typeof result === 'string') {
+      setAddError(result)
       setAdding(false)
       return
     }
     setShowAddModal(false)
     setAddForm(newEquipmentForm())
+    // Saving a new equipment opens its page (doc/gui/equipments.md, "Flow:
+    // Add or edit an equipment"); the reload is the fallback when the answer
+    // carries no id.
+    if (result.id != null) {
+      window.location.href = spacePath(slug, '/equipments/' + result.id)
+      return
+    }
     await reload()
     setAdding(false)
   }
