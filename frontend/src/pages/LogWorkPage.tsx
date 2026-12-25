@@ -36,9 +36,12 @@ import { timingText } from '@/lib/timingText'
 const taskApi = new TaskApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
-// The photos' files are read as a step of Try again: a 401 fails it, as it
-// fails the upload, instead of leaving the result.
-const photoApi = new InterventionApi(saveStepConfig)
+// What a save reads is a step of it: a 401 fails the read, as it fails a
+// write, instead of leaving the page. The reload after a save or an undo, and
+// the photos' files Try again lists.
+const stepTaskApi = new TaskApi(saveStepConfig)
+const stepEquipmentApi = new EquipmentApi(saveStepConfig)
+const stepInterventionApi = new InterventionApi(saveStepConfig)
 
 /**
  * The Log work page `/s/:slug/log`, step 1, choose the jobs
@@ -168,8 +171,9 @@ export function LogWorkPage({ slug }: { slug: string }) {
 
   /**
    * A refresh after a save or an undo, quiet: it sets the rows it loads and
-   * leaves the page as it is when a request fails, so a failed refresh never
-   * hides the result dialog or the form held in state. The result's next
+   * leaves the page as it is when a request fails, a session ended meanwhile
+   * included, so a failed refresh never hides the result dialog or the form
+   * held in state. The result's next
    * dates are read from the tasks it loads, and step 2 after an undo from the
    * rows it puts back.
    */
@@ -177,9 +181,9 @@ export function LogWorkPage({ slug }: { slug: string }) {
     const call = ++reloads.current
     try {
       const [rawTasks, rawEquipments, rawInterventions] = await Promise.all([
-        taskApi.listTasks({ slug, today: apiToday() }),
-        equipmentApi.listEquipments({ slug }),
-        interventionApi.listInterventions({ slug }),
+        stepTaskApi.listTasks({ slug, today: apiToday() }),
+        stepEquipmentApi.listEquipments({ slug }),
+        stepInterventionApi.listInterventions({ slug }),
       ])
       if (call !== reloads.current) return
       setTasks(rawTasks.map(toTaskRow))
@@ -278,7 +282,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
       return
     }
     const ids = saved.result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
-    const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file })), ids, photoApi)
+    const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file })), ids, stepInterventionApi)
     // The result's next dates are read from the tasks as the save left them.
     await refresh()
     setResult({ count: jobs.length, interventions: saved.result.interventions, undo: saved.result.undo, photoFailures })
@@ -292,7 +296,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
     if (result === null || retrying || undoing) return
     setRetrying(true)
     const ids = result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
-    const photoFailures = await sendPhotos(result.photoFailures, ids, photoApi)
+    const photoFailures = await sendPhotos(result.photoFailures, ids, stepInterventionApi)
     setResult({ ...result, photoFailures })
     setRetrying(false)
   }

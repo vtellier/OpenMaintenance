@@ -27,8 +27,8 @@ export const apiConfig = new Configuration({
 
 /**
  * For a read that is a step of a save (the tasks Edit equipment reads before it
- * saves): a 401 fails it, as it fails the write, instead of leaving the page
- * with what was typed.
+ * saves, what Log work reads after it): a 401 fails it, as it fails the write,
+ * instead of leaving the page with what was typed.
  */
 export const saveStepConfig = new Configuration({ basePath: apiConfig.basePath });
 

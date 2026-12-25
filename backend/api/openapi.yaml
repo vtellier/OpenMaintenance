@@ -1783,8 +1783,8 @@ paths:
       summary: Change the signed-in account's password
       description: >
         Ends the account's other sessions; the one in use stays. A wrong
-        current password is a 400, not a 401, which would send the UI to the
-        sign-in page.
+        current password is a 400, not a 401, which means the session has
+        ended.
       tags:
         - Accounts
       requestBody:

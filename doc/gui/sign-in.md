@@ -20,7 +20,7 @@ These pages appear only on an instance with accounts ([accounts.md](../accounts.
 +--------------------------------------+
 ```
 
-- **When it opens**: a **read** (`GET`) that answers `401` loads `/sign-in?next=<path and query of the current page>`. A `401` to a **write** (any other method) does not: the page is kept, and the call fails ([Signed out from elsewhere](#signed-out-from-elsewhere)). The one read that is a step of a save, the tasks the edit form of an equipment reads before turning the hour meter on or off, counts as part of the write.
+- **When it opens**: a **read** (`GET`) that answers `401` loads `/sign-in?next=<path and query of the current page>`. A `401` to a **write** (any other method) does not: the page is kept, and the call fails ([Signed out from elsewhere](#signed-out-from-elsewhere)). A read that is a step of a save counts as part of the write: the tasks the edit form of an equipment reads before turning the hour meter on or off, what Log work reloads after a save or an Undo, and each job's photos, which its **Try again** reads before sending what is missing.
 - **The guard**: a `401` that comes while the browser is on `/sign-in`, `/set-password` or `/invite` (any query or sub-path) does not redirect, and a `next` that names one of those pages is ignored (the page goes to `/`). So the pages that sign in never send the browser to themselves.
 - **Fields**:
   - **Username**: `autocomplete="username"`; no autocapitalise or autocorrect on phones.
