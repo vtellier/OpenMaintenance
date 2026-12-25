@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import {
-  continueLabel, equipmentFilterPreset, jobCount, logWorkEntry, logWorkSections, taskMatchesFilter,
+  continueLabel, equipmentFilterPreset, jobCount, logWorkEntry, logWorkHref, logWorkSections, taskMatchesFilter,
 } from '@/lib/logWorkStep1'
 
 // The rules of Log work's step 1, choose the jobs (doc/gui/interventions.md,
@@ -137,6 +137,30 @@ describe('logWorkEntry: the three ways in, read from the address', () => {
     expect(logWorkEntry('?task=abc')).toEqual({ taskId: null, equipmentId: null })
     expect(logWorkEntry('?task=-3')).toEqual({ taskId: null, equipmentId: null })
     expect(logWorkEntry('?equipment=0')).toEqual({ taskId: null, equipmentId: null })
+  })
+})
+
+describe('logWorkHref: the address of each way in', () => {
+  it('is the plain Log work address for the navigation', () => {
+    expect(logWorkHref('our-boat', { taskId: null, equipmentId: null })).toBe('/s/our-boat/log')
+  })
+
+  it('names the task of a task page and the equipment of an equipment page', () => {
+    expect(logWorkHref('our-boat', { taskId: 12, equipmentId: null })).toBe('/s/our-boat/log?task=12')
+    expect(logWorkHref('our-boat', { taskId: null, equipmentId: 4 })).toBe('/s/our-boat/log?equipment=4')
+  })
+
+  it('is read back by logWorkEntry', () => {
+    const waysIn = [
+      { taskId: 12, equipmentId: null },
+      { taskId: null, equipmentId: 4 },
+      { taskId: null, equipmentId: null },
+    ]
+    for (const wayIn of waysIn) {
+      const href = logWorkHref('our-boat', wayIn)
+      const query = href.includes('?') ? href.slice(href.indexOf('?')) : ''
+      expect(logWorkEntry(query)).toEqual(wayIn)
+    }
   })
 })
 
