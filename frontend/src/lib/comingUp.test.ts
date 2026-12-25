@@ -1,0 +1,283 @@
+import { describe, expect, it } from 'vitest'
+import { LATE_AXIS_MAX_DAYS, comingUpTimeline } from '@/lib/comingUp'
+import type { ComingUpOptions, ComingUpTask } from '@/lib/comingUp'
+
+// Coming up (doc/gui/dashboard.md, "Coming up"): the pure function from the
+// tasks, the period and today to the lines, the late bars and the axis, each
+// position a fraction of the axis (0 at its start, 1 at its end).
+
+const TODAY = '2026-03-15'
+
+function options(partial: Partial<ComingUpOptions> = {}): ComingUpOptions {
+  return {
+    period: partial.period ?? 3,
+    today: partial.today ?? TODAY,
+    showLate: partial.showLate ?? false,
+  }
+}
+
+describe('comingUpTimeline, the axis', () => {
+  it('runs from today to the period end and names every month it touches', () => {
+    const { axis } = comingUpTimeline([], options())
+    expect(axis.start).toBe(TODAY)
+    expect(axis.end).toBe('2026-06-15')
+    expect(axis.today).toBe(0)
+    // 92 days from Mar 15 to Jun 15; the 1sts fall on days 17, 47 and 78.
+    expect(axis.months.map(m => m.label)).toEqual(['Mar', 'Apr', 'May', 'Jun'])
+    expect(axis.months.map(m => m.position)).toEqual([0, 17 / 92, 47 / 92, 78 / 92])
+  })
+
+  it('leaves out a month that starts exactly on the end date', () => {
+    const { axis } = comingUpTimeline([], options({ today: '2026-03-01' }))
+    expect(axis.end).toBe('2026-06-01')
+    expect(axis.months.map(m => m.label)).toEqual(['Mar', 'Apr', 'May'])
+    expect(axis.months.map(m => m.position)).toEqual([0, 31 / 92, 61 / 92])
+  })
+
+  it('ends the period on the same day of the month, or its last day when that month is shorter', () => {
+    expect(comingUpTimeline([], options({ today: '2026-01-31' })).axis.end).toBe('2026-04-30')
+    expect(comingUpTimeline([], options({ today: '2023-11-30' })).axis.end).toBe('2024-02-29')
+    expect(comingUpTimeline([], options({ today: '2026-08-31', period: 6 })).axis.end).toBe('2027-02-28')
+    expect(comingUpTimeline([], options({ period: 12 })).axis.end).toBe('2027-03-15')
+  })
+
+  it('starts at the oldest late due date, 75 days back at most, and cuts an older bar at the edge', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Ancient', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -90, nextDueDate: '2025-12-01', urgency: 1.5 },
+      { id: 2, name: 'Recent', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -45, nextDueDate: '2026-01-15', urgency: 1.2 },
+    ]
+    const { axis, lines } = comingUpTimeline(tasks, options({ today: '2026-03-01', showLate: true }))
+    // The oldest due date is Dec 1, but the axis reaches back 75 days at most: Dec 16.
+    expect(axis.start).toBe('2025-12-16')
+    expect(axis.end).toBe('2026-06-01')
+    // 167 days from Dec 16 to Jun 1; today is day 75.
+    expect(axis.today).toBe(75 / 167)
+    expect(axis.months.map(m => m.label)).toEqual(['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May'])
+    const ancient = lines.find(l => l.id === 1)
+    expect(ancient?.kind).toBe('late-bar')
+    expect(ancient?.bar?.from).toBe(0)
+    expect(ancient?.bar?.to).toBe(75 / 167)
+    const recent = lines.find(l => l.id === 2)
+    expect(recent?.bar?.from).toBe(30 / 167)
+    expect(recent?.bar?.to).toBe(75 / 167)
+  })
+
+  it('starts at the oldest late due date when it is within the 75 days', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Late', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -45, nextDueDate: '2026-01-15', urgency: 1.5 },
+    ]
+    const { axis } = comingUpTimeline(tasks, options({ today: '2026-03-01', showLate: true }))
+    expect(axis.start).toBe('2026-01-15')
+    expect(axis.today).toBe(45 / 137)
+  })
+
+  it('does not reach back for a late task with no due date past, one overdue by its hours', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Impeller', dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32, urgency: 1.2 },
+      { id: 2, name: 'Date ahead', dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -10, nextDueDate: '2026-04-15', urgency: 1.1 },
+    ]
+    const { axis } = comingUpTimeline(tasks, options({ today: '2026-03-01', showLate: true }))
+    expect(axis.start).toBe('2026-03-01')
+    expect(axis.today).toBe(0)
+  })
+})
+
+describe('comingUpTimeline, the dated lines', () => {
+  it('puts one line per task by date, a dot at its next due date and the date as its text', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Fuel filter', equipmentName: 'Engine', dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 17, nextDueDate: '2026-04-01', urgency: 0.9 },
+      { id: 2, name: 'Fire extinguisher check', equipmentName: 'Boat', dueStatus: 'ok', dueTrigger: 'months', dueInDays: 47, nextDueDate: '2026-05-01', urgency: 0.5 },
+      { id: 3, name: 'Beyond the period', dueStatus: 'ok', dueTrigger: 'months', dueInDays: 108, nextDueDate: '2026-07-01', urgency: 0.3 },
+      { id: 4, name: 'Late', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -14, nextDueDate: '2026-03-01', urgency: 1.4 },
+      { id: 5, name: 'Unknown', dueStatus: 'incomplete', urgency: 1.1 },
+      { id: 6, name: 'Parked', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-04-05', setAside: { reason: 'part', since: '2026-03-01' } },
+      { id: 7, name: 'No status', nextDueDate: '2026-04-05' },
+    ]
+    const { lines, hoursLines } = comingUpTimeline(tasks, options())
+    expect(lines.map(l => l.id)).toEqual([1, 2])
+    expect(hoursLines).toEqual([])
+    const [first, second] = lines
+    expect(first.kind).toBe('due')
+    expect(first.dot).toBe(17 / 92)
+    expect(first.textAt).toBe(17 / 92)
+    expect(first.text).toBe('1 Apr')
+    expect(first.color).toBe('warning')
+    expect(first.name).toBe('Fuel filter')
+    expect(first.equipmentName).toBe('Engine')
+    expect(second.kind).toBe('due')
+    expect(second.dot).toBe(47 / 92)
+    expect(second.text).toBe('1 May')
+    expect(second.color).toBe('muted')
+  })
+
+  it('orders the lines by date, then by name, then by id', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 9, name: 'Belt', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-04-01' },
+      { id: 5, name: 'Oil change', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-04-01' },
+      { id: 7, name: 'Anode', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-03-20' },
+      { id: 4, name: 'Oil change', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-04-01' },
+    ]
+    const { lines } = comingUpTimeline(tasks, options())
+    expect(lines.map(l => l.id)).toEqual([7, 9, 4, 5])
+  })
+
+  it('gives a set-aside task a hollow dot at its return date and none at its due date', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Life raft service', dueStatus: 'ok', dueTrigger: 'months', dueInDays: 26, nextDueDate: '2026-04-10', setAside: { reason: 'professional', since: '2026-03-01', until: '2026-04-20' } },
+      { id: 2, name: 'Far return', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-04-10', setAside: { reason: 'part', since: '2026-03-01', until: '2026-08-01' } },
+      { id: 3, name: 'No return', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-04-10', setAside: { reason: 'moment', since: '2026-03-01' } },
+    ]
+    const { lines } = comingUpTimeline(tasks, options())
+    expect(lines.map(l => l.id)).toEqual([1])
+    const line = lines[0]
+    expect(line.kind).toBe('return')
+    expect(line.dot).toBe(36 / 92)
+    expect(line.textAt).toBe(36 / 92)
+    expect(line.text).toBe('20 Apr, back on your list')
+    expect(line.color).toBe('muted')
+  })
+
+  it('keeps a set-aside overdue task out of the late bars, its return dot only', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Parked late', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -5, nextDueDate: '2026-03-10', urgency: 2, setAside: { reason: 'part', since: '2026-03-01', until: '2026-04-01' } },
+    ]
+    const { lines } = comingUpTimeline(tasks, options({ showLate: true }))
+    expect(lines.map(l => l.id)).toEqual([1])
+    expect(lines[0].kind).toBe('return')
+    expect(lines[0].dot).toBe(17 / 92)
+  })
+
+  it('puts a task counted in both on one line: its dot, and its hours with the date', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Raw-water pump impeller', equipmentName: 'Main engine', dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 17, dueInHours: 118, nextDueDate: '2026-04-01', urgency: 0.9 },
+      { id: 2, name: 'Far date', dueStatus: 'ok', dueTrigger: 'months', dueInHours: 5, nextDueDate: '2026-09-01', urgency: 0.4 },
+    ]
+    const { lines, hoursLines } = comingUpTimeline(tasks, options())
+    expect(lines.map(l => l.id)).toEqual([1])
+    expect(lines[0].kind).toBe('due')
+    expect(lines[0].dot).toBe(17 / 92)
+    expect(lines[0].text).toBe('1 Apr or 118 h')
+    expect(lines[0].color).toBe('warning')
+    expect(hoursLines).toEqual([])
+  })
+
+  it('reads an expiry task as every screen does, with what the date is', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Fire extinguisher', dueStatus: 'due_soon', dueTrigger: 'expiry', dueInDays: 17, nextDueDate: '2026-04-01' },
+    ]
+    const { lines } = comingUpTimeline(tasks, options())
+    expect(lines[0].text).toBe('Expires 1 Apr')
+    expect(lines[0].color).toBe('warning')
+  })
+
+  it('reads the date as every screen does, with its year across New Year when far out', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Soon', dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 26, nextDueDate: '2027-01-15' },
+      { id: 2, name: 'Later', dueStatus: 'ok', dueTrigger: 'months', dueInDays: 132, nextDueDate: '2027-05-01' },
+    ]
+    const { lines, axis } = comingUpTimeline(tasks, options({ today: '2026-12-20', period: 6 }))
+    expect(axis.end).toBe('2027-06-20')
+    expect(axis.months.map(m => m.label)).toEqual(['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
+    expect(lines.map(l => l.text)).toEqual(['15 Jan', '1 May 2027'])
+    expect(lines[0].dot).toBe(26 / 182)
+    expect(lines[1].dot).toBe(132 / 182)
+  })
+})
+
+describe('comingUpTimeline, the late lines', () => {
+  const lateTasks: ComingUpTask[] = [
+    { id: 1, name: 'Strip, clean and grease', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -45, nextDueDate: '2026-01-15', urgency: 1.5 },
+    { id: 2, name: 'Impeller', dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32, urgency: 1.2 },
+    { id: 3, name: 'Both late', dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -10, nextDueDate: '2026-04-15', urgency: 1.1 },
+    { id: 4, name: 'Parked late', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -10, nextDueDate: '2026-02-19', urgency: 2, setAside: { reason: 'part', since: '2026-02-01' } },
+    { id: 5, name: 'Fuel filter', dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 19, nextDueDate: '2026-03-20', urgency: 0.9 },
+  ]
+
+  it('puts the late tasks of Do next first, in urgency order, each with a bar from its due date to today', () => {
+    const { lines } = comingUpTimeline(lateTasks, options({ today: '2026-03-01', showLate: true }))
+    expect(lines.map(l => l.id)).toEqual([1, 2, 3, 5])
+    const [bar, dot, bothLate, due] = lines
+    expect(bar.kind).toBe('late-bar')
+    expect(bar.bar).toEqual({ from: 0, to: 45 / 137 })
+    expect(bar.textAt).toBe(45 / 137)
+    expect(bar.text).toBe('45 days late')
+    expect(bar.color).toBe('late')
+    // Overdue by its hours: no due date to bar from, a dot on today.
+    expect(dot.kind).toBe('late-dot')
+    expect(dot.dot).toBe(45 / 137)
+    expect(dot.textAt).toBe(45 / 137)
+    expect(dot.text).toBe('32 h over')
+    expect(dot.color).toBe('late')
+    // Overdue by its hours although it also carries a date ahead: a dot on today, no bar, no second line.
+    expect(bothLate.kind).toBe('late-dot')
+    expect(bothLate.dot).toBe(45 / 137)
+    expect(bothLate.text).toBe('10 h over')
+    expect(due.kind).toBe('due')
+    expect(due.dot).toBe(64 / 137)
+    expect(due.text).toBe('20 Mar')
+    expect(due.color).toBe('warning')
+  })
+
+  it('leaves the late tasks off when they are not shown, and starts the axis at today', () => {
+    const { lines, axis } = comingUpTimeline(lateTasks, options({ today: '2026-03-01' }))
+    expect(lines.map(l => l.id)).toEqual([5])
+    expect(axis.start).toBe('2026-03-01')
+    expect(axis.today).toBe(0)
+  })
+})
+
+describe('comingUpTimeline, the hour-meter lines', () => {
+  it('puts each task counted in hours only under the timeline, most urgent first', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Raw-water pump impeller', equipmentName: 'Main engine', dueStatus: 'ok', dueTrigger: 'hours', dueInHours: 118, urgency: 0.4 },
+      { id: 2, name: 'Oil change', equipmentName: 'Main engine', dueStatus: 'due_soon', dueTrigger: 'hours', dueInHours: 8, urgency: 0.95 },
+      { id: 3, name: 'Overdue hours', dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32, urgency: 1.3 },
+      { id: 4, name: 'Parked hours', dueStatus: 'ok', dueTrigger: 'hours', dueInHours: 50, setAside: { reason: 'part', since: '2026-03-01' } },
+      { id: 5, name: 'No date yet', dueStatus: 'ok', urgency: 0.1 },
+    ]
+    const { lines, hoursLines } = comingUpTimeline(tasks, options())
+    expect(lines).toEqual([])
+    expect(hoursLines.map(l => l.id)).toEqual([2, 1])
+    expect(hoursLines[0].text).toBe('By hour meter: Oil change (Main engine), 8 h left')
+    expect(hoursLines[0].color).toBe('warning')
+    expect(hoursLines[1].text).toBe('By hour meter: Raw-water pump impeller (Main engine), 118 h left')
+    expect(hoursLines[1].color).toBe('muted')
+  })
+
+  it('shows an hours-overdue task as a dot on today when the late tasks are shown, not under the timeline', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'Impeller', equipmentName: 'Main engine', dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32, urgency: 1.3 },
+    ]
+    const shown = comingUpTimeline(tasks, options({ showLate: true }))
+    expect(shown.lines.map(l => l.kind)).toEqual(['late-dot'])
+    expect(shown.hoursLines).toEqual([])
+    const hidden = comingUpTimeline(tasks, options())
+    expect(hidden.lines).toEqual([])
+    expect(hidden.hoursLines).toEqual([])
+  })
+})
+
+describe('comingUpTimeline', () => {
+  it('answers no lines but the axis when there is nothing in the period', () => {
+    const result = comingUpTimeline([], options())
+    expect(result.lines).toEqual([])
+    expect(result.hoursLines).toEqual([])
+    expect(result.axis.start).toBe(TODAY)
+    expect(result.axis.end).toBe('2026-06-15')
+  })
+
+  it('does not reorder the tasks it is given', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 2, name: 'B', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-05-01' },
+      { id: 1, name: 'A', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -3, nextDueDate: '2026-03-12', urgency: 1.2 },
+    ]
+    comingUpTimeline(tasks, options({ showLate: true }))
+    expect(tasks.map(t => t.id)).toEqual([2, 1])
+  })
+})
+
+describe('LATE_AXIS_MAX_DAYS', () => {
+  it('is the 75 days the axis reaches back for the late bars at most', () => {
+    expect(LATE_AXIS_MAX_DAYS).toBe(75)
+  })
+})
