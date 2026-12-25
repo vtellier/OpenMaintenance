@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * `keep`. Back, reload and a closed tab get the browser's own asking, which no
  * page can replace. `release` lets the next page load through: a save that
  * succeeded opens its page without asking. `go` opens a page for a button
- * that leaves, as Done: it asks first, like a link.
+ * that leaves, as Done: it asks first, like a link. A page left through
+ * `release` or `leave` that the browser shows again is loaded anew.
  */
 export function useLeaveGuard(unsaved: boolean) {
   const [pendingLeave, setPendingLeave] = useState<string | null>(null)
@@ -49,7 +50,16 @@ export function useLeaveGuard(unsaved: boolean) {
   }, [unsaved])
 
   const keep = useCallback(() => setPendingLeave(null), [])
-  const release = useCallback(() => { leaveApproved.current = true }, [])
+  const release = useCallback(() => {
+    leaveApproved.current = true
+    // On Back, the browser may show the page it kept, as it was left: the
+    // form still on Saving..., or the question still open.
+    window.addEventListener('pageshow', e => {
+      if (!e.persisted) return
+      leaveApproved.current = true
+      window.location.reload()
+    }, { once: true })
+  }, [])
 
   function go(href: string) {
     if (unsaved) setPendingLeave(href)
