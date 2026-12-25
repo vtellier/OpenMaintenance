@@ -189,3 +189,22 @@ test('a photo that fails does not undo the jobs, and Try again sends it', async 
     expect(files.map((f: any) => f.original_name)).toEqual(['lws3-photo.png'])
   }
 })
+
+test('a save whose answer never arrives says to check the history before saving again', async ({ page, expectErrors }) => {
+  const boat = await apiPost(page, '/spaces/my-space/equipments', { name: 'LWS4 Boat', commissioned_at: day(0) })
+  const wash = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: boat.id, name: 'LWS4 Wash', months_interval: 12 })
+
+  // The batch's answer never arrives, as a dropped connection would leave it.
+  await page.route(/\/api\/spaces\/my-space\/interventions\/batch$/, route => route.abort())
+  expectErrors(failedRequest('/api/spaces/my-space/interventions/batch', 'net::ERR_FAILED'))
+
+  await page.goto('/s/my-space/log')
+  await taskRow(page, 'LWS4 Wash').getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  await saveButton(page).click()
+
+  // Not "Failed to save the jobs": the save may have gone through, and a
+  // second Save would log the jobs twice.
+  await expect(page.getByText('No answer from the server. Check the history before saving again.')).toBeVisible()
+  await expect(page.getByText('Failed to save the jobs')).toHaveCount(0)
+})

@@ -124,18 +124,31 @@ describe('saveBatch: the batch, all or nothing', () => {
     expect(await saveBatch('my-space', [input, input], api)).toEqual({ kind: 'refused', index: 1, reason: 'Hours cannot be negative' })
   })
 
-  it('resolves to a refusal without a place when the list itself is refused, and to a fallback reason when nothing answers', async () => {
+  it('resolves to a refusal without a place when the list itself is refused', async () => {
     const listRefused: LogWorkBatchApi = {
       createInterventionBatch: async () => {
         throw new ResponseError(new Response(JSON.stringify({ error: 'interventions must list 1 to 50 jobs' }), { status: 400 }))
       },
     }
     expect(await saveBatch('my-space', [input], listRefused)).toEqual({ kind: 'refused', index: null, reason: 'interventions must list 1 to 50 jobs' })
+  })
 
+  it('says no answer came when the server does not answer, so a second Save is not made blindly', async () => {
     const unreachable: LogWorkBatchApi = {
       createInterventionBatch: async () => { throw new Error('network down') },
     }
-    expect(await saveBatch('my-space', [input], unreachable)).toEqual({ kind: 'refused', index: null, reason: 'Failed to save the jobs' })
+    expect(await saveBatch('my-space', [input], unreachable)).toEqual({
+      kind: 'refused', index: null, reason: 'No answer from the server. Check the history before saving again.',
+    })
+  })
+
+  it('keeps the fallback reason when an answer arrives without one', async () => {
+    const answered: LogWorkBatchApi = {
+      createInterventionBatch: async () => {
+        throw new ResponseError(new Response('oops', { status: 500 }))
+      },
+    }
+    expect(await saveBatch('my-space', [input], answered)).toEqual({ kind: 'refused', index: null, reason: 'Failed to save the jobs' })
   })
 })
 
