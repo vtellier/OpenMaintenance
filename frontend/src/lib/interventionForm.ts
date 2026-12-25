@@ -7,6 +7,7 @@ import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/l
 import { pastReadingHint } from '@/lib/logWorkStep2'
 import { isReplacement, replacementAfter } from '@/lib/meterReplacement'
 import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
+import type { ReadingField } from '@/lib/readingChanged'
 import { InterventionRow } from '@/lib/rows'
 import { signedOutOr, writeFailureMessage } from '@/lib/writeFailure'
 
@@ -260,6 +261,22 @@ export function selectEquipment(form: InterventionFormValues, equipmentId: numbe
   }
   form.hours = startingReading(equipmentId, ctx)
   form.hoursCurrent = form.hours != null
+}
+
+/**
+ * The reading to read again just before the save (lib/readingChanged.ts): the
+ * equipment's current one that the form put in the field and the user left, as
+ * on an hour-meter replacement or after picking another equipment. A typed
+ * reading, and the one a job was logged with, are saved as they are.
+ */
+export function readingFieldsOf(form: Pick<InterventionFormValues, 'equipmentId' | 'hours' | 'hoursCurrent'>): ReadingField[] {
+  if (!form.hoursCurrent || form.equipmentId == null) return []
+  return [{ equipmentId: form.equipmentId, shown: form.hours, typed: false }]
+}
+
+/** The form once its untouched reading is replaced by the one read again. */
+export function withReadingNow(form: InterventionFormValues, hours: number | null): InterventionFormValues {
+  return { ...form, hours, hoursCurrent: hours != null }
 }
 
 /**

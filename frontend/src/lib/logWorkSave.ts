@@ -5,9 +5,10 @@ import type { CalendarDate } from '@/lib/calendar-date'
 import { toApiDate } from '@/lib/calendar-date'
 import { signedOutMessage } from '@/lib/format'
 import type { LogWorkEntry } from '@/lib/logWorkStep1'
-import { jobEquipmentId, jobKey } from '@/lib/logWorkStep2'
+import { hourMeterEquipments, jobEquipmentId, jobKey } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
 import { backHref } from '@/lib/navigation'
+import type { ReadingField } from '@/lib/readingChanged'
 import type { EquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 import { unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
@@ -89,6 +90,16 @@ export function batchInputOf(jobs: LogWorkJob[], values: LogWorkDetailsValues, e
       expiryDate: task.kind === 'expiry' && enteredExpiry !== '' ? toApiDate(enteredExpiry) : undefined,
     }
   })
+}
+
+/**
+ * Step 2's hour-meter fields, to read again just before the save
+ * (lib/readingChanged.ts): one per equipment that tracks hours, typed when the
+ * user entered or cleared it, else holding the prefilled reading.
+ */
+export function readingFieldsOf(jobs: LogWorkJob[], values: LogWorkDetailsValues, equipments: EquipmentRow[]): ReadingField[] {
+  return hourMeterEquipments(jobs, equipments).flatMap(eq =>
+    (eq.id == null ? [] : [{ equipmentId: eq.id, shown: eq.hours ?? null, typed: eq.id in values.hours }]))
 }
 
 /** The answer of the batch: the jobs saved, or the refusal with the refused job's place in the list, from 0. */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { Icon } from '@/components/icons'
+import { ReadingNote } from '@/components/ReadingNote'
 import { today } from '@/lib/calendar-date'
 import { readingFromInput } from '@/lib/hoursForm'
 import { dateAfterToday } from '@/lib/interventionForm'
@@ -33,6 +34,8 @@ export interface LogWorkStep2Props {
   saving: boolean
   /** The last refusal: the server's reason, and the refused job's place when the answer names it. */
   refusal: { index: number | null, reason: string } | null
+  /** The notes under the fields whose reading changed elsewhere, by equipment: the save stopped there. */
+  readingNotes: Record<number, string>
 }
 
 /**
@@ -47,7 +50,7 @@ export interface LogWorkStep2Props {
  * under it. The page holds the values, the photos and the save's state, and
  * renders this view.
  */
-export function LogWorkStep2({ jobs, equipments, interventions, values, onChange, titleRef, onBack, photos, onPickPhotos, onSave, saving, refusal }: LogWorkStep2Props) {
+export function LogWorkStep2({ jobs, equipments, interventions, values, onChange, titleRef, onBack, photos, onPickPhotos, onSave, saving, refusal, readingNotes }: LogWorkStep2Props) {
   const set = (fields: Partial<LogWorkDetailsValues>) => onChange({ ...values, ...fields })
   const count = jobs.length
   const many = showsOwnComments(count)
@@ -124,6 +127,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
               {hint !== null && <p className="form-field__hint">{hint}</p>}
               {past !== null && <p className="form-field__hint">{past}</p>}
               {warning !== null && <p className="form-field__warning" role="alert">{warning}</p>}
+              {id in readingNotes && <ReadingNote text={readingNotes[id]} />}
             </div>
           )
         })}

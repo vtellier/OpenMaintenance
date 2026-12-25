@@ -1,6 +1,7 @@
 import { EquipmentHoursCorrectionInput } from '@generated/api/models/EquipmentHoursCorrectionInput'
 import { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import { extractErrorMessage, formatHours } from '@/lib/format'
+import type { ReadingField } from '@/lib/readingChanged'
 import { EquipmentRow } from '@/lib/rows'
 import { relativeTime } from '@/lib/timestamp'
 import type { Timestamp } from '@/lib/timestamp'
@@ -89,6 +90,11 @@ export function readingNowText(hours: number | null, hoursUpdatedAt: Timestamp):
  */
 export function canUpdateHours(form: HoursUpdateValues): form is HoursUpdateValues & { newHours: number } {
   return form.newHours != null && form.newHours >= (form.currentHours ?? 0)
+}
+
+/** Update hours' field, to read again just before the save (lib/readingChanged.ts): prefilled until `typed`. */
+export function updateHoursFieldsOf(form: HoursUpdateValues, typed: boolean, equipmentId: number): ReadingField[] {
+  return [{ equipmentId, shown: form.currentHours, typed }]
 }
 
 /** The part of the generated EquipmentApi that Update hours saves through. */

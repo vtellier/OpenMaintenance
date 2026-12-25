@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Space } from '@generated/api/models/Space'
 import { EquipmentApi, TaskApi } from '@generated/api'
-import { apiConfig } from '@/api/config'
+import { apiConfig, saveStepConfig } from '@/api/config'
 import { Card } from '@/components/Card'
 import { EquipmentCard } from '@/components/EquipmentCard'
 import { FormDialog } from '@/components/FormDialog'
+import { ReadingNote } from '@/components/ReadingNote'
 import { GiveDatesModal } from '@/components/GiveDatesModal'
 import { HomeDrawing } from '@/components/HomeDrawing'
 import { Icon } from '@/components/icons'
@@ -34,12 +35,15 @@ import {
 } from '@/lib/homeEquipment'
 import {
   READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, hourMetersText, hourMetersTitle,
-  meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersMessage, saveReadMeters,
+  meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, saveReadMeters,
+  withMeterReadings,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersFailure, ReadMetersValues } from '@/lib/hourMeters'
 import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
 import { logWorkHref } from '@/lib/logWorkStep1'
 import { MAY_BE_OVERDUE_LINKS, mayBeOverdueMissingText, mayBeOverdueTasks, mayBeOverdueTitle } from '@/lib/mayBeOverdue'
+import { changedNotes, checkReadings, withReadings } from '@/lib/readingChanged'
+import type { ReadingNow } from '@/lib/readingChanged'
 import { toEquipmentRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, SetAsideRow, TaskRow } from '@/lib/rows'
 import {
@@ -52,6 +56,8 @@ import { TOUR_TARGET, tourSeen, writeTourSeen } from '@/lib/tour'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
+// The read before a reading is saved is a step of it: a 401 fails it instead of leaving the page.
+const stepEquipmentApi = new EquipmentApi(saveStepConfig)
 
 interface DashboardPageProps {
   slug: string
@@ -713,6 +719,9 @@ interface ReadMetersModalProps {
  * prefilled with the current reading and empty where there is none yet. Its
  * state is its own, dropped when it closes. A refused reading keeps the form
  * open with the server's reason beside its field, and the others are saved.
+ * A field left as prefilled whose reading changed elsewhere stops the save and
+ * takes the new one (doc/gui/interventions.md, "A reading that changed
+ * elsewhere").
  * It is the shared FormDialog: Escape and Cancel ask Leave without saving?
  * when a field changed, and the dialog takes the focus and gives it back.
  */
@@ -725,15 +734,41 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
   const [failures, setFailures] = useState<ReadMetersFailure[]>([])
   // How many readings were saved over the form's saves.
   const [savedCount, setSavedCount] = useState(0)
+  // The fields the user typed in: what was typed is saved as typed.
+  const [typed, setTyped] = useState<Record<number, boolean>>({})
+  // The readings read again, when one had changed elsewhere, and the notes under the changed fields.
+  const [readNow, setReadNow] = useState<Record<number, ReadingNow>>({})
+  const [readingNotes, setReadingNotes] = useState<Record<number, string>>({})
+  const [checkError, setCheckError] = useState<string | null>(null)
+  const meters = withReadings(equipments, readNow)
 
-  const setReading = (equipmentId: number, value: string) =>
+  const setReading = (equipmentId: number, value: string) => {
+    setTyped(t => ({ ...t, [equipmentId]: true }))
     setForm(f => ({ readings: { ...f.readings, [equipmentId]: value } }))
+  }
 
   async function onSave() {
-    if (saving || !canSaveReadMeters(form, equipments)) return
+    if (saving || !canSaveReadMeters(form, meters)) return
     setSaving(true)
     setFailures([])
-    const result = await saveReadMeters(form, equipments, readMetersApi)
+    setReadingNotes({})
+    setCheckError(null)
+    const check = await checkReadings(readMetersFieldsOf(form, meters, typed), stepEquipmentApi)
+    if (check.kind === 'failed') {
+      setCheckError(check.reason)
+      setSaving(false)
+      return
+    }
+    if (check.changed.length > 0) {
+      setReadNow(now => ({ ...now, ...check.readings }))
+      // In the values the form opened with too: nothing was typed in these fields.
+      setForm(f => withMeterReadings(f, check.changed, check.readings))
+      setBaseline(f => withMeterReadings(f, check.changed, check.readings))
+      setReadingNotes(changedNotes(check.changed, check.readings, 'form'))
+      setSaving(false)
+      return
+    }
+    const result = await saveReadMeters(form, meters, readMetersApi)
     const total = savedCount + result.saved
     if (result.failures.length === 0) {
       await onSaved(total)
@@ -767,13 +802,14 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
       initialValues={baseline}
       values={form}
       saveLabel="Save"
-      saveDisabled={!canSaveReadMeters(form, equipments)}
+      saveDisabled={!canSaveReadMeters(form, meters)}
       onSave={onSave}
       saving={saving}
       onClose={dismiss}
     >
       <p className="form-field__hint">{READ_METERS_HINT}</p>
-      {equipments.map(eq => {
+      {checkError !== null && <div className="flash flash--error">{checkError}</div>}
+      {meters.map(eq => {
         if (eq.id == null) return null
         const equipmentId = eq.id
         const failure = failures.find(f => f.equipmentId === equipmentId)?.reason
@@ -788,6 +824,7 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
               value={form.readings[equipmentId] ?? ''}
               onChange={e => setReading(equipmentId, e.target.value)}
             />
+            {equipmentId in readingNotes && <ReadingNote text={readingNotes[equipmentId]} />}
             {failure && <div className="flash flash--error">{failure}</div>}
           </div>
         )
