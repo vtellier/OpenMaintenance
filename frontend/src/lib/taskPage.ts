@@ -1,3 +1,5 @@
+import { parseSpaceAddress } from '@/lib/spaceAddress'
+
 // The rules of the task page (doc/gui/tasks.md, "Task page"; navigation.md,
 // "Pages below a section"). Pages only render them.
 
@@ -29,6 +31,29 @@ export function taskBackHref(referrer: string, origin: string, equipmentHref: st
   // `//host/path` as a link target leaves for another site.
   if (url.pathname.startsWith('//')) return equipmentHref
   return url.pathname + url.search
+}
+
+/**
+ * The name Back on the task page shows, naming where it leads
+ * (navigation.md, "Pages below a section": Back with the name of where it
+ * leads): the equipment's name when it leads to the equipment, and otherwise
+ * the name of the in-app page it leads to — never the equipment's name for
+ * another page. A page whose own name the task page does not load (another
+ * equipment's or task's page) is named by its kind, and a path no page of
+ * the app matches is named "Back".
+ */
+export function taskBackLabel(href: string, equipmentHref: string, equipmentName: string): string {
+  const path = href.split(/[?#]/)[0]
+  if (path === equipmentHref.split(/[?#]/)[0]) return equipmentName
+  const rest = parseSpaceAddress(path)?.rest ?? path
+  if (rest === '/' || rest === '') return 'Home'
+  if (rest === '/set-aside') return "Can't do yet"
+  if (rest === '/equipments' || rest.startsWith('/equipments/')) return 'Equipment'
+  if (rest === '/history' || rest.startsWith('/history/')) return 'History'
+  if (rest.startsWith('/tasks/')) return 'Task'
+  if (rest === '/space' || rest.startsWith('/space/')) return 'Space settings'
+  if (path === '/settings' || path.startsWith('/settings/')) return 'Settings'
+  return 'Back'
 }
 
 /**

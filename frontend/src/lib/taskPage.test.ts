@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, taskBackHref, taskDeletedHash, wasTaskDeleted,
+  deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, taskBackHref, taskBackLabel, taskDeletedHash, wasTaskDeleted,
 } from '@/lib/taskPage'
 
 // The rules of the task page (doc/gui/tasks.md, "Task page"; navigation.md,
@@ -24,6 +24,31 @@ describe('taskBackHref', () => {
   it('does not lead back to the sign-in page or off the app', () => {
     expect(taskBackHref(ORIGIN + '/sign-in', ORIGIN, EQUIPMENT)).toBe(EQUIPMENT)
     expect(taskBackHref(ORIGIN + '//another-site.example', ORIGIN, EQUIPMENT)).toBe(EQUIPMENT)
+  })
+})
+
+describe('taskBackLabel', () => {
+  it('names the equipment when Back leads to it', () => {
+    expect(taskBackLabel(EQUIPMENT, EQUIPMENT, 'Main engine')).toBe('Main engine')
+    // A query string on the equipment's address does not change where Back leads.
+    expect(taskBackLabel(EQUIPMENT + '?from=home', EQUIPMENT, 'Main engine')).toBe('Main engine')
+  })
+
+  it('names the in-app page Back leads to, not the equipment', () => {
+    expect(taskBackLabel('/s/my-space/set-aside', EQUIPMENT, 'Main engine')).toBe("Can't do yet")
+    expect(taskBackLabel('/s/my-space/', EQUIPMENT, 'Main engine')).toBe('Home')
+    expect(taskBackLabel('/s/my-space', EQUIPMENT, 'Main engine')).toBe('Home')
+    expect(taskBackLabel('/s/my-space/?from=home', EQUIPMENT, 'Main engine')).toBe('Home')
+    expect(taskBackLabel('/s/my-space/equipments', EQUIPMENT, 'Main engine')).toBe('Equipment')
+    expect(taskBackLabel('/s/my-space/history', EQUIPMENT, 'Main engine')).toBe('History')
+  })
+
+  it('names a page whose own name is not loaded by its kind, and an unknown path Back', () => {
+    expect(taskBackLabel('/s/my-space/equipments/99', EQUIPMENT, 'Main engine')).toBe('Equipment')
+    expect(taskBackLabel('/s/my-space/tasks/99', EQUIPMENT, 'Main engine')).toBe('Task')
+    expect(taskBackLabel('/s/my-space/history/99', EQUIPMENT, 'Main engine')).toBe('History')
+    expect(taskBackLabel('/settings', EQUIPMENT, 'Main engine')).toBe('Settings')
+    expect(taskBackLabel('/no-such-page', EQUIPMENT, 'Main engine')).toBe('Back')
   })
 })
 

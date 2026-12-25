@@ -37,7 +37,7 @@ import {
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
 import {
-  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, taskBackHref, taskDeletedHash,
+  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, taskBackHref, taskBackLabel, taskDeletedHash,
 } from '@/lib/taskPage'
 import { triggerText } from '@/lib/taskRow'
 import { timingText } from '@/lib/timingText'
@@ -259,7 +259,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
     <section className="page">
       {deleteError && <div className="flash flash--error" role="alert">{deleteError}</div>}
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
-      <PageTopBar back={{ href: backHref, label: eq.name ?? '' }}>
+      <PageTopBar back={{ href: backHref, label: taskBackLabel(backHref, equipmentHref, eq.name ?? '') }}>
         <button type="button" className="icon-button" aria-label="Edit" onClick={() => setEditing(true)}>
           <Icon name="edit" />
         </button>
