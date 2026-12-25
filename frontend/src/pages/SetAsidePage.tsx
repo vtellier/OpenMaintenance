@@ -5,12 +5,12 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { Message } from '@/components/Message'
 import { PageLoading } from '@/components/PageLoading'
 import { PageTopBar } from '@/components/PageTopBar'
+import { useSetAsideActions } from '@/hooks/useSetAsideActions'
 import { apiToday } from '@/lib/calendar-date'
 import { toEquipmentRow, toTaskRow } from '@/lib/rows'
-import type { EquipmentRow, SetAsideRow, TaskRow } from '@/lib/rows'
+import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import {
-  BRING_BACK_MESSAGE, NOTHING_SET_ASIDE_TEXT, SET_ASIDE_PAGE_INTRO, bringBack, saveSetAside,
-  setAsideInputOfRow, setAsideRowSubtitle, setAsideSections,
+  NOTHING_SET_ASIDE_TEXT, SET_ASIDE_PAGE_INTRO, setAsideRowSubtitle, setAsideSections,
 } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { timingText } from '@/lib/timingText'
@@ -30,9 +30,6 @@ export function SetAsidePage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  // The message of the last bring-back, with what Undo does.
-  const [message, setMessage] = useState<{ text: string, onUndo: () => void } | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
 
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state.
@@ -72,32 +69,8 @@ export function SetAsidePage({ slug }: { slug: string }) {
     setTasks(ts => ts.map(t => (t.id === row.id ? row : t)))
   }
 
-  // Undo of a bring-back: the four values the set-aside had, sent back as they
-  // were (doc/data-model.md, "Set aside").
-  async function restoreSetAside(taskId: number, previous: SetAsideRow) {
-    setActionError(null)
-    const result = await saveSetAside(taskId, setAsideInputOfRow(previous), taskApi)
-    if (result.task == null) {
-      setActionError(result.failure ?? 'Failed to undo')
-      return
-    }
-    applyRow(toTaskRow(result.task))
-    setMessage(null)
-  }
-
-  async function onBringBack(task: TaskRow) {
-    const taskId = task.id
-    if (taskId == null || task.setAside == null) return
-    const previous = task.setAside
-    setActionError(null)
-    const result = await bringBack(taskId, taskApi)
-    if (result.task == null) {
-      setActionError(result.failure ?? 'Failed to bring the task back')
-      return
-    }
-    applyRow(toTaskRow(result.task))
-    setMessage({ text: BRING_BACK_MESSAGE, onUndo: () => { void restoreSetAside(taskId, previous) } })
-  }
+  // Bring back, Undo and their message, shared with the task page.
+  const { message, actionError, onBringBack, clearMessage } = useSetAsideActions(applyRow)
 
   if (!loaded) return <PageLoading title="Can't do yet" />
 
@@ -144,7 +117,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
             })}
           </section>
         ))}
-      <Message text={message?.text ?? null} onUndo={message?.onUndo} onExpire={() => setMessage(null)} />
+      <Message text={message?.text ?? null} onUndo={message?.onUndo} onExpire={clearMessage} />
     </section>
   )
 }

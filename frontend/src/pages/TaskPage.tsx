@@ -17,6 +17,7 @@ import { Photos } from '@/components/Photos'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { SetAsideFormModal } from '@/components/SetAsideFormModal'
 import { TaskFormModal } from '@/components/TaskFormModal'
+import { useSetAsideActions } from '@/hooks/useSetAsideActions'
 import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
@@ -29,9 +30,9 @@ import { photoThumbnailUrl } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toInterventionRow, toTaskRow } from '@/lib/rows'
-import type { EquipmentRow, FileRow, InterventionRow, SetAsideRow, TaskRow } from '@/lib/rows'
+import type { EquipmentRow, FileRow, InterventionRow, TaskRow } from '@/lib/rows'
 import {
-  BRING_BACK_MESSAGE, SET_ASIDE_MESSAGE, bringBack, saveSetAside, setAsideInputOfRow, setAsideNoteDetail, setAsideNoteTitle,
+  setAsideNoteDetail, setAsideNoteTitle,
 } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
@@ -81,9 +82,6 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-  // The message of the last change, with what Undo does when there is one.
-  const [message, setMessage] = useState<{ text: string, onUndo?: () => void } | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
   // The question about the reading a save leaves.
@@ -183,40 +181,8 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
     setTasks(ts => ts.map(t => (t.id === row.id ? row : t)))
   }
 
-  // Undo of a set-aside change: the values it had before, or brought back
-  // when it had none (doc/data-model.md, "Set aside").
-  async function restoreSetAside(previous: SetAsideRow | null) {
-    setActionError(null)
-    const result = previous == null
-      ? await bringBack(taskId, taskApi)
-      : await saveSetAside(taskId, setAsideInputOfRow(previous), taskApi)
-    if (result.task == null) {
-      setActionError(result.failure ?? 'Failed to undo')
-      return
-    }
-    applyRow(toTaskRow(result.task))
-    setMessage(null)
-  }
-
-  async function onBringBack() {
-    if (task?.setAside == null) return
-    const previous = task.setAside
-    setActionError(null)
-    const result = await bringBack(taskId, taskApi)
-    if (result.task == null) {
-      setActionError(result.failure ?? 'Failed to bring the task back')
-      return
-    }
-    applyRow(toTaskRow(result.task))
-    setMessage({ text: BRING_BACK_MESSAGE, onUndo: () => { void restoreSetAside(previous) } })
-  }
-
-  async function onSetAsideSaved(row: TaskRow, previous: SetAsideRow | null) {
-    setSettingAside(false)
-    setActionError(null)
-    applyRow(row)
-    setMessage({ text: SET_ASIDE_MESSAGE, onUndo: () => { void restoreSetAside(previous) } })
-  }
+  // Bring back, Undo and their message, shared with the Can't do yet page.
+  const { message, actionError, onBringBack, onSetAsideSaved, showMessage, clearMessage } = useSetAsideActions(applyRow)
 
   if (!loaded) return <PageLoading title={nameHint ?? `Task #${taskId}`} />
 
@@ -279,7 +245,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                 <p className="set-aside-note__detail">{setAsideNoteDetail(task.setAside)}</p>
               )}
               <div className="set-aside-note__actions">
-                <button type="button" className="button button--secondary" onClick={() => void onBringBack()}>
+                <button type="button" className="button button--secondary" onClick={() => void onBringBack(task)}>
                   Bring back
                 </button>
                 <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
@@ -422,7 +388,10 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
         <SetAsideFormModal
           task={task}
           onClose={() => setSettingAside(false)}
-          onSaved={(row, previous) => onSetAsideSaved(row, previous)}
+          onSaved={(row, previous) => {
+            setSettingAside(false)
+            onSetAsideSaved(taskId, row, previous)
+          }}
         />
       )}
 
@@ -434,13 +403,13 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           onClose={() => setGivingDates(false)}
           onSaved={async completed => {
             setGivingDates(false)
-            setMessage({ text: giveDatesMessage(completed) })
+            showMessage(giveDatesMessage(completed))
             await reload()
           }}
         />
       )}
 
-      <Message text={message?.text ?? null} onUndo={message?.onUndo} onExpire={() => setMessage(null)} />
+      <Message text={message?.text ?? null} onUndo={message?.onUndo} onExpire={clearMessage} />
     </section>
   )
 }
