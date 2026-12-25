@@ -489,7 +489,17 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                     {visiblePhotos.map(p => (
                       <div key={p.name} className="photo-thumb">
                         {p.missing
-                          ? <div className="photo-thumb__missing" title={p.originalName}>Photo missing on the server</div>
+                          // A photo missing on the server has nothing to show full-screen;
+                          // it is deleted from its ⋯ (doc/gui/photos.md, "Photo grid").
+                          ? (
+                            <>
+                              <div className="photo-thumb__missing" title={p.originalName}>Photo missing on the server</div>
+                              <MoreMenu
+                                label={`More actions for ${p.originalName}`}
+                                items={[{ label: 'Delete', danger: true, onSelect: () => { setDeletePhotoTarget(p); setPhotoConfirmError(null) } }]}
+                              />
+                            </>
+                          )
                           : <img className="photo-thumb__img" src={photoThumbnailUrl(p.url)} alt={p.originalName} onClick={() => setViewingPhotoName(p.name)} />}
                       </div>
                     ))}

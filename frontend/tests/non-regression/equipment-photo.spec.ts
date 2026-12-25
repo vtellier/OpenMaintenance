@@ -261,3 +261,42 @@ test('a failed delete shows its reason in the confirmation, which stays open', a
   await expect(viewer).toHaveCount(0)
   await expect(photosPart(page).getByRole('img', { name: 'fail-task.png' })).toBeVisible()
 })
+
+test('a photo missing on the server is deleted from its ⋯ menu', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Missing Engine', icon: '⛵' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Missing Oil', months_interval: 6 })
+  // The list is stubbed: the backend cannot be told to lose a file from the browser.
+  const missing = {
+    name: 'gone.png', original_name: 'gone.png', size: 0, mime_type: 'image/png',
+    uploaded_at: '2026-11-01T10:00:00Z', url: `/api/tasks/${task.id}/files/gone.png`, missing: true,
+    source: { type: 'task', id: task.id, name: 'Photo Missing Oil' },
+  }
+  let deleted = false
+  await page.route(`**/api/equipments/${eq.id}/photos`, route =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: deleted ? [] : [missing] })
+      : route.fallback())
+  await page.route(`**/api/tasks/${task.id}/files/gone.png`, route => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    deleted = true
+    return route.fulfill({ status: 204 })
+  })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const photos = photosPart(page)
+  const thumb = photos.locator('.photo-thumb')
+  await expect(thumb).toHaveCount(1)
+  await expect(thumb).toContainText('Photo missing on the server')
+  await expect(thumb.getByRole('img')).toHaveCount(0)
+  // It opens nothing full-screen, but its ⋯ deletes it (doc/gui/photos.md, "Photo grid").
+  await thumb.locator('.photo-thumb__missing').click()
+  await expect(page.locator('.photo-viewer')).toHaveCount(0)
+  await thumb.getByRole('button', { name: 'More actions for gone.png' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Delete photo' })
+  await expect(confirm).toContainText('Photo missing on the server')
+  await expect(confirm.getByRole('img')).toHaveCount(0)
+  await confirm.getByRole('button', { name: 'Delete' }).click()
+  await expect(confirm).toHaveCount(0)
+  await expect(photos).toContainText('No photos yet.')
+})
