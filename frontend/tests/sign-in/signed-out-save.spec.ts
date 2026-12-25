@@ -1,5 +1,5 @@
 import { API, apiPost, expect, failedRequest, test } from '../fixtures'
-import type { Page } from '../fixtures'
+import type { ErrorMatcher, Page } from '../fixtures'
 import { saveButton } from '../log-work-helpers'
 import { createAccountWithSpace, PASSWORD, uniqueUsername } from './instance'
 
@@ -25,8 +25,9 @@ async function signedInWithATask(page: Page, prefix: string) {
   return { username, slug, eq, task }
 }
 
-/** Signs in in another tab, as the message asks, then closes it. */
-async function signInInAnotherTab(page: Page, username: string) {
+/** Signs in in another tab, as the message asks, then closes it. The sign-in page's own look for a session answers 401. */
+async function signInInAnotherTab(page: Page, username: string, expectErrors: (...matchers: ErrorMatcher[]) => void) {
+  expectErrors(failedRequest('/api/session', 401))
   const tab = await page.context().newPage()
   await tab.goto('/sign-in')
   await tab.getByLabel('Username').fill(username)
@@ -66,7 +67,7 @@ for (const answer of ['stay', 'leave'] as const) {
     await expect(saveButton(page)).toBeEnabled()
     expect(askings).toEqual([])
 
-    await signInInAnotherTab(page, username)
+    await signInInAnotherTab(page, username, expectErrors)
     await saveButton(page).click()
 
     await expect(page.getByRole('dialog').getByText('1 job logged')).toBeVisible()
@@ -90,7 +91,7 @@ test('Edit past work keeps what was typed when the session has ended', async ({ 
   await expect(form.getByText(SIGNED_OUT)).toBeVisible()
   await expect(comment).toHaveValue('Typed before the session ended')
 
-  await signInInAnotherTab(page, username)
+  await signInInAnotherTab(page, username, expectErrors)
   await form.getByRole('button', { name: 'Save' }).click()
 
   await expect(form).toHaveCount(0)
@@ -113,7 +114,7 @@ test('Edit equipment turning the hour meter on keeps what was typed when the ses
   await expect(page.getByText(SIGNED_OUT)).toBeVisible()
   await expect(name).toHaveValue('Renamed before the session ended')
 
-  await signInInAnotherTab(page, username)
+  await signInInAnotherTab(page, username, expectErrors)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 
   await expect(page).toHaveURL(new RegExp(`/equipments/${eq.id}$`))

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
 import type { FileInfo } from '@generated/api/models/FileInfo'
-import { apiConfig } from '@/api/config'
+import { apiConfig, saveStepConfig } from '@/api/config'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
 import { PageTopBar } from '@/components/PageTopBar'
@@ -20,7 +20,8 @@ import type { GroupRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
-const taskApi = new TaskApi(apiConfig)
+// The tasks are only read as a step of Save.
+const taskApi = new TaskApi(saveStepConfig)
 const groupApi = new GroupApi(apiConfig)
 
 /**

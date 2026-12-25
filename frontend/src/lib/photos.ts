@@ -1,5 +1,6 @@
 import type { FileInfo } from '@generated/api/models/FileInfo'
-import { extractErrorMessage } from '@/lib/format'
+import { extractErrorMessage, signedOutMessage } from '@/lib/format'
+import { signedOutOr } from '@/lib/writeFailure'
 import { withQuery } from '@/lib/url'
 
 // The photos of an intervention, in the intervention form once it is saved
@@ -99,15 +100,15 @@ export function photoAltText(index: number, ownerName: string): string {
 
 /**
  * Deletes one photo, by its stored file name. Resolves to null on success, or
- * to the message to show: always "Failed to delete photo", whatever the
- * backend says.
+ * to the message to show: "Failed to delete photo" whatever the backend says,
+ * or that the browser is signed out.
  */
 export async function deletePhoto(filename: string, owner: PhotoOwner): Promise<string | null> {
   try {
     await owner.remove(filename)
     return null
-  } catch {
-    return 'Failed to delete photo'
+  } catch (err: unknown) {
+    return signedOutOr(err, 'Failed to delete photo')
   }
 }
 
@@ -134,7 +135,7 @@ export function swipeStep(dx: number, dy: number, zoomed = false): number {
 }
 
 /** The answer of copying a photo as the equipment's photo. */
-export type CopyPhotoResult = { kind: 'ok' } | { kind: 'error', message: string } | { kind: 'sign-in' }
+export type CopyPhotoResult = { kind: 'ok' } | { kind: 'error', message: string }
 
 /**
  * Copies one of the equipment's task or intervention photos as the
@@ -143,8 +144,8 @@ export type CopyPhotoResult = { kind: 'ok' } | { kind: 'error', message: string 
  * browser, and deleting the original later changes nothing. The generated
  * client only sends the multipart form, so the call goes through fetch.
  * Resolves to 'ok' once copied, to the server's reason (or "Could not use the
- * photo" when it gives none) on a refusal, and to 'sign-in' on a 401, which
- * the page answers like the API client's own calls.
+ * photo" when it gives none) on a refusal, and on a 401 to the signed-out
+ * message, as any write.
  */
 export async function copyAsEquipmentPhoto(
   endpoint: string,
@@ -161,7 +162,7 @@ export async function copyAsEquipmentPhoto(
   } catch {
     return { kind: 'error', message: 'Could not use the photo' }
   }
-  if (response.status === 401) return { kind: 'sign-in' }
+  if (response.status === 401) return { kind: 'error', message: signedOutMessage }
   if (response.ok) return { kind: 'ok' }
   try {
     const json = await response.json()

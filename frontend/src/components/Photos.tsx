@@ -9,7 +9,6 @@ import { MoreMenu } from '@/components/MoreMenu'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
 import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoAltText, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
-import { signInUrl } from '@/lib/signIn'
 import { toFileRow } from '@/lib/rows'
 import type { FileRow } from '@/lib/rows'
 import type { MenuItem } from '@/lib/menuItems'
@@ -144,11 +143,6 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
   async function onUseAsEquipmentPhoto() {
     if (equipmentId == null || viewing == null) return
     const result = await copyAsEquipmentPhoto(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, viewing.url)
-    if (result.kind === 'sign-in') {
-      // As the API client's own calls answer a 401 (src/api/config.ts).
-      window.location.assign(signInUrl(window.location.pathname, window.location.search))
-      return
-    }
     if (result.kind === 'error') {
       setViewerError(result.message)
       return

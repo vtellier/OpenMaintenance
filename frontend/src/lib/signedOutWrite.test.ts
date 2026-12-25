@@ -42,7 +42,7 @@ describe('a write answered 401', () => {
   it('says so for the writes that otherwise have a message of their own', async () => {
     expect(await deleteTask(1, { deleteTask: refuse })).toBe(SIGNED_OUT)
     expect(await deleteEquipment(1, { deleteEquipment: refuse })).toBe(SIGNED_OUT)
-    expect(await deleteIntervention({ id: 1 }, { equipments: [], interventions: [] }, { deleteIntervention: refuse })).toEqual({ error: SIGNED_OUT })
+    expect(await deleteIntervention({ id: 1 }, { equipments: [], interventions: [], tasks: [] }, { deleteIntervention: refuse })).toEqual({ error: SIGNED_OUT })
     expect(await deleteDocument(1, 'manual.pdf', { deleteEquipmentFile: refuse })).toBe(SIGNED_OUT)
     expect(await removeEquipmentPhoto(1, { deleteEquipmentPhoto: refuse })).toBe(SIGNED_OUT)
     expect(await deletePhoto('a.jpg', { list: async () => [], upload: refuse, remove: refuse })).toBe(SIGNED_OUT)
@@ -51,6 +51,6 @@ describe('a write answered 401', () => {
       { equipments: { deleteEquipmentPhoto: refuse }, tasks: { deleteTaskFile: refuse }, interventions: { deleteInterventionFile: refuse } },
     )).toBe(SIGNED_OUT)
     expect(await undoBatch('my-space', { interventions: [], equipments: [], tasks: [] }, { undoInterventionBatch: refuse })).toBe(SIGNED_OUT)
-    expect((await checkForUpdates({ checkForUpdates: refuse })).message).toBe(SIGNED_OUT)
+    expect((await checkForUpdates({ checkForUpdates: refuse })).message).toEqual({ text: SIGNED_OUT, failed: true })
   })
 })

@@ -8,7 +8,7 @@ import { pastReadingHint } from '@/lib/logWorkStep2'
 import { isReplacement, replacementAfter } from '@/lib/meterReplacement'
 import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import { InterventionRow } from '@/lib/rows'
-import { writeFailureMessage } from '@/lib/writeFailure'
+import { signedOutOr, writeFailureMessage } from '@/lib/writeFailure'
 
 // The intervention form (to log, to mark a task done, and to edit): its
 // values, how it is prefilled, when it can be saved and the request it
@@ -393,8 +393,8 @@ export interface InterventionDeleter {
 /**
  * Deletes the intervention. Resolves to the doubt the delete leaves on its
  * equipment's reading (readingDoubt, computed from the data as it was before
- * the delete), or to the message to show: always "Failed to delete
- * job", whatever the backend says. Call only for a saved
+ * the delete), or to the message to show: "Failed to delete job" whatever the
+ * backend says, or that the browser is signed out. Call only for a saved
  * intervention (one with an id).
  */
 export async function deleteIntervention(
@@ -406,7 +406,7 @@ export async function deleteIntervention(
   try {
     await api.deleteIntervention({ id: intervention.id! })
     return { doubt }
-  } catch {
-    return { error: 'Failed to delete job' }
+  } catch (err: unknown) {
+    return { error: signedOutOr(err, 'Failed to delete job') }
   }
 }

@@ -2,6 +2,7 @@ import type { InterventionBatchResult } from '@generated/api/models/Intervention
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { toApiDate } from '@/lib/calendar-date'
+import { signedOutMessage } from '@/lib/format'
 import type { LogWorkEntry } from '@/lib/logWorkStep1'
 import { jobEquipmentId, jobKey } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
@@ -106,6 +107,7 @@ export async function saveBatch(slug: string, interventions: InterventionInput[]
 /** The reason of a failed batch, and the refused job's place when the answer carries it. */
 async function batchRefusalOf(err: unknown): Promise<{ index: number | null, reason: string }> {
   const failure = await writeFailureOf(err)
+  if (failure.kind === 'signed-out') return { index: null, reason: signedOutMessage }
   if (failure.kind === 'unknown') return { index: null, reason: unknownOutcomeMessage('the history') }
   return { index: failure.index, reason: failure.reason ?? 'Failed to save the jobs' }
 }

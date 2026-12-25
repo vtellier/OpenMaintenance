@@ -1,7 +1,7 @@
 import { TaskInput } from '@generated/api/models/TaskInput'
 import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { TaskRow } from '@/lib/rows'
-import { unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
+import { signedOutOr, unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
 
 // The task form on Equipment detail (Add task and Edit task): its values, how
 // it is prefilled, when it can be saved and the request it becomes
@@ -162,7 +162,7 @@ export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, slug:
     if ((await writeFailureOf(err)).kind === 'unknown') {
       return { failure: unknownOutcomeMessage(isNew ? 'the maintenance program' : 'the task'), newTaskId: null }
     }
-    return { failure: isNew ? 'Failed to add task' : 'Failed to update task', newTaskId: null }
+    return { failure: signedOutOr(err, isNew ? 'Failed to add task' : 'Failed to update task'), newTaskId: null }
   }
 }
 
@@ -208,14 +208,14 @@ export interface TaskDeleter {
 
 /**
  * Deletes the task, with its interventions (the backend cascades). Resolves
- * to null on success, or to the message to show: always "Failed to delete
- * task", whatever the backend says.
+ * to null on success, or to the message to show: "Failed to delete task"
+ * whatever the backend says, or that the browser is signed out.
  */
 export async function deleteTask(taskId: number, api: TaskDeleter): Promise<string | null> {
   try {
     await api.deleteTask({ id: taskId })
     return null
-  } catch {
-    return 'Failed to delete task'
+  } catch (err: unknown) {
+    return signedOutOr(err, 'Failed to delete task')
   }
 }

@@ -45,7 +45,6 @@ import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, FileRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
-import { signInUrl } from '@/lib/signIn'
 import { spacePath } from '@/lib/spaceAddress'
 import { descriptionParts, taskBackLabel, wasTaskDeleted } from '@/lib/taskPage'
 import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
@@ -314,11 +313,6 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // original later changes nothing (doc/gui/photos.md, "Equipment photo").
   async function onUseAsEquipmentPhoto(photo: EquipmentPhoto) {
     const result = await copyAsEquipmentPhoto(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, photo.url)
-    if (result.kind === 'sign-in') {
-      // As the API client's own calls answer a 401 (src/api/config.ts).
-      window.location.assign(signInUrl(window.location.pathname, window.location.search))
-      return
-    }
     if (result.kind === 'error') {
       setViewerError(result.message)
       return

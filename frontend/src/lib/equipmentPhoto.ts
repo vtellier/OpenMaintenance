@@ -3,6 +3,7 @@ import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { PhotoSource } from '@generated/api/models/PhotoSource'
 import { formatCalendarDate, fromApiDate } from '@/lib/calendar-date'
 import { extractErrorMessage } from '@/lib/format'
+import { signedOutOr } from '@/lib/writeFailure'
 
 // The photo of an equipment (doc/gui/photos.md, "Equipment photo"): one photo
 // per equipment, used wherever the equipment is shown, with the emoji standing
@@ -41,15 +42,15 @@ export interface EquipmentPhotoRemover {
 
 /**
  * Removes the equipment's photo (DELETE /equipments/{id}/photo). Resolves to
- * null on success, or to the message to show: always "Failed to remove the
- * photo", whatever the backend says.
+ * null on success, or to the message to show: "Failed to remove the photo"
+ * whatever the backend says, or that the browser is signed out.
  */
 export async function removeEquipmentPhoto(equipmentId: number, api: EquipmentPhotoRemover): Promise<string | null> {
   try {
     await api.deleteEquipmentPhoto({ id: equipmentId })
     return null
-  } catch {
-    return 'Failed to remove the photo'
+  } catch (err: unknown) {
+    return signedOutOr(err, 'Failed to remove the photo')
   }
 }
 
@@ -74,7 +75,8 @@ export interface SourcedPhotoDeleter {
  * Deletes one photo of the equipment page's grid from where it comes from —
  * the equipment's own photo, a task's or an intervention's (doc/gui/photos.md,
  * "Viewer": Delete photo). Resolves to null on success, or to the message to
- * show: always "Failed to delete photo", whatever the backend says.
+ * show: "Failed to delete photo" whatever the backend says, or that the
+ * browser is signed out.
  */
 export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPhotoDeleter): Promise<string | null> {
   try {
@@ -90,8 +92,8 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
         break
     }
     return null
-  } catch {
-    return 'Failed to delete photo'
+  } catch (err: unknown) {
+    return signedOutOr(err, 'Failed to delete photo')
   }
 }
 

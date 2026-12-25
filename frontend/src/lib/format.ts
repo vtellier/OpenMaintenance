@@ -58,7 +58,12 @@ export function formatHours(hours: number | null | undefined): string {
   return Math.round(hours).toLocaleString() + ' h'
 }
 
+/** What a form says after a write answered 401: the page is kept, with what was typed (doc/gui/sign-in.md). */
+export const signedOutMessage = 'You are signed out. Sign in in another tab, then save again.'
+
+/** The reason of a failed write: that the browser is signed out, the server's own, or `fallback` without one. */
 export async function extractErrorMessage(err: unknown, fallback: string): Promise<string> {
+  if (responseOf(err)?.status === 401) return signedOutMessage
   if (err && typeof err === 'object' && 'response' in err) {
     try {
       const json = await (err as { response: Response }).response.json()
