@@ -3,7 +3,7 @@ import type { Task } from '@generated/api/models/Task'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { formatCalendarDate } from '@/lib/calendar-date'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
-import { isDecommissioned } from '@/lib/decommissioning'
+import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
 import { formatHours } from '@/lib/format'
 import { lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
 import type { SetAsideReason } from '@/lib/setAside'
@@ -44,7 +44,7 @@ export interface CardLine {
  */
 export function cardStatusLine(tasks: CardTask[], equipment: CardEquipment, now: Date = new Date()): CardLine {
   if (isDecommissioned(equipment)) {
-    return { text: 'Out of service since ' + formatCalendarDate(equipment.decommissionedAt, now), color: 'muted' }
+    return { text: outOfServiceSinceText(equipment, now), color: 'muted' }
   }
   const overdue = tasks.filter(t => t.dueStatus === 'overdue' && t.setAside == null)
   if (overdue.length > 0) return { text: overdue.length + ' overdue', color: 'late' }

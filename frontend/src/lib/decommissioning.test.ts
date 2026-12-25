@@ -52,4 +52,9 @@ describe('outOfServiceSinceText', () => {
   it('reads "Out of service since 3 Mar 2024"', () => {
     expect(outOfServiceSinceText({ decommissionedAt: '2024-03-03' })).toBe('Out of service since 3 Mar 2024')
   })
+
+  it('reads the year against the reader\'s now, given one', () => {
+    expect(outOfServiceSinceText({ decommissionedAt: '2026-06-01' }, new Date(2026, 11, 25, 12))).toBe('Out of service since 1 Jun')
+    expect(outOfServiceSinceText({ decommissionedAt: '2026-06-01' }, new Date(2027, 0, 15, 12))).toBe('Out of service since 1 Jun 2026')
+  })
 })

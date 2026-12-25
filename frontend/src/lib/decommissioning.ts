@@ -14,8 +14,8 @@ export function isDecommissioned(equipment: DecommissionableEquipment): boolean 
 }
 
 /** The line an out-of-service equipment shows where its name stands: "Out of service since 3 Mar 2024". */
-export function outOfServiceSinceText(equipment: DecommissionableEquipment): string {
-  return 'Out of service since ' + formatCalendarDate(equipment.decommissionedAt)
+export function outOfServiceSinceText(equipment: DecommissionableEquipment, now: Date = new Date()): string {
+  return 'Out of service since ' + formatCalendarDate(equipment.decommissionedAt, now)
 }
 
 /** How many of the equipments are decommissioned: the count "Show decommissioned (2)" gives. */
