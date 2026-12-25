@@ -44,7 +44,11 @@ test('the due status follows the date of the device, not the UTC date', async ({
   })
 
   await page.goto('/')
-  await expect(page.locator('.task-row', { hasText: task })).toContainText(expected)
+  // Overdue tasks moved to Do next (#325 slice 1), due-soon ones stay in
+  // their equipment block: unfold, then read the text where the task stands.
+  const more = page.getByRole('button', { name: /See \d+ more overdue/ })
+  if (await more.count() > 0) await more.click()
+  await expect(page.locator('.do-next, .equipment-block').filter({ hasText: task })).toContainText(expected)
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('main')).toContainText(rowText)
   await page.goto('/s/my-space/equipments')

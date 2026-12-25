@@ -36,11 +36,16 @@ test('with no equipment, the Dashboard is all caught up and points to adding the
   await expect(page.locator('.hours-banner')).toHaveCount(0)
 })
 
-test('with equipments and nothing due, the Dashboard is all caught up, with no call to add one', async ({ page }) => {
+test('with equipments and nothing due, Do next says nothing is late, with no call to add one', async ({ page }) => {
   await stubLists(page, [STUB_EQUIPMENT])
 
   await page.goto('/')
-  await expect(page.getByText("You're all caught up. Nothing due right now.")).toBeVisible()
+  // Since #325 slice 1 the overdue tasks are Do next, which answers for the
+  // nothing-due case; the old caught-up text belongs to the empty space.
+  await expect(page.locator('.do-next')).toContainText(
+    'Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below.',
+  )
+  await expect(page.getByText("You're all caught up. Nothing due right now.")).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Add your first equipment' })).toHaveCount(0)
 })
 

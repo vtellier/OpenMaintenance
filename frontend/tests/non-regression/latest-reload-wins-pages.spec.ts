@@ -5,8 +5,9 @@ import { holdNextGet, markHandled, releaseAndWait } from '../held-reload'
  * Bug: on History, in the intervention photos, on the Dashboard and on the
  * Equipments list, two reloads can overlap, and the older one's response
  * could land last and show stale data: a deleted intervention or photo came
- * back, a task just done was due again, a new equipment was missing. Only the
- * latest reload may set what the page shows (as on Equipment detail, #196).
+ * back, a task just done or set aside came back due, a new equipment was
+ * missing. Only the latest reload may set what the page shows (as on
+ * Equipment detail, #196).
  * Issue: #214
  * Fixed in: 89d525c
  *
@@ -76,38 +77,41 @@ test('Photos: a photo deleted while an older reload is still loading does not co
   await expect(photoY).toHaveCount(0)
 })
 
-test('Dashboard: a task done while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
+test('Dashboard: a task set aside while an older reload is still loading does not come back when that reload lands', async ({ page }) => {
+  // Two overdue tasks old enough to hold Do next's first two card slots when
+  // this file runs (the run shares one database and files run alphabetically).
   const names: string[] = []
-  for (const label of ['Alpha', 'Beta']) {
+  for (const [label, doneDate] of [['Alpha', '2011-01-01'], ['Beta', '2011-06-01']] as const) {
     const eq = await apiPost(page, '/spaces/my-space/equipments', { name: `Latest Reload Dash ${label}` })
-    const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Latest Reload Dash ${label} Task`, months_interval: 12 })
-    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2024-01-01' })
+    const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Latest Reload Dash ${label} Task`, months_interval: 1 })
+    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: doneDate })
     names.push(`Latest Reload Dash ${label} Task`)
   }
   await markHandled(page, '/api/spaces/my-space/tasks')
 
   await page.goto('/')
-  const alpha = page.locator('.task-row', { hasText: names[0] })
-  const beta = page.locator('.task-row', { hasText: names[1] })
+  const alpha = page.locator('.do-next__grid .card').filter({ hasText: names[0] })
+  const beta = page.locator('.do-next__grid .card').filter({ hasText: names[1] })
   await expect(alpha).toBeVisible()
   await expect(beta).toBeVisible()
 
-  // Done on Alpha: the reload after the save lacks Alpha but has Beta, held back.
+  // Set Alpha aside: the reload after the save lacks Alpha but has Beta, held back.
   const hold = await holdNextGet(page, '**/api/spaces/my-space/tasks*')
-  const modal = page.locator('.dialog')
-  await alpha.getByRole('button', { name: 'Log work' }).click()
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
+  const dialog = page.getByRole('dialog')
+  await alpha.getByRole('button', { name: 'Set aside' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
   await hold.answered
 
-  // Done on Beta: its reload lands first and lacks both.
-  await beta.getByRole('button', { name: 'Log work' }).click()
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
+  // Set Beta aside: its reload lands first and lacks both.
+  await beta.getByRole('button', { name: 'Set aside' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
   await expect(alpha).toHaveCount(0)
   await expect(beta).toHaveCount(0)
 
   // Alpha's reload lands last, with Beta still due: the page must ignore it.
   await releaseAndWait(page, hold.release)
+  await expect(alpha).toHaveCount(0)
   await expect(beta).toHaveCount(0)
 })

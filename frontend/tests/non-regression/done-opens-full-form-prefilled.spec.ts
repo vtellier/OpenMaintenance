@@ -7,19 +7,20 @@ import { API, expect, Page, test } from '../fixtures'
  * a task row of the equipment page carries no button: it opens the task
  * page. Since #323 the task page's Log work opens the Log work screen with
  * the task ticked, and the equipment page's own Log work sits in Done before;
- * the Dashboard card still opens the present form until Home is redone.
+ * since #325 slice 1 the Dashboard's Do next card opens the Log work screen
+ * too, and the form stays for editing a job and replacing an hour meter.
  * Issue: #107, #323
  * Fixed in: open
  */
 
-async function equipmentWithOverdueTask(page: Page, name: string, equipment: Record<string, unknown>, monthsInterval = 1) {
+async function equipmentWithOverdueTask(page: Page, name: string, equipment: Record<string, unknown>, monthsInterval = 1, doneDate = '2025-01-01') {
   const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, { data: { name, ...equipment } })).json()
   const taskName = `${name} Task`
   const task = await (await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: taskName, months_interval: monthsInterval },
   })).json()
   // An old intervention makes the task overdue, so the Dashboard lists it.
-  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: '2025-01-01' } })
+  await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: doneDate } })
   return { eq, task, taskName }
 }
 
@@ -31,29 +32,37 @@ function localToday(page: Page): Promise<string> {
   })
 }
 
-test('Done on the Dashboard opens the full form prefilled and saves it', async ({ page }) => {
-  // A yearly task: done today, it is OK in any month (#116).
-  const { eq, task, taskName } = await equipmentWithOverdueTask(page, 'Done Full Form Boat', { tracks_hours: true, hours: 100 }, 12)
+test('Done on the Dashboard opens the Log work screen prefilled and saves it', async ({ page }) => {
+  // Done long ago on a monthly task: overdue, and old enough to hold one of
+  // Do next's three card slots (the run shares one database and files run
+  // alphabetically).
+  const { task, taskName } = await equipmentWithOverdueTask(page, 'Done Full Form Boat', { tracks_hours: true, hours: 100 }, 1, '2014-06-01')
 
   await page.goto('/')
-  const row = page.locator('.task-row', { hasText: taskName })
-  await row.getByRole('button', { name: 'Log work' }).click()
+  await page.locator('.do-next__grid .card').filter({ hasText: taskName })
+    .getByRole('link', { name: 'Log work' }).click()
+  await page.waitForURL(`/s/my-space/log?task=${task.id}`)
 
-  const modal = page.locator('.dialog')
-  await expect(modal.getByRole('heading', { name: 'Log work' })).toBeVisible()
-  await expect(modal.getByLabel('Equipment', { exact: true })).toHaveValue(String(eq.id))
-  await expect(modal.getByLabel('One-off repair')).not.toBeChecked()
-  await expect(modal.getByLabel('Task', { exact: true })).toHaveValue(String(task.id))
-  await expect(modal.getByLabel('Date', { exact: true })).toHaveValue(await localToday(page))
-  await expect(modal.getByLabel('Hours', { exact: true })).toHaveValue('100')
-  await expect(modal.getByText('Save the job to attach photos.')).toBeVisible()
+  // Step 2 opens with the task as the only job, prefilled: today, the
+  // equipment's current reading.
+  const job = page.locator('.log-work__job').filter({ hasText: taskName })
+  await expect(job).toBeVisible()
+  await expect(job).toContainText('Done Full Form Boat')
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue(await localToday(page))
+  await expect(page.getByLabel('Done Full Form Boat, hours')).toHaveValue('100')
 
   // The location the quick log used to ask for (#97) is saved, trimmed.
-  await modal.getByLabel('Place', { exact: true }).fill('  Marina Done  ')
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
-  // The task is OK now: it leaves the Dashboard.
-  await expect(row).toHaveCount(0)
+  await page.getByLabel('Place', { exact: true }).fill('  Marina Done  ')
+  await page.getByRole('button', { name: 'Save 1 job' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('1 job logged')).toBeVisible()
+  // Done returns to the task page, the way in the address names.
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await page.waitForURL(`/s/my-space/tasks/${task.id}`)
+
+  // The task is done today: it leaves Do next.
+  await page.goto('/')
+  await expect(page.locator('.do-next')).not.toContainText(taskName)
 
   const interventions: { location?: string | null }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
   expect(interventions.map(i => i.location ?? null)).toContain('Marina Done')
