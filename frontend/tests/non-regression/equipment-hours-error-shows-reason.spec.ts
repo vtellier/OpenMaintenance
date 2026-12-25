@@ -13,7 +13,7 @@ test('creating an equipment with negative hours shows the reason', async ({ page
   await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
 
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Add equipment' })
   await modal.getByPlaceholder('e.g. Main Engine').fill('Negative Hours Engine')
   await modal.getByRole('checkbox', { name: 'It has an hour meter' }).check()
   await modal.getByLabel('Reading now').fill('-5')

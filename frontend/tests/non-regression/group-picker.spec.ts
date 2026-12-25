@@ -14,7 +14,7 @@ test('the picker lists No group, the groups by name, then + New group', async ({
 
   await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  const picker = page.locator('.modal').getByLabel('Group', { exact: true })
+  const picker = page.getByRole('dialog', { name: 'Add equipment' }).getByLabel('Group', { exact: true })
   await expect(picker).toHaveValue('')
   const options = picker.getByRole('option')
   await expect(options.filter({ hasText: 'Picker Order Zulu' })).toHaveCount(1)
@@ -33,7 +33,7 @@ test('"+ New group" refuses a name another group has, ignoring case, and creates
 
   await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Add equipment' })
   await modal.getByLabel('Group', { exact: true }).selectOption({ label: '+ New group' })
   const newGroup = modal.locator('.group-picker__new')
   await newGroup.getByLabel('New group name').fill('picker taken MASTS')
@@ -55,7 +55,7 @@ test('Cancel on "+ New group" puts the picker back to the group picked before', 
 
   await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Add equipment' })
   const picker = modal.getByLabel('Group', { exact: true })
   await picker.selectOption({ label: '🗂️ Picker Kept Booms' })
   await expect(picker).toHaveValue(String(kept.id))
@@ -83,7 +83,7 @@ test('Cancel on "+ New group" puts the picker back to the group picked before', 
 test('Cancel on "+ New group" with No group puts the picker back to No group', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Add equipment' })
   const picker = modal.getByLabel('Group', { exact: true })
   await expect(picker).toHaveValue('')
 
@@ -125,7 +125,7 @@ test('Picking an existing group while the "+ New group" form is open closes the 
 
   await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Add equipment' })
   const picker = modal.getByLabel('Group', { exact: true })
   await picker.selectOption({ label: '+ New group' })
   const newGroup = modal.locator('.group-picker__new')

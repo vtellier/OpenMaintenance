@@ -66,13 +66,12 @@ test.describe('in Pacific/Kiritimati (UTC+14)', () => {
 
     await page.goto('/s/my-space/equipments')
     await page.getByRole('button', { name: 'Add', exact: true }).click()
-    const form = page.locator('.modal')
+    const form = page.getByRole('dialog', { name: 'Add equipment' })
     await form.getByPlaceholder('e.g. Main Engine').fill(equipment)
     await form.getByLabel('In service since').fill('2024-05-01')
     await form.getByRole('button', { name: 'Save' }).click()
-    await expect(form).toBeHidden()
-
-    await page.locator('.card').filter({ hasText: equipment }).click()
+    // Saving a new equipment opens its page (#322).
+    await page.waitForURL(/\/s\/my-space\/equipments\/\d+$/)
     // The date shows in the About part (the detail header of before #322 is gone).
     const about = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'About', level: 2 }) })
     await expect(about).toContainText('In service since')

@@ -50,7 +50,7 @@ test('with no equipment and no group, the Equipments list says so and its call o
   await page.goto('/s/my-space/equipments')
   await expect(page.getByText('Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents.')).toBeVisible()
   await page.getByRole('button', { name: 'Add your first equipment' }).click()
-  await expect(page.locator('.modal').getByRole('heading', { name: 'Add equipment' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Add equipment' })).toBeVisible()
 })
 
 test('with every equipment out of service and no group, the Equipments list says none is in service, and Show out of service lists them', async ({ page }) => {

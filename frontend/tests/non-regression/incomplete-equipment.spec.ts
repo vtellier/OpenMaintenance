@@ -22,7 +22,7 @@ test('an equipment added without a reading is incomplete until each value is fil
   // Add it with the hour-meter on and the reading left empty.
   await page.goto('/s/my-space/equipments')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Add equipment' })
   await modal.getByPlaceholder('e.g. Main Engine').fill('Incomplete Outboard')
   await modal.locator('.toggle-switch').click()
   await expect(modal.getByLabel('Reading now')).toHaveValue('')
