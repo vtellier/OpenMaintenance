@@ -147,11 +147,35 @@ test('the three ways in: nothing ticked, a task opened at step 2, an equipment\'
   await expect(page.locator('.log-work__job').filter({ hasText: 'LW4 Oil change' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Save 1 job' })).toBeVisible()
 
-  // Log work on the equipment page: step 1 shows that equipment's tasks.
+  // Log work on the equipment page: step 1 shows that equipment's tasks only.
   await page.goto(`/s/my-space/log?equipment=${winch.id}`)
-  await expect(page.getByLabel('Filter tasks')).toHaveValue('LW4 Winch')
+  await expect(page.getByLabel('Filter tasks')).toHaveValue('')
   await expect(row(page, 'LW4 Grease')).toBeVisible()
   await expect(row(page, 'LW4 Oil change')).toHaveCount(0)
+})
+
+test('an equipment way in selects by id: its tasks only, its section unfolded, the one-off On preset to it', async ({ page }) => {
+  // 'LW15 Main engine' and 'LW15 Main engine trailer': a name filter would match both.
+  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'LW15 Main engine', commissioned_at: '2020-01-01' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'LW15 Oil change', months_interval: 1 })
+  const trailer = await apiPost(page, '/spaces/my-space/equipments', { name: 'LW15 Main engine trailer', commissioned_at: '2020-01-01' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: trailer.id, name: 'LW15 Trailer lights', months_interval: 12 })
+  const dinghy = await apiPost(page, '/spaces/my-space/equipments', { name: 'LW15 Old dinghy', commissioned_at: '2020-01-01', decommissioned_at: '2021-06-01' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: dinghy.id, name: 'LW15 Hull check', months_interval: 12 })
+
+  // The engine's tasks only: the trailer's stay out, though its name contains the engine's.
+  await page.goto(`/s/my-space/log?equipment=${engine.id}`)
+  await expect(row(page, 'LW15 Oil change')).toBeVisible()
+  await expect(row(page, 'LW15 Trailer lights')).toHaveCount(0)
+  await expect(row(page, 'LW15 Hull check')).toHaveCount(0)
+  // The one-off's On is preset to the equipment.
+  await expect(page.getByLabel('On', { exact: true })).toHaveValue(String(engine.id))
+
+  // A decommissioned equipment: its Out of service section is unfolded and its tasks show.
+  await page.goto(`/s/my-space/log?equipment=${dinghy.id}`)
+  await expect(row(page, 'LW15 Hull check')).toBeVisible()
+  await expect(row(page, 'LW15 Oil change')).toHaveCount(0)
+  await expect(page.getByLabel('On', { exact: true })).toHaveValue(String(dinghy.id))
 })
 
 test('a failed load says so with Try again, and a later success clears it', async ({ page, expectErrors }) => {

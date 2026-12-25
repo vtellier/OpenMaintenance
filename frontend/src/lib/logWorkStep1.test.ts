@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import {
-  continueLabel, equipmentFilterPreset, jobCount, logWorkEntry, logWorkHref, logWorkSections, taskMatchesFilter,
+  continueLabel, jobCount, logWorkEntry, logWorkHref, logWorkSections, taskMatchesFilter,
 } from '@/lib/logWorkStep1'
 
 // The rules of Log work's step 1, choose the jobs (doc/gui/interventions.md,
@@ -164,12 +164,37 @@ describe('logWorkHref: the address of each way in', () => {
   })
 })
 
-describe('equipmentFilterPreset: the filter an equipment page opens with', () => {
-  it('is the equipment\'s name, so step 1 shows its tasks', () => {
-    expect(equipmentFilterPreset(10, [engine, winch])).toBe('Main Engine')
+describe('logWorkSections: the equipment an equipment page opens with', () => {
+  it('keeps only that equipment\'s tasks, whatever their names', () => {
+    // 'Main Engine' as a name filter would also match 'Main Engine Trailer'.
+    const trailer = equipment({ id: 13, name: 'Main Engine Trailer' })
+    const tasks = [
+      task({ id: 1, equipmentId: 10, name: 'Oil change', dueStatus: 'overdue', urgency: 1.5 }),
+      task({ id: 2, equipmentId: 13, name: 'Trailer lights', dueStatus: 'ok' }),
+      task({ id: 3, equipmentId: 11, name: 'Strip and grease', dueStatus: 'ok' }),
+    ]
+    expect(names(logWorkSections(tasks, [engine, winch, trailer], '', 10))).toEqual([['Overdue', ['Oil change']]])
   })
 
-  it('is empty when the equipment is not in the space', () => {
-    expect(equipmentFilterPreset(99, [engine])).toBe('')
+  it('keeps the text filter working on top of the equipment', () => {
+    const tasks = [
+      task({ id: 1, equipmentId: 10, name: 'Oil change', dueStatus: 'overdue', urgency: 1.5 }),
+      task({ id: 2, equipmentId: 10, name: 'Impeller', dueStatus: 'ok' }),
+      task({ id: 3, equipmentId: 11, name: 'Impeller', dueStatus: 'ok' }),
+    ]
+    expect(names(logWorkSections(tasks, [engine, winch], 'impeller', 10))).toEqual([['Everything else', ['Impeller']]])
+    expect(logWorkSections(tasks, [engine, winch], 'nothing matches', 10)).toEqual([])
+  })
+
+  it('keeps a decommissioned equipment\'s tasks in Out of service', () => {
+    const tasks = [
+      task({ id: 1, equipmentId: 12, name: 'Hull check', dueStatus: undefined }),
+      task({ id: 2, equipmentId: 10, name: 'Oil change', dueStatus: 'overdue', urgency: 1.5 }),
+    ]
+    expect(names(logWorkSections(tasks, [engine, oldDinghy], '', 12))).toEqual([['Out of service', ['Hull check']]])
+  })
+
+  it('shows nothing when the equipment is not in the space', () => {
+    expect(logWorkSections([task({ id: 1, name: 'Oil change' })], [engine], '', 99)).toEqual([])
   })
 })
