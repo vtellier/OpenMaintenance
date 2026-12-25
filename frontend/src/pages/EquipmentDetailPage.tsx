@@ -13,7 +13,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormDialog } from '@/components/FormDialog'
 import { Icon } from '@/components/icons'
-import { LeaveGuard } from '@/components/LeaveGuard'
+import { LeaveQuestion } from '@/components/LeaveGuard'
 import { ListRow } from '@/components/ListRow'
 import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
@@ -22,6 +22,7 @@ import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { TaskFormModal } from '@/components/TaskFormModal'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { apiToday, today } from '@/lib/calendar-date'
 import { signedOutMessage } from '@/lib/format'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
@@ -134,6 +135,10 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // flight.
   const [deletePhotoTarget, setDeletePhotoTarget] = useState<EquipmentPhoto | null>(null)
   const [deletingPhoto, setDeletingPhoto] = useState(false)
+
+  // Leaving asks while a document or the equipment's photo uploads. The
+  // question shows over a viewer, whose keys do nothing meanwhile.
+  const { pendingLeave, leave, keep } = useLeaveGuard(uploading || addingPhoto)
 
   // Two reloads can overlap (a save, then a delete before the save's reload
   // has landed), and the older one's response can land last. Each reload
@@ -656,7 +661,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             onClose={() => { setViewingPhotoName(null); setViewerError(null); setDeletePhotoTarget(null); setPhotoConfirmError(null) }}
             menuItems={viewerMenuItems}
             error={viewerError}
-            suspended={deletePhotoTarget !== null}
+            suspended={deletePhotoTarget !== null || pendingLeave !== null}
           />
         )}
         {deletePhotoTarget && (
@@ -687,6 +692,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             onIndexChange={() => {}}
             onClose={() => setViewingDoc(null)}
             menuItems={[{ label: 'Download', href: viewingDoc.url, download: viewingDoc.originalName }]}
+            suspended={pendingLeave !== null}
           />
         )}
         <Message text={photoMessage} onExpire={() => setPhotoMessage(null)} />
@@ -706,7 +712,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         {actions}
       </PageTopBar>
       {content}
-      <LeaveGuard unsaved={uploading || addingPhoto} />
+      {pendingLeave !== null && <LeaveQuestion onLeave={leave} onKeep={keep} />}
     </section>
   )
 }

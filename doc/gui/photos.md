@@ -24,7 +24,7 @@ In a list, a task's picture is its first photo, or its equipment's picture. Past
 
 ## Leaving before a photo is stored
 
-- **While a photo or a document uploads**, leaving the page asks first: a link asks "Leave without saving?", Back, reload and a closed tab get the browser's own asking. This holds for a photo of a task, of past work and of an equipment, and for a document.
+- **While a photo or a document uploads**, leaving the page asks first: a link asks "Leave without saving?", Back, reload and a closed tab get the browser's own asking. This holds for a photo of a task, of past work and of an equipment, and for a document. Asked over the [viewer](#viewer), the question takes the keys: Escape answers Keep editing and leaves the viewer open, and the arrow keys and Tab do not reach it.
 - **On Edit equipment**, **Save** waits for the photo: it is disabled until the photo is stored or refused.
 - **On Log work**, the photos are kept until the save: see [Saving](./interventions.md#saving) and [The result](./interventions.md#the-result).
 
