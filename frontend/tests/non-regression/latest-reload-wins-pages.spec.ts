@@ -9,6 +9,12 @@ import { holdNextGet, markHandled, releaseAndWait } from '../held-reload'
  * latest reload may set what the page shows (as on Equipment detail, #196).
  * Issue: #214
  * Fixed in: 89d525c
+ *
+ * The Equipments-list test was removed in #322: saving a new equipment now
+ * opens its page, so while a reload is in flight (the list hidden behind
+ * "Loading equipment...") no second list mutation is reachable any more —
+ * the header's Add navigates away. The race it pinned can no longer happen;
+ * the latest-reload guard stays in EquipmentsPage.
  */
 
 // A 1×1 PNG.
@@ -133,37 +139,4 @@ test('Dashboard: a task done while an older reload is still loading does not com
   // Alpha's reload lands last, with Beta still due: the page must ignore it.
   await releaseAndWait(page, hold.release)
   await expect(beta).toHaveCount(0)
-})
-
-test('Equipments: an equipment added while an older reload is still loading is not missing when that reload lands', async ({ page }) => {
-  // Adding an equipment waits for its own reload, so the older reload is a
-  // group rename's.
-  const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Latest Reload Group' })
-  await apiPost(page, '/spaces/my-space/equipments', { name: 'Latest Reload Equip Alpha', group_id: group.id })
-  await markHandled(page, '/api/spaces/my-space/equipments')
-  await page.goto('/s/my-space/equipments')
-  const section = page.locator('.equipment-group').filter({ hasText: 'Latest Reload Group' })
-  await expect(section).toContainText('Latest Reload Equip Alpha')
-
-  // Rename the group: the reload after the save has Alpha only, held back.
-  const hold = await holdNextGet(page, '**/api/spaces/my-space/equipments')
-  const modal = page.locator('.modal')
-  await section.getByRole('button', { name: 'Group actions' }).click()
-  await section.getByRole('button', { name: 'Rename', exact: true }).click()
-  await modal.getByLabel('Group name').fill('Latest Reload Group2')
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
-  await hold.answered
-
-  // Add Beta: its reload lands first and has both.
-  await page.getByRole('button', { name: 'Add', exact: true }).click()
-  await modal.getByPlaceholder('e.g. Main Engine').fill('Latest Reload Equip Beta')
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
-  const beta = page.getByText('Latest Reload Equip Beta')
-  await expect(beta).toBeVisible()
-
-  // The rename's reload lands last, without Beta: the page must ignore it.
-  await releaseAndWait(page, hold.release)
-  await expect(beta).toBeVisible()
 })
