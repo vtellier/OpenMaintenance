@@ -1,4 +1,5 @@
 import { API, apiPost, expect, test } from '../fixtures'
+import { scopeLists } from '../home-helpers'
 import type { Locator, Page } from '../fixtures'
 
 /**
@@ -54,16 +55,20 @@ async function expectCentred(frame: Locator, item: Locator) {
 test('a portrait photo fills its frame on Do next cards, equipment cards and the top of the equipment page', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Crop Frame Engine', icon: '⛵' })
   await uploadPhoto(page, eq.id, 'crop-portrait.png')
-  // An old past work makes the task overdue, so it tops Do next on Home: the
-  // run shares one database with the specs that ran before, and only the
-  // three most urgent overdue tasks show as cards.
+  // An old past work makes the task overdue, so Home lists it in Do next.
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Crop Frame Oil', months_interval: 1 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '1970-01-01', comments: 'Crop frame marker' })
 
-  // Home: the Do next card's picture.
+  // Home: the Do next card's picture. The run shares one database, so the
+  // lists Home loads are scoped to this spec's equipment
+  // (tests/home-helpers.ts): no other spec's overdue task can take the three
+  // card slots this task must hold.
+  await scopeLists(page, [eq.id])
   await page.goto('/s/my-space/')
   const doNextCard = page.locator('.do-next__grid').locator('.card').filter({ hasText: 'Crop Frame Oil' })
   await expectPhotoFillsFrame(doNextCard.locator('.card__picture'))
+  // The pages below read the shared lists whole again.
+  await page.unroute(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/)
 
   // The Equipments list: the wide equipment card.
   await page.goto('/s/my-space/equipments')
