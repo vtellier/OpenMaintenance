@@ -124,7 +124,8 @@ test('a photo added on the page is saved at once and shows in the grid', async (
   await page.getByLabel('Add a photo', { exact: true }).setInputFiles([
     { name: 'past-work-deck.png', mimeType: 'image/png', buffer: PNG },
   ])
-  await expect(page.getByRole('img', { name: 'past-work-deck.png' })).toBeVisible()
+  // The grid names a photo by its place in it, not by its file (photoAltText).
+  await expect(page.getByRole('img', { name: 'Photo 1 of Past Work Photo Service' })).toBeVisible()
 })
 
 test('a History row opens the past-work page, and Back returns to the filters', async ({ page }) => {

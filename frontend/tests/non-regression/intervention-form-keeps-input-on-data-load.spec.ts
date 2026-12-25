@@ -26,12 +26,13 @@ test('what the user typed survives the page data arriving while the form is open
   await expect(secondJob).toBeVisible()
 
   // Delete the first job: the reload after it is held back, with the list as
-  // the server held it then.
+  // the server held it then. The confirm is the shared one of the new look
+  // (#324).
   const hold = await holdNextGet(page, `**${interventionsPath}`)
   await firstJob.getByRole('button', { name: 'Del' }).click()
-  const confirm = page.locator('.modal')
-  await confirm.getByRole('button', { name: 'Delete' }).click()
-  await expect(confirm).toBeHidden()
+  const confirm = page.getByRole('dialog', { name: 'Delete job' })
+  await confirm.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(confirm).toHaveCount(0)
   await hold.answered
 
   // While that reload is in flight, open the second job's form and type.

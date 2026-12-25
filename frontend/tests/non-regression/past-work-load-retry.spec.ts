@@ -9,12 +9,19 @@ import { apiPost, expect, failedRequest, test } from '../fixtures'
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
 
-/** Fails the next GET of one intervention, then lets the reads through. */
-async function failNextJobRead(page: import('../fixtures').Page, id: number) {
-  let fail = true
+/**
+ * Fails one GET of one intervention, then lets the reads through. The route
+ * reads the job first on every full page load (page.tsx looks it up to move
+ * the address to the job's space), so a test that arms this before the load
+ * skips that read (skip = 1); armed once the page is loaded, the next GET is
+ * the page's own (skip = 0).
+ */
+async function failNextJobRead(page: import('../fixtures').Page, id: number, skip = 0) {
+  let gets = 0
+  let failed = false
   await page.route('**/api/interventions/*', route => {
-    if (fail && route.request().method() === 'GET') {
-      fail = false
+    if (!failed && route.request().method() === 'GET' && ++gets > skip) {
+      failed = true
       return route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' })
     }
     return route.continue()
@@ -27,7 +34,9 @@ test('Try again after a failed load clears the error and shows the job', async (
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Past Work Retry Service', months_interval: 12 })
   const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24' })
 
-  const path = await failNextJobRead(page, inv.id)
+  // The route's own lookup reads the job first on the load: skip it, and fail
+  // the page's read.
+  const path = await failNextJobRead(page, inv.id, 1)
   expectErrors(failedRequest(path, 500))
 
   await page.goto(`/s/my-space/history/${inv.id}`)
