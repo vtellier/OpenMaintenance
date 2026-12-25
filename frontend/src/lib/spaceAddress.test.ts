@@ -35,6 +35,7 @@ describe('spacePage', () => {
     ['/', { page: 'dashboard' }],
     ['/equipments', { page: 'equipments' }],
     ['/history', { page: 'history' }],
+    ['/history/12', { page: 'past-work', id: 12 }],
     ['/set-aside', { page: 'set-aside' }],
     ['/log', { page: 'log' }],
     ['/equipments/12', { page: 'equipment', id: 12, view: 'detail', tab: '' }],
@@ -53,7 +54,7 @@ describe('spacePage', () => {
     expect(spacePage(rest)).toEqual(want)
   })
 
-  it.each(['/settings', '/equipments/', '/equipments/abc', '/equipments/12/nope', '/tasks', '/tasks/', '/tasks/abc', '/tasks/12/nope', '/set-aside/', '/set-aside/x', '/space/', '/space/nope', '/nope', ''])('%s is no page of a space', rest => {
+  it.each(['/settings', '/equipments/', '/equipments/abc', '/equipments/12/nope', '/tasks', '/tasks/', '/tasks/abc', '/tasks/12/nope', '/history/', '/history/abc', '/history/12/nope', '/set-aside/', '/set-aside/x', '/space/', '/space/nope', '/nope', ''])('%s is no page of a space', rest => {
     expect(spacePage(rest)).toBeNull()
   })
 })
@@ -78,6 +79,11 @@ describe('legacySpacePage', () => {
   // The Log work page is new too: no old address names it.
   it('is null for the Log work page', () => {
     expect(legacySpacePage('/log')).toBeNull()
+  })
+
+  // The past-work page is new too: no old address names it.
+  it('is null for a past-work page', () => {
+    expect(legacySpacePage('/history/12')).toBeNull()
   })
 
   // Addresses from before v2.1.0 (doc/gui/navigation.md).

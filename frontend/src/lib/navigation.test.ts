@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bottomTabEntries, isActiveSection, logWorkPageOpen, topBarEntries } from '@/lib/navigation'
+import { backHref, bottomTabEntries, isActiveSection, logWorkPageOpen, topBarEntries } from '@/lib/navigation'
 
 describe('isActiveSection', () => {
   it.each<[string, string, boolean]>([
@@ -129,5 +129,26 @@ describe('logWorkPageOpen: the tabs hide while the Log work page is open, on a p
   it('is false with no current space', () => {
     expect(logWorkPageOpen(null, '/s/our-boat/log')).toBe(false)
     expect(logWorkPageOpen(null, '/')).toBe(false)
+  })
+})
+
+describe('backHref: Back on a page below a section (navigation.md)', () => {
+  const ORIGIN = 'http://localhost:5173'
+  const ABOVE = '/s/my-space/equipments/12'
+
+  it('leads to the page the user came from, when it was in the app', () => {
+    expect(backHref(ORIGIN + '/s/my-space/equipments/12', ORIGIN, ABOVE)).toBe('/s/my-space/equipments/12')
+    expect(backHref(ORIGIN + '/s/my-space/?from=home', ORIGIN, ABOVE)).toBe('/s/my-space/?from=home')
+  })
+
+  it('leads to the page above when opened from outside the app', () => {
+    expect(backHref('', ORIGIN, ABOVE)).toBe(ABOVE)
+    expect(backHref('https://another-site.example/page', ORIGIN, ABOVE)).toBe(ABOVE)
+    expect(backHref('not a url', ORIGIN, ABOVE)).toBe(ABOVE)
+  })
+
+  it('does not lead back to the sign-in page or off the app', () => {
+    expect(backHref(ORIGIN + '/sign-in', ORIGIN, ABOVE)).toBe(ABOVE)
+    expect(backHref(ORIGIN + '//another-site.example', ORIGIN, ABOVE)).toBe(ABOVE)
   })
 })

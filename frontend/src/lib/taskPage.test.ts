@@ -1,32 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
-  deleteTaskQuestion, descriptionParts, doneHeading, mayBeOverdue, outOfServiceText, readsTotalHours, taskBackHref, taskBackLabel,
+  deleteTaskQuestion, descriptionParts, doneHeading, mayBeOverdue, outOfServiceText, readsTotalHours, taskBackLabel,
   taskDeletedHash, taskPageTiming, wasTaskDeleted,
 } from '@/lib/taskPage'
 
-// The rules of the task page (doc/gui/tasks.md, "Task page"; navigation.md,
-// "Pages below a section"). Pages only render them.
+// The rules of the task page (doc/gui/tasks.md, "Task page"). Pages only
+// render them. Back's href is the common rule of navigation.md, tested with
+// the other navigation rules in navigation.test.ts; the label this page
+// gives it is tested here.
 
-const ORIGIN = 'http://localhost:5173'
 const EQUIPMENT = '/s/my-space/equipments/12'
-
-describe('taskBackHref', () => {
-  it('leads to the page the task was opened from, when it was in the app', () => {
-    expect(taskBackHref(ORIGIN + '/s/my-space/equipments/12', ORIGIN, EQUIPMENT)).toBe('/s/my-space/equipments/12')
-    expect(taskBackHref(ORIGIN + '/s/my-space/?from=home', ORIGIN, EQUIPMENT)).toBe('/s/my-space/?from=home')
-  })
-
-  it('leads to the equipment when opened from outside the app', () => {
-    expect(taskBackHref('', ORIGIN, EQUIPMENT)).toBe(EQUIPMENT)
-    expect(taskBackHref('https://another-site.example/page', ORIGIN, EQUIPMENT)).toBe(EQUIPMENT)
-    expect(taskBackHref('not a url', ORIGIN, EQUIPMENT)).toBe(EQUIPMENT)
-  })
-
-  it('does not lead back to the sign-in page or off the app', () => {
-    expect(taskBackHref(ORIGIN + '/sign-in', ORIGIN, EQUIPMENT)).toBe(EQUIPMENT)
-    expect(taskBackHref(ORIGIN + '//another-site.example', ORIGIN, EQUIPMENT)).toBe(EQUIPMENT)
-  })
-})
 
 describe('taskBackLabel', () => {
   it('names the equipment when Back leads to it', () => {
