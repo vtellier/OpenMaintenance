@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { Icon } from '@/components/icons'
 import { today } from '@/lib/calendar-date'
 import { readingFromInput } from '@/lib/hoursForm'
@@ -56,6 +56,14 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
   const expiryTasks = expiryTasksOf(jobs)
   const commentLabel = commonCommentLabel(count)
 
+  // A refusal shows under the job concerned, which the Save bar can leave
+  // off-screen: the page scrolls to it.
+  const refusalRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (refusal === null) return
+    refusalRef.current?.scrollIntoView({ block: 'center' })
+  }, [refusal])
+
   return (
     <section className="page log-work">
       <h1 ref={titleRef} tabIndex={-1}>Log work</h1>
@@ -70,6 +78,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
             onChange={onChange}
             locked={saving}
             refusal={refusal !== null && refusal.index === index ? refusal.reason : null}
+            rowRef={refusal !== null && refusal.index === index ? refusalRef : null}
           />
         ))}
       </div>
@@ -204,7 +213,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
       )}
 
       {refusal !== null && refusal.index === null && (
-        <div className="flash flash--error">{refusal.reason}</div>
+        <div ref={refusalRef} className="flash flash--error">{refusal.reason}</div>
       )}
 
       <div className="log-work__continue-bar">
@@ -222,7 +231,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 }
 
 /** A job of step 2: its name and equipment, and with more than one job its own comment. */
-function JobRow({ job, equipmentName, many, values, onChange, locked, refusal }: {
+function JobRow({ job, equipmentName, many, values, onChange, locked, refusal, rowRef }: {
   job: LogWorkJob
   equipmentName: string
   many: boolean
@@ -232,6 +241,8 @@ function JobRow({ job, equipmentName, many, values, onChange, locked, refusal }:
   locked: boolean
   /** The server's reason when this job was the refused one, under the job. */
   refusal: string | null
+  /** The row's ref when this job is the refused one: the page scrolls to it. */
+  rowRef: RefObject<HTMLDivElement | null> | null
 }) {
   const key = jobKey(job)
   const own = values.jobComments[key] ?? ''
@@ -239,7 +250,7 @@ function JobRow({ job, equipmentName, many, values, onChange, locked, refusal }:
   const name = job.kind === 'task' ? job.task.name : job.label
   const subtitle = job.kind === 'task' ? equipmentName : `${equipmentName} · one-off repair`
   return (
-    <div className="log-work__job">
+    <div className="log-work__job" ref={rowRef ?? undefined}>
       <div className="list-row">
         <span className="list-row__text">
           <span className="list-row__title">{name}</span>
