@@ -10,6 +10,7 @@ import { GiveDatesModal } from '@/components/GiveDatesModal'
 import { HomeDrawing } from '@/components/HomeDrawing'
 import { Icon } from '@/components/icons'
 import { ListRow } from '@/components/ListRow'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Message } from '@/components/Message'
 import { SetAsideFormModal } from '@/components/SetAsideFormModal'
 import { SpaceSwitcher } from '@/components/SpaceSwitcher'
@@ -100,9 +101,8 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   // as on Equipment detail, #196).
   const reloads = useRef(0)
 
-  // A later success leaves a load error in place: kept on purpose (React skill,
-  // "A reload shared by the effect and the handlers"); changing it is its own
-  // issue.
+  // A later success clears the load error, as on the past-work page (#324):
+  // Try again reloads, and what it loads replaces the error.
   const reload = useCallback(async (signal?: AbortSignal) => {
     const call = ++reloads.current
     try {
@@ -113,6 +113,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       if (signal?.aborted || call !== reloads.current) return
       setEquipments(eqs.map(toEquipmentRow))
       setTasks(ts.map(toTaskRow))
+      setLoadError(null)
     } catch {
       if (signal?.aborted || call !== reloads.current) return
       setLoadError('Failed to load data')
@@ -175,7 +176,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
 
   let content: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
-  else if (loadError) content = <div className="flash flash--error">{loadError}</div>
+  else if (loadError) content = <LoadFailed message={loadError} onRetry={() => reload()} />
   else {
     // Do next: the overdue tasks not set aside, most urgent first; the first
     // three are cards, the rest unfold as rows (doc/gui/dashboard.md, "Do next").
