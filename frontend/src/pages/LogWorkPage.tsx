@@ -15,6 +15,7 @@ import { byName } from '@/lib/equipmentGroups'
 import { equipmentChoices } from '@/lib/interventionForm'
 import { logWorkUnsaved } from '@/lib/logWorkLeave'
 import type { LogWorkDraft } from '@/lib/logWorkLeave'
+import { droppedPhotoUrls } from '@/lib/logWorkPhotos'
 import {
   continueLabel, jobCount, logWorkEntry, logWorkSections,
 } from '@/lib/logWorkStep1'
@@ -145,6 +146,19 @@ export function LogWorkPage({ slug }: { slug: string }) {
       reloads.current += 1
     }
   }, [reload])
+
+  // The object URLs of the photos held, revoked when a photo leaves the
+  // list and all of them when the page unmounts (lib/logWorkPhotos.ts), so
+  // a picked photo never leaks. A photo still held keeps its address, which
+  // the page is still showing.
+  const photosHeld = useRef<PickedPhoto[]>([])
+  useEffect(() => {
+    for (const url of droppedPhotoUrls(photosHeld.current, photos)) URL.revokeObjectURL(url)
+    photosHeld.current = photos
+  }, [photos])
+  useEffect(() => () => {
+    for (const photo of photosHeld.current) URL.revokeObjectURL(photo.url)
+  }, [])
 
   /**
    * A refresh after a save or an undo, quiet: it sets the rows it loads and
