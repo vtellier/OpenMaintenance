@@ -204,9 +204,11 @@ export function LogWorkPage({ slug }: { slug: string }) {
     setSaving(false)
   }
 
-  // Try again sends only what a failed photo still owes the jobs.
+  // Try again sends only what a failed photo still owes the jobs. Undo and
+  // Done wait while it runs: an undo during it would delete the jobs the
+  // retry still owes photos to.
   async function onRetryPhotos() {
-    if (result === null || retrying) return
+    if (result === null || retrying || undoing) return
     setRetrying(true)
     const ids = result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
     const photoFailures = await sendPhotos(result.photoFailures, ids, interventionApi)
@@ -219,7 +221,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
   // the page then returns to step 2 with everything as typed. Refused when
   // something changed since, it changes nothing and says so in the dialog.
   async function onUndo() {
-    if (result === null || undoing) return
+    if (result === null || undoing || retrying) return
     setUndoing(true)
     setUndoRefusal(null)
     const failure = await undoBatch(slug, result.undo, interventionApi)
@@ -360,7 +362,8 @@ export function LogWorkPage({ slug }: { slug: string }) {
  * equipment and what comes next of it — a task's next date or how late it
  * still is, a one-off repair in the history —, a photo that could not be
  * added with Try again, Undo until the dialog is closed, and Done, which
- * returns to the page Log work was opened from, or to Home.
+ * returns to the page Log work was opened from, or to Home. While a retry or
+ * an undo runs, Try again, Undo and Done wait: none may cut the other off.
  */
 function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing, undoRefusal, onUndo, onDone }: {
   title: string
@@ -391,15 +394,15 @@ function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing
         {photoFailures > 0 && (
           <div className="flash flash--error">
             {photoFailureText(photoFailures)}{' '}
-            <button type="button" className="button button--text" onClick={onRetry} disabled={retrying}>
+            <button type="button" className="button button--text" onClick={onRetry} disabled={retrying || undoing}>
               {retrying ? 'Trying again...' : 'Try again'}
             </button>
           </div>
         )}
         {undoRefusal !== null && <div className="flash flash--error">{undoRefusal}</div>}
         <div className="modal__actions">
-          <button type="button" className="button button--main" onClick={onDone}>Done</button>
-          <button type="button" className="button button--secondary" onClick={onUndo} disabled={undoing}>
+          <button type="button" className="button button--main" onClick={onDone} disabled={retrying || undoing}>Done</button>
+          <button type="button" className="button button--secondary" onClick={onUndo} disabled={undoing || retrying}>
             {undoing ? 'Undoing...' : 'Undo'}
           </button>
         </div>
