@@ -6,8 +6,9 @@ import type { Page } from '../fixtures'
  * "Where it is", "What it searches" and "Results") — the words in the
  * address so Back returns to the same results, the results by kind with the
  * highlighted passage, and every empty and failed state. The phone's Search
- * tab is pinned by `mobile-tab-bar.spec.ts`; the top bar's search box is
- * issue #326, slice 2.
+ * tab is pinned by `mobile-tab-bar.spec.ts`, the top bar's search box by
+ * `top-bar-search.spec.ts` (issue #326, slice 2). The field is found inside
+ * `.search-page`: the top bar's box shares its accessible name.
  * Issue: #326
  */
 
@@ -24,6 +25,12 @@ async function uploadDocument(page: Page, equipmentId: number, name: string, mim
   expect(res.ok(), await res.text()).toBeTruthy()
 }
 
+/** The page's own field, inside `.search-page`: the top bar's box shares
+ * its accessible name (issue #326, slice 2). */
+function field(page: Page) {
+  return page.locator('.search-page').getByLabel('Search', { exact: true })
+}
+
 /** The section of the results a heading names. */
 function section(page: Page, heading: string) {
   return page.locator('.search-page').locator('section')
@@ -34,7 +41,7 @@ test('the page opens with the cursor in the field and says what it finds', async
   await page.goto('/s/my-space/search')
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Search')
-  await expect(page.getByLabel('Search', { exact: true })).toBeFocused()
+  await expect(field(page)).toBeFocused()
   await expect(page.getByText('Finds everything written in My space: names, descriptions, comments on past work and document names.')).toBeVisible()
 })
 
@@ -42,7 +49,7 @@ test('typing "helice" finds "Hélice", highlighted, and Back from the result ret
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Wobble Hélice' })
   await page.goto('/s/my-space/search')
 
-  await page.getByLabel('Search', { exact: true }).fill('helice')
+  await field(page).fill('helice')
 
   // The words stand in the address, so Back returns to the same results.
   await expect(page).toHaveURL('/s/my-space/search?q=helice')
@@ -73,7 +80,7 @@ test('the results come by kind, in order, each row with its equipment, its passa
   })
 
   await page.goto('/s/my-space/search')
-  await page.getByLabel('Search', { exact: true }).fill('quokkaset')
+  await field(page).fill('quokkaset')
 
   // The four sections, in the order of the spec's table.
   await expect(page.locator('.search-page').getByRole('heading', { level: 2 })).toHaveText(['Tasks', 'Equipment', 'Documents', 'Past work'])
@@ -112,7 +119,7 @@ test('a document row opens as from its equipment: an image in the viewer, any ot
   await uploadDocument(page, eq.id, 'quill-notes.txt', 'text/plain', Buffer.from('notes'))
 
   await page.goto('/s/my-space/search')
-  await page.getByLabel('Search', { exact: true }).fill('quill')
+  await field(page).fill('quill')
 
   const documents = section(page, 'Documents')
   await documents.getByRole('button', { name: /quill-photo\.png/ }).click()
@@ -131,7 +138,7 @@ test('a section with more than twenty rows shows Show all and opens them all', a
   }
 
   await page.goto('/s/my-space/search')
-  await page.getByLabel('Search', { exact: true }).fill('zibble')
+  await field(page).fill('zibble')
 
   const equipments = section(page, 'Equipment')
   await expect(equipments.locator('.list-row')).toHaveCount(20)
@@ -144,7 +151,7 @@ test('a section with more than twenty rows shows Show all and opens them all', a
 
 test('nothing found says so, with the words', async ({ page }) => {
   await page.goto('/s/my-space/search')
-  await page.getByLabel('Search', { exact: true }).fill('gaskett')
+  await field(page).fill('gaskett')
 
   await expect(page.getByText('Nothing found for \u201Cgaskett\u201D. Text inside PDFs and photos isn\'t searched.')).toBeVisible()
   await expect(page.locator('.search-page').getByRole('heading', { level: 2 })).toHaveCount(0)
@@ -156,7 +163,7 @@ test('a failed search says so, and Try again runs it again', async ({ page, expe
 
   expectErrors(failedRequest('/api/spaces/my-space/search', 'net::ERR_FAILED'))
   await page.route(/\/api\/spaces\/my-space\/search/, route => route.abort())
-  await page.getByLabel('Search', { exact: true }).fill('faille')
+  await field(page).fill('faille')
 
   await expect(page.getByText('Could not search. Try again.')).toBeVisible()
   const retry = page.getByRole('button', { name: 'Try again' })
@@ -177,7 +184,7 @@ test('one character does not run a search yet', async ({ page }) => {
   await page.clock.install()
   await page.goto('/s/my-space/search')
 
-  await page.getByLabel('Search', { exact: true }).fill('h')
+  await field(page).fill('h')
   await page.clock.runFor(1000)
 
   expect(searches).toBe(0)
@@ -191,7 +198,7 @@ test('an out-of-service equipment and what belongs to it are found, marked', asy
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Yarrow Hull check', months_interval: 12 })
 
   await page.goto('/s/my-space/search')
-  await page.getByLabel('Search', { exact: true }).fill('yarrow')
+  await field(page).fill('yarrow')
 
   await expect(section(page, 'Equipment').getByRole('link', { name: /Yarrow Old Dinghy/ }))
     .toContainText('Out of service since 3 Mar 2024')

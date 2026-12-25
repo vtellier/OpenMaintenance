@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { SearchItem, SearchResults } from '@generated/api'
 import {
-  SEARCH_KINDS, nothingFound, nothingFoundText, searchFailedText, searchHref,
-  searchIntroText, searchQueryOf, searchRowOf, searchSectionsOf, showAllText,
+  SEARCH_KINDS, isSearchFocusKey, nothingFound, nothingFoundText, searchFailedText, searchHref,
+  searchIntroText, searchOpenHref, searchQueryOf, searchRowOf, searchSectionsOf, showAllText,
 } from '@/lib/search'
 
-// The Search page's rules (doc/gui/search.md, "Where it is" and "Results").
-// Issue #326, slice 1.
+// The Search page's and the top bar search box's rules (doc/gui/search.md,
+// "Where it is" and "Results"). Issue #326, slices 1 and 2.
 
 const item = (extra: Partial<SearchItem> = {}): SearchItem => ({ name: 'Row', passage: [], ...extra })
 
@@ -153,5 +153,35 @@ describe('searchSectionsOf', () => {
     }), 'my-space', { equipments: items })
     expect(sections[0].rows).toHaveLength(25)
     expect(sections[0].total).toBe(25)
+  })
+})
+
+describe('the `/` key of the top bar search box', () => {
+  const noModifier = { ctrlKey: false, metaKey: false, altKey: false }
+
+  it('moves the focus to the box when pressed alone, outside any field', () => {
+    expect(isSearchFocusKey('/', noModifier, false)).toBe(true)
+  })
+
+  it('does not move it with a modifier held, in a field, or on another key', () => {
+    expect(isSearchFocusKey('/', { ...noModifier, ctrlKey: true }, false)).toBe(false)
+    expect(isSearchFocusKey('/', { ...noModifier, metaKey: true }, false)).toBe(false)
+    expect(isSearchFocusKey('/', { ...noModifier, altKey: true }, false)).toBe(false)
+    expect(isSearchFocusKey('/', noModifier, true)).toBe(false)
+    expect(isSearchFocusKey('a', noModifier, false)).toBe(false)
+    expect(isSearchFocusKey('Enter', noModifier, false)).toBe(false)
+  })
+})
+
+describe('the address Enter in the top bar search box opens', () => {
+  it('holds the words from 2 characters on', () => {
+    expect(searchOpenHref('my-space', 'helice')).toBe('/s/my-space/search?q=helice')
+    expect(searchOpenHref('my-space', '  helice  ')).toBe('/s/my-space/search?q=helice')
+  })
+
+  it('is null below 2 characters, so Enter does nothing there', () => {
+    expect(searchOpenHref('my-space', 'h')).toBeNull()
+    expect(searchOpenHref('my-space', '')).toBeNull()
+    expect(searchOpenHref('my-space', '  ')).toBeNull()
   })
 })

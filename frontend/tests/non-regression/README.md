@@ -290,6 +290,7 @@ Requests to the app itself are not touched.
 | `home-load-retry.spec.ts` | Review of #325: a failed load on Home showed only "Failed to load data" with no Try again, and a later success never cleared the error — it is LoadFailed now, and a retry that succeeds clears it (issue #325) | — |
 | `mobile-home-header-lines.spec.ts` | Review of #325, `mobile` project only: at 360 px Home's overdue count stays beside the Do next title and Coming up's period picker beside the Late tasks checkbox, as the approved prototype has them, and nothing scrolls sideways (issue #325) | — |
 | `search-page.spec.ts` | Flow, not a bug: the Search page `/s/:slug/search` (doc/gui/search.md) — the words in the address so Back returns to the same results, typing "helice" finding "Hélice" with the matched words highlighted, the results by kind in order with each row's equipment, timing text or date, a document row opening as from its equipment, Show all on a section over twenty rows, and the empty and failed states (issue #326, slice 1) | — |
+| `top-bar-search.spec.ts` | Flow, not a bug: the search box of the top bar (doc/gui/search.md, "Where it is"; doc/gui/navigation.md) — the results in a panel under the box while typing without leaving the page, one character not searching yet, Enter opening the results on the Search page (Back from a result returning to them) and doing nothing below two characters, the `/` key moving the focus to the box except in a field, and a late answer never replacing the results of a newer search (issue #326, slice 2) | — |
 
 ## Flow map
 
@@ -461,7 +462,7 @@ is the bug.
 | Show all on a section with more than twenty rows | `search-page.spec.ts` |
 | Nothing found, a failed search with Try again, one character not searching yet, an out-of-service equipment and what belongs to it marked | `search-page.spec.ts` |
 | The phone's Search tab | `mobile-tab-bar.spec.ts` |
-| The top bar's search box (results while typing, Enter, the `/` key) | *Uncovered: issue #326, slice 2* |
+| The top bar's search box: results in a panel while typing, Enter, the `/` key, a late answer never replacing a newer search | `top-bar-search.spec.ts` |
 
 ### Settings (`doc/gui/settings.md`)
 

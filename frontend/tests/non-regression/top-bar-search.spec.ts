@@ -1,0 +1,193 @@
+import { apiPost, expect, test } from '../fixtures'
+import type { Page } from '../fixtures'
+
+/**
+ * Flow, not a bug: the search box of the top bar (doc/gui/search.md, "Where
+ * it is" and "Results"; doc/gui/navigation.md, "Navigation pattern
+ * (responsive)") — the results in a panel under the box while typing, Enter
+ * opening them on the Search page, the `/` key moving the focus to the box,
+ * and a late answer never replacing the results of a newer search.
+ * Issue: #326, slice 2.
+ *
+ * Runs only in the `chromium` project: the top bar shows from 1024 px up,
+ * and narrower viewports get the bottom tabs, whose Search tab
+ * `mobile-tab-bar.spec.ts` pins.
+ */
+
+/** The top bar's search box. */
+function box(page: Page) {
+  return page.locator('.navbar-desktop').getByLabel('Search', { exact: true })
+}
+
+/** The panel of results under the box. */
+function panel(page: Page) {
+  return page.locator('.navbar__search-panel')
+}
+
+test('typing shows the results in a panel under the box, without leaving the page', async ({ page }) => {
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Topbar Panel Wobble Hélice' })
+  await page.goto('/s/my-space/')
+
+  await box(page).fill('helice')
+
+  // The words stay in the box: the address does not move while typing.
+  await expect(page).toHaveURL('/s/my-space/')
+  const p = panel(page)
+  await expect(p).toBeVisible()
+  // Capitals and accents do not matter, and the matched words are highlighted.
+  const row = p.getByRole('link', { name: /Topbar Panel Wobble Hélice/ })
+  await expect(row).toBeVisible()
+  await expect(row.locator('mark')).toHaveText('Hélice')
+
+  // The panel hangs under the box, not over it.
+  const under = await page.evaluate(() => {
+    const b = document.querySelector('.navbar__search-field')!.getBoundingClientRect()
+    const p = document.querySelector('.navbar__search-panel')!.getBoundingClientRect()
+    return p.top >= b.bottom - 1
+  })
+  expect(under).toBe(true)
+
+  // The panel closes when the box loses the focus.
+  await page.getByRole('heading', { level: 1 }).click()
+  await expect(panel(page)).toHaveCount(0)
+})
+
+test('one character does not run a search yet', async ({ page }) => {
+  let searches = 0
+  page.on('request', request => {
+    if (request.url().includes('/api/spaces/my-space/search')) searches += 1
+  })
+  // The clock makes the wait of the debounce deterministic: a search that
+  // ran for one character would have fired within it.
+  await page.clock.install()
+  await page.goto('/s/my-space/')
+
+  await box(page).fill('h')
+  await page.clock.runFor(1000)
+
+  expect(searches).toBe(0)
+  await expect(panel(page)).toHaveCount(0)
+})
+
+test('Enter opens the results on the page, and Back from a result returns to them', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Topbar Enter Hélice' })
+  await page.goto('/s/my-space/')
+
+  await box(page).fill('helice')
+  await box(page).press('Enter')
+
+  // The words stand in the page's address, so Back returns to the results.
+  await page.waitForURL('/s/my-space/search?q=helice')
+  const row = page.locator('.search-page').getByRole('link', { name: /Topbar Enter Hélice/ })
+  await expect(row).toBeVisible()
+
+  await row.click()
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
+  await page.goBack()
+  await page.waitForURL('/s/my-space/search?q=helice')
+  await expect(page.locator('.search-page').getByRole('link', { name: /Topbar Enter Hélice/ })).toBeVisible()
+})
+
+test('Enter with fewer than two characters does not leave the page', async ({ page }) => {
+  await page.goto('/s/my-space/')
+
+  await box(page).fill('h')
+  await box(page).press('Enter')
+
+  // A sign the page is still the same one, alive: typing on answers in the
+  // panel, and a navigation Enter may have started would have committed
+  // during it.
+  await box(page).fill('he')
+  await expect(panel(page)).toBeVisible()
+  await expect(page).toHaveURL('/s/my-space/')
+})
+
+test('the `/` key moves the focus to the box, except while typing in a field', async ({ page }) => {
+  await page.goto('/s/my-space/')
+  await expect(box(page)).not.toBeFocused()
+
+  await page.keyboard.press('/')
+  await expect(box(page)).toBeFocused()
+
+  // In a field, `/` types into it instead of moving the focus.
+  await page.goto('/s/my-space/search')
+  const pageField = page.locator('.search-page').getByLabel('Search', { exact: true })
+  await expect(pageField).toBeFocused()
+  await page.keyboard.press('/')
+  await expect(pageField).toHaveValue('/')
+  await expect(pageField).toBeFocused()
+  await expect(box(page)).not.toBeFocused()
+})
+
+// Set on <html> once the page has read a search answer's JSON (see below).
+const SEARCH_HANDLED = 'data-search-handled'
+
+test('a late answer never replaces the results of a newer search', async ({ page }) => {
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Topbar Late Hélice' })
+
+  // Nothing visible changes when the late answer is ignored, so the test
+  // needs a sign that the page has handled it. An init script wraps fetch.
+  // Once the page has read a search answer's JSON, it marks <html> after
+  // three hops, one per way a UI can schedule its re-render (a 0 ms timer
+  // after the microtasks, an animation frame, a posted message): the mark
+  // comes after the render the answer queued. The same pattern as
+  // manual-update-check.spec.ts.
+  await page.addInitScript(attr => {
+    const realFetch = window.fetch
+    let handled = 0
+    window.fetch = async (...args) => {
+      const response = await realFetch(...args)
+      const url = new URL(response.url, location.href)
+      if (url.pathname === '/api/spaces/my-space/search') {
+        const realJson = response.json.bind(response)
+        response.json = async () => {
+          const body = await realJson()
+          setTimeout(() => requestAnimationFrame(() => {
+            const channel = new MessageChannel()
+            channel.port1.onmessage = () => {
+              channel.port1.close()
+              handled += 1
+              document.documentElement.setAttribute(attr, String(handled))
+            }
+            channel.port2.postMessage(null)
+          }))
+          return body
+        }
+      }
+      return response
+    }
+  }, SEARCH_HANDLED)
+
+  // The first search's answer is held until released; every later one goes
+  // to the real server.
+  let releaseFirst!: () => void
+  const firstHeld = new Promise<void>(resolve => { releaseFirst = resolve })
+  let firstSeen!: () => void
+  const firstArrived = new Promise<void>(resolve => { firstSeen = resolve })
+  let count = 0
+  await page.route(/\/api\/spaces\/my-space\/search/, async route => {
+    count += 1
+    if (count === 1) {
+      firstSeen()
+      await firstHeld
+    }
+    await route.continue()
+  })
+
+  await page.goto('/s/my-space/')
+
+  // The first search fires and its answer is held.
+  await box(page).fill('helice')
+  await firstArrived
+
+  // Newer words while the first answer is still held: their results show.
+  await box(page).fill('zzqxv')
+  await expect(panel(page)).toContainText('Nothing found for \u201Czzqxv\u201D')
+  await expect(page.locator(':root')).toHaveAttribute(SEARCH_HANDLED, '1')
+
+  // The held answer lands late: it must not replace the newer results.
+  releaseFirst()
+  await expect(page.locator(':root')).toHaveAttribute(SEARCH_HANDLED, '2')
+  await expect(panel(page)).toContainText('Nothing found for \u201Czzqxv\u201D')
+  await expect(panel(page)).not.toContainText('Topbar Late Hélice')
+})
