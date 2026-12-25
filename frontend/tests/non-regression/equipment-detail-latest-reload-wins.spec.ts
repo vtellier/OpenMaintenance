@@ -6,8 +6,9 @@ import { holdNextGet, markHandled, releaseAndWait } from '../held-reload'
  * response could land last and bring back what the newer one had removed: a
  * deleted job in Done before, or a deleted document, stayed on screen until
  * the next page load. Only the latest reload may set what the page shows.
- * Since #322 a task is edited and deleted on its own page, so the race is
- * pinned here with the jobs of Done before, which still change on this page.
+ * Since #322 a task is edited and deleted on its own page, and since #323
+ * logging moves to the Log work screen, so the race is pinned here with the
+ * jobs of Done before, which still change on this page (edit, delete).
  * Issue: #196
  * Fixed in: 6ee1e1b
  */
@@ -27,12 +28,12 @@ test('a job deleted while an older reload is still loading does not come back wh
   await expect(firstJob).toBeVisible()
   await expect(secondJob).toBeVisible()
 
-  // Log a job: the reload after the save gets the three jobs, held back.
+  // Edit a job: the reload after the save gets the two jobs, held back.
   const hold = await holdNextGet(page, `**${interventionsPath}*`)
-  await done.getByRole('button', { name: 'Log work' }).click()
+  await firstJob.getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')
-  await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Latest Reload Alpha' })
-  await modal.getByLabel('Date', { exact: true }).fill('2026-01-15')
+  await expect(modal.getByRole('heading', { name: 'Edit job' })).toBeVisible()
+  await modal.getByLabel('Date', { exact: true }).fill('2026-01-12')
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(modal).toBeHidden()
   await hold.answered
@@ -44,7 +45,7 @@ test('a job deleted while an older reload is still loading does not come back wh
   await expect(firstJob).toBeVisible()
   await expect(secondJob).toHaveCount(0)
 
-  // The logging reload lands last, with the second job in it: the page must ignore it.
+  // The editing reload lands last, with the second job in it: the page must ignore it.
   await releaseAndWait(page, hold.release)
   await expect(firstJob).toBeVisible()
   await expect(secondJob).toHaveCount(0)

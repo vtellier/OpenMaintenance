@@ -236,7 +236,9 @@ test('Done before lists the 6 latest jobs, with Log work and the link to its his
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const done = part(page, 'Done before')
   await expect(done.locator('.history-item')).toHaveCount(6)
-  await expect(done.getByRole('button', { name: 'Log work' })).toBeVisible()
+  // Log work opens the Log work screen on this equipment's tasks.
+  await expect(done.getByRole('link', { name: 'Log work' }))
+    .toHaveAttribute('href', `/s/my-space/log?equipment=${eq.id}`)
   await expect(done.getByRole('link', { name: 'See all in the history' }))
     .toHaveAttribute('href', `/s/my-space/history?equipment=${eq.id}`)
 })

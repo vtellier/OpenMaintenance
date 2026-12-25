@@ -122,18 +122,17 @@ test('an equipment page highlights Equipment', async ({ page }) => {
   await expectHighlighted(page, 'Equipment')
 })
 
-test('Log work in the navigation opens the present form', async ({ page }) => {
-  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Nav Log Work Pump' })
+test('Log work in the navigation opens the Log work page, with nothing ticked yet', async ({ page }) => {
   await page.goto('/s/my-space/')
 
-  await appNav(page).getByRole('button', { name: 'Log work' }).click()
+  await appNav(page).getByRole('link', { name: 'Log work' }).click()
 
-  const modal = page.locator('.modal')
-  await expect(modal).toBeVisible()
-  // The present intervention form, with the space's equipment to pick.
-  await expect(modal.getByLabel('Equipment', { exact: true })).toContainText('Nav Log Work Pump')
-  await modal.getByRole('button', { name: 'Cancel' }).click()
-  await expect(modal).toBeHidden()
+  await page.waitForURL('/s/my-space/log')
+  // Step 1, choose the jobs (doc/gui/interventions.md): nothing is ticked
+  // yet, so the Continue button asks for one.
+  await expect(page.getByRole('heading', { name: 'Log work', level: 1 })).toBeVisible()
+  await expect(page.getByText('Tick everything you did. You give the date and place once.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tick at least one task' })).toBeDisabled()
 })
 
 test('logging work from the navigation saves the job, and the History shows it', async ({ page, isMobile }) => {
@@ -141,16 +140,23 @@ test('logging work from the navigation saves the job, and the History shows it',
   // the project: the History would otherwise show the other project's job too.
   const suffix = isMobile ? 'Phone' : 'Desktop'
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: `Nav Log Save Pump ${suffix}` })
-  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Nav Log Save Task ${suffix}`, months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Nav Log Save Task ${suffix}`, months_interval: 12 })
   await page.goto('/s/my-space/')
 
-  await appNav(page).getByRole('button', { name: 'Log work' }).click()
-  const modal = page.locator('.modal')
-  await expect(modal).toBeVisible()
-  await modal.getByLabel('Equipment', { exact: true }).selectOption({ label: `Nav Log Save Pump ${suffix}` })
-  await modal.getByLabel('Task', { exact: true }).selectOption({ label: `Nav Log Save Task ${suffix}` })
-  await modal.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(modal).toBeHidden()
+  await appNav(page).getByRole('link', { name: 'Log work' }).click()
+  await page.waitForURL('/s/my-space/log')
+
+  // Step 1: tick the task, then Continue; step 2 asks nothing that is not
+  // already answered, so one tap saves.
+  await page.locator('.log-work__task').filter({ hasText: `Nav Log Save Task ${suffix}` }).getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  await page.getByRole('button', { name: 'Save 1 job' }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('1 job logged')).toBeVisible()
+  // Done returns Home, the page Log work was opened from.
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await expect(page).toHaveURL(/\/s\/my-space\/$/)
 
   await page.goto('/s/my-space/history')
   await expect(page.locator('.history-item').filter({ hasText: `Nav Log Save Task ${suffix}` })).toBeVisible()

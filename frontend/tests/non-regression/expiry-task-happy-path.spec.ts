@@ -43,15 +43,24 @@ test('an expiry task is created with its current expiry date, then marked done w
   await expect(row.locator('.list-row__value')).toContainText('Expires')
 
   // Mark it done from Done before (a program row carries no button since
-  // #322), with the expiry date of the new part fitted.
+  // #322): Log work opens the Log work screen on this equipment's tasks,
+  // with the expiry date of the new part fitted.
   const done = part(page, 'Done before')
-  await done.getByRole('button', { name: 'Log work' }).click()
-  const doneForm = page.locator('.modal')
-  await doneForm.getByLabel('Task', { exact: true }).selectOption({ label: 'Replace CO2 cartridge' })
-  await expect(doneForm.getByRole('button', { name: 'Save' })).toBeDisabled()
-  await doneForm.getByLabel('Expiry date', { exact: true }).fill(daysFromToday(400))
-  await doneForm.getByRole('button', { name: 'Save' }).click()
-  await expect(doneForm).toBeHidden()
+  await done.getByRole('link', { name: 'Log work' }).click()
+  await page.waitForURL(`/s/my-space/log?equipment=${eq.id}`)
+  await page.locator('.log-work__task').filter({ hasText: 'Replace CO2 cartridge' }).getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  const save = page.getByRole('button', { name: 'Save 1 job' })
+  await expect(save).toBeDisabled()
+  await page.getByLabel('Replace CO2 cartridge: new expiry date').fill(daysFromToday(400))
+  await expect(save).toBeEnabled()
+  await save.click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('1 job logged')).toBeVisible()
+  // Done returns to the equipment page, the page Log work was opened from.
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
   // The row is OK now — no longer due soon — and Done before lists the job.
   await expect(row.locator('.text-warning')).toHaveCount(0)

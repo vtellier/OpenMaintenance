@@ -216,7 +216,8 @@ test('a task of an out-of-service equipment has no Set aside, and Log work stays
   await page.goto(`/s/my-space/tasks/${task.id}`)
 
   await expect(page.getByRole('main').getByRole('button', { name: 'Set aside' })).toHaveCount(0)
-  await expect(page.getByRole('main').getByRole('button', { name: 'Log work' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Log work' }))
+    .toHaveAttribute('href', `/s/my-space/log?task=${task.id}`)
 })
 
 // ── The Can't do yet page ──

@@ -4,10 +4,12 @@ import { API, apiPost, expect, test, type Page } from '../fixtures'
  * Flow, not a bug: a photo added to a past intervention, opened full screen
  * and deleted, on the real backend (doc/gui/interventions.md, "Photos"); and
  * a reading lower than the equipment's (doc/gui/interventions.md,
- * "Validation rules", "Side effects on save"). Refused uploads are pinned by
- * photo-upload-error-shows-reason.spec.ts, missing photos by
- * missing-file-says-so.spec.ts, the grid itself by photo-grid.spec.ts (#320).
- * Issue: #150
+ * "Validation rules", "Side effects on save"). Since #323 the reading flows
+ * go through the Log work screen, opened from the equipment page's Log work
+ * link. Refused uploads are pinned by photo-upload-error-shows-reason.spec.ts,
+ * missing photos by missing-file-says-so.spec.ts, the grid itself by
+ * photo-grid.spec.ts (#320).
+ * Issue: #150, #323
  */
 
 // A 1×1 PNG.
@@ -16,7 +18,7 @@ const PNG = Buffer.from(
   'base64',
 )
 
-/** The Done before part of the equipment page, with its Log work button and latest jobs. */
+/** The Done before part of the equipment page, with its Log work link and latest jobs. */
 function doneBefore(page: Page) {
   return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
 }
@@ -72,17 +74,24 @@ test('a reading lower than the equipment\'s is saved with the intervention, and 
   const before = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await doneBefore(page).getByRole('button', { name: 'Log work' }).click()
-  const modal = page.locator('.modal')
-  await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Lower Hours Oil service' })
-  const hours = modal.getByLabel('Hours', { exact: true })
+  // Log work from Done before opens the Log work screen on this equipment's tasks.
+  await doneBefore(page).getByRole('link', { name: 'Log work' }).click()
+  await page.waitForURL(`/s/my-space/log?equipment=${eq.id}`)
+  await page.locator('.log-work__task').filter({ hasText: 'Lower Hours Oil service' }).getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  const hours = page.getByLabel('Lower Hours Engine, hours')
   await expect(hours).toHaveValue('200')
   await hours.fill('150')
-  const save = modal.getByRole('button', { name: 'Save' })
+  const save = page.getByRole('button', { name: 'Save 1 job' })
   await expect(save).toBeEnabled()
   await save.click()
 
-  await expect(modal).toBeHidden()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('1 job logged')).toBeVisible()
+  // Done returns to the equipment page, the page Log work was opened from.
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
+
   await expect(doneBefore(page).locator('.history-item').filter({ hasText: 'Lower Hours Oil service' })).toContainText('150 h')
   await expect(page.locator('.hour-meter')).toContainText('200 h')
   const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
@@ -93,23 +102,24 @@ test('a reading lower than the equipment\'s is saved with the intervention, and 
 
 // A reading lower than the equipment's current one is allowed and warned
 // inline (issue #172).
-test('a reading lower than the equipment\'s shows an inline warning in the intervention form', async ({ page }) => {
+test('a reading lower than the equipment\'s shows an inline warning on the Log work screen', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Lower Hours Warning Engine', tracks_hours: true, hours: 200 })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Lower Hours Warning Filter', hours_interval: 100 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await doneBefore(page).getByRole('button', { name: 'Log work' }).click()
-  const modal = page.locator('.modal')
-  await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Lower Hours Warning Filter' })
-  const hours = modal.getByLabel('Hours', { exact: true })
+  await doneBefore(page).getByRole('link', { name: 'Log work' }).click()
+  await page.waitForURL(`/s/my-space/log?equipment=${eq.id}`)
+  await page.locator('.log-work__task').filter({ hasText: 'Lower Hours Warning Filter' }).getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  const hours = page.getByLabel('Lower Hours Warning Engine, hours')
   await expect(hours).toHaveValue('200')
-  // The inline warning under Hours: an alert that compares the reading with the equipment's 200 h.
-  const warning = modal.getByRole('alert').filter({ hasText: /\b(lower|less) than\b|\bbelow\b/i }).filter({ hasText: /\b200\b/ })
+  // The inline warning under the hours field: an alert that compares the reading with the equipment's 200 h.
+  const warning = page.getByRole('alert').filter({ hasText: 'Lower than the current 200 h' })
   await expect(warning).toHaveCount(0)
 
   await hours.fill('150')
   await expect(warning).toBeVisible()
-  await expect(modal.getByRole('button', { name: 'Save' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Save 1 job' })).toBeEnabled()
 
   // Back to the equipment's reading, the warning goes.
   await hours.fill('200')
