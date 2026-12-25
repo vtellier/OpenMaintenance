@@ -9,6 +9,7 @@ import { LogWorkStep2 } from '@/components/LogWorkStep2'
 import { PageLoading } from '@/components/PageLoading'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { useEscapeToClose } from '@/hooks/useEscapeToClose'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { apiToday } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { byName } from '@/lib/equipmentGroups'
@@ -183,64 +184,26 @@ export function LogWorkPage({ slug }: { slug: string }) {
   }, [slug])
 
   // Leaving with something filled in asks first (doc/gui/interventions.md,
-  // "Saving"). A navigation link gets the question rendered below; Back,
-  // reload and a closed tab get the browser's own asking, which no page can
-  // replace. A save, a photo retry or an undo running counts as filled in:
+  // "Saving"). A save, a photo retry or an undo running counts as filled in:
   // leaving would cut it off. The result dialog open means the jobs are
   // saved, so leaving then drops only the dialog and asks nothing.
-  const [pendingLeave, setPendingLeave] = useState<string | null>(null)
-  const leaveApproved = useRef(false)
   const busy = saving || retrying || undoing
   const draft: LogWorkDraft = { ticked, oneOffText, filter, photoCount: photos.length, details }
   const openedWith: LogWorkDraft = {
     ticked: initialTicked, oneOffText: '', filter: '', photoCount: 0, details: initialDetails,
   }
   const unsaved = busy || (result === null && logWorkUnsaved(openedWith, draft))
-
-  useEffect(() => {
-    if (!unsaved) return
-    function onBeforeUnload(e: BeforeUnloadEvent) {
-      // A Leave the user approved lets the navigation through, once.
-      if (leaveApproved.current) {
-        leaveApproved.current = false
-        return
-      }
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    function onClickCapture(e: MouseEvent) {
-      if (leaveApproved.current || e.defaultPrevented) return
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-      const target = e.target
-      if (!(target instanceof Element)) return
-      const link = target.closest('a[href]')
-      if (!(link instanceof HTMLAnchorElement)) return
-      if (link.target !== '' || link.hasAttribute('download')) return
-      const url = new URL(link.href, window.location.href)
-      if (url.origin !== window.location.origin) return
-      // A hash change on this page unloads nothing; anything else does.
-      if (url.pathname === window.location.pathname && url.search === window.location.search
-        && url.hash !== window.location.hash) return
-      e.preventDefault()
-      setPendingLeave(url.pathname + url.search + url.hash)
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    document.addEventListener('click', onClickCapture, true)
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload)
-      document.removeEventListener('click', onClickCapture, true)
-    }
-  }, [unsaved])
+  const { pendingLeave, leave, keep } = useLeaveGuard(unsaved)
 
   // Escape answers Keep editing on the leave question.
   useEffect(() => {
     if (pendingLeave === null) return
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setPendingLeave(null)
+      if (e.key === 'Escape') keep()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [pendingLeave])
+  }, [pendingLeave, keep])
 
   // A step change goes to the top of the page and focuses the step's title,
   // so the new step is seen and announced from its start. The first render
@@ -279,15 +242,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
   const count = jobCount(ticked, tasks, oneOffText)
   // The leave question a navigation link gets; Back, reload and a closed tab
   // get the browser's own asking.
-  const leaveQuestion = pendingLeave !== null && (
-    <LeaveWithoutSaving
-      onLeave={() => {
-        leaveApproved.current = true
-        window.location.href = pendingLeave
-      }}
-      onKeep={() => setPendingLeave(null)}
-    />
-  )
+  const leaveQuestion = pendingLeave !== null && <LeaveWithoutSaving onLeave={leave} onKeep={keep} />
   const equipmentNameOf = (task: TaskRow) => equipments.find(e => e.id === task.equipmentId)?.name ?? ''
   // The equipment a one-off repair was on: those in service first, then the
   // decommissioned ones, marked (lib/interventionForm.ts).
