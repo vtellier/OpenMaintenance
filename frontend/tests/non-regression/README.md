@@ -305,6 +305,7 @@ is the bug.
 | `/` lands on the Dashboard | `navigation.spec.ts` |
 | `/` opens a space's Dashboard, the address becoming `/s/<slug>/`: the last space used on the device or the first listed | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | `/` says "Could not load your spaces. Try again." when the list cannot be read and no space is remembered, not that the account has none | `landing-spaces-unreadable.spec.ts` |
+| `form-locked-while-saving.spec.ts` | A form could be edited and closed while it saved: what was typed after Save was lost, and Leave did not stop the save (issue #345) | — |
 | A space's pages live under `/s/<slug>/`; the navigation links stay in the space; Settings keeps the last one | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | An equipment's pages move to the equipment's space, replacing the address | `tests/sign-in/space-addresses.spec.ts` |
 | Addresses from before v2.1.0 open their page under `/s/<slug>/` | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
