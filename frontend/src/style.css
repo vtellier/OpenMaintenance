@@ -1101,7 +1101,7 @@ code {
 
 .form-field__text {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--text-secondary);
 }
 
 .form-field__error {
@@ -1735,7 +1735,7 @@ div.doc-row__open {
 
 .history-year h2 {
   margin: 16px 0 4px;
-  font-size: 18px;
+  font-size: var(--text-section-title);
   font-weight: 600;
 }
 
@@ -1760,11 +1760,13 @@ div.doc-row__open {
   flex: 0 0 40px;
   width: 40px;
   height: 40px;
-  border-radius: 6px;
+  border-radius: var(--radius-picture);
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: var(--bg);
+  /* The check mark of a row without a photo sits on the mint square of the
+     prototype; a photo covers it (doc/gui/design.md, "Pictures first"). */
+  background: var(--mint);
   color: var(--muted);
 }
 
@@ -1789,14 +1791,14 @@ div.doc-row__open {
 
 /* The title is never cut: it wraps (doc/gui/history.md). */
 .history-years .history-item__title {
-  font-size: 14px;
+  font-size: var(--text-card-title);
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .history-years .history-item__subtitle {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -1806,14 +1808,14 @@ div.doc-row__open {
    cut: its column sizes to the widest reading (the shared grid below). The
    place and who did it keep their fixed columns, cut with an ellipsis. */
 .history-years .history-item__reading {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   white-space: nowrap;
 }
 
 .history-years .history-item__place,
 .history-years .history-item__by {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1828,7 +1830,7 @@ div.doc-row__open {
    flexible text column and misalign every column after it from row to row. */
 .history-years .history-item__date {
   flex: 0 0 90px;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;

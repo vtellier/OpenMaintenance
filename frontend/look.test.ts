@@ -292,7 +292,7 @@ describe('the History rows of the look', () => {
   })
 
   test('the place and who did it columns take the secondary size too', () => {
-    expect(blockOf('.history-years .history-item__place,')).toContain('font-size: var(--text-secondary)')
+    expect(blockOf('.history-years .history-item__place')).toContain('font-size: var(--text-secondary)')
   })
 
   test('the check mark of a row without a photo sits on a mint square', () => {
