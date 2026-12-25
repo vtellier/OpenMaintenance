@@ -29,6 +29,7 @@ import type { HistoryFilters } from '@/lib/history'
 import type { InterventionFormSource } from '@/lib/interventionForm'
 import { logWorkHref } from '@/lib/logWorkStep1'
 import { replacedEquipmentIds } from '@/lib/meterReplacement'
+import { pastWorkHref } from '@/lib/pastWork'
 import { photoThumbnailUrl } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
@@ -47,6 +48,8 @@ interface HistoryRowProps {
   tasks: TaskRow[]
   /** The equipments with an hour-meter replacement: their rows also show total hours. */
   replacedEquipments: ReadonlySet<number>
+  /** The address of the intervention's past-work page, which the row opens. */
+  href: string
   onEdit: (inv: InterventionRow) => void
   onDelete: (inv: InterventionRow) => void
 }
@@ -55,13 +58,21 @@ interface HistoryRowProps {
  * One row of the History page (doc/gui/history.md, "History page"): its
  * picture (first photo, or a check mark), what was done, its equipment and
  * the start of its comment, its date on the right, and on a computer the
- * reading, the place and who did it. Edit and Del stay until the row opens
- * the past-work page (#324, slices 2 and 3).
+ * reading, the place and who did it. The row opens the past-work page; Edit
+ * and Del stay until they move to that page (#324, slices 2 and 3), and their
+ * clicks do not open it.
  */
-function HistoryRow({ inv, equipments, tasks, replacedEquipments, onEdit, onDelete }: HistoryRowProps) {
+function HistoryRow({ inv, equipments, tasks, replacedEquipments, href, onEdit, onDelete }: HistoryRowProps) {
   const withTotal = inv.equipmentId != null && replacedEquipments.has(inv.equipmentId)
+  const open = () => { window.location.href = href }
   return (
-    <div className="history-item">
+    <div
+      className="history-item"
+      role="link"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={e => { if (e.key === 'Enter') open() }}
+    >
       <span className="history-item__thumb">
         {inv.photoUrl != null && inv.photoUrl !== ''
           ? <img className="history-item__photo" src={photoThumbnailUrl(inv.photoUrl)} alt="" />
@@ -75,7 +86,7 @@ function HistoryRow({ inv, equipments, tasks, replacedEquipments, onEdit, onDele
       <span className="history-item__place">{inv.location ?? ''}</span>
       <span className="history-item__by">{inv.performedBy ?? ''}</span>
       <span className="history-item__date">{formatCalendarDate(inv.date)}</span>
-      <div className="history-item__actions">
+      <div className="history-item__actions" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
         <button className="btn btn--small" onClick={() => onEdit(inv)}>Edit</button>
         {/* Not red: the Del opens the confirm, whose own Delete is the
             only red button (doc/gui/design.md, principle 4). */}
@@ -93,7 +104,8 @@ function sameFilters(a: HistoryFilters, b: HistoryFilters): boolean {
 /**
  * History: every intervention, newest first, one section per year, with the
  * equipment (or group) and date filters in the address, "+ Log work", and
- * Edit and Delete on each row (doc/gui/history.md).
+ * rows that open the past-work page (doc/gui/history.md). Edit and Del stay
+ * on the rows until they move to that page (#324, slice 3).
  */
 export function HistoryPage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
@@ -258,6 +270,7 @@ export function HistoryPage({ slug }: { slug: string }) {
                     equipments={equipments}
                     tasks={tasks}
                     replacedEquipments={replaced}
+                    href={pastWorkHref(slug, inv.id!)}
                     onEdit={inv => setFormSource({ edit: inv })}
                     onDelete={setDeleteTarget}
                   />

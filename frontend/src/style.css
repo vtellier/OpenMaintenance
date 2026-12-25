@@ -1741,6 +1741,8 @@ div.doc-row__open {
   gap: 2px 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
+  /* The row opens the past-work page (#324). */
+  cursor: pointer;
 }
 
 .history-years .history-item:last-child {
@@ -3345,6 +3347,33 @@ a.space-row:hover {
     flex-direction: column;
     gap: 24px;
   }
+}
+
+/* ── The past-work page (doc/gui/history.md, "Past-work page") ──
+   One narrow column: what was done, the comment, the photos, the facts,
+   the ways on. */
+
+.past-work {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 640px;
+}
+
+.past-work h1 {
+  overflow-wrap: anywhere;
+}
+
+.past-work__done {
+  margin: 4px 0 0;
+}
+
+/* The comment keeps its line breaks (doc/gui/history.md). */
+.past-work__comment {
+  margin: 0;
+  font-size: var(--text-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* ── The equipment page (doc/gui/equipments.md, "Equipment page") ──

@@ -1,4 +1,4 @@
-import { apiPost, expect, test } from '../fixtures'
+import { apiPost, expect, failedRequest, test } from '../fixtures'
 
 /**
  * Flow, not a bug: the past-work page /s/:slug/history/:id (doc/gui/history.md,
@@ -153,7 +153,8 @@ test('a task page\'s done row opens the past-work page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past Work DoneRow Service')
 })
 
-test('a job that is gone says Not here any more', async ({ page }) => {
+test('a job that is gone says Not here any more', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/interventions/999999', 404))
   await page.goto('/s/my-space/history/999999')
   await expect(page.getByRole('heading', { name: 'Not here any more' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/s/my-space/')
@@ -172,8 +173,11 @@ test.describe('on a 360 px wide phone', () => {
     const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24' })
 
     await page.goto(`/s/my-space/history/${inv.id}`)
+    // Wait for the loaded page — its Done on line — before measuring the
+    // title: the loading state already shows the job's name as its title.
+    await expect(page.getByText('Done on 24 Apr', { exact: true })).toBeVisible()
     const title = page.getByRole('heading', { level: 1 })
-    await expect(title).toBeVisible()
+    await expect(title).toHaveText('Past Work Phone Check the port winch drum, the falls, the blocks and the shackles before every season')
     const metrics = await title.evaluate(el => ({
       scrollWidth: el.scrollWidth,
       clientWidth: el.clientWidth,

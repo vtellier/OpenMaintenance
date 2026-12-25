@@ -27,6 +27,7 @@ import { equipmentInterventions, newestFirst, taskInterventions } from '@/lib/in
 import { logWorkHref } from '@/lib/logWorkStep1'
 import type { MenuItem } from '@/lib/menuItems'
 import { backHref } from '@/lib/navigation'
+import { pastWorkHref } from '@/lib/pastWork'
 import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toFileRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, FileRow, InterventionRow, SetAsideRow, TaskRow } from '@/lib/rows'
@@ -578,7 +579,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           <section>
             <h2>{doneHeading(done.length)}</h2>
             {done.map(inv => (
-              <div key={inv.id} className="list-row">
+              <a key={inv.id} className="list-row done-row" href={pastWorkHref(slug, inv.id!)}>
                 <span className="list-row__thumb">
                   {inv.photoUrl != null
                     ? <img src={photoThumbnailUrl(inv.photoUrl)} alt="" />
@@ -590,7 +591,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                   </span>
                   <span className="list-row__subtitle">{inv.comments || 'No comment'}</span>
                 </span>
-              </div>
+              </a>
             ))}
           </section>
         </div>
