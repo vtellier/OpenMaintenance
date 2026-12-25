@@ -3483,6 +3483,10 @@ a.space-row:hover {
 
 .card__picture {
   display: grid;
+  /* One row as tall as the frame, so the image's height: 100% refers to it:
+     the photo fills the frame, cropped to its centre, instead of keeping its
+     natural height and overflowing downwards (#356). */
+  grid-template-rows: 100%;
   place-items: center;
   width: 100%;
   height: var(--card-picture-h, 120px);
@@ -3942,6 +3946,9 @@ a.space-row:hover {
   overflow: hidden;
   background: var(--mint);
   display: grid;
+  /* One row as tall as the frame, so the image's height: 100% refers to it:
+     the photo fills the frame, cropped to its centre (#356). */
+  grid-template-rows: 100%;
   place-items: center;
 }
 
