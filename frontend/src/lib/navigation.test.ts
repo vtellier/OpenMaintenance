@@ -49,7 +49,11 @@ describe('topBarEntries', () => {
     expect(active('our-boat', '/s/our-boat/equipments/12')).toEqual(['Equipment'])
     expect(active('our-boat', '/s/our-boat/equipments/12/edit')).toEqual(['Equipment'])
     expect(active('our-boat', '/s/our-boat/equipments/12/report')).toEqual(['Equipment'])
+    // A task page highlights Equipment, the section its equipment belongs to.
+    expect(active('our-boat', '/s/our-boat/tasks/12')).toEqual(['Equipment'])
     expect(active('our-boat', '/s/our-boat/history')).toEqual(['History'])
+    // The Can't do yet page highlights Home (navigation.md, "Navigation pattern").
+    expect(active('our-boat', '/s/our-boat/set-aside')).toEqual(['Home'])
   })
 
   it('highlights Settings on a page of no space and on the space page and its delete page', () => {
@@ -95,6 +99,8 @@ describe('bottomTabEntries', () => {
     expect(active('our-boat', '/s/our-boat/equipments')).toEqual(['Equipment'])
     expect(active('our-boat', '/s/our-boat/equipments/12')).toEqual(['Equipment'])
     expect(active('our-boat', '/s/our-boat/history')).toEqual(['History'])
+    // The Can't do yet page highlights Home (navigation.md, "Navigation pattern").
+    expect(active('our-boat', '/s/our-boat/set-aside')).toEqual(['Home'])
     expect(active('our-boat', '/settings')).toEqual([])
   })
 

@@ -98,12 +98,15 @@ test('the "Copied" notice goes when the task list reloads', async ({ page, conte
   await page.getByRole('dialog', { name: 'Export tasks' }).getByRole('button', { name: 'Copy (3)' }).click()
   await expect(page.getByText('Copied 3 tasks to the clipboard')).toBeVisible()
 
-  await page.getByRole('button', { name: '+ Add task' }).click()
-  await page.getByPlaceholder('e.g. Oil change').fill('Export Notice New')
-  await page.getByPlaceholder('e.g. 6').fill('6')
-  await page.getByRole('button', { name: 'Save' }).click()
+  // A save that reloads the task list takes the notice away (adding a task
+  // opens its page since #321, so an edit saves here).
+  const row = page.locator('.task-row').filter({ hasText: 'Export Notice Eq Fine' })
+  await row.getByRole('button', { name: 'Edit' }).click()
+  const modal = page.getByRole('dialog', { name: 'Edit task' })
+  await modal.getByPlaceholder('e.g. Oil change').fill('Export Notice Eq Fine tuned')
+  await modal.getByRole('button', { name: 'Save' }).click()
 
-  await expect(page.getByText('Export Notice New')).toBeVisible()
+  await expect(page.getByText('Export Notice Eq Fine tuned')).toBeVisible()
   await expect(page.getByText(/Copied/)).toHaveCount(0)
 })
 

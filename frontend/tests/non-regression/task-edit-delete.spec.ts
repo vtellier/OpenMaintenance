@@ -2,9 +2,9 @@ import { API, apiPost, expect, test } from '../fixtures'
 
 /**
  * Flow, not a bug: the Tasks tab's empty state, and editing and deleting a
- * task (doc/gui/tasks.md, "Empty state", "Validation rules", "Flow: Edit a
- * task", "Flow: Delete a task"). Adding one is pinned by
- * task-list-appears-after-add.spec.ts and expiry-task-happy-path.spec.ts.
+ * task (doc/gui/tasks.md, "Empty program", "Task form", "Delete a task").
+ * Adding one is pinned by task-form.spec.ts, task-list-appears-after-add.spec.ts
+ * and expiry-task-happy-path.spec.ts.
  * Issue: #150
  */
 
@@ -15,9 +15,9 @@ test('an equipment with no task says so, and its first task needs an interval be
   await expect(page.getByText('No maintenance program yet for this equipment.')).toBeVisible()
   await page.getByRole('link', { name: 'Add the first task' }).click()
 
-  const modal = page.locator('.modal')
-  await expect(modal.getByRole('heading', { name: 'Add task' })).toBeVisible()
-  await expect(modal.getByRole('radio', { name: 'Interval' })).toBeChecked()
+  const modal = page.getByRole('dialog', { name: 'New task in the program' })
+  await expect(modal.getByRole('heading', { name: 'New task in the program' })).toBeVisible()
+  await expect(modal.getByRole('radio', { name: 'After a time or a number of hours' })).toBeChecked()
   // No hour-meter: no hours interval.
   await expect(modal.getByPlaceholder('e.g. 100')).toHaveCount(0)
   const save = modal.getByRole('button', { name: 'Save' })
@@ -28,7 +28,12 @@ test('an equipment with no task says so, and its first task needs an interval be
   await expect(save).toBeEnabled()
   await save.click()
 
-  await expect(modal).toBeHidden()
+  // Saving a new task opens its page (doc/gui/tasks.md, "Task form").
+  await expect(page).toHaveURL(/\/s\/my-space\/tasks\/\d+$/)
+  await expect(page.getByRole('heading', { name: 'Task Empty Check float', level: 1 })).toBeVisible()
+
+  // Back on the equipment page, the program lists it and no longer says it is empty.
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
   await expect(page.locator('.task-row').filter({ hasText: 'Task Empty Check float' })).toBeVisible()
   await expect(page.getByText('No maintenance program yet for this equipment.')).toHaveCount(0)
 })
@@ -42,7 +47,7 @@ test('Edit opens the task form prefilled, without the kind choice, and saves the
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await page.locator('.task-row').filter({ hasText: 'Task Edit Impeller' }).getByRole('button', { name: 'Edit' }).click()
 
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Edit task' })
   await expect(modal.getByRole('heading', { name: 'Edit task' })).toBeVisible()
   await expect(modal.getByText('Interval task')).toBeVisible()
   await expect(modal.getByRole('radio')).toHaveCount(0)

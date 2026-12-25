@@ -252,7 +252,7 @@ Requests to the app itself are not touched.
 | `tests/sign-in/space-invites.spec.ts` | Flow, not a bug, own instance, both projects: Create invite on the space page (link in a dialog with Copy and the note, once; pending list with creator, date and expiry; Cancel with no confirmation; "No pending invites."), a member sees no Invites; the invite page for an invite into a space (the space's name; a new account lands on the space's Dashboard as a member and the link is used up; I already have an account signs in and joins, wrong credentials say so, Create an account instead switches back; signed in: Join and Not you? Sign out; already a member: Open the space and the invite stays valid; cancelled while the page is open: the expired message); the admin's invite has no sign-in-and-join (issue #234) | — |
 | `tests/sign-in/space-isolation.spec.ts` | Flow, not a bug, own instance, both projects: two accounts that each own a space with an equipment, a task and an intervention see only their own rows on the Dashboard, Equipments and History, and the other's addresses (space pages, delete page, an equipment's pages) show Space not found or Equipment not found, never a row (issue #234) | — |
 | `intervention-date-same-in-every-timezone.spec.ts` | Flow, not a bug: an intervention logged for 25 June shows 25 June in History and on the task row after a reload, keeps it after an edit saved untouched, and a 12-month task is next due 2027-06-25, under Europe/Paris and America/New_York (issue #72) | — |
-| `task-photos.spec.ts` | Flow, not a bug: a photo added to a task in its form shows in the grid and as "📷 1 photo" on the row, survives a reload and goes when deleted; a new task says to save first; the delete modal says the photos go too (issue #26) | — |
+| `task-photos.spec.ts` | Flow, not a bug: a photo added to a task on its page shows in the grid and as "📷 1 photo" on the row, survives a reload and goes when deleted; the delete modal says the photos go too (issue #26) | — |
 | `tests/sign-in/report-print.spec.ts` | For an account in two or more spaces, the space switcher's bar printed at the top of the equipment report: in print media, at a portrait page's width, it is hidden (own instance, both projects) (issue #305) | — |
 | `detail-header-stale-reading.spec.ts` | The equipment page's header did not emphasize a reading more than 30 days old, as the card does (issue #308) | — |
 | `tests/sign-in/code-step.spec.ts` | The code step, on the sign-in and invite pages (own instance, both projects): an expired one went back to the password with no message; the field let a phone capitalise and correct a recovery code, and the invite's step said nothing of recovery codes (issue #306) | — |
@@ -260,6 +260,10 @@ Requests to the app itself are not touched.
 | `photo-viewer.spec.ts` | Flow, not a bug: the photo viewer of the forms (doc/gui/photos.md, "Viewer") — full screen on a dark background with the original photo, its position ("2 of 5"), Previous and Next, the arrow keys, Escape and Close, a double click to zoom, and its ⋯ menu: Use as the equipment's photo, Download and Delete photo; it pushes one history entry (Back leaves the page after closing), takes the focus and keeps Tab inside, its delete confirmation is the shared confirm (Keep it focused, Escape keeps, a failed delete shows its reason in it, Back closes both), and its message stays clear of Previous and Next (issue #320) | — |
 | `document-rows.spec.ts` | Flow, not a bug: what tapping a document's row does (doc/gui/photos.md, "Documents") — a PDF opens in the browser in a new tab (?view=1, served inline), an image opens in the viewer, any other file downloads (issue #320) | — |
 | `mobile-photo-viewer.spec.ts` | Flow, not a bug: the photo viewer on a phone (doc/gui/photos.md, "Viewer") — a swipe goes through the grid's photos, Back closes the viewer, and a drag on a zoomed photo pans it instead of changing the photo (issue #320) | — |
+| `task-page.spec.ts` | Flow, not a bug: the task page (doc/gui/tasks.md, "Task page") — its name and timing in the long form, what to do with its line breaks and web addresses as links, the facts, the equipment's documents and its logged jobs, Back, Edit, and ⋯ with Delete; a task gone says Not here any more, and an address that names another space moves to the task's space, replacing the address (issue #321) | — |
+| `task-form.spec.ts` | Flow, not a bug: the task form (doc/gui/tasks.md, "Task form") — a new task's title "New task in the program" and its line from the manual, the kind choice "When is it due?", the wording of its fields, and saving a new task, which opens its page (issue #321) | — |
+| `task-set-aside.spec.ts` | Flow, not a bug: Set aside on the task page (doc/gui/tasks.md, "Set aside") — the form and its wording, the note with Bring back and Change, Undo, and the Can't do yet page with its sections and rows (issue #321) | — |
+| `task-give-dates.spec.ts` | Flow, not a bug: Give the missing dates on the task page (doc/gui/tasks.md, "Give the missing dates") — the Give a date / Give the reading button of an incomplete task, the form's fields per what the task lacks, the Starting point intervention, a partial give that leaves the task incomplete, and a refused value that keeps the form open (issue #321); the form opened from Home with all of the space's tasks belongs to the Home issue (#325) | — |
 
 ## Flow map
 
@@ -349,20 +353,24 @@ is the bug.
 | Flow | Spec |
 |---|---|
 | Row: name, trigger summary, urgency, last intervention | `interval-display-deduplication.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts`, `expiry-task-happy-path.spec.ts` |
+| Task page: what it shows, Back, Edit, ⋯ with Delete; a task gone, an address that names another space | `task-page.spec.ts` |
+| Set aside: the form, the note with Bring back and Change, Undo | `task-set-aside.spec.ts` |
+| Can't do yet page: the sections by reason, the rows and Bring back with Undo, Back to Home, the empty state | `task-set-aside.spec.ts` |
+| Give the missing dates: the Give a date / Give the reading button of an incomplete task, the form's fields per what it lacks, the Starting point intervention, a partial give, a refused value | `task-give-dates.spec.ts`; opened from Home with all of the space's tasks: the Home issue (#325), the rules for several tasks in `src/lib/giveDates.test.ts` |
 | Urgency order | `tasks-ordered-by-urgency.spec.ts` |
 | Incomplete task: what is missing, Set expiry date and Enter reading on the row, its own color, selected by the Export dialog | `incomplete-equipment.spec.ts` |
 | Decommissioned equipment: no urgency indicator | `equipment-create-and-decommission.spec.ts` |
 | Decommissioned equipment: Done, Edit and Delete stay | `equipment-create-and-decommission.spec.ts` |
 | Decommissioned equipment: tasks in name order | Uncovered: the order is `byUrgency` in `src/lib/urgency.ts`, checked by its Vitest test |
 | Empty state | `task-edit-delete.spec.ts` |
-| Task form: kind, validation | `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts`; the interval values: `task-interval-input.spec.ts` |
-| Flow: Add a task | `task-list-appears-after-add.spec.ts`, `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts` |
+| Task form: title, kind, wording, validation; saving a new task opens its page | `task-form.spec.ts`, `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts`; the interval values: `task-interval-input.spec.ts` |
+| Flow: Add a task | `task-form.spec.ts`, `task-list-appears-after-add.spec.ts`, `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Flow: Edit a task | `task-edit-delete.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Flow: Delete a task | `task-edit-delete.spec.ts` |
 | Flow: Mark a task as done | `done-opens-full-form-prefilled.spec.ts`, `equipment-task-refresh.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts` |
 | Flow: Export tasks | `task-export.spec.ts` (the Markdown: Vitest tests of `src/lib/taskExport.ts`) |
 | Flow: Equipment report | `equipment-report.spec.ts`, `mobile-equipment-report.spec.ts`; the print of an account in two spaces: `tests/sign-in/report-print.spec.ts` (the document: Vitest tests of `src/lib/report.ts`) |
-| Photos on tasks: add, count on the row, reload, delete; save-first hint; delete modal wording | `task-photos.spec.ts` (refused upload and missing photo: the section is the intervention form's, pinned by `photo-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` and `photo-grid.spec.ts`) |
+| Photos on tasks: add on the task's page, count on the row, reload, delete; delete modal wording | `task-photos.spec.ts` (refused upload and missing photo: the section is the intervention form's, pinned by `photo-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` and `photo-grid.spec.ts`) |
 
 ### Interventions (`doc/gui/interventions.md`)
 

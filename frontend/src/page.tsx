@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { EquipmentApi, SpacesApi } from '@generated/api'
+import { EquipmentApi, SpacesApi, TaskApi } from '@generated/api'
 import type { Space } from '@generated/api'
 import { App, AppShell } from '@/App'
 import { apiConfig } from '@/api/config'
@@ -19,6 +19,7 @@ import { EquipmentEditPage } from '@/pages/EquipmentEditPage'
 import { EquipmentHoursPage } from '@/pages/EquipmentHoursPage'
 import { EquipmentReportPage } from '@/pages/EquipmentReportPage'
 import { SecondFactorPage } from '@/pages/SecondFactorPage'
+import { SetAsidePage } from '@/pages/SetAsidePage'
 import { EquipmentsPage } from '@/pages/EquipmentsPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { InvitePage } from '@/pages/InvitePage'
@@ -28,6 +29,7 @@ import { SettingsPage } from '@/pages/SettingsPage'
 import { SignInPage } from '@/pages/SignInPage'
 import { SpaceDeletePage } from '@/pages/SpaceDeletePage'
 import { SpacePage } from '@/pages/SpacePage'
+import { TaskPage } from '@/pages/TaskPage'
 
 export interface Page {
   description: string
@@ -44,6 +46,7 @@ export interface Page {
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const spacesApi = new SpacesApi(apiConfig)
+const taskApi = new TaskApi(apiConfig)
 
 /**
  * The account's spaces, or null when the list could not be read. A 401 never
@@ -79,6 +82,18 @@ async function lookUpEquipment(id: number): Promise<{ name: string | null, space
   }
 }
 
+/** A task's name and space, read by id through its equipment; null when it cannot be (gone, outside the account's spaces, the server down). */
+async function lookUpTask(id: number): Promise<{ name: string | null, space: string | null } | null> {
+  try {
+    const task = await taskApi.getTask({ id })
+    if (task.equipmentId == null) return null
+    const raw = await equipmentApi.getEquipment({ id: task.equipmentId })
+    return { name: task.name ?? null, space: raw.space ?? null }
+  } catch {
+    return null
+  }
+}
+
 /** The page of a space, in the shell. `rest` is its path inside the space; `name` the equipment's, for its title. */
 function spaceView(slug: string, page: SpacePageKind, rest: string, name: string | null, spaces: Space[] | null): Page {
   const currentPath = spacePath(slug, rest)
@@ -107,6 +122,12 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
       return { description: 'Space settings', title: 'Space settings | OpenMaintenance', view: shell(<SpacePage slug={slug} />) }
     case 'space-delete':
       return { description: 'Delete the space', title: 'Delete space | OpenMaintenance', view: shell(<SpaceDeletePage slug={slug} />) }
+    case 'task': {
+      const label = name ?? `Task #${page.id}`
+      return { description: `${label} details`, title: `${label} | OpenMaintenance`, view: shell(<TaskPage slug={slug} taskId={page.id} nameHint={name} />) }
+    }
+    case 'set-aside':
+      return { description: 'Tasks set aside', title: "Can't do yet | OpenMaintenance", view: shell(<SetAsidePage slug={slug} />) }
     case 'equipment':
       switch (page.view) {
         case 'detail': {
@@ -217,6 +238,24 @@ async function equipmentRoute(slug: string, rest: string, page: SpacePageKind & 
   return space === slug ? view : { ...view, replaceUrl: spacePath(space, rest) }
 }
 
+/**
+ * A task's page: the task decides the space, through its equipment, as an
+ * equipment's page does (`equipmentRoute`). When the task is in another space
+ * than the address names, the page opens under the task's space and the
+ * address is replaced. When the task cannot be read, the page opens under the
+ * slug given and says so itself ("Not here any more"), unless the slug is not
+ * one of the account's spaces: then Space not found, as for any other page of
+ * that address.
+ */
+async function taskRoute(slug: string, rest: string, page: SpacePageKind & { page: 'task' }, pathname: string): Promise<Page> {
+  const [task, spaces] = await Promise.all([lookUpTask(page.id), loadSpaces()])
+  if (task === null && isForeignSpace(spaces, slug)) return spaceNotFoundPage(pathname, spaces)
+  const space = task?.space ?? slug
+  if (task?.space) writeLastSpace(task.space)
+  const view = spaceView(space, page, rest, task?.name ?? null, spaces)
+  return space === slug ? view : { ...view, replaceUrl: spacePath(space, rest) }
+}
+
 /** `/`: opens a space's Dashboard, the address becoming `/s/<slug>/`. */
 async function landingRoute(pathname: string): Promise<Page> {
   const spaces = await loadSpaces()
@@ -267,6 +306,7 @@ export async function routeToPage(url: string): Promise<Page> {
   if (inSpace) {
     const page = spacePage(inSpace.rest)
     if (page?.page === 'equipment') return equipmentRoute(inSpace.slug, inSpace.rest, page, pathname)
+    if (page?.page === 'task') return taskRoute(inSpace.slug, inSpace.rest, page, pathname)
     if (page) return spaceRoute(inSpace.slug, inSpace.rest, page, pathname)
   }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   belongsTo, equipmentInterventions, interventionOwner, interventionTaskLabel, lastInterventionOfTask, latestEquipmentIntervention,
-  latestIntervention, newestFirst, taskName,
+  latestIntervention, newestFirst, taskInterventions, taskName,
 } from '@/lib/interventions'
 
 const oilChange = { id: 10, name: 'Oil change', equipmentId: 1 }
@@ -200,5 +200,20 @@ describe('newestFirst', () => {
     const sorted = newestFirst(list)
     expect(sorted).not.toBe(list)
     expect(ids(list)).toEqual([1, 2])
+  })
+})
+
+describe('taskInterventions', () => {
+  const interventions = [
+    { id: 1, taskId: 10, equipmentId: 1, date: '2026-03-01' },
+    { id: 2, taskId: 11, equipmentId: 1, date: '2026-03-02' },
+    { id: 3, equipmentId: 1, exceptionalLabel: 'Broken belt', date: '2026-03-03' },
+    { id: 4, taskId: 10, equipmentId: 1, date: '2026-03-04' },
+  ]
+
+  it("keeps the task's own interventions only, in the order given", () => {
+    expect(ids(taskInterventions(interventions, 10))).toEqual([1, 4])
+    expect(ids(taskInterventions(interventions, 11))).toEqual([2])
+    expect(ids(taskInterventions(interventions, 99))).toEqual([])
   })
 })

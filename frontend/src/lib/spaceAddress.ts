@@ -16,6 +16,8 @@ export type SpacePageKind =
   | { page: 'space-delete' }
   | { page: 'equipment', id: number, view: 'detail', tab: DetailTab }
   | { page: 'equipment', id: number, view: EquipmentView }
+  | { page: 'task', id: number }
+  | { page: 'set-aside' }
 
 /**
  * The address of a page of the space: `rest` is the page's path inside the
@@ -36,6 +38,7 @@ export function parseSpaceAddress(pathname: string): { slug: string, rest: strin
 }
 
 const equipmentDetailRe = /^\/equipments\/(\d+)(?:\/(history|documents|info))?$/
+const taskRe = /^\/tasks\/(\d+)$/
 const equipmentViews: ReadonlyArray<[RegExp, EquipmentView]> = [
   [/^\/equipments\/(\d+)\/edit$/, 'edit'],
   [/^\/equipments\/(\d+)\/edit\/hours$/, 'hours'],
@@ -49,6 +52,7 @@ export function spacePage(rest: string): SpacePageKind | null {
   if (rest === '/') return { page: 'dashboard' }
   if (rest === '/equipments') return { page: 'equipments' }
   if (rest === '/history') return { page: 'history' }
+  if (rest === '/set-aside') return { page: 'set-aside' }
   if (rest === '/space') return { page: 'space' }
   if (rest === '/space/delete') return { page: 'space-delete' }
   for (const [re, view] of equipmentViews) {
@@ -57,6 +61,8 @@ export function spacePage(rest: string): SpacePageKind | null {
   }
   const detail = rest.match(equipmentDetailRe)
   if (detail) return { page: 'equipment', id: Number(detail[1]), view: 'detail', tab: (detail[2] ?? '') as DetailTab }
+  const task = rest.match(taskRe)
+  if (task) return { page: 'task', id: Number(task[1]) }
   return null
 }
 
@@ -72,7 +78,10 @@ export function isSpaceSettingsPage(rest: string): boolean {
  */
 export function legacySpacePage(pathname: string): SpacePageKind | null {
   if (pathname === '/') return null
-  return isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
+  const page = isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
+  // The task page and the Can't do yet page are new in v3.0.0: no address
+  // from before v2.1.0 names one.
+  return page?.page === 'task' || page?.page === 'set-aside' ? null : page
 }
 
 /**
