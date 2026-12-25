@@ -84,7 +84,7 @@ describe('searchRowOf', () => {
 
   it('a task row of an out-of-service equipment carries the mark', () => {
     const row = searchRowOf('tasks', item({
-      id: 7, name: 'Hull check', equipmentName: 'Old dinghy', decommissionedAt: '2024-03-03',
+      id: 7, name: 'Hull check', equipmentName: 'Old dinghy', decommissionedAt: new Date('2024-03-03T00:00:00Z'),
     }), 'my-space')
     expect(row.equipmentLine).toBe('Old dinghy · Out of service since 3 Mar 2024')
     expect(row.value).toBeNull()
@@ -96,19 +96,19 @@ describe('searchRowOf', () => {
     expect(inService.equipmentLine).toBe('')
     expect(inService.icon).toBe('gear')
 
-    const out = searchRowOf('equipments', item({ id: 4, name: 'Old dinghy', decommissionedAt: '2024-03-03' }), 'my-space')
+    const out = searchRowOf('equipments', item({ id: 4, name: 'Old dinghy', decommissionedAt: new Date('2024-03-03T00:00:00Z') }), 'my-space')
     expect(out.equipmentLine).toBe('Out of service since 3 Mar 2024')
   })
 
   it('a past work row opens the past-work page, shows its date and a check mark without a photo', () => {
     const row = searchRowOf('interventions', item({
-      id: 9, name: 'Oil change', equipmentName: 'Engine', date: '2024-03-03',
+      id: 9, name: 'Oil change', equipmentName: 'Engine', date: new Date('2024-03-03T00:00:00Z'),
     }), 'my-space')
     expect(row.href).toBe('/s/my-space/history/9')
     expect(row.value).toEqual({ text: '3 Mar 2024' })
     expect(row.checkMark).toBe(true)
 
-    const withPhoto = searchRowOf('interventions', item({ id: 9, name: 'Oil change', date: '2024-03-03', photoUrl: '/api/x.jpg' }), 'my-space')
+    const withPhoto = searchRowOf('interventions', item({ id: 9, name: 'Oil change', date: new Date('2024-03-03T00:00:00Z'), photoUrl: '/api/x.jpg' }), 'my-space')
     expect(withPhoto.checkMark).toBe(false)
   })
 
@@ -138,7 +138,7 @@ describe('searchSectionsOf', () => {
     expect(SEARCH_KINDS.map(k => k.heading)).toEqual(['Tasks', 'Equipment', 'Documents', 'Past work'])
     const sections = searchSectionsOf(results({
       tasks: { total: 1, items: [item({ id: 1, name: 'T' })] },
-      interventions: { total: 2, items: [item({ id: 2, name: 'P', date: '2024-03-03' })] },
+      interventions: { total: 2, items: [item({ id: 2, name: 'P', date: new Date('2024-03-03T00:00:00Z') })] },
     }), 'my-space')
     expect(sections.map(s => s.kind)).toEqual(['tasks', 'interventions'])
     expect(sections.map(s => s.heading)).toEqual(['Tasks', 'Past work'])
