@@ -111,13 +111,25 @@ test('the timeline lists the coming tasks by date, a set-aside task by its retur
   await expect(fuelRow.locator('.coming-up__dot')).toHaveCount(1)
   await expect(fuelRow.locator('.coming-up__dot--hollow')).toHaveCount(0)
 
-  // A line opens the task page. Wait for the page to finish loading before
-  // the cleanup below deletes the equipment, or its by-id reads 404 after
-  // the delete and the run fails on the console error.
+  // A line opens the task page. Back follows the page the user came from
+  // (doc/gui/navigation.md, "Pages below a section"): opened from Home, it
+  // leads back to Home. Wait for the page to finish loading before the
+  // cleanup below deletes the equipment, or its by-id reads 404 after the
+  // delete and the run fails on the console error.
   await fuelRow.click()
   await page.waitForURL(`/s/my-space/tasks/${fuel.id}`)
   await expect(page.getByRole('heading', { name: 'Coming Up Fuel filter', level: 1 })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Coming Up Boat' })).toBeVisible()
+  const back = page.locator('.topbar__back')
+  await expect(back).toHaveAttribute('href', '/s/my-space/')
+  await expect(back).toContainText('Home')
+
+  // Opened from outside the app, Back leads to the task's equipment
+  // (doc/gui/tasks.md, "Task page").
+  await page.goto('about:blank')
+  await page.goto(`/s/my-space/tasks/${fuel.id}`)
+  await expect(page.getByRole('heading', { name: 'Coming Up Fuel filter', level: 1 })).toBeVisible()
+  await expect(page.locator('.topbar__back')).toHaveAttribute('href', `/s/my-space/equipments/${boat.id}`)
+  await expect(page.locator('.topbar__back')).toContainText('Coming Up Boat')
 
   await deleteEquipments(page, [boat.id])
 })
