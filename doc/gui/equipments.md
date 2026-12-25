@@ -111,6 +111,7 @@ Filling the value clears it everywhere at once. A decommissioned equipment is ne
 
 - With a field changed, **Cancel** and any link ask "Leave without saving?"; Back and reload get the browser's own asking. With nothing changed, or after a successful save, nothing asks.
 - A failed save keeps the form and everything typed, with the reason above it, even once the name is cleared to be retyped.
+- While it saves, the whole form is locked, the photo's controls included, and **Cancel** does nothing.
 
 Saving a new equipment opens its page, whose empty maintenance program says what to do next.
 

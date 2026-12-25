@@ -34,7 +34,8 @@ const groupApi = new GroupApi(apiConfig)
  * (doc/gui/equipments.md). Its photo sits between the notes and the icon —
  * Add its photo, or Change and Remove — each saved at once on its own route,
  * whatever the form's Save or Cancel does (doc/gui/photos.md, "Equipment
- * photo"). With something changed, leaving the page asks first.
+ * photo"). While it saves, the form is locked. With something changed,
+ * leaving the page asks first.
  */
 export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
   const backHref = spacePath(slug, '/equipments/' + equipmentId)
@@ -207,7 +208,9 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
   const hint = lastReadingHint(form)
 
   return (
-    <div className="form-page">
+    // While it saves, nothing is taken: the save opens another page, so what
+    // came in after Save would be lost.
+    <div className="form-page" inert={saving}>
       <div className="form-field">
         <label className="form-field__label">Name *</label>
         <input placeholder="e.g. Main Engine" value={form.name} onChange={e => set({ name: e.target.value })} />
@@ -224,16 +227,16 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
             <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url)} alt={photo.originalName} />
             <label className="button button--secondary">
               {photoBusy === 'change' ? 'Changing...' : 'Change'}
-              <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={photoBusy != null} />
+              <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />
             </label>
-            <button type="button" className="button button--secondary" onClick={onPhotoRemove} disabled={photoBusy != null}>
+            <button type="button" className="button button--secondary" onClick={onPhotoRemove} disabled={saving || photoBusy != null}>
               {photoBusy === 'remove' ? 'Removing...' : 'Remove'}
             </button>
           </div>
         ) : (
           <label className="button button--secondary">
             {photoBusy === 'add' ? 'Adding...' : 'Add its photo'}
-            <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={photoBusy != null} />
+            <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />
           </label>
         )}
         {photoError && <div className="flash flash--error">{photoError}</div>}

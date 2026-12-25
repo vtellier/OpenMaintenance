@@ -2369,6 +2369,11 @@ div.doc-row__open {
   max-width: 480px;
 }
 
+/* Locked while the form saves (Edit equipment). */
+.form-page[inert] {
+  opacity: 0.6;
+}
+
 .form__actions {
   display: flex;
   flex-wrap: wrap;
