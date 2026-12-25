@@ -246,3 +246,22 @@ test('Undo, Done and Try again wait while a retry or an undo runs', async ({ pag
   await expect(dialog).toHaveCount(0)
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue(day(0))
 })
+
+test('the result dialog takes the focus, and Escape answers Done', async ({ page }) => {
+  const boat = await apiPost(page, '/spaces/my-space/equipments', { name: 'LWR5 Boat', commissioned_at: day(0) })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: boat.id, name: 'LWR5 Wash', months_interval: 12 })
+
+  await page.goto('/s/my-space/log')
+  await taskRow(page, 'LWR5 Wash').getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  await saveButton(page).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('1 job logged')).toBeVisible()
+  // The dialog takes the focus when it opens, as the app's other dialogs do.
+  await expect(dialog).toBeFocused()
+
+  // Escape answers Done: back to the page Log work was opened from, Home here.
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\/s\/my-space\/$/)
+})
