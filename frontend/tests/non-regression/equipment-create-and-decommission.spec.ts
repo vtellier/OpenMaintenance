@@ -22,7 +22,7 @@ function program(page: Page) {
   return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Maintenance program', level: 2 }) })
 }
 
-test('an equipment added with an hour-meter starts with its initial reading, fresh, and the default icon', async ({ page }) => {
+test('an equipment added with an hour-meter opens its page, with its initial reading fresh and the default icon', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
   await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Add', exact: true }).click()
@@ -41,15 +41,18 @@ test('an equipment added with an hour-meter starts with its initial reading, fre
   await hours.fill('12')
   await save.click()
 
-  await expect(modal).toBeHidden()
-  // The card shows its emoji and the one line on how it stands; the notes,
-  // the reading and its freshness are kept, as the API answer shows.
-  const card = page.locator('.card').filter({ hasText: 'Create Flow Tender Engine' })
-  await expect(card).toContainText('🔧')
-  await expect(card).toContainText('No maintenance program yet')
+  // Saving a new equipment opens its page (doc/gui/equipments.md, "Flow: Add
+  // or edit an equipment"), whose empty maintenance program says what to do next.
+  await page.waitForURL(/\/s\/my-space\/equipments\/\d+$/)
+  await expect(page.getByRole('heading', { name: 'Create Flow Tender Engine', level: 1 })).toBeVisible()
+  await expect(page.getByText('Copy the maintenance schedule from its manual: one task per line, with its interval. The app then tells you when each one is due.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add the first task' })).toBeVisible()
+  // The reading and its freshness are kept, as the API answer shows.
+  await expect(page.locator('.hour-meter')).toContainText('12 h')
 
   const equipments: { id: number; name: string }[] = await (await page.request.get(`${API}/spaces/my-space/equipments`)).json()
   const created = equipments.find(e => e.name === 'Create Flow Tender Engine')!
+  expect(page.url()).toContain(`/s/my-space/equipments/${created.id}`)
   const saved = await (await page.request.get(`${API}/equipments/${created.id}`)).json()
   expect(saved).toMatchObject({ tracks_hours: true, hours: 12, icon: '🔧', description: 'Create Flow 2-stroke outboard' })
   expect(saved.commissioned_at).toMatch(/^2023-05-02/)

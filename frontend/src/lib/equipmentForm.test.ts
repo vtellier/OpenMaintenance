@@ -75,15 +75,16 @@ describe('Add equipment', () => {
         createEquipment: async (req) => {
           calls.push(req)
           if (fail) throw fail
+          return { id: 42 }
         },
       }
       return { api, calls }
     }
 
-    it('sends the request, and resolves to null', async () => {
+    it('sends the request, and resolves to the equipment created, whose page opens', async () => {
       const { api, calls } = fakeApi()
 
-      expect(await saveNewEquipment(engine, 'our-boat', api)).toBeNull()
+      expect(await saveNewEquipment(engine, 'our-boat', api)).toEqual({ id: 42 })
       expect(calls).toEqual([{ slug: 'our-boat', equipmentInput: toNewEquipmentInput(engine) }])
     })
 
