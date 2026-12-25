@@ -3340,8 +3340,8 @@ a.space-row:hover {
   line-height: 1;
 }
 
-/* ── Log work, step 1: choose the jobs (doc/gui/interventions.md, "Step 1:
-   choose the jobs"; LogWorkPage.tsx) ──
+/* ── Log work (doc/gui/interventions.md, "Step 1: choose the jobs" and
+   "Step 2: details"; LogWorkPage.tsx, LogWorkStep2.tsx) ──
    One narrow column, as the approved prototype draws it: the title and its
    line, the filter, the sections of tasks to tick, the one-off repair, and
    the Continue button always in view, above the bottom tabs on a phone. */
@@ -3403,22 +3403,45 @@ a.space-row:hover {
   accent-color: var(--link);
 }
 
-/* The one-off repair: its text and the equipment it was on, side by side
-   on a computer, one under the other on a phone. */
-.log-work__one-off {
+/* The one-off repair, and the pairs of fields of step 2 (the date and the
+   hour meters, place and done by): side by side on a computer, one under
+   the other on a phone. */
+.log-work__one-off,
+.log-work__pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
 @media (max-width: 640px) {
-  .log-work__one-off {
+  .log-work__one-off,
+  .log-work__pair {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* The Continue button, always in view: sticky at the bottom, above the
-   bottom tabs on a phone, at the bottom of the page from 1024 px up. */
+/* Step 2: the jobs, each with its equipment and its own comment. */
+.log-work__jobs {
+  margin-bottom: 12px;
+}
+
+.log-work__job .form-field {
+  padding-bottom: 8px;
+}
+
+.log-work__back {
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.log-work__note {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+/* The Continue and Save buttons, always in view: sticky at the bottom, above
+   the bottom tabs on a phone, at the bottom of the page from 1024 px up. */
 .log-work__continue-bar {
   position: sticky;
   bottom: calc(8px + var(--tabbar-h));

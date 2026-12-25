@@ -21,7 +21,7 @@ export function jobKey(job: LogWorkJob): string {
 
 /** The equipment a job is on. */
 export function jobEquipmentId(job: LogWorkJob): number | null {
-  return job.kind === 'task' ? job.task.equipmentId : job.equipmentId
+  return (job.kind === 'task' ? job.task.equipmentId : job.equipmentId) ?? null
 }
 
 /**

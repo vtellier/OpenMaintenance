@@ -1,0 +1,209 @@
+import { today } from '@/lib/calendar-date'
+import { readingFromInput } from '@/lib/hoursForm'
+import { dateAfterToday } from '@/lib/interventionForm'
+import {
+  canSaveDetails, commonCommentLabel, expiryTasksOf, hourMeterEquipments, jobKey, lowerReadingWarning,
+  pastReadingHint, saveLabel, showsOwnComments, showsSharedNote,
+} from '@/lib/logWorkStep2'
+import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
+import { counterHint } from '@/lib/meterReplacement'
+import type { EquipmentRow, InterventionRow } from '@/lib/rows'
+
+export interface LogWorkStep2Props {
+  /** The jobs of step 2, in the order they were ticked, the one-off repair last. */
+  jobs: LogWorkJob[]
+  equipments: EquipmentRow[]
+  /** The interventions loaded, to tell which counter a reading is on. */
+  interventions: InterventionRow[]
+  /** The form's values, held by the page so that going back to step 1 loses nothing. */
+  values: LogWorkDetailsValues
+  onChange: (values: LogWorkDetailsValues) => void
+  /** Back to step 1, losing nothing. */
+  onBack: () => void
+}
+
+/**
+ * Log work's step 2, details (doc/gui/interventions.md, "Step 2: details"):
+ * the jobs each with its equipment and, with more than one, its own comment;
+ * the date; one hour-meter field per equipment among the jobs that tracks
+ * hours, with the spec's hints and warning; the new expiry date of each
+ * expiry task; the comment common to every job, place and done by; and the
+ * Save button, always in view, disabled until the required fields are
+ * filled. Saving belongs to the next slice of the issue, so the button has
+ * no handler yet. The page holds the values and renders this view.
+ */
+export function LogWorkStep2({ jobs, equipments, interventions, values, onChange, onBack }: LogWorkStep2Props) {
+  const set = (fields: Partial<LogWorkDetailsValues>) => onChange({ ...values, ...fields })
+  const count = jobs.length
+  const many = showsOwnComments(count)
+  const equipmentNameOf = (id: number | null | undefined) => equipments.find(e => e.id === id)?.name ?? ''
+  const meters = hourMeterEquipments(jobs, equipments)
+  const expiryTasks = expiryTasksOf(jobs)
+  const commentLabel = commonCommentLabel(count)
+
+  return (
+    <section className="page log-work">
+      <h1>Log work</h1>
+      <div className="log-work__jobs">
+        {jobs.map(job => (
+          <JobRow
+            key={jobKey(job)}
+            job={job}
+            equipmentName={equipmentNameOf(job.kind === 'task' ? job.task.equipmentId : job.equipmentId)}
+            many={many}
+            values={values}
+            onChange={onChange}
+          />
+        ))}
+      </div>
+      <button type="button" className="button button--secondary log-work__back" onClick={onBack}>
+        Add or remove jobs
+      </button>
+
+      <div className="log-work__pair">
+        <div className="form-field">
+          <label className="form-field__label" htmlFor="log-work-date">Date</label>
+          <input
+            id="log-work-date"
+            type="date"
+            max={today()}
+            value={values.date}
+            onChange={e => set({ date: e.target.value })}
+          />
+          {dateAfterToday({ date: values.date }) && <p className="form-field__error">Cannot be after today.</p>}
+        </div>
+        {meters.map(eq => {
+          const id = eq.id
+          if (id == null) return null
+          // An equipment absent from values.hours keeps its prefilled reading,
+          // untouched; a present null is a field the user cleared.
+          const entered = id in values.hours ? values.hours[id] : undefined
+          const prefill = eq.hours ?? null
+          const value = entered === undefined ? prefill : entered
+          const hint = counterHint(interventions, id, values.date)
+          const past = pastReadingHint(values.date, entered !== undefined, prefill)
+          const warning = lowerReadingWarning(value, prefill, values.date, id, interventions)
+          return (
+            <div className="form-field" key={id}>
+              <label className="form-field__label" htmlFor={`log-work-hours-${id}`}>{eq.name}, hours</label>
+              <input
+                id={`log-work-hours-${id}`}
+                type="number"
+                min="0"
+                value={value == null ? '' : String(value)}
+                onChange={e => set({ hours: { ...values.hours, [id]: readingFromInput(e.target.value) } })}
+              />
+              {hint !== null && <p className="form-field__hint">{hint}</p>}
+              {past !== null && <p className="form-field__hint">{past}</p>}
+              {warning !== null && <p className="form-field__warning" role="alert">{warning}</p>}
+            </div>
+          )
+        })}
+      </div>
+
+      {expiryTasks.map(task => {
+        const id = task.id
+        if (id == null) return null
+        return (
+          <div className="form-field" key={id}>
+            <label className="form-field__label" htmlFor={`log-work-expiry-${id}`}>{task.name}: new expiry date</label>
+            <input
+              id={`log-work-expiry-${id}`}
+              type="date"
+              value={values.expiryDates[id] ?? ''}
+              onChange={e => set({ expiryDates: { ...values.expiryDates, [id]: e.target.value } })}
+            />
+          </div>
+        )
+      })}
+
+      <div className="form-field">
+        <label className="form-field__label" htmlFor="log-work-comment">{commentLabel}</label>
+        <textarea
+          id="log-work-comment"
+          value={values.comment}
+          onChange={e => set({ comment: e.target.value })}
+        />
+      </div>
+
+      <div className="log-work__pair">
+        <div className="form-field">
+          <label className="form-field__label" htmlFor="log-work-place">Place</label>
+          <input
+            id="log-work-place"
+            type="text"
+            value={values.place}
+            onChange={e => set({ place: e.target.value })}
+          />
+        </div>
+        <div className="form-field">
+          <label className="form-field__label" htmlFor="log-work-done-by">Done by</label>
+          <input
+            id="log-work-done-by"
+            type="text"
+            value={values.doneBy}
+            onChange={e => set({ doneBy: e.target.value })}
+          />
+        </div>
+      </div>
+
+      {showsSharedNote(count) && (
+        <p className="log-work__note">The date, photos, place, name and this comment go on every job above.</p>
+      )}
+
+      <div className="log-work__continue-bar">
+        <button
+          type="button"
+          className="button button--main log-work__continue"
+          disabled={count === 0 || !canSaveDetails(values, expiryTasks)}
+        >
+          {saveLabel(count)}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** A job of step 2: its name and equipment, and with more than one job its own comment. */
+function JobRow({ job, equipmentName, many, values, onChange }: {
+  job: LogWorkJob
+  equipmentName: string
+  many: boolean
+  values: LogWorkDetailsValues
+  onChange: (values: LogWorkDetailsValues) => void
+}) {
+  const key = jobKey(job)
+  const own = values.jobComments[key] ?? ''
+  const open = values.openComments[key] === true || own !== ''
+  const name = job.kind === 'task' ? job.task.name : job.label
+  const subtitle = job.kind === 'task' ? equipmentName : `${equipmentName} · one-off repair`
+  return (
+    <div className="log-work__job">
+      <div className="list-row">
+        <span className="list-row__text">
+          <span className="list-row__title">{name}</span>
+          <span className="list-row__subtitle">{subtitle}</span>
+        </span>
+        {many && !open && (
+          <button
+            type="button"
+            className="button button--text"
+            onClick={() => onChange({ ...values, openComments: { ...values.openComments, [key]: true } })}
+          >
+            + Comment
+          </button>
+        )}
+      </div>
+      {many && open && (
+        <div className="form-field">
+          <label className="form-field__label" htmlFor={`log-work-own-comment-${key}`}>Comment for this job only</label>
+          <textarea
+            id={`log-work-own-comment-${key}`}
+            value={own}
+            onChange={e => onChange({ ...values, jobComments: { ...values.jobComments, [key]: e.target.value } })}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
