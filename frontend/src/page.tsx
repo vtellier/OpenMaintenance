@@ -23,6 +23,7 @@ import { SetAsidePage } from '@/pages/SetAsidePage'
 import { EquipmentsPage } from '@/pages/EquipmentsPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { InvitePage } from '@/pages/InvitePage'
+import { LogWorkPage } from '@/pages/LogWorkPage'
 import { NoSpacePage } from '@/pages/NoSpacePage'
 import { SetPasswordPage } from '@/pages/SetPasswordPage'
 import { SettingsPage } from '@/pages/SettingsPage'
@@ -128,6 +129,8 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
     }
     case 'set-aside':
       return { description: 'Tasks set aside', title: "Can't do yet | OpenMaintenance", view: shell(<SetAsidePage slug={slug} />) }
+    case 'log':
+      return { description: 'Log work — choose the jobs', title: 'Log work | OpenMaintenance', view: shell(<LogWorkPage slug={slug} />) }
     case 'equipment':
       switch (page.view) {
         case 'detail': {

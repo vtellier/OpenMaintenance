@@ -61,8 +61,14 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   expect(await reading(page, id)).toBe(1491)
 
   // Logging before the replacement says which counter the reading is on.
+  // The equipment has no task: the one-off repair carries the job, on the
+  // Log work screen Log work opens from Done before.
   await page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
-    .getByRole('button', { name: 'Log work' }).click()
+    .getByRole('link', { name: 'Log work' }).click()
+  await page.waitForURL(`/s/my-space/log?equipment=${id}`)
+  await page.getByLabel('One-off repair').fill('Replaced Meter Check')
+  await page.getByLabel('On', { exact: true }).selectOption({ label: 'Replaced Meter Keep' })
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
   await expect(page.getByText('Reading of the hour meter in use on that date')).toHaveCount(0)
   await page.getByLabel('Date', { exact: true }).fill('2013-01-01')
   await expect(page.getByText('Reading of the hour meter in use on that date, replaced on 27 May 2014 at 1,434 h.')).toBeVisible()

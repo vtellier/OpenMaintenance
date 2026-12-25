@@ -118,16 +118,22 @@ test('on a decommissioned equipment, the task page keeps Edit, Delete and Log wo
   await expect(page.getByRole('button', { name: 'More actions for Decom Rows Flush' })).toBeVisible()
 
   // Today is after the decommissioning date; no rule refuses it.
-  // Scoped to main: the navigation has its own Log work button.
-  await page.getByRole('main').getByRole('button', { name: 'Log work' }).click()
-  const modal = page.locator('.modal')
-  const date = modal.getByLabel('Date', { exact: true })
+  // Scoped to main: the navigation has its own Log work link.
+  await page.getByRole('main').getByRole('link', { name: 'Log work' }).click()
+  await page.waitForURL(`/s/my-space/log?task=${task.id}`)
+  // Step 2 opens with this task as the only job.
+  const date = page.getByLabel('Date', { exact: true })
   await expect(date).toHaveValue(await dayFromToday(page, 0))
   // A fixed date, after the decommissioning too: its text is known.
   await date.fill('2025-07-15')
-  await modal.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save 1 job' }).click()
 
-  await expect(modal).toBeHidden()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('1 job logged')).toBeVisible()
+  // Done returns to the task page, the page Log work was opened from.
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await page.waitForURL(`/s/my-space/tasks/${task.id}`)
+
   // The job is logged: the task page lists it under Done once.
   await expect(page.getByRole('heading', { name: 'Done once' })).toBeVisible()
   await expect(page.locator('.list-row')).toContainText('15 Jul 2025')

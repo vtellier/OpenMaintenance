@@ -36,6 +36,7 @@ describe('spacePage', () => {
     ['/equipments', { page: 'equipments' }],
     ['/history', { page: 'history' }],
     ['/set-aside', { page: 'set-aside' }],
+    ['/log', { page: 'log' }],
     ['/equipments/12', { page: 'equipment', id: 12, view: 'detail', tab: '' }],
     ['/equipments/12/history', { page: 'equipment', id: 12, view: 'detail', tab: 'history' }],
     ['/equipments/12/documents', { page: 'equipment', id: 12, view: 'detail', tab: 'documents' }],
@@ -72,6 +73,11 @@ describe('legacySpacePage', () => {
   // The Can't do yet page is new too: no old address names it.
   it('is null for the Can\'t do yet page', () => {
     expect(legacySpacePage('/set-aside')).toBeNull()
+  })
+
+  // The Log work page is new too: no old address names it.
+  it('is null for the Log work page', () => {
+    expect(legacySpacePage('/log')).toBeNull()
   })
 
   // Addresses from before v2.1.0 (doc/gui/navigation.md).

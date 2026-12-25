@@ -41,8 +41,10 @@ test('a task page shows its timing, what to do, the facts and its logged jobs, a
   await expect(page.locator('.list-row').filter({ hasText: 'Oil changed' })).toContainText('1 Dec')
   await expect(page.locator('.list-row').filter({ hasText: 'Oil changed' })).toContainText('100 h')
 
-  // Log work stays on the page (the navigation has its own, out of main).
-  await expect(page.getByRole('main').getByRole('button', { name: 'Log work' })).toBeVisible()
+  // Log work stays on the page (the navigation has its own, out of main), and
+  // opens the Log work screen with this task ticked.
+  await expect(page.getByRole('main').getByRole('link', { name: 'Log work' }))
+    .toHaveAttribute('href', `/s/my-space/log?task=${task.id}`)
 
   // Opened from outside the app, Back leads to the equipment.
   const back = page.getByRole('link', { name: 'TP Read Boat' })
@@ -74,7 +76,8 @@ test('a task of an out-of-service equipment says it is no longer due, and Log wo
   await page.goto(`/s/my-space/tasks/${task.id}`)
 
   await expect(page.getByText('TP Old Boat is out of service: this task is no longer due.')).toBeVisible()
-  await expect(page.getByRole('main').getByRole('button', { name: 'Log work' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Log work' }))
+    .toHaveAttribute('href', `/s/my-space/log?task=${task.id}`)
   // Never due: no timing text, no next date.
   await expect(page.locator('.facts__row').filter({ hasText: 'Next by date' })).toHaveCount(0)
 })
@@ -169,7 +172,7 @@ test('a failed load says so, and Try again recovers', async ({ page, expectError
   await expect(page.getByText('Could not load the task. Try again.')).toHaveCount(0)
 })
 
-test('the timing sits 6 px under the title, bold unless the task is OK, and the main button fills the row', async ({ page }) => {
+test('the timing sits 6 px under the title, bold unless the task is OK, and the main action fills the row', async ({ page }) => {
   // Overdue by hours: 500 h now, due at 200 h.
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Layout Boat', tracks_hours: true, hours: 500 })
   const late = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Layout oil', hours_interval: 100 })
@@ -194,14 +197,15 @@ test('the timing sits 6 px under the title, bold unless the task is OK, and the 
   // Bold when the task is not OK (the prototype's late timing).
   expect(await timing.evaluate(el => getComputedStyle(el).fontWeight)).toBe('600')
 
-  // The main button fills the row: Log work and Set aside exactly fill it.
+  // The main action fills the row: Log work, a link since #323, and Set aside
+  // exactly fill it.
   const actions = page.locator('.task-actions')
-  const mainButton = actions.getByRole('button', { name: 'Log work' })
+  const mainLink = actions.getByRole('link', { name: 'Log work' })
   const asideButton = actions.getByRole('button', { name: 'Set aside' })
-  await expect(mainButton).toBeVisible()
+  await expect(mainLink).toBeVisible()
   await expect(asideButton).toBeVisible()
   const rowBox = await actions.boundingBox()
-  const mainBox = await mainButton.boundingBox()
+  const mainBox = await mainLink.boundingBox()
   const asideBox = await asideButton.boundingBox()
   const gap = parseFloat(await actions.evaluate(el => getComputedStyle(el).columnGap))
   expect(rowBox).not.toBeNull()

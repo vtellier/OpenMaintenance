@@ -23,9 +23,9 @@ test('the bottom tabs replace the top bar: Home, Equipment, Log work in the midd
   const tabBar = page.locator('.navbar-mobile')
   await expect(tabBar).toBeVisible()
   // The tabs in order, each with an icon and a label; Log work is the
-  // middle tab, highlighted, and opens the present form (a button, not a
-  // link). Settings is not a tab (the gear on Home reaches it) and
-  // Search is left out until its screen exists.
+  // middle tab, highlighted, and links to the Log work page. Settings is
+  // not a tab (the gear on Home reaches it) and Search is left out until
+  // its screen exists.
   // JSX drops the newline whitespace between the tabs, so the text runs
   // together: match with \s* between the labels.
   await expect(tabBar).toHaveText(/Home\s*Equipment\s*Log work\s*History/)
@@ -34,7 +34,10 @@ test('the bottom tabs replace the top bar: Home, Equipment, Log work in the midd
     await expect(tab).toBeVisible()
     await expect(tab.locator('.tabbar__icon')).toBeVisible()
   }
-  await expect(tabBar.getByRole('button', { name: 'Log work' })).toBeVisible()
+  const logWork = tabBar.getByRole('link', { name: 'Log work' })
+  await expect(logWork).toBeVisible()
+  await expect(logWork).toHaveAttribute('href', '/s/my-space/log')
+  await expect(logWork.locator('.tabbar__icon')).toBeVisible()
   await expect(tabBar.getByRole('link', { name: 'Settings' })).toHaveCount(0)
   await expect(tabBar.getByRole('link', { name: 'Search' })).toHaveCount(0)
 })
@@ -75,7 +78,7 @@ test('the tab bar stays at the bottom of the screen while the page scrolls', asy
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   await expect.poll(bottomOf).toBe(screenHeight)
-  await expect(tabBar.getByRole('button', { name: 'Log work' })).toBeInViewport()
+  await expect(tabBar.getByRole('link', { name: 'Log work' })).toBeInViewport()
 })
 
 test('Settings is the gear at the top right of Home, whose header names the space', async ({ page }) => {
@@ -120,13 +123,48 @@ test.describe('on a landscape tablet', () => {
   })
 })
 
-test('the tabs hide while the Log work form is open', async ({ page }) => {
+test('the tabs hide while the Log work page is open, and Back brings them back', async ({ page }) => {
   await page.goto('/s/my-space/')
   const tabBar = page.locator('.navbar-mobile')
-  await tabBar.getByRole('button', { name: 'Log work' }).tap()
-  const modal = page.locator('.modal')
-  await expect(modal).toBeVisible()
+  await tabBar.getByRole('link', { name: 'Log work' }).tap()
+  await page.waitForURL('/s/my-space/log')
+  // The page's own button has the place (doc/gui/navigation.md).
   await expect(tabBar).toBeHidden()
-  await modal.getByRole('button', { name: 'Cancel' }).tap()
+  await expect(page.getByRole('button', { name: 'Tick at least one task' })).toBeVisible()
+  await page.goBack()
+  await page.waitForURL('/s/my-space/')
   await expect(tabBar).toBeVisible()
+})
+
+test.describe('on a 360 px phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+
+  test('with the tabs hidden, the Continue and Save bars sit at the bottom of the screen', async ({ page }) => {
+    // Enough tasks for both steps to be taller than the screen, so the bars stick.
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Narrow Phone Boat', commissioned_at: '2020-01-01' })
+    for (let i = 1; i <= 12; i++) {
+      await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Narrow Phone Task ${String(i).padStart(2, '0')}`, months_interval: 12 })
+    }
+
+    const screenHeight = page.viewportSize()!.height
+    const gapBelow = async () => {
+      const box = await page.locator('.log-work__continue-bar').boundingBox()
+      return box ? Math.round(screenHeight - (box.y + box.height)) : null
+    }
+
+    await page.goto('/s/my-space/log')
+    await expect(page.locator('.navbar-mobile')).toBeHidden()
+    // At the top of a long step 1 the Continue bar sticks to the bottom of the
+    // screen: the hidden tabs reserve no height under it, and no form shows below.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect.poll(gapBelow).toBeLessThanOrEqual(16)
+
+    // Step 2 is long too: the Save bar sticks to the bottom as well.
+    for (let i = 1; i <= 12; i++) {
+      await page.locator('.log-work__task').filter({ hasText: `Narrow Phone Task ${String(i).padStart(2, '0')}` }).getByRole('checkbox').check()
+    }
+    await page.getByRole('button', { name: 'Continue with 12 jobs' }).click()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect.poll(gapBelow).toBeLessThanOrEqual(16)
+  })
 })

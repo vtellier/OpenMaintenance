@@ -1,21 +1,9 @@
-import { useState } from 'react'
 import type { Space } from '@generated/api/models/Space'
-import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
-import { apiConfig } from '@/api/config'
-import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { Icon } from '@/components/icons'
-import { Message } from '@/components/Message'
 import { SpaceSwitcher } from '@/components/SpaceSwitcher'
-import { loadLogWork } from '@/lib/logWork'
-import type { LogWorkData } from '@/lib/logWork'
-import { bottomTabEntries, topBarEntries } from '@/lib/navigation'
+import { bottomTabEntries, logWorkPageOpen, topBarEntries } from '@/lib/navigation'
 import type { NavEntry } from '@/lib/navigation'
 import { showSwitcher } from '@/lib/spaces'
-
-const equipmentApi = new EquipmentApi(apiConfig)
-const taskApi = new TaskApi(apiConfig)
-const interventionApi = new InterventionApi(apiConfig)
-const logWorkApis = { equipment: equipmentApi, task: taskApi, intervention: interventionApi }
 
 interface NavBarProps {
   /** The page's pathname, for the highlight. */
@@ -35,9 +23,9 @@ interface NavBarProps {
  * or the other by the viewport's width. Search is left out of both until its
  * screen exists; on a phone Settings is the gear at the top right of Home.
  *
- * Log work is an action, not a link: until its screen exists it opens the
- * present form, whose data this loads when it opens. While the form is open
- * the tabs hide on a phone, so its own button has the place.
+ * Log work is an action, styled as one, but a link like the others: it opens
+ * the Log work page of the current space. While that page is open the tabs
+ * hide on a phone, so its own button has the place (logWorkPageOpen).
  */
 export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
   const top = topBarEntries(slug, currentPath)
@@ -46,64 +34,30 @@ export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
     ? <SpaceSwitcher spaces={spaces} currentSlug={slug} currentPath={currentPath} />
     : null
 
-  // The present form Log work opens; null while it is closed.
-  const [logData, setLogData] = useState<LogWorkData | null>(null)
-  const [logLoading, setLogLoading] = useState(false)
-  const [logError, setLogError] = useState<string | null>(null)
-
-  async function onLogWork() {
-    if (slug === null || logLoading || logData !== null) return
-    setLogLoading(true)
-    setLogError(null)
-    const result = await loadLogWork(slug, logWorkApis)
-    if ('data' in result) setLogData(result.data)
-    else setLogError(result.error)
-    setLogLoading(false)
-  }
-
-  // A new log never leaves the reading in doubt, so the question the form
-  // answers with is never asked here; the page reloads with the fresh data.
-  function onLogSaved() {
-    setLogData(null)
-    window.location.reload()
-  }
-
   return (
-    <div className={logData !== null ? 'nav nav--log-open' : 'nav'}>
+    <div className={logWorkPageOpen(slug, currentPath) ? 'nav nav--log-open' : 'nav'}>
       <header className="navbar-desktop">
         <div className="navbar-desktop__inner">
           {switcher}
           <nav className="navbar__links" aria-label="Main">
-            {top.map(e => topEntry(e, onLogWork, logLoading))}
+            {top.map(e => topEntry(e))}
           </nav>
         </div>
       </header>
       <nav className="navbar-mobile" aria-label="Main">
-        {tabs.map(e => tabEntry(e, onLogWork, logLoading))}
+        {tabs.map(e => tabEntry(e))}
       </nav>
-      {logData !== null && slug !== null && (
-        <FullInterventionModal
-          slug={slug}
-          source={{ new: { equipmentId: null } }}
-          equipments={logData.equipments}
-          tasks={logData.tasks}
-          interventions={logData.interventions}
-          onClose={() => setLogData(null)}
-          onSaved={onLogSaved}
-        />
-      )}
-      <Message text={logError} onExpire={() => setLogError(null)} />
     </div>
   )
 }
 
-/** An entry of the top bar: a section link, or the Log work button last. */
-function topEntry(e: NavEntry, onLogWork: () => void, loading: boolean) {
-  if (e.href === null) {
+/** An entry of the top bar: a section link, or the Log work link last, styled as the action it is. */
+function topEntry(e: NavEntry) {
+  if (e.logWork) {
     return (
-      <button key={e.label} type="button" className="button button--main navbar__log" onClick={onLogWork} disabled={loading}>
+      <a key={e.label} href={e.href} className="button button--main navbar__log">
         {e.label}
-      </button>
+      </a>
     )
   }
   return (
@@ -113,14 +67,14 @@ function topEntry(e: NavEntry, onLogWork: () => void, loading: boolean) {
   )
 }
 
-/** A tab of the bottom bar: a section link with its icon, or the Log work button in the middle, highlighted. */
-function tabEntry(e: NavEntry, onLogWork: () => void, loading: boolean) {
-  if (e.href === null) {
+/** A tab of the bottom bar: a section link with its icon, or the Log work link in the middle, highlighted. */
+function tabEntry(e: NavEntry) {
+  if (e.logWork) {
     return (
-      <button key={e.label} type="button" className="tabbar__tab tabbar__tab--log" onClick={onLogWork} disabled={loading}>
+      <a key={e.label} href={e.href} className="tabbar__tab tabbar__tab--log">
         <span className="tabbar__icon"><Icon name={e.icon} /></span>
         <span className="tabbar__label">{e.label}</span>
-      </button>
+      </a>
     )
   }
   return (

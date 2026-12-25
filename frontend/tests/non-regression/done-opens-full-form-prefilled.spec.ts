@@ -5,9 +5,10 @@ import { API, expect, Page, test } from '../fixtures'
  * equipment and task selected, today, the current reading), instead of the
  * quick log. Saving logs the intervention and refreshes the list. Since #322
  * a task row of the equipment page carries no button: it opens the task
- * page, whose Log work ticks the task; the equipment page's own Log work
- * button sits in Done before.
- * Issue: #107
+ * page. Since #323 the task page's Log work opens the Log work screen with
+ * the task ticked, and the equipment page's own Log work sits in Done before;
+ * the Dashboard card still opens the present form until Home is redone.
+ * Issue: #107, #323
  * Fixed in: open
  */
 
@@ -58,8 +59,8 @@ test('Done on the Dashboard opens the full form prefilled and saves it', async (
   expect(interventions.map(i => i.location ?? null)).toContain('Marina Done')
 })
 
-test('Done from Equipment detail opens the full form prefilled, with no reading invented, and refreshes the program', async ({ page }) => {
-  // Tracks hours but has no reading yet: the form leaves the hours empty.
+test('Log work from the task page opens the Log work screen with the task ticked, and saves it', async ({ page }) => {
+  // Tracks hours but has no reading yet: the screen leaves the hours empty.
   const { eq, task, taskName } = await equipmentWithOverdueTask(page, 'Done Full Form Generator', { tracks_hours: true })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
@@ -67,23 +68,30 @@ test('Done from Equipment detail opens the full form prefilled, with no reading 
   const row = program.locator('.list-row').filter({ hasText: taskName })
   await expect(row.locator('.list-row__value')).toContainText('late')
 
-  // The row carries no button: it opens the task page, whose Log work ticks the task.
+  // The row carries no button: it opens the task page, whose Log work opens
+  // the Log work screen with this task ticked.
   await row.click()
   await page.waitForURL(`/s/my-space/tasks/${task.id}`)
-  // Scoped to main: the navigation has its own Log work button.
-  await page.getByRole('main').getByRole('button', { name: 'Log work' }).click()
+  // Scoped to main: the navigation has its own Log work link.
+  await page.getByRole('main').getByRole('link', { name: 'Log work' }).click()
+  await page.waitForURL(`/s/my-space/log?task=${task.id}`)
 
-  const modal = page.locator('.modal')
-  await expect(modal.getByRole('heading', { name: 'Log work' })).toBeVisible()
-  // Opened from the task's page: no equipment picker.
-  await expect(modal.locator('.form-field', { hasText: 'Equipment *' })).toHaveCount(0)
-  await expect(modal.getByLabel('Task', { exact: true })).toHaveValue(String(task.id))
-  await expect(modal.getByLabel('Date', { exact: true })).toHaveValue(await localToday(page))
-  await expect(modal.getByLabel('Hours', { exact: true })).toHaveValue('')
+  // Step 2 opens with the task as the only job, today's date, and no reading
+  // invented.
+  const job = page.locator('.log-work__job').filter({ hasText: taskName })
+  await expect(job).toBeVisible()
+  await expect(job).toContainText('Done Full Form Generator')
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue(await localToday(page))
+  await expect(page.getByLabel('Done Full Form Generator, hours')).toHaveValue('')
 
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
-  // The task page has refreshed: the job joins its done list.
+  await page.getByRole('button', { name: 'Save 1 job' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('1 job logged')).toBeVisible()
+  // Done returns to the task page, the page Log work was opened from.
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await page.waitForURL(`/s/my-space/tasks/${task.id}`)
+
+  // The task page shows the job: it joins its done list.
   await expect(page.getByRole('heading', { name: 'Done 2 times' })).toBeVisible()
   await expect(page.locator('.list-row')).toHaveCount(2)
 

@@ -35,6 +35,7 @@ import { shownIcon } from '@/lib/equipmentForm'
 import { COMMISSIONED_AT_HASH, hasNoReading, lacksCommissioningDate } from '@/lib/incomplete'
 import type { InterventionFormSource } from '@/lib/interventionForm'
 import { equipmentInterventions, interventionTaskLabel } from '@/lib/interventions'
+import { logWorkHref } from '@/lib/logWorkStep1'
 import { isReplacement, replacedEquipmentIds } from '@/lib/meterReplacement'
 import type { MenuItem } from '@/lib/menuItems'
 import { copyAsEquipmentPhoto, photoAltText, photoThumbnailUrl } from '@/lib/photos'
@@ -562,7 +563,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <section className="equipment-part" id="done-before">
               <div className="equipment-part__head">
                 <h2>Done before</h2>
-                <button type="button" className="button button--secondary" onClick={() => setFormSource({ new: { equipmentId } })}>Log work</button>
+                <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId })}>Log work</a>
               </div>
               {doneRows.length === 0 ? (
                 <p className="page__empty">Nothing logged yet.</p>

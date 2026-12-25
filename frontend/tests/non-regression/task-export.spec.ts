@@ -116,15 +116,21 @@ test('the "Copied" notice goes when the task list reloads', async ({ page, conte
   await page.getByRole('dialog', { name: 'Export tasks' }).getByRole('button', { name: 'Copy (3)' }).click()
   await expect(page.getByText('Copied 3 tasks to the clipboard')).toBeVisible()
 
-  // A save that reloads the page takes the notice away. Since #322 a task's
-  // own edit saves on its page, so the save here is logging work from Done before.
+  // A save that reloads the page takes the notice away. Since #323 logging
+  // work happens on the Log work screen, opened from Done before, and Done
+  // returns to the equipment page.
   const done = part(page, 'Done before')
-  await done.getByRole('button', { name: 'Log work' }).click()
-  const form = page.locator('.modal')
-  await form.getByLabel('Task', { exact: true }).selectOption({ label: 'Export Notice Eq Fine' })
-  await form.getByRole('button', { name: 'Save' }).click()
+  await done.getByRole('link', { name: 'Log work' }).click()
+  await page.waitForURL(`/s/my-space/log?equipment=${id}`)
+  await page.locator('.log-work__task').filter({ hasText: 'Export Notice Eq Fine' }).getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  await page.getByRole('button', { name: 'Save 1 job' }).click()
 
-  await expect(form).toBeHidden()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('1 job logged')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await page.waitForURL(`/s/my-space/equipments/${id}`)
+
   await expect(done.locator('.history-item').filter({ hasText: 'Export Notice Eq Fine' })).toBeVisible()
   await expect(page.getByText(/Copied/)).toHaveCount(0)
 })

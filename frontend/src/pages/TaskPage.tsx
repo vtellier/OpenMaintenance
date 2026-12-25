@@ -2,10 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DocumentRow } from '@/components/DocumentRow'
 import { FormDialog } from '@/components/FormDialog'
-import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { Icon } from '@/components/icons'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Message } from '@/components/Message'
@@ -14,7 +12,6 @@ import { PageLoading } from '@/components/PageLoading'
 import { PageTopBar } from '@/components/PageTopBar'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import { Photos } from '@/components/Photos'
-import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { TaskFormModal } from '@/components/TaskFormModal'
 import { useSetAsideActions } from '@/hooks/useSetAsideActions'
 import { apiToday, formatCalendarDate, today } from '@/lib/calendar-date'
@@ -26,12 +23,10 @@ import {
   giveDatesMessage, giveDatesTitle, neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
 } from '@/lib/giveDates'
 import type { FilledValue, GiveDatesApi, GiveDatesFailure, GiveDatesValues } from '@/lib/giveDates'
-import type { InterventionFormSource } from '@/lib/interventionForm'
 import { equipmentInterventions, newestFirst, taskInterventions } from '@/lib/interventions'
+import { logWorkHref } from '@/lib/logWorkStep1'
 import type { MenuItem } from '@/lib/menuItems'
 import { photoThumbnailUrl } from '@/lib/photos'
-import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
-import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, FileRow, InterventionRow, SetAsideRow, TaskRow } from '@/lib/rows'
 import {
@@ -361,9 +356,7 @@ interface TaskPageProps {
 export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   const [task, setTask] = useState<TaskRow | null>(null)
   const [equipment, setEquipment] = useState<EquipmentRow | null>(null)
-  // The equipment's tasks and interventions: the intervention form names a
-  // task from them, and the done list is the task's own interventions.
-  const [tasks, setTasks] = useState<TaskRow[]>([])
+  // The equipment's interventions: the done list is the task's own.
   const [interventions, setInterventions] = useState<InterventionRow[]>([])
   const [documents, setDocuments] = useState<FileRow[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -376,10 +369,6 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-  // What the intervention form is open for; null while it is closed.
-  const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
-  // The question about the reading a save leaves.
-  const [question, setQuestion] = useState<ReadingQuestion | null>(null)
   // The document image open in the viewer.
   const [viewing, setViewing] = useState<FileRow | null>(null)
 
@@ -410,7 +399,6 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
       setTask(row)
       setEquipment(fresh)
       const equipmentTasks = ts.map(toTaskRow)
-      setTasks(equipmentTasks)
       setInterventions(equipmentInterventions(invs.map(toInterventionRow), equipmentId, equipmentTasks))
       setDocuments(files.map(toFileRow))
       setLoadError(null)
@@ -435,24 +423,6 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
     }
   }, [reload])
 
-  // Once a change is saved: reload, then ask about the reading it may have
-  // left in doubt, against the reloaded equipment (the one held before, if
-  // the reload failed).
-  async function reloadAndAsk(before: ReadingQuestion | null) {
-    const fresh = (await reload()) ?? equipment
-    setQuestion(stillAsked(before, fresh ? [fresh] : []))
-  }
-
-  async function onFormSaved(before: ReadingQuestion | null) {
-    setFormSource(null)
-    await reloadAndAsk(before)
-  }
-
-  async function onReadingSet() {
-    setQuestion(null)
-    await reload()
-  }
-
   async function onDeleteConfirmed(equipmentId: number) {
     if (deleting) return
     setDeleting(true)
@@ -468,11 +438,9 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
     window.location.href = spacePath(slug, '/equipments/' + equipmentId) + taskDeletedHash
   }
 
-  // The task a set-aside change answers, on the page and in the equipment's
-  // task list: both update without a reload.
+  // The task a set-aside change answers, on the page, without a reload.
   function applyRow(row: TaskRow) {
     setTask(row)
-    setTasks(ts => ts.map(t => (t.id === row.id ? row : t)))
   }
 
   // Bring back, Undo and their message, shared with the Can't do yet page.
@@ -556,13 +524,12 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                 {giveDatesButtonLabel([task])}
               </button>
             )}
-            <button
-              type="button"
+            <a
               className={giveDatesFirst ? 'button button--secondary' : 'button button--main'}
-              onClick={() => setFormSource({ done: { taskId } })}
+              href={logWorkHref(slug, { taskId, equipmentId: null })}
             >
               Log work
-            </button>
+            </a>
             {!outOfService && task.setAside == null && (
               <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
                 Set aside
@@ -652,23 +619,6 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           onDelete={() => onDeleteConfirmed(equipmentId)}
         />
       )}
-
-      {formSource !== null && (
-        <FullInterventionModal
-          slug={slug}
-          source={formSource}
-          equipments={[eq]}
-          tasks={tasks}
-          interventions={interventions}
-          equipmentIdFixed={equipmentId}
-          onClose={() => setFormSource(null)}
-          onSaved={onFormSaved}
-        />
-      )}
-
-      {question !== null && (isCounterQuestion(question)
-        ? <CounterQuestionModal question={question} onKeep={() => setQuestion(null)} onSet={onReadingSet} />
-        : <ReadingDoubtModal slug={slug} doubt={question} onKeep={() => setQuestion(null)} />)}
 
       {viewing !== null && (
         <PhotoViewer

@@ -66,8 +66,24 @@ func readingOf(eq *models.Equipment) undoReading {
 	return undoReading{Hours: eq.Hours, HoursUpdatedAt: eq.HoursUpdatedAt}
 }
 
+// sameInstant reports whether a stored timestamp and the one a token carries
+// name the same instant. A web client round-trips the token through
+// JavaScript Dates, which keep milliseconds only and truncate the rest: a
+// carried timestamp already truncated to the millisecond matches the stored
+// one when they agree at that precision. A carried timestamp with finer
+// digits keeps the exact comparison, so an edit between the batch and the
+// undo is still detected.
+func sameInstant(stored, carried time.Time) bool {
+	if stored.Equal(carried) {
+		return true
+	}
+	return carried.Equal(carried.Truncate(time.Millisecond)) &&
+		stored.Truncate(time.Millisecond).Equal(carried)
+}
+
 // sameReading reports whether two readings hold the same value and freshness.
-// Timestamps compare as instants: the token round-trips through JSON.
+// Timestamps compare as instants: the token round-trips through JSON, at
+// whatever precision the client keeps (sameInstant).
 func sameReading(a, b undoReading) bool {
 	if (a.Hours == nil) != (b.Hours == nil) {
 		return false
@@ -78,7 +94,7 @@ func sameReading(a, b undoReading) bool {
 	if (a.HoursUpdatedAt == nil) != (b.HoursUpdatedAt == nil) {
 		return false
 	}
-	if a.HoursUpdatedAt != nil && !a.HoursUpdatedAt.Equal(*b.HoursUpdatedAt) {
+	if a.HoursUpdatedAt != nil && !sameInstant(*a.HoursUpdatedAt, *b.HoursUpdatedAt) {
 		return false
 	}
 	return true
@@ -341,7 +357,7 @@ func checkUndoToken(tx *sql.Tx, spaceID int64, token *undoToken) error {
 		if !rowSpace.Valid || rowSpace.Int64 != spaceID {
 			return errUndoMoved
 		}
-		if !updatedAt.Equal(want.UpdatedAt) {
+		if !sameInstant(updatedAt, want.UpdatedAt) {
 			return errUndoMoved
 		}
 		if want.ID > maxJobID {

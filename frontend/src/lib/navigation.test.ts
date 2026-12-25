@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bottomTabEntries, isActiveSection, topBarEntries } from '@/lib/navigation'
+import { bottomTabEntries, isActiveSection, logWorkPageOpen, topBarEntries } from '@/lib/navigation'
 
 describe('isActiveSection', () => {
   it.each<[string, string, boolean]>([
@@ -35,8 +35,14 @@ describe('topBarEntries', () => {
     expect(labels('our-boat', '/s/our-boat/')).toEqual(['Home', 'Equipment', 'History', 'Settings', 'Log work'])
   })
 
-  it('links the space sections to the current space, Settings to no space, and Log work to no address: it opens the present form', () => {
-    expect(hrefs('our-boat', '/s/our-boat/')).toEqual(['/s/our-boat/', '/s/our-boat/equipments', '/s/our-boat/history', '/settings', null])
+  it('links the space sections to the current space, Settings to no space, and Log work to the Log work page', () => {
+    expect(hrefs('our-boat', '/s/our-boat/')).toEqual(['/s/our-boat/', '/s/our-boat/equipments', '/s/our-boat/history', '/settings', '/s/our-boat/log'])
+  })
+
+  it('marks the Log work entry, which the bar styles as the action it is, not a section link', () => {
+    const entries = topBarEntries('our-boat', '/s/our-boat/')
+    expect(entries.find(e => e.label === 'Log work')?.logWork).toBe(true)
+    expect(entries.find(e => e.label === 'Home')?.logWork).toBeUndefined()
   })
 
   it('leaves Search out until its screen exists', () => {
@@ -63,9 +69,10 @@ describe('topBarEntries', () => {
     expect(active('our-boat', '/s/our-boat/space/delete')).toEqual(['Settings'])
   })
 
-  it('highlights no section on a page under the space that is not one, and never marks Log work active', () => {
+  it('highlights no section on a page under the space that is not one, nor on the Log work page, and never marks Log work active', () => {
     expect(active('our-boat', '/s/our-boat/no-such-page')).toEqual([])
-    expect(topBarEntries('our-boat', '/s/our-boat/').find(e => e.label === 'Log work')?.active).toBe(false)
+    expect(active('our-boat', '/s/our-boat/log')).toEqual([])
+    expect(topBarEntries('our-boat', '/s/our-boat/log').find(e => e.label === 'Log work')?.active).toBe(false)
   })
 
   it('sends the space sections to / when no space is current, and leaves Log work out: there is nothing to log work on', () => {
@@ -83,10 +90,11 @@ describe('bottomTabEntries', () => {
     expect(labels('our-boat', '/s/our-boat/')).toEqual(['Home', 'Equipment', 'Log work', 'History'])
   })
 
-  it('gives each tab an icon, and Log work no address: it opens the present form', () => {
+  it('gives each tab an icon, and Log work the Log work page\'s address', () => {
     const tabs = bottomTabEntries('our-boat', '/s/our-boat/')
     expect(tabs.map(t => t.icon)).toEqual(['home', 'box', 'plus', 'clock'])
-    expect(hrefs('our-boat', '/s/our-boat/')).toEqual(['/s/our-boat/', '/s/our-boat/equipments', null, '/s/our-boat/history'])
+    expect(hrefs('our-boat', '/s/our-boat/')).toEqual(['/s/our-boat/', '/s/our-boat/equipments', '/s/our-boat/log', '/s/our-boat/history'])
+    expect(tabs.find(t => t.label === 'Log work')?.logWork).toBe(true)
   })
 
   it('leaves Settings out (the gear on Home reaches it) and Search out (no screen yet)', () => {
@@ -106,5 +114,20 @@ describe('bottomTabEntries', () => {
 
   it('sends the space tabs to / when no space is current, and leaves Log work out', () => {
     expect(hrefs(null, '/')).toEqual(['/', '/', '/'])
+  })
+})
+
+describe('logWorkPageOpen: the tabs hide while the Log work page is open, on a phone', () => {
+  it('is true on the current space\'s Log work page only', () => {
+    expect(logWorkPageOpen('our-boat', '/s/our-boat/log')).toBe(true)
+    expect(logWorkPageOpen('our-boat', '/s/our-boat/')).toBe(false)
+    expect(logWorkPageOpen('our-boat', '/s/our-boat/equipments')).toBe(false)
+    expect(logWorkPageOpen('our-boat', '/s/our-boat/log/extra')).toBe(false)
+    expect(logWorkPageOpen('our-boat', '/s/other-boat/log')).toBe(false)
+  })
+
+  it('is false with no current space', () => {
+    expect(logWorkPageOpen(null, '/s/our-boat/log')).toBe(false)
+    expect(logWorkPageOpen(null, '/')).toBe(false)
   })
 })

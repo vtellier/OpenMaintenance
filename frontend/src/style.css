@@ -293,11 +293,18 @@ a { color: var(--link); }
   line-height: 1;
 }
 
-/* While the present form Log work opens is open, the tabs hide on a phone,
-   so its own button has the place (doc/gui/navigation.md). */
+/* While the Log work page is open, the tabs hide on a phone, so its own
+   button has the place (doc/gui/navigation.md). */
 @media (max-width: 1023px) {
   .nav--log-open .navbar-mobile {
     display: none;
+  }
+
+  /* The tabs being hidden, the Continue and Save bars no longer clear them:
+     they sit at the bottom of the screen, the home indicator excepted, and
+     no form shows in the place the tabs held. */
+  .app-shell:has(.nav--log-open) .log-work__continue-bar {
+    bottom: calc(8px + env(safe-area-inset-bottom));
   }
 }
 
@@ -3338,6 +3345,147 @@ a.space-row:hover {
 .list-row__emoji {
   font-size: 26px;
   line-height: 1;
+}
+
+/* ── Log work (doc/gui/interventions.md, "Step 1: choose the jobs" and
+   "Step 2: details"; LogWorkPage.tsx, LogWorkStep2.tsx) ──
+   One narrow column, as the approved prototype draws it: the title and its
+   line, the filter, the sections of tasks to tick, the one-off repair, and
+   the Continue button always in view, above the bottom tabs on a phone. */
+.log-work {
+  max-width: 680px;
+}
+
+.log-work__lead {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.log-work__filter {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 24px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+}
+
+.log-work__section {
+  margin-bottom: 24px;
+}
+
+.log-work__section h2 {
+  margin: 0 0 4px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* The Out of service section is folded: its heading is the button that
+   opens it. */
+.log-work__fold {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+/* A task to tick: the whole row is the checkbox's label. */
+.log-work__task {
+  cursor: pointer;
+}
+
+.log-work__task input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--link);
+}
+
+/* The one-off repair, and the pairs of fields of step 2 (the date and the
+   hour meters, place and done by): side by side on a computer, one under
+   the other on a phone. */
+.log-work__one-off,
+.log-work__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .log-work__one-off,
+  .log-work__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Step 2: the jobs, each with its equipment and its own comment. */
+.log-work__jobs {
+  margin-bottom: 12px;
+}
+
+.log-work__job .form-field {
+  padding-bottom: 8px;
+}
+
+.log-work__back {
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.log-work__note {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+/* The Continue and Save buttons, always in view: sticky at the bottom, above
+   the bottom tabs on a phone, at the bottom of the page from 1024 px up. */
+.log-work__continue-bar {
+  position: sticky;
+  bottom: calc(8px + var(--tabbar-h));
+  z-index: 2;
+  padding: 10px 0;
+  background: var(--bg);
+}
+
+.log-work__continue {
+  width: 100%;
+}
+
+/* The result dialog's lines (LogWorkPage.tsx, "The result"): each saved job,
+   its name and equipment, and what comes next of it on the right. */
+.log-work__result-line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.log-work__result-line:last-child {
+  border-bottom: 0;
+}
+
+.log-work__result-next {
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+
+@media (min-width: 1024px) {
+  .log-work__continue-bar {
+    bottom: 16px;
+  }
 }
 
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
