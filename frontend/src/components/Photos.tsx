@@ -196,12 +196,18 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
     )
   }
 
+  // On the task page, with no photo, the section shows only "Add a photo":
+  // neither its label nor its empty text (doc/gui/tasks.md, "Task page").
+  const bareAdd = owner === 'task' && loaded && photos.length === 0
+
   return (
     <>
       <div className="photo-section">
-        <label className="form-field__label">Photos <span className="photo-section__note">saved immediately</span></label>
+        {!bareAdd && (
+          <label className="form-field__label">Photos <span className="photo-section__note">saved immediately</span></label>
+        )}
         {error && <div className="flash flash--error">{error}</div>}
-        {content}
+        {!bareAdd && content}
         {refusals.map((reason, i) => <div key={`${i}-${reason}`} className="flash flash--error">{reason}</div>)}
         <label className="photo-add">
           <Icon name="plus" />

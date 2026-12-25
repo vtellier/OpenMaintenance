@@ -3334,7 +3334,7 @@ a.space-row:hover {
   gap: 6px;
   padding: 12px 16px;
   border-radius: var(--radius-card);
-  background: var(--soft);
+  background: var(--mint);
 }
 
 .set-aside-note__title {

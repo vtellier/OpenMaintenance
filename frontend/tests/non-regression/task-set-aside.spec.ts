@@ -42,6 +42,18 @@ async function tokenColor(page: Page, token: string): Promise<string> {
   }, token)
 }
 
+/** The computed background color of a CSS token, read through a probe element. */
+async function tokenBackground(page: Page, token: string): Promise<string> {
+  return page.evaluate(t => {
+    const probe = document.createElement('span')
+    probe.style.backgroundColor = `var(${t})`
+    document.body.appendChild(probe)
+    const color = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return color
+  }, token)
+}
+
 test('Set aside on the task page shows the note, and Undo takes it back', async ({ page }) => {
   const { task } = await makeTask(page, 'SA Form Boat', 'SA Life raft service')
   await page.goto(`/s/my-space/tasks/${task.id}`)
@@ -69,6 +81,11 @@ test('Set aside on the task page shows the note, and Undo takes it back', async 
   await expect(page.getByRole('main').getByRole('button', { name: 'Set aside' })).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('button', { name: 'Bring back' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('button', { name: 'Change' })).toBeVisible()
+
+  // The note's background is the mint token (doc/gui/design.md, the tokens).
+  const note = page.locator('.set-aside-note')
+  await expect(note).toBeVisible()
+  expect(await note.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await tokenBackground(page, '--mint'))
 
   // The message says what happened, with Undo. The page holds several status
   // regions (the NavBar's and the photo upload's), so name the message by its text.

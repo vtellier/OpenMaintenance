@@ -22,9 +22,16 @@ test('a photo added to a task on its page shows in its grid and as a count on it
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Task Photo Winch' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Task Photo Grease drum', months_interval: 12 })
 
+  // Wait for the photos to load: a count of 0 would pass before they do.
+  const photosLoaded = page.waitForResponse(r => r.url().includes(`/api/tasks/${task.id}/files`) && r.request().method() === 'GET')
   await page.goto(`/s/my-space/tasks/${task.id}`)
-  await expect(page.getByText('No photos yet.')).toBeVisible()
-  await expect(page.getByText('saved immediately')).toBeVisible()
+  await photosLoaded
+  // No photo yet: the task page shows only "Add a photo", without the
+  // section's label and its empty text (doc/gui/tasks.md, "Task page").
+  await expect(page.getByText('Loading...')).toHaveCount(0)
+  await expect(page.getByText('No photos yet.')).toHaveCount(0)
+  await expect(page.getByText('saved immediately')).toHaveCount(0)
+  await expect(page.getByLabel('Add a photo', { exact: true })).toBeVisible()
 
   await page.getByLabel('Add a photo', { exact: true }).setInputFiles({
     name: 'task-photo-drum.png', mimeType: 'image/png', buffer: PNG,
@@ -53,7 +60,10 @@ test('a photo added to a task on its page shows in its grid and as a count on it
   const confirm = page.locator('.photo-confirm')
   await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
-  await expect(page.getByText('No photos yet.')).toBeVisible()
+  // Back to no photo: the grid empties, and only "Add a photo" shows again.
+  await expect(page.locator('.photo-thumb')).toHaveCount(0)
+  await expect(page.getByText('No photos yet.')).toHaveCount(0)
+  await expect(page.getByLabel('Add a photo', { exact: true })).toBeVisible()
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await expect(row).not.toContainText('photo')
