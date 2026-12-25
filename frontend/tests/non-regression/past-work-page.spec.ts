@@ -6,8 +6,8 @@ import { apiPost, expect, failedRequest, test } from '../fixtures'
  * line breaks, the photos with Add a photo, the facts each only when it has a
  * value, Open the task and Open <equipment>, Back to the page it was opened
  * from, History otherwise, and a job that is gone. A History row and a task
- * page's done row open it. Edit and Delete on the page belong to the next
- * slice of #324.
+ * page's done row open it. Edit and Delete on the page are pinned by
+ * past-work-edit-delete.spec.ts (#324, slice 3).
  * Issue: #324
  */
 
@@ -35,15 +35,15 @@ test('a standard job reads: what was done, the comment with its line breaks, the
   expect(await comment.textContent()).toBe('Drained the oil warm\nReplaced the filter')
 
   // The facts, each with its value, in the spec's order.
-  const facts = page.locator('.facts > div')
+  const facts = page.locator('.facts__row')
   await expect(facts).toHaveCount(4)
-  await expect(facts.nth(0).locator('span')).toHaveText('Equipment')
+  await expect(facts.nth(0).locator('.facts__label')).toHaveText('Equipment')
   await expect(facts.nth(0)).toContainText('Past Work Read Engine')
-  await expect(facts.nth(1).locator('span')).toHaveText('Hour meter')
+  await expect(facts.nth(1).locator('.facts__label')).toHaveText('Hour meter')
   await expect(facts.nth(1)).toContainText('512 h')
-  await expect(facts.nth(2).locator('span')).toHaveText('Place')
+  await expect(facts.nth(2).locator('.facts__label')).toHaveText('Place')
   await expect(facts.nth(2)).toContainText('Past Work Read Yard')
-  await expect(facts.nth(3).locator('span')).toHaveText('Done by')
+  await expect(facts.nth(3).locator('.facts__label')).toHaveText('Done by')
   await expect(facts.nth(3)).toContainText('Past Work Read Rigger')
 
   // The ways on: the task, and the equipment.
@@ -69,9 +69,9 @@ test('a one-off repair reads with its own label, no task, and no comment', async
   await expect(page.getByText('No comment.', { exact: true })).toBeVisible()
 
   // Only the facts that have a value: the equipment, and nothing else.
-  const facts = page.locator('.facts > div')
+  const facts = page.locator('.facts__row')
   await expect(facts).toHaveCount(1)
-  await expect(facts.nth(0).locator('span')).toHaveText('Equipment')
+  await expect(facts.nth(0).locator('.facts__label')).toHaveText('Equipment')
   await expect(facts.nth(0)).toContainText('Past Work OneOff Pump')
 
   // A one-off repair has no task to open.
@@ -94,8 +94,8 @@ test('an hour-meter replacement reads its two readings with the total, as in the
   await page.goto(`/s/my-space/history/${replacement.id}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past Work Total Meter swap')
   await expect(page.getByText('Done on 27 May 2014 · one-off repair', { exact: true })).toBeVisible()
-  const facts = page.locator('.facts > div')
-  await expect(facts.nth(1).locator('span')).toHaveText('Hour meter')
+  const facts = page.locator('.facts__row')
+  await expect(facts.nth(1).locator('.facts__label')).toHaveText('Hour meter')
   await expect(facts.nth(1)).toContainText('1,434 h → 0 h (total 1,434 h)')
 })
 
@@ -107,9 +107,9 @@ test('a new expiry date shows in the facts', async ({ page }) => {
   })
 
   await page.goto(`/s/my-space/history/${inv.id}`)
-  const facts = page.locator('.facts > div')
+  const facts = page.locator('.facts__row')
   await expect(facts).toHaveCount(2)
-  await expect(facts.nth(1).locator('span')).toHaveText('New expiry date')
+  await expect(facts.nth(1).locator('.facts__label')).toHaveText('New expiry date')
   await expect(facts.nth(1)).toContainText('24 Apr 2028')
 })
 
