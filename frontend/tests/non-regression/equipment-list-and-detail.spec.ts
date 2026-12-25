@@ -1,4 +1,4 @@
-import { apiPost, expect, test, type Page } from '../fixtures'
+import { apiPost, expect, failedRequest, test, type Page } from '../fixtures'
 
 /**
  * Flow, not a bug: an equipment card on the list, and the equipment page it
@@ -106,4 +106,51 @@ test('the equipment name on a Dashboard hour-meter banner row opens its equipmen
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Jump Banner Genset', level: 1 })).toBeVisible()
   await expect(part(page, 'Maintenance program').locator('.list-row').filter({ hasText: 'Jump Banner Oil service' })).toBeVisible()
+})
+
+test('a failed load of the list says so in place, with Try again, and a later success clears it', async ({ page, expectErrors }) => {
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Retry List Mower' })
+  expectErrors(failedRequest('/api/spaces/my-space/equipments', 500))
+  let fail = true
+  await page.route('**/api/spaces/my-space/equipments', route => {
+    if (fail && route.request().method() === 'GET') {
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) })
+    }
+    return route.continue()
+  })
+
+  await page.goto('/s/my-space/equipments')
+  // A load that fails says so in place, with Try again (doc/gui/design.md, "Layout").
+  const failed = page.getByRole('alert')
+  await expect(failed).toContainText('Failed to load the equipment')
+  await expect(failed.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+  // Try again loads the list, and the error clears.
+  fail = false
+  await failed.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.locator('.card').filter({ hasText: 'Retry List Mower' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('a failed load of the equipment page says so in place, with Try again, and a later success clears it', async ({ page, expectErrors }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Retry Detail Mower' })
+  expectErrors(failedRequest(`/api/equipments/${eq.id}`, 500))
+  let fail = true
+  await page.route(`**/api/equipments/${eq.id}`, route => {
+    if (fail && route.request().method() === 'GET') {
+      return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) })
+    }
+    return route.continue()
+  })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const failed = page.getByRole('alert')
+  await expect(failed).toContainText('Failed to load equipment')
+  await expect(failed.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+  // Try again loads the page: a later success clears the error, and the page shows.
+  fail = false
+  await failed.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('heading', { name: 'Retry Detail Mower', level: 1 })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
