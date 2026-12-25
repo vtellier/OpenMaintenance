@@ -25,6 +25,10 @@ async function uploadDocument(page: Page, equipmentId: number, name: string, mim
   expect(res.ok(), await res.text()).toBeTruthy()
 }
 
+// Set on <html> once the page has read a search answer's JSON (see the late
+// Show all answer spec below); the same pattern as top-bar-search.spec.ts.
+const SEARCH_HANDLED = 'data-search-handled'
+
 /** The page's own field, inside `.search-page`: the top bar's box shares
  * its accessible name (issue #326, slice 2). */
 function field(page: Page) {
@@ -401,4 +405,78 @@ test('a row whose name matches shows it once, highlighted in the title; a row fo
   await expect(taskRow.locator('.list-row__title')).toHaveText('Descfind Task')
   await expect(taskRow.locator('.list-row__title').locator('mark')).toHaveCount(0)
   await expect(taskRow.locator('.list-row__subtitle').locator('mark')).toHaveText('helice')
+})
+
+test('a late Show all answer never mixes its rows into a newer search\'s results', async ({ page }) => {
+  for (let i = 1; i <= 21; i++) {
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Latezib Row ${String(i).padStart(2, '0')}` })
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Latebron Row ${String(i).padStart(2, '0')}` })
+  }
+
+  // Nothing visible changes when the late answer is ignored, so the test
+  // needs a sign that the page has read it: an init script wraps fetch and
+  // marks <html> once per search answer whose JSON the page has read, after
+  // three hops (a 0 ms timer, an animation frame, a posted message), one per
+  // way a UI can schedule its re-render. The same pattern as
+  // top-bar-search.spec.ts and manual-update-check.spec.ts.
+  await page.addInitScript(attr => {
+    const realFetch = window.fetch
+    let handled = 0
+    window.fetch = async (...args) => {
+      const response = await realFetch(...args)
+      const url = new URL(response.url, location.href)
+      if (url.pathname === '/api/spaces/my-space/search') {
+        const realJson = response.json.bind(response)
+        response.json = async () => {
+          const body = await realJson()
+          setTimeout(() => requestAnimationFrame(() => {
+            const channel = new MessageChannel()
+            channel.port1.onmessage = () => {
+              channel.port1.close()
+              handled += 1
+              document.documentElement.setAttribute(attr, String(handled))
+            }
+            channel.port2.postMessage(null)
+          }))
+          return body
+        }
+      }
+      return response
+    }
+  }, SEARCH_HANDLED)
+
+  // The Show all request is held until released; a superseded search is
+  // aborted by the page, so Show all's is the answer that can land late.
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  let seen!: () => void
+  const arrived = new Promise<void>(resolve => { seen = resolve })
+  await page.route(/\/api\/spaces\/my-space\/search\?.*section=/, async route => {
+    seen()
+    await held
+    await route.continue()
+  })
+
+  await page.goto('/s/my-space/search')
+  await field(page).fill('latezib')
+  const equipments = section(page, 'Equipment')
+  await expect(equipments.locator('.list-row')).toHaveCount(20)
+
+  // Show all fires and its answer is held.
+  await page.getByRole('button', { name: 'Show all 21' }).click()
+  await arrived
+
+  // Newer words: their answer lands and shows their own first twenty.
+  await field(page).fill('latebron')
+  await expect(equipments.getByRole('link', { name: /Latebron Row 01/ })).toBeVisible()
+  await expect(equipments.locator('.list-row')).toHaveCount(20)
+
+  // The held answer lands late, answering the older words: it must not mix
+  // its rows into the newer results. Three answers read so far: the first
+  // search, the newer search, and this one.
+  release()
+  await expect(page.locator(':root')).toHaveAttribute(SEARCH_HANDLED, '3')
+  await expect(equipments.locator('.list-row')).toHaveCount(20)
+  await expect(equipments.getByRole('link', { name: /Latezib Row/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Show all 21' })).toBeVisible()
 })
