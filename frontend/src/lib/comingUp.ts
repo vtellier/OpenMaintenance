@@ -233,3 +233,29 @@ function formatDay(year: number, month: number, day: number): CalendarDate {
 function nowOf(today: CalendarDate): Date {
   return new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)), 12)
 }
+
+/**
+ * The months the axis names (doc/gui/dashboard.md, "Coming up"): all of them
+ * on a computer, every second or third on a phone when they would touch. The
+ * start's month is always named.
+ */
+export function namedAxisMonths(months: ComingUpAxis['months'], isPhone: boolean): ComingUpAxis['months'] {
+  const skip = !isPhone ? 1 : months.length > 9 ? 3 : months.length > 7 ? 2 : 1
+  return months.filter((_, index) => index % skip === 0)
+}
+
+/**
+ * Where a line's text sits relative to its mark: left of it near the right
+ * edge, so it is never cut, right of it elsewhere (doc/gui/dashboard.md,
+ * "Coming up"; the approved prototype).
+ */
+export function textSideOf(textAt: number): 'left' | 'right' {
+  return textAt > 0.62 ? 'left' : 'right'
+}
+
+/** A line as a screen reader hears it: the task, its equipment and its text. */
+export function comingUpLineLabel(line: ComingUpLine): string {
+  return line.equipmentName === ''
+    ? `${line.name}, ${line.text}`
+    : `${line.name} (${line.equipmentName}), ${line.text}`
+}
