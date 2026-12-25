@@ -1,8 +1,8 @@
 import { Card } from '@/components/Card'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { cardStatusLine } from '@/lib/equipmentCard'
+import { equipmentThumbnail } from '@/lib/equipmentDetail'
 import { shownIcon } from '@/lib/equipmentForm'
-import { photoThumbnailUrl } from '@/lib/photos'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 
@@ -20,14 +20,13 @@ interface EquipmentCardProps {
  */
 export function EquipmentCard({ slug, eq, tasks }: EquipmentCardProps) {
   const line = cardStatusLine(tasks, eq)
-  // A photo missing on the server falls back to the emoji, as no photo would.
-  const photo = eq.photo != null && !eq.photo.missing ? eq.photo : null
+  const thumbnail = equipmentThumbnail(eq)
 
   return (
     <Card
       href={spacePath(slug, '/equipments/' + eq.id)}
-      picture={photo != null
-        ? <img src={photoThumbnailUrl(photo.url)} alt={eq.name ?? ''} />
+      picture={thumbnail.kind === 'equipment-photo'
+        ? <img src={thumbnail.url} alt={eq.name ?? ''} />
         : <span className="card__emoji" aria-hidden="true">{shownIcon(eq.icon)}</span>}
       title={eq.name ?? ''}
       line={<span className={'text-' + line.color}>{line.text}</span>}

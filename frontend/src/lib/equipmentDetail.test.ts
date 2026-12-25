@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  aboutRows, allPhotosText, doneBeforeRows,
+  aboutRows, allPhotosText, doneBeforeRows, equipmentThumbnail,
   hourMeterReadClassName, hourMeterReadText, hourMeterReadingText,
   partIdOfTab, photoGridVisible, showsAllPhotosButton, taskRowSubtitle, taskRowsInOrder, taskRowThumbnail,
   equipmentLoadError, equipmentPageMenu,
@@ -111,6 +111,18 @@ describe('taskRowThumbnail', () => {
     // A photo missing on the server falls back to the emoji, as no photo would.
     expect(taskRowThumbnail({}, { photo: { url: '/api/equipments/4/photo/b.png', missing: true } })).toEqual({ kind: 'emoji' })
     expect(taskRowThumbnail({}, {})).toEqual({ kind: 'emoji' })
+  })
+})
+
+describe('equipmentThumbnail', () => {
+  it("takes the equipment's photo, or its emoji without one", () => {
+    expect(equipmentThumbnail({ photo: { url: '/api/equipments/4/photo/b.png', missing: false } }))
+      .toEqual({ kind: 'equipment-photo', url: '/api/equipments/4/photo/b.png?size=small' })
+    // A photo missing on the server falls back to the emoji, as no photo would.
+    expect(equipmentThumbnail({ photo: { url: '/api/equipments/4/photo/b.png', missing: true } })).toEqual({ kind: 'emoji' })
+    expect(equipmentThumbnail({ photo: null })).toEqual({ kind: 'emoji' })
+    expect(equipmentThumbnail({})).toEqual({ kind: 'emoji' })
+    expect(equipmentThumbnail(undefined)).toEqual({ kind: 'emoji' })
   })
 })
 

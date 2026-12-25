@@ -23,6 +23,7 @@ import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, mayBeOverdue, overdueCount
 import {
   EMPTY_CANT_DO_YET_TEXT, EMPTY_COMING_UP_TEXT, EMPTY_DO_NEXT_TEXT, EMPTY_EQUIPMENT_TEXT, emptySpaceAdd, isEmptySpace,
 } from '@/lib/emptySpace'
+import { equipmentThumbnail } from '@/lib/equipmentDetail'
 import { shownIcon } from '@/lib/equipmentForm'
 import { tasksByEquipment } from '@/lib/equipmentCard'
 import { giveDatesButtonLabel, giveDatesMessage } from '@/lib/giveDates'
@@ -37,7 +38,6 @@ import type { ReadMetersApi, ReadMetersFailure, ReadMetersValues } from '@/lib/h
 import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
 import { logWorkHref } from '@/lib/logWorkStep1'
 import { MAY_BE_OVERDUE_LINKS, mayBeOverdueMissingText, mayBeOverdueTasks, mayBeOverdueTitle } from '@/lib/mayBeOverdue'
-import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, SetAsideRow, TaskRow } from '@/lib/rows'
 import {
@@ -474,13 +474,12 @@ interface DoNextCardProps {
 function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps) {
   if (task.id == null) return null
   const timing = timingText(task)
-  // A photo missing on the server falls back to the emoji, as no photo would.
-  const photo = equipment?.photo != null && !equipment.photo.missing ? equipment.photo : null
+  const thumbnail = equipmentThumbnail(equipment)
   return (
     <Card
       href={spacePath(slug, '/tasks/' + task.id)}
-      picture={photo != null
-        ? <img src={photoThumbnailUrl(photo.url)} alt={equipment?.name ?? ''} />
+      picture={thumbnail.kind === 'equipment-photo'
+        ? <img src={thumbnail.url} alt={equipment?.name ?? ''} />
         : <span className="card__emoji" aria-hidden="true">{shownIcon(equipment?.icon)}</span>}
       title={task.name ?? ''}
       line={<>{equipment?.name ?? ''} · <span className={'text-' + (timing?.color ?? 'muted')}>{timing?.short ?? ''}</span></>}
@@ -506,12 +505,12 @@ interface DoNextRowProps {
 function DoNextRow({ slug, task, equipment }: DoNextRowProps) {
   if (task.id == null) return null
   const timing = timingText(task)
-  const photo = equipment?.photo != null && !equipment.photo.missing ? equipment.photo : null
+  const thumbnail = equipmentThumbnail(equipment)
   return (
     <ListRow
       href={spacePath(slug, '/tasks/' + task.id)}
-      thumbnail={photo != null
-        ? <img src={photoThumbnailUrl(photo.url)} alt={equipment?.name ?? ''} />
+      thumbnail={thumbnail.kind === 'equipment-photo'
+        ? <img src={thumbnail.url} alt={equipment?.name ?? ''} />
         : <span className="list-row__emoji" aria-hidden="true">{shownIcon(equipment?.icon)}</span>}
       title={task.name ?? ''}
       subtitle={equipment?.name ?? ''}
