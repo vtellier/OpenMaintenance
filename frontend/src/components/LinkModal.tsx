@@ -31,7 +31,7 @@ export function LinkModal({ title, link, note, onClose }: LinkModalProps) {
         <h2 className="modal__title">{title}</h2>
         <div className="link-field">
           <input aria-label="Link" value={link} readOnly onFocus={e => e.currentTarget.select()} />
-          <button type="button" className="btn btn--small" onClick={onCopy}>Copy</button>
+          <button type="button" className="button button--secondary" onClick={onCopy}>Copy</button>
         </div>
         <p className="confirm-text">{note}</p>
         <p className="link-field__status" role="status">
@@ -39,7 +39,7 @@ export function LinkModal({ title, link, note, onClose }: LinkModalProps) {
           {copy === 'failed' && 'Could not copy. Select the link and copy it.'}
         </p>
         <div className="modal__actions">
-          <button type="button" className="btn btn--accent" onClick={onClose}>Close</button>
+          <button type="button" className="button button--main" onClick={onClose}>Close</button>
         </div>
       </div>
     </div>

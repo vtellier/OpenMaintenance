@@ -107,11 +107,6 @@ export const DRAWING_OPTIONS: { value: SpaceDrawing; label: string }[] = [
   { value: 'none', label: 'None' },
 ]
 
-/** The label of a drawing; an absent one is None, the default of a new space. */
-export function drawingLabel(drawing: SpaceDrawing | null | undefined): string {
-  return DRAWING_OPTIONS.find(o => o.value === drawing)?.label ?? 'None'
-}
-
 /** The part of the generated SpacesApi that creates a space. */
 export interface SpaceCreator {
   createSpace(req: { createSpaceRequest: CreateSpaceRequest }): Promise<Space>

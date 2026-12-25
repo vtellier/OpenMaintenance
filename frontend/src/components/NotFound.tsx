@@ -12,7 +12,7 @@ export function NotFound({ path }: { path: string }) {
     <main className="not-found">
       <p className="section__label">404</p>
       <h1>Nothing lives at {path}</h1>
-      <a className="btn btn--accent" href="/">Back home</a>
+      <a className="button button--main" href="/">Back home</a>
     </main>
   )
 }

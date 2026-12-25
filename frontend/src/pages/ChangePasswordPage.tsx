@@ -61,7 +61,7 @@ export function ChangePasswordPage() {
         <PasswordField label="Repeat" value={form.repeat} onChange={set('repeat')} autoComplete="new-password" />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="btn btn--accent" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
+          <button type="submit" className="button button--main" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
         </div>
       </form>
     )

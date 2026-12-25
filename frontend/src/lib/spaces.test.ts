@@ -3,7 +3,6 @@ import type { Space } from '@generated/api/models/Space'
 import {
   DRAWING_OPTIONS,
   canCreateSpace,
-  drawingLabel,
   roleText,
   saveNewSpace,
   showSpacesSection,
@@ -94,16 +93,6 @@ describe('DRAWING_OPTIONS', () => {
   it('lists Boat, Car, House and None, None the default (doc/spaces.md, "Drawing")', () => {
     expect(DRAWING_OPTIONS.map(o => o.value)).toEqual(['boat', 'car', 'house', 'none'])
     expect(DRAWING_OPTIONS.map(o => o.label)).toEqual(['Boat', 'Car', 'House', 'None'])
-  })
-})
-
-describe('drawingLabel', () => {
-  it('names each drawing, and none for an absent one', () => {
-    expect(drawingLabel('boat')).toBe('Boat')
-    expect(drawingLabel('car')).toBe('Car')
-    expect(drawingLabel('house')).toBe('House')
-    expect(drawingLabel('none')).toBe('None')
-    expect(drawingLabel(undefined)).toBe('None')
   })
 })
 

@@ -101,8 +101,8 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
           <p className="confirm-text">The reading becomes this value, even if it is lower than the current one.</p>
 
           <div className="form__actions">
-            <a href={backHref} className="btn">Cancel</a>
-            <button className="btn btn--accent" onClick={onSubmit} disabled={!canSave}>
+            <a href={backHref} className="button button--secondary">Cancel</a>
+            <button className="button button--main" onClick={onSubmit} disabled={!canSave}>
               {saving ? 'Saving...' : 'Correct reading'}
             </button>
           </div>

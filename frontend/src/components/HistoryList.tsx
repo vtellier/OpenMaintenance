@@ -41,10 +41,10 @@ export function HistoryList({ replacedEquipments, interventions, taskHeading, la
             <span className="history-item__task"><a href={hrefOf(inv)}>{labelOf(inv)}</a></span>
             <span className="history-item__meta" title={meta}>{meta}</span>
             <div className="history-item__actions">
-              <button className="btn btn--small" onClick={() => onEdit(inv)}>Edit</button>
+              <button className="button button--text" onClick={() => onEdit(inv)}>Edit</button>
               {/* Not red: the Del opens the confirm, whose own Delete is the
                   only red button (doc/gui/design.md, principle 4). */}
-              <button className="btn btn--small" onClick={() => onDelete(inv)}>Del</button>
+              <button className="button button--text" onClick={() => onDelete(inv)}>Del</button>
             </div>
           </div>
         )

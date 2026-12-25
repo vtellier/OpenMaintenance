@@ -76,15 +76,6 @@ export function taskInterventions<I extends LinkedIntervention>(interventions: I
   return interventions.filter(inv => inv.taskId === taskId)
 }
 
-/**
- * The equipment's latest intervention, its card's "Last:" line: the latest
- * of any kind, standard or exceptional (#179). `equipmentTasks` are the
- * equipment's tasks.
- */
-export function latestEquipmentIntervention<I extends LinkedIntervention>(interventions: I[], equipmentId: number, equipmentTasks: { id?: number }[]): I | null {
-  return latestIntervention(equipmentInterventions(interventions, equipmentId, equipmentTasks))
-}
-
 /** The name of the task with this id; '' when it is unknown or has no name. */
 export function taskName(tasks: NamedTask[], taskId: number | null | undefined): string {
   return tasks.find(t => t.id === taskId)?.name || ''

@@ -10,7 +10,7 @@ export function SpaceGone() {
     <section className="page">
       <h1>{spaceNotFoundText.heading}</h1>
       <p>{spaceNotFoundText.body}</p>
-      <a className="btn btn--accent" href="/">Go to my spaces</a>
+      <a className="button button--main" href="/">Go to my spaces</a>
     </section>
   )
 }

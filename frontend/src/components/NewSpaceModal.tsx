@@ -39,8 +39,8 @@ export function NewSpaceModal({ onClose }: { onClose: () => void }) {
           <DrawingPicker value={drawing} onChange={setDrawing} label="Drawing" />
         </div>
         <div className="modal__actions">
-          <button type="button" className="btn" onClick={onClose} disabled={creating}>Cancel</button>
-          <button type="submit" className="btn btn--accent" disabled={creating || !canCreate}>Create</button>
+          <button type="button" className="button button--secondary" onClick={onClose} disabled={creating}>Cancel</button>
+          <button type="submit" className="button button--main" disabled={creating || !canCreate}>Create</button>
         </div>
       </form>
     </div>

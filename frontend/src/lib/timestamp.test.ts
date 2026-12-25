@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatTimestampDate, fromApiTimestamp, isHoursStale, isHoursVeryStale, relativeTime } from '@/lib/timestamp'
+import { formatTimestampDate, fromApiTimestamp, isHoursStale, relativeTime } from '@/lib/timestamp'
 
 // 22:30 UTC on 21 June 2026 is already 22 June east of UTC.
 const LATE_UTC = '2026-06-21T22:30:00Z'
@@ -80,16 +80,13 @@ describe('relativeTime', () => {
 })
 
 describe('hour-meter freshness', () => {
-  it('is stale after 7 days and very stale after 30', () => {
+  it('is stale after 7 days', () => {
     vi.useFakeTimers({ now: NOW })
     expect(isHoursStale(ago(6 * MS_PER_DAY))).toBe(false)
     expect(isHoursStale(ago(8 * MS_PER_DAY))).toBe(true)
-    expect(isHoursVeryStale(ago(29 * MS_PER_DAY))).toBe(false)
-    expect(isHoursVeryStale(ago(31 * MS_PER_DAY))).toBe(true)
   })
 
   it('is stale when the hour-meter was never read', () => {
     expect(isHoursStale(undefined)).toBe(true)
-    expect(isHoursVeryStale(null)).toBe(true)
   })
 })

@@ -53,7 +53,7 @@ export function SpacesSection() {
       )}
       {rows && (
         <div className="account-actions">
-          <button type="button" className="btn btn--small" onClick={() => setCreating(true)}>+ New space</button>
+          <button type="button" className="button button--secondary" onClick={() => setCreating(true)}>+ New space</button>
         </div>
       )}
       {creating && <NewSpaceModal onClose={() => setCreating(false)} />}

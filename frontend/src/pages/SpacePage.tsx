@@ -168,7 +168,7 @@ export function SpacePage({ slug }: { slug: string }) {
   else if (loadError) content = <div className="flash flash--error" role="alert">{loadError}</div>
   else if (!loaded || !form) content = <p className="page__empty">Loading...</p>
   else {
-    const { space, members, me } = loaded
+    const { space, members } = loaded
     const iAmOwner = isOwner(space)
     const warning = addressWarning(space, form)
     content = (
@@ -208,7 +208,7 @@ export function SpacePage({ slug }: { slug: string }) {
               </div>
               <div className="form__actions">
                 {saved && <span className="form-field__saved" role="status">Saved.</span>}
-                <button type="submit" className="btn btn--accent" disabled={saving || !canSaveSpace(space, form)}>
+                <button type="submit" className="button button--main" disabled={saving || !canSaveSpace(space, form)}>
                   {saving ? 'Saving...' : 'Save'}
                 </button>
               </div>
@@ -234,8 +234,8 @@ export function SpacePage({ slug }: { slug: string }) {
         )}
 
         <div className="form__actions space-danger">
-          <button type="button" className="btn" onClick={() => setConfirmLeave(true)} disabled={acting}>Leave {space.name}</button>
-          {iAmOwner && <a className="btn btn--danger" href={spacePath(slug, '/space/delete')}>Delete {space.name}</a>}
+          <button type="button" className="button button--secondary" onClick={() => setConfirmLeave(true)} disabled={acting}>Leave {space.name}</button>
+          {iAmOwner && <a className="button button--danger" href={spacePath(slug, '/space/delete')}>Delete {space.name}</a>}
         </div>
 
         {confirmLeave && (

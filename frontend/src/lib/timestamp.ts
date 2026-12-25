@@ -20,7 +20,6 @@ export type IsoTimestamp = string
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24
 const STALE_HOURS_THRESHOLD_DAYS = 7
-const VERY_STALE_HOURS_THRESHOLD_DAYS = 30
 
 /**
  * The day of a timestamp in the user's timezone, in the short date format of
@@ -59,11 +58,6 @@ export function relativeTime(value: Timestamp): string {
 /** Whether the last hour-meter reading is older than the staleness threshold. */
 export function isHoursStale(hoursUpdatedAt: Timestamp, now: Date = new Date()): boolean {
   return olderThanDays(hoursUpdatedAt, STALE_HOURS_THRESHOLD_DAYS, now)
-}
-
-/** Whether the last hour-meter reading is very old (emphasized more strongly). */
-export function isHoursVeryStale(hoursUpdatedAt: Timestamp): boolean {
-  return olderThanDays(hoursUpdatedAt, VERY_STALE_HOURS_THRESHOLD_DAYS)
 }
 
 /**

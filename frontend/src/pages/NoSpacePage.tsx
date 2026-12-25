@@ -60,7 +60,7 @@ export function NoSpacePage() {
           <span className="form-field__label">Drawing</span>
           <DrawingPicker value={drawing} onChange={setDrawing} label="Drawing" />
         </div>
-        <button type="submit" className="btn btn--accent" disabled={creating || !canCreate}>Create space</button>
+        <button type="submit" className="button button--main" disabled={creating || !canCreate}>Create space</button>
       </form>
       <p className="page__empty">To join someone else's space, ask one of its owners for an invite link.</p>
     </section>

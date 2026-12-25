@@ -172,7 +172,7 @@ test('Remove asks first, in the danger style, and the account leaves the list', 
   await row.getByRole('button', { name: `Actions for ${member}` }).click()
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   const remove = dialog.getByRole('button', { name: 'Remove', exact: true })
-  await expect(remove).toHaveClass(/btn--danger/)
+  await expect(remove).toHaveClass(/button--danger/)
   await remove.click()
   await expect(dialog).toHaveCount(0)
   await expect(row).toHaveCount(0)

@@ -88,7 +88,7 @@ export function InvitesPanel({ source, heading, note, className }: InvitesPanelP
     <div className={className}>
       <div className="settings-subsection__header">
         {heading}
-        <button type="button" className="btn btn--small" onClick={onCreate} disabled={busy}>Create invite</button>
+        <button type="button" className="button button--secondary" onClick={onCreate} disabled={busy}>Create invite</button>
       </div>
       {loadError && <div className="flash flash--error" role="alert">{loadError}</div>}
       {rows && rows.length === 0 && <p className="backup-files__empty">No pending invites.</p>}
@@ -101,7 +101,7 @@ export function InvitesPanel({ source, heading, note, className }: InvitesPanelP
                 <span className="instance-row__meta">{row.createdAt}</span>
                 <span className="instance-row__meta">{row.expires}</span>
               </div>
-              <button type="button" className="btn btn--small" onClick={() => cancelPending(row.id)} disabled={busy}>Cancel</button>
+              <button type="button" className="button button--secondary" onClick={() => cancelPending(row.id)} disabled={busy}>Cancel</button>
             </div>
           ))}
         </div>

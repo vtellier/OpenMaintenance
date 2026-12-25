@@ -633,43 +633,58 @@ a { color: var(--link); }
 
 /* ── Button ── */
 
-.btn {
+/* Button: main (coral), secondary (mint), text only; 44 px high at least,
+   fully round. The delete button is red only in the dialog that confirms
+   the delete (principle 4): it takes the late red, with the page's color
+   on it, which keeps 4.5:1 in both themes. */
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--fg);
-  font-size: 14px;
-  font-weight: 500;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
 }
 
-.btn:hover {
-  border-color: var(--border-hover);
-  background: var(--card-hover);
+.button--main {
+  background: var(--coral);
+  color: var(--on-coral);
 }
 
-/* A .btn or .button that is a label around a visually hidden file input shows the focus. */
-label.btn:focus-within,
+.button--secondary {
+  background: var(--mint);
+  color: var(--link);
+}
+
+.button--text {
+  background: none;
+  padding: 0 10px;
+  color: var(--link);
+}
+
+.button--danger {
+  background: var(--late);
+  color: var(--bg);
+}
+
+.button:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* A button that is a label around a visually hidden file input shows the focus. */
 label.button:focus-within {
   outline: 3px solid var(--coral);
   outline-offset: 2px;
-}
-
-.btn--accent {
-  border-color: var(--accent);
-  background: var(--accent-dim);
-  color: var(--accent);
-}
-
-.btn--accent:hover {
-  background: var(--accent-hover);
 }
 
 /* ── Not Found ── */
@@ -1707,10 +1722,6 @@ code {
   font-weight: 500;
 }
 
-.export-footer {
-  align-items: center;
-}
-
 .export-footer__count {
   margin-right: auto;
   font-size: 13px;
@@ -1935,28 +1946,6 @@ code {
   background: rgba(34, 197, 94, 0.1);
   color: #22c55e;
   border: 1px solid rgba(34, 197, 94, 0.2);
-}
-
-.btn--small {
-  padding: 4px 10px;
-  font-size: 12px;
-}
-
-.btn--ghost {
-  background: transparent;
-  border-color: transparent;
-  color: var(--muted);
-}
-
-.btn--ghost:hover {
-  background: var(--card-hover);
-  border-color: var(--border);
-  color: var(--fg);
-}
-
-.btn--ghost:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 /* ── Documents list ── */
@@ -2370,25 +2359,6 @@ div.doc-row__open {
     flex-direction: column;
     align-items: stretch;
   }
-}
-
-.btn--danger {
-  background: #ef4444;
-  color: #fff;
-  border: none;
-}
-
-.btn--danger:hover {
-  background: #dc2626;
-}
-
-[data-theme="light"] .btn--danger {
-  background: #ef4444;
-  color: #fff;
-}
-
-[data-theme="light"] .btn--danger:hover {
-  background: #dc2626;
 }
 
 /* ── Photos of an intervention or a task ── */
@@ -3293,57 +3263,7 @@ a.space-row:hover {
 }
 
 /* ── Common parts of the new look (doc/gui/design.md, "Common parts") ──
-   Additive next to the present classes: the slices that adapt the screens
-   switch to these parts, and the present pages keep working meanwhile.
    parts.test.ts pins the rules the spec states for them. */
-
-/* Button: main (coral), secondary (mint), text only; 44 px high at least,
-   fully round. The delete button is red only in the dialog that confirms
-   the delete (principle 4): it takes the late red, with the page's color
-   on it, which keeps 4.5:1 in both themes. */
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--radius-button);
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.button--main {
-  background: var(--coral);
-  color: var(--on-coral);
-}
-
-.button--secondary {
-  background: var(--mint);
-  color: var(--link);
-}
-
-.button--text {
-  background: none;
-  padding: 0 10px;
-  color: var(--link);
-}
-
-.button--danger {
-  background: var(--late);
-  color: var(--bg);
-}
-
-.button:disabled {
-  background: var(--line);
-  color: var(--muted);
-  cursor: default;
-}
 
 /* An icon button: a 44 px square, fully round, named by its aria-label. */
 .icon-button {
@@ -4164,12 +4084,6 @@ a.space-row:hover {
 .log-work__back {
   width: 100%;
   margin-bottom: 24px;
-}
-
-.log-work__note {
-  margin: 0 0 16px;
-  color: var(--muted);
-  font-size: var(--text-secondary);
 }
 
 /* The Continue and Save buttons, always in view: sticky at the bottom, above
