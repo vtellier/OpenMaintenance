@@ -574,6 +574,8 @@ a { color: var(--link); }
   .do-next__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
+    /* The approved prototype's picture height for these cards on a computer. */
+    --card-picture-h: 150px;
   }
 
   .do-next__grid .card:first-child {
