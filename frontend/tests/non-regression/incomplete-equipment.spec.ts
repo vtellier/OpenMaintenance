@@ -29,7 +29,10 @@ test('an equipment added without a reading is incomplete until each value is fil
   await expect(modal).toContainText("Leave empty if you don't know it yet.")
   await modal.getByRole('button', { name: /^(Add|Save|Create)/ }).click()
 
-  // The card's one line names the missing reading.
+  // Saving opens the equipment's page; back on the list, the card's one line
+  // names the missing reading.
+  await page.waitForURL(/\/s\/my-space\/equipments\/\d+$/)
+  await page.goto('/s/my-space/equipments')
   const card = page.locator('.card').filter({ hasText: 'Incomplete Outboard' })
   await expect(card).toContainText('No reading yet')
   const list = await (await page.request.get('/api/spaces/my-space/equipments')).json()
