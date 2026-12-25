@@ -2140,9 +2140,12 @@ div.doc-row__open {
 
 /* A fixed basis, like the columns before it: a date's width varies with its
    text ("3 Feb", "30 Sep 2025"), and a variable width here would shift the
-   flexible text column and misalign every column after it from row to row. */
+   flexible text column and misalign every column after it from row to row.
+   Right-aligned in its column, so the date ends at the right edge of the
+   row, as the spec puts it ("its date on the right", doc/gui/history.md). */
 .history-item__date {
   flex: 0 0 90px;
+  text-align: right;
   font-size: var(--text-secondary);
   color: var(--muted);
   white-space: nowrap;
