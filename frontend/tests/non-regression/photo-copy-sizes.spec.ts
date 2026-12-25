@@ -1,4 +1,5 @@
 import { API, apiPost, expect, test } from '../fixtures'
+import { scopeLists } from '../home-helpers'
 import type { Page } from '../fixtures'
 
 /**
@@ -25,9 +26,8 @@ async function uploadPhoto(page: Page, method: 'POST' | 'PUT', url: string, name
 
 test('cards, photo grids and the top of the equipment page load the medium copy, rows and the edit form the small one', async ({ page }) => {
   // An equipment with its photo, a task with its photo, and a past work with
-  // its photo. The past work is old enough that the task tops Do next on
-  // Home: the run shares one database with the specs that ran before, and
-  // only the three most urgent overdue tasks show as cards.
+  // its photo. The past work is old enough that the task is overdue, so Home
+  // lists it in Do next.
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Copy Size Engine', icon: '⛵' })
   const eqPhoto = await uploadPhoto(page, 'PUT', `${API}/equipments/${eq.id}/photo`, 'copy-eq.png')
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Copy Size Oil', months_interval: 1 })
@@ -36,9 +36,15 @@ test('cards, photo grids and the top of the equipment page load the medium copy,
   const invPhoto = await uploadPhoto(page, 'POST', `${API}/interventions/${inv.id}/files`, 'copy-inv.png')
 
   // Home: the Do next card loads the medium copy of the equipment's photo.
+  // The run shares one database, so the lists Home loads are scoped to this
+  // spec's equipment (tests/home-helpers.ts): no other spec's overdue task
+  // can take the three card slots this task must hold.
+  await scopeLists(page, [eq.id])
   await page.goto('/s/my-space/')
   const doNextCard = page.locator('.do-next__grid').locator('.card').filter({ hasText: 'Copy Size Oil' })
   await expect(doNextCard.getByRole('img')).toHaveAttribute('src', `${eqPhoto.url}?size=medium`)
+  // The pages below read the shared lists whole again.
+  await page.unroute(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/)
 
   // The Equipments list: the card loads the medium copy — the same card
   // Home's Equipment section renders.
@@ -72,10 +78,15 @@ test('cards, photo grids and the top of the equipment page load the medium copy,
   await expect(page.locator('.photo-viewer__img')).toHaveAttribute('src', invPhoto.url)
   await page.keyboard.press('Escape')
 
-  // The History page: the row keeps the small copy.
+  // The History page: the row keeps the small copy. The run shares one
+  // database, so earlier specs may have filled the first 50 rows the page
+  // shows: wait for the list to load, then ask for the rest when there are
+  // more — count() does not wait and would miss the button on a page still
+  // loading.
   await page.goto('/s/my-space/history')
+  await expect(page.locator('.history-item').first()).toBeVisible()
   const more = page.getByRole('button', { name: 'Show more' })
-  if (await more.count() > 0) await more.click()
+  if (await more.isVisible()) await more.click()
   const row = page.locator('.history-item').filter({ hasText: 'Copy Size Oil' })
   await expect(row.locator('.history-item__photo')).toHaveAttribute('src', `${invPhoto.url}?size=small`)
 
