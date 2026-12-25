@@ -601,6 +601,19 @@ describe('doubtLeftByEdit', () => {
   })
 })
 
+describe('save without an answer (#342)', () => {
+  const dropped = { createIntervention: async () => { throw new Error('network') }, updateIntervention: async () => { throw new Error('network') } }
+
+  it('says no answer came when the job may have been saved: a new one, an edit and an hour-meter replacement', async () => {
+    const message = 'No answer from the server. Check the history before saving again.'
+    const replacement = prefill({ replacement: { equipmentId: 1 } }, ctx)
+
+    expect(await save(standard, ctx, 'our-boat', dropped)).toBe(message)
+    expect(await save({ ...standard, editId: 7 }, ctx, 'our-boat', dropped)).toBe(message)
+    expect(await save(replacement, ctx, 'our-boat', dropped)).toBe(message)
+  })
+})
+
 describe('deleteIntervention', () => {
   function fakeApi(failure?: Error) {
     const calls: { id: number }[] = []

@@ -142,6 +142,22 @@ describe('saveBatch: the batch, all or nothing', () => {
     })
   })
 
+  it.each([502, 503, 504])('says no answer came when a proxy answers %i with a page of its own (#342)', async status => {
+    const proxied: LogWorkBatchApi = {
+      createInterventionBatch: async () => { throw new ResponseError(new Response('<html>Gateway</html>', { status })) },
+    }
+    expect(await saveBatch('my-space', [input], proxied)).toEqual({
+      kind: 'refused', index: null, reason: 'No answer from the server. Check the history before saving again.',
+    })
+  })
+
+  it('keeps the reason the API gives with a 503: it was refused (#342)', async () => {
+    const busy: LogWorkBatchApi = {
+      createInterventionBatch: async () => { throw new ResponseError(new Response(JSON.stringify({ error: 'the server is busy' }), { status: 503 })) },
+    }
+    expect(await saveBatch('my-space', [input], busy)).toEqual({ kind: 'refused', index: null, reason: 'the server is busy' })
+  })
+
   it('keeps the fallback reason when an answer arrives without one', async () => {
     const answered: LogWorkBatchApi = {
       createInterventionBatch: async () => {

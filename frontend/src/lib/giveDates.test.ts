@@ -257,6 +257,26 @@ describe('saveGivenDates', () => {
     })
   })
 
+  it('says no answer came beside each value whose save may have gone through, and where to check (#342)', async () => {
+    const { api } = fakeApi(() => new Error('network'))
+    const tasks = [
+      task({ missing: ['date_baseline', 'hours_reading'], hoursInterval: 100 }),
+      task({ id: 2, kind: 'expiry', monthsInterval: undefined, missing: ['expiry_date'] }),
+    ]
+    const eqs = [equipment({ tracksHours: true })]
+    const result = await saveGivenDates(
+      form({ lastDone: { 1: '2026-12-01' }, expiryDate: { 2: '2027-06-30' }, meterNow: { 10: '500' } }), tasks, eqs, 'my-space', api,
+    )
+    expect(result).toEqual({
+      filled: [],
+      failures: [
+        { kind: 'equipment', equipmentId: 10, reason: 'No answer from the server. Check the hour meter before saving again.' },
+        { kind: 'task', taskId: 1, reason: 'No answer from the server. Check the history before saving again.' },
+        { kind: 'task', taskId: 2, reason: 'No answer from the server. Check the task before saving again.' },
+      ],
+    })
+  })
+
   it('keeps the reason of a refused reading beside its equipment', async () => {
     const { api } = fakeApi(call => (call.name === 'updateEquipmentHours' ? backendError('Hours cannot be negative') : null))
     const tasks = [task({ missing: ['hours_reading'], hoursInterval: 100 })]
