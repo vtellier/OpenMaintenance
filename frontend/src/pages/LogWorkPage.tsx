@@ -3,12 +3,15 @@ import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
 import { apiConfig } from '@/api/config'
+import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
 import { LoadFailed } from '@/components/LoadFailed'
 import { LogWorkStep2 } from '@/components/LogWorkStep2'
 import { PageLoading } from '@/components/PageLoading'
 import { apiToday } from '@/lib/calendar-date'
 import { byName } from '@/lib/equipmentGroups'
 import { equipmentChoices } from '@/lib/interventionForm'
+import { logWorkUnsaved } from '@/lib/logWorkLeave'
+import type { LogWorkDraft } from '@/lib/logWorkLeave'
 import {
   continueLabel, equipmentFilterPreset, jobCount, logWorkEntry, logWorkSections,
 } from '@/lib/logWorkStep1'
@@ -44,6 +47,9 @@ const interventionApi = new InterventionApi(apiConfig)
  * lose nothing, and the save's state: the photos picked, the refusal, and
  * the result of a saved batch (doc/gui/interventions.md, "Saving"), with its
  * lines and its Undo (doc/gui/interventions.md, "The result" and "Undo").
+ * Leaving with something filled in asks first: a navigation link gets the
+ * "Leave without saving?" question, and Back, reload and a closed tab get
+ * the browser's own asking.
  */
 export function LogWorkPage({ slug }: { slug: string }) {
   const [tasks, setTasks] = useState<TaskRow[]>([])
@@ -53,15 +59,21 @@ export function LogWorkPage({ slug }: { slug: string }) {
   const [loadError, setLoadError] = useState<string | null>(null)
   // The way in, read once from the address.
   const [entry] = useState(() => logWorkEntry(window.location.search))
+  // What the page opened with, to tell what the user filled in since (the
+  // leave guard below): the ticks and the details an address presets are not
+  // the user's doing.
+  const [initialTicked] = useState<ReadonlySet<number>>(() => new Set(entry.taskId === null ? [] : [entry.taskId]))
+  const [initialDetails] = useState<LogWorkDetailsValues>(() => initialDetailsValues())
+  const initialFilter = useRef('')
   // A task page or a Home card opens at step 2; the rest opens at step 1.
   const [step, setStep] = useState<1 | 2>(() => (entry.taskId === null ? 1 : 2))
-  const [ticked, setTicked] = useState<ReadonlySet<number>>(() => new Set(entry.taskId === null ? [] : [entry.taskId]))
+  const [ticked, setTicked] = useState<ReadonlySet<number>>(initialTicked)
   const [filter, setFilter] = useState('')
   const [oneOffText, setOneOffText] = useState('')
   const [oneOffEquipmentId, setOneOffEquipmentId] = useState<number | null>(null)
   const [outOfServiceOpen, setOutOfServiceOpen] = useState(false)
   // Step 2's form, held here so that going back to step 1 loses nothing.
-  const [details, setDetails] = useState<LogWorkDetailsValues>(() => initialDetailsValues())
+  const [details, setDetails] = useState<LogWorkDetailsValues>(initialDetails)
   // The photos picked on step 2, kept here so that going back loses nothing.
   const [photos, setPhotos] = useState<PickedPhoto[]>([])
   const [saving, setSaving] = useState(false)
@@ -103,7 +115,11 @@ export function LogWorkPage({ slug }: { slug: string }) {
       setInterventions(rawInterventions.map(toInterventionRow))
       if (!presetApplied.current && entry.equipmentId !== null) {
         presetApplied.current = true
-        setFilter(equipmentFilterPreset(entry.equipmentId, loadedEquipments))
+        const preset = equipmentFilterPreset(entry.equipmentId, loadedEquipments)
+        // The preset is not the user's doing: the leave guard compares the
+        // filter against it, not against the empty one the page opened with.
+        initialFilter.current = preset
+        setFilter(preset)
       }
       if (!entryStepChecked.current) {
         entryStepChecked.current = true
@@ -148,6 +164,66 @@ export function LogWorkPage({ slug }: { slug: string }) {
     } catch { /* quiet: the rows stay as they are */ }
   }, [slug])
 
+  // Leaving with something filled in asks first (doc/gui/interventions.md,
+  // "Saving"). A navigation link gets the question rendered below; Back,
+  // reload and a closed tab get the browser's own asking, which no page can
+  // replace. A save, a photo retry or an undo running counts as filled in:
+  // leaving would cut it off. The result dialog open means the jobs are
+  // saved, so leaving then drops only the dialog and asks nothing.
+  const [pendingLeave, setPendingLeave] = useState<string | null>(null)
+  const leaveApproved = useRef(false)
+  const busy = saving || retrying || undoing
+  const draft: LogWorkDraft = { ticked, oneOffText, filter, photoCount: photos.length, details }
+  const openedWith: LogWorkDraft = {
+    ticked: initialTicked, oneOffText: '', filter: initialFilter.current, photoCount: 0, details: initialDetails,
+  }
+  const unsaved = busy || (result === null && logWorkUnsaved(openedWith, draft))
+
+  useEffect(() => {
+    if (!unsaved) return
+    function onBeforeUnload(e: BeforeUnloadEvent) {
+      // A Leave the user approved lets the navigation through, once.
+      if (leaveApproved.current) {
+        leaveApproved.current = false
+        return
+      }
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    function onClickCapture(e: MouseEvent) {
+      if (leaveApproved.current || e.defaultPrevented) return
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const target = e.target
+      if (!(target instanceof Element)) return
+      const link = target.closest('a[href]')
+      if (!(link instanceof HTMLAnchorElement)) return
+      if (link.target !== '' || link.hasAttribute('download')) return
+      const url = new URL(link.href, window.location.href)
+      if (url.origin !== window.location.origin) return
+      // A hash change on this page unloads nothing; anything else does.
+      if (url.pathname === window.location.pathname && url.search === window.location.search
+        && url.hash !== window.location.hash) return
+      e.preventDefault()
+      setPendingLeave(url.pathname + url.search + url.hash)
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    document.addEventListener('click', onClickCapture, true)
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload)
+      document.removeEventListener('click', onClickCapture, true)
+    }
+  }, [unsaved])
+
+  // Escape answers Keep editing on the leave question.
+  useEffect(() => {
+    if (pendingLeave === null) return
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setPendingLeave(null)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [pendingLeave])
+
   function onToggle(task: TaskRow) {
     if (task.id == null) return
     const id = task.id
@@ -171,6 +247,17 @@ export function LogWorkPage({ slug }: { slug: string }) {
 
   const sections = logWorkSections(tasks, equipments, filter)
   const count = jobCount(ticked, tasks, oneOffText)
+  // The leave question a navigation link gets; Back, reload and a closed tab
+  // get the browser's own asking.
+  const leaveQuestion = pendingLeave !== null && (
+    <LeaveWithoutSaving
+      onLeave={() => {
+        leaveApproved.current = true
+        window.location.href = pendingLeave
+      }}
+      onKeep={() => setPendingLeave(null)}
+    />
+  )
   const equipmentNameOf = (task: TaskRow) => equipments.find(e => e.id === task.equipmentId)?.name ?? ''
   // The equipment a one-off repair was on: those in service first, then the
   // decommissioned ones, marked (lib/interventionForm.ts).
@@ -266,6 +353,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
             onDone={() => { window.location.href = doneDestination(slug, entry) }}
           />
         )}
+        {leaveQuestion}
       </>
     )
   }
@@ -352,6 +440,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
           {continueLabel(count)}
         </button>
       </div>
+      {leaveQuestion}
     </section>
   )
 }
