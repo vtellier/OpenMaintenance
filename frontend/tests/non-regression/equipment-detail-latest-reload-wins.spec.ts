@@ -26,16 +26,17 @@ test('a task deleted while an older reload is still loading does not come back w
   // Edit Alpha: the reload after the save gets Alpha2 and Beta, held back.
   const hold = await holdNextGet(page, `**${tasksPath}*`)
   await alpha.getByRole('button', { name: 'Edit' }).click()
-  const modal = page.locator('.modal')
-  await modal.getByPlaceholder('e.g. Oil change').fill('Latest Reload Alpha2')
-  await modal.getByRole('button', { name: 'Save' }).click()
-  await expect(modal).toBeHidden()
+  const editDialog = page.getByRole('dialog', { name: 'Edit task' })
+  await editDialog.getByPlaceholder('e.g. Oil change').fill('Latest Reload Alpha2')
+  await editDialog.getByRole('button', { name: 'Save' }).click()
+  await expect(editDialog).toBeHidden()
   await hold.answered
 
   // Delete Beta: its reload lands first and shows Alpha2 only.
   await beta.getByRole('button', { name: 'Del' }).click()
-  await modal.getByRole('button', { name: 'Delete' }).click()
-  await expect(modal).toBeHidden()
+  const deleteModal = page.locator('.modal')
+  await deleteModal.getByRole('button', { name: 'Delete' }).click()
+  await expect(deleteModal).toBeHidden()
   await expect(page.locator('.task-row').filter({ hasText: 'Latest Reload Alpha2' })).toBeVisible()
   await expect(beta).toHaveCount(0)
 
