@@ -118,7 +118,9 @@ test('⋯ holds Edit and Delete task; Delete removes the task and the equipment 
   // The equipment page opens, saying the task is deleted, and the task is gone from its program.
   await expect(page).toHaveURL(`/s/my-space/equipments/${eq.id}#task-deleted`)
   await expect(page.locator('.flash--success')).toContainText('Task deleted.')
-  await expect(page.locator('.task-row').filter({ hasText: 'TP Anode' })).toHaveCount(0)
+  // The program's rows are ListRows since #322: no .task-row is left to check.
+  const program = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Maintenance program', level: 2 }) })
+  await expect(program).not.toContainText('TP Anode')
 })
 
 test('a task that is gone says Not here any more, with Go to Home', async ({ page, expectErrors }) => {
