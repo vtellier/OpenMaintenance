@@ -189,7 +189,11 @@ test('the switcher creates a space from its menu, and tells two spaces of one na
   const create = dialog.getByRole('button', { name: 'Create' })
   await expect(create).toBeDisabled()
   await dialog.getByLabel('Name').fill('Menu Made')
+  // Cancel with changes asks first (doc/gui/design.md, "Common parts"), and
+  // Leave creates nothing.
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('alertdialog', { name: 'Leave without saving?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Leave' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page).toHaveURL(`/s/${first}/`)
 
@@ -244,4 +248,63 @@ test("a refused New space shows the server's reason under the field and creates 
   await expect(page.locator('.form-field').filter({ has: page.getByLabel('Name') }).getByText('Name is too long')).toBeVisible()
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('button', { name: 'Create space' })).toBeEnabled()
+})
+
+test('the New space dialog is the shared form of the new look: Escape, the focus kept inside, changes asked about', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const username = uniqueUsername('form')
+  await createAccount(username)
+  await signIn(page, username)
+
+  await page.goto('/settings')
+  const section = page.locator('.settings-section').filter({ has: page.getByRole('heading', { name: 'Spaces' }) })
+  await section.getByRole('button', { name: '+ New space' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New space' })
+  await expect(dialog).toBeVisible()
+  // The dialog takes the focus: the Name field, its autoFocus.
+  await expect(dialog.getByLabel('Name')).toBeFocused()
+
+  // Tab goes round the dialog's controls and never leaves it.
+  for (let i = 0; i < 9; i++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true)
+  }
+
+  // Escape closes a clean form at once.
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  // With changes, Escape asks first; Keep editing keeps them, Leave drops them.
+  await section.getByRole('button', { name: '+ New space' }).click()
+  await dialog.getByLabel('Name').fill('Form Boat')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('alertdialog', { name: 'Leave without saving?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(dialog.getByLabel('Name')).toHaveValue('Form Boat')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Leave' }).click()
+  await expect(dialog).toHaveCount(0)
+})
+
+test.describe('on a 360 px wide phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+
+  test('the New space dialog is a full-screen sheet with Create in view', async ({ page, expectErrors }) => {
+    expectErrors(failedRequest('/api/session', 401))
+    const username = uniqueUsername('sheet')
+    await createAccount(username)
+    await signIn(page, username)
+
+    await page.goto('/settings')
+    const section = page.locator('.settings-section').filter({ has: page.getByRole('heading', { name: 'Spaces' }) })
+    await section.getByRole('button', { name: '+ New space' }).click()
+    const sheet = page.locator('.dialog--sheet')
+    await expect(sheet).toBeVisible()
+    const box = await sheet.boundingBox()
+    expect(box?.x).toBe(0)
+    expect(box?.y).toBe(0)
+    expect(box?.width).toBe(360)
+    expect(box?.height).toBe(740)
+    await expect(sheet.getByRole('button', { name: 'Create' })).toBeInViewport()
+  })
 })
