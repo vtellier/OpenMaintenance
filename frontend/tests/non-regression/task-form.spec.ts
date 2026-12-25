@@ -86,7 +86,7 @@ test('the Name label names its field', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF Label Boat' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const dialog = page.getByRole('dialog', { name: 'New task in the program' })
   await dialog.getByLabel('Name *').fill('TF Label Task')
@@ -97,7 +97,7 @@ test('the form takes the focus, Escape closes it, and closing with changes asks 
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF Escape Boat' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const dialog = page.getByRole('dialog', { name: 'New task in the program' })
   // The dialog takes the focus (doc/gui/design.md, "Accessibility").
@@ -108,7 +108,7 @@ test('the form takes the focus, Escape closes it, and closing with changes asks 
   await expect(dialog).toHaveCount(0)
 
   // Changed: Escape asks first (doc/gui/design.md, "Common parts").
-  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await dialog.getByLabel('Name *').fill('TF Escape Task')
   await page.keyboard.press('Escape')
 
@@ -131,7 +131,7 @@ test('on a phone the form is a full-screen sheet, with Save in view', async ({ p
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TF Sheet Boat' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.getByRole('button', { name: '+ Add task' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   const dialog = page.getByRole('dialog', { name: 'New task in the program' })
   await expect(dialog).toBeVisible()
