@@ -280,6 +280,8 @@ Requests to the app itself are not touched.
 | `edit-without-hour-meter-keeps-reading.spec.ts` | Bug: editing a job whose equipment no longer tracks hours erased its stored reading — the Hour meter field is hidden then, and the save sent no reading, which the PUT stores as none (issue #324) | — |
 | `edit-change-equipment-restores-reading.spec.ts` | Bug: on an edit, Change to another equipment and back left the equipment's current reading in the Hour meter field instead of the job's stored one, and the step-2 hint was missing when the field holds today's reading on a past date (issue #324) | — |
 | `past-work-form-dialog.spec.ts` | Review of #324: the edit form is the shared form of the new look (doc/gui/design.md, "Common parts") — a click outside with changes asks "Leave without saving?" instead of dropping them, Escape closes a clean form, the dialog takes the focus, and at 360 px it is a full-screen sheet with Save in view (issue #324) | — |
+| `past-work-delete-confirm.spec.ts` | Review of #324: the delete confirm is the shared confirm (doc/gui/design.md, "Common parts") — Keep it focused, Escape and a click outside keep the job — and the messages show: "Saved." after an edit, "Job deleted." on the page Back leads to after a delete (issue #324) | — |
+| `past-work-load-retry.spec.ts` | Review of #324: the past-work page never cleared its loadError — Try again kept the error after a reload that succeeded, and a failed reload hid the question on the reading behind the error screen for good (issue #324) | — |
 
 ## Flow map
 
