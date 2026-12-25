@@ -1,4 +1,4 @@
-import { apiPost, expect, failedRequest, test } from '../fixtures'
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 
 /**
  * Flow, not a bug: the task page (doc/gui/tasks.md, "Task page";
@@ -214,4 +214,59 @@ test('the timing sits 6 px under the title, bold unless the task is OK, and the 
   const okTiming = page.getByText(/Next on /)
   await expect(okTiming).toBeVisible()
   expect(await okTiming.evaluate(el => getComputedStyle(el).fontWeight)).toBe('400')
+})
+
+test('Back returns to the in-app page the task was opened from, and names it', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Back Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Back oil', months_interval: 12 })
+  // Set the task aside, so the Can't do yet page lists it.
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const setAside = await page.request.put(`${API}/tasks/${task.id}/set-aside?today=${today}`, { data: { reason: 'professional' } })
+  expect(setAside.ok(), await setAside.text()).toBeTruthy()
+
+  // Open the task from its row on the Can't do yet page, in the app.
+  await page.goto('/s/my-space/set-aside')
+  await page.locator('.list-row').filter({ hasText: 'TP Back oil' }).getByRole('link').click()
+  await expect(page).toHaveURL(`/s/my-space/tasks/${task.id}`)
+
+  // Back names the page it leads to, not the equipment, and returns there
+  // (doc/gui/navigation.md, "Pages below a section").
+  const back = page.getByRole('link', { name: "Can't do yet" })
+  await expect(back).toHaveAttribute('href', '/s/my-space/set-aside')
+  await back.click()
+  await expect(page).toHaveURL('/s/my-space/set-aside')
+})
+
+test('an equipment with an hour-meter replacement says "total" in the task page\'s hours', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Total Boat', tracks_hours: true, hours: 500 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Total oil', hours_interval: 100 })
+  // The hour meter was replaced: the old counter's last reading 1,434 h, the new one starts at 0 h.
+  const replacement = await page.request.post(`${API}/spaces/my-space/interventions`, {
+    data: { equipment_id: eq.id, exceptional_label: 'Hour-meter replaced', date: '2014-05-27', hours_at: 1434, meter_start: 0 },
+  })
+  expect(replacement.status()).toBe(201)
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-12-01', hours_at: 100 })
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+
+  // The timing and the facts say the hours are total
+  // (doc/gui/dashboard.md, "Timing text"; doc/gui/tasks.md, "Task page").
+  await expect(page.locator('.task-timing')).toContainText('total')
+  await expect(page.locator('.facts__row').filter({ hasText: 'Next by hours' })).toContainText('total')
+})
+
+test('the task page lists its equipment\'s documents', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Docs Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Docs oil', months_interval: 12 })
+  const upload = await page.request.post(`${API}/equipments/${eq.id}/files`, {
+    multipart: { file: { name: 'tp-docs-manual.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 manual') } },
+  })
+  expect(upload.ok(), await upload.text()).toBeTruthy()
+
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+
+  // The manual is what one looks for next (doc/gui/tasks.md, "Task page").
+  await expect(page.getByRole('heading', { name: 'Documents' })).toBeVisible()
+  await expect(page.locator('.doc-row').filter({ hasText: 'tp-docs-manual.pdf' })).toBeVisible()
 })
