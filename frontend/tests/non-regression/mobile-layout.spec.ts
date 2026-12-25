@@ -66,7 +66,8 @@ test('History shows each intervention as a row that wraps: its picture, what was
   await expect(row.locator('.history-item__title')).toHaveText('Mobile History Grease')
   await expect(row.locator('.history-item__subtitle')).toHaveText('Mobile History Winch')
   await expect(row.locator('.history-item__date')).toContainText('3 Feb')
-  await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible()
+  // A row carries no button since #324 slice 3: it opens the past-work page,
+  // which holds Edit and Delete.
 
   // One section per year; on a phone the reading, place and who columns are hidden.
   await expect(page.getByRole('heading', { name: '2026', level: 2 })).toBeVisible()
