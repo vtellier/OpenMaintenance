@@ -165,6 +165,25 @@ test('a job that is gone says Not here any more', async ({ page, expectErrors })
   await expect(page.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/s/my-space/')
 })
 
+test('a past-work address under another space\'s slug moves to the job\'s space, not the gone state', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Past Work Foreign Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Past Work Foreign Service', months_interval: 12 })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24' })
+
+  // navigation.md, "Addresses that name another space": a past-work page loads
+  // the job by id and moves to its space, also when the slug is not one of the
+  // account's; it replaces the address, so Back does not return to it.
+  await page.goto('/s/my-space/history')
+  await page.goto(`/s/another-space/history/${inv.id}`)
+  await expect(page).toHaveURL(`/s/my-space/history/${inv.id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past Work Foreign Service')
+  await expect(page.getByRole('heading', { name: 'Not here any more' })).toHaveCount(0)
+
+  // Back skips the wrong address.
+  await page.goBack()
+  await expect(page).toHaveURL('/s/my-space/history')
+})
+
 test.describe('on a 360 px wide phone', () => {
   test.use({ viewport: { width: 360, height: 740 } })
 
