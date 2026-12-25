@@ -181,3 +181,36 @@ test('leaving the equipment page while a document uploads asks first', async ({ 
   release()
   await expect(page.getByText('pns6-manual.txt')).toBeVisible()
 })
+
+test('the question over the photo viewer takes the keys', async ({ page }) => {
+  const { eq, task } = await aTask(page, 'PNS7')
+  for (const name of ['pns7-a.png', 'pns7-b.png']) {
+    const uploaded = await page.request.post(`${API}/tasks/${task.id}/files`, { multipart: { file: png(name) } })
+    expect(uploaded.status()).toBe(201)
+  }
+  const release = await holdUploads(page, /\/api\/equipments\/\d+\/files$/)
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByLabel('Add a document').setInputFiles({ name: 'pns7-manual.txt', mimeType: 'text/plain', buffer: Buffer.from('manual') })
+  await page.locator('.photo-grid img').first().click()
+  const viewer = page.locator('.photo-viewer')
+  await expect(viewer.getByText('1 of 2')).toBeVisible()
+  await viewer.getByRole('link', { name: 'PNS7 Task' }).click()
+  await expect(question(page).getByRole('button', { name: 'Keep editing' })).toBeFocused()
+
+  // Tab goes round the question, and the arrows leave the photo behind alone.
+  await page.keyboard.press('Tab')
+  await expect(question(page).getByRole('button', { name: 'Leave' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(question(page).getByRole('button', { name: 'Keep editing' })).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer.getByText('1 of 2')).toBeVisible()
+
+  // Escape answers the question alone: the viewer stays, and takes the keys back.
+  await page.keyboard.press('Escape')
+  await expect(question(page)).toHaveCount(0)
+  await expect(viewer).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer.getByText('2 of 2')).toBeVisible()
+  release()
+})
