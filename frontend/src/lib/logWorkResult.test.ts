@@ -66,18 +66,27 @@ describe('resultLines: one line per saved job, in the order saved', () => {
   it('names each task with its equipment and its next date', () => {
     const lines = resultLines(saved, [oilTask], [engine, winch], NOW)
     expect(lines).toHaveLength(2)
-    expect(lines[0]).toEqual({ id: 41, name: 'Oil change', equipmentName: 'Main Engine', text: 'Next: 24 Jul' })
+    expect(lines[0]).toEqual({ key: '41', name: 'Oil change', equipmentName: 'Main Engine', text: 'Next: 24 Jul' })
   })
 
   it('reads a one-off repair "In the history"', () => {
     const lines = resultLines(saved, [oilTask], [engine, winch], NOW)
-    expect(lines[1]).toEqual({ id: 42, name: 'Fixed the bilge pump', equipmentName: 'Port Winch', text: 'In the history' })
+    expect(lines[1]).toEqual({ key: '42', name: 'Fixed the bilge pump', equipmentName: 'Port Winch', text: 'In the history' })
   })
 
   it('keeps the line of a job whose task or equipment is gone, without a name or a next date', () => {
     const lines = resultLines(saved, [], [], NOW)
-    expect(lines[0]).toEqual({ id: 41, name: '', equipmentName: '', text: null })
-    expect(lines[1]).toEqual({ id: 42, name: 'Fixed the bilge pump', equipmentName: '', text: 'In the history' })
+    expect(lines[0]).toEqual({ key: '41', name: '', equipmentName: '', text: null })
+    expect(lines[1]).toEqual({ key: '42', name: 'Fixed the bilge pump', equipmentName: '', text: 'In the history' })
+  })
+
+  it('keys a line by what identifies the job when the answer gave no id', () => {
+    const noIds = [
+      { taskId: 1, equipmentId: 10 },
+      { taskId: null, exceptionalLabel: 'Fixed the bilge pump', equipmentId: 11 },
+    ] as Intervention[]
+    const lines = resultLines(noIds, [oilTask], [engine, winch], NOW)
+    expect(lines.map(line => line.key)).toEqual(['task-1', 'one-off-Fixed the bilge pump'])
   })
 })
 
