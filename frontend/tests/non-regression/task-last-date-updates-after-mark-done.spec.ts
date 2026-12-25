@@ -31,11 +31,14 @@ test('the equipment page shows the job logged from its Log work link when Done r
   await expect(done).toContainText('Nothing logged yet.')
 
   // Log work from Done before opens the Log work screen on this equipment's
-  // tasks: step 1 is filtered to the equipment's name.
+  // tasks: step 1 shows this equipment's tasks only, the filter left empty —
+  // an equipment way in selects by id, never presets a name filter.
   await done.getByRole('link', { name: 'Log work' }).click()
   await page.waitForURL(`/s/my-space/log?equipment=${eq.id}`)
-  await expect(page.getByLabel('Filter tasks')).toHaveValue('Mark-Done Last Date Equipment')
-  await page.locator('.log-work__task').filter({ hasText: 'Mark-Done Last Date Task' }).getByRole('checkbox').check()
+  await expect(page.getByLabel('Filter tasks')).toHaveValue('')
+  const task = page.locator('.log-work__task').filter({ hasText: 'Mark-Done Last Date Task' })
+  await expect(task).toBeVisible()
+  await task.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Continue with 1 job' }).click()
   await page.getByRole('button', { name: 'Save 1 job' }).click()
 
