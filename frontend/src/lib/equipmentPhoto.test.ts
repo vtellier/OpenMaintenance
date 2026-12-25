@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
-import { canUseAsEquipmentPhoto, deleteSourcedPhoto, removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { canUseAsEquipmentPhoto, deleteSourcedPhoto, photoSourceLine, removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 
 // The photo of an equipment (doc/gui/photos.md, "Equipment photo"): set,
 // changed and removed on its own routes, each saved at once, and copied from
@@ -131,5 +131,37 @@ describe('deleteSourcedPhoto', () => {
     }
 
     expect(await deleteSourcedPhoto(photoOf('equipment', 7), apis)).toBe('Failed to delete photo')
+  })
+})
+
+// The viewer of the equipment page's Photos part says where each photo comes
+// from (doc/gui/photos.md, "Viewer").
+describe('photoSourceLine', () => {
+  const NOW = new Date('2026-12-25T12:00:00Z')
+
+  it('reads a task\'s photo as the task\'s name, opening the task\'s page', () => {
+    expect(photoSourceLine({ type: 'task', id: 12, name: 'Engine oil & filter change' }, NOW))
+      .toEqual({ text: 'Engine oil & filter change', taskId: 12 })
+  })
+
+  it('reads a past work\'s photo as its name and day, as plain text', () => {
+    expect(photoSourceLine({ type: 'intervention', id: 34, name: 'Engine oil & filter change', date: new Date('2026-04-24T00:00:00Z') }, NOW))
+      .toEqual({ text: 'Engine oil & filter change, 24 Apr' })
+    // A one-off repair reads its label, with the year of another year.
+    expect(photoSourceLine({ type: 'intervention', id: 35, name: 'Hull repair', date: new Date('2025-04-24T00:00:00Z') }, NOW))
+      .toEqual({ text: 'Hull repair, 24 Apr 2025' })
+    // No name to read: the day alone.
+    expect(photoSourceLine({ type: 'intervention', id: 36, date: new Date('2026-04-24T00:00:00Z') }, NOW))
+      .toEqual({ text: '24 Apr' })
+  })
+
+  it('reads the equipment\'s own photo as the equipment\'s name, as plain text', () => {
+    expect(photoSourceLine({ type: 'equipment', id: 7, name: 'Main engine' }, NOW))
+      .toEqual({ text: 'Main engine' })
+  })
+
+  it('says nothing when the source has nothing to read', () => {
+    expect(photoSourceLine({ type: 'task', id: 12 }, NOW)).toBeNull()
+    expect(photoSourceLine({ type: 'equipment', id: 7 }, NOW)).toBeNull()
   })
 })

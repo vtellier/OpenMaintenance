@@ -19,6 +19,12 @@ export interface ViewerImage {
    * document opened in the viewer.
    */
   alt?: string
+  /**
+   * Where the photo comes from, as the viewer says it on an equipment's page
+   * (doc/gui/photos.md, "Viewer"): plain text, or a link opening the page it
+   * comes from. Absent when there is nothing to say.
+   */
+  source?: { text: string; href?: string }
 }
 
 interface PhotoViewerProps {
@@ -40,7 +46,8 @@ interface PhotoViewerProps {
 /**
  * The full-screen viewer (doc/gui/photos.md, "Viewer"): the original photo on
  * a dark background, Previous and Next, the arrow keys and a swipe to go
- * through the grid's photos, "2 of 5" for where it is, a double click to zoom
+ * through the grid's photos, "2 of 5" for where it is, where the photo comes
+ * from when the page says it, a double click to zoom
  * (a phone also pinches, the page's own zoom), and its ⋯ menu. Close, Escape,
  * a click beside the photo or Back on a phone close it; the page underneath
  * never moved, so it is at the same place.
@@ -148,6 +155,11 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
     <div ref={overlayRef} className="photo-viewer" role="dialog" aria-modal="true" aria-label={current.alt ?? current.originalName} tabIndex={-1}>
       <div className="photo-viewer__header">
         <span className="photo-viewer__position">{position ?? ''}</span>
+        {current.source != null && (
+          current.source.href != null
+            ? <a className="photo-viewer__source" href={current.source.href}>{current.source.text}</a>
+            : <span className="photo-viewer__source">{current.source.text}</span>
+        )}
         {error && <div className="flash flash--error">{error}</div>}
         {menuItems != null && menuItems.length > 0 && (
           <MoreMenu label={`More actions for ${current.originalName}`} items={menuItems} onOpenChange={setMenuOpen} />

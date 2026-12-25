@@ -30,7 +30,7 @@ import {
 } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
 import { addingDocumentText, deleteDocument, deleteDocumentQuestion, documentViewUrl, uploadDocument } from '@/lib/equipmentDocuments'
-import { canUseAsEquipmentPhoto, deleteSourcedPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { canUseAsEquipmentPhoto, deleteSourcedPhoto, photoSourceLine, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { shownIcon } from '@/lib/equipmentForm'
 import { COMMISSIONED_AT_HASH, hasNoReading, lacksCommissioningDate } from '@/lib/incomplete'
 import type { InterventionFormSource } from '@/lib/interventionForm'
@@ -375,9 +375,16 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     // missing one has nothing to show full-screen.
     const visiblePhotos = photoGridVisible(photos, showAllPhotos)
     const viewablePhotos = visiblePhotos.filter(p => !p.missing)
-    const viewerImages: ViewerImage[] = viewablePhotos.map((p, i) => ({
-      name: p.name, url: p.url, originalName: p.originalName, alt: photoAltText(i, eq.name ?? ''),
-    }))
+    const viewerImages: ViewerImage[] = viewablePhotos.map((p, i) => {
+      const line = photoSourceLine(p.source)
+      return {
+        name: p.name, url: p.url, originalName: p.originalName, alt: photoAltText(i, eq.name ?? ''),
+        source: line == null ? undefined : {
+          text: line.text,
+          href: line.taskId != null ? spacePath(slug, '/tasks/' + line.taskId) : undefined,
+        },
+      }
+    })
     const viewerIndex = viewingPhotoName == null ? -1 : viewablePhotos.findIndex(p => p.name === viewingPhotoName)
     const viewedPhoto = viewerIndex >= 0 ? viewablePhotos[viewerIndex] : null
     // The viewer's ⋯ menu: Use as the equipment's photo for a task's or an

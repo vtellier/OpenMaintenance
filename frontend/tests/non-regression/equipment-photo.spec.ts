@@ -23,6 +23,15 @@ function photosPart(page: Page) {
   return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Photos', level: 2 }) })
 }
 
+// A past date as the app formats it (doc/gui/design.md, "Dates and numbers"):
+// the day and the month's abbreviation, with the year when it is not this year's.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+function pastDateText(yyyyMmDd: string): string {
+  const [year, month, day] = yyyyMmDd.split('-').map(Number)
+  const text = `${day} ${MONTHS[month - 1]}`
+  return year === new Date().getFullYear() ? text : `${text} ${year}`
+}
+
 test('the page shows the emoji without a photo, and Add its photo sets one, saved at once', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Page Engine', icon: '⛵' })
   await page.goto(`/s/my-space/equipments/${eq.id}`)
@@ -314,4 +323,48 @@ test('a photo missing on the server is deleted from its ⋯ menu', async ({ page
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(confirm).toHaveCount(0)
   await expect(photos).toContainText('No photos yet.')
+})
+
+test('the viewer says where each photo comes from: a task\'s photo opens its task page, the others read as plain text', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Source Engine', icon: '⛵' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Source Oil', months_interval: 6 })
+  const done = new Date(Date.now() - 40 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: done })
+  for (const [url, name] of [
+    [`${API}/tasks/${task.id}/files`, 'source-task.png'],
+    [`${API}/interventions/${inv.id}/files`, 'source-done.png'],
+  ] as const) {
+    const up = await page.request.post(url, { multipart: { file: { name, mimeType: 'image/png', buffer: PNG } } })
+    expect(up.ok(), await up.text()).toBeTruthy()
+  }
+  const put = await page.request.put(`${API}/equipments/${eq.id}/photo`, {
+    multipart: { file: { name: 'source-own.png', mimeType: 'image/png', buffer: PNG } },
+  })
+  expect(put.ok(), await put.text()).toBeTruthy()
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const photos = photosPart(page)
+  const viewer = page.locator('.photo-viewer')
+
+  // A task's photo reads the task's name and opens the task's page.
+  await photos.locator('.photo-thumb__button:has([data-original-name="source-task.png"])').click()
+  await expect(viewer.getByRole('link', { name: 'Photo Source Oil', exact: true }))
+    .toHaveAttribute('href', `/s/my-space/tasks/${task.id}`)
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+
+  // A past work's photo reads "Photo Source Oil, 15 Nov" as plain text: its
+  // page comes with #324.
+  await photos.locator('.photo-thumb__button:has([data-original-name="source-done.png"])').click()
+  const doneText = `Photo Source Oil, ${pastDateText(done)}`
+  await expect(viewer.locator('.photo-viewer__source')).toHaveText(doneText)
+  await expect(viewer.getByRole('link', { name: doneText, exact: true })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+
+  // The equipment's own photo reads the equipment's name as plain text: the
+  // page it would open is the one already open.
+  await photos.locator('.photo-thumb__button:has([data-original-name="source-own.png"])').click()
+  await expect(viewer.locator('.photo-viewer__source')).toHaveText('Photo Source Engine')
+  await expect(viewer.locator('a.photo-viewer__source')).toHaveCount(0)
 })

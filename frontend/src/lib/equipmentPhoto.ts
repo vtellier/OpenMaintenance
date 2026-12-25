@@ -1,5 +1,7 @@
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
+import type { PhotoSource } from '@generated/api/models/PhotoSource'
+import { formatCalendarDate, fromApiDate } from '@/lib/calendar-date'
 import { extractErrorMessage } from '@/lib/format'
 
 // The photo of an equipment (doc/gui/photos.md, "Equipment photo"): one photo
@@ -90,5 +92,37 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
     return null
   } catch {
     return 'Failed to delete photo'
+  }
+}
+
+/** What the viewer reads of where a photo comes from (doc/gui/photos.md, "Viewer"). */
+export interface PhotoSourceLine {
+  /** The text, e.g. "Engine oil & filter change, 24 Apr". */
+  text: string
+  /** The id of the task whose page the text opens; absent when the text is plain. */
+  taskId?: number
+}
+
+/**
+ * Where a photo of the equipment page's grid comes from, as the viewer says
+ * it (doc/gui/photos.md, "Viewer": "each photo says where it comes from":
+ * "Engine oil & filter change, 24 Apr", which opens that page). A task's
+ * photo reads the task's name and opens the task's page; a past work's photo
+ * reads its name and day as plain text, its page coming with #324; the
+ * equipment's own photo reads the equipment's name as plain text, the page it
+ * would open being the one already open. Null when the source has nothing to
+ * read.
+ */
+export function photoSourceLine(source: PhotoSource, now: Date = new Date()): PhotoSourceLine | null {
+  switch (source.type) {
+    case 'task':
+      return source.name ? { text: source.name, taskId: source.id } : null
+    case 'intervention': {
+      const date = formatCalendarDate(fromApiDate(source.date), now)
+      const text = source.name ? (date ? source.name + ', ' + date : source.name) : date
+      return text ? { text } : null
+    }
+    case 'equipment':
+      return source.name ? { text: source.name } : null
   }
 }

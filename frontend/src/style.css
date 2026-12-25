@@ -2101,6 +2101,23 @@ div.doc-row__open {
   color: var(--viewer-muted);
 }
 
+/* Where the photo comes from, when the page says it (doc/gui/photos.md,
+   "Viewer"): beside the position, ellipsized rather than pushing the menu
+   off a phone's screen. A task's photo reads as a link to its page. */
+.photo-viewer__source {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--viewer-muted);
+}
+
+a.photo-viewer__source {
+  color: var(--viewer-button-ink);
+}
+
 .photo-viewer__header .flash {
   margin: 0;
 }
