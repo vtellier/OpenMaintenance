@@ -193,3 +193,26 @@ test('an emptied field is not saved, and its equipment stays in the block', asyn
   expect(after.hours).toBe(50)
   expect(after.hours_updated_at).toBe(beta.hours_updated_at)
 })
+
+test('Escape after typing asks Leave without saving?, and Leave closes without saving', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Escape Engine', tracks_hours: true, hours: 100 })
+  await scopeLists(page, [eq.id], [staleReading(eq, 12)])
+
+  await page.goto('/')
+  await page.locator('.hour-meters').getByRole('button', { name: 'Read it' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
+  await dialog.getByLabel('HM Escape Engine, read 12 days ago').fill('150')
+
+  // Escape asks first, as the app's other forms do (doc/gui/design.md,
+  // "Common parts").
+  await page.keyboard.press('Escape')
+  const question = page.getByRole('alertdialog', { name: 'Leave without saving?' })
+  await expect(question).toBeVisible()
+  await question.getByRole('button', { name: 'Leave' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // Nothing was saved: the reading is untouched and the meter stays in the block.
+  const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
+  expect(after.hours).toBe(100)
+  await expect(page.locator('.hour-meters')).toContainText('HM Escape Engine')
+})

@@ -5,6 +5,7 @@ import { EquipmentApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { Card } from '@/components/Card'
 import { EquipmentCard } from '@/components/EquipmentCard'
+import { FormDialog } from '@/components/FormDialog'
 import { GiveDatesModal } from '@/components/GiveDatesModal'
 import { HomeDrawing } from '@/components/HomeDrawing'
 import { Icon } from '@/components/icons'
@@ -672,8 +673,11 @@ interface ReadMetersModalProps {
  * prefilled with the current reading and empty where there is none yet. Its
  * state is its own, dropped when it closes. A refused reading keeps the form
  * open with the server's reason beside its field, and the others are saved.
+ * It is the shared FormDialog: Escape and Cancel ask Leave without saving?
+ * when a field changed, and the dialog takes the focus and gives it back.
  */
 function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps) {
+  const [initialForm] = useState<ReadMetersValues>(() => newReadMetersForm(equipments))
   const [form, setForm] = useState<ReadMetersValues>(() => newReadMetersForm(equipments))
   const [saving, setSaving] = useState(false)
   const [failures, setFailures] = useState<ReadMetersFailure[]>([])
@@ -699,37 +703,37 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
   }
 
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={READ_METERS_TITLE}>
-        <h2 className="modal__title">{READ_METERS_TITLE}</h2>
-        <p className="form-field__hint">{READ_METERS_HINT}</p>
-        {equipments.map(eq => {
-          if (eq.id == null) return null
-          const equipmentId = eq.id
-          const failure = failures.find(f => f.equipmentId === equipmentId)?.reason
-          return (
-            <div className="form-field" key={equipmentId}>
-              <label className="form-field__label" htmlFor={`reading-${equipmentId}`}>{meterFieldLabel(eq)}</label>
-              <input
-                id={`reading-${equipmentId}`}
-                type="number"
-                min={meterMin(eq)}
-                step="any"
-                value={form.readings[equipmentId] ?? ''}
-                onChange={e => setReading(equipmentId, e.target.value)}
-              />
-              {failure && <div className="flash flash--error">{failure}</div>}
-            </div>
-          )
-        })}
-        <div className="modal__actions">
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn btn--accent" onClick={onSave} disabled={saving || !canSaveReadMeters(form, equipments)}>
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-        </div>
-      </div>
-    </div>
+    <FormDialog
+      title={READ_METERS_TITLE}
+      initialValues={initialForm}
+      values={form}
+      saveLabel="Save"
+      saveDisabled={!canSaveReadMeters(form, equipments)}
+      onSave={onSave}
+      saving={saving}
+      onClose={onClose}
+    >
+      <p className="form-field__hint">{READ_METERS_HINT}</p>
+      {equipments.map(eq => {
+        if (eq.id == null) return null
+        const equipmentId = eq.id
+        const failure = failures.find(f => f.equipmentId === equipmentId)?.reason
+        return (
+          <div className="form-field" key={equipmentId}>
+            <label className="form-field__label" htmlFor={`reading-${equipmentId}`}>{meterFieldLabel(eq)}</label>
+            <input
+              id={`reading-${equipmentId}`}
+              type="number"
+              min={meterMin(eq)}
+              step="any"
+              value={form.readings[equipmentId] ?? ''}
+              onChange={e => setReading(equipmentId, e.target.value)}
+            />
+            {failure && <div className="flash flash--error">{failure}</div>}
+          </div>
+        )
+      })}
+    </FormDialog>
   )
 }
 
