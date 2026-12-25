@@ -39,8 +39,10 @@ export interface LogWorkStep2Props {
  * hours, with the spec's hints and warning; the new expiry date of each
  * expiry task; the photos picked, kept until the save; the comment common to
  * every job, place and done by; and the Save button, always in view, disabled
- * until the required fields are filled. The page holds the values, the photos
- * and the save's state, and renders this view.
+ * until the required fields are filled. While a save runs the whole form is
+ * locked, Add or remove jobs included, so the batch in flight is not changed
+ * under it. The page holds the values, the photos and the save's state, and
+ * renders this view.
  */
 export function LogWorkStep2({ jobs, equipments, interventions, values, onChange, onBack, photos, onPickPhotos, onSave, saving, refusal }: LogWorkStep2Props) {
   const set = (fields: Partial<LogWorkDetailsValues>) => onChange({ ...values, ...fields })
@@ -63,11 +65,12 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
             many={many}
             values={values}
             onChange={onChange}
+            locked={saving}
             refusal={refusal !== null && refusal.index === index ? refusal.reason : null}
           />
         ))}
       </div>
-      <button type="button" className="button button--secondary log-work__back" onClick={onBack}>
+      <button type="button" className="button button--secondary log-work__back" onClick={onBack} disabled={saving}>
         Add or remove jobs
       </button>
 
@@ -79,6 +82,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
             type="date"
             max={today()}
             value={values.date}
+            disabled={saving}
             onChange={e => set({ date: e.target.value })}
           />
           {dateAfterToday({ date: values.date }) && <p className="form-field__error">Cannot be after today.</p>}
@@ -102,6 +106,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
                 type="number"
                 min="0"
                 value={value == null ? '' : String(value)}
+                disabled={saving}
                 onChange={e => set({ hours: { ...values.hours, [id]: readingFromInput(e.target.value) } })}
               />
               {hint !== null && <p className="form-field__hint">{hint}</p>}
@@ -122,6 +127,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
               id={`log-work-expiry-${id}`}
               type="date"
               value={values.expiryDates[id] ?? ''}
+              disabled={saving}
               onChange={e => set({ expiryDates: { ...values.expiryDates, [id]: e.target.value } })}
             />
           </div>
@@ -145,6 +151,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
             type="file"
             accept="image/*"
             multiple
+            disabled={saving}
             style={{ display: 'none' }}
             onChange={e => {
               const input = e.currentTarget
@@ -161,6 +168,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
         <textarea
           id="log-work-comment"
           value={values.comment}
+          disabled={saving}
           onChange={e => set({ comment: e.target.value })}
         />
       </div>
@@ -172,6 +180,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
             id="log-work-place"
             type="text"
             value={values.place}
+            disabled={saving}
             onChange={e => set({ place: e.target.value })}
           />
         </div>
@@ -181,6 +190,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
             id="log-work-done-by"
             type="text"
             value={values.doneBy}
+            disabled={saving}
             onChange={e => set({ doneBy: e.target.value })}
           />
         </div>
@@ -209,12 +219,14 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 }
 
 /** A job of step 2: its name and equipment, and with more than one job its own comment. */
-function JobRow({ job, equipmentName, many, values, onChange, refusal }: {
+function JobRow({ job, equipmentName, many, values, onChange, locked, refusal }: {
   job: LogWorkJob
   equipmentName: string
   many: boolean
   values: LogWorkDetailsValues
   onChange: (values: LogWorkDetailsValues) => void
+  /** The form is locked while a save runs. */
+  locked: boolean
   /** The server's reason when this job was the refused one, under the job. */
   refusal: string | null
 }) {
@@ -234,6 +246,7 @@ function JobRow({ job, equipmentName, many, values, onChange, refusal }: {
           <button
             type="button"
             className="button button--text"
+            disabled={locked}
             onClick={() => onChange({ ...values, openComments: { ...values.openComments, [key]: true } })}
           >
             + Comment
@@ -247,6 +260,7 @@ function JobRow({ job, equipmentName, many, values, onChange, refusal }: {
           <textarea
             id={`log-work-own-comment-${key}`}
             value={own}
+            disabled={locked}
             onChange={e => onChange({ ...values, jobComments: { ...values.jobComments, [key]: e.target.value } })}
           />
         </div>
