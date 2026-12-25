@@ -35,6 +35,10 @@ describe('spacePage', () => {
     ['/', { page: 'dashboard' }],
     ['/equipments', { page: 'equipments' }],
     ['/history', { page: 'history' }],
+    ['/history/12', { page: 'past-work', id: 12 }],
+    ['/set-aside', { page: 'set-aside' }],
+    ['/log', { page: 'log' }],
+    ['/search', { page: 'search' }],
     ['/equipments/12', { page: 'equipment', id: 12, view: 'detail', tab: '' }],
     ['/equipments/12/history', { page: 'equipment', id: 12, view: 'detail', tab: 'history' }],
     ['/equipments/12/documents', { page: 'equipment', id: 12, view: 'detail', tab: 'documents' }],
@@ -44,13 +48,14 @@ describe('spacePage', () => {
     ['/equipments/12/edit/hours/correct', { page: 'equipment', id: 12, view: 'correct-hours' }],
     ['/equipments/12/delete', { page: 'equipment', id: 12, view: 'delete' }],
     ['/equipments/12/report', { page: 'equipment', id: 12, view: 'report' }],
+    ['/tasks/12', { page: 'task', id: 12 }],
     ['/space', { page: 'space' }],
     ['/space/delete', { page: 'space-delete' }],
   ])('%s', (rest, want) => {
     expect(spacePage(rest)).toEqual(want)
   })
 
-  it.each(['/settings', '/equipments/', '/equipments/abc', '/equipments/12/nope', '/space/', '/space/nope', '/nope', ''])('%s is no page of a space', rest => {
+  it.each(['/settings', '/equipments/', '/equipments/abc', '/equipments/12/nope', '/tasks', '/tasks/', '/tasks/abc', '/tasks/12/nope', '/history/', '/history/abc', '/history/12/nope', '/set-aside/', '/set-aside/x', '/search/', '/space/', '/space/nope', '/nope', ''])('%s is no page of a space', rest => {
     expect(spacePage(rest)).toBeNull()
   })
 })
@@ -60,6 +65,31 @@ describe('legacySpacePage', () => {
   it('is null for the space page and its delete page', () => {
     expect(legacySpacePage('/space')).toBeNull()
     expect(legacySpacePage('/space/delete')).toBeNull()
+  })
+
+  // The task page is new in v3.0.0: no old address names it.
+  it('is null for a task page', () => {
+    expect(legacySpacePage('/tasks/12')).toBeNull()
+  })
+
+  // The Can't do yet page is new too: no old address names it.
+  it('is null for the Can\'t do yet page', () => {
+    expect(legacySpacePage('/set-aside')).toBeNull()
+  })
+
+  // The Log work page is new too: no old address names it.
+  it('is null for the Log work page', () => {
+    expect(legacySpacePage('/log')).toBeNull()
+  })
+
+  // The past-work page is new too: no old address names it.
+  it('is null for a past-work page', () => {
+    expect(legacySpacePage('/history/12')).toBeNull()
+  })
+
+  // The Search page is new too: no old address names it.
+  it('is null for the Search page', () => {
+    expect(legacySpacePage('/search')).toBeNull()
   })
 
   // Addresses from before v2.1.0 (doc/gui/navigation.md).

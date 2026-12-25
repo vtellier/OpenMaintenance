@@ -1,6 +1,7 @@
 import { TaskInput } from '@generated/api/models/TaskInput'
 import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { TaskRow } from '@/lib/rows'
+import { signedOutOr, unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
 
 // The task form on Equipment detail (Add task and Edit task): its values, how
 // it is prefilled, when it can be saved and the request it becomes
@@ -127,24 +128,58 @@ export interface TaskFormContext {
 
 /** The part of the generated TaskApi that the task form saves through. */
 export interface TaskSaver {
-  createTask(req: { slug: string, today: Date, taskInput: TaskInput }): Promise<unknown>
+  createTask(req: { slug: string, today: Date, taskInput: TaskInput }): Promise<{ id?: number }>
   updateTask(req: { id: number, today: Date, taskInput: TaskInput }): Promise<unknown>
 }
 
+/** What a save of the task form resolves to. */
+export interface TaskSaveResult {
+  /**
+   * Why the save failed, never the backend's reason, or that it is not known
+   * whether it saved; null when it saved.
+   */
+  failure: string | null
+  /** The id of the task a new task created, whose page opens; null for an edit. */
+  newTaskId: number | null
+}
+
 /**
- * Saves Add task (no taskId) or Edit task. Resolves to null on success, or to
- * a fixed message on failure: the backend's reason is not shown. Call only
- * when canSaveTask.
+ * Saves Add task (no taskId) or Edit task. Resolves to what the form shows
+ * next: the reason it failed, or the id of the task created, whose page
+ * opens (doc/gui/tasks.md, "Task form"). Call only when canSaveTask.
  */
-export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, slug: string, api: TaskSaver): Promise<string | null> {
+export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, slug: string, api: TaskSaver): Promise<TaskSaveResult> {
   const { equipmentId, taskId, tracksHours } = ctx
   try {
-    if (taskId == null) await api.createTask({ slug, today: apiToday(), taskInput: toTaskInput(form, equipmentId, tracksHours) })
-    else await api.updateTask({ id: taskId, today: apiToday(), taskInput: toTaskInput(form, equipmentId, tracksHours) })
-    return null
-  } catch {
-    return taskId == null ? 'Failed to add task' : 'Failed to update task'
+    if (taskId == null) {
+      const created = await api.createTask({ slug, today: apiToday(), taskInput: toTaskInput(form, equipmentId, tracksHours) })
+      return { failure: null, newTaskId: created.id ?? null }
+    }
+    await api.updateTask({ id: taskId, today: apiToday(), taskInput: toTaskInput(form, equipmentId, tracksHours) })
+    return { failure: null, newTaskId: null }
+  } catch (err: unknown) {
+    const isNew = taskId == null
+    if ((await writeFailureOf(err)).kind === 'unknown') {
+      return { failure: unknownOutcomeMessage(isNew ? 'the maintenance program' : 'the task'), newTaskId: null }
+    }
+    return { failure: signedOutOr(err, isNew ? 'Failed to add task' : 'Failed to update task'), newTaskId: null }
   }
+}
+
+/** The title of the task form: a new task's is "New task in the program" (doc/gui/tasks.md, "Task form"). */
+export function taskFormTitle(isNew: boolean): string {
+  return isNew ? 'New task in the program' : 'Edit task'
+}
+
+/**
+ * The line under which an interval task's intervals are asked. The second
+ * sentence shows only when both fields show, on an equipment that tracks
+ * hours (doc/gui/tasks.md, "Task form").
+ */
+export function howOftenText(tracksHours: boolean): string {
+  return tracksHours
+    ? 'How often the manufacturer asks for it. If you give both, the first one reached counts.'
+    : 'How often the manufacturer asks for it.'
 }
 
 /**
@@ -173,14 +208,14 @@ export interface TaskDeleter {
 
 /**
  * Deletes the task, with its interventions (the backend cascades). Resolves
- * to null on success, or to the message to show: always "Failed to delete
- * task", whatever the backend says.
+ * to null on success, or to the message to show: "Failed to delete task"
+ * whatever the backend says, or that the browser is signed out.
  */
 export async function deleteTask(taskId: number, api: TaskDeleter): Promise<string | null> {
   try {
     await api.deleteTask({ id: taskId })
     return null
-  } catch {
-    return 'Failed to delete task'
+  } catch (err: unknown) {
+    return signedOutOr(err, 'Failed to delete task')
   }
 }

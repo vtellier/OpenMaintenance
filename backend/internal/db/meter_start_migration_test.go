@@ -25,8 +25,8 @@ func TestMigrateV17_NoInterventionBecomesAReplacement(t *testing.T) {
 	first.Close()
 
 	second := migrateFromV12(t, path)
-	if v, _, err := readSchemaVersion(second); err != nil || v != 17 {
-		t.Fatalf("schema_version = %d (%v), want 17", v, err)
+	if v, _, err := readSchemaVersion(second); err != nil || v != CurrentSchemaVersion {
+		t.Fatalf("schema_version = %d (%v), want %d", v, err, CurrentSchemaVersion)
 	}
 	if n := countRows(t, second, `SELECT COUNT(*) FROM interventions WHERE meter_start = 0.5`); n != 1 {
 		t.Error("the second open lost a meter_start")

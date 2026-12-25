@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  belongsTo, equipmentInterventions, interventionOwner, interventionTaskLabel, lastInterventionOfTask, latestEquipmentIntervention,
-  latestIntervention, newestFirst, taskName,
+  belongsTo, equipmentInterventions, interventionOwner, interventionTaskLabel, lastInterventionOfTask,
+  latestIntervention, newestFirst, taskInterventions, taskName,
 } from '@/lib/interventions'
 
 const oilChange = { id: 10, name: 'Oil change', equipmentId: 1 }
@@ -119,37 +119,6 @@ describe('lastInterventionOfTask', () => {
   })
 })
 
-describe('latestEquipmentIntervention', () => {
-  it("is the latest intervention on one of the equipment's tasks", () => {
-    expect(latestEquipmentIntervention([
-      { id: 1, taskId: 10, date: '2026-03-01' },
-      { id: 2, taskId: 20, date: '2026-09-01' },
-      { id: 3, taskId: 11, date: '2026-04-01' },
-    ], 1, engineTasks)?.id).toBe(3)
-  })
-
-  it('counts exceptional interventions of the equipment (#179)', () => {
-    expect(latestEquipmentIntervention([
-      { id: 1, taskId: 10, equipmentId: 1, date: '2026-03-01' },
-      { id: 2, equipmentId: 1, exceptionalLabel: 'Broken belt', date: '2026-08-01' },
-    ], 1, engineTasks)?.id).toBe(2)
-    expect(latestEquipmentIntervention([
-      { id: 2, equipmentId: 1, exceptionalLabel: 'Broken belt', date: '2026-08-01' },
-    ], 1, [])?.id).toBe(2)
-  })
-
-  it("ignores another equipment's exceptional interventions", () => {
-    expect(latestEquipmentIntervention([
-      { id: 2, equipmentId: 2, exceptionalLabel: 'Hull repaint', date: '2026-08-01' },
-    ], 1, engineTasks)).toBeNull()
-  })
-
-  it('is none for an equipment with no intervention', () => {
-    expect(latestEquipmentIntervention([{ id: 1, taskId: 10, date: '2026-03-01' }], 1, [])).toBeNull()
-    expect(latestEquipmentIntervention([], 1, engineTasks)).toBeNull()
-  })
-})
-
 describe('taskName', () => {
   it("is the task's name", () => {
     expect(taskName(allTasks, 20)).toBe('Grease hubs')
@@ -162,7 +131,7 @@ describe('taskName', () => {
   })
 })
 
-describe('interventionTaskLabel', () => {
+describe('interventionTaskLabel: what was done, the one rule the History rows, an equipment\'s tab and the past-work page share', () => {
   it("is the task's name for a standard intervention", () => {
     expect(interventionTaskLabel({ taskId: 10 }, allTasks)).toBe('Oil change')
   })
@@ -172,8 +141,9 @@ describe('interventionTaskLabel', () => {
     expect(interventionTaskLabel({ equipmentId: 1 }, allTasks)).toBe('')
   })
 
-  it('is empty for an unknown task', () => {
+  it('is empty for an unknown task, or a task with no name', () => {
     expect(interventionTaskLabel({ taskId: 999 }, allTasks)).toBe('')
+    expect(interventionTaskLabel({ taskId: 30 }, [{ id: 30 }])).toBe('')
   })
 })
 
@@ -200,5 +170,20 @@ describe('newestFirst', () => {
     const sorted = newestFirst(list)
     expect(sorted).not.toBe(list)
     expect(ids(list)).toEqual([1, 2])
+  })
+})
+
+describe('taskInterventions', () => {
+  const interventions = [
+    { id: 1, taskId: 10, equipmentId: 1, date: '2026-03-01' },
+    { id: 2, taskId: 11, equipmentId: 1, date: '2026-03-02' },
+    { id: 3, equipmentId: 1, exceptionalLabel: 'Broken belt', date: '2026-03-03' },
+    { id: 4, taskId: 10, equipmentId: 1, date: '2026-03-04' },
+  ]
+
+  it("keeps the task's own interventions only, in the order given", () => {
+    expect(ids(taskInterventions(interventions, 10))).toEqual([1, 4])
+    expect(ids(taskInterventions(interventions, 11))).toEqual([2])
+    expect(ids(taskInterventions(interventions, 99))).toEqual([])
   })
 })

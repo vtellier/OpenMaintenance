@@ -54,20 +54,19 @@ export function signInUrl(pathname: string, search: string): string {
 export interface ApiAnswer {
   status: number
   method: string
-  /** The pathname of the API request, e.g. `/api/session`. */
-  requestPath: string
   /** The pathname of the page that made it. */
   currentPath: string
 }
 
 /**
- * Whether an API answer sends the browser to the sign-in page: any `401`,
- * except the sign-in request's own (wrong credentials), and on any page but
- * the sign-in pages.
+ * Whether an API answer sends the browser to the sign-in page: a `401` to a
+ * read (GET), on any page but the sign-in pages. A `401` to a write keeps the
+ * page, so what was typed is not lost: the call fails and the form says it is
+ * signed out.
  */
 export function shouldGoToSignIn(a: ApiAnswer): boolean {
   if (a.status !== 401) return false
-  if (a.method.toUpperCase() === 'POST' && a.requestPath === '/api/session') return false
+  if (a.method.toUpperCase() !== 'GET') return false
   return !isSignInPath(a.currentPath)
 }
 

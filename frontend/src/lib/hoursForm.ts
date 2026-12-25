@@ -2,6 +2,8 @@ import { EquipmentHoursCorrectionInput } from '@generated/api/models/EquipmentHo
 import { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import { extractErrorMessage, formatHours } from '@/lib/format'
 import { EquipmentRow } from '@/lib/rows'
+import { relativeTime } from '@/lib/timestamp'
+import type { Timestamp } from '@/lib/timestamp'
 
 // The two hour-meter forms: "Update hours", which only moves the reading up
 // (or confirms it), and "Correct reading", the deliberate way to fix a wrong
@@ -71,6 +73,17 @@ export function hoursUpdateFormOf(eq: Pick<EquipmentRow, 'hours'>): HoursUpdateV
 }
 
 /**
+ * The sentence Update hours shows with the Reading now field
+ * (doc/gui/equipments.md, "Flow: Update hour-meter"): the current reading and
+ * when it was taken, and that saving the same number confirms it. Null when
+ * there is no reading: there is nothing to confirm yet.
+ */
+export function readingNowText(hours: number | null, hoursUpdatedAt: Timestamp): string | null {
+  if (hours == null) return null
+  return `${formatHours(hours)}, read ${relativeTime(hoursUpdatedAt)}. If it has not run since, save the same number.`
+}
+
+/**
  * Update hours saves a reading not below the current one: the same one
  * confirms it. A lower one goes through Correct reading. Never an empty field.
  */
@@ -92,6 +105,6 @@ export async function saveHoursUpdate(form: HoursUpdateValues & { newHours: numb
     await api.updateEquipmentHours({ id: equipmentId, equipmentHoursInput: { hours: form.newHours } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to update hours')
+    return extractErrorMessage(err, 'Failed to update hour meter')
   }
 }

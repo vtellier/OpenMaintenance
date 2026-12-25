@@ -27,4 +27,8 @@ type Intervention struct {
 	UpdatedAt  time.Time `db:"updated_at" json:"updated_at"`
 	// PhotoCount is computed at read time, not stored on the interventions table.
 	PhotoCount int `db:"-" json:"photo_count"`
+	// PhotoURL is the address of the intervention's first photo, as on a task
+	// (doc/data-model.md), computed at read time, not stored. Absent when
+	// there is none.
+	PhotoURL string `db:"-" json:"photo_url,omitempty"`
 }

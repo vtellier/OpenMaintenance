@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  addDays,
+  addMonths,
   apiToday,
   compareCalendarDates,
+  dayMonthYearText,
+  dayNumber,
+  firstOfMonth,
   formatCalendarDate,
   fromApiDate,
+  longDateText,
   optionalApiDate,
   today,
   toApiDate,
@@ -132,8 +138,45 @@ describe('request values', () => {
 })
 
 describe('formatCalendarDate', () => {
-  it('shows the day as YYYY-MM-DD', () => {
-    expect(formatCalendarDate('2026-05-13')).toBe('2026-05-13')
+  // Noon UTC: the local day is 22 June in every tested zone but Kiritimati
+  // (23 June), and 24 December but Kiritimati (25 December). Every expectation
+  // below holds on both days.
+  const JUNE_NOW = new Date('2026-06-22T12:00:00Z')
+  const DECEMBER_NOW = new Date('2026-12-24T12:00:00Z')
+
+  it('reads "24 Apr", with its year when it is not this year\'s', () => {
+    vi.useFakeTimers({ now: JUNE_NOW })
+    expect(formatCalendarDate('2026-04-24')).toBe('24 Apr')
+    // The same calendar year leaves the year out, even more than 120 days ahead.
+    expect(formatCalendarDate('2026-12-15')).toBe('15 Dec')
+    expect(formatCalendarDate('2025-04-24')).toBe('24 Apr 2025')
+    expect(formatCalendarDate('2027-06-01')).toBe('1 Jun 2027')
+  })
+
+  it('leaves the year out of a date in the next 120 days, even across New Year', () => {
+    vi.useFakeTimers({ now: DECEMBER_NOW })
+    expect(formatCalendarDate('2027-02-15')).toBe('15 Feb')
+    expect(formatCalendarDate('2027-12-01')).toBe('1 Dec 2027')
+  })
+
+  it('counts the 120 days in whole days from the local today', () => {
+    vi.useFakeTimers({ now: DECEMBER_NOW })
+    const now = new Date()
+    const base = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+    const inDays = (days: number) => {
+      const d = new Date(base + days * 86400000)
+      return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0')
+    }
+    // All three days land in April 2027, another calendar year: only the
+    // 120-day rule can leave the year out, and it does through the 120th day.
+    expect(formatCalendarDate(inDays(119))).not.toMatch(/\d{4}/)
+    expect(formatCalendarDate(inDays(120))).not.toMatch(/\d{4}/)
+    expect(formatCalendarDate(inDays(121))).toMatch(/ \d{4}$/)
+  })
+
+  it('keeps the year of a past date of another year, however recent', () => {
+    vi.useFakeTimers({ now: new Date('2027-01-15T12:00:00Z') })
+    expect(formatCalendarDate('2026-12-20')).toBe('20 Dec 2026')
   })
 
   it('shows nothing for a missing or invalid date', () => {
@@ -144,6 +187,19 @@ describe('formatCalendarDate', () => {
   })
 })
 
+describe('longDateText', () => {
+  it('reads the weekday, the day and the month: "Thursday 24 December"', () => {
+    expect(longDateText('2026-12-24')).toBe('Thursday 24 December')
+    expect(longDateText('2027-01-01')).toBe('Friday 1 January')
+    expect(longDateText('2026-05-13')).toBe('Wednesday 13 May')
+  })
+
+  it('reads the same day in every timezone: a calendar date has no timezone', () => {
+    // 2026-12-24 is a Thursday in every zone; the text must not shift with one.
+    expect(longDateText('2026-12-24')).toBe('Thursday 24 December')
+  })
+})
+
 describe('compareCalendarDates', () => {
   it('orders earlier dates first and a missing date before any date', () => {
     // Sorted as rows: Array.sort() moves undefined elements to the end itself.
@@ -151,5 +207,45 @@ describe('compareCalendarDates', () => {
     const sorted = rows.sort((a, b) => compareCalendarDates(a.date, b.date)).map(r => r.date)
     expect(sorted).toEqual([undefined, '2025-12-31', '2026-01-01', '2026-05-13'])
     expect(compareCalendarDates('2026-05-13', '2026-05-13')).toBe(0)
+  })
+})
+
+describe('dayMonthYearText', () => {
+  it('reads the day, the month and the year, always: "1 Jan 2025"', () => {
+    expect(dayMonthYearText('2025-01-01')).toBe('1 Jan 2025')
+    expect(dayMonthYearText('2026-12-31')).toBe('31 Dec 2026')
+    expect(dayMonthYearText('2024-02-29')).toBe('29 Feb 2024')
+  })
+
+  it('shows nothing for an invalid date', () => {
+    expect(dayMonthYearText('2026-02-30')).toBe('')
+    expect(dayMonthYearText('not a date')).toBe('')
+  })
+})
+
+describe('date arithmetic', () => {
+  it('counts whole days from the epoch, at UTC midnight', () => {
+    expect(dayNumber('1970-01-01')).toBe(0)
+    expect(dayNumber('1970-01-02')).toBe(1)
+    expect(dayNumber('2026-12-24') - dayNumber('2026-12-23')).toBe(1)
+  })
+
+  it('adds days across month and year boundaries', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28')
+    expect(addDays('2026-12-24', 0)).toBe('2026-12-24')
+  })
+
+  it('takes the first day of the month', () => {
+    expect(firstOfMonth('2026-12-24')).toBe('2026-12-01')
+    expect(firstOfMonth('2026-01-31')).toBe('2026-01-01')
+  })
+
+  it("adds months on the same day, or the target month's last day", () => {
+    expect(addMonths('2026-12-24', 3)).toBe('2027-03-24')
+    expect(addMonths('2026-12-24', -1)).toBe('2026-11-24')
+    expect(addMonths('2026-01-15', 12)).toBe('2027-01-15')
+    expect(addMonths('2026-01-31', 1)).toBe('2026-02-28')
+    expect(addMonths('2024-01-31', 1)).toBe('2024-02-29')
   })
 })

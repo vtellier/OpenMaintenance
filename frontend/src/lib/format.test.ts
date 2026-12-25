@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
-import { formatFileSize, formatHours, responseOf, serverUnreachableMessage } from '@/lib/format'
+import { formatFileSize, formatHours, interventionReadingsText, responseOf, serverUnreachableMessage } from '@/lib/format'
 
 describe('formatFileSize', () => {
   it('returns an empty string when the size is unknown', () => {
@@ -53,6 +53,34 @@ describe('formatHours', () => {
     // The separator depends on the locale (1,235 / 1 235 / 1.235), so the
     // expectation is built with the same locale rather than hard-coded.
     expect(formatHours(1234.6)).toBe(`${new Intl.NumberFormat().format(1235)} h`)
+  })
+})
+
+describe('interventionReadingsText: the reading of a row', () => {
+  const h = (n: number) => `${new Intl.NumberFormat().format(n)} h`
+
+  it('is empty with no reading', () => {
+    expect(interventionReadingsText({})).toBe('')
+    expect(interventionReadingsText({ hoursAt: null })).toBe('')
+  })
+
+  it('reads a single reading', () => {
+    expect(interventionReadingsText({ hoursAt: 2 })).toBe(h(2))
+  })
+
+  it('reads an hour-meter replacement as its two readings: "1,434 h → 0 h"', () => {
+    expect(interventionReadingsText({ hoursAt: 1434, meterStart: 0 })).toBe(`${h(1434)} → ${h(0)}`)
+  })
+
+  it('adds the total hours for an equipment with a replacement: "2 h (total 1,436 h)"', () => {
+    expect(interventionReadingsText({ hoursAt: 2, hoursTotal: 1436 }, true)).toBe(`${h(2)} (total ${h(1436)})`)
+    expect(interventionReadingsText({ hoursAt: 1434, meterStart: 0, hoursTotal: 1434 }, true))
+      .toBe(`${h(1434)} → ${h(0)} (total ${h(1434)})`)
+  })
+
+  it('leaves the total out unless asked, or when the server gives none', () => {
+    expect(interventionReadingsText({ hoursAt: 2, hoursTotal: 1436 })).toBe(h(2))
+    expect(interventionReadingsText({ hoursAt: 2 }, true)).toBe(h(2))
   })
 })
 

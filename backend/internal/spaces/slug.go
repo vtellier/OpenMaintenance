@@ -1,5 +1,5 @@
-// Package spaces holds the rules of a space's name and slug (doc/spaces.md,
-// "Name and slug").
+// Package spaces holds the rules of a space's name, slug and drawing
+// (doc/spaces.md, "Name and slug", "Drawing").
 package spaces
 
 import (

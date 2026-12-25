@@ -29,8 +29,9 @@ import (
 type target struct {
 	slug                 string
 	eq, group, task, inv int
-	doc, photo           string // an intervention photo
+	doc, photo           string // a document, an intervention photo
 	taskPhoto            string
+	eqPhoto              string // the equipment's photo
 }
 
 // replacer replaces the placeholders of a case's path with the ids of the
@@ -39,8 +40,9 @@ func (t target) replacer(mine target) *strings.Replacer {
 	return strings.NewReplacer(
 		"{slug}", t.slug, "{eq}", itoa(t.eq), "{group}", itoa(t.group), "{task}", itoa(t.task),
 		"{inv}", itoa(t.inv), "{doc}", t.doc, "{photo}", t.photo, "{task_photo}", t.taskPhoto,
+		"{eq_photo}", t.eqPhoto,
 		"{my_slug}", mine.slug, "{my_eq}", itoa(mine.eq), "{my_group}", itoa(mine.group),
-		"{my_task}", itoa(mine.task), "{my_inv}", itoa(mine.inv),
+		"{my_task}", itoa(mine.task), "{my_inv}", itoa(mine.inv), "{my_photo}", mine.photo,
 	)
 }
 
@@ -49,6 +51,7 @@ var missing = target{
 	slug: "nowhere", eq: missingID, group: missingID, task: missingID, inv: missingID,
 	doc: "0123456789abcdef0123456789abcdef.pdf", photo: "0123456789abcdef0123456789abcdef.png",
 	taskPhoto: "0123456789abcdef0123456789abcdef.png",
+	eqPhoto:   "0123456789abcdef0123456789abcdef.png",
 }
 
 // crossCase is one request of alice's against what she must not reach.
@@ -81,6 +84,7 @@ var crossCases = map[string][]crossCase{
 	"GET /spaces/{slug}/groups":  {{method: "GET", path: "/spaces/{slug}/groups"}},
 	"POST /spaces/{slug}/groups": {{method: "POST", path: "/spaces/{slug}/groups", body: bodyOf(map[string]any{"name": "x"})}},
 	"GET /spaces/{slug}/tasks":   {{method: "GET", path: "/spaces/{slug}/tasks"}},
+	"GET /spaces/{slug}/search":  {{method: "GET", path: "/spaces/{slug}/search?q=oil"}},
 	"POST /spaces/{slug}/tasks": {
 		{method: "POST", path: "/spaces/{slug}/tasks", body: func(t, mine target) any {
 			return map[string]any{"equipment_id": t.eq, "name": "x", "months_interval": 1}
@@ -100,6 +104,24 @@ var crossCases = map[string][]crossCase{
 		{method: "POST", path: "/spaces/{my_slug}/interventions", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
 			return map[string]any{"equipment_id": t.eq, "exceptional_label": "x", "date": pastDate()}
 		}},
+	},
+	"POST /spaces/{slug}/interventions/batch": {
+		{method: "POST", path: "/spaces/{slug}/interventions/batch", body: func(t, mine target) any {
+			return map[string]any{"interventions": []map[string]any{{"task_id": t.task, "date": pastDate()}}}
+		}},
+		{method: "POST", path: "/spaces/{my_slug}/interventions/batch", ref: true, wantError: "task not found", body: func(t, mine target) any {
+			return map[string]any{"interventions": []map[string]any{{"task_id": t.task, "date": pastDate()}}}
+		}},
+		{method: "POST", path: "/spaces/{my_slug}/interventions/batch", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
+			return map[string]any{"interventions": []map[string]any{{"equipment_id": t.eq, "exceptional_label": "x", "date": pastDate()}}}
+		}},
+	},
+	"POST /spaces/{slug}/interventions/undo": {
+		// A token that names nothing changes nothing, so the control on the
+		// rows' own space succeeds; the space of the path is checked first.
+		{method: "POST", path: "/spaces/{slug}/interventions/undo", body: bodyOf(map[string]any{
+			"interventions": []any{}, "equipments": []any{}, "tasks": []any{},
+		})},
 	},
 
 	"GET /equipments/{id}":    {{method: "GET", path: "/equipments/{eq}"}},
@@ -121,6 +143,18 @@ var crossCases = map[string][]crossCase{
 		{method: "DELETE", path: "/equipments/{eq}/files/{doc}"},
 	},
 	"GET /equipments/{equipment_id}/tasks": {{method: "GET", path: "/equipments/{eq}/tasks"}},
+	"PUT /equipments/{id}/photo": {
+		{method: "PUT", path: "/equipments/{eq}/photo", upload: "x.png"},
+		// Alice sets her own equipment's photo from one of bob's photos.
+		{method: "PUT", path: "/equipments/{my_eq}/photo", ref: true, wantError: "Photo not found on this equipment", body: func(t, mine target) any {
+			return map[string]any{"from": "/api/tasks/" + itoa(t.task) + "/files/" + t.taskPhoto}
+		}},
+	},
+	"GET /equipments/{id}/photo/{filename}": {
+		{method: "GET", path: "/equipments/{eq}/photo/{eq_photo}"},
+	},
+	"DELETE /equipments/{id}/photo": {{method: "DELETE", path: "/equipments/{eq}/photo"}},
+	"GET /equipments/{id}/photos":   {{method: "GET", path: "/equipments/{eq}/photos"}},
 
 	"PUT /groups/{id}":    {{method: "PUT", path: "/groups/{group}", body: bodyOf(map[string]any{"name": "renamed"})}},
 	"DELETE /groups/{id}": {{method: "DELETE", path: "/groups/{group}"}},
@@ -137,6 +171,12 @@ var crossCases = map[string][]crossCase{
 	},
 	"GET /tasks/{id}/files":  {{method: "GET", path: "/tasks/{task}/files"}},
 	"POST /tasks/{id}/files": {{method: "POST", path: "/tasks/{task}/files", upload: "x.png"}},
+	"PUT /tasks/{id}/set-aside": {
+		{method: "PUT", path: "/tasks/{task}/set-aside", body: bodyOf(map[string]any{"reason": "part"})},
+	},
+	"DELETE /tasks/{id}/set-aside": {
+		{method: "DELETE", path: "/tasks/{task}/set-aside"},
+	},
 	"GET /tasks/{id}/files/{filename}": {
 		{method: "GET", path: "/tasks/{task}/files/{task_photo}"},
 	},
@@ -166,15 +206,28 @@ var crossCases = map[string][]crossCase{
 	"DELETE /interventions/{id}/files/{filename}": {
 		{method: "DELETE", path: "/interventions/{inv}/files/{photo}"},
 	},
+	"POST /interventions/{id}/files/{filename}/copy": {
+		// The control copies the photo onto the intervention it already
+		// belongs to, which the route allows: it is what makes the control
+		// succeed, one intervention per space being seeded.
+		{method: "POST", path: "/interventions/{inv}/files/{photo}/copy", body: func(t, mine target) any {
+			return map[string]any{"intervention_ids": []int{t.inv}}
+		}},
+		{method: "POST", path: "/interventions/{my_inv}/files/{my_photo}/copy", ref: true, wantError: "intervention not found", body: func(t, mine target) any {
+			return map[string]any{"intervention_ids": []int{t.inv}}
+		}},
+	},
 }
 
 // referenceRoutes are the routes whose body names another row: they must have
 // a case that names one of the other space ("References between rows" of
 // doc/spaces.md).
 var referenceRoutes = []string{
-	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}",
+	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}", "PUT /equipments/{id}/photo",
 	"POST /spaces/{slug}/tasks", "PUT /tasks/{id}",
 	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}",
+	"POST /spaces/{slug}/interventions/batch",
+	"POST /interventions/{id}/files/{filename}/copy",
 }
 
 // Routes that are not data routes. A route of openapi.yaml in none of these
@@ -364,19 +417,25 @@ func seedSpaceRows(t *testing.T, e *echo.Echo, who *http.Cookie, slug string) ta
 	doc := upload(e, who, "/api/equipments/"+itoa(tg.eq)+"/files", "manual.pdf", []byte("%PDF-1.4 manual"))
 	photo := upload(e, who, "/api/interventions/"+itoa(tg.inv)+"/files", "p.png", pngBytes)
 	taskPhoto := upload(e, who, "/api/tasks/"+itoa(tg.task)+"/files", "t.png", pngBytes)
+	eqPhoto := uploadMethod(e, who, http.MethodPut, "/api/equipments/"+itoa(tg.eq)+"/photo", "e.png", pngBytes)
 	tg.taskPhoto = decode[map[string]any](t, taskPhoto, http.StatusCreated)["name"].(string)
 	tg.doc = decode[map[string]any](t, doc, http.StatusCreated)["name"].(string)
 	tg.photo = decode[map[string]any](t, photo, http.StatusCreated)["name"].(string)
+	tg.eqPhoto = decode[map[string]any](t, eqPhoto, http.StatusOK)["name"].(string)
 	return tg
 }
 
 func upload(e *echo.Echo, who *http.Cookie, path, filename string, content []byte) *httptest.ResponseRecorder {
+	return uploadMethod(e, who, http.MethodPost, path, filename, content)
+}
+
+func uploadMethod(e *echo.Echo, who *http.Cookie, method, path, filename string, content []byte) *httptest.ResponseRecorder {
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
 	part, _ := w.CreateFormFile("file", filename)
 	part.Write(content)
 	w.Close()
-	req := httptest.NewRequest(http.MethodPost, path, &body)
+	req := httptest.NewRequest(method, path, &body)
 	req.RemoteAddr = localClient
 	req.Header.Set(echo.HeaderContentType, w.FormDataContentType())
 	if who != nil {
@@ -411,7 +470,7 @@ func (w crossWorld) send(c crossCase, who *http.Cookie, tg, mine target) *httpte
 		if strings.HasSuffix(c.upload, ".png") {
 			content = pngBytes
 		}
-		return upload(w.e, who, path, c.upload, content)
+		return uploadMethod(w.e, who, c.method, path, c.upload, content)
 	}
 	var body any
 	if c.body != nil {
@@ -424,7 +483,7 @@ func (w crossWorld) send(c crossCase, who *http.Cookie, tg, mine target) *httpte
 func (w crossWorld) snapshot(t *testing.T) string {
 	t.Helper()
 	var out strings.Builder
-	for _, table := range []string{"equipments", "groups", "tasks", "interventions", "equipment_files", "task_files", "intervention_files"} {
+	for _, table := range []string{"equipments", "groups", "tasks", "interventions", "equipment_files", "equipment_photos", "task_files", "intervention_files"} {
 		rows, err := w.h.DB.Query("SELECT * FROM " + table + " ORDER BY rowid")
 		if err != nil {
 			t.Fatalf("snapshot %s: %v", table, err)

@@ -44,20 +44,20 @@ describe('buildTasksMarkdown', () => {
       '',
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
-      '| Oil change | 15W40 | Every 100h or 6mo | Overdue — 3d ago | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
+      '| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
     ])
   })
 
   it('says "never" for a task with no intervention, and leaves its last-intervention columns empty', () => {
-    const fresh: TaskRow = { id: 2, name: 'Zinc anodes', kind: 'interval', monthsInterval: 12, dueStatus: 'ok', nextDueDate: '2027-01-10' }
+    const fresh: TaskRow = { id: 2, name: 'Zinc anodes', kind: 'interval', monthsInterval: 12, dueStatus: 'ok', dueTrigger: 'months', dueInDays: 400, nextDueDate: '2027-01-10' }
 
     const markdown = buildTasksMarkdown({ equipment, tasks: [oilChange, fresh], interventions: [oilChanged], exportedOn })
 
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
-      '| Oil change | 15W40 | Every 100h or 6mo | Overdue — 3d ago | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
-      '| Zinc anodes |  | Every 12mo | OK | 2027-01-10 | never |  |  |  |  |',
+      '| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
+      '| Zinc anodes |  | Every 12 months | OK, 10 Jan | 2027-01-10 | never |  |  |  |  |',
     ])
   })
 
@@ -69,7 +69,7 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Last done |',
       '|---|---|---|',
-      '| Wash | Every 1mo | never |',
+      '| Wash | Every 1 month | never |',
     ])
   })
 
@@ -90,7 +90,19 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Status | Next due | Last done | Expiry date fitted |',
       '|---|---|---|---|---|---|',
-      '| Flares | On expiry date | Due soon — Expires in 20 days | 2026-12-19 | 2024-12-19 | 2026-12-19 |',
+      '| Flares | Replace before its expiry date | Due soon, Expires 19 Dec | 2026-12-19 | 2024-12-19 | 2026-12-19 |',
+    ])
+  })
+
+  it('reads a due-soon task as its status word and its timing text: "Due soon, 21 Dec"', () => {
+    const soon: TaskRow = { id: 8, name: 'Impeller', kind: 'interval', monthsInterval: 12, dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 22, nextDueDate: '2026-12-21' }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [soon], interventions: [], exportedOn })
+
+    expect(lines(markdown).slice(2)).toEqual([
+      '| Task | Trigger | Status | Next due | Last done |',
+      '|---|---|---|---|---|',
+      '| Impeller | Every 12 months | Due soon, 21 Dec | 2026-12-21 | never |',
     ])
   })
 
@@ -103,7 +115,7 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Last done |',
       '|---|---|---|',
-      '| Antifreeze | Every 24mo | 2025-03-01 |',
+      '| Antifreeze | Every 24 months | 2025-03-01 |',
     ])
   })
 
@@ -171,18 +183,18 @@ describe('selectionFor', () => {
 
 describe('the Incomplete shortcut (#103)', () => {
   it('sits between Overdue and Due soon, and selects exactly the incomplete tasks', () => {
-    expect(exportShortcuts.map(s => s.label)).toEqual(['All', 'Overdue', 'Incomplete', 'Due soon', 'None'])
+    expect(exportShortcuts.map(s => s.label)).toEqual(['All', 'Overdue', 'May be overdue', 'Due soon', 'None'])
     const tasks = (['overdue', 'incomplete', 'due_soon', 'ok'] as const).map((dueStatus, id) => ({ id, dueStatus }))
     expect(selectionFor('incomplete', tasks)).toEqual([1])
     expect(selectionFor('overdue', tasks)).toEqual([0])
   })
 
-  it('prints what is missing as the status of the task', () => {
+  it('keeps the status word alone when the timing text is the same word', () => {
     const table = buildTasksMarkdown({
       equipment, exportedOn, interventions: [],
       tasks: [{ id: 1, name: 'Cartridge', kind: 'expiry', dueStatus: 'incomplete', dueTrigger: 'expiry', missing: ['expiry_date'] }],
     })
-    expect(table).toContain('| Incomplete — no expiry date |')
+    expect(table).toContain('| May be overdue |')
     expect(table).not.toContain('Next due')
   })
 })

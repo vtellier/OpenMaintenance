@@ -1,12 +1,14 @@
 import { Equipment } from '@generated/api/models/Equipment'
 import { InterventionInput } from '@generated/api/models/InterventionInput'
 import { Task } from '@generated/api/models/Task'
-import { extractErrorMessage, formatHours } from '@/lib/format'
+import { formatHours } from '@/lib/format'
 import { CalendarDate, today, toApiDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
+import { pastReadingHint } from '@/lib/logWorkStep2'
 import { isReplacement, replacementAfter } from '@/lib/meterReplacement'
 import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import { InterventionRow } from '@/lib/rows'
+import { signedOutOr, writeFailureMessage } from '@/lib/writeFailure'
 
 // The intervention form (to log, to mark a task done, and to edit): its
 // values, how it is prefilled, when it can be saved and the request it
@@ -22,6 +24,14 @@ export interface InterventionFormValues {
   date: CalendarDate | ''
   /** The hour-meter reading; null when none is entered. */
   hours: number | null
+  /**
+   * Set while the reading field holds the equipment's current reading, put
+   * there by the form itself (a new log, an equipment picked) and not yet
+   * edited: on a date in the past, readingHint asks what the counter showed
+   * that day (doc/gui/interventions.md, "Step 2: details", 3). Never set on
+   * an edit's stored reading, nor once the user edits the field.
+   */
+  hoursCurrent?: boolean
   /** The expiry date of the part fitted, for an expiry task; '' when none is entered. */
   expiryDate: CalendarDate | ''
   location: string
@@ -34,11 +44,17 @@ export interface InterventionFormValues {
    * never turns it on or off.
    */
   replacement?: { meterStart: number | null }
+  /**
+   * On an edit, the equipment and reading the job was logged with: picking
+   * that equipment again in Change restores its stored reading, which the
+   * form opened with (doc/gui/interventions.md, "Edit past work").
+   */
+  editOrigin?: { equipmentId: number | null, hours: number | null }
 }
 
 export interface InterventionFormContext {
-  equipments: Pick<Equipment, 'id' | 'tracksHours' | 'hours'>[]
-  tasks: Pick<Task, 'id' | 'equipmentId' | 'kind'>[]
+  equipments: Pick<Equipment, 'id' | 'name' | 'tracksHours' | 'hours'>[]
+  tasks: Pick<Task, 'id' | 'name' | 'equipmentId' | 'kind'>[]
   /** The interventions loaded, for the equipment's hour-meter replacements. */
   interventions?: InterventionReading[]
 }
@@ -69,6 +85,7 @@ function equipmentOfTask(taskId: number | null | undefined, ctx: InterventionFor
 }
 
 function newLog(equipmentId: number | null, taskId: number | null, ctx: InterventionFormContext): InterventionFormValues {
+  const hours = startingReading(equipmentId, ctx)
   return {
     editId: null,
     equipmentId,
@@ -76,7 +93,8 @@ function newLog(equipmentId: number | null, taskId: number | null, ctx: Interven
     isExceptional: false,
     exceptionalLabel: '',
     date: today(),
-    hours: startingReading(equipmentId, ctx),
+    hours,
+    hoursCurrent: hours != null,
     expiryDate: '',
     location: '',
     performedBy: '',
@@ -94,14 +112,15 @@ export function prefill(source: InterventionFormSource, ctx: InterventionFormCon
     return {
       ...newLog(source.replacement.equipmentId, null, ctx),
       isExceptional: true,
-      exceptionalLabel: 'Hour-meter replaced',
+      exceptionalLabel: 'Hour meter replaced',
       replacement: { meterStart: 0 },
     }
   }
   const inv = source.edit
+  const equipmentId = inv.equipmentId ?? equipmentOfTask(inv.taskId, ctx)
   return {
     editId: inv.id ?? null,
-    equipmentId: inv.equipmentId ?? equipmentOfTask(inv.taskId, ctx),
+    equipmentId,
     taskId: inv.taskId ?? null,
     isExceptional: inv.taskId == null,
     exceptionalLabel: inv.exceptionalLabel ?? '',
@@ -111,6 +130,7 @@ export function prefill(source: InterventionFormSource, ctx: InterventionFormCon
     location: inv.location ?? '',
     performedBy: inv.performedBy ?? '',
     comments: inv.comments ?? '',
+    editOrigin: { equipmentId, hours: inv.hoursAt ?? null },
     ...(isReplacement(inv) && { replacement: { meterStart: inv.meterStart ?? null } }),
   }
 }
@@ -126,10 +146,51 @@ export function equipmentChoices(equipments: (Pick<Equipment, 'id' | 'name'> & D
   return [...inService, ...decommissioned].map(eq => ({ id: eq.id, label: equipmentLabel(eq) }))
 }
 
-/** The form's title: editing an intervention or an hour-meter replacement, or logging one. */
+/** The form's title: editing a job or an hour meter replacement, or logging work. */
 export function formTitle(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): string {
-  if (form.replacement) return form.editId != null ? 'Edit hour-meter replacement' : 'Hour-meter replaced'
-  return form.editId != null ? 'Edit intervention' : 'Log intervention'
+  if (form.replacement) return form.editId != null ? 'Edit the hour meter replacement' : 'Hour meter replaced'
+  return form.editId != null ? 'Edit this job' : 'Log work'
+}
+
+/**
+ * How the form shows what was done: the pickers of a new log or a task
+ * marked done, the text of an edit with Change to pick another task, another
+ * equipment or a one-off repair, or the fixed text of an hour-meter
+ * replacement, which cannot move (doc/gui/interventions.md, "Edit past work"
+ * and "Hour-meter replacement mode").
+ */
+export function whatWasDoneMode(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): 'pickers' | 'changeable' | 'fixed' {
+  if (form.replacement) return 'fixed'
+  if (form.editId != null) return 'changeable'
+  return 'pickers'
+}
+
+/**
+ * What was done as text: the equipment and the task, or the equipment and
+ * one-off repair on a one-off repair; the equipment alone on a replacement
+ * (doc/gui/interventions.md, "Edit past work" and "Hour-meter replacement
+ * mode"). What is unknown is left out.
+ */
+export function whatWasDoneText(
+  form: Pick<InterventionFormValues, 'equipmentId' | 'taskId' | 'isExceptional' | 'replacement'>,
+  ctx: InterventionFormContext,
+): string {
+  const equipment = ctx.equipments.find(e => e.id === form.equipmentId)?.name ?? ''
+  if (form.replacement) return equipment
+  const what = form.isExceptional ? 'one-off repair' : (ctx.tasks.find(t => t.id === form.taskId)?.name ?? '')
+  return [equipment, what].filter(part => part !== '').join(' · ')
+}
+
+/**
+ * The label of the reading field: Hours on a new log, Hour meter on an edit
+ * (doc/gui/interventions.md, "Edit past work"), the old counter's last
+ * reading on a replacement (doc/gui/interventions.md, "Hour-meter
+ * replacement mode").
+ */
+export function hoursLabel(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): string {
+  if (form.replacement) return "Old counter's last reading"
+  if (form.editId != null) return 'Hour meter'
+  return 'Hours'
 }
 
 /** The Task picker's options: the tasks of the equipment picked, none until one is. */
@@ -147,8 +208,8 @@ export function showsHours(form: Pick<InterventionFormValues, 'equipmentId' | 'r
 
 /**
  * The warning under Hours when the reading entered is lower than the
- * equipment's current one: the save stays allowed, and the equipment's hours
- * are not lowered (doc/gui/interventions.md, "Validation rules"). Null when
+ * equipment's current one: the save stays allowed, and the equipment keeps
+ * its reading (doc/gui/interventions.md, "Step 2: details", 3). Null when
  * there is nothing to warn about: no reading entered, or no current one to
  * compare with, or a reading of an hour-meter replaced since.
  */
@@ -156,7 +217,20 @@ export function hoursWarning(form: Pick<InterventionFormValues, 'equipmentId' | 
   if (form.replacement || replacementAfter(ctx.interventions ?? [], form.equipmentId, form.date)) return null
   const current = startingReading(form.equipmentId, ctx)
   if (form.hours == null || current == null || form.hours >= current) return null
-  return `Lower than the equipment's current reading of ${formatHours(current)}. The equipment's hours will not be lowered.`
+  return `Lower than the current ${formatHours(current)}. The equipment keeps its reading.`
+}
+
+/**
+ * The hint under the reading field when it holds the equipment's current
+ * reading, put there by the form and not edited, on a date in the past: it
+ * is today's reading, and the user should check what the counter showed that
+ * day (doc/gui/interventions.md, "Step 2: details", 3) — step 2's rule
+ * (pastReadingHint), hoursCurrent marking the untouched prefill. Null in
+ * replacement mode.
+ */
+export function readingHint(form: Pick<InterventionFormValues, 'date' | 'hours' | 'hoursCurrent' | 'replacement'>, now: CalendarDate = today()): string | null {
+  if (form.replacement) return null
+  return pastReadingHint(form.date, !form.hoursCurrent, form.hoursCurrent ? form.hours : null, now)
 }
 
 /**
@@ -170,11 +244,22 @@ export function withExceptional(form: InterventionFormValues, isExceptional: boo
     : { ...form, isExceptional, exceptionalLabel: '' }
 }
 
-/** Picks the equipment: its tasks replace the previous one's, and the reading starts at its current one. */
+/**
+ * Picks the equipment: its tasks replace the previous one's, and the reading
+ * starts at its current one — except on an edit back on the job's own
+ * equipment, which gets its stored reading back (doc/gui/interventions.md,
+ * "Edit past work").
+ */
 export function selectEquipment(form: InterventionFormValues, equipmentId: number | null, ctx: InterventionFormContext): void {
   form.equipmentId = equipmentId
   form.taskId = null
+  if (form.editOrigin != null && equipmentId === form.editOrigin.equipmentId) {
+    form.hours = form.editOrigin.hours
+    form.hoursCurrent = false
+    return
+  }
   form.hours = startingReading(equipmentId, ctx)
+  form.hoursCurrent = form.hours != null
 }
 
 /**
@@ -217,14 +302,17 @@ export interface InterventionRequest {
 
 /**
  * The request the form saves. The reading is sent whenever the equipment
- * tracks hours and one is entered, 0 included, and always for a replacement. The expiry date is sent only
- * for an expiry task. Call only when canSave.
+ * tracks hours and one is entered, 0 included, always for a replacement, and
+ * on an edit whenever the form holds one: the field is hidden when the
+ * equipment no longer tracks hours, and the PUT replaces the whole row, so
+ * the stored reading goes back rather than being erased. The expiry date is
+ * sent only for an expiry task. Call only when canSave.
  */
 export function toRequest(form: InterventionFormValues, ctx: InterventionFormContext): InterventionRequest {
   const tracksHours = ctx.equipments.find(e => e.id === form.equipmentId)?.tracksHours ?? false
   const common = {
     date: toApiDate(form.date as CalendarDate),
-    hoursAt: (tracksHours || form.replacement) && form.hours != null ? form.hours : undefined,
+    hoursAt: (tracksHours || form.replacement || form.editId != null) && form.hours != null ? form.hours : undefined,
     location: form.location.trim() || undefined,
     performedBy: form.performedBy.trim() || undefined,
     comments: form.comments.trim() || undefined,
@@ -243,7 +331,10 @@ export interface InterventionSaver {
   updateIntervention(req: { id: number, interventionInput: InterventionInput }): Promise<unknown>
 }
 
-/** Saves the form. Resolves to null on success, or to the reason it failed, as the backend gives it. */
+/**
+ * Saves the form. Resolves to null on success, or to the reason it failed, as
+ * the backend gives it, or where to check when no answer came.
+ */
 export async function save(form: InterventionFormValues, ctx: InterventionFormContext, slug: string, api: InterventionSaver): Promise<string | null> {
   const { id, interventionInput } = toRequest(form, ctx)
   try {
@@ -251,7 +342,7 @@ export async function save(form: InterventionFormValues, ctx: InterventionFormCo
     else await api.createIntervention({ slug, interventionInput })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to save intervention')
+    return writeFailureMessage(err, 'Failed to save job', 'the history')
   }
 }
 
@@ -302,8 +393,8 @@ export interface InterventionDeleter {
 /**
  * Deletes the intervention. Resolves to the doubt the delete leaves on its
  * equipment's reading (readingDoubt, computed from the data as it was before
- * the delete), or to the message to show: always "Failed to delete
- * intervention", whatever the backend says. Call only for a saved
+ * the delete), or to the message to show: "Failed to delete job" whatever the
+ * backend says, or that the browser is signed out. Call only for a saved
  * intervention (one with an id).
  */
 export async function deleteIntervention(
@@ -315,7 +406,7 @@ export async function deleteIntervention(
   try {
     await api.deleteIntervention({ id: intervention.id! })
     return { doubt }
-  } catch {
-    return { error: 'Failed to delete intervention' }
+  } catch (err: unknown) {
+    return { error: signedOutOr(err, 'Failed to delete job') }
   }
 }

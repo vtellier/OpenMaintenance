@@ -1,34 +1,53 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
-import { apiConfig } from '@/api/config'
+import type { FileInfo } from '@generated/api/models/FileInfo'
+import { apiConfig, saveStepConfig } from '@/api/config'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
+import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
+import { PageTopBar } from '@/components/PageTopBar'
+import { useEscapeToClose } from '@/hooks/useEscapeToClose'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { today } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
-import { canSaveEdit, decommissioningInvalid, editFormOf, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
+import { canSaveEdit, decommissioningInvalid, editFormOf, COMMISSIONED_AT_HINT, DECOMMISSIONED_AT_HINT, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
+import { isDirty } from '@/lib/formDialog'
+import { removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { readingFromInput } from '@/lib/hoursForm'
-import { COMMISSIONED_AT_HASH } from '@/lib/incomplete'
+import { COMMISSIONED_AT_HASH, DECOMMISSIONED_AT_HASH } from '@/lib/incomplete'
+import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toGroupRow } from '@/lib/rows'
 import type { GroupRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
-const taskApi = new TaskApi(apiConfig)
+// The tasks are only read as a step of Save.
+const taskApi = new TaskApi(saveStepConfig)
 const groupApi = new GroupApi(apiConfig)
 
 /**
  * Edit equipment: its fields, its group, its decommissioning date and its
  * hour-meter, which asks for a reading only while turning it on
- * (doc/gui/equipments.md).
+ * (doc/gui/equipments.md). Its photo sits between the notes and the icon —
+ * Add its photo, or Change and Remove — each saved at once on its own route,
+ * whatever the form's Save or Cancel does (doc/gui/photos.md, "Equipment
+ * photo"). While it saves, the form is locked. With something changed,
+ * leaving the page asks first.
  */
 export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
   const backHref = spacePath(slug, '/equipments/' + equipmentId)
   // Null until the equipment has loaded.
   const [form, setForm] = useState<EquipmentEditValues | null>(null)
+  // The form's values as it opened, to tell whether something changed.
+  const [opened, setOpened] = useState<EquipmentEditValues | null>(null)
   const [groups, setGroups] = useState<GroupRow[]>([])
+  // The equipment's photo, and the change in flight, if any.
+  const [photo, setPhoto] = useState<FileInfo | null>(null)
+  const [photoBusy, setPhotoBusy] = useState<'add' | 'change' | 'remove' | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -44,8 +63,12 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           groupApi.listGroups({ slug }, { signal }),
         ])
         if (signal.aborted) return
+        const row = toEquipmentRow(equipment)
         setGroups(loadedGroups.map(toGroupRow))
-        setForm(editFormOf(toEquipmentRow(equipment)))
+        const values = editFormOf(row)
+        setOpened(values)
+        setForm(values)
+        setPhoto(row.photo ?? null)
       } catch (err: unknown) {
         if (signal.aborted) return
         setError(equipmentLoadError(err))
@@ -58,13 +81,47 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
 
   const todayDate = today()
 
+  // Leaving asks while the form holds changes, or its photo is not stored yet.
+  const unsaved = isDirty(opened, form) || photoBusy === 'add' || photoBusy === 'change'
+  const { pendingLeave, leave, keep, release } = useLeaveGuard(unsaved)
+  useEscapeToClose(pendingLeave !== null, keep)
+
+  // The photo is saved at once, on its own route: the form's Save or Cancel
+  // never carries it.
+  async function onPhotoChange(e: ChangeEvent<HTMLInputElement>) {
+    // Read before the first await: React clears currentTarget once the
+    // handler returns, and emptying the field empties its live FileList.
+    const input = e.currentTarget
+    const file = input.files?.[0]
+    if (!file || photoBusy != null) return
+    setPhotoBusy(photo == null || photo.missing ? 'add' : 'change')
+    setPhotoError(null)
+    const result = await uploadEquipmentPhoto(file, equipmentId, equipmentApi)
+    if ('error' in result) setPhotoError(result.error)
+    else setPhoto(result.photo)
+    setPhotoBusy(null)
+    input.value = ''
+  }
+
+  async function onPhotoRemove() {
+    if (photoBusy != null) return
+    setPhotoBusy('remove')
+    setPhotoError(null)
+    const failure = await removeEquipmentPhoto(equipmentId, equipmentApi)
+    if (failure !== null) setPhotoError(failure)
+    else setPhoto(null)
+    setPhotoBusy(null)
+  }
+
   // confirmed: the user has confirmed turning the hour-meter on or off.
   async function onSubmit(confirmed: boolean) {
-    if (saving || !form || !canSaveEdit(form, todayDate)) return
+    // Saving opens the equipment page: not while the photo is on its way.
+    if (saving || photoBusy != null || !form || !canSaveEdit(form, todayDate)) return
     setSaving(true)
     setError(null)
     const result = await saveEdit(form, equipmentId, { equipments: equipmentApi, tasks: taskApi }, confirmed)
     if ('saved' in result) {
+      release()
       window.location.href = backHref
       return
     }
@@ -75,7 +132,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
 
   let content: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
-  else if (!form || (error && !form.name)) content = <div className="flash flash--error">{error}</div>
+  else if (!form) content = <div className="flash flash--error">{error}</div>
   else {
     content = (
       <>
@@ -90,7 +147,12 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           today={todayDate}
           backHref={backHref}
           saving={saving}
+          photo={photo}
+          photoBusy={photoBusy}
+          photoError={photoError}
           onChange={setForm}
+          onPhotoChange={onPhotoChange}
+          onPhotoRemove={onPhotoRemove}
           onGroupCreated={g => setGroups(gs => [...gs, g])}
           onSubmit={() => onSubmit(false)}
         />
@@ -114,8 +176,9 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
 
   return (
     <section className="page">
-      <a href={backHref} className="back-link">&larr; Back</a>
+      {form && <PageTopBar back={{ href: backHref, label: form.name }} />}
       {content}
+      {pendingLeave !== null && <LeaveWithoutSaving onLeave={leave} onKeep={keep} />}
     </section>
   )
 }
@@ -127,30 +190,61 @@ interface EditFormProps {
   today: CalendarDate
   backHref: string
   saving: boolean
+  /** The equipment's photo, null while there is none. */
+  photo: FileInfo | null
+  /** The photo change in flight, if any. */
+  photoBusy: 'add' | 'change' | 'remove' | null
+  photoError: string | null
   onChange: (form: EquipmentEditValues) => void
+  onPhotoChange: (e: ChangeEvent<HTMLInputElement>) => void
+  onPhotoRemove: () => void
   onGroupCreated: (group: GroupRow) => void
   onSubmit: () => void
 }
 
 /** The edit form's fields and its Cancel and Save buttons. */
-function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGroupCreated, onSubmit }: EditFormProps) {
+function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, onChange, onPhotoChange, onPhotoRemove, onGroupCreated, onSubmit }: EditFormProps) {
   const set = (fields: Partial<EquipmentEditValues>) => onChange({ ...form, ...fields })
   const hint = lastReadingHint(form)
 
   return (
-    <div className="form-page">
+    // While it saves, nothing is taken: the save opens another page, so what
+    // came in after Save would be lost.
+    <div className="form-page" inert={saving}>
       <div className="form-field">
         <label className="form-field__label">Name *</label>
         <input placeholder="e.g. Main Engine" value={form.name} onChange={e => set({ name: e.target.value })} />
       </div>
       <div className="form-field">
-        <label className="form-field__label">Description</label>
-        <textarea placeholder="Optional description" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
+        <label className="form-field__label">Notes</label>
+        <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
+      </div>
+      {/* The photo, saved at once on its own route, whatever Save or Cancel does. */}
+      <div className="form-field">
+        <label className="form-field__label">Photo</label>
+        {photo != null && !photo.missing ? (
+          <div className="equipment-photo-field">
+            <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url)} alt={photo.originalName} />
+            <label className="button button--secondary">
+              {photoBusy === 'change' ? 'Changing...' : 'Change'}
+              <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />
+            </label>
+            <button type="button" className="button button--secondary" onClick={onPhotoRemove} disabled={saving || photoBusy != null}>
+              {photoBusy === 'remove' ? 'Removing...' : 'Remove'}
+            </button>
+          </div>
+        ) : (
+          <label className="button button--secondary">
+            {photoBusy === 'add' ? 'Adding...' : 'Add its photo'}
+            <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />
+          </label>
+        )}
+        {photoError && <div className="flash flash--error">{photoError}</div>}
       </div>
       <div className="form-field">
         <label className="form-field__label">Icon</label>
         <IconPicker current={form.icon} onSelect={icon => set({ icon })} />
-        <p className="form-field__hint">Shown in lists and the dashboard. Defaults to 🔧.</p>
+        <p className="form-field__hint">Shown in lists and on Home. Defaults to 🔧.</p>
       </div>
       <div className="form-field">
         <label className="form-field__label">Group</label>
@@ -163,29 +257,32 @@ function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGro
         />
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="commissioned-at">Date of commissioning</label>
+        <label className="form-field__label" htmlFor="commissioned-at">In service since</label>
         {/* "Set date" opens the form here. The form shows once loaded, too late for the browser to follow the hash itself. */}
         <input id="commissioned-at" type="date" autoFocus={window.location.hash === COMMISSIONED_AT_HASH} value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
+        <p className="form-field__hint">{COMMISSIONED_AT_HINT}</p>
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="decommissioned-at">Decommissioned on</label>
+        <label className="form-field__label" htmlFor="decommissioned-at">Out of service since</label>
+        {/* "Set it out of service" on the delete page opens the form here. */}
         <input
           id="decommissioned-at"
           type="date"
+          autoFocus={window.location.hash === DECOMMISSIONED_AT_HASH}
           min={form.commissionedAt}
           max={today}
           value={form.decommissionedAt}
           onChange={e => set({ decommissionedAt: e.target.value })}
         />
-        <p className="form-field__hint">Set when the equipment leaves service. Its tasks are no longer due; its history is kept.</p>
-        {decommissioningInvalid(form, today) && <p className="form-field__error">Cannot be after today, nor before the date of commissioning.</p>}
+        <p className="form-field__hint">{DECOMMISSIONED_AT_HINT}</p>
+        {decommissioningInvalid(form, today) && <p className="form-field__error">Cannot be after today, nor before the in-service date.</p>}
       </div>
       <div className="toggle-row">
-        <span className="toggle-row__label">This equipment has an hour-meter</span>
+        <span className="toggle-row__label">It has an hour meter</span>
         <label className="toggle-switch">
           <input
             type="checkbox"
-            aria-label="This equipment has an hour-meter"
+            aria-label="It has an hour meter"
             checked={form.tracksHours}
             onChange={() => set({ tracksHours: !form.tracksHours })}
           />
@@ -194,10 +291,10 @@ function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGro
       </div>
       {turningOn(form) && (
         <div className="form-field">
-          <label className="form-field__label">Current hours</label>
+          <label className="form-field__label">Reading now</label>
           <input
             type="number"
-            aria-label="Current hours"
+            aria-label="Reading now"
             min={String(form.minHours ?? 0)}
             value={form.hours == null ? '' : String(form.hours)}
             onChange={e => set({ hours: readingFromInput(e.target.value) })}
@@ -207,8 +304,8 @@ function EditForm({ slug, form, groups, today, backHref, saving, onChange, onGro
         </div>
       )}
       <div className="form__actions">
-        <a href={backHref} className="btn">Cancel</a>
-        <button className="btn btn--accent" onClick={onSubmit} disabled={saving || !canSaveEdit(form, today)}>
+        <a href={backHref} className="button button--secondary">Cancel</a>
+        <button className="button button--main" onClick={onSubmit} disabled={saving || photoBusy != null || !canSaveEdit(form, today)}>
           {saving ? 'Saving...' : 'Save'}
         </button>
       </div>
@@ -225,11 +322,11 @@ function ConfirmTracksModal({ onCancel, onEnable }: { onCancel: () => void, onEn
   return (
     <div className="modal-overlay" onClick={onCancel}>
       <div className="modal">
-        <h2 className="modal__title">Enable hour-meter tracking?</h2>
-        <p className="confirm-text">This equipment has tasks with hour-based intervals. Enabling hour-meter tracking will link those intervals to the equipment's hour-meter.</p>
+        <h2 className="modal__title">Follow the hour meter?</h2>
+        <p className="confirm-text">This equipment has tasks with hour-based intervals. Enabling hour meter tracking will link those intervals to the equipment's hour meter.</p>
         <div className="modal__actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--accent" onClick={onEnable}>Enable</button>
+          <button className="button button--secondary" onClick={onCancel}>Cancel</button>
+          <button className="button button--main" onClick={onEnable}>Enable</button>
         </div>
       </div>
     </div>
@@ -246,11 +343,11 @@ function ConfirmTurnOffModal({ onCancel, onTurnOff }: { onCancel: () => void, on
   return (
     <div className="modal-overlay" onClick={onCancel}>
       <div className="modal">
-        <h2 className="modal__title">Turn off hour-meter tracking?</h2>
-        <p className="confirm-text">This equipment has tasks with hour-based intervals. Turning off hour-meter tracking will stop those intervals from counting until it is turned back on.</p>
+        <h2 className="modal__title">Stop following the hour meter?</h2>
+        <p className="confirm-text">This equipment has tasks with hour-based intervals. Turning off hour meter tracking will stop those intervals from counting until it is turned back on.</p>
         <div className="modal__actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--accent" onClick={onTurnOff}>Turn off</button>
+          <button className="button button--secondary" onClick={onCancel}>Cancel</button>
+          <button className="button button--main" onClick={onTurnOff}>Turn off</button>
         </div>
       </div>
     </div>

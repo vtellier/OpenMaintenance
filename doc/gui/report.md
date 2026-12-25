@@ -63,7 +63,7 @@ A load error shows the app's usual error state: *"Equipment not found."* on a 40
 
 From top to bottom (desktop):
 
-1. **Toolbar** (screen only): a back link `← <icon> <name>` to the equipment's page, then on the right **Reset** and **Print** (`btn btn--accent`, calls `window.print()`).
+1. **Toolbar** (screen only): a back link `← <icon> <name>` to the equipment's page, then on the right **Reset** (`button button--secondary`) and **Print** (`button button--main`, calls `window.print()`).
 2. **Controls** (`.report-controls`, screen only), three groups:
    - **Document**:
      - **Report language**: a select with English, Français, Español, Deutsch.
@@ -240,7 +240,7 @@ All in `frontend/src/style.css`, in one `@media print` block:
   - `tr { break-inside: avoid }`, so a row never splits.
   - Compact padding, so that **20 tasks, with their heading and the note, fit on one A4 or Letter page**.
 - **Page break:** when the history prints, the Work to do section starts on a new page (`break-before: page`). Without the history, it follows the header on the same page.
-- **Narrow screens:** every narrow-screen rule of the report is wrapped in `@media screen and (max-width: …)`, so it never applies to paper.
+- **Narrow screens:** every screen-only rule of the report is inside `@media screen`, so it never applies to paper; the stacked layout is the default and the side-by-side one a `@media screen and (min-width: 1024px)` override.
 
 ### Narrow screens
 
@@ -250,7 +250,7 @@ The page works at 375 px:
 - The page body never scrolls sideways.
 - The preview keeps its printed width and scrolls sideways inside its own container (`overflow-x: auto`).
 - The drag handle and the move buttons are at least 32 px.
-- The shortcut and sort buttons are at least 32 px tall, like the handle and the move buttons. The rule lives in the report page's narrow-screen media query; the global `.btn--small` is untouched.
+- The shortcut and sort buttons are at least 32 px tall, like the handle and the move buttons. The rule lives on `.button.report-shortcut`, with the report's own rules.
 
 ### Total hours (#118)
 

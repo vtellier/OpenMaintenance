@@ -6,6 +6,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
+	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
 // attachments returns the store for the handler's database and files/ tree.
@@ -17,6 +18,20 @@ func (h *Handler) attachments() *attachments.Store {
 // urlPrefix (the owner's files URL, ending in a slash).
 func fileInfo(urlPrefix string, a attachments.Attachment) generated.FileInfo {
 	return generated.FileInfo{
+		Name:         a.Name,
+		OriginalName: a.OriginalName,
+		Size:         a.Size,
+		MimeType:     a.MimeType,
+		UploadedAt:   a.UploadedAt,
+		Url:          urlPrefix + a.Name,
+		Missing:      a.Missing,
+	}
+}
+
+// modelFile builds the models.File of an attachment served under urlPrefix,
+// for the answers built on models rather than on the generated types.
+func modelFile(urlPrefix string, a attachments.Attachment) models.File {
+	return models.File{
 		Name:         a.Name,
 		OriginalName: a.OriginalName,
 		Size:         a.Size,
@@ -45,15 +60,66 @@ func attachmentError(ctx echo.Context, err error) error {
 	return ctx.JSON(status, map[string]string{"error": err.Error()})
 }
 
-// serveAttachment streams the attachment of o named name.
-func (h *Handler) serveAttachment(ctx echo.Context, o attachments.Owner, name string) error {
+// serveDocument streams the document of o named name, inline when the request
+// asks for it (view is "1") and its sniffed type may be shown in the browser
+// (doc/file-storage.md, "Opening a document in the browser"): a PDF or one of
+// the four photo types. Anything else stays a download, whatever the
+// parameter.
+func (h *Handler) serveDocument(ctx echo.Context, o attachments.Owner, name string, view *string) error {
 	d, err := h.attachments().Open(o, name)
 	if err != nil {
 		return attachmentError(ctx, err)
 	}
+	if view != nil && *view == "1" && attachments.InlineOnView(d.MimeType) {
+		d.Disposition = "inline"
+	}
+	return h.serveDownload(ctx, d)
+}
+
+// servePhoto streams the photo of o named name at the size the request asks
+// for (doc/file-storage.md, "Small copies of photos"): the small copy when
+// one can be made, the original otherwise.
+func (h *Handler) servePhoto(ctx echo.Context, o attachments.Owner, name, size string) error {
+	d, err := h.attachments().OpenSized(o, name, attachments.ParseSize(size))
+	if err != nil {
+		return attachmentError(ctx, err)
+	}
+	return h.serveDownload(ctx, d)
+}
+
+// inlinePDFContentSecurityPolicy is the Content-Security-Policy of an inline
+// PDF response, instead of the app's (doc/server.md, "Security headers"): the
+// app's object-src 'none' forbids the browsers' PDF viewers, which showed a
+// blank page in Chrome. This policy lets the viewer load the document
+// (object-src 'self') and nothing else — default-src 'none' allows no script,
+// and frame-ancestors 'none' keeps the answer from being framed. Verified in
+// Chrome, not in Safari. Downloads, images and every other response keep the
+// app's policy.
+const inlinePDFContentSecurityPolicy = "default-src 'none'; object-src 'self'; frame-ancestors 'none'"
+
+// serveDownload answers d: its type, disposition and cache rule, then its
+// bytes. An inline PDF carries its own Content-Security-Policy instead of the
+// app's (doc/server.md, "Security headers"); the security-headers middleware
+// set the app's first, and this overrides it before the body is written.
+func (h *Handler) serveDownload(ctx echo.Context, d attachments.Download) error {
 	ctx.Response().Header().Set("Content-Type", d.MimeType)
 	ctx.Response().Header().Set("Content-Disposition", d.Disposition)
+	if d.Disposition == "inline" && attachments.IsPDF(d.MimeType) {
+		ctx.Response().Header().Set("Content-Security-Policy", inlinePDFContentSecurityPolicy)
+	}
+	if d.CacheControl != "" {
+		ctx.Response().Header().Set("Cache-Control", d.CacheControl)
+	}
 	return ctx.File(d.Path)
+}
+
+// sizeParam reads a size query parameter, whatever operation's named type it
+// is, and answers "" when the request named none.
+func sizeParam[S ~string](p *S) string {
+	if p == nil {
+		return ""
+	}
+	return string(*p)
 }
 
 // listAttachments answers the attachments of o, served under urlPrefix.

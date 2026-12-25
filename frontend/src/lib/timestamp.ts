@@ -1,3 +1,5 @@
+import { formatCalendarDate } from '@/lib/calendar-date'
+
 /**
  * Timestamps: moments in time, such as when a file was uploaded, a backup was
  * made or the hour-meter was last read. They are shown in the user's timezone.
@@ -18,43 +20,39 @@ export type IsoTimestamp = string
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24
 const STALE_HOURS_THRESHOLD_DAYS = 7
-const VERY_STALE_HOURS_THRESHOLD_DAYS = 30
 
-/** The day of a timestamp in the user's timezone, 'YYYY-MM-DD'; '' when unknown. */
-export function formatTimestampDate(value: Timestamp): string {
+/**
+ * The day of a timestamp in the user's timezone, in the short date format of
+ * calendar-date.ts ("24 Apr", with its year when it is not this year's); ''
+ * when unknown.
+ */
+export function formatTimestampDate(value: Timestamp, now: Date = new Date()): string {
   const d = parse(value)
   if (!d) return ''
-  return String(d.getFullYear()).padStart(4, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  const day = String(d.getFullYear()).padStart(4, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  return formatCalendarDate(day, now)
 }
 
-/** Time elapsed since a timestamp, e.g. '3d ago'; 'never' when unknown. */
+/**
+ * Time elapsed since a timestamp: "today" under a day, then in days up to 60
+ * days and in months beyond ("1 day ago", "12 days ago", "5 months ago" —
+ * doc/gui/design.md, "Dates and numbers": time passed is in days, then in
+ * months, so no "m" that reads as months); 'never' when unknown. As
+ * readingAgeText (hourMeters.ts) reads it.
+ */
 export function relativeTime(value: Timestamp): string {
   const d = parse(value)
   if (!d) return 'never'
-  const diff = Date.now() - d.getTime()
-  const seconds = Math.floor(diff / 1000)
-  const minutes = Math.floor(seconds / 60)
-  const hours = Math.floor(minutes / 60)
-  const days = Math.floor(hours / 24)
-  const months = Math.floor(days / 30)
-  const years = Math.floor(months / 12)
-
-  if (seconds < 60) return 'just now'
-  if (minutes < 60) return minutes + 'm ago'
-  if (hours < 24) return hours + 'h ago'
-  if (days < 30) return days + 'd ago'
-  if (months < 12) return months + 'mo ago'
-  return years + 'y ago'
+  const days = Math.floor((Date.now() - d.getTime()) / MS_PER_DAY)
+  if (days <= 0) return 'today'
+  if (days === 1) return '1 day ago'
+  if (days <= 60) return days + ' days ago'
+  return Math.floor(days / 30) + ' months ago'
 }
 
 /** Whether the last hour-meter reading is older than the staleness threshold. */
-export function isHoursStale(hoursUpdatedAt: Timestamp): boolean {
-  return olderThanDays(hoursUpdatedAt, STALE_HOURS_THRESHOLD_DAYS)
-}
-
-/** Whether the last hour-meter reading is very old (emphasized more strongly). */
-export function isHoursVeryStale(hoursUpdatedAt: Timestamp): boolean {
-  return olderThanDays(hoursUpdatedAt, VERY_STALE_HOURS_THRESHOLD_DAYS)
+export function isHoursStale(hoursUpdatedAt: Timestamp, now: Date = new Date()): boolean {
+  return olderThanDays(hoursUpdatedAt, STALE_HOURS_THRESHOLD_DAYS, now)
 }
 
 /**
@@ -67,10 +65,10 @@ export function fromApiTimestamp(value: Date | null | undefined): IsoTimestamp |
   return value.toISOString()
 }
 
-function olderThanDays(value: Timestamp, days: number): boolean {
+function olderThanDays(value: Timestamp, days: number, now: Date = new Date()): boolean {
   const d = parse(value)
   if (!d) return true
-  return (Date.now() - d.getTime()) / MS_PER_DAY > days
+  return (now.getTime() - d.getTime()) / MS_PER_DAY > days
 }
 
 function parse(value: Timestamp): Date | undefined {

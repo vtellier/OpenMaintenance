@@ -90,8 +90,8 @@ export function GroupPicker({ slug, groups, current, onSelect, onCreated }: Grou
             />
           </div>
           <div className="group-picker__actions">
-            <button type="button" className="btn btn--small" onClick={onCancel}>Cancel</button>
-            <button type="button" className="btn btn--small btn--accent" onClick={onCreate} disabled={saving || !canCreateGroup(form)}>
+            <button type="button" className="button button--secondary" onClick={onCancel}>Cancel</button>
+            <button type="button" className="button button--main" onClick={onCreate} disabled={saving || !canCreateGroup(form)}>
               {saving ? 'Creating...' : 'Create'}
             </button>
           </div>

@@ -5,6 +5,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // taskPhotosOf names the photos of a task. Photos are addressed by task id
@@ -41,13 +42,13 @@ func (h *Handler) UploadTaskFile(ctx echo.Context, id int) error {
 	return h.uploadAttachment(ctx, photos, attachments.TaskPhoto, taskPhotosURL(id))
 }
 
-func (h *Handler) GetTaskFile(ctx echo.Context, id int, filename string) error {
+func (h *Handler) GetTaskFile(ctx echo.Context, id int, filename string, params generated.GetTaskFileParams) error {
 	extendWriteDeadline(ctx)
 	photos, ok, err := h.taskPhotosOf(ctx, id)
 	if !ok {
 		return err
 	}
-	return h.serveAttachment(ctx, photos, filename)
+	return h.servePhoto(ctx, photos, filename, sizeParam(params.Size))
 }
 
 func (h *Handler) DeleteTaskFile(ctx echo.Context, id int, filename string) error {

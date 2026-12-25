@@ -10,9 +10,9 @@ function section(page: Page, groupName: string) {
   return page.locator('.equipment-group').filter({ hasText: groupName })
 }
 
-test('a group created from the equipment form shows its equipments, its worst status, and stays collapsed after a reload', async ({ page }) => {
+test('a group created from the equipment form shows its equipments, its worst line, and stays collapsed after a reload', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
-  await page.getByRole('button', { name: '+ Add equipment' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await page.getByPlaceholder('e.g. Main Engine').fill('Groups Port Winch')
   await page.getByLabel('Group', { exact: true }).selectOption({ label: '+ New group' })
   await page.getByLabel('New group name').fill('Groups Winches')
@@ -20,11 +20,16 @@ test('a group created from the equipment form shows its equipments, its worst st
   await expect(page.getByLabel('Group', { exact: true })).toHaveValue(/^\d+$/)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 
+  // Saving a new equipment opens its page (doc/gui/equipments.md, "Flow: Add
+  // or edit an equipment"); the list is checked back on it.
+  await page.waitForURL(/\/s\/my-space\/equipments\/\d+$/)
+  await page.goto('/s/my-space/equipments')
+
   const winches = section(page, 'Groups Winches')
   const header = winches.getByRole('button', { name: /Groups Winches/ })
   await expect(header).toContainText('1')
   await expect(header).toHaveAttribute('aria-expanded', 'true')
-  await expect(winches.locator('.equipment-card').filter({ hasText: 'Groups Port Winch' })).toBeVisible()
+  await expect(winches.locator('.card').filter({ hasText: 'Groups Port Winch' })).toBeVisible()
 
   await header.click()
   await expect(header).toHaveAttribute('aria-expanded', 'false')
@@ -39,7 +44,7 @@ test('a group created from the equipment form shows its equipments, its worst st
   await page.reload()
   await expect(header).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByText('Groups Port Winch')).toBeHidden()
-  await expect(header).toContainText('Overdue')
+  await expect(header).toContainText('1 overdue')
 })
 
 test('deleting a group keeps its equipments, now ungrouped', async ({ page }) => {
@@ -49,23 +54,27 @@ test('deleting a group keeps its equipments, now ungrouped', async ({ page }) =>
   await page.goto('/s/my-space/equipments')
   await section(page, 'Groups Sails').getByRole('button', { name: 'Group actions' }).click()
   await section(page, 'Groups Sails').getByRole('button', { name: 'Delete' }).click()
-  const confirm = page.locator('.modal')
+  const confirm = page.getByRole('dialog', { name: 'Delete group' })
   await expect(confirm).toContainText('Delete the group "Groups Sails"? Its 1 equipment is kept and no longer belongs to a group.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
 
   await expect(section(page, 'Groups Sails')).toHaveCount(0)
-  const genoa = page.locator('.equipment-card').filter({ hasText: 'Groups Genoa' })
+  const genoa = page.locator('.card').filter({ hasText: 'Groups Genoa' })
   await expect(genoa).toBeVisible()
-  await expect(page.locator('.equipment-group').locator('.equipment-card').filter({ hasText: 'Groups Genoa' })).toHaveCount(0)
+  await expect(page.locator('.equipment-group').locator('.card').filter({ hasText: 'Groups Genoa' })).toHaveCount(0)
 })
 
-test('changing the icon from the equipment header keeps its group', async ({ page }) => {
+test('changing the icon from the edit form keeps its group', async ({ page }) => {
   const safety = await apiPost(page, '/spaces/my-space/groups', { name: 'Groups Safety' })
   const jacket = await apiPost(page, '/spaces/my-space/equipments', { name: 'Groups Life Jacket', icon: '⛵', group_id: safety.id })
 
-  await page.goto(`/s/my-space/equipments/${jacket.id}`)
-  await page.getByTitle('Change icon').click()
+  // The icon picker left the equipment page with #322: it lives in the edit
+  // form (doc/gui/equipments.md, "Flow: Add or edit an equipment").
+  await page.goto(`/s/my-space/equipments/${jacket.id}/edit`)
+  await page.getByRole('button', { name: /Choose icon/ }).click()
   await page.getByRole('button', { name: 'Reset to 🔧' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.waitForURL(`/s/my-space/equipments/${jacket.id}`)
 
   await expect.poll(async () => {
     const eq = await (await page.request.get(`${API}/equipments/${jacket.id}`)).json()
@@ -97,16 +106,18 @@ test('a group created from the form, then the form cancelled, shows as an empty 
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Groups Zinc anode' })
 
   await page.goto('/s/my-space/equipments')
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
-  await page.getByRole('button', { name: '+ Add equipment' }).click()
+  await expect(page.locator('.card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await page.getByLabel('Group', { exact: true }).selectOption({ label: '+ New group' })
   await page.getByLabel('New group name').fill('Groups Mooring')
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(page.getByLabel('Group', { exact: true })).toHaveValue(/^\d+$/)
-  await page.locator('.modal').getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Add equipment' }).getByRole('button', { name: 'Cancel', exact: true }).click()
+  // Closing the form with changes asks first (doc/gui/design.md, "Common parts").
+  await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave' }).click()
 
-  await expect(section(page, 'Groups Mooring')).toContainText('No equipments in this group.')
+  await expect(section(page, 'Groups Mooring')).toContainText('No equipment in this group.')
   // The cards around the new section are listed once each.
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Groups Anchor' })).toHaveCount(1)
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
+  await expect(page.locator('.card').filter({ hasText: 'Groups Anchor' })).toHaveCount(1)
+  await expect(page.locator('.card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
 })

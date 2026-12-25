@@ -1,9 +1,12 @@
 import { API, expect, test } from '../fixtures'
+import { taskRow } from '../log-work-helpers'
 
 /**
  * Bug: "Log intervention" pre-fills the date using new Date().toISOString()
  * which returns UTC. In a timezone with a negative UTC offset (e.g. Atlantic
  * Time, UTC-3), late-evening local dates are shown as the next UTC day.
+ * Since #324 the logging is Log work's step 2, reached from the History
+ * page's "+ Log work" link; the default date is pinned there.
  * Fixed in: open
  */
 test.use({ timezoneId: 'America/Halifax' })
@@ -21,7 +24,10 @@ test('intervention form defaults to local date in a negative-UTC-offset timezone
   // The form must show the LOCAL date (2026-06-21), not the UTC date (2026-06-22).
   await page.clock.setFixedTime('2026-06-22T01:09:00.000Z')
   await page.goto('/s/my-space/history')
-  await page.getByRole('button', { name: '+ Log intervention' }).click()
+  await page.getByRole('link', { name: '+ Log work' }).click()
+  await page.waitForURL('/s/my-space/log')
+  await taskRow(page, 'Timezone Date Test Task').getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
 
-  await expect(page.locator('.modal').getByLabel('Date', { exact: true })).toHaveValue('2026-06-21')
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2026-06-21')
 })

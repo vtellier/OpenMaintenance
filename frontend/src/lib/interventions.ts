@@ -68,12 +68,12 @@ export function lastInterventionOfTask<I extends LinkedIntervention>(interventio
 }
 
 /**
- * The equipment's latest intervention, its card's "Last:" line: the latest
- * of any kind, standard or exceptional (#179). `equipmentTasks` are the
- * equipment's tasks.
+ * The task's own interventions, in the order given (doc/gui/tasks.md, "Task
+ * page": "Done 3 times" lists them, newest first — newestFirst does the
+ * ordering). An exceptional intervention (no task) belongs to no task.
  */
-export function latestEquipmentIntervention<I extends LinkedIntervention>(interventions: I[], equipmentId: number, equipmentTasks: { id?: number }[]): I | null {
-  return latestIntervention(equipmentInterventions(interventions, equipmentId, equipmentTasks))
+export function taskInterventions<I extends LinkedIntervention>(interventions: I[], taskId: number): I[] {
+  return interventions.filter(inv => inv.taskId === taskId)
 }
 
 /** The name of the task with this id; '' when it is unknown or has no name. */
@@ -82,8 +82,9 @@ export function taskName(tasks: NamedTask[], taskId: number | null | undefined):
 }
 
 /**
- * What an intervention was for, in a history list: its task's name, or the
- * label of an exceptional intervention.
+ * What was done: the task's name, or a one-off repair's own label; '' when
+ * what was done is unknown (doc/gui/history.md). The one rule the History
+ * rows, an equipment's History tab and the past-work page share.
  */
 export function interventionTaskLabel(inv: LinkedIntervention, tasks: NamedTask[]): string {
   return inv.taskId == null ? (inv.exceptionalLabel ?? '') : taskName(tasks, inv.taskId)

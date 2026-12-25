@@ -1,9 +1,10 @@
 import { Equipment } from '@generated/api/models/Equipment'
-import { CalendarDate } from '@/lib/calendar-date'
+import { isCalendarDate, CalendarDate, dayMonthYearText } from '@/lib/calendar-date'
 import { HistoryFilter, interventionsFor } from '@/lib/equipmentGroups'
 import { newestFirst } from '@/lib/interventions'
+import { spacePath } from '@/lib/spaceAddress'
 
-// The History screen's list and filters (doc/gui/history.md). Pages only
+// The History screen's list, rows and filters (doc/gui/history.md). Pages only
 // render them.
 
 type HistoryIntervention = {
@@ -64,30 +65,163 @@ export function historyList<I extends HistoryIntervention>(
   return newestFirst(inDateRange(interventionsFor(interventions, filter, equipments, tasks), from, to))
 }
 
+// ── The filters in the address (doc/gui/history.md, "Filters") ──
+
+function positiveInt(value: string | null): number | null {
+  if (value == null || !/^\d+$/.test(value)) return null
+  const n = Number(value)
+  return n > 0 ? n : null
+}
+
+function dateParam(value: string | null): CalendarDate | '' {
+  return value != null && isCalendarDate(value) ? value : ''
+}
+
 /**
- * A row's "Equipment / Task" column: the equipment's name, then the task's
- * name, or the label of an exceptional intervention, joined by " / ". A
- * standard intervention's equipment is its task's. An unknown or unnamed one
- * is left out.
+ * The filters an address carries: `?equipment=4`, `?group=2`,
+ * `?from=…&to=…`. A value it cannot read is left unset; an equipment is read
+ * before a group when the address names both. historyHref writes them back.
  */
-export function historyItemLabel(
-  inv: HistoryIntervention,
+export function historyFiltersOf(search: string): HistoryFilters {
+  const params = new URLSearchParams(search)
+  const equipmentId = positiveInt(params.get('equipment'))
+  const groupId = positiveInt(params.get('group'))
+  return {
+    filter: equipmentId != null ? { equipmentId } : groupId != null ? { groupId } : null,
+    from: dateParam(params.get('from')),
+    to: dateParam(params.get('to')),
+  }
+}
+
+/** Whether two filter sets name the same equipment or group and the same days. */
+export function sameFilters(a: HistoryFilters, b: HistoryFilters): boolean {
+  return filterValue(a.filter) === filterValue(b.filter) && a.from === b.from && a.to === b.to
+}
+
+/** The address of the History page with these filters; historyFiltersOf reads it back. */
+export function historyHref(slug: string, { filter, from, to }: HistoryFilters): string {
+  const params = new URLSearchParams()
+  if (filter != null) {
+    if ('groupId' in filter) params.set('group', String(filter.groupId))
+    else params.set('equipment', String(filter.equipmentId))
+  }
+  if (from !== '') params.set('from', from)
+  if (to !== '') params.set('to', to)
+  const query = params.toString()
+  return spacePath(slug, '/history') + (query === '' ? '' : '?' + query)
+}
+
+/**
+ * What the Dates button says it holds on a phone: "Dates" with no date set,
+ * "Since 1 Jan 2025" with a from date, "Until 31 Dec 2025" with a to date,
+ * both days with the two.
+ */
+export function datesButtonText({ from, to }: HistoryFilters): string {
+  if (from !== '' && to !== '') return dayMonthYearText(from) + ' – ' + dayMonthYearText(to)
+  if (from !== '') return 'Since ' + dayMonthYearText(from)
+  if (to !== '') return 'Until ' + dayMonthYearText(to)
+  return 'Dates'
+}
+
+// ── The list: one section per year, the first 50 rows then Show more ──
+
+/** How many rows the History page shows before Show more (doc/gui/history.md). */
+export const HISTORY_PAGE_SIZE = 50
+
+/** The rows shown: the first HISTORY_PAGE_SIZE, or all of them once Show more is asked. */
+export function visibleHistoryRows<I>(list: I[], showAll: boolean): I[] {
+  return showAll ? list : list.slice(0, HISTORY_PAGE_SIZE)
+}
+
+// ── The list's state carried over a full page load ──
+// A row opens the past-work page on a full page load, which loses the list's
+// state. The row stashes how many rows showed and the scroll position before
+// leaving, and the page restores them when it loads at the same address —
+// Back returns there (navigation.md, "Pages below a section": at the same
+// scroll position). sessionStorage keeps the stash to the tab.
+
+const VIEW_STASH_KEY = 'openmaintenance:history-view'
+
+/** How the list showed when a row was opened: all the rows or the first 50, and the scroll position. */
+export interface HistoryViewState {
+  showAll: boolean
+  scrollY: number
+}
+
+/** Stashes how the list showed at `url` (pathname + search), before a row's full page load. */
+export function stashHistoryView(url: string, view: HistoryViewState): void {
+  sessionStorage.setItem(VIEW_STASH_KEY, JSON.stringify({ url, ...view }))
+}
+
+/** The view stashed for this address, if any; a stash for another address reads as none. */
+export function stashedHistoryView(url: string): HistoryViewState | null {
+  const raw = sessionStorage.getItem(VIEW_STASH_KEY)
+  if (raw === null) return null
+  try {
+    const parsed = JSON.parse(raw) as { url?: unknown, showAll?: unknown, scrollY?: unknown }
+    if (parsed.url !== url) return null
+    return { showAll: parsed.showAll === true, scrollY: typeof parsed.scrollY === 'number' ? parsed.scrollY : 0 }
+  } catch {
+    return null
+  }
+}
+
+/** Clears the stashed view, once the page has restored it. */
+export function clearStashedHistoryView(): void {
+  sessionStorage.removeItem(VIEW_STASH_KEY)
+}
+
+/**
+ * The rows of a newest-first list grouped into one section per year, newest
+ * year first. The list is already sorted, so a year's rows are consecutive.
+ * Undated rows form a last section with no year (''), which renders no
+ * heading.
+ */
+export function historyYearSections<I extends { date?: CalendarDate | null }>(list: I[]): { year: string; rows: I[] }[] {
+  const sections: { year: string; rows: I[] }[] = []
+  for (const inv of list) {
+    const year = inv.date != null && inv.date !== '' ? inv.date.slice(0, 4) : ''
+    const last = sections[sections.length - 1]
+    if (last != null && last.year === year) last.rows.push(inv)
+    else sections.push({ year, rows: [inv] })
+  }
+  return sections
+}
+
+// ── A row's texts (doc/gui/history.md, "History page") ──
+
+/** How many characters of a comment a row shows before the ellipsis. */
+const COMMENT_START_LENGTH = 46
+
+/**
+ * The line under the title: the equipment's name (a standard intervention's
+ * is its task's), then the start of its comment after " · " — the first 46
+ * characters, with an ellipsis when the comment is longer. What is unknown or
+ * unnamed is left out.
+ */
+export function historyItemSubtitle(
+  inv: HistoryIntervention & { comments?: string | null },
   equipments: Pick<Equipment, 'id' | 'name'>[],
   tasks: { id?: number; name?: string; equipmentId?: number }[],
 ): string {
-  const parts: string[] = []
+  let equipmentName: string | undefined
   if (inv.taskId == null) {
-    const eq = equipments.find(e => e.id === inv.equipmentId)
-    if (eq?.name) parts.push(eq.name)
-    if (inv.exceptionalLabel) parts.push(inv.exceptionalLabel)
+    equipmentName = equipments.find(e => e.id === inv.equipmentId)?.name
   } else {
     const task = tasks.find(t => t.id === inv.taskId)
-    const eq = task?.equipmentId != null ? equipments.find(e => e.id === task.equipmentId) : undefined
-    if (eq?.name) parts.push(eq.name)
-    if (task?.name) parts.push(task.name)
+    equipmentName = task?.equipmentId != null ? equipments.find(e => e.id === task.equipmentId)?.name : undefined
   }
-  return parts.join(' / ')
+  const parts: string[] = []
+  if (equipmentName) parts.push(equipmentName)
+  if (inv.comments) {
+    parts.push(inv.comments.length > COMMENT_START_LENGTH
+      ? inv.comments.slice(0, COMMENT_START_LENGTH) + '…'
+      : inv.comments)
+  }
+  return parts.join(' · ')
 }
+
+// ── The empty states (doc/gui/history.md, "Empty") ──
 
 /** Whether any of History's filters is set: an equipment or a group, or either end of the date range. */
 export function hasFilter({ filter, from, to }: HistoryFilters): boolean {
@@ -95,18 +229,19 @@ export function hasFilter({ filter, from, to }: HistoryFilters): boolean {
 }
 
 /**
- * What the History list says when it shows nothing (doc/gui/history.md,
- * "Empty state"). With no intervention at all and no filter set, nothing is
- * logged yet; with no equipment either, it also says to add one first.
- * Otherwise the filters match nothing.
+ * What the History list says when it shows nothing, and the action it offers
+ * (doc/gui/history.md, "Empty"): the filters match nothing, with Clear the
+ * filters; or nothing is logged yet, with Log work — or Add your first
+ * equipment when there is none.
  */
-export function historyEmptyText({ interventionCount, equipmentCount, filters }: {
+export function historyEmptyState({ interventionCount, equipmentCount, filters }: {
   interventionCount: number
   equipmentCount: number
   filters: HistoryFilters
-}): string {
-  if (interventionCount > 0 || hasFilter(filters)) return 'No interventions match your filters.'
-  return equipmentCount === 0
-    ? "No interventions logged yet. Once you add equipments and mark tasks as done, they'll appear here."
-    : "No interventions logged yet. Once you mark tasks as done, they'll appear here."
+}): { text: string; action: 'log-work' | 'add-equipment' | 'clear-filters' } {
+  if (interventionCount > 0 || hasFilter(filters)) return { text: 'Nothing matches these filters.', action: 'clear-filters' }
+  return {
+    text: 'Nothing logged yet. Work you log appears here.',
+    action: equipmentCount === 0 ? 'add-equipment' : 'log-work',
+  }
 }

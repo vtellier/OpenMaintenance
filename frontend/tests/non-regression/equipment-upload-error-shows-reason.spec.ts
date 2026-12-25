@@ -22,13 +22,14 @@ test("a refused document upload shows the backend's reason", async ({ page, expe
       : route.fallback(),
   )
 
-  await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
-  await expect(page.getByText('No documents attached.')).toBeVisible()
-  await page.getByLabel('+ Upload document', { exact: true }).setInputFiles({
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const documents = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Documents', level: 2 }) })
+  await expect(documents).toContainText('No documents yet. Its manual is a good start.')
+  await page.getByLabel('Add a document', { exact: true }).setInputFiles({
     name: 'manual.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4 stand-in for a 60 MB manual'),
   })
 
-  await expect(page.locator('.flash--error')).toHaveText('file exceeds the 50 MB limit')
+  await expect(documents.locator('.flash--error')).toHaveText('file exceeds the 50 MB limit')
 })

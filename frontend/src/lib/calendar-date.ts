@@ -23,16 +23,57 @@
 export type CalendarDate = string
 
 const PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const MS_PER_DAY = 24 * 60 * 60 * 1000
 
 /** Today in the user's timezone: the default date of a new intervention. */
 export function today(): CalendarDate {
   return localDay(new Date())
 }
 
-/** Text shown for a calendar date; '' when there is none. */
-export function formatCalendarDate(date: CalendarDate | null | undefined): string {
+export const MONTH_ABBREVIATIONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * Text shown for a calendar date: "24 Apr", with its year when it is not this
+ * year's ("24 Apr 2027"). A date in the next 120 days leaves its year out even
+ * across New Year; the days are counted in whole days from the local today, so
+ * the text cannot be misread whatever the reader's country (doc/gui/design.md,
+ * "Dates and numbers"). The names are fixed English: the localisation settings
+ * are not built. '' when there is none.
+ */
+export function formatCalendarDate(date: CalendarDate | null | undefined, now: Date = new Date()): string {
   if (date == null || !isCalendarDate(date)) return ''
-  return date
+  const year = Number(date.slice(0, 4))
+  const month = Number(date.slice(5, 7))
+  const day = Number(date.slice(8, 10))
+  const text = day + ' ' + MONTH_ABBREVIATIONS[month - 1]
+  if (year === now.getFullYear()) return text
+  const gap = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / MS_PER_DAY)
+  return gap > 0 && gap <= 120 ? text : text + ' ' + year
+}
+
+/**
+ * A calendar date as "1 Jan 2025": the day, the month and the year, the year
+ * always shown (the Dates button of History says what it holds, whatever the
+ * current year is). '' for a date that is not a calendar date.
+ */
+export function dayMonthYearText(date: CalendarDate): string {
+  if (!isCalendarDate(date)) return ''
+  return Number(date.slice(8, 10)) + ' ' + MONTH_ABBREVIATIONS[Number(date.slice(5, 7)) - 1] + ' ' + date.slice(0, 4)
+}
+
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/**
+ * A calendar date as Home's header reads it: "Thursday 24 December"
+ * (doc/gui/dashboard.md, "Header"). The names are fixed English: the
+ * localisation settings are not built (doc/gui/design.md, "Dates and
+ * numbers"). Read at the date's UTC midnight, so the text is the same in
+ * every timezone: a calendar date has none.
+ */
+export function longDateText(date: CalendarDate): string {
+  const d = utcMidnight(date)
+  return `${WEEKDAY_NAMES[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`
 }
 
 /**
@@ -43,6 +84,34 @@ export function compareCalendarDates(a: CalendarDate | null | undefined, b: Cale
   const x = a ?? ''
   const y = b ?? ''
   return x < y ? -1 : x > y ? 1 : 0
+}
+
+// ── Date arithmetic ──
+
+/** Whole days from the epoch to a calendar date, counted at UTC midnight: no timezone shifts them. */
+export function dayNumber(date: CalendarDate): number {
+  return Date.parse(date + 'T00:00:00Z') / MS_PER_DAY
+}
+
+/** A calendar date plus days: the day that many days later or earlier. */
+export function addDays(date: CalendarDate, days: number): CalendarDate {
+  return utcDay(new Date((dayNumber(date) + days) * MS_PER_DAY))
+}
+
+/** The first day of a calendar date's month. */
+export function firstOfMonth(date: CalendarDate): CalendarDate {
+  return format(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 1)
+}
+
+/**
+ * A calendar date plus months, on the same day of the month, or the target
+ * month's last day when that day does not exist there: Jan 31 + 1 month is
+ * Feb 28, not Mar 3 — the backend's addMonths (doc/data-model.md, #80).
+ */
+export function addMonths(date: CalendarDate, months: number): CalendarDate {
+  const first = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1 + months, 1))
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
+  return format(first.getUTCFullYear(), first.getUTCMonth() + 1, Math.min(Number(date.slice(8, 10)), lastDay))
 }
 
 // ── API boundary ──
@@ -84,7 +153,8 @@ export function apiToday(): Date {
 
 // ── Internals ──
 
-function isCalendarDate(value: string): boolean {
+/** Whether a string is a calendar date, 'YYYY-MM-DD' and a real day. */
+export function isCalendarDate(value: string): boolean {
   if (!PATTERN.test(value)) return false
   const d = new Date(value + 'T00:00:00Z')
   return !isNaN(d.getTime()) && utcDay(d) === value

@@ -17,7 +17,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }
 
 /** Creates a space as the signed-in account and returns its slug. */
@@ -53,7 +53,7 @@ test('each space\'s pages show that space\'s data, by address', async ({ page, e
   // The navigation stays in the space.
   const nav = page.locator('.navbar-desktop').or(page.locator('.navbar-mobile')).filter({ visible: true })
   await expect(nav.getByRole('link', { name: 'History' })).toHaveAttribute('href', `/s/${beta}/history`)
-  await nav.getByRole('link', { name: 'Dashboard' }).click()
+  await nav.getByRole('link', { name: 'Home' }).click()
   await expect(page).toHaveURL(`/s/${beta}/`)
 })
 
@@ -74,7 +74,7 @@ test('/ opens the last space used on this device, or the first one listed', asyn
   // Settings belongs to no space: its sections link to the last one used.
   await page.goto('/settings')
   const nav = page.locator('.navbar-desktop').or(page.locator('.navbar-mobile')).filter({ visible: true })
-  await expect(nav.getByRole('link', { name: 'Equipments' })).toHaveAttribute('href', `/s/${beta}/equipments`)
+  await expect(nav.getByRole('link', { name: 'Equipment' })).toHaveAttribute('href', `/s/${beta}/equipments`)
 
   // A space that is no longer the account's is ignored.
   await page.evaluate(() => localStorage.setItem('openmaintenance.lastSpace', 'no-longer-mine'))
@@ -90,9 +90,9 @@ test('an equipment\'s page moves to the equipment\'s space, replacing the addres
   await page.goto(`/s/${alpha}/equipments/${inBeta.id}/info`)
   await expect(page).toHaveURL(`/s/${beta}/equipments/${inBeta.id}/info`)
   await expect(page.getByRole('heading', { name: 'Moving Beta Pump', level: 1 })).toBeVisible()
-  // The Equipments link is the equipment's space's.
+  // The Equipment link is the equipment's space's.
   const nav = page.locator('.navbar-desktop').or(page.locator('.navbar-mobile')).filter({ visible: true })
-  await expect(nav.getByRole('link', { name: 'Equipments' })).toHaveAttribute('href', `/s/${beta}/equipments`)
+  await expect(nav.getByRole('link', { name: 'Equipment' })).toHaveAttribute('href', `/s/${beta}/equipments`)
 
   // Back skips the wrong address.
   await page.goBack()
@@ -102,6 +102,23 @@ test('an equipment\'s page moves to the equipment\'s space, replacing the addres
   await page.goto(`/s/some-old-slug/equipments/${inBeta.id}`)
   await expect(page).toHaveURL(`/s/${beta}/equipments/${inBeta.id}`)
   await expect(page.getByRole('heading', { name: 'Moving Beta Pump', level: 1 })).toBeVisible()
+})
+
+test('a job\'s past-work page moves to the job\'s space, replacing the address', async ({ page, expectErrors }) => {
+  expectErrors(failedRequest('/api/session', 401))
+  const { alpha, beta, inBeta } = await accountWithTwoSpaces(page, 'MovingJob')
+  const task = await apiPost(page, `/spaces/${beta}/tasks`, { equipment_id: inBeta.id, name: 'MovingJob Beta Service', months_interval: 12 })
+  const inv = await apiPost(page, `/spaces/${beta}/interventions`, { task_id: task.id, date: '2026-04-24' })
+
+  await page.goto(`/s/${alpha}/history`)
+  await page.goto(`/s/${alpha}/history/${inv.id}`)
+  await expect(page).toHaveURL(`/s/${beta}/history/${inv.id}`)
+  await expect(page.getByRole('heading', { name: 'MovingJob Beta Service', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Not here any more' })).toHaveCount(0)
+
+  // Back skips the wrong address.
+  await page.goBack()
+  await expect(page).toHaveURL(`/s/${alpha}/history`)
 })
 
 test('an old /equipments/{id} bookmark opens the equipment in its own space', async ({ page, expectErrors }) => {

@@ -18,7 +18,7 @@ async function signedIn(page: Page, username: string) {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: /^(Dashboard|Welcome, )/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }
 
 test('an account that is not an admin sees no Instance section and no update status', async ({ page, expectErrors }) => {
@@ -81,9 +81,8 @@ test('Accounts lists every account: the own one marked, the others with their la
   const own = accountRow(page, admin)
   await expect(own).toContainText(`${admin} · admin (you)`)
   await expect(own).toContainText('Last seen today')
-  const today = new Date()
-  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  await expect(own).toContainText(`Created ${day}`)
+  // The short date format of the new look ("24 Dec"), not YYYY-MM-DD.
+  await expect(own).toContainText(/Created \d{1,2} [A-Z][a-z]{2}( \d{4})?/)
   await expect(own.getByRole('button')).toHaveCount(0)
 
   const other = accountRow(page, member)
@@ -173,7 +172,7 @@ test('Remove asks first, in the danger style, and the account leaves the list', 
   await row.getByRole('button', { name: `Actions for ${member}` }).click()
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   const remove = dialog.getByRole('button', { name: 'Remove', exact: true })
-  await expect(remove).toHaveClass(/btn--danger/)
+  await expect(remove).toHaveClass(/button--danger/)
   await remove.click()
   await expect(dialog).toHaveCount(0)
   await expect(row).toHaveCount(0)
@@ -230,7 +229,7 @@ test('Create invite shows its link once, and the pending list can cancel it with
   // The token is not shown again: the list has the invite, not its link.
   await expect(invites).toHaveCount(1)
   await expect(invites).toContainText('expires in 7 days')
-  await expect(invites).toContainText(/created \d{4}-\d{2}-\d{2}/)
+  await expect(invites).toContainText(/created \d{1,2} [A-Z][a-z]{2}( \d{4})?/)
   // exact: getByLabel matches substrings of every aria-label, and the accounts
   // list holds "Actions for <name>" buttons, so an account name containing
   // "link" (the second-factor suite's factor-link, for one) would match.
@@ -277,6 +276,15 @@ test('the Instance section fits the screen, even with the longest username and a
   const width = page.viewportSize()!.width
   const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth)
   await expect.poll(pageWidth, { message: 'the list is no wider than the screen' }).toBeLessThanOrEqual(width)
+
+  // A button's word is never cut in two to make room for the text beside it
+  // (#327): at 360 px a pending invite's Cancel stays on one line.
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.getByRole('button', { name: 'Create invite' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  const cancel = await page.getByRole('button', { name: 'Cancel', exact: true }).first().boundingBox()
+  expect(cancel!.height).toBeLessThanOrEqual(48)
+  await page.setViewportSize({ width, height: 780 })
 
   await row.getByRole('button', { name: `Actions for ${longName}` }).click()
   await expect(page.getByRole('button', { name: 'Reset password' })).toBeVisible()

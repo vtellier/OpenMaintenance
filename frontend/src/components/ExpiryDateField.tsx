@@ -7,15 +7,15 @@ export interface ExpiryDateFieldProps {
 }
 
 /**
- * The required Expiry date field of an intervention on an expiry task, in the
- * intervention form. The form shows it only for an expiry task (isExpiryTask
- * in lib/interventionForm.ts).
+ * The required New expiry date field of an intervention on an expiry task, in
+ * the intervention form (doc/gui/interventions.md, "Edit past work"). The form
+ * shows it only for an expiry task (isExpiryTask in lib/interventionForm.ts).
  */
 export function ExpiryDateField({ value, onChange }: ExpiryDateFieldProps) {
   return (
     <div className="form-field">
-      <label className="form-field__label">Expiry date *</label>
-      <input type="date" aria-label="Expiry date" value={value} onChange={e => onChange(e.target.value)} />
+      <label className="form-field__label">New expiry date *</label>
+      <input type="date" aria-label="New expiry date" value={value} onChange={e => onChange(e.target.value)} />
     </div>
   )
 }

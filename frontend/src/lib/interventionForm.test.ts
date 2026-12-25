@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, save,
-  selectEquipment, showsHours, taskChoices, toRequest, withExceptional,
+  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursLabel, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, readingHint, save,
+  selectEquipment, showsHours, taskChoices, toRequest, whatWasDoneMode, whatWasDoneText, withExceptional,
 } from '@/lib/interventionForm'
 
 const engine = { id: 1, name: 'Engine', tracksHours: true, hours: 120 }
@@ -63,7 +63,7 @@ describe('prefill', () => {
 
       expect(form).toEqual({
         editId: null, equipmentId: 1, taskId: null, isExceptional: false, exceptionalLabel: '',
-        date: '2026-06-22', hours: 120, expiryDate: '', location: '', performedBy: '', comments: '',
+        date: '2026-06-22', hours: 120, hoursCurrent: true, expiryDate: '', location: '', performedBy: '', comments: '',
       })
     })
 
@@ -79,7 +79,7 @@ describe('prefill', () => {
 
       expect(form).toEqual({
         editId: null, equipmentId: 1, taskId: 10, isExceptional: false, exceptionalLabel: '',
-        date: '2026-06-22', hours: 120, expiryDate: '', location: '', performedBy: '', comments: '',
+        date: '2026-06-22', hours: 120, hoursCurrent: true, expiryDate: '', location: '', performedBy: '', comments: '',
       })
     })
 
@@ -200,6 +200,17 @@ describe('toRequest', () => {
     expect(toRequest({ ...standard, equipmentId: 2, hours: 50 }, ctx).interventionInput.hoursAt).toBeUndefined()
   })
 
+  // Issue #324 review: an edit whose equipment no longer tracks hours hides
+  // the reading field, and the save must still send the stored reading back —
+  // the PUT replaces the whole row, so omitting it would erase it.
+  it('an edit sends the stored reading back once the equipment no longer tracks hours', () => {
+    const untracked = { ...ctx, equipments: ctx.equipments.map(e => (e.id === 1 ? { ...e, tracksHours: false } : e)) }
+    const form = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-05-03', hoursAt: 110 } }, untracked)
+
+    expect(showsHours(form, untracked)).toBe(false)
+    expect(toRequest(form, untracked).interventionInput.hoursAt).toBe(110)
+  })
+
   it('an exceptional intervention sends its equipment and label instead of a task', () => {
     const req = toRequest({ ...exceptional, exceptionalLabel: ' Replaced impeller ' }, ctx)
 
@@ -300,7 +311,7 @@ describe('save', () => {
   it('returns a generic reason when the backend gives none', async () => {
     const { api } = fakeApi(new Response('oops', { status: 500 }))
 
-    expect(await save(standard, ctx, 'our-boat', api)).toBe('Failed to save intervention')
+    expect(await save(standard, ctx, 'our-boat', api)).toBe('Failed to save job')
   })
 })
 
@@ -330,6 +341,41 @@ describe('selectEquipment', () => {
     expect(form).toMatchObject({ equipmentId: 3, hours: null })
     expect(toRequest({ ...form, taskId: 13 }, ctx).interventionInput.hoursAt).toBeUndefined()
   })
+
+  // Issue #324 review: on an edit, Change to another equipment and back must
+  // not leave the equipment's current reading in place of the stored one.
+  describe('on an edit', () => {
+    const winch = { id: 4, name: 'Winch', tracksHours: true, hours: 300 }
+    const editCtx = { ...ctx, equipments: [...ctx.equipments, winch] }
+
+    it('restores the stored reading when the job\'s own equipment is picked again', () => {
+      const form = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-05-03', hoursAt: 110 } }, editCtx)
+
+      selectEquipment(form, 4, editCtx)
+      expect(form).toMatchObject({ equipmentId: 4, hours: 300 })
+
+      selectEquipment(form, 1, editCtx)
+      expect(form).toMatchObject({ equipmentId: 1, hours: 110 })
+    })
+
+    it('restores an empty reading when the job was logged without one', () => {
+      const form = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-05-03' } }, editCtx)
+
+      selectEquipment(form, 4, editCtx)
+      selectEquipment(form, 1, editCtx)
+
+      expect(form.hours).toBeNull()
+    })
+
+    it('keeps prefilling the current reading on a new log', () => {
+      const form = prefill({ new: { equipmentId: 1 } }, editCtx)
+
+      selectEquipment(form, 4, editCtx)
+      selectEquipment(form, 1, editCtx)
+
+      expect(form.hours).toBe(120)
+    })
+  })
 })
 
 // Issue #113: the equipment picker still offers decommissioned equipments, so
@@ -345,16 +391,72 @@ describe('equipmentChoices', () => {
     ])).toEqual([
       { id: 2, label: 'Main engine' },
       { id: 4, label: 'Anchor windlass' },
-      { id: 1, label: 'Old dinghy (decommissioned)' },
-      { id: 3, label: 'Bow thruster (decommissioned)' },
+      { id: 1, label: 'Old dinghy (out of service)' },
+      { id: 3, label: 'Bow thruster (out of service)' },
     ])
   })
 })
 
 describe('formTitle', () => {
-  it('reads "Edit intervention" for an intervention being edited, "Log intervention" otherwise', () => {
-    expect(formTitle({ editId: 7 })).toBe('Edit intervention')
-    expect(formTitle({ editId: null })).toBe('Log intervention')
+  it('reads "Edit this job" for a job being edited, "Log work" otherwise', () => {
+    expect(formTitle({ editId: 7 })).toBe('Edit this job')
+    expect(formTitle({ editId: null })).toBe('Log work')
+  })
+
+  it('reads "Edit the hour meter replacement" or "Hour meter replaced" in replacement mode', () => {
+    expect(formTitle({ editId: 7, replacement: { meterStart: 0 } })).toBe('Edit the hour meter replacement')
+    expect(formTitle({ editId: null, replacement: { meterStart: 0 } })).toBe('Hour meter replaced')
+  })
+})
+
+// The edit form shows what was done as text, with Change to pick another
+// task, equipment or one-off repair (doc/gui/interventions.md, "Edit past
+// work"); a replacement's text cannot change, it cannot move
+// (doc/gui/interventions.md, "Hour-meter replacement mode").
+describe('whatWasDoneMode', () => {
+  it('shows the pickers on a new log, the text with Change on an edit', () => {
+    expect(whatWasDoneMode({ editId: null })).toBe('pickers')
+    expect(whatWasDoneMode({ editId: 7 })).toBe('changeable')
+  })
+
+  it('fixes the text on an hour-meter replacement, new or edited', () => {
+    expect(whatWasDoneMode({ editId: null, replacement: { meterStart: 0 } })).toBe('fixed')
+    expect(whatWasDoneMode({ editId: 7, replacement: { meterStart: null } })).toBe('fixed')
+  })
+})
+
+describe('whatWasDoneText', () => {
+  it('reads the equipment and the task', () => {
+    expect(whatWasDoneText({ equipmentId: 1, taskId: 10, isExceptional: false }, ctx)).toBe('Engine · Oil change')
+  })
+
+  it('reads the equipment and one-off repair on a one-off repair', () => {
+    expect(whatWasDoneText({ equipmentId: 1, taskId: null, isExceptional: true }, ctx)).toBe('Engine · one-off repair')
+  })
+
+  it('reads the equipment alone on a replacement', () => {
+    expect(whatWasDoneText({ equipmentId: 1, taskId: null, isExceptional: true, replacement: { meterStart: 0 } }, ctx)).toBe('Engine')
+  })
+
+  it('omits what is unknown', () => {
+    expect(whatWasDoneText({ equipmentId: null, taskId: 10, isExceptional: false }, ctx)).toBe('Oil change')
+    expect(whatWasDoneText({ equipmentId: 99, taskId: null, isExceptional: false }, ctx)).toBe('')
+  })
+})
+
+// The reading field's label: Hours on a new log, Hour meter on an edit
+// (doc/gui/interventions.md, "Edit past work"), the old counter's last
+// reading on a replacement (doc/gui/interventions.md, "Hour-meter
+// replacement mode").
+describe('hoursLabel', () => {
+  it('reads Hours on a new log, Hour meter on an edit', () => {
+    expect(hoursLabel({ editId: null })).toBe('Hours')
+    expect(hoursLabel({ editId: 7 })).toBe('Hour meter')
+  })
+
+  it("reads Old counter's last reading on a replacement, new or edited", () => {
+    expect(hoursLabel({ editId: null, replacement: { meterStart: 0 } })).toBe("Old counter's last reading")
+    expect(hoursLabel({ editId: 7, replacement: { meterStart: 0 } })).toBe("Old counter's last reading")
   })
 })
 
@@ -382,17 +484,18 @@ describe('showsHours', () => {
 })
 
 // A reading lower than the equipment's current one is allowed, and warned
-// about inline under Hours (doc/gui/interventions.md, "Validation rules").
+// about inline under Hours with the spec's words (doc/gui/interventions.md,
+// "Step 2: details", 3).
 describe('hoursWarning', () => {
   it("warns when the reading entered is lower than the equipment's current one", () => {
     expect(hoursWarning({ equipmentId: 1, hours: 100 }, ctx)).toBe(
-      "Lower than the equipment's current reading of 120 h. The equipment's hours will not be lowered.",
+      'Lower than the current 120 h. The equipment keeps its reading.',
     )
   })
 
   it('a reading of 0 is a reading: it warns too when the equipment has one', () => {
     expect(hoursWarning({ equipmentId: 1, hours: 0 }, ctx)).toBe(
-      "Lower than the equipment's current reading of 120 h. The equipment's hours will not be lowered.",
+      'Lower than the current 120 h. The equipment keeps its reading.',
     )
   })
 
@@ -413,6 +516,47 @@ describe('hoursWarning', () => {
     expect(hoursWarning({ equipmentId: 2, hours: 50 }, ctx)).toBeNull()
     expect(hoursWarning({ equipmentId: 99, hours: 50 }, ctx)).toBeNull()
     expect(hoursWarning({ equipmentId: null, hours: 50 }, ctx)).toBeNull()
+  })
+})
+
+// The hint under the reading field when it holds today's reading on a date in
+// the past (doc/gui/interventions.md, "Step 2: details", 3); issue #324
+// review: it was missing from the intervention form.
+describe('readingHint', () => {
+  const now = '2026-06-22'
+
+  it('asks what the counter showed that day on a past date over an untouched current reading', () => {
+    expect(readingHint({ ...standard, date: '2026-06-20', hoursCurrent: true }, now)).toBe('This is today\'s reading. What did it show that day?')
+  })
+
+  it('is not there on today\'s date, an empty one, an edited field, or no reading', () => {
+    const form = { ...standard, date: '2026-06-20', hoursCurrent: true }
+    expect(readingHint({ ...form, date: now }, now)).toBeNull()
+    expect(readingHint({ ...form, date: '' }, now)).toBeNull()
+    expect(readingHint({ ...form, hoursCurrent: false }, now)).toBeNull()
+    expect(readingHint({ ...form, hours: null }, now)).toBeNull()
+  })
+
+  it('is never there on an edit\'s stored reading, even one equal to the current', () => {
+    const stored = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-06-20', hoursAt: 120 } }, ctx)
+    expect(stored.hours).toBe(120) // equal to the engine's current reading
+    expect(readingHint(stored, now)).toBeNull()
+  })
+
+  it('shows once Change picks another equipment on a past date, and goes back on the job\'s own', () => {
+    const winch = { id: 4, name: 'Winch', tracksHours: true, hours: 300 }
+    const editCtx = { ...ctx, equipments: [...ctx.equipments, winch] }
+    const form = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-06-20', hoursAt: 110 } }, editCtx)
+
+    selectEquipment(form, 4, editCtx)
+    expect(readingHint(form, now)).toBe('This is today\'s reading. What did it show that day?')
+
+    selectEquipment(form, 1, editCtx)
+    expect(readingHint(form, now)).toBeNull()
+  })
+
+  it('is not there in replacement mode', () => {
+    expect(readingHint({ ...standard, date: '2026-06-20', hoursCurrent: true, replacement: { meterStart: 0 } }, now)).toBeNull()
   })
 })
 
@@ -457,6 +601,19 @@ describe('doubtLeftByEdit', () => {
   })
 })
 
+describe('save without an answer (#342)', () => {
+  const dropped = { createIntervention: async () => { throw new Error('network') }, updateIntervention: async () => { throw new Error('network') } }
+
+  it('says no answer came when the job may have been saved: a new one, an edit and an hour-meter replacement', async () => {
+    const message = 'No answer from the server. Check the history before saving again.'
+    const replacement = prefill({ replacement: { equipmentId: 1 } }, ctx)
+
+    expect(await save(standard, ctx, 'our-boat', dropped)).toBe(message)
+    expect(await save({ ...standard, editId: 7 }, ctx, 'our-boat', dropped)).toBe(message)
+    expect(await save(replacement, ctx, 'our-boat', dropped)).toBe(message)
+  })
+})
+
 describe('deleteIntervention', () => {
   function fakeApi(failure?: Error) {
     const calls: { id: number }[] = []
@@ -486,10 +643,10 @@ describe('deleteIntervention', () => {
     expect(await deleteIntervention({ ...logged, hoursAt: 100 }, doubtCtx, api)).toEqual({ doubt: null })
   })
 
-  it('resolves to "Failed to delete intervention", whatever the backend says', async () => {
+  it('resolves to "Failed to delete job", whatever the backend says', async () => {
     const response = new Response(JSON.stringify({ error: 'database is locked' }), { status: 500 })
     const { api } = fakeApi(new ResponseError(response))
 
-    expect(await deleteIntervention(logged, doubtCtx, api)).toEqual({ error: 'Failed to delete intervention' })
+    expect(await deleteIntervention(logged, doubtCtx, api)).toEqual({ error: 'Failed to delete job' })
   })
 })

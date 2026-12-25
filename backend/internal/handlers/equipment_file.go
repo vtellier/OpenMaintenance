@@ -54,12 +54,12 @@ func (h *Handler) UploadEquipmentFile(ctx echo.Context, equipmentId int) error {
 	return ctx.JSON(201, fileInfo(documentsURL(equipmentId), a))
 }
 
-func (h *Handler) GetEquipmentFile(ctx echo.Context, equipmentId int, filename string) error {
+func (h *Handler) GetEquipmentFile(ctx echo.Context, equipmentId int, filename string, params generated.GetEquipmentFileParams) error {
 	extendWriteDeadline(ctx)
 	if _, ok, err := h.loadEquipment(ctx, equipmentId); !ok {
 		return err
 	}
-	return h.serveAttachment(ctx, attachments.EquipmentDocuments(equipmentId), filename)
+	return h.serveDocument(ctx, attachments.EquipmentDocuments(equipmentId), filename, params.View)
 }
 
 func (h *Handler) DeleteEquipmentFile(ctx echo.Context, equipmentId int, filename string) error {

@@ -34,14 +34,14 @@ const noun = (n: number, singular: string, plural = singular + 's') => `${n} ${n
  */
 export function deleteSummary(counts: DeleteCounts, members: number): string {
   const parts = [
-    counts.equipments > 0 && noun(counts.equipments, 'equipment'),
+    counts.equipments > 0 && noun(counts.equipments, 'equipment', 'equipment'),
     counts.tasks > 0 && noun(counts.tasks, 'task'),
-    counts.interventions > 0 && noun(counts.interventions, 'intervention'),
+    counts.interventions > 0 && noun(counts.interventions, 'job'),
     counts.photos > 0 && noun(counts.photos, 'photo'),
   ].filter((p): p is string => p !== false)
   const lost = parts.length === 0
     ? 'The space is empty.'
-    : `This deletes ${parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]}, with the equipments' documents.`
+    : `This deletes ${parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]}, with the equipment's documents.`
   const people = members === 1
     ? 'Its 1 member loses access; their account stays.'
     : `Its ${members} members lose access; their accounts stay.`

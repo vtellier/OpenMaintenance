@@ -105,8 +105,8 @@ export function SpaceDeletePage({ slug }: { slug: string }) {
         </div>
 
         <div className="form__actions">
-          <a href={backHref} className="btn">Cancel</a>
-          <button type="submit" className="btn btn--danger" disabled={deleting || !canDeleteSpace(space.name, typed)}>
+          <a href={backHref} className="button button--secondary">Cancel</a>
+          <button type="submit" className="button button--danger" disabled={deleting || !canDeleteSpace(space.name, typed)}>
             {deleting ? 'Deleting…' : 'Delete space'}
           </button>
         </div>

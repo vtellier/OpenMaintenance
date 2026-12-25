@@ -42,13 +42,18 @@ function startOfDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 }
 
-/** When an account was last seen: "Last seen today", "yesterday", "N days ago", or "Never". */
+/**
+ * When an account was last seen: "Last seen today", "yesterday", "N days ago"
+ * up to 60 days, then "N months ago" (doc/gui/design.md, "Dates and numbers"),
+ * or "Never".
+ */
 export function lastSeenText(lastSeenAt: Date | null, now: Date): string {
   if (lastSeenAt === null) return 'Never'
   const days = Math.round((startOfDay(now) - startOfDay(lastSeenAt)) / MS_PER_DAY)
   if (days <= 0) return 'Last seen today'
   if (days === 1) return 'Last seen yesterday'
-  return 'Last seen ' + days + ' days ago'
+  if (days <= 60) return 'Last seen ' + days + ' days ago'
+  return 'Last seen ' + Math.floor(days / 30) + ' months ago'
 }
 
 export interface AccountRow {
@@ -58,7 +63,7 @@ export interface AccountRow {
   roleSuffix: string
   /** The account of the admin who is signed in: shown with "(you)" and no actions. */
   you: boolean
-  /** "Created 2026-06-01". */
+  /** "Created 1 Jun". */
   createdAt: string
   lastSeen: string
   /** Its password is still empty: "Password not chosen yet". */
@@ -72,7 +77,7 @@ export function accountRowOf(account: Account, me: string, now: Date): AccountRo
     admin: account.admin,
     roleSuffix: (account.admin ? ' · admin' : '') + (account.secondFactor ? ' · second factor' : ''),
     you: account.username.toLowerCase() === me.toLowerCase(),
-    createdAt: 'Created ' + formatTimestampDate(account.createdAt),
+    createdAt: 'Created ' + formatTimestampDate(account.createdAt, now),
     lastSeen: lastSeenText(account.lastSeenAt, now),
     passwordNotChosen: !account.passwordSet,
   }
@@ -149,7 +154,7 @@ export interface InviteRow {
   id: number
   /** "by alice", or "by a removed account". */
   createdBy: string
-  /** "created 2026-06-22". */
+  /** "created 22 Jun". */
   createdAt: string
   expires: string
 }
@@ -158,7 +163,7 @@ export function inviteRowOf(invite: Invite, now: Date): InviteRow {
   return {
     id: invite.id,
     createdBy: 'by ' + (invite.createdBy ?? 'a removed account'),
-    createdAt: 'created ' + formatTimestampDate(invite.createdAt),
+    createdAt: 'created ' + formatTimestampDate(invite.createdAt, now),
     expires: expiresText(invite.expiresAt, now),
   }
 }

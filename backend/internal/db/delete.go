@@ -2,6 +2,7 @@ package db
 
 import (
 	"database/sql"
+	"strings"
 
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 )
@@ -12,8 +13,8 @@ import (
 // transaction is committed (doc/file-storage.md, "Entity deletion cascade").
 
 // DeleteEquipment deletes an equipment, its tasks, all its interventions
-// (exceptional ones included), its documents and the photos of its tasks and
-// interventions. It returns
+// (exceptional ones included), its documents, its photo and the photos of its
+// tasks and interventions. It returns
 // sql.ErrNoRows, deleting nothing, when the equipment does not exist.
 func DeleteEquipment(db *sql.DB, files *attachments.Store, id int) error {
 	return deleteInTx(db, func(tx *sql.Tx) (func(), error) {
@@ -120,6 +121,20 @@ func DeleteIntervention(db *sql.DB, files *attachments.Store, id int) error {
 		}
 		return deleteInterventions(tx, files, "id = ?", id)
 	})
+}
+
+// DeleteInterventionsTx deletes, in tx, the interventions the ids name and
+// their photo rows. The caller runs removeFiles once tx is committed; it runs
+// inside the caller's transaction, so an undo deletes the jobs and puts back
+// what they changed together or not at all.
+func DeleteInterventionsTx(tx *sql.Tx, files *attachments.Store, ids []int) (removeFiles func(), err error) {
+	placeholders := make([]string, len(ids))
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		placeholders[i] = "?"
+		args[i] = id
+	}
+	return deleteInterventions(tx, files, "id IN ("+strings.Join(placeholders, ",")+")", args...)
 }
 
 // requireRow returns sql.ErrNoRows when table, one of the owner tables above,

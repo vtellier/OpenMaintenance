@@ -2,13 +2,15 @@ import { API, expect, test } from '../fixtures'
 
 /**
  * Bug: on the Equipments page, a task overdue by hours whose calendar due date
- * is still in the future shows "Overdue — today" instead of the hours overdue.
- * The page guessed the trigger from the next due date; Dashboard and Equipment
- * detail had been fixed for the same case in #52, this page had not.
+ * is still in the future was not counted as overdue: the page guessed the
+ * trigger from the next due date. Dashboard and Equipment detail had been
+ * fixed for the same case in #52, this page had not. Since #322 the card shows
+ * the count of its overdue tasks, not their timing text, so the bug would show
+ * as a due-soon line ("Next on …") instead of "1 overdue".
  * Issue: https://github.com/vtellier/OpenMaintenance/issues/67
  * Fixed in: open
  */
-test('equipments card shows the hours overdue, not "today", for a task overdue by hours', async ({ page }) => {
+test('equipments card counts a task overdue by hours as overdue, not due soon, when its calendar due date is in the future', async ({ page }) => {
   // Hour-meter at 1000 h. The task was never performed, so its hours baseline
   // is 0 and it was due at 500 h: overdue by 500 h. Its 24-month interval puts
   // the calendar due date about two years ahead.
@@ -30,12 +32,8 @@ test('equipments card shows the hours overdue, not "today", for a task overdue b
 
   await page.goto('/s/my-space/equipments')
 
-  const due = page
-    .locator('.equipment-card')
-    .filter({ hasText: 'Equipments Hours Overdue Eq' })
-    .locator('.equipment-card__due')
-
-  await expect(due).toContainText('Overdue')
-  // Fixed behaviour: the hours past due, as on Dashboard and Equipment detail.
-  await expect(due).toContainText('Hours Overdue Task — 500 h ago')
+  const card = page.locator('.card').filter({ hasText: 'Equipments Hours Overdue Eq' })
+  await expect(card).toContainText('1 overdue')
+  await expect(card).not.toContainText('Next on')
+  await expect(card).not.toContainText('h left')
 })

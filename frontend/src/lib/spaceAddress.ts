@@ -12,10 +12,15 @@ export type SpacePageKind =
   | { page: 'dashboard' }
   | { page: 'equipments' }
   | { page: 'history' }
+  | { page: 'past-work', id: number }
   | { page: 'space' }
   | { page: 'space-delete' }
   | { page: 'equipment', id: number, view: 'detail', tab: DetailTab }
   | { page: 'equipment', id: number, view: EquipmentView }
+  | { page: 'task', id: number }
+  | { page: 'set-aside' }
+  | { page: 'log' }
+  | { page: 'search' }
 
 /**
  * The address of a page of the space: `rest` is the page's path inside the
@@ -36,6 +41,8 @@ export function parseSpaceAddress(pathname: string): { slug: string, rest: strin
 }
 
 const equipmentDetailRe = /^\/equipments\/(\d+)(?:\/(history|documents|info))?$/
+const taskRe = /^\/tasks\/(\d+)$/
+const pastWorkRe = /^\/history\/(\d+)$/
 const equipmentViews: ReadonlyArray<[RegExp, EquipmentView]> = [
   [/^\/equipments\/(\d+)\/edit$/, 'edit'],
   [/^\/equipments\/(\d+)\/edit\/hours$/, 'hours'],
@@ -49,6 +56,9 @@ export function spacePage(rest: string): SpacePageKind | null {
   if (rest === '/') return { page: 'dashboard' }
   if (rest === '/equipments') return { page: 'equipments' }
   if (rest === '/history') return { page: 'history' }
+  if (rest === '/set-aside') return { page: 'set-aside' }
+  if (rest === '/log') return { page: 'log' }
+  if (rest === '/search') return { page: 'search' }
   if (rest === '/space') return { page: 'space' }
   if (rest === '/space/delete') return { page: 'space-delete' }
   for (const [re, view] of equipmentViews) {
@@ -57,6 +67,10 @@ export function spacePage(rest: string): SpacePageKind | null {
   }
   const detail = rest.match(equipmentDetailRe)
   if (detail) return { page: 'equipment', id: Number(detail[1]), view: 'detail', tab: (detail[2] ?? '') as DetailTab }
+  const task = rest.match(taskRe)
+  if (task) return { page: 'task', id: Number(task[1]) }
+  const pastWork = rest.match(pastWorkRe)
+  if (pastWork) return { page: 'past-work', id: Number(pastWork[1]) }
   return null
 }
 
@@ -72,7 +86,11 @@ export function isSpaceSettingsPage(rest: string): boolean {
  */
 export function legacySpacePage(pathname: string): SpacePageKind | null {
   if (pathname === '/') return null
-  return isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
+  const page = isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
+  // The task page, the Can't do yet page, the Log work page, the past-work
+  // page and the Search page are new (v3.0.0 and this release): no address
+  // from before v2.1.0 names one.
+  return page?.page === 'task' || page?.page === 'set-aside' || page?.page === 'log' || page?.page === 'past-work' || page?.page === 'search' ? null : page
 }
 
 /**

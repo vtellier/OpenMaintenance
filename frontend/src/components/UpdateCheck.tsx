@@ -65,7 +65,7 @@ export function UpdateCheck() {
       <div className="update-check">
         <button
           type="button"
-          className="btn btn--small update-check__button"
+          className="button button--secondary update-check__button"
           onClick={onCheck}
           disabled={checking}
           aria-busy={checking ? 'true' : undefined}

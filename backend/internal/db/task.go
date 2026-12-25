@@ -7,7 +7,7 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-const taskColumns = "id, equipment_id, name, description, kind, hours_interval, months_interval, current_expiry_date, created_at, updated_at"
+const taskColumns = "id, equipment_id, name, description, kind, hours_interval, months_interval, current_expiry_date, aside_reason, aside_note, aside_until, aside_since, created_at, updated_at"
 
 func scanTask(s interface {
 	Scan(...any) error
@@ -22,6 +22,10 @@ func scanTask(s interface {
 		&task.HoursInterval,
 		&task.MonthsInterval,
 		&currentExpiryDate,
+		&task.AsideReason,
+		&task.AsideNote,
+		&task.AsideUntil,
+		&task.AsideSince,
 		&task.CreatedAt,
 		&task.UpdatedAt,
 	)
@@ -70,7 +74,8 @@ func CreateTask(db *sql.DB, spaceID int64, task *models.Task) error {
 	return nil
 }
 
-func GetTask(db *sql.DB, id int) (*models.Task, error) {
+// GetTask reads a task, on its own or inside the caller's transaction.
+func GetTask(db rowQuerier, id int) (*models.Task, error) {
 	row := db.QueryRow("SELECT "+taskColumns+" FROM tasks WHERE id = ?", id)
 
 	task := &models.Task{}
@@ -111,6 +116,36 @@ func ListTasks(db *sql.DB, spaceID int64) ([]models.Task, error) {
 
 func ListTasksByEquipment(db *sql.DB, equipmentID int) ([]models.Task, error) {
 	return listTasks(db, "SELECT "+taskColumns+" FROM tasks WHERE equipment_id = ?", equipmentID)
+}
+
+// SetTaskAside stores the four set-aside values of a task, replacing the
+// previous ones (doc/data-model.md, "Set aside"). A nil value clears the
+// column.
+func SetTaskAside(db *sql.DB, id int, reason, note, until, since *string) error {
+	return InTx(db, func(tx *sql.Tx) error {
+		_, err := tx.Exec(
+			"UPDATE tasks SET aside_reason = ?, aside_note = ?, aside_until = ?, aside_since = ?, updated_at = ? WHERE id = ?",
+			reason, note, until, since, time.Now(), id,
+		)
+		return err
+	})
+}
+
+// ClearTaskAside brings a task back: its set-aside columns are cleared.
+func ClearTaskAside(db *sql.DB, id int) error {
+	return SetTaskAside(db, id, nil, nil, nil, nil)
+}
+
+// RestoreTaskStateTx puts back, in tx, the set-aside columns and the current
+// expiry date an undo token held before a batch. A nil value clears the
+// column. It runs inside the caller's transaction, so an undo restores the
+// tasks and deletes the jobs together or not at all.
+func RestoreTaskStateTx(tx *sql.Tx, id int, reason, note, until, since, currentExpiryDate *string) error {
+	_, err := tx.Exec(
+		"UPDATE tasks SET aside_reason = ?, aside_note = ?, aside_until = ?, aside_since = ?, current_expiry_date = ?, updated_at = ? WHERE id = ?",
+		reason, note, until, since, currentExpiryDate, time.Now(), id,
+	)
+	return err
 }
 
 func listTasks(db *sql.DB, query string, args ...any) ([]models.Task, error) {

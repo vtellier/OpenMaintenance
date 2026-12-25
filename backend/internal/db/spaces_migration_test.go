@@ -336,7 +336,7 @@ func TestNewDatabase_StartsWithOneEmptySpace(t *testing.T) {
 // Issue #233: an equipment and a group are created in the space they are given.
 func TestCreateEquipmentAndGroup_GoInTheGivenSpace(t *testing.T) {
 	database := openTestDB(t)
-	other, err := CreateSpace(database, 0, "Other", time.Now())
+	other, err := CreateSpace(database, 0, "Other", "none", time.Now())
 	if err != nil {
 		t.Fatalf("CreateSpace: %v", err)
 	}

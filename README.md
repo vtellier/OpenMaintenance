@@ -4,20 +4,28 @@ OpenMaintenance is a **minimalist**, self-hostable, free, and open-source web ap
 
 Define your own maintenance program, log interventions, and see at a glance what is due, soon-due, or overdue.
 
+![Home: the overdue tasks first, then what may be overdue and what is coming up](./doc/images/home.png)
+
+| An equipment and its maintenance program | On a phone |
+|---|---|
+| ![The page of an equipment, with its photo, tasks and past work](./doc/images/equipment.png) | <img src="./doc/images/home-phone.png" alt="Home on a phone, with the bottom tabs" width="240"> |
+
 ## Features
 
-- **Dashboard** — see all upcoming and overdue tasks at a glance, and the ones that still lack a value (a reading, an expiry or commissioning date)
+- **Home** — the overdue tasks first, the ones that still lack a value (a reading, an expiry or commissioning date), a timeline of what is coming up, and a short tour on the first visit
+- **Set aside** — a task that waits for a part, a professional or the right moment moves to "Can't do yet" until you bring it back
+- **Log work** — log several jobs at once, with photos, and undo if you got it wrong
+- **Search** — find tasks, equipment, past work and documents
+- **Photos** — of an equipment, a task or a job
 - **Multiple equipments** — manage any number of devices in one place, each with a custom emoji icon
 - **Equipment groups** — gather equipments into collapsible groups (e.g. "Winches") to keep a long list readable; a collapsed group still shows its worst status, and History can filter by group; the inline "+ New group" form closes when a group is picked
-- **Decommissioned equipment** — mark gear that left service (sold, removed, replaced) with its date: its tasks are never due and it leaves the Dashboard, while its history stays and past work can still be logged
+- **Decommissioned equipment** — mark gear that left service (sold, removed, replaced) with its date: its tasks are never due and it leaves Home, while its history stays and past work can still be logged
 - **Custom maintenance program** — define tasks by time interval, hour-meter interval, or both
 - **Expiry tasks** — track parts that carry a printed expiry date (e.g. a life jacket's CO2 cartridge), due on the date of the part fitted
 - **Export tasks** — copy chosen tasks, with their last intervention, as a Markdown table to paste into a message or a work order (downloaded as a `.md` file when the clipboard is unavailable)
 - **Equipment report** — print the work to do on an equipment, in the order you choose and with chosen past interventions, in English, French, Spanish or German, to hand to a professional
-- **Intervention history** — log what you did, when, where, and who performed it, per equipment; "Done" on a due task opens the intervention form already filled in
+- **Intervention history** — log what you did, when, where, and who performed it, per equipment; "Log work" on a due task opens the form already filled in
 - **Equipment documents** — attach manuals, invoices, or warranty papers to each equipment, up to 50 MB each; a file gone from the server is flagged as missing and can be removed; a size that rounds to a unit boundary displays in the next unit (1.0 MB, never "1024 KB")
-- **Intervention photos** — attach photos to an intervention to record the state of a part before/after the work
-- **Task photos** — attach photos to a task (a diagram of where the part is, a reference image); the task row shows how many it has
 - **Hour-meter tracking** — optional, for engine hours or similar metrics; a "Same hours" shortcut dismisses the freshness reminder when a machine hasn't run; the reading is never lowered silently, and "Correct reading" fixes a wrong one; "Hour-meter replaced" records a new or reset counter, and tasks then count in total hours; the intervention form warns when a reading is lower than the equipment's (and still saves); turning tracking off asks first when tasks have hour intervals, and keeps their hours intervals hidden for when it comes back
 - **Accounts** — the first admin is created on the server (`openmaintenance account add`), then every `/api` route but the public ones needs a session; admins invite people with one-time links. Sign-in over plain HTTP from a public address is refused (unless `auth.allow_insecure_sign_in`). A new install listens on `127.0.0.1`, and an install with no account refuses to start on a reachable address unless `server.allow_open_access` (an old config without `server.host` listens on every interface). Each account may turn on a second factor: a 6-digit code from an authenticator app, with ten recovery codes for a lost phone (`openmaintenance account remove-second-factor` is the way back in). See [doc/security.md](./doc/security.md)
 - **Shared spaces** — data lives in spaces (e.g. "Our boat", "Brother's house"); an account sees only the spaces it is a member of, and owners invite people into theirs from the space page, and a switcher in the navbar (from two spaces on) moves between them; each space's pages live under `/s/<slug>/`. Lists and creates in the API name their space (`/api/spaces/{slug}/…`). An open instance has one space. The upgrade to schema 13 puts existing data in "My space". See [doc/spaces.md](./doc/spaces.md)
@@ -199,7 +207,7 @@ cd frontend && pnpm test:prod
 
 The sign-in specs need an instance with accounts, so `pnpm test:sign-in` runs them against their own binary, port and database.
 
-Populate a running instance with a demo dataset (overdue / incomplete / due-soon / OK statuses). It only runs on an empty database, and creates nothing on one that already holds data:
+Populate a running instance with a demo dataset (overdue / incomplete / due-soon / OK statuses, a task set aside and a photo). It only runs on an empty database, and creates nothing on one that already holds data:
 
 ```bash
 make seed

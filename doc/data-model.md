@@ -314,7 +314,7 @@ A task that cannot be done yet can be **set aside**: it needs a professional, a 
 
 **API**, each answering the task, with `today` as on every task route ([Today](#driving-trigger-and-amount)):
 
-- `PUT /api/tasks/{id}/set-aside` `{reason, note, until, since}` sets it aside, or changes it. `since` is optional: without it, it is kept while the task is still set aside, and is `today` otherwise. **Undo** of Bring back sends the four values it had. `400`, nothing stored: "reason must be professional, part, moment or other"; "Say what the task needs" (`other` with no note); "note is longer than 100 characters"; "until must be a YYYY-MM-DD date"; "until must be after today"; "since cannot be after today"; "The equipment is out of service".
+- `PUT /api/tasks/{id}/set-aside` `{reason, note, until, since}` sets it aside, or changes it. `since` is optional: without it, it is kept while the task is still set aside, and is `today` otherwise. **Undo** of Bring back sends the four values it had. `400`, nothing stored: "reason must be professional, part, moment or other"; "Say what the task needs" (`other` with no note); "note is longer than 100 characters"; "until must be a YYYY-MM-DD date"; "until must be after today"; "since must be a YYYY-MM-DD date"; "since cannot be after today"; "The equipment is out of service".
 - `DELETE /api/tasks/{id}/set-aside` brings it back. On a task that is not set aside, it changes nothing and answers the same.
 - The task's create and update requests ignore `set_aside`.
 
@@ -371,8 +371,8 @@ Work is often logged at the end of a day, several tasks at once. One request doe
 **Undo.** `undo` holds the ids of the new interventions and what they changed: each equipment's reading and `hours_updated_at`, each task's `set_aside` and `current_expiry_date`, before and after. The client sends it back as it is to `POST /api/spaces/{slug}/interventions/undo`:
 
 - In one transaction, it deletes those interventions with their photos and puts the previous values back: `204`.
-- **It is refused, with nothing changed, when anything moved since**: one of the interventions was edited or deleted, or a reading, a set-aside or an expiry date is no longer what the batch left. `409` "Something changed since".
-- **It can only touch the space** named in the path: an id outside it answers `404`.
+- **It is refused, with nothing changed, when anything moved since**: one of the interventions was edited or deleted, a reading, a set-aside or an expiry date is no longer what the batch left, or an intervention outside the token, created after the batch, exists on a task or equipment whose values the undo would put back (a later job on a task whose set-aside or expiry date the batch cleared, a later job with `hours_at` equal to the batch's reading). `409` "Something changed since".
+- **It can only touch the space** named in the path: an equipment or task id outside it answers `404`; an intervention id outside it answers `409`, like one deleted since, so the answer does not tell whether a foreign id exists.
 - The server keeps nothing for it. A client could send other values than it received, but only ones it may already set through the other routes.
 
 `POST /api/spaces/{slug}/interventions` stays, for a single one with no undo.

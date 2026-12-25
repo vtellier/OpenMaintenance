@@ -1,11 +1,12 @@
-import { formatCalendarDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { shownIcon } from '@/lib/equipmentForm'
+import { statusBadge } from '@/lib/equipmentGroups'
 import { formatHours } from '@/lib/format'
 import { lastInterventionOfTask } from '@/lib/interventions'
 import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionRow, TaskRow } from '@/lib/rows'
-import { dueIndicator, triggerText } from '@/lib/taskRow'
+import { timingText } from '@/lib/timingText'
+import { triggerText } from '@/lib/taskRow'
 
 // Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks"). The
 // Tasks tab's dialog calls these; the page only renders.
@@ -37,9 +38,14 @@ const COLUMNS: { title: string; alwaysShown?: boolean }[] = [
 
 /** The heading, a blank line, then the table of the tasks (doc/gui/tasks.md, "The Markdown"). */
 export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn }: TasksExport): string {
-  const heading = `## ${shownIcon(equipment.icon)} ${equipment.name ?? ''} — maintenance tasks (${formatCalendarDate(exportedOn)})`
+  // The export keeps YYYY-MM-DD: it is pasted elsewhere (doc/gui/design.md,
+  // "Dates and numbers").
+  const heading = `## ${shownIcon(equipment.icon)} ${equipment.name ?? ''} — maintenance tasks (${exportedOn})`
   const inTotal = interventions.some(isReplacement)
-  const rows = tasks.map(task => cells(task, lastInterventionOfTask(interventions, task.id), inTotal))
+  // The timing texts read as of the day of the export, the day the reader
+  // reads them, so the Markdown is the same whenever it is read back.
+  const now = new Date(Number(exportedOn.slice(0, 4)), Number(exportedOn.slice(5, 7)) - 1, Number(exportedOn.slice(8, 10)))
+  const rows = tasks.map(task => cells(task, lastInterventionOfTask(interventions, task.id), inTotal, now))
   const kept = COLUMNS.map((column, i) => column.alwaysShown === true || rows.some(r => r[i] !== ''))
   const keep = (values: string[]) => values.filter((_, i) => kept[i])
   const titles = keep(COLUMNS.map(c => c.title))
@@ -53,17 +59,17 @@ export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn
 }
 
 /** `inTotal`: the equipment has an hour-meter replacement, so the next due hours are no counter's reading and say "total". */
-function cells(task: TaskRow, last: InterventionRow | null, inTotal: boolean): string[] {
+function cells(task: TaskRow, last: InterventionRow | null, inTotal: boolean, now: Date): string[] {
   const nextDueHours = formatHours(task.nextDueHours)
   return [
     task.name ?? '',
     task.description ?? '',
     triggerText(task),
-    dueIndicator(task)?.text ?? '',
-    [formatCalendarDate(task.nextDueDate), nextDueHours && inTotal ? nextDueHours + ' total' : nextDueHours].filter(Boolean).join(' • '),
-    last ? formatCalendarDate(last.date) : 'never',
+    exportStatusText(task, now),
+    [task.nextDueDate ?? '', nextDueHours && inTotal ? nextDueHours + ' total' : nextDueHours].filter(Boolean).join(' • '),
+    last ? last.date ?? '' : 'never',
     formatHours(last?.hoursAt),
-    formatCalendarDate(last?.expiryDate),
+    last?.expiryDate ?? '',
     last?.location ?? '',
     last?.performedBy ?? '',
     last?.comments ?? '',
@@ -72,6 +78,22 @@ function cells(task: TaskRow, last: InterventionRow | null, inTotal: boolean): s
 
 function row(values: string[]): string {
   return '| ' + values.map(tableSafe).join(' | ') + ' |'
+}
+
+/**
+ * The Status cell (doc/gui/tasks.md, "The Markdown"): the status word,
+ * followed by the task's timing text when it adds something ("Overdue, 3 days
+ * late", "Due soon, 15 Jan") — the same text every screen shows
+ * (doc/gui/dashboard.md, "Timing text"), read as of the day of the export. An
+ * incomplete task's timing text is its status word ("May be overdue"), so
+ * nothing is added; a task with no due status has no cell.
+ */
+function exportStatusText(task: TaskRow, now: Date): string {
+  if (task.dueStatus == null) return ''
+  const badge = statusBadge(task.dueStatus)
+  const timing = timingText(task, { now })
+  if (timing == null || timing.short === badge.label) return badge.label
+  return badge.label + ', ' + timing.short
 }
 
 /** Cell text a table row can hold: `\` and `|` escaped, line breaks as `<br>`. */
@@ -88,7 +110,7 @@ export type ExportShortcut = 'all' | 'overdue' | 'incomplete' | 'due_soon' | 'no
 export const exportShortcuts: { shortcut: ExportShortcut; label: string }[] = [
   { shortcut: 'all', label: 'All' },
   { shortcut: 'overdue', label: 'Overdue' },
-  { shortcut: 'incomplete', label: 'Incomplete' },
+  { shortcut: 'incomplete', label: 'May be overdue' },
   { shortcut: 'due_soon', label: 'Due soon' },
   { shortcut: 'none', label: 'None' },
 ]

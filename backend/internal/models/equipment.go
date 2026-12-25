@@ -20,14 +20,18 @@ type Equipment struct {
 	CommissionedAt *string `db:"commissioned_at" json:"commissioned_at,omitempty"`
 	// DecommissionedAt is the YYYY-MM-DD date the equipment left service; nil
 	// while it is in service (doc/data-model.md, "Decommissioning").
-	DecommissionedAt *string    `db:"decommissioned_at" json:"decommissioned_at"`
-	Icon             string     `db:"icon" json:"icon"`
-	GroupID          *int       `db:"group_id" json:"group_id"`
-	TracksHours      bool       `db:"tracks_hours" json:"tracks_hours"`
-	Hours            *float64   `db:"hours" json:"hours"`
-	HoursUpdatedAt   *time.Time `db:"hours_updated_at" json:"hours_updated_at"`
-	CreatedAt        time.Time  `db:"created_at" json:"created_at"`
-	UpdatedAt        time.Time  `db:"updated_at" json:"updated_at"`
+	DecommissionedAt *string `db:"decommissioned_at" json:"decommissioned_at"`
+	Icon             string  `db:"icon" json:"icon"`
+	GroupID          *int    `db:"group_id" json:"group_id"`
+	// Photo is the equipment's photo, computed at read time, never stored
+	// (doc/data-model.md, "Visual identity"): absent when it has none. The
+	// handlers fill it; the create and edit requests never set it.
+	Photo          *File      `db:"-" json:"photo,omitempty"`
+	TracksHours    bool       `db:"tracks_hours" json:"tracks_hours"`
+	Hours          *float64   `db:"hours" json:"hours"`
+	HoursUpdatedAt *time.Time `db:"hours_updated_at" json:"hours_updated_at"`
+	CreatedAt      time.Time  `db:"created_at" json:"created_at"`
+	UpdatedAt      time.Time  `db:"updated_at" json:"updated_at"`
 	// Replacements are its hour-meter replacements, read with it. The API
 	// shows what they add up to, hours_total.
 	Replacements Replacements `db:"-" json:"-"`

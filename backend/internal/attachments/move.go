@@ -76,14 +76,19 @@ func (s *Store) Move(o Owner, equipmentID int, save func(tx *sql.Tx) error) erro
 		return err
 	}
 
-	// 3. Delete the originals, then the old directory if that emptied it.
+	// 3. Delete the originals and their copies, then the old directories if that
+	// emptied them.
 	for oldPath := range newPaths {
 		abs := s.abs(oldPath)
 		if err := os.Remove(abs); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			log.Printf("remove moved attachment %s: %v", abs, err)
 		}
+		s.removeCopies(oldPath)
 	}
 	os.Remove(s.abs(o.dir()))
+	for _, size := range copySizes {
+		os.Remove(s.abs(photoCacheDir(size, o.dir()))) // only succeeds if left empty
+	}
 	return nil
 }
 

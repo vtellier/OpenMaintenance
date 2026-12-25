@@ -1,5 +1,6 @@
 import type { UpdateStatus, UpdateStatusErrorEnum } from '@generated/api/models/UpdateStatus'
 import { serverUnreachableMessage as unreachableText } from '@/lib/format'
+import { signedOutOr } from '@/lib/writeFailure'
 
 // Settings → About: the update status line and the "Check for updates"
 // button (doc/gui/settings.md, "About"). The status line shows the backend's
@@ -68,13 +69,14 @@ export interface CheckResult {
 /**
  * Asks the backend to check GitHub now. Resolves to the status it answered
  * with and its message, or, when the server did not answer, to no status
- * (the status line stays as it was) and `serverUnreachableMessage`.
+ * (the status line stays as it was) and `serverUnreachableMessage`, or the
+ * signed-out one on a 401.
  */
 export async function checkForUpdates(api: UpdateChecker): Promise<CheckResult> {
   try {
     const status = await api.checkForUpdates()
     return { status, message: checkMessageOf(status) }
-  } catch {
-    return { status: null, message: serverUnreachableMessage }
+  } catch (err: unknown) {
+    return { status: null, message: { ...serverUnreachableMessage, text: signedOutOr(err, serverUnreachableMessage.text) } }
   }
 }

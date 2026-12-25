@@ -24,7 +24,7 @@ test('an old /equipments/{id} bookmark opens the equipment under /s/<slug>/, and
 test('the old Equipments and History addresses, and /, open the space\'s pages', async ({ page }) => {
   await page.goto('/equipments')
   await expect(page).toHaveURL('/s/my-space/equipments')
-  await expect(page.getByRole('heading', { name: 'Equipments', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
 
   await page.goto('/history')
   await expect(page).toHaveURL('/s/my-space/history')
@@ -32,7 +32,7 @@ test('the old Equipments and History addresses, and /, open the space\'s pages',
 
   await page.goto('/')
   await expect(page).toHaveURL('/s/my-space/')
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'My space', level: 1 })).toBeVisible()
 })
 
 test('an old equipment address keeps its query string', async ({ page }) => {
@@ -54,11 +54,11 @@ test('a space page the account cannot reach says Space not found', async ({ page
 test('the navigation links stay in the space, and Settings keeps the last space', async ({ page, isMobile }) => {
   await page.goto('/s/my-space/history')
   const nav = page.locator(isMobile ? '.navbar-mobile' : '.navbar-desktop')
-  await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/s/my-space/')
-  await expect(nav.getByRole('link', { name: 'Equipments' })).toHaveAttribute('href', '/s/my-space/equipments')
+  await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/s/my-space/')
+  await expect(nav.getByRole('link', { name: 'Equipment' })).toHaveAttribute('href', '/s/my-space/equipments')
   await expect(nav.getByRole('link', { name: 'History' })).toHaveAttribute('href', '/s/my-space/history')
 
   await nav.getByRole('link', { name: 'Settings' }).click()
   await expect(page).toHaveURL('/settings')
-  await expect(nav.getByRole('link', { name: 'Equipments' })).toHaveAttribute('href', '/s/my-space/equipments')
+  await expect(nav.getByRole('link', { name: 'Equipment' })).toHaveAttribute('href', '/s/my-space/equipments')
 })

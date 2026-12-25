@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -40,9 +41,39 @@ func (s *Store) abs(relPath string) string {
 // lying announcement cannot exceed it. A refused or failed upload leaves no
 // file and no row behind.
 func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Reader) (Attachment, error) {
+	st, err := s.stage(o, originalName, declaredSize, src)
+	if err != nil {
+		return Attachment{}, err
+	}
+	uploadedAt := time.Now()
+	if _, err := s.db.Exec(
+		`INSERT INTO `+o.kind.table+` (`+o.kind.ownerColumn+`, file_path, original_name, uploaded_at)
+		 VALUES (?, ?, ?, ?)`,
+		o.id, st.relPath, originalName, uploadedAt,
+	); err != nil {
+		os.Remove(st.absPath)
+		return Attachment{}, err
+	}
+	return s.attachment(st.relPath, originalName, uploadedAt), nil
+}
+
+// staged is an upload validated against its kind's rules and written to disk
+// under the owner's directory, flushed and closed, with no row yet pointing
+// at it.
+type staged struct {
+	relPath string // relative to the base directory
+	absPath string
+}
+
+// stage validates the file read from src against the kind's cap and allowed
+// types, then writes it under a fresh random name in o's directory, flushed
+// to disk. declaredSize is the size the upload announced; the cap is enforced
+// on it first, then again while reading, so a lying announcement cannot
+// exceed it. A refused or failed upload leaves no file behind.
+func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.Reader) (staged, error) {
 	k := o.kind
 	if declaredSize > k.maxSize {
-		return Attachment{}, k.TooLarge()
+		return staged{}, k.TooLarge()
 	}
 
 	ext := filepath.Ext(originalName)
@@ -53,7 +84,7 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 		n, _ := io.ReadFull(src, head)
 		allowed, ok := k.types[http.DetectContentType(head[:n])]
 		if !ok {
-			return Attachment{}, refusal{ErrNotAllowed, k.typeRefusal}
+			return staged{}, refusal{ErrNotAllowed, k.typeRefusal}
 		}
 		ext = allowed
 		src = io.MultiReader(bytes.NewReader(head[:n]), src)
@@ -61,17 +92,17 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 
 	name, err := randomName()
 	if err != nil {
-		return Attachment{}, err
+		return staged{}, err
 	}
 	relPath := o.path(name + ext)
 	absPath := s.abs(relPath)
 
 	if err := os.MkdirAll(filepath.Dir(absPath), 0755); err != nil {
-		return Attachment{}, err
+		return staged{}, err
 	}
 	dst, err := createFile(absPath)
 	if err != nil {
-		return Attachment{}, err
+		return staged{}, err
 	}
 	// +1 lets an over-cap body be told apart from one exactly at the cap.
 	written, err := io.Copy(dst, io.LimitReader(src, k.maxSize+1))
@@ -86,23 +117,13 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 	}
 	if err != nil {
 		os.Remove(absPath)
-		return Attachment{}, err
+		return staged{}, err
 	}
 	if written > k.maxSize {
 		os.Remove(absPath)
-		return Attachment{}, k.TooLarge()
+		return staged{}, k.TooLarge()
 	}
-
-	uploadedAt := time.Now()
-	if _, err := s.db.Exec(
-		`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at)
-		 VALUES (?, ?, ?, ?)`,
-		o.id, relPath, originalName, uploadedAt,
-	); err != nil {
-		os.Remove(absPath)
-		return Attachment{}, err
-	}
-	return s.attachment(relPath, originalName, uploadedAt), nil
+	return staged{relPath: relPath, absPath: absPath}, nil
 }
 
 // List returns the attachments of o, oldest upload first. An attachment whose
@@ -134,6 +155,21 @@ func (s *Store) List(o Owner) ([]Attachment, error) {
 // Open returns what serving the attachment of o named name needs. It answers
 // ErrNotFound when o has no such attachment or its file is gone from disk.
 func (s *Store) Open(o Owner, name string) (Download, error) {
+	return s.open(o, name, "")
+}
+
+// OpenSized returns what serving the attachment of o named name at the
+// requested size needs (doc/file-storage.md, "Small copies of photos"). A
+// photo asked at a size is served as its small copy when one can be made —
+// made on the first request, kept in cache/photos/ — and as the original
+// otherwise: already smaller, over 50 megapixels, undecodable, or the copy
+// cannot be written. Any other kind, and no size, is served as Open serves it.
+func (s *Store) OpenSized(o Owner, name string, size Size) (Download, error) {
+	return s.open(o, name, size)
+}
+
+// open is Open and OpenSized's work; see them.
+func (s *Store) open(o Owner, name string, size Size) (Download, error) {
 	relPath := o.path(name)
 	originalName, err := s.originalName(o, relPath)
 	if err != nil {
@@ -143,11 +179,20 @@ func (s *Store) Open(o Owner, name string) (Download, error) {
 	if _, err := os.Stat(abs); err != nil {
 		return Download{}, ErrNotFound
 	}
-	return Download{
-		Path:        abs,
-		MimeType:    detectMime(abs),
-		Disposition: o.kind.disposition(originalName),
-	}, nil
+	d := Download{
+		Path:         abs,
+		MimeType:     detectMime(abs),
+		Disposition:  o.kind.disposition(originalName),
+		CacheControl: o.kind.cacheControl(),
+	}
+	if size == "" || !o.kind.photo {
+		return d, nil
+	}
+	if copy, ok := s.smallCopy(relPath, size); ok {
+		d.Path = copy
+		d.MimeType = "image/jpeg"
+	}
+	return d, nil
 }
 
 // Delete removes the attachment of o named name: its row, then its file. It
@@ -170,6 +215,7 @@ func (s *Store) Delete(o Owner, name string) error {
 	if err := os.Remove(abs); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		log.Printf("delete file %s: %v", abs, err)
 	}
+	s.removeCopies(relPath)
 	return nil
 }
 
@@ -204,6 +250,96 @@ func (s *Store) CountByOwner(k *Kind, spaceID int64) (map[int]int, error) {
 		counts[id] = n
 	}
 	return counts, rows.Err()
+}
+
+// FirstPresentByOwner returns the stored name of the oldest attachment of
+// each owner among ownerIDs whose file is on disk, keyed by owner id: the
+// photo_url a task or an intervention answer carries (doc/data-model.md). An
+// owner with no such attachment is absent. It is one query, oldest upload
+// first as List answers, and one stat per attachment read until each
+// owner's is found.
+func (s *Store) FirstPresentByOwner(k *Kind, ownerIDs []int) (map[int]string, error) {
+	first := make(map[int]string)
+	if len(ownerIDs) == 0 {
+		return first, nil
+	}
+	rows, err := s.db.Query(
+		`SELECT `+k.ownerColumn+`, file_path FROM `+k.table+
+			` WHERE `+k.ownerColumn+` IN (`+placeholders(len(ownerIDs))+`) ORDER BY uploaded_at`,
+		ownerArgs(ownerIDs)...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var id int
+		var relPath string
+		if err := rows.Scan(&id, &relPath); err != nil {
+			return nil, err
+		}
+		if _, done := first[id]; done {
+			continue
+		}
+		// The same test as List's Missing flag: absent only when the file
+		// is gone from disk.
+		if _, missing := statFile(s.abs(relPath)); !missing {
+			first[id] = filepath.Base(relPath)
+		}
+	}
+	return first, rows.Err()
+}
+
+// OwnedAttachment is an attachment with the id of the owner it belongs to.
+type OwnedAttachment struct {
+	OwnerID int
+	Attachment
+}
+
+// ListByOwners returns the attachments of kind k owned by any of ownerIDs,
+// oldest upload first as List answers, each with its owner's id. An
+// attachment whose file is gone from disk is kept and reported Missing. It
+// is one query, whatever the number of owners.
+func (s *Store) ListByOwners(k *Kind, ownerIDs []int) ([]OwnedAttachment, error) {
+	list := make([]OwnedAttachment, 0)
+	if len(ownerIDs) == 0 {
+		return list, nil
+	}
+	rows, err := s.db.Query(
+		`SELECT `+k.ownerColumn+`, file_path, original_name, uploaded_at FROM `+k.table+
+			` WHERE `+k.ownerColumn+` IN (`+placeholders(len(ownerIDs))+`) ORDER BY uploaded_at`,
+		ownerArgs(ownerIDs)...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var id int
+		var relPath, originalName string
+		var uploadedAt time.Time
+		if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, OwnedAttachment{OwnerID: id, Attachment: s.attachment(relPath, originalName, uploadedAt)})
+	}
+	return list, rows.Err()
+}
+
+// placeholders returns n question marks joined by commas, for an IN clause.
+func placeholders(n int) string {
+	return strings.TrimSuffix(strings.Repeat("?,", n), ",")
+}
+
+// ownerArgs turns owner ids into query arguments, one per placeholder.
+func ownerArgs(ownerIDs []int) []any {
+	args := make([]any, len(ownerIDs))
+	for i, id := range ownerIDs {
+		args[i] = id
+	}
+	return args
 }
 
 // originalName looks up the original name of the attachment of o stored at

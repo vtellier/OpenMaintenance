@@ -42,12 +42,16 @@ Everything is prefilled, so one job on today's date takes one tap.
 ## Saving
 
 - **All the jobs are saved together, or none** ([data-model.md](../data-model.md#logging-several-jobs)). A refused save keeps everything as typed and shows the server's reason under the job concerned.
-- **Then the photos are sent**: each once, and the server copies it to the other jobs. A photo that fails does not undo the jobs: the result says "1 photo could not be added", with **Try again**.
+- **When it is not known whether the jobs were saved** (no answer, or a 502, 503 or 504 without the server's reason, as a proxy gives), everything is kept as typed and the page says "No answer from the server. Check the history before saving again." It warns only: saving again can log the jobs twice.
+- **Then the photos are sent**: each once, and the server copies it to the other jobs. A photo that fails does not undo the jobs: the result says "1 photo could not be added", with the server's reason when it gives one, and **Try again**.
+- **Try again** first reads which photos each job already has, and sends or copies only what is missing: a photo stored while its answer was lost is not stored twice. A photo is told by its content, not its file name.
 - **Leaving with something filled in** asks first: "Leave without saving?"
 
 ### The result
 
 A dialog, "3 jobs logged": each task with its next date, "Next: 24 Apr or 612 h", or "Still 12 days late" for one logged with an old date. A one-off repair reads "In the history". **Done** returns to the page Log work was opened from, or to Home.
+
+While a photo could not be added, leaving the result asks first, as the photo is kept nowhere else ([photos.md](./photos.md#leaving-before-a-photo-is-stored)): **Done** and Escape ask "Leave without saving?", Back, reload and a closed tab get the browser's own asking.
 
 ### Undo
 
@@ -70,7 +74,7 @@ From **Edit** on the [past-work page](./history.md#past-work-page). One interven
 - **What was fixed** (one-off repair only, required).
 - **Date**, **Hour meter** (when the equipment tracks hours; empty for work logged without a reading), **New expiry date** (expiry task, required), **Place**, **Done by**, **Comment**, with the rules of step 2.
 
-Saving applies the same hour-meter rules as logging. On an equipment with replacements, a reading outside its counter period's range is refused by the server, and the form shows why ([data-model.md](../data-model.md#readings-within-a-counter-period)).
+Saving applies the same hour-meter rules as logging. When no answer comes (as under [Saving](#saving)), the form says "No answer from the server. Check the history before saving again." So does an [hour-meter replacement](#hour-meter-replacement-mode). On an equipment with replacements, a reading outside its counter period's range is refused by the server, and the form shows why ([data-model.md](../data-model.md#readings-within-a-counter-period)).
 
 ## Delete past work
 

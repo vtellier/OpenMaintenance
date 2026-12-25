@@ -4,6 +4,7 @@ import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { decommissioningDateAllowed } from '@/lib/decommissioning'
 import { extractErrorMessage } from '@/lib/format'
 import { EquipmentRow, toTaskRow } from '@/lib/rows'
+import { signedOutOr, writeFailureMessage } from '@/lib/writeFailure'
 
 // The equipment forms: Add equipment (Equipments list), the edit form, and the
 // icon picked from the detail header. What each requires and the request it
@@ -59,19 +60,19 @@ export function toNewEquipmentInput(form: NewEquipmentValues): EquipmentInput {
 
 /** The part of the generated EquipmentApi that Add equipment saves through. */
 export interface EquipmentCreator {
-  createEquipment(req: { slug: string, equipmentInput: EquipmentInput }): Promise<unknown>
+  createEquipment(req: { slug: string, equipmentInput: EquipmentInput }): Promise<{ id?: number }>
 }
 
 /**
- * Saves Add equipment. Resolves to null on success, or to the reason it
- * failed, as the backend gives it. Call only when canAddEquipment.
+ * Saves Add equipment. Resolves to the equipment created, whose page opens
+ * next, or to the reason it failed, as the backend gives it, or where to check
+ * when no answer came. Call only when canAddEquipment.
  */
-export async function saveNewEquipment(form: NewEquipmentValues, slug: string, api: EquipmentCreator): Promise<string | null> {
+export async function saveNewEquipment(form: NewEquipmentValues, slug: string, api: EquipmentCreator): Promise<{ id?: number } | string> {
   try {
-    await api.createEquipment({ slug, equipmentInput: toNewEquipmentInput(form) })
-    return null
+    return await api.createEquipment({ slug, equipmentInput: toNewEquipmentInput(form) })
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to add equipment')
+    return writeFailureMessage(err, 'Failed to add equipment', 'the equipment list')
   }
 }
 
@@ -142,11 +143,17 @@ export function turningOff(form: EquipmentEditValues): boolean {
  * reading is kept from an earlier tracking period; null when there is none.
  */
 export function lastReadingHint(form: Pick<EquipmentEditValues, 'minHours'>): string | null {
-  return form.minHours != null && form.minHours > 0 ? `Last reading: ${form.minHours} h. The hour-meter cannot go backwards.` : null
+  return form.minHours != null && form.minHours > 0 ? `Last reading: ${form.minHours} h. The hour meter cannot go backwards.` : null
 }
 
 /** What the reading field says when it may be left empty: no reading is kept from an earlier tracking period. */
-export const EMPTY_READING_HINT = "Leave empty if you don't know it yet. The equipment will show as incomplete until you enter a reading."
+export const EMPTY_READING_HINT = "Leave empty if you don't know it yet. The app will remind you to give it."
+
+/** The hint under In service since, in the add and edit forms (doc/gui/equipments.md, "Flow: Add or edit an equipment"). */
+export const COMMISSIONED_AT_HINT = 'The app counts from this date for work never done.'
+
+/** The hint under Out of service since, in the edit form (doc/gui/equipments.md, "Flow: Decommission an equipment"). */
+export const DECOMMISSIONED_AT_HINT = 'Its tasks are no longer due; its history is kept.'
 
 /** Turning the hour-meter on with a reading below the one kept, or without it: the meter cannot go back. */
 export function hoursTooLow(form: EquipmentEditValues): boolean {
@@ -233,56 +240,31 @@ export interface EquipmentDeleter {
 /**
  * Deletes the equipment, with its tasks, interventions and files (the
  * backend cascades). Resolves to null on success, or to the message to show:
- * always "Failed to delete equipment", whatever the backend says.
+ * "Failed to delete equipment" whatever the backend says, or that the browser
+ * is signed out.
  */
 export async function deleteEquipment(equipmentId: number, api: EquipmentDeleter): Promise<string | null> {
   try {
     await api.deleteEquipment({ id: equipmentId })
     return null
-  } catch {
-    return 'Failed to delete equipment'
+  } catch (err: unknown) {
+    return signedOutOr(err, 'Failed to delete equipment')
   }
+}
+
+/**
+ * The question the delete page asks (doc/gui/equipments.md, "Flow: Delete an
+ * equipment"): what goes with the equipment, that it cannot be undone, and
+ * the way to keep its history instead. The tasks are left out when the
+ * equipment has none.
+ */
+export function deleteEquipmentQuestion(name: string, taskCount: number): string {
+  const goes = taskCount === 0
+    ? 'All its past work, its photos and its documents go with it.'
+    : taskCount === 1
+      ? 'Its 1 task, all its past work, its photos and its documents go with it.'
+      : `Its ${taskCount} tasks, all its past work, its photos and its documents go with it.`
+  return `Delete ${name}? ${goes} This can't be undone. To keep its history, set it out of service instead.`
 }
 
 // ── Icon from the detail header ──
-
-/**
- * The request that saves an icon picked from the detail header. An edit
- * replaces every field, so the others go back as they stand, the group and
- * the decommissioning date included; the reading is never sent.
- */
-export function iconChangeInput(eq: EquipmentRow, icon: string): EquipmentInput {
-  return {
-    name: eq.name!,
-    description: eq.description || undefined,
-    icon,
-    groupId: eq.groupId ?? null,
-    commissionedAt: optionalApiDate(eq.commissionedAt),
-    decommissionedAt: optionalApiDate(eq.decommissionedAt),
-    tracksHours: eq.tracksHours,
-  }
-}
-
-/** Whether picking this icon changes the equipment's: picking the one it has saves nothing. */
-export function iconChanged(eq: Pick<EquipmentRow, 'icon'>, icon: string): boolean {
-  return icon !== eq.icon
-}
-
-/** The part of the generated EquipmentApi the header's icon is saved through. */
-export interface EquipmentUpdater {
-  updateEquipment(req: { id: number, equipmentInput: EquipmentInput }): Promise<unknown>
-}
-
-/**
- * Saves the icon picked from the detail header, at once (iconChangeInput).
- * Resolves to null on success, or to the message to show: always "Failed to
- * update icon", whatever the backend says. Call only when iconChanged.
- */
-export async function saveIcon(eq: EquipmentRow, icon: string, api: EquipmentUpdater): Promise<string | null> {
-  try {
-    await api.updateEquipment({ id: eq.id!, equipmentInput: iconChangeInput(eq, icon) })
-    return null
-  } catch {
-    return 'Failed to update icon'
-  }
-}

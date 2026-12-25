@@ -221,3 +221,19 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Decided**: read pages with a separate Edit; Home is Do next, tasks that may be overdue, one line for the old hour meters, a timeline, Can't do yet; several jobs logged at once, with undo; one photo per equipment; simpler words on screen only.
 - **Left out**: part numbers, photo captions, importance levels, a whole-space report, the guided start (#312).
 - **Next:** the issues listed in #313, built on `release/v3.0.0` with `doc/agents/afk-night.md`.
+
+## 2026-12-25 — Night run: the v3.0.0 redesign (#313)
+
+- **Landed:** all 13 issues (#315–#327, PRs #328–#340) squash-merged into `release/v3.0.0`; the release PR into `main` is open.
+- **How:** Vibe wrote and fixed, Opus reviewed each issue against its spec, a Sonnet agent did the visual last pass; full suites run per issue.
+- **Decided:** choices where the specs were silent are listed per issue in the release PR.
+- **Watch:** CI's generator download from Maven Central sometimes answers 429 (rerun the job); `expiry-task-happy-path` fails just after local midnight.
+- **Next:** test the schema 18 upgrade on a copy of a real database, merge with a merge commit, tag v3.0.0.
+
+## 2026-12-25 — v3.0.0: data loss and double saves (#342–#349)
+
+- **Landed on the branch** `fix/issue-342-v3-data-loss`, one PR into `release/v3.0.0`, each bug test-first: forms lock while saving and ask before being left, lost answers and ended sessions keep what was typed and say so, photo retries send only what is missing.
+- **Review:** 13 findings, all fixed before the push.
+- **Decided:** choices where the specs were silent are listed in the PR.
+- **Watch:** `due-status-uses-local-today` fails in a full run after 12:00 UTC, on `release/v3.0.0` too (it counts the folded tasks before Home has loaded).
+- **Next:** the maintainer reads the decisions, merges into the release branch and closes the issues.

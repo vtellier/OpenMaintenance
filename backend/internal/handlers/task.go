@@ -4,7 +4,9 @@ import (
 	"database/sql"
 	"errors"
 	"log"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
@@ -45,8 +47,11 @@ func (h *Handler) clientToday(sent *string) (time.Time, error) {
 func (h *Handler) enrichTask(task *models.Task, today time.Time) {
 	equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
 	if err != nil {
+		// No equipment: no due fields, and no set-aside either.
+		task.SetAside = nil
 		return
 	}
+	task.SetAside = logic.ComputeSetAside(task, equipment, today)
 
 	// Without the history the status is unknown: computing it from none
 	// would count from 0 and could show the task overdue.
@@ -67,29 +72,58 @@ func (h *Handler) enrichTask(task *models.Task, today time.Time) {
 	task.Urgency = due.Urgency
 }
 
-// attachTaskPhotoCounts fills the PhotoCount of each task, all in the space
-// spaceID, from a single grouped query over that space's photos, leaving
-// counts at zero if the lookup fails.
-func (h *Handler) attachTaskPhotoCounts(spaceID int64, tasks []models.Task) {
+// attachTaskPhotos fills the PhotoCount and PhotoURL of each task, all in the
+// space spaceID: the counts from a single grouped query over that space's
+// photos, the URLs from one query over the photos of the tasks listed (the
+// oldest one whose file is there, doc/data-model.md). Both stay at zero and
+// absent when their lookup fails.
+func (h *Handler) attachTaskPhotos(spaceID int64, tasks []models.Task) {
 	counts, err := h.attachments().CountByOwner(attachments.TaskPhoto, spaceID)
 	if err != nil {
 		log.Printf("count the photos of the tasks of space %d: %v", spaceID, err)
+	} else {
+		for i := range tasks {
+			tasks[i].PhotoCount = counts[tasks[i].ID]
+		}
+	}
+
+	ids := make([]int, 0, len(tasks))
+	for _, task := range tasks {
+		ids = append(ids, task.ID)
+	}
+	first, err := h.attachments().FirstPresentByOwner(attachments.TaskPhoto, ids)
+	if err != nil {
+		log.Printf("find the first photo of the tasks of space %d: %v", spaceID, err)
 		return
 	}
 	for i := range tasks {
-		tasks[i].PhotoCount = counts[tasks[i].ID]
+		tasks[i].PhotoURL = ""
+		if name, ok := first[tasks[i].ID]; ok {
+			tasks[i].PhotoURL = taskPhotosURL(tasks[i].ID) + name
+		}
 	}
 }
 
-// attachTaskPhotoCount fills the PhotoCount of one task, leaving it at zero
-// if the lookup fails.
-func (h *Handler) attachTaskPhotoCount(task *models.Task) {
+// attachTaskPhoto fills the PhotoCount and PhotoURL of one task, leaving them
+// at zero and absent when the lookups fail. It clears what a request body may
+// have bound: an answer carries the stored truth, never the body's.
+func (h *Handler) attachTaskPhoto(task *models.Task) {
+	task.PhotoCount = 0
+	task.PhotoURL = ""
 	n, err := h.attachments().Count(attachments.TaskPhoto, task.ID)
 	if err != nil {
 		log.Printf("count the photos of task %d: %v", task.ID, err)
+	} else {
+		task.PhotoCount = n
+	}
+	first, err := h.attachments().FirstPresentByOwner(attachments.TaskPhoto, []int{task.ID})
+	if err != nil {
+		log.Printf("find the first photo of task %d: %v", task.ID, err)
 		return
 	}
-	task.PhotoCount = n
+	if name, ok := first[task.ID]; ok {
+		task.PhotoURL = taskPhotosURL(task.ID) + name
+	}
 }
 
 func (h *Handler) ListTasks(ctx echo.Context, slug string, params generated.ListTasksParams) error {
@@ -109,7 +143,7 @@ func (h *Handler) ListTasks(ctx echo.Context, slug string, params generated.List
 	for i := range tasks {
 		h.enrichTask(&tasks[i], today)
 	}
-	h.attachTaskPhotoCounts(space.ID, tasks)
+	h.attachTaskPhotos(space.ID, tasks)
 
 	return ctx.JSON(200, tasks)
 }
@@ -131,7 +165,7 @@ func (h *Handler) ListTasksByEquipment(ctx echo.Context, equipmentId int, params
 	for i := range tasks {
 		h.enrichTask(&tasks[i], today)
 	}
-	h.attachTaskPhotoCounts(equipment.SpaceID, tasks)
+	h.attachTaskPhotos(equipment.SpaceID, tasks)
 
 	return ctx.JSON(200, tasks)
 }
@@ -166,7 +200,7 @@ func (h *Handler) CreateTask(ctx echo.Context, slug string, params generated.Cre
 	}
 
 	h.enrichTask(task, today)
-	h.attachTaskPhotoCount(task)
+	h.attachTaskPhoto(task)
 
 	return ctx.JSON(201, task)
 }
@@ -182,7 +216,7 @@ func (h *Handler) GetTask(ctx echo.Context, id int, params generated.GetTaskPara
 	}
 
 	h.enrichTask(task, today)
-	h.attachTaskPhotoCount(task)
+	h.attachTaskPhoto(task)
 
 	return ctx.JSON(200, task)
 }
@@ -236,9 +270,15 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int, params generated.UpdateTa
 	}
 	// The body does not set it.
 	task.CreatedAt = existing.CreatedAt
+	// Nor the set-aside: the request ignores it, the stored one is kept
+	// and answered (doc/data-model.md, "Set aside").
+	task.AsideReason = existing.AsideReason
+	task.AsideNote = existing.AsideNote
+	task.AsideUntil = existing.AsideUntil
+	task.AsideSince = existing.AsideSince
 
 	h.enrichTask(task, today)
-	h.attachTaskPhotoCount(task)
+	h.attachTaskPhoto(task)
 
 	return ctx.JSON(200, task)
 }
@@ -340,4 +380,148 @@ func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
 		return err
 	}
 	return ctx.NoContent(204)
+}
+
+// setAsideInput is the body of PUT /api/tasks/{id}/set-aside. The fields are
+// pointers to tell an absent one from an empty one; an empty date reads as
+// absent, like current_expiry_date.
+type setAsideInput struct {
+	Reason *string `json:"reason"`
+	Note   *string `json:"note"`
+	Until  *string `json:"until"`
+	Since  *string `json:"since"`
+}
+
+// isAsideReason reports whether s is one of the four set-aside reasons.
+func isAsideReason(s string) bool {
+	switch s {
+	case models.AsideReasonProfessional, models.AsideReasonPart, models.AsideReasonMoment, models.AsideReasonOther:
+		return true
+	}
+	return false
+}
+
+// validateSetAside checks the body of a set-aside PUT against the refusals of
+// doc/data-model.md, in their order, and returns the four values to store:
+// the reason, the note (nil when empty), the until and the since. Without a
+// since, it is kept while the task is still set aside, and is the request's
+// today otherwise. A refusal is a refusal error, answered by answerInvalidTask.
+func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Equipment, today time.Time) (reason string, note, until, since *string, err error) {
+	if in.Reason == nil || !isAsideReason(*in.Reason) {
+		return "", nil, nil, nil, refusal("reason must be professional, part, moment or other")
+	}
+	reason = *in.Reason
+	trimmed := ""
+	if in.Note != nil {
+		trimmed = strings.TrimSpace(*in.Note)
+	}
+	if reason == models.AsideReasonOther && trimmed == "" {
+		return "", nil, nil, nil, refusal("Say what the task needs")
+	}
+	if utf8.RuneCountInString(trimmed) > 100 {
+		return "", nil, nil, nil, refusal("note is longer than 100 characters")
+	}
+	if trimmed != "" {
+		note = &trimmed
+	}
+	if in.Until != nil && *in.Until != "" {
+		if !isCalendarDate(*in.Until) {
+			return "", nil, nil, nil, refusal("until must be a YYYY-MM-DD date")
+		}
+		untilDate, _ := time.Parse("2006-01-02", *in.Until)
+		if !untilDate.After(today) {
+			return "", nil, nil, nil, refusal("until must be after today")
+		}
+		until = in.Until
+	}
+	if in.Since != nil && *in.Since != "" {
+		if !isCalendarDate(*in.Since) {
+			return "", nil, nil, nil, refusal("since must be a YYYY-MM-DD date")
+		}
+		sinceDate, _ := time.Parse("2006-01-02", *in.Since)
+		if sinceDate.After(today) {
+			return "", nil, nil, nil, refusal("since cannot be after today")
+		}
+		since = in.Since
+	} else if task.AsideSince != nil && logic.SetAsideInEffect(task, today) {
+		// Without since, it is kept while the task is still set aside.
+		since = task.AsideSince
+	} else {
+		d := today.Format("2006-01-02")
+		since = &d
+	}
+	if equipment.IsDecommissioned() {
+		return "", nil, nil, nil, refusal("The equipment is out of service")
+	}
+	return reason, note, until, since, nil
+}
+
+// SetTaskAside sets a task aside, or changes its set-aside, and answers the
+// task (doc/data-model.md, "Set aside"). Each refusal answers 400 with its
+// reason and stores nothing.
+func (h *Handler) SetTaskAside(ctx echo.Context, id int, params generated.SetTaskAsideParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+	task, _, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
+	}
+	equipment, err := dbpackage.GetEquipment(h.DB, task.EquipmentID)
+	if err != nil {
+		return err
+	}
+
+	in := new(setAsideInput)
+	if err := ctx.Bind(in); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+
+	reason, note, until, since, err := validateSetAside(in, task, equipment, today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+	if err := dbpackage.SetTaskAside(h.DB, id, &reason, note, until, since); err != nil {
+		return err
+	}
+
+	// Answer the task as stored: the write set a new updated_at, and the
+	// set-aside the answer shows is the one the columns now hold.
+	task, _, ok, err = h.loadTask(ctx, id)
+	if !ok {
+		return err
+	}
+	h.enrichTask(task, today)
+	h.attachTaskPhoto(task)
+
+	return ctx.JSON(200, task)
+}
+
+// BringBackTask brings a set-aside task back and answers it. On a task that
+// is not set aside, it changes nothing and answers the same.
+func (h *Handler) BringBackTask(ctx echo.Context, id int, params generated.BringBackTaskParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+	task, _, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
+	}
+	if task.AsideReason != nil || task.AsideNote != nil || task.AsideUntil != nil || task.AsideSince != nil {
+		if err := dbpackage.ClearTaskAside(h.DB, id); err != nil {
+			return err
+		}
+		// Answer the task as stored, with the updated_at the write set.
+		task, _, ok, err = h.loadTask(ctx, id)
+		if !ok {
+			return err
+		}
+	}
+
+	h.enrichTask(task, today)
+	h.attachTaskPhoto(task)
+
+	return ctx.JSON(200, task)
 }

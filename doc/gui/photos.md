@@ -19,8 +19,14 @@ In a list, a task's picture is its first photo, or its equipment's picture. Past
 - Thumbnails, each opening the viewer. The equipment page shows the 6 most recent, then "All 42 photos", which shows the rest in place.
 - **Add a photo** under the grid, on the task and past-work pages. Several can be chosen at once; a phone also offers its camera.
 - **A photo is saved as soon as it is chosen**, with its progress: no form has to be saved first. Only [Log work](./interventions.md#step-2-details) keeps its photos until the save, as the jobs do not exist yet.
-- A JPEG, PNG, WebP or GIF image of up to 10 MB. **A refused upload** shows the server's reason under the grid, e.g. "file exceeds the 10 MB limit"; "Could not add the photo" when there is none. The other photos of the same choice are still added.
+- A JPEG, PNG, WebP or GIF image of up to 10 MB. **A refused upload** shows the server's reason under the grid, e.g. "file exceeds the 10 MB limit"; "Could not add the photo" when there is none. The other photos of the same choice are still added. The grid is reloaded even when every photo failed: one stored while its answer was lost shows.
 - **A photo whose file is gone** shows "Photo missing on the server" in its place. It can still be deleted, from its **⋯**.
+
+## Leaving before a photo is stored
+
+- **While a photo or a document uploads**, leaving the page asks first: a link asks "Leave without saving?", Back, reload and a closed tab get the browser's own asking. This holds for a photo of a task, of past work and of an equipment, and for a document. Asked over the [viewer](#viewer), the question takes the keys: Escape answers Keep editing and leaves the viewer open, and the arrow keys and Tab do not reach it.
+- **On Edit equipment**, **Save** waits for the photo: it is disabled until the photo is stored or refused.
+- **On Log work**, the photos are kept until the save: see [Saving](./interventions.md#saving) and [The result](./interventions.md#the-result).
 
 ## Viewer
 
@@ -47,5 +53,5 @@ One photo per equipment, used wherever the equipment is shown: cards, lists, the
   - an image opens in the viewer;
   - any other file is downloaded.
 - **⋯** on the row holds **Download** and, on the equipment page only, **Delete** ("Delete Engine manual.pdf? This can't be undone.").
-- **Add a document** on the equipment page: any type, up to 50 MB, with its progress. A refused upload shows the server's reason; "Could not add the document" when there is none.
+- **Add a document** on the equipment page: any type, up to 50 MB, with its progress. A refused upload shows the server's reason; "Could not add the document" when there is none. The list is reloaded after a failure too: a document stored while its answer was lost shows.
 - **A document whose file is gone** shows "File missing on the server" in place of its size. It does not open and can still be deleted.

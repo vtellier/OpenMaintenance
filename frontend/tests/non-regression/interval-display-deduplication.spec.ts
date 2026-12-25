@@ -15,8 +15,7 @@ test('interval display does not duplicate "Every" prefix', async ({ page }) => {
   })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  const interval = page.locator('.task-row__interval')
-  await expect(interval).toBeVisible()
-  const text = await interval.textContent()
-  expect(text).toBe('Every 100h or 6mo')
+  // The interval text is the line under the task's name, the row's subtitle.
+  const row = page.locator('.list-row').filter({ hasText: 'Oil change' })
+  await expect(row.locator('.list-row__subtitle')).toHaveText('Every 100 h or 6 months')
 })

@@ -4,7 +4,9 @@
 //
 //   - a reading is never negative;
 //   - the reading never goes backwards, except through Correct ("Correct
-//     reading"), the user's deliberate fix of a wrong reading;
+//     reading"), the user's deliberate fix of a wrong reading, and through
+//     RestoreUndo, which puts back the reading a batch log found before it
+//     ran (doc/data-model.md, "Logging several jobs");
 //   - an explicit reading (the initial one, "Update hours", "Same hours")
 //     always refreshes the freshness, even when the value is unchanged;
 //   - a reading captured by an intervention refreshes it only when it raises
@@ -102,10 +104,10 @@ func RecordIntervention(tx *sql.Tx, intervention *models.Intervention) error {
 }
 
 // Correct records the reading the user confirms through "Correct reading":
-// any value of 0 or more, lower than the current one included. It is the only
-// path that can lower the reading, and it refreshes the freshness. Deleting an
-// intervention, or lowering its hours_at, never calls it by itself: the user
-// decides (doc/data-model.md, "Reading in doubt").
+// any value of 0 or more, lower than the current one included. It and
+// RestoreUndo are the only paths that can lower the reading, and it refreshes
+// the freshness. Deleting an intervention, or lowering its hours_at, never
+// calls it by itself: the user decides (doc/data-model.md, "Reading in doubt").
 func Correct(db *sql.DB, eq *models.Equipment, hours float64) error {
 	if !eq.TracksHours {
 		return ErrNotTracked
@@ -121,6 +123,16 @@ func Correct(db *sql.DB, eq *models.Equipment, hours float64) error {
 	eq.HoursUpdatedAt = &now
 	eq.UpdatedAt = now
 	return nil
+}
+
+// RestoreUndo puts back, in tx, the reading and the freshness an undo token
+// held before a batch logged jobs (doc/data-model.md, "Logging several jobs").
+// It is the undo's own path: it writes the before values whatever they are,
+// lower included, at their exact timestamps, and clears them when the token
+// held none. The handler has already checked that nothing moved since, so the
+// values it restores are exactly what the batch found. Nil clears.
+func RestoreUndo(tx *sql.Tx, equipmentID int, hours *float64, hoursUpdatedAt *time.Time) error {
+	return dbpackage.RestoreEquipmentHoursTx(tx, equipmentID, hours, hoursUpdatedAt)
 }
 
 // confirm stores an explicit reading: never lower than the current one, and

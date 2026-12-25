@@ -107,7 +107,15 @@ Filling the value clears it everywhere at once. A decommissioned equipment is ne
 - **Out of service since** (edit only, optional): see [below](#flow-decommission-an-equipment).
 - **It has an hour meter**. Checked on a new equipment, **Reading now** appears, **empty**, with "Leave empty if you don't know it yet. The app will remind you to give it." No `0` is filled in.
 
+**Edit** is a page, not a dialog, and keeps what was typed as a [form](./design.md#common-parts) does:
+
+- With a field changed, **Cancel** and any link ask "Leave without saving?"; Back and reload get the browser's own asking. With nothing changed, or after a successful save, nothing asks.
+- A failed save keeps the form and everything typed, with the reason above it, even once the name is cleared to be retyped.
+- While it saves, the whole form is locked, the photo's controls included, and **Cancel** does nothing.
+
 Saving a new equipment opens its page, whose empty maintenance program says what to do next.
+
+When it is not known whether a new equipment was added (no answer, or a 502, 503 or 504 without the server's reason), the form keeps what was typed and says "No answer from the server. Check the equipment list before saving again."
 
 ### The Group picker
 A select labelled **Group**, in the create and edit forms:
@@ -172,6 +180,6 @@ From the **⋯** menu of a group on the Equipment page:
 
 - **Rename**: a modal with the **Name** field, prefilled. **Save** (disabled while the name is empty) saves via `PUT /groups/{id}`. A name another group already has, ignoring case, shows *"A group with this name already exists"* and changes nothing. **Cancel** changes nothing.
 - **Change icon**: opens the emoji picker (Reset to 🗂️); selecting an emoji saves it immediately.
-- **Delete**: a confirmation modal, *"Delete the group "Winches"? Its 4 equipments are kept and no longer belong to a group."* (the count includes its decommissioned equipments, shown or not). On confirm (`DELETE /groups/{id}`), the section disappears and its equipments become top-level cards. No equipment, task or intervention is deleted.
+- **Delete**: a confirmation modal, *"Delete the group "Winches"? Its 4 equipment are kept and no longer belong to a group."* (the count includes its decommissioned equipments, shown or not). On confirm (`DELETE /groups/{id}`), the section disappears and its equipments become top-level cards. No equipment, task or intervention is deleted.
 
 Groups are created from [the Group picker](#the-group-picker) of the equipment form.

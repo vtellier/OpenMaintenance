@@ -11,7 +11,8 @@ import {
 const answer = (status: number, body: unknown = { error: 'reason' }) =>
   new ResponseError(new Response(JSON.stringify(body), { status }))
 
-const boat: Space = { slug: 'our-boat', name: 'Our boat', role: 'owner' }
+const boat: Space = { slug: 'our-boat', name: 'Our boat', role: 'owner', drawing: 'none' }
+const boatDrawn: Space = { slug: 'our-boat', name: 'Our boat', role: 'owner', drawing: 'boat' }
 
 describe('spaceScreen', () => {
   it('shows the space page and the delete page to an owner', () => {
@@ -43,61 +44,75 @@ describe('isValidSlug', () => {
 
 describe('canSaveSpace', () => {
   it('is for a change that follows the rules', () => {
-    expect(canSaveSpace(boat, { name: 'Our boat 2', slug: 'our-boat' })).toBe(true)
-    expect(canSaveSpace(boat, { name: 'Our boat', slug: 'the-boat' })).toBe(true)
+    expect(canSaveSpace(boat, { name: 'Our boat 2', slug: 'our-boat', drawing: 'none' })).toBe(true)
+    expect(canSaveSpace(boat, { name: 'Our boat', slug: 'the-boat', drawing: 'none' })).toBe(true)
+  })
+  it('is for a drawing change alone', () => {
+    expect(canSaveSpace(boat, { name: 'Our boat', slug: 'our-boat', drawing: 'boat' })).toBe(true)
   })
   it('is not for nothing changed', () => {
     expect(canSaveSpace(boat, spaceFormOf(boat))).toBe(false)
   })
   it('is not for a name that is empty, or only spaces', () => {
-    expect(canSaveSpace(boat, { name: '', slug: 'the-boat' })).toBe(false)
-    expect(canSaveSpace(boat, { name: '   ', slug: 'our-boat' })).toBe(false)
+    expect(canSaveSpace(boat, { name: '', slug: 'the-boat', drawing: 'none' })).toBe(false)
+    expect(canSaveSpace(boat, { name: '   ', slug: 'our-boat', drawing: 'none' })).toBe(false)
   })
   it('is not for an address that breaks the rules', () => {
-    expect(canSaveSpace(boat, { name: 'Our boat', slug: '-x' })).toBe(false)
-    expect(canSaveSpace(boat, { name: 'Our boat', slug: 'X' })).toBe(false)
+    expect(canSaveSpace(boat, { name: 'Our boat', slug: '-x', drawing: 'none' })).toBe(false)
+    expect(canSaveSpace(boat, { name: 'Our boat', slug: 'X', drawing: 'none' })).toBe(false)
   })
 })
 
 describe('addressWarning', () => {
   it('shows while the address differs from the saved one', () => {
-    expect(addressWarning(boat, { name: 'Our boat', slug: 'the-boat' }))
+    expect(addressWarning(boat, { name: 'Our boat', slug: 'the-boat', drawing: 'none' }))
       .toBe("Links to this space's pages will stop working. Links to an equipment keep working.")
   })
   it('does not show for the saved address, or for a rename alone', () => {
     expect(addressWarning(boat, spaceFormOf(boat))).toBeNull()
-    expect(addressWarning(boat, { name: 'Other', slug: 'our-boat' })).toBeNull()
+    expect(addressWarning(boat, { name: 'Other', slug: 'our-boat', drawing: 'none' })).toBeNull()
+  })
+})
+
+describe('spaceFormOf', () => {
+  it('holds the name, the address and the drawing of the space', () => {
+    expect(spaceFormOf(boatDrawn)).toEqual({ name: 'Our boat', slug: 'our-boat', drawing: 'boat' })
+    expect(spaceFormOf(boat)).toEqual({ name: 'Our boat', slug: 'our-boat', drawing: 'none' })
+  })
+  it('defaults an absent drawing to none', () => {
+    const noDrawing: Space = { slug: 'our-boat', name: 'Our boat', role: 'owner' }
+    expect(spaceFormOf(noDrawing)).toEqual({ name: 'Our boat', slug: 'our-boat', drawing: 'none' })
   })
 })
 
 describe('saveSpace', () => {
-  it('sends the trimmed name and the address, and resolves to the saved space', async () => {
-    const saved: Space = { slug: 'the-boat', name: 'The boat', role: 'owner' }
+  it('sends the trimmed name, the address and the drawing, and resolves to the saved space', async () => {
+    const saved: Space = { slug: 'the-boat', name: 'The boat', role: 'owner', drawing: 'boat' }
     const api = {
-      async updateSpace(req: { slug: string, updateSpaceRequest: { name: string, slug: string } }) {
-        expect(req).toEqual({ slug: 'our-boat', updateSpaceRequest: { name: 'The boat', slug: 'the-boat' } })
+      async updateSpace(req: { slug: string, updateSpaceRequest: { name: string, slug: string, drawing?: string } }) {
+        expect(req).toEqual({ slug: 'our-boat', updateSpaceRequest: { name: 'The boat', slug: 'the-boat', drawing: 'boat' } })
         return saved
       },
     }
-    expect(await saveSpace('our-boat', { name: ' The boat ', slug: 'the-boat' }, api)).toEqual({ space: saved })
+    expect(await saveSpace('our-boat', { name: ' The boat ', slug: 'the-boat', drawing: 'boat' }, api)).toEqual({ space: saved })
   })
   it('says "This address is taken." on a 409, under the address', async () => {
     const api = { async updateSpace(): Promise<never> { throw answer(409, { error: 'This address is taken.' }) } }
-    expect(await saveSpace('our-boat', { name: 'x', slug: 'taken' }, api)).toEqual({ field: 'address', error: 'This address is taken.' })
+    expect(await saveSpace('our-boat', { name: 'x', slug: 'taken', drawing: 'none' }, api)).toEqual({ field: 'address', error: 'This address is taken.' })
   })
   it('puts a 400 reason under the field it is about', async () => {
     const nameFailure = { async updateSpace(): Promise<never> { throw answer(400, { error: 'Name is required' }) } }
-    expect(await saveSpace('our-boat', { name: 'x', slug: 'ok' }, nameFailure)).toEqual({ field: 'name', error: 'Name is required' })
+    expect(await saveSpace('our-boat', { name: 'x', slug: 'ok', drawing: 'none' }, nameFailure)).toEqual({ field: 'name', error: 'Name is required' })
     const slugFailure = { async updateSpace(): Promise<never> { throw answer(400, { error: 'Address must be 2 to 40 characters' }) } }
-    expect(await saveSpace('our-boat', { name: 'x', slug: 'ok' }, slugFailure)).toEqual({ field: 'address', error: 'Address must be 2 to 40 characters' })
+    expect(await saveSpace('our-boat', { name: 'x', slug: 'ok', drawing: 'none' }, slugFailure)).toEqual({ field: 'address', error: 'Address must be 2 to 40 characters' })
   })
   it('tells a 403 (no longer an owner) and a 404 (the space is gone) apart from a failure', async () => {
-    expect(await saveSpace('b', { name: 'x', slug: 'ok' }, { async updateSpace(): Promise<never> { throw answer(403) } })).toEqual({ lost: 'not-owner' })
-    expect(await saveSpace('b', { name: 'x', slug: 'ok' }, { async updateSpace(): Promise<never> { throw answer(404) } })).toEqual({ lost: 'not-found' })
+    expect(await saveSpace('b', { name: 'x', slug: 'ok', drawing: 'none' }, { async updateSpace(): Promise<never> { throw answer(403) } })).toEqual({ lost: 'not-owner' })
+    expect(await saveSpace('b', { name: 'x', slug: 'ok', drawing: 'none' }, { async updateSpace(): Promise<never> { throw answer(404) } })).toEqual({ lost: 'not-found' })
   })
   it('falls back to a message when the server does not answer', async () => {
     const api = { async updateSpace(): Promise<never> { throw new Error('offline') } }
-    expect(await saveSpace('b', { name: 'x', slug: 'ok' }, api)).toEqual({ field: null, error: '⚠ Could not reach the OpenMaintenance server.' })
+    expect(await saveSpace('b', { name: 'x', slug: 'ok', drawing: 'none' }, api)).toEqual({ field: null, error: '⚠ Could not reach the OpenMaintenance server.' })
   })
 })
 

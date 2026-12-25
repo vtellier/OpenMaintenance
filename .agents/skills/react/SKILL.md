@@ -244,7 +244,7 @@ From `EquipmentHoursPage.tsx`:
 - A setter does not change the variable in the current render. Compute the next value into a local, use it, and pass it to the setter.
 - `selectEquipment` in `lib/interventionForm.ts` changes the form it is given in place. Call it on a copy, then set the copy: `const next = { ...form }; selectEquipment(next, id, ctx); setForm(next)`.
 - A form that is `null` until its data loads renders its fields in a module-level component that takes the loaded form and an `onChange(form)`, so the fields never deal with `null`: `<EditForm form={form} onChange={setForm} … />` in `EquipmentEditPage.tsx`. Inside it, `const set = (fields: Partial<EquipmentEditValues>) => onChange({ ...form, ...fields })` keeps each field's handler short.
-- Update hours, Correct reading and Edit show the error in place of the form while `error && !name`, so a save error with the Name field cleared hides the form on Edit. That is the app's behaviour; changing it is its own issue.
+- Update hours and Correct reading show the error in place of the form while `error && !name`. That is the app's behaviour; changing it is its own issue. Edit shows the error in place of the form only when the load failed (`!form`), so a refused save never hides what was typed (#348).
 
 ## Pickers
 

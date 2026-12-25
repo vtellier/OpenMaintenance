@@ -28,7 +28,7 @@ test('the sign-in page of an open instance goes straight to next', async ({ page
 test('the sign-in page of an open instance refuses a next on another site', async ({ page }) => {
   await page.goto('/sign-in?next=%2F%2Fevil.example')
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'My space' })).toBeVisible()
 })
 
 test('Change password goes back to Settings on an open instance', async ({ page }) => {

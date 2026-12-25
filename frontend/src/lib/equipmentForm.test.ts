@@ -3,9 +3,9 @@ import { ResponseError } from '@generated/api/runtime'
 import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
 import {
-  canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, editFormOf, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
-  EquipmentUpdater, hasHoursInterval, hoursTooLow, iconChanged, iconChangeInput, lastReadingHint, newEquipmentForm, NewEquipmentValues, saveEdit,
-  saveIcon, saveNewEquipment, shownIcon, toEquipmentEditInput, toNewEquipmentInput, turningOff, turningOn,
+  canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, deleteEquipmentQuestion, editFormOf, EMPTY_READING_HINT, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
+  hasHoursInterval, hoursTooLow, lastReadingHint, newEquipmentForm, NewEquipmentValues, saveEdit,
+  saveNewEquipment, shownIcon, toEquipmentEditInput, toNewEquipmentInput, turningOff, turningOn,
 } from '@/lib/equipmentForm'
 
 const utc = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d))
@@ -75,15 +75,16 @@ describe('Add equipment', () => {
         createEquipment: async (req) => {
           calls.push(req)
           if (fail) throw fail
+          return { id: 42 }
         },
       }
       return { api, calls }
     }
 
-    it('sends the request, and resolves to null', async () => {
+    it('sends the request, and resolves to the equipment created, whose page opens', async () => {
       const { api, calls } = fakeApi()
 
-      expect(await saveNewEquipment(engine, 'our-boat', api)).toBeNull()
+      expect(await saveNewEquipment(engine, 'our-boat', api)).toEqual({ id: 42 })
       expect(calls).toEqual([{ slug: 'our-boat', equipmentInput: toNewEquipmentInput(engine) }])
     })
 
@@ -94,9 +95,15 @@ describe('Add equipment', () => {
     })
 
     it('resolves to a fallback without one', async () => {
-      const { api } = fakeApi(new Error('network'))
+      const { api } = fakeApi(new ResponseError(new Response('oops', { status: 500 })))
 
       expect(await saveNewEquipment(engine, 'our-boat', api)).toBe('Failed to add equipment')
+    })
+
+    it('says no answer came when the equipment may have been added, and where to check (#342)', async () => {
+      const { api } = fakeApi(new Error('network'))
+
+      expect(await saveNewEquipment(engine, 'our-boat', api)).toBe('No answer from the server. Check the equipment list before saving again.')
     })
   })
 })
@@ -161,13 +168,19 @@ describe('turningOff', () => {
 })
 
 describe('lastReadingHint', () => {
-  it('names the reading kept, which the hour-meter cannot go below', () => {
-    expect(lastReadingHint({ minHours: 120 })).toBe('Last reading: 120 h. The hour-meter cannot go backwards.')
+  it('names the reading kept, which the hour meter cannot go below', () => {
+    expect(lastReadingHint({ minHours: 120 })).toBe('Last reading: 120 h. The hour meter cannot go backwards.')
   })
 
   it('gives no hint when no reading is kept', () => {
     expect(lastReadingHint({ minHours: 0 })).toBeNull()
     expect(lastReadingHint({ minHours: null })).toBeNull()
+  })
+})
+
+describe('EMPTY_READING_HINT', () => {
+  it('says the app will remind the user to give the reading (doc/gui/equipments.md, "Flow: Add or edit an equipment")', () => {
+    expect(EMPTY_READING_HINT).toBe("Leave empty if you don't know it yet. The app will remind you to give it.")
   })
 })
 
@@ -367,29 +380,6 @@ describe('saveEdit', () => {
   })
 })
 
-describe('iconChangeInput', () => {
-  it('sends the icon and every other field back as it stands, and no reading', () => {
-    expect(iconChangeInput({
-      id: 1, name: 'Main engine', description: 'Yanmar', icon: '🔧', groupId: 4,
-      commissionedAt: '2020-05-01', decommissionedAt: '2026-01-31', tracksHours: true, hours: 120,
-    }, '⚙️')).toEqual({
-      name: 'Main engine', description: 'Yanmar', icon: '⚙️', groupId: 4,
-      commissionedAt: utc(2020, 5, 1), decommissionedAt: utc(2026, 1, 31), tracksHours: true,
-    })
-  })
-
-  it('sends no group as null, and no description or dates when there are none', () => {
-    expect(iconChangeInput({ id: 1, name: 'Dinghy', description: '', tracksHours: false }, '⛵')).toEqual({
-      name: 'Dinghy', description: undefined, icon: '⛵', groupId: null,
-      commissionedAt: undefined, decommissionedAt: undefined, tracksHours: false,
-    })
-  })
-
-  it('sends the description as it stands, untrimmed', () => {
-    expect(iconChangeInput({ id: 1, name: 'Dinghy', description: ' Tender ' }, '⛵').description).toBe(' Tender ')
-  })
-})
-
 describe('deleteEquipment', () => {
   function fakeApi(failure?: Error) {
     const calls: { id: number }[] = []
@@ -416,41 +406,20 @@ describe('deleteEquipment', () => {
   })
 })
 
-describe('iconChanged', () => {
-  it('is false for the icon the equipment has: nothing to save', () => {
-    expect(iconChanged({ icon: '⚓' }, '⚓')).toBe(false)
+describe('deleteEquipmentQuestion', () => {
+  it('asks, names what goes with it, and offers setting it out of service instead', () => {
+    expect(deleteEquipmentQuestion('Main engine', 9)).toBe(
+      'Delete Main engine? Its 9 tasks, all its past work, its photos and its documents go with it. This can\'t be undone. To keep its history, set it out of service instead.',
+    )
   })
 
-  it('is true for another icon, and for any icon on an equipment with none', () => {
-    expect(iconChanged({ icon: '⚓' }, '⛵')).toBe(true)
-    expect(iconChanged({}, '🔧')).toBe(true)
-  })
-})
-
-describe('saveIcon', () => {
-  const engine = { id: 3, name: 'Main engine', description: 'Yanmar', icon: '🔧', groupId: 4, decommissionedAt: '2026-01-31', tracksHours: true, hours: 120 }
-  function fakeApi(failure?: Error) {
-    const calls: { id: number, equipmentInput: EquipmentInput }[] = []
-    const api: EquipmentUpdater = {
-      async updateEquipment(req) {
-        calls.push(req)
-        if (failure) throw failure
-      },
-    }
-    return { api, calls }
-  }
-
-  it('saves the icon with the rest of the equipment as it stands, and resolves to null', async () => {
-    const { api, calls } = fakeApi()
-
-    expect(await saveIcon(engine, '⚓', api)).toBeNull()
-    expect(calls).toEqual([{ id: 3, equipmentInput: iconChangeInput(engine, '⚓') }])
+  it('says "Its 1 task" for a single task', () => {
+    expect(deleteEquipmentQuestion('Main engine', 1)).toContain('Its 1 task, all its past work')
   })
 
-  it('resolves to "Failed to update icon", whatever the backend says', async () => {
-    const refused = new ResponseError(new Response(JSON.stringify({ error: 'name is required' }), { status: 400 }))
-
-    expect(await saveIcon(engine, '⚓', fakeApi(refused).api)).toBe('Failed to update icon')
-    expect(await saveIcon(engine, '⚓', fakeApi(new Error('network')).api)).toBe('Failed to update icon')
+  it('leaves the tasks out when there are none', () => {
+    expect(deleteEquipmentQuestion('Main engine', 0)).toBe(
+      'Delete Main engine? All its past work, its photos and its documents go with it. This can\'t be undone. To keep its history, set it out of service instead.',
+    )
   })
 })

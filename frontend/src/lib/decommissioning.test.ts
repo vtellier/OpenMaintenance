@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { decommissionedCount, decommissioningDateAllowed, equipmentLabel } from '@/lib/decommissioning'
+import { decommissionedCount, decommissioningDateAllowed, equipmentLabel, outOfServiceSinceText } from '@/lib/decommissioning'
 
 // Issue #113: pickers still list a decommissioned equipment, marked
 // (doc/gui/history.md, "Filters"; doc/gui/interventions.md, "Fields").
 describe('equipmentLabel', () => {
   it('marks a decommissioned equipment', () => {
-    expect(equipmentLabel({ name: 'Old dinghy', decommissionedAt: '2024-09-30' })).toBe('Old dinghy (decommissioned)')
+    expect(equipmentLabel({ name: 'Old dinghy', decommissionedAt: '2024-09-30' })).toBe('Old dinghy (out of service)')
     expect(equipmentLabel({ name: 'Main engine' })).toBe('Main engine')
   })
 })
@@ -44,5 +44,17 @@ describe('decommissionedCount', () => {
 
   it('is 0 when every equipment is in service', () => {
     expect(decommissionedCount([{}, { decommissionedAt: '' }])).toBe(0)
+  })
+})
+
+// The equipment page's name block (doc/gui/equipments.md, "Equipment page").
+describe('outOfServiceSinceText', () => {
+  it('reads "Out of service since 3 Mar 2024"', () => {
+    expect(outOfServiceSinceText({ decommissionedAt: '2024-03-03' })).toBe('Out of service since 3 Mar 2024')
+  })
+
+  it('reads the year against the reader\'s now, given one', () => {
+    expect(outOfServiceSinceText({ decommissionedAt: '2026-06-01' }, new Date(2026, 11, 25, 12))).toBe('Out of service since 1 Jun')
+    expect(outOfServiceSinceText({ decommissionedAt: '2026-06-01' }, new Date(2027, 0, 15, 12))).toBe('Out of service since 1 Jun 2026')
   })
 })

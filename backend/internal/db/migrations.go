@@ -7,7 +7,7 @@ import (
 
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = meterStartSchemaVersion
+const CurrentSchemaVersion = redesignSchemaVersion
 
 // accountsSchemaVersion is the schema version that added the accounts table.
 const accountsSchemaVersion = 11
@@ -34,6 +34,11 @@ const secondFactorSchemaVersion = 16
 // meterStartSchemaVersion is the schema version that added hour-meter
 // replacements (#118, interventions.meter_start).
 const meterStartSchemaVersion = 17
+
+// redesignSchemaVersion is the schema version of the v3.0.0 redesign
+// (#315, doc/data-model.md "Upgrade (schema 18)"): the set-aside columns of
+// a task, the drawing of a space and the photo of an equipment.
+const redesignSchemaVersion = 18
 
 type migration struct {
 	Version int
@@ -366,6 +371,28 @@ var migrations = []migration{
 		Version: meterStartSchemaVersion,
 		// No row gets a value: no stored intervention becomes a replacement.
 		SQL: []string{`ALTER TABLE interventions ADD COLUMN meter_start REAL`},
+	},
+	{
+		Version: redesignSchemaVersion,
+		// The v3.0.0 redesign (#315). No existing row gets a value: no task
+		// is set aside, every space draws none, and the photo table is
+		// empty. equipment_photos is registered as a kind of the
+		// attachments module, so the startup check and the orphan cleanup
+		// cover it (doc/file-storage.md).
+		SQL: []string{
+			`ALTER TABLE tasks ADD COLUMN aside_reason TEXT`,
+			`ALTER TABLE tasks ADD COLUMN aside_note TEXT`,
+			`ALTER TABLE tasks ADD COLUMN aside_until TEXT`,
+			`ALTER TABLE tasks ADD COLUMN aside_since TEXT`,
+			`ALTER TABLE spaces ADD COLUMN drawing TEXT NOT NULL DEFAULT 'none'`,
+			`CREATE TABLE equipment_photos (
+				equipment_id INTEGER NOT NULL UNIQUE,
+				file_path TEXT PRIMARY KEY,
+				original_name TEXT NOT NULL,
+				uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				FOREIGN KEY (equipment_id) REFERENCES equipments(id)
+			)`,
+		},
 	},
 }
 

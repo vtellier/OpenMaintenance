@@ -1,42 +1,119 @@
-import { Equipment } from '@generated/api/models/Equipment'
-import { Task } from '@generated/api/models/Task'
-import { CalendarDate, formatCalendarDate } from '@/lib/calendar-date'
-import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
-import { dueTimingText } from '@/lib/dueTiming'
-import { EquipmentStatus, equipmentStatus } from '@/lib/equipmentGroups'
-import { interventionTaskLabel } from '@/lib/interventions'
-import { isHoursVeryStale, Timestamp } from '@/lib/timestamp'
+import type { Equipment } from '@generated/api/models/Equipment'
+import type { Task } from '@generated/api/models/Task'
+import type { CalendarDate } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/calendar-date'
+import type { DecommissionableEquipment } from '@/lib/decommissioning'
+import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
+import { formatHours } from '@/lib/format'
+import { lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
+import type { SetAsideReason } from '@/lib/setAside'
+import { reasonNeed } from '@/lib/setAside'
 import { byUrgency } from '@/lib/urgency'
 
-// What an equipment's card on the Equipments list says (doc/gui/equipments.md,
-// "Card content"). Pages only render it.
+// The one line of an equipment's card on the Equipments list, and the worst
+// line of a group's section header (doc/gui/equipments.md, "Card" and
+// "Section header"; doc/data-model.md, "Equipment status"). Pages only
+// render them.
 
-type CardTask = Pick<Task, 'id' | 'name' | 'dueStatus' | 'missing' | 'urgency' | 'dueTrigger' | 'dueInDays' | 'dueInHours'>
+/** What the card's line reads of a task; a task row gives its fields as they are. */
+export type CardTask = Pick<Task, 'id' | 'name' | 'dueStatus' | 'dueTrigger' | 'dueInDays' | 'dueInHours' | 'urgency'> & {
+  nextDueDate?: CalendarDate | null
+  setAside?: { reason: SetAsideReason } | null
+}
 
-/** The card's class: a decommissioned equipment's card is dimmed. */
-export function cardClassName(eq: DecommissionableEquipment): string {
-  return isDecommissioned(eq) ? 'equipment-card equipment-card--decommissioned' : 'equipment-card'
+/** What the card's line reads of an equipment. */
+export type CardEquipment = Pick<Equipment, 'missing'> & DecommissionableEquipment
+
+/** The color a line takes (doc/gui/dashboard.md, "Timing text"): late red, warning amber, muted grey. */
+export type CardLineColor = 'late' | 'warning' | 'muted'
+
+export interface CardLine {
+  text: string
+  color: CardLineColor
 }
 
 /**
- * The class of the card's "• updated …" text: emphasized once the reading is
- * very stale, never on a decommissioned equipment, whose hour-meter no
- * longer matters.
+ * The card's one line on how the equipment stands, the first case of the
+ * spec's table that applies (doc/gui/equipments.md, "Card"): out of service,
+ * then the overdue tasks not set aside, the incomplete tasks (set aside or
+ * not: setting a task aside does not hide what it lacks), the equipment's own
+ * missing reading, the most urgent due-soon task's timing text, what the
+ * set-aside tasks need, and finally Nothing late or No maintenance program
+ * yet. A set-aside task counts only when it is incomplete
+ * (doc/data-model.md, "Equipment status").
  */
-export function cardHoursClassName(eq: DecommissionableEquipment & { hoursUpdatedAt?: Timestamp }): string {
-  return !isDecommissioned(eq) && isHoursVeryStale(eq.hoursUpdatedAt) ? 'very-stale' : ''
+export function cardStatusLine(tasks: CardTask[], equipment: CardEquipment, now: Date = new Date()): CardLine {
+  if (isDecommissioned(equipment)) {
+    return { text: outOfServiceSinceText(equipment, now), color: 'muted' }
+  }
+  const overdue = tasks.filter(t => t.dueStatus === 'overdue' && t.setAside == null)
+  if (overdue.length > 0) return { text: overdue.length + ' overdue', color: 'late' }
+  const incomplete = tasks.filter(t => t.dueStatus === 'incomplete')
+  if (incomplete.length > 0) return { text: incomplete.length + ' may be overdue', color: 'warning' }
+  if (lacksReading(equipment)) return { text: NO_READING_TEXT, color: 'warning' }
+  const dueSoon = tasks.filter(t => t.dueStatus === 'due_soon' && t.setAside == null)
+  if (dueSoon.length > 0) {
+    return { text: cardDueSoonText([...dueSoon].sort(byUrgency)[0], now), color: 'warning' }
+  }
+  const aside = tasks.filter(t => t.setAside != null)
+  if (aside.length > 0) {
+    const reasons = new Set(aside.map(t => t.setAside!.reason))
+    return reasons.size === 1
+      ? { text: 'Needs ' + reasonNeed(aside[0].setAside!.reason), color: 'muted' }
+      : { text: aside.length + ' set aside', color: 'muted' }
+  }
+  if (tasks.length > 0) return { text: 'Nothing late', color: 'muted' }
+  return { text: 'No maintenance program yet', color: 'muted' }
 }
 
-/** The longest task name a card's status line shows whole, in characters. */
-export const CARD_TASK_NAME_MAX = 30
+/**
+ * The timing text of a due-soon task on a card (doc/gui/equipments.md,
+ * "Card"; doc/gui/dashboard.md, "Timing text"): "Next on 15 Jan" by months,
+ * "118 h left" by hours, "Expires 15 Jan" by expiry, read from the trigger
+ * and amount the API computes, never guessed from a date. "Due soon" when
+ * the driving amount is missing: the app never invents one.
+ */
+export function cardDueSoonText(task: CardTask, now: Date = new Date()): string {
+  if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
+    const date = formatCalendarDate(task.nextDueDate, now)
+    if (!date) return 'Due soon'
+    return (task.dueTrigger === 'months' ? 'Next on ' : 'Expires ') + date
+  }
+  if (task.dueTrigger === 'hours' && task.dueInHours != null) {
+    return formatHours(task.dueInHours) + ' left'
+  }
+  return 'Due soon'
+}
+
+/** A card of a group's section, for the header's worst line. */
+export interface GroupCard {
+  tasks: CardTask[]
+  equipment: CardEquipment
+}
 
 /**
- * Crops a text to `maxLen` characters, adding '…' when it is cut. Counts
- * characters, not UTF-16 units, so an emoji is never split.
+ * The worst line among a section's cards, in the order of the card's table
+ * (doc/gui/equipments.md, "Section header"): the overdue tasks of all its
+ * cards ("3 overdue"), their incomplete tasks ("1 may be overdue"), a missing
+ * reading ("No reading yet"), or a due-soon task ("Due soon"). None when all
+ * is well, so a collapsed group never hides an equipment that needs
+ * attention. An out-of-service card's own line is its out-of-service date,
+ * which the header never shows: it adds nothing.
  */
-export function cropText(s: string, maxLen = CARD_TASK_NAME_MAX): string {
-  const chars = [...s]
-  return chars.length > maxLen ? chars.slice(0, maxLen).join('') + '…' : s
+export function groupHeaderLine(cards: GroupCard[]): CardLine | null {
+  const inService = cards.filter(c => !isDecommissioned(c.equipment))
+  const tasks = inService.flatMap(c => c.tasks)
+  const overdue = tasks.filter(t => t.dueStatus === 'overdue' && t.setAside == null).length
+  if (overdue > 0) return { text: overdue + ' overdue', color: 'late' }
+  const incomplete = tasks.filter(t => t.dueStatus === 'incomplete').length
+  if (incomplete > 0) return { text: incomplete + ' may be overdue', color: 'warning' }
+  if (inService.some(c => lacksReading(c.equipment))) {
+    return { text: NO_READING_TEXT, color: 'warning' }
+  }
+  if (tasks.some(t => t.dueStatus === 'due_soon' && t.setAside == null)) {
+    return { text: 'Due soon', color: 'warning' }
+  }
+  return null
 }
 
 /**
@@ -51,46 +128,4 @@ export function tasksByEquipment<T extends { equipmentId?: number }>(tasks: T[])
     grouped[eid].push(t)
   }
   return grouped
-}
-
-/**
- * The card's "Last:" line, from its latest intervention
- * (latestEquipmentIntervention in interventions.ts): "Last: <task or exceptional label>, <date>",
- * or "No intervention yet". `tasks` are where the task's name is looked up.
- */
-export function lastInterventionText(latest: { taskId?: number | null; exceptionalLabel?: string; date?: CalendarDate | null } | null, tasks: { id?: number; name?: string }[]): string {
-  if (!latest) return 'No intervention yet'
-  return 'Last: ' + interventionTaskLabel(latest, tasks) + ', ' + formatCalendarDate(latest.date)
-}
-
-export interface CardStatusLine {
-  /** The badge, the equipment's worst status (equipmentStatus). */
-  status: EquipmentStatus
-  /** The text after the badge. */
-  text: string
-}
-
-/**
- * The card's status line, given the equipment's tasks. Overdue or Due soon:
- * the one task with that status, its name cropped and its timing text
- * ("Oil change — 120 h ago"), or, when several have it, their count and the
- * most urgent one's timing text ("3 tasks — most urgent 120 h ago"). OK:
- * "All clear!". Incomplete: the one incomplete task and what it lacks, or
- * their count alone, or, with no incomplete task, the equipment's own missing
- * reading. None when the equipment has no status (equipmentStatus). The timing
- * text is left out when it is empty.
- */
-export function cardStatusLine(tasks: CardTask[], equipment: Pick<Equipment, 'missing'>): CardStatusLine | null {
-  const status = equipmentStatus(tasks, equipment)
-  if (status == null) return null
-  if (status === 'ok') return { status, text: 'All clear!' }
-  const due = tasks.filter(t => t.dueStatus === status)
-  if (due.length === 0) return { status, text: 'No hour-meter reading' }
-  if (due.length === 1) {
-    const timing = dueTimingText(due[0])
-    return { status, text: cropText(due[0].name || '') + (timing ? ' — ' + timing : '') }
-  }
-  if (status === 'incomplete') return { status, text: due.length + ' tasks' }
-  const timing = dueTimingText([...due].sort(byUrgency)[0])
-  return { status, text: due.length + ' tasks' + (timing ? ' — most urgent ' + timing : '') }
 }

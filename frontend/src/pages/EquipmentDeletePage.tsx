@@ -1,35 +1,53 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { EquipmentApi } from '@generated/api'
+import { EquipmentApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { PageTopBar } from '@/components/PageTopBar'
+import { apiToday } from '@/lib/calendar-date'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
-import { deleteEquipment } from '@/lib/equipmentForm'
+import { deleteEquipment, deleteEquipmentQuestion } from '@/lib/equipmentForm'
+import { DECOMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import { toEquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
+const taskApi = new TaskApi(apiConfig)
 
 /**
  * Delete equipment: asks first, then deletes the equipment with its tasks,
  * interventions and files, and opens the Equipments list
- * (doc/gui/equipments.md, "Flow: Delete an equipment").
+ * (doc/gui/equipments.md, "Flow: Delete an equipment"). Set it out of
+ * service opens the edit form at the out-of-service date instead, and Keep
+ * it returns to the equipment page, changing nothing.
  */
 export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
   const backHref = spacePath(slug, '/equipments/' + equipmentId)
   const [name, setName] = useState('')
+  const [taskCount, setTaskCount] = useState(0)
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const keepRef = useRef<HTMLAnchorElement>(null)
+
+  // Keep it takes the focus once the page has loaded: autoFocus on a link
+  // that mounts after the load does not take it (review of #322).
+  useEffect(() => {
+    if (loaded && !loadError) keepRef.current?.focus()
+  }, [loaded, loadError])
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
       try {
-        const eq = toEquipmentRow(await equipmentApi.getEquipment({ id: equipmentId }, { signal }))
+        const [eq, tasks] = await Promise.all([
+          equipmentApi.getEquipment({ id: equipmentId }, { signal }),
+          taskApi.listTasksByEquipment({ equipmentId, today: apiToday() }, { signal }),
+        ])
         if (signal.aborted) return
-        setName(eq.name ?? '')
+        setName(toEquipmentRow(eq).name ?? '')
+        setTaskCount(tasks.length)
       } catch (err: unknown) {
         if (signal.aborted) return
         setLoadError(equipmentLoadError(err))
@@ -63,13 +81,14 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
 
         {error && <div className="flash flash--error">{error}</div>}
 
-        <p className="confirm-text">Are you sure you want to delete <strong>{name}</strong>? This will also delete all associated tasks and interventions, and its attached files (documents and photos). This action cannot be undone.</p>
+        <p className="confirm-text">{deleteEquipmentQuestion(name, taskCount)}</p>
 
-        <div className="form__actions">
-          <a href={backHref} className="btn">Cancel</a>
-          <button className="btn btn--danger" onClick={onConfirm} disabled={deleting}>
+        <div className="form__actions form__actions--stack">
+          <button className="button button--danger" onClick={onConfirm} disabled={deleting}>
             {deleting ? 'Deleting...' : 'Delete'}
           </button>
+          <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit') + DECOMMISSIONED_AT_HASH} className="button button--secondary">Set it out of service</a>
+          <a href={backHref} className="button button--secondary" ref={keepRef}>Keep it</a>
         </div>
       </>
     )
@@ -77,7 +96,7 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
 
   return (
     <section className="page">
-      <a href={backHref} className="back-link">&larr; Back</a>
+      {name !== '' && <PageTopBar back={{ href: backHref, label: name }} />}
       {content}
     </section>
   )

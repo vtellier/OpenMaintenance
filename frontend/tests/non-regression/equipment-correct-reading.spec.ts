@@ -13,11 +13,12 @@ async function reading(page: Page, id: number): Promise<{ hours: number; hours_u
   return (await page.request.get(`${API}/equipments/${id}`)).json()
 }
 
-test('Correct reading from the equipment header starts empty and can set a lower reading', async ({ page }) => {
+test('Correct the reading from the equipment page\'s ⋯ menu starts empty and can set a lower reading', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Correct Reading Header Engine', tracks_hours: true, hours: 500 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.locator('.detail-header').getByRole('link', { name: 'Correct reading' }).click()
+  await page.getByRole('button', { name: 'More actions for Correct Reading Header Engine' }).click()
+  await page.getByRole('menuitem', { name: 'Correct the reading' }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours/correct`)
   await expect(page.getByRole('heading', { name: 'Correct reading' })).toBeVisible()
@@ -36,8 +37,9 @@ test('Correct reading from the equipment header starts empty and can set a lower
   await save.click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header__hours')).toContainText('420 h')
-  await expect(page.locator('.detail-header__hours')).toContainText('updated just now')
+  const hourMeter = page.locator('.hour-meter')
+  await expect(hourMeter).toContainText('420 h')
+  await expect(hourMeter).toContainText('read today')
   const after = await reading(page, eq.id)
   expect(after.hours).toBe(420)
   expect(Date.now() - new Date(after.hours_updated_at).getTime()).toBeLessThan(60_000)
@@ -55,7 +57,7 @@ test('opened with ?hours=, the field is prefilled with that reading and can be a
   await page.getByRole('button', { name: 'Correct reading' }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header__hours')).toContainText('310 h')
+  await expect(page.locator('.hour-meter')).toContainText('310 h')
   expect((await reading(page, eq.id)).hours).toBe(310)
 })
 
@@ -65,9 +67,9 @@ test('Cancel changes nothing, not even the freshness', async ({ page }) => {
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours/correct?hours=300`)
   await expect(page.getByLabel('Corrected reading')).toHaveValue('300')
-  await page.getByRole('link', { name: 'Cancel' }).click()
+  await page.getByRole('link', { name: 'Cancel', exact: true }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header__hours')).toContainText('500 h')
+  await expect(page.locator('.hour-meter')).toContainText('500 h')
   expect(await reading(page, eq.id)).toMatchObject({ hours: 500, hours_updated_at: before.hours_updated_at })
 })

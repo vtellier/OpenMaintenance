@@ -8,6 +8,7 @@ import { toEquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 import { formatTimestampDate } from '@/lib/timestamp'
 import type { IsoTimestamp } from '@/lib/timestamp'
+import { PageTopBar } from '@/components/PageTopBar'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 
@@ -73,7 +74,7 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
         {error && <div className="flash flash--error">{error}</div>}
 
         <div className="form-page">
-          <p className="confirm-text">Correcting the hour-meter reading of <strong>{name}</strong>.</p>
+          <p className="confirm-text">Correcting the hour meter reading of <strong>{name}</strong>.</p>
 
           <div className="form-field">
             <label className="form-field__label">Current reading</label>
@@ -101,8 +102,8 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
           <p className="confirm-text">The reading becomes this value, even if it is lower than the current one.</p>
 
           <div className="form__actions">
-            <a href={backHref} className="btn">Cancel</a>
-            <button className="btn btn--accent" onClick={onSubmit} disabled={!canSave}>
+            <a href={backHref} className="button button--secondary">Cancel</a>
+            <button className="button button--main" onClick={onSubmit} disabled={!canSave}>
               {saving ? 'Saving...' : 'Correct reading'}
             </button>
           </div>
@@ -113,7 +114,7 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
 
   return (
     <section className="page">
-      <a href={backHref} className="back-link">&larr; Back</a>
+      {name !== '' && <PageTopBar back={{ href: backHref, label: name }} />}
       {content}
     </section>
   )

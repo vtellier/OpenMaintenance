@@ -48,11 +48,11 @@ export function CounterQuestionModal({ question, onKeep, onSet }: CounterQuestio
         {error && <div className="flash flash--error">{error}</div>}
         {reading == null
           ? <p className="confirm-text"><strong>{equipmentName}</strong> has no reading yet.</p>
-          : <p className="confirm-text"><strong>{equipmentName}</strong> reads {formatHours(reading)}. Was that read on the new hour-meter, fitted on {formatCalendarDate(question.date)}?</p>}
+          : <p className="confirm-text"><strong>{equipmentName}</strong> reads {formatHours(reading)}. Was that read on the new hour meter, fitted on {formatCalendarDate(question.date)}?</p>}
         <div className="modal__actions">
-          <button className="btn" onClick={onSetReading} disabled={saving}>Set it to {formatHours(meterStart)}</button>
+          <button className="button button--secondary" onClick={onSetReading} disabled={saving}>Set it to {formatHours(meterStart)}</button>
           {/* Keep is the default: focused when the modal opens. */}
-          <button className="btn btn--accent" onClick={onKeep} autoFocus>
+          <button className="button button--main" onClick={onKeep} autoFocus>
             {reading == null ? 'Not now' : `Yes, keep ${formatHours(reading)}`}
           </button>
         </div>

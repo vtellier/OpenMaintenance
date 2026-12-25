@@ -100,6 +100,18 @@ describe('toTaskRow', () => {
     expect(row.nextDueDate).toBeUndefined()
     expect(row.currentExpiryDate).toBeUndefined()
   })
+
+  it('holds a set-aside with its days as days, and none when the task is not set aside', () => {
+    const row = toTaskRow(TaskFromJSON({
+      id: 10, name: 'Life raft service',
+      set_aside: { reason: 'professional', note: 'Rigger', until: '2027-02-22', since: '2026-12-20' },
+    }))
+
+    expect(row.setAside).toEqual({ reason: 'professional', note: 'Rigger', until: '2027-02-22', since: '2026-12-20' })
+    expect(row.setAside?.until).not.toBeInstanceOf(Date)
+    expect(row.setAside?.since).not.toBeInstanceOf(Date)
+    expect(toTaskRow(TaskFromJSON({ id: 11, name: 'Oil change' })).setAside).toBeUndefined()
+  })
 })
 
 describe('toInterventionRow', () => {

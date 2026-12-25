@@ -4,6 +4,7 @@ import { AccountsApi, SpacesApi } from '@generated/api'
 import type { Space } from '@generated/api/models/Space'
 import { apiConfig } from '@/api/config'
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { DrawingPicker } from '@/components/DrawingPicker'
 import { SpaceGone } from '@/components/SpaceGone'
 import { SpaceInvites } from '@/components/SpaceInvites'
 import { SpaceMembers } from '@/components/SpaceMembers'
@@ -167,7 +168,7 @@ export function SpacePage({ slug }: { slug: string }) {
   else if (loadError) content = <div className="flash flash--error" role="alert">{loadError}</div>
   else if (!loaded || !form) content = <p className="page__empty">Loading...</p>
   else {
-    const { space, members, me } = loaded
+    const { space, members } = loaded
     const iAmOwner = isOwner(space)
     const warning = addressWarning(space, form)
     content = (
@@ -201,9 +202,13 @@ export function SpacePage({ slug }: { slug: string }) {
                 {addressError && <p className="form-field__error" role="alert">{addressError}</p>}
                 {warning && <div className="flash flash--warning">{warning}</div>}
               </div>
+              <div className="form-field">
+                <span className="form-field__label">Drawing</span>
+                <DrawingPicker value={form.drawing} onChange={drawing => setForm({ ...form, drawing })} label="Drawing" />
+              </div>
               <div className="form__actions">
                 {saved && <span className="form-field__saved" role="status">Saved.</span>}
-                <button type="submit" className="btn btn--accent" disabled={saving || !canSaveSpace(space, form)}>
+                <button type="submit" className="button button--main" disabled={saving || !canSaveSpace(space, form)}>
                   {saving ? 'Saving...' : 'Save'}
                 </button>
               </div>
@@ -229,8 +234,8 @@ export function SpacePage({ slug }: { slug: string }) {
         )}
 
         <div className="form__actions space-danger">
-          <button type="button" className="btn" onClick={() => setConfirmLeave(true)} disabled={acting}>Leave {space.name}</button>
-          {iAmOwner && <a className="btn btn--danger" href={spacePath(slug, '/space/delete')}>Delete {space.name}</a>}
+          <button type="button" className="button button--secondary button--named" onClick={() => setConfirmLeave(true)} disabled={acting}>Leave {space.name}</button>
+          {iAmOwner && <a className="button button--danger button--named" href={spacePath(slug, '/space/delete')}>Delete {space.name}</a>}
         </div>
 
         {confirmLeave && (

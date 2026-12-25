@@ -1,74 +1,65 @@
-import { API, expect, test, type Page } from '../fixtures'
+import { API, apiPost, expect, test, type Page } from '../fixtures'
 
 /**
  * Bug: on the Equipments page, the status summary of an equipment with several
- * overdue tasks picks the wrong most urgent one when they are overdue by
- * different triggers. A task overdue by hours ranked least overdue when its
- * calendar due date was still in the future, and hours past due were compared
- * as if they were clock hours.
+ * tasks due soon picked the wrong most urgent one when they were due by
+ * different triggers. The card now names the most urgent due-soon task's
+ * timing text, the first in the urgency order (doc/data-model.md, "Ranking
+ * tasks by urgency"; doc/gui/equipments.md, "Card"). The overdue timing text
+ * the card showed before #322 is dropped by the spec; the count of overdue
+ * tasks is pinned by equipment-card-lines.spec.ts.
  * Issue: https://github.com/vtellier/OpenMaintenance/issues/68
  * Fixed in: open
  */
 
-// 13 months before today, as a YYYY-MM-DD commissioning date.
-function thirteenMonthsAgo(): string {
+/** A calendar day n days from today, as a YYYY-MM-DD date. */
+function dayFromToday(n: number): string {
   const d = new Date()
-  d.setUTCMonth(d.getUTCMonth() - 13)
-  return d.toISOString().slice(0, 10)
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-async function createEquipment(page: Page, name: string) {
-  // Hour-meter at 300 h, in service for 13 months, nothing ever performed.
-  const res = await page.request.post(`${API}/spaces/my-space/equipments`, {
-    data: { name, tracks_hours: true, hours: 300, commissioned_at: thirteenMonthsAgo() },
+async function createEquipment(page: Page, name: string, hours: number, commissionedDaysAgo: number) {
+  return apiPost(page, '/spaces/my-space/equipments', {
+    name, tracks_hours: true, hours, commissioned_at: dayFromToday(-commissionedDaysAgo),
   })
-  expect(res.ok()).toBeTruthy()
-  return res.json()
 }
 
-async function createTask(page: Page, data: Record<string, unknown>) {
-  const res = await page.request.post(`${API}/spaces/my-space/tasks`, { data })
-  expect(res.ok()).toBeTruthy()
+function cardLine(page: Page, equipmentName: string) {
+  return page.locator('.card').filter({ hasText: equipmentName })
 }
 
-function dueSummary(page: Page, equipmentName: string) {
-  return page
-    .locator('.equipment-card')
-    .filter({ hasText: equipmentName })
-    .locator('.equipment-card__due')
-}
+test('a task due soon by hours with a further-through months task can be the most urgent', async ({ page }) => {
+  // Hour-meter at 100 h, in service for 350 days.
+  const eq = await createEquipment(page, 'Urgency Future Date Eq', 100, 350)
 
-test('a task overdue by hours with a future calendar date can be the most urgent', async ({ page }) => {
-  const eq = await createEquipment(page, 'Urgency Future Date Eq')
-
-  // Every 100 h, never done: due at 100 h, overdue by 200 h, three times its
-  // interval. Its 24-month interval puts the calendar due date 11 months ahead.
-  await createTask(page, { equipment_id: eq.id, name: 'Future Date Hours Task', hours_interval: 100, months_interval: 24 })
-  // Every 12 months, due a month ago: overdue by about a twelfth of its interval.
-  await createTask(page, { equipment_id: eq.id, name: 'Future Date Months Task', months_interval: 12 })
+  // Every 101 h, never done: due at 101 h, 1 h left, 99% through its interval.
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Future Date Hours Task', hours_interval: 101 })
+  // Every 12 months, due in about 15 days, 96% through its interval.
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Future Date Months Task', months_interval: 12 })
 
   await page.goto('/s/my-space/equipments')
 
-  const due = dueSummary(page, 'Urgency Future Date Eq')
-  await expect(due).toContainText('Overdue')
-  await expect(due).toContainText('2 tasks')
-  // The hours task is the most urgent: its timing text is the one shown.
-  await expect(due).toContainText('200 h ago')
+  // Both are due soon; the hours task is further through its interval, so its
+  // timing text is the one the card names.
+  const card = cardLine(page, 'Urgency Future Date Eq')
+  await expect(card).toContainText('1 h left')
+  await expect(card).not.toContainText('Next on')
 })
 
-test('hours past due are not compared as clock hours', async ({ page }) => {
-  const eq = await createEquipment(page, 'Urgency Clock Hours Eq')
+test('a task due soon by months further through its interval outranks one by hours', async ({ page }) => {
+  // Hour-meter at 91 h, in service for 340 days.
+  const eq = await createEquipment(page, 'Urgency Clock Hours Eq', 91, 340)
 
-  // Hours only: overdue by 200 h, three times its 100 h interval.
-  await createTask(page, { equipment_id: eq.id, name: 'Clock Hours Hours Task', hours_interval: 100 })
-  // Overdue by about a month (more than 200 clock hours), a twelfth of its
-  // 12-month interval.
-  await createTask(page, { equipment_id: eq.id, name: 'Clock Hours Months Task', months_interval: 12 })
+  // Every 100 h, never done: due at 100 h, 9 h left, 91% through its interval.
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Clock Hours Hours Task', hours_interval: 100 })
+  // Every 12 months, due in about 25 days, 93% through its interval.
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Clock Hours Months Task', months_interval: 12 })
 
   await page.goto('/s/my-space/equipments')
 
-  const due = dueSummary(page, 'Urgency Clock Hours Eq')
-  await expect(due).toContainText('Overdue')
-  await expect(due).toContainText('2 tasks')
-  await expect(due).toContainText('200 h ago')
+  // The months task is further through its interval, so its timing text wins.
+  const card = cardLine(page, 'Urgency Clock Hours Eq')
+  await expect(card).toContainText(/Next on \d{1,2} [A-Z][a-z]{2}/)
+  await expect(card).not.toContainText('9 h left')
 })
