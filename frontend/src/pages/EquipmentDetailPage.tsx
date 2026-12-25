@@ -443,8 +443,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <h1>{eq.name}</h1>
             {notes.length > 0 && (
               <p className="equipment-notes">
-                {notes.map((part, index) => (part.href != null
-                  ? <a key={index} href={part.href}>{part.text}</a>
+                {notes.map(part => (part.href != null
+                  ? <a key={part.start} href={part.href}>{part.text}</a>
                   : part.text))}
               </p>
             )}
