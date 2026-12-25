@@ -458,6 +458,20 @@ a { color: var(--link); }
   font-size: var(--text-secondary);
 }
 
+/* Below the one 1024 px breakpoint the count stays on the title's line at
+   360 px, as the approved prototype has it (review of #325): the header
+   never wraps, and the title block gives way first — its subtitle wraps —
+   rather than the count taking a line of its own. */
+@media (max-width: 1023px) {
+  .do-next__header {
+    flex-wrap: nowrap;
+  }
+
+  .do-next__header > div {
+    min-width: 0;
+  }
+}
+
 .do-next__empty {
   margin: 14px 0 0;
 }
@@ -1067,6 +1081,9 @@ code {
   .coming-up__choices {
     width: 100%;
     justify-content: space-between;
+    /* The prototype's phone gap: at 360 px the checkbox and the period
+       picker share the line, not two lines of their own (review of #325). */
+    gap: 4px 8px;
   }
 
   .coming-up__late-wide {
@@ -1078,7 +1095,9 @@ code {
   }
 
   .coming-up__period {
-    padding: 0 8px;
+    /* 2 px tighter a side than the prototype's 8 px, so the picker and the
+       checkbox fit their line at 360 px with room to spare (review of #325). */
+    padding: 0 6px;
     font-size: 14px;
   }
 }
@@ -2287,6 +2306,13 @@ div.doc-row__open {
 @media (max-width: 640px) {
   .app-content {
     padding: 24px 16px 96px;
+  }
+
+  /* Home takes the approved prototype's 20 px a side (16 px of the width
+     calc plus 4 px of padding), so its header lines fit at 360 px as the
+     prototype has them (review of #325). The other pages keep theirs. */
+  .app-content:has(.do-next) {
+    padding: 24px 4px 96px;
   }
 }
 
