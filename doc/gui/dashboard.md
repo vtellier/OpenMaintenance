@@ -32,7 +32,7 @@ Title **Do next**, subtitle "To stay on your maintenance programs", and the coun
 - **"See 6 more overdue"** under the cards unfolds the others as rows, and becomes **"Show fewer"**.
 - **Nothing overdue**: "Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below." When some tasks [may be overdue](#tasks-that-may-be-overdue), it says only "No task is known to be late.", as the app cannot promise more.
 
-A task that is due soon is not here: it is the first thing on the timeline.
+A task that is due soon is not here: it is on the timeline when it has a date in the period, and under [Hour meters](#hour-meters) when its hours are running out.
 
 ### Tasks that may be overdue
 
@@ -53,20 +53,49 @@ An orange block with a warning sign, right under the cards, when at least one ta
 
 ### Hour meters
 
-One quiet block, whatever the number of hour meters, when at least one is due for a reading. Work counted in hours is only as right as the last reading.
+For each equipment with an hour meter: its reading, the hours left before its next work, and the reminder to read it again. They are together because the hours left are only as right as the last reading.
 
-- **What it covers**: each equipment in service that tracks hours and whose reading is older than **7 days** (`hours_updated_at`), oldest first. One with no reading yet is in the block above when one of its tasks needs the reading, and here otherwise, before the others.
-- **Title**: "Main engine's hour meter is due for a reading", "2 hour meters are due for a reading".
-- **Text**: each equipment with the age of its reading, or "no reading yet", then why it matters: "Tender outboard 41 days ago, Main engine 12 days ago. Work counted in hours depends on it."
-- **One button**, "Read it" or "Read them". It opens one form for all of them.
+```
+Hour meters
+2 are due for a reading. If they have run since,            ( Read them )
+fewer hours are left than shown.
+
+[pic] Main engine                1,284 h, read 12 days ago
+      [==============-----------]
+      59 of 100 h used                         at most 41 h left
+      Oil change and 2 more within 10 h
+
+[pic] Watermaker                 537 h, read 2 days ago
+      [=======------------------]
+      537 of 2,000 h used                           1,463 h left
+      High-pressure pump seals
+```
+
+- **What it covers**: every equipment in service that tracks hours, whether its reading is old or not. Without any, the section is left out.
+- **Order**: the fewest hours left first, then those with no hours left to show, by name. The first three show; **"See 2 more"** unfolds the others, and becomes **"Show fewer"**.
+- **An equipment's line**: its picture, its name and its reading with its age, "1,284 h, read 12 days ago". The age is in the `warning` color after **7 days** (`hours_updated_at`). It opens the equipment's page.
+- **The next work** is the task with the fewest hours left (`due_in_hours`), among its tasks that have an hours interval, are not overdue and are not [set aside](../data-model.md#set-aside). A task counted in both months and hours is one of them, even when it is on the timeline too.
+- **The bar** is that task's hours interval: "59 of 100 h used" on the left, "41 h left" on the right. Full means due. The bar and the hours left are in the `warning` color when the hours left are in the [due-soon window](../data-model.md#due-soon-window).
+- **"At most"**: with a reading older than 7 days, "at most 41 h left", as the equipment may have run since.
+- **Under the bar**, the task's name, which opens the [task page](./tasks.md#task-page), then "and 2 more within 10 h" when others come within 10 h after it. So a task due soon by its hours is always named or counted here.
+- **Overdue by hours**: "2 overdue by hours, in Do next", under the bar of the next task, or alone when no other task has hours left. The bar never stands for an overdue task.
+- **No bar** when no task has hours left to show: the line has the name and the reading only.
+- **No reading yet**: "No reading yet" in place of the reading, and no bar.
+
+**The reminder** is a line at the top of the section. The section never has a second one.
+
+- **An equipment is due for a reading** when its reading is older than 7 days, or when it has none, unless the [block above](#tasks-that-may-be-overdue) already asks for it.
+- **Text**: "Main engine is due for a reading. If it has run since, fewer hours are left than shown.", or "2 are due for a reading. If they have run since, fewer hours are left than shown." When all of them have no reading yet, only the first sentence.
+- **One button**, **Read it** or **Read them**, opens one form for all those due, the ones not unfolded included, oldest reading first.
+- **Nothing due**: the line goes away, and **Update** beside the title opens the same form for every equipment of the section.
 
 **The form**, titled "Read the hour meters": "Leave the number as it is when it has not run since."
 
 - One field per hour meter, "Main engine, read 12 days ago", prefilled with the current reading, never the total hours. It cannot be lower. An equipment with no reading yet has an empty field, "Tender outboard, no reading yet", which may stay empty.
-- **Save** confirms every field that holds a number, changed or not (`PUT /equipments/{id}/hours`): the reminder goes away for a week. An emptied field is not saved, and its equipment stays in the block.
+- **Save** confirms every field that holds a number, changed or not (`PUT /equipments/{id}/hours`): the reminder goes away for a week. An emptied field is not saved, and its equipment stays due.
 - A reading left as prefilled that changed elsewhere is not saved: nothing is, and the field takes the new one ([the rule](./interventions.md#a-reading-that-changed-elsewhere)).
 - Each reading is saved on its own. A refused one keeps the form open with the server's reason beside it, and the others are saved.
-- The message says "Hour meter updated." or "Hour meters updated."
+- The message says "Hour meter updated." or "Hour meters updated.", then "2 more overdue." when the new readings made tasks overdue: they are now in Do next, higher on the page.
 
 ### Coming up
 
@@ -79,7 +108,6 @@ Strip, clean and grease   ========| 61 days late
 Fuel filter               |       |    o 15 Jan
 Fire extinguisher check   |       |                 o 21 Feb
 Life raft service         |       |                 ( ) 22 Feb, back on your list
-By hour meter: Raw-water pump impeller (Main engine), 118 h left
 ```
 
 - **Period**: 3 months, 6 months or 1 year from today. It starts on 3 months.
@@ -88,7 +116,7 @@ By hour meter: Raw-water pump impeller (Main engine), 118 h left
 - **One line per task, by date**: its name, its equipment, a dot at its next due date (`next_due_date`) and the date. A due-soon task's date is in the `warning` color. The line opens the task page.
 - **A line stands for the next time only**: a monthly task has one dot, not three.
 - **A set-aside task with a return date** has a hollow dot at that date, "22 Feb, back on your list", and none at its due date. One without a return date is not on the timeline: it is under Can't do yet.
-- **Tasks counted in hours have no date**, as nobody knows when the hours will be reached. Each one that is not overdue is a line under the timeline: "By hour meter: Raw-water pump impeller (Main engine), 118 h left". A task counted in both has its dot, and its hours on the same line: "15 Jan or 118 h".
+- **Tasks counted only in hours are not on the timeline**, nor listed under it, even when due soon: they have no date, as nobody knows when the hours will be reached. They show under [Hour meters](#hour-meters) instead. A task counted in both months and hours has its dot when its date is in the period, with its hours on the same line: "15 Jan or 118 h".
 - **A task's text sits left of its dot** near the right edge, so it is never cut.
 - **The axis** names the months, every second or third one when they would touch. Today is a coral line. With late tasks shown, the axis starts at the oldest due date, 75 days ago at most; an older bar is cut at the edge.
 - **Nothing in the period**: "Nothing in this period."
