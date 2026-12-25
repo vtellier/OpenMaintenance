@@ -25,7 +25,7 @@ const refusing: PrefsStorage = {
 }
 
 describe('the steps of the tour', () => {
-  it('are six, in the spec's order, with the spec's titles and texts', () => {
+  it('are six, in the order of the spec, with its titles and texts', () => {
     expect(TOUR_STEPS.map(s => [s.title, s.text])).toEqual([
       ['Start here', 'The app follows the maintenance program of each equipment and puts the most urgent work first. Open a card to see what to do.'],
       ["Can't do it now?", 'Set it aside and say what it needs first: a professional, a part, the right moment or something else.'],
@@ -66,7 +66,7 @@ describe('the steps a tour shows', () => {
     expect(visibleTourSteps(emptySpace).map(s => s.id)).toEqual(['start', 'set-aside', 'coming-up', 'log-work', 'search', 'equipment'])
   })
 
-  it('keep the spec's order whatever the parts on the screen', () => {
+  it('keep the order of the spec whatever the parts on the screen', () => {
     const some = new Set([TOUR_TARGET.equipmentNav, TOUR_TARGET.searchBox, TOUR_TARGET.doNextCard])
     expect(visibleTourSteps(some).map(s => s.id)).toEqual(['start', 'search', 'equipment'])
   })
