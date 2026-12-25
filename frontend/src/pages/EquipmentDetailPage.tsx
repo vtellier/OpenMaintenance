@@ -43,7 +43,6 @@ import type { EquipmentRow, FileRow, GroupRow, InterventionRow, TaskRow } from '
 import { signInUrl } from '@/lib/signIn'
 import { spacePath } from '@/lib/spaceAddress'
 import { descriptionParts, wasTaskDeleted } from '@/lib/taskPage'
-import { dueIndicator } from '@/lib/taskRow'
 import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import { timingText } from '@/lib/timingText'
 
@@ -777,7 +776,9 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
         </div>
         <div className="export-list">
           {listed.map(t => {
-            const indicator = dueIndicator(t)
+            // The task's timing text, the same its row shows on the page
+            // (doc/gui/tasks.md, "Export dialog"; dashboard.md, "Timing text").
+            const timing = timingText(t)
             return (
               <label key={t.id} className="export-task">
                 <input
@@ -787,7 +788,7 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
                   onChange={() => toggle(t.id)}
                 />
                 <span className="export-task__name">{t.name}</span>
-                {indicator && <span className={indicator.className}>{indicator.text}</span>}
+                {timing && <span className={'text-' + timing.color}>{timing.short}</span>}
               </label>
             )
           })}
