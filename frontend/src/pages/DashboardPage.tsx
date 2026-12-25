@@ -295,7 +295,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       ...task,
       equipmentName: equipments.find(e => e.id === task.equipmentId)?.name ?? '',
     }))
-    const timeline = comingUpTimeline(comingUpTasks, { period: comingUpPeriod, today: today(), showLate })
+    const timeline = comingUpTimeline(comingUpTasks, { period: comingUpPeriod, today: today(), showLate, unfolded })
     const comingUpBlock = empty ? (
       <section className="coming-up">
         <h2>Coming up</h2>

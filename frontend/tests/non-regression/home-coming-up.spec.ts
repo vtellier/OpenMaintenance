@@ -180,6 +180,41 @@ test('a late task due today gets a dot on today, not a zero-width bar', async ({
   await deleteEquipments(page, [boat.id])
 })
 
+test('the late lines are the tasks Do next shows: its three cards, or all once unfolded', async ({ page }) => {
+  const boat = await apiPost(page, '/spaces/my-space/equipments', { name: 'Coming Up Fold Boat' })
+  // Five overdue tasks, all done over a month ago on a monthly interval.
+  const doneDates = [day(-100), day(-90), day(-80), day(-70), day(-60)]
+  for (let index = 0; index < doneDates.length; index++) {
+    const task = await apiPost(page, '/spaces/my-space/tasks', {
+      equipment_id: boat.id, name: `Coming Up Fold ${index + 1}`, months_interval: 1,
+    })
+    await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: doneDates[index] })
+  }
+  await scopeLists(page, [boat.id])
+
+  await page.goto('/')
+  const section = page.locator('.coming-up')
+  await expect(page.getByRole('checkbox', { name: 'Show late tasks', exact: true })).toBeChecked()
+
+  // Folded, Do next shows three cards: the timeline bars the same three.
+  await expect(page.locator('.do-next__grid .card')).toHaveCount(3)
+  await expect(section.locator('.coming-up__bar')).toHaveCount(3)
+  await expect(srLinks(page)).toHaveCount(3)
+
+  // Unfolded, Do next shows all five: the timeline bars all five.
+  await page.getByRole('button', { name: 'See 2 more overdue' }).click()
+  await expect(page.locator('.do-next__rows .list-row')).toHaveCount(2)
+  await expect(section.locator('.coming-up__bar')).toHaveCount(5)
+  await expect(srLinks(page)).toHaveCount(5)
+
+  // Folding back returns to the three cards' bars.
+  await page.getByRole('button', { name: 'Show fewer' }).click()
+  await expect(section.locator('.coming-up__bar')).toHaveCount(3)
+  await expect(srLinks(page)).toHaveCount(3)
+
+  await deleteEquipments(page, [boat.id])
+})
+
 test('the period and late choices switch the timeline and are remembered per browser', async ({ page }) => {
   const boat = await apiPost(page, '/spaces/my-space/equipments', { name: 'Coming Up Period Boat' })
   // Due in about 4 months: beyond the 3 months it starts on, within 6.

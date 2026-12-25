@@ -1,6 +1,6 @@
 import { MONTH_ABBREVIATIONS, compareCalendarDates, formatCalendarDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
-import { doNextTasks } from '@/lib/doNext'
+import { DO_NEXT_CARDS, doNextTasks } from '@/lib/doNext'
 import { formatHours } from '@/lib/format'
 import type { TaskRow } from '@/lib/rows'
 import { timingText } from '@/lib/timingText'
@@ -31,6 +31,8 @@ export interface ComingUpOptions {
   today: CalendarDate
   /** Whether the late tasks of Do next show first, each with its bar. */
   showLate: boolean
+  /** Whether Do next is unfolded: all its late tasks show, not only its first cards. */
+  unfolded: boolean
 }
 
 /** One line of the timeline. */
@@ -76,7 +78,8 @@ export interface ComingUp {
 
 /**
  * The Coming up timeline (doc/gui/dashboard.md, "Coming up"). The late tasks
- * of Do next come first when shown, each with a bar from its due date to
+ * Do next shows — its first cards, or all of them once unfolded — come first
+ * when shown, each with a bar from its due date to
  * today — a dot on today for one overdue by its hours, which has no date, or
  * due today, whose bar would have no width —
  * then one line per task by date, a dot at its next due date, or a hollow one
@@ -85,10 +88,12 @@ export interface ComingUp {
  * the oldest late due date, 75 days back at most.
  */
 export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions): ComingUp {
-  const { period, today, showLate } = options
+  const { period, today, showLate, unfolded } = options
   const now = nowOf(today)
   const end = addMonths(today, period)
-  const late = showLate ? doNextTasks(tasks) : []
+  // The late tasks Do next shows: its first cards, or all of them once unfolded.
+  const overdue = showLate ? doNextTasks(tasks) : []
+  const late = unfolded ? overdue : overdue.slice(0, DO_NEXT_CARDS)
 
   // The axis starts at the oldest due date of the late bars, 75 days back at
   // most, and at today otherwise; an older bar is cut at the edge.

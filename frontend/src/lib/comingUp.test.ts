@@ -13,6 +13,7 @@ function options(partial: Partial<ComingUpOptions> = {}): ComingUpOptions {
     period: partial.period ?? 3,
     today: partial.today ?? TODAY,
     showLate: partial.showLate ?? false,
+    unfolded: partial.unfolded ?? false,
   }
 }
 
@@ -253,6 +254,23 @@ describe('comingUpTimeline, the late lines', () => {
     expect(lines[0].textAt).toBe(axis.today)
     expect(lines[0].text).toBe('Due today')
     expect(lines[0].color).toBe('late')
+  })
+
+  it('bars only the late tasks Do next shows: its three cards, or all once unfolded', () => {
+    const tasks: ComingUpTask[] = [
+      { id: 1, name: 'One', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -50, nextDueDate: '2026-01-10', urgency: 1.9 },
+      { id: 2, name: 'Two', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -40, nextDueDate: '2026-01-20', urgency: 1.7 },
+      { id: 3, name: 'Three', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -30, nextDueDate: '2026-01-30', urgency: 1.5 },
+      { id: 4, name: 'Four', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -20, nextDueDate: '2026-02-09', urgency: 1.3 },
+      // The oldest due date on the least urgent task: only unfolded does the axis reach back to it.
+      { id: 5, name: 'Five', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -70, nextDueDate: '2025-12-21', urgency: 1.1 },
+    ]
+    const folded = comingUpTimeline(tasks, options({ today: '2026-03-01', showLate: true }))
+    expect(folded.lines.map(l => l.id)).toEqual([1, 2, 3])
+    expect(folded.axis.start).toBe('2026-01-10')
+    const unfolded = comingUpTimeline(tasks, options({ today: '2026-03-01', showLate: true, unfolded: true }))
+    expect(unfolded.lines.map(l => l.id)).toEqual([1, 2, 3, 4, 5])
+    expect(unfolded.axis.start).toBe('2025-12-21')
   })
 })
 
