@@ -188,6 +188,24 @@ test('a section with more than twenty rows shows Show all N in the panel, which 
   await expect(page.getByRole('button', { name: 'Show all 21' })).toBeVisible()
 })
 
+test('a failed search in the panel says so, and Try again runs it again', async ({ page, expectErrors }) => {
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Retrypanel Engine' })
+  await page.goto('/s/my-space/')
+
+  expectErrors(failedRequest('/api/spaces/my-space/search', 'net::ERR_FAILED'))
+  await page.route(/\/api\/spaces\/my-space\/search/, route => route.abort())
+  await box(page).fill('retrypanel')
+
+  const p = panel(page)
+  await expect(p).toContainText('Could not search. Try again.')
+  const retry = p.getByRole('button', { name: 'Try again' })
+  await expect(retry).toBeVisible()
+
+  await page.unroute(/\/api\/spaces\/my-space\/search/)
+  await retry.click()
+  await expect(p.getByRole('link', { name: /Retrypanel Engine/ })).toBeVisible()
+})
+
 test('the box stops the typing at the API limit of 100 characters', async ({ page }) => {
   await page.goto('/s/my-space/')
 

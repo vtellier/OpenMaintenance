@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { SearchApi } from '@generated/api'
 import type { SearchResults } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { LoadFailed } from '@/components/LoadFailed'
 import { SearchDocumentViewer } from '@/components/SearchDocumentViewer'
 import { SearchRowView } from '@/components/SearchRowView'
 import { apiToday } from '@/lib/calendar-date'
@@ -31,6 +32,8 @@ export function TopBarSearch({ slug }: { slug: string }) {
   // The panel shows while the box holds the focus.
   const [open, setOpen] = useState(false)
   const [viewingDoc, setViewingDoc] = useState<SearchRowDocument | null>(null)
+  // Bumped by Try again in the failed panel, which runs the search again.
+  const [attempt, setAttempt] = useState(0)
   const boxRef = useRef<HTMLInputElement>(null)
   // Two searches can overlap, and the older one's answer can land last: each
   // counts itself, and only the latest one sets state.
@@ -62,7 +65,7 @@ export function TopBarSearch({ slug }: { slug: string }) {
       // on, so its answer is ignored.
       searches.current += 1
     }
-  }, [slug, words])
+  }, [slug, words, attempt])
 
   // The `/` key moves the focus to the box (doc/gui/search.md, "Where it is"),
   // at the top bar's width, where the box shows.
@@ -112,7 +115,7 @@ export function TopBarSearch({ slug }: { slug: string }) {
   const failed = failure !== null && failure.q === words ? failure.message : null
 
   let content: ReactNode = null
-  if (failed !== null) content = <p>{failed}</p>
+  if (failed !== null) content = <LoadFailed message={failed} onRetry={() => setAttempt(a => a + 1)} />
   else if (current !== null) content = resultsContent(words, current)
   else if (answer !== null) {
     // The answer for these words has not arrived yet: the previous results stay.
