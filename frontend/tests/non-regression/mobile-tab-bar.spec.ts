@@ -135,3 +135,36 @@ test('the tabs hide while the Log work page is open, and Back brings them back',
   await page.waitForURL('/s/my-space/')
   await expect(tabBar).toBeVisible()
 })
+
+test.describe('on a 360 px phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } })
+
+  test('with the tabs hidden, the Continue and Save bars sit at the bottom of the screen', async ({ page }) => {
+    // Enough tasks for both steps to be taller than the screen, so the bars stick.
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Narrow Phone Boat', commissioned_at: '2020-01-01' })
+    for (let i = 1; i <= 12; i++) {
+      await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `Narrow Phone Task ${String(i).padStart(2, '0')}`, months_interval: 12 })
+    }
+
+    const screenHeight = page.viewportSize()!.height
+    const gapBelow = async () => {
+      const box = await page.locator('.log-work__continue-bar').boundingBox()
+      return box ? Math.round(screenHeight - (box.y + box.height)) : null
+    }
+
+    await page.goto('/s/my-space/log')
+    await expect(page.locator('.navbar-mobile')).toBeHidden()
+    // At the top of a long step 1 the Continue bar sticks to the bottom of the
+    // screen: the hidden tabs reserve no height under it, and no form shows below.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect.poll(gapBelow).toBeLessThanOrEqual(16)
+
+    // Step 2 is long too: the Save bar sticks to the bottom as well.
+    for (let i = 1; i <= 12; i++) {
+      await page.locator('.log-work__task').filter({ hasText: `Narrow Phone Task ${String(i).padStart(2, '0')}` }).getByRole('checkbox').check()
+    }
+    await page.getByRole('button', { name: 'Continue with 12 jobs' }).click()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect.poll(gapBelow).toBeLessThanOrEqual(16)
+  })
+})
