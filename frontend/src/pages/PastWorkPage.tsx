@@ -213,7 +213,12 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
         {intervention.comments
           ? <p className="past-work__comment">{intervention.comments}</p>
           : <p className="past-work__comment text-muted">No comment.</p>}
-        <Photos owner="intervention" ownerId={interventionId} equipmentId={equipment.id} />
+        <Photos
+          owner="intervention"
+          ownerId={interventionId}
+          ownerName={intervention.taskId != null ? (task?.name ?? '') : (intervention.exceptionalLabel ?? '').trim()}
+          equipmentId={equipment.id}
+        />
         {facts.length > 0 && (
           <div className="facts">
             {facts.map(f => (
