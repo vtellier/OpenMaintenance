@@ -11,7 +11,7 @@ import { API, expect, test, type Page, type Locator } from '../fixtures'
  * lose a file from the browser. The backend side (`missing` in the list) is
  * covered by backend/tests/missing_file_test.go.
  *
- * The grid of #320 shows the small copy of each photo ("Photo missing on the
+ * The grid of #320 shows the medium copy of each photo ("Photo missing on the
  * server" for a gone one), so the stub serves the bytes of any size asked.
  */
 
@@ -243,7 +243,7 @@ for (const deleteFirst of ['missing', 'present'] as const) {
       await expect(thumbs.getByRole('img')).toHaveCount(0)
     } else {
       await expect(thumbs).not.toContainText('Photo missing on the server')
-      await expect(thumbs.getByRole('img')).toHaveAttribute('src', `${kept.url}?size=small`)
+      await expect(thumbs.getByRole('img')).toHaveAttribute('src', `${kept.url}?size=medium`)
       await thumbs.locator('.photo-thumb__button').click()
       await expect(page.locator('.photo-viewer__img')).toHaveAttribute('src', kept.url)
     }
