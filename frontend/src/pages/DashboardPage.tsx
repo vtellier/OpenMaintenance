@@ -20,7 +20,7 @@ import type { ComingUp, ComingUpAxis, ComingUpLine, ComingUpPeriod, ComingUpTask
 import {
   COMING_UP_PERIODS, readComingUpPeriod, readShowLate, showLateOrDefault, writeComingUpPeriod, writeShowLate,
 } from '@/lib/comingUpPrefs'
-import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, mayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
+import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, someMayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
 import {
   EMPTY_CANT_DO_YET_TEXT, EMPTY_COMING_UP_TEXT, EMPTY_DO_NEXT_TEXT, EMPTY_EQUIPMENT_TEXT, emptySpaceAdd, isEmptySpace,
 } from '@/lib/emptySpace'
@@ -213,7 +213,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           <span className="do-next__count">{overdueCountText(overdue.length)}</span>
         </div>
         {overdue.length === 0 ? (
-          <p className="do-next__empty">{doNextEmptyText(mayBeOverdue(tasks))}</p>
+          <p className="do-next__empty">{doNextEmptyText(someMayBeOverdue(tasks))}</p>
         ) : (
           <>
             <div className="do-next__grid">

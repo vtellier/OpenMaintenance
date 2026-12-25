@@ -126,15 +126,6 @@ export function descriptionParts(description: string | null | undefined): Descri
 }
 
 /**
- * Whether the task page opens Give the missing dates first, as its main
- * button (doc/gui/tasks.md, "Task page": on a task that may be overdue).
- * Never on an out-of-service equipment, whose tasks are never due.
- */
-export function mayBeOverdue(task: Pick<TimingInput, 'dueStatus'>, outOfService: boolean): boolean {
-  return !outOfService && task.dueStatus === 'incomplete'
-}
-
-/**
  * Whether the equipment's hours are read in total hours: it has an
  * hour-meter replacement (doc/data-model.md, "Total hours"). The facts and
  * the timing text then say "total".

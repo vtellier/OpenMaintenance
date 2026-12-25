@@ -1,4 +1,5 @@
 import type { Task } from '@generated/api/models/Task'
+import { mayBeOverdue } from '@/lib/mayBeOverdue'
 import { byUrgency } from '@/lib/urgency'
 
 // Do next (doc/gui/dashboard.md, "Do next"): the overdue tasks that are not
@@ -25,8 +26,8 @@ export function overdueCountText(count: number): string {
 }
 
 /** Whether some task may be overdue: incomplete, so the app cannot promise that nothing is late. A set-aside task still lacks its value. */
-export function mayBeOverdue(tasks: ReadonlyArray<Pick<Task, 'dueStatus'>>): boolean {
-  return tasks.some(t => t.dueStatus === 'incomplete')
+export function someMayBeOverdue(tasks: ReadonlyArray<Pick<Task, 'dueStatus'>>): boolean {
+  return tasks.some(t => mayBeOverdue(t))
 }
 
 /**

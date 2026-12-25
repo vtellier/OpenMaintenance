@@ -26,6 +26,7 @@ import type { FilledValue, GiveDatesApi, GiveDatesFailure, GiveDatesValues } fro
 import { equipmentInterventions, newestFirst, taskInterventions } from '@/lib/interventions'
 import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
 import { logWorkHref } from '@/lib/logWorkStep1'
+import { mayBeOverdue } from '@/lib/mayBeOverdue'
 import type { MenuItem } from '@/lib/menuItems'
 import { backHref } from '@/lib/navigation'
 import { pastWorkHref } from '@/lib/pastWork'
@@ -40,7 +41,7 @@ import type { SetAsideFormValues } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
 import {
-  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, mayBeOverdue, outOfServiceText, readsTotalHours, taskBackLabel,
+  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, readsTotalHours, taskBackLabel,
   taskDeletedHash, taskPageTiming,
 } from '@/lib/taskPage'
 import { triggerText } from '@/lib/taskRow'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, mayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
+import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, someMayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
 
 // Do next (doc/gui/dashboard.md, "Do next"): the overdue tasks not set
 // aside, most urgent first; the first three as cards, the rest unfolded.
@@ -70,14 +70,14 @@ describe('doNextEmptyText', () => {
   })
 })
 
-describe('mayBeOverdue', () => {
+describe('someMayBeOverdue', () => {
   it('is true when some task is incomplete, set aside or not', () => {
     // A variable, not a literal: a task row carries more than its due status.
     const parked = [{ dueStatus: 'incomplete' as const, setAside: { reason: 'part', since: '2026-01-01' } }]
-    expect(mayBeOverdue([{ dueStatus: 'overdue' }, { dueStatus: 'incomplete' }])).toBe(true)
-    expect(mayBeOverdue(parked)).toBe(true)
-    expect(mayBeOverdue([{ dueStatus: 'overdue' }, { dueStatus: 'due_soon' }, { dueStatus: 'ok' }, {}])).toBe(false)
-    expect(mayBeOverdue([])).toBe(false)
+    expect(someMayBeOverdue([{ dueStatus: 'overdue' }, { dueStatus: 'incomplete' }])).toBe(true)
+    expect(someMayBeOverdue(parked)).toBe(true)
+    expect(someMayBeOverdue([{ dueStatus: 'overdue' }, { dueStatus: 'due_soon' }, { dueStatus: 'ok' }, {}])).toBe(false)
+    expect(someMayBeOverdue([])).toBe(false)
   })
 })
 

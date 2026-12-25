@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAY_BE_OVERDUE_LINKS, mayBeOverdueMissingText, mayBeOverdueTasks, mayBeOverdueTitle } from '@/lib/mayBeOverdue'
+import { MAY_BE_OVERDUE_LINKS, mayBeOverdue, mayBeOverdueMissingText, mayBeOverdueTasks, mayBeOverdueTitle } from '@/lib/mayBeOverdue'
 import type { TaskRow } from '@/lib/rows'
 
 // The Tasks that may be overdue block of Home (doc/gui/dashboard.md, "Tasks
@@ -9,6 +9,20 @@ import type { TaskRow } from '@/lib/rows'
 function task(fields: Partial<TaskRow> = {}): TaskRow {
   return { id: 1, equipmentId: 10, name: 'Engine oil', dueStatus: 'incomplete', ...fields } as TaskRow
 }
+
+describe('mayBeOverdue', () => {
+  it('is true on an incomplete task in service', () => {
+    expect(mayBeOverdue({ dueStatus: 'incomplete' })).toBe(true)
+    expect(mayBeOverdue({ dueStatus: 'incomplete' }, false)).toBe(true)
+  })
+
+  it('is false on a task with a due status, with none, or on an out-of-service equipment', () => {
+    expect(mayBeOverdue({ dueStatus: 'overdue' })).toBe(false)
+    expect(mayBeOverdue({ dueStatus: 'ok' })).toBe(false)
+    expect(mayBeOverdue({})).toBe(false)
+    expect(mayBeOverdue({ dueStatus: 'incomplete' }, true)).toBe(false)
+  })
+})
 
 describe('mayBeOverdueTasks', () => {
   it('holds the incomplete tasks, most urgent first', () => {

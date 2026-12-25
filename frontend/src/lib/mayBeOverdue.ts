@@ -8,13 +8,22 @@ import { byUrgency } from '@/lib/urgency'
 type IncompleteTask = Pick<Task, 'id' | 'name' | 'dueStatus' | 'missing' | 'urgency'>
 
 /**
+ * Whether a task may be overdue: incomplete, so the app cannot promise when
+ * it is due (doc/gui/dashboard.md, "Tasks that may be overdue"). Never on an
+ * out-of-service equipment, whose tasks are never due. A task with no due
+ * status — a decommissioned equipment's — is never incomplete.
+ */
+export function mayBeOverdue(task: Pick<Task, 'dueStatus'>, outOfService = false): boolean {
+  return !outOfService && task.dueStatus === 'incomplete'
+}
+
+/**
  * The block's tasks: the incomplete ones, most urgent first
  * (doc/data-model.md, "Ranking tasks by urgency"). A set-aside task stays:
- * what it lacks is a value, not the work. A task with no due status — a
- * decommissioned equipment's — is never incomplete.
+ * what it lacks is a value, not the work.
  */
 export function mayBeOverdueTasks<T extends IncompleteTask>(tasks: T[]): T[] {
-  return tasks.filter(t => t.dueStatus === 'incomplete').sort(byUrgency)
+  return tasks.filter(t => mayBeOverdue(t)).sort(byUrgency)
 }
 
 /** The block's title: "1 task may be overdue", "3 tasks may be overdue". */
