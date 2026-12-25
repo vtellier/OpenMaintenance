@@ -159,7 +159,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
         <h1>Equipment</h1>
         <div className="page__header-actions">
           {decommissioned > 0 && (
-            <label className="form-field__checkbox-label">
+            <label className="form-field__checkbox-label page__header-check">
               <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> Show out of service ({decommissioned})
             </label>
           )}
@@ -316,7 +316,7 @@ function GroupSection({
           <EquipmentAvatar icon={icon} />
           <span className="equipment-group__name">{group.name}</span>
           <span className="equipment-group__count">{'· ' + count}</span>
-          {line && <span className={'text-' + line.color}>{line.text}</span>}
+          {line && <span className={'equipment-group__line text-' + line.color}>{line.text}</span>}
         </button>
         <div className="equipment-group__menu">
           <button type="button" className="btn btn--small" aria-label="Group actions" title="Group actions" onClick={() => onToggleMenu(groupId)}>{'⋯'}</button>

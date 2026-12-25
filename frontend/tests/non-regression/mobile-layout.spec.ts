@@ -100,4 +100,51 @@ test.describe('on a 360 px wide phone', () => {
       expect(box.x + box.width).toBeLessThanOrEqual(360 - margin)
     }
   })
+
+  // Review of #322: at 360 px the group's status line squeezed the name, which
+  // was cut with an ellipsis (doc/gui/design.md, "Layout": from 360 px wide,
+  // nothing scrolls sideways).
+  test("a group's header keeps its whole name, its status line on its own row", async ({ page }) => {
+    const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Narrow Phone Winches' })
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Narrow Phone Grouped Winch', group_id: group.id })
+    // An overdue task (its expiry date is past) puts a status line on the header.
+    await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Narrow Phone Grouped Grease', kind: 'expiry', current_expiry_date: '2020-01-01' })
+
+    await page.goto('/s/my-space/equipments')
+    const header = page.locator('.equipment-group').filter({ hasText: 'Narrow Phone Winches' }).locator('.equipment-group__toggle')
+    await expect(header).toBeVisible()
+    const name = header.locator('.equipment-group__name')
+    const status = header.locator('.equipment-group__line')
+    await expect(status).toContainText('1 overdue')
+    await expect.poll(async () => {
+      const nameBox = await name.boundingBox()
+      const statusBox = await status.boundingBox()
+      return nameBox !== null && statusBox !== null && statusBox.y >= nameBox.y + nameBox.height - 1
+    }, { message: 'the status line sits on its own row under the name' }).toBe(true)
+    // The name is not cut to make room for the status beside it.
+    expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  })
+
+  // Review of #322: at 360 px the "Show out of service" checkbox squeezed the
+  // page's title instead of taking its own line under it.
+  test('the out-of-service checkbox takes its own line under the title', async ({ page }) => {
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Narrow Phone Old Boat' })
+    // Decommission it from the edit form, as decommissioned-equipment.spec.ts does.
+    await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
+    await page.getByLabel('Out of service since').fill('2025-06-01')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
+
+    await page.goto('/s/my-space/equipments')
+    const title = page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })
+    const check = page.getByRole('checkbox', { name: /Show out of service/ })
+    await expect(check).toBeVisible()
+    await expect.poll(async () => {
+      const titleBox = await title.boundingBox()
+      const checkBox = await check.boundingBox()
+      return titleBox !== null && checkBox !== null && checkBox.y >= titleBox.y + titleBox.height - 1
+    }, { message: 'the checkbox sits on its own line under the title' }).toBe(true)
+    // Nothing scrolls sideways (doc/gui/design.md, "Layout").
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= 360)).toBe(true)
+  })
 })

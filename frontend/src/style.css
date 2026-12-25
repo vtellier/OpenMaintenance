@@ -407,6 +407,19 @@ button, a { font: inherit; }
   gap: 12px;
 }
 
+/* On a phone the header wraps rather than squeezing the title, and the
+   out-of-service checkbox takes its own line under it (review of #322). */
+@media (max-width: 1023px) {
+  .page__header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .page__header-check {
+    flex-basis: 100%;
+  }
+}
+
 .page h1 {
   margin: 0 0 8px;
   font-size: var(--text-page-title);
@@ -951,6 +964,19 @@ code {
 .equipment-group__count {
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* On a phone the header wraps, and the status line takes its own row under
+   the name, so a long group name is never cut to fit the status beside it
+   (review of #322). */
+@media (max-width: 1023px) {
+  .equipment-group__toggle {
+    flex-wrap: wrap;
+  }
+
+  .equipment-group__line {
+    flex-basis: 100%;
+  }
 }
 
 .equipment-group__header + .equipment-grid,
