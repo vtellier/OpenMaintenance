@@ -7,6 +7,8 @@ import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
 import { LoadFailed } from '@/components/LoadFailed'
 import { LogWorkStep2 } from '@/components/LogWorkStep2'
 import { PageLoading } from '@/components/PageLoading'
+import { useDialogFocus } from '@/hooks/useDialogFocus'
+import { useEscapeToClose } from '@/hooks/useEscapeToClose'
 import { apiToday } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { byName } from '@/lib/equipmentGroups'
@@ -471,6 +473,8 @@ export function LogWorkPage({ slug }: { slug: string }) {
  * added with Try again, Undo until the dialog is closed, and Done, which
  * returns to the page Log work was opened from, or to Home. While a retry or
  * an undo runs, Try again, Undo and Done wait: none may cut the other off.
+ * The dialog takes the focus and keeps it inside, and Escape answers Done,
+ * as the app's other dialogs do (FormDialog, ConfirmDialog).
  */
 function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing, undoRefusal, onUndo, onDone }: {
   title: string
@@ -483,9 +487,20 @@ function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing
   onUndo: () => void
   onDone: () => void
 }) {
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(overlayRef)
+  // The dialog takes the focus when it opens.
+  useEffect(() => {
+    if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus()
+  }, [])
+  // Escape answers Done, unless a retry or an undo runs: none may cut the
+  // other off, as the buttons wait too.
+  useEscapeToClose(!(retrying || undoing), onDone)
+
   return (
-    <div className="modal-overlay">
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={overlayRef} className="modal-overlay">
+      <div ref={panelRef} className="modal" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
         <h2 className="modal__title">{title}</h2>
         <div className="log-work__result-lines">
           {lines.map((line, index) => (
