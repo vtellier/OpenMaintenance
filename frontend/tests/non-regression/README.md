@@ -279,6 +279,7 @@ Requests to the app itself are not touched.
 | `past-work-edit-delete.spec.ts` | Flow, not a bug: editing and deleting past work from its page (doc/gui/history.md, "Past-work page"; doc/gui/interventions.md, "Edit past work", "Delete past work", "Reading in doubt", "Hour-meter replacement mode", "Which counter is the reading on?") — Edit and the ⋯ menu on the page, the form's What was done as text with Change to pick again, the reading field labelled Hour meter, the New expiry date, an hour-meter replacement's fixed equipment, the delete and the questions on the reading it leaves; a History row carries no button (issue #324) | — |
 | `edit-without-hour-meter-keeps-reading.spec.ts` | Bug: editing a job whose equipment no longer tracks hours erased its stored reading — the Hour meter field is hidden then, and the save sent no reading, which the PUT stores as none (issue #324) | — |
 | `edit-change-equipment-restores-reading.spec.ts` | Bug: on an edit, Change to another equipment and back left the equipment's current reading in the Hour meter field instead of the job's stored one, and the step-2 hint was missing when the field holds today's reading on a past date (issue #324) | — |
+| `past-work-form-dialog.spec.ts` | Review of #324: the edit form is the shared form of the new look (doc/gui/design.md, "Common parts") — a click outside with changes asks "Leave without saving?" instead of dropping them, Escape closes a clean form, the dialog takes the focus, and at 360 px it is a full-screen sheet with Save in view (issue #324) | — |
 
 ## Flow map
 
