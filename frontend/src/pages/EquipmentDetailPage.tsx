@@ -19,7 +19,6 @@ import { MoreMenu } from '@/components/MoreMenu'
 import { PageTopBar } from '@/components/PageTopBar'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
-import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { TaskFormModal } from '@/components/TaskFormModal'
 import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { apiToday, today } from '@/lib/calendar-date'
@@ -102,8 +101,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
-  // The question about the reading an edit or an hour-meter replacement
-  // leaves.
+  // The question an hour-meter replacement leaves about the reading: which
+  // counter it is on. The intervention form opens only for a replacement on
+  // this page, so an edit's doubt (ReadingDoubtModal) never reaches it.
   const [question, setQuestion] = useState<ReadingQuestion | null>(null)
 
   const [documents, setDocuments] = useState<FileRow[]>([])
@@ -251,9 +251,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   // ── Interventions ──
 
-  // Once a change is saved: reload, then ask about the reading it may have
-  // left in doubt, against the reloaded equipment (the one held before, if
-  // the reload failed).
+  // Once the replacement is saved: reload, then ask which counter the reading
+  // is on, against the reloaded equipment (the one held before, if the reload
+  // failed).
   async function reloadAndAsk(before: ReadingQuestion | null) {
     const fresh = (await reload()) ?? equipment
     setQuestion(stillAsked(before, fresh ? [fresh] : []))
@@ -643,9 +643,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             onSaved={onFormSaved}
           />
         )}
-        {question && (isCounterQuestion(question)
-          ? <CounterQuestionModal question={question} onKeep={() => setQuestion(null)} onSet={onReadingSet} />
-          : <ReadingDoubtModal slug={slug} doubt={question} onKeep={() => setQuestion(null)} />)}
+        {question && isCounterQuestion(question) && (
+          <CounterQuestionModal question={question} onKeep={() => setQuestion(null)} onSet={onReadingSet} />
+        )}
         {viewedPhoto != null && (
           <PhotoViewer
             images={viewerImages}
