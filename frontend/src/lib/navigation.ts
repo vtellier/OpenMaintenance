@@ -6,9 +6,10 @@ import { isSpaceSettingsPage, parseSpaceAddress, spacePath } from '@/lib/spaceAd
 // screen"). Components only render them.
 //
 // The switch is on the viewport's width, 1024 px: from it up the top bar, below
-// it the bottom tabs. Search is left out of both until its screen exists; on a
-// phone Settings is the gear at the top right of Home, not a tab. Log work is
-// an action, styled as one, but a link like the others: it opens the Log work
+// it the bottom tabs. Search is a tab of the bottom bar, which opens the
+// space's Search page; the top bar's search box is not one of these entries.
+// On a phone Settings is the gear at the top right of Home, not a tab. Log work
+// is an action, styled as one, but a link like the others: it opens the Log work
 // page of the current space. While that page is open the tabs hide on a phone,
 // so its own button has the place (logWorkPageOpen).
 
@@ -114,18 +115,26 @@ function entries(slug: string | null, currentPath: string, withSettings: boolean
         active: isActiveSection(s.path, highlighted ?? currentPath),
       }
     })
-  if (slug === null) return list
-  const action = logWork(slug)
-  return withSettings ? [...list, action] : [list[0], list[1], action, list[2]]
+  if (withSettings) return slug === null ? list : [...list, logWork(slug)]
+  // The bottom tabs: Home, Equipment, Log work in the middle, History, and
+  // Search, which opens the space's Search page (doc/gui/navigation.md).
+  const tabs = slug === null ? list : [list[0], list[1], logWork(slug), list[2]]
+  const search: NavEntry = {
+    label: 'Search',
+    icon: 'search',
+    href: slug === null ? '/' : spacePath(slug, '/search'),
+    active: isActiveSection('/search', highlighted ?? currentPath),
+  }
+  return [...tabs, search]
 }
 
 /**
  * The top bar's entries, 1024 px and wider (doc/gui/navigation.md): Home,
  * Equipment, History, Settings, then the Log work button, a link to the
- * space's Log work page. The space switcher
- * comes first when the account has two spaces or more, and the search box
- * after Settings — left out until its screen exists. The component renders
- * them; the switcher and the search box are not entries here.
+ * space's Log work page. The space switcher comes first when the account has
+ * two spaces or more. The top bar's search box is not one of these entries.
+ * The component renders them; the switcher and the search box are not entries
+ * here.
  */
 export function topBarEntries(slug: string | null, currentPath: string): NavEntry[] {
   return entries(slug, currentPath, true)
@@ -133,10 +142,10 @@ export function topBarEntries(slug: string | null, currentPath: string): NavEntr
 
 /**
  * The bottom tabs' entries, narrower than 1024 px (doc/gui/navigation.md):
- * Home, Equipment, Log work in the middle, History. Settings is the gear at
- * the top right of Home and Search is left out until its screen exists, so
- * neither is a tab. Log work links to the space's Log work page, styled
- * highlighted as the spec asks, and is never the highlighted section.
+ * Home, Equipment, Log work in the middle, History, Search. Settings is the
+ * gear at the top right of Home, not a tab. Log work links to the space's Log
+ * work page, styled highlighted as the spec asks, and is never the highlighted
+ * section; Search opens the space's Search page and is highlighted on it.
  */
 export function bottomTabEntries(slug: string | null, currentPath: string): NavEntry[] {
   return entries(slug, currentPath, false)

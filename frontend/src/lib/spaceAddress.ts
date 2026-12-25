@@ -20,6 +20,7 @@ export type SpacePageKind =
   | { page: 'task', id: number }
   | { page: 'set-aside' }
   | { page: 'log' }
+  | { page: 'search' }
 
 /**
  * The address of a page of the space: `rest` is the page's path inside the
@@ -57,6 +58,7 @@ export function spacePage(rest: string): SpacePageKind | null {
   if (rest === '/history') return { page: 'history' }
   if (rest === '/set-aside') return { page: 'set-aside' }
   if (rest === '/log') return { page: 'log' }
+  if (rest === '/search') return { page: 'search' }
   if (rest === '/space') return { page: 'space' }
   if (rest === '/space/delete') return { page: 'space-delete' }
   for (const [re, view] of equipmentViews) {
@@ -85,10 +87,10 @@ export function isSpaceSettingsPage(rest: string): boolean {
 export function legacySpacePage(pathname: string): SpacePageKind | null {
   if (pathname === '/') return null
   const page = isSpaceSettingsPage(pathname) ? null : spacePage(pathname)
-  // The task page, the Can't do yet page, the Log work page and the
-  // past-work page are new (v3.0.0 and this release): no address from
-  // before v2.1.0 names one.
-  return page?.page === 'task' || page?.page === 'set-aside' || page?.page === 'log' || page?.page === 'past-work' ? null : page
+  // The task page, the Can't do yet page, the Log work page, the past-work
+  // page and the Search page are new (v3.0.0 and this release): no address
+  // from before v2.1.0 names one.
+  return page?.page === 'task' || page?.page === 'set-aside' || page?.page === 'log' || page?.page === 'past-work' || page?.page === 'search' ? null : page
 }
 
 /**

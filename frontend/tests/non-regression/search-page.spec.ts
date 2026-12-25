@@ -63,10 +63,13 @@ test('typing "helice" finds "Hélice", highlighted, and Back from the result ret
 
 test('the results come by kind, in order, each row with its equipment, its passage highlighted and what it shows', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Quokkaset Engine' })
-  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Quokkaset Oil change', months_interval: 12 })
+  // Never done and no commissioning date: incomplete, so its timing text is
+  // stable whatever the day the spec runs.
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Quokkaset Oil change', months_interval: 12 })
+  const serviced = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Quokkaset Winch service', months_interval: 12 })
   await uploadDocument(page, eq.id, 'quokkaset-manual.pdf', 'application/pdf', Buffer.from('%PDF-1.4 manual'))
   await apiPost(page, '/spaces/my-space/interventions', {
-    task_id: task.id, date: '2024-03-03', comments: 'Quokkaset done at the pontoon',
+    task_id: serviced.id, date: '2024-03-03', comments: 'Quokkaset done at the pontoon',
   })
 
   await page.goto('/s/my-space/search')
@@ -80,11 +83,12 @@ test('the results come by kind, in order, each row with its equipment, its passa
   const taskRow = tasks.getByRole('link', { name: /Quokkaset Oil change/ })
   await expect(taskRow).toContainText('Quokkaset Engine')
   await expect(taskRow).toContainText('May be overdue')
-  await expect(tasks.locator('mark')).toHaveText('Quokkaset')
+  await expect(taskRow.locator('mark')).toHaveText('Quokkaset')
 
   const equipments = section(page, 'Equipment')
-  await expect(equipments.getByRole('link', { name: /Quokkaset Engine/ })).toBeVisible()
-  await expect(equipments.locator('mark')).toHaveText('Quokkaset')
+  const equipmentRow = equipments.getByRole('link', { name: /Quokkaset Engine/ })
+  await expect(equipmentRow).toBeVisible()
+  await expect(equipmentRow.locator('mark')).toHaveText('Quokkaset')
 
   // A document row opens as from its equipment: a PDF in the browser, in a new tab.
   const documents = section(page, 'Documents')
@@ -92,14 +96,14 @@ test('the results come by kind, in order, each row with its equipment, its passa
   await expect(pdf).toContainText('Quokkaset Engine')
   await expect(pdf).toHaveAttribute('target', '_blank')
   await expect(pdf).toHaveAttribute('href', /^\/api\/equipments\/\d+\/files\/[^?]+\?view=1$/)
-  await expect(documents.locator('mark')).toHaveText('quokkaset')
+  await expect(pdf.locator('mark')).toHaveText('quokkaset')
 
   // A past work row: its date, its equipment, the matched words highlighted.
   const pastWork = section(page, 'Past work')
-  const jobRow = pastWork.getByRole('link', { name: /Quokkaset Oil change/ })
+  const jobRow = pastWork.getByRole('link', { name: /Quokkaset Winch service/ })
   await expect(jobRow).toContainText('Quokkaset Engine')
   await expect(jobRow).toContainText('3 Mar 2024')
-  await expect(pastWork.locator('mark')).toHaveText('Quokkaset')
+  await expect(jobRow.locator('mark')).toHaveText('Quokkaset')
 })
 
 test('a document row opens as from its equipment: an image in the viewer, any other file downloaded', async ({ page }) => {

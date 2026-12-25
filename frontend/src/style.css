@@ -4075,6 +4075,40 @@ a.space-row:hover {
   }
 }
 
+/* ── Search (doc/gui/search.md) ── */
+
+.search-page__field {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 24px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+}
+
+/* The matched words of a passage, as the approved prototype draws them. */
+.search-page mark {
+  background: var(--peach);
+  color: inherit;
+  border-radius: 4px;
+}
+
+/* A document's row that opens its image in the viewer: a button styled as a row. */
+.search-page__row-button {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  font: inherit;
+  cursor: pointer;
+}
+
+.search-page__show-all {
+  margin-top: 12px;
+}
+
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
    No `size` on @page: the printer may take A4 or Letter. */
 @media print {

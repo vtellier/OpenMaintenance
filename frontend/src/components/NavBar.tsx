@@ -19,9 +19,10 @@ interface NavBarProps {
  * pattern (responsive)"): the top bar from 1024 px up (the space switcher
  * first when the account has two spaces or more, then Home, Equipment,
  * History, Settings, then the Log work button) and the bottom tabs below
- * (Home, Equipment, Log work in the middle, History). `style.css` shows one
- * or the other by the viewport's width. Search is left out of both until its
- * screen exists; on a phone Settings is the gear at the top right of Home.
+ * (Home, Equipment, Log work in the middle, History, Search). `style.css`
+ * shows one or the other by the viewport's width. The top bar's search box is
+ * not one of these entries; on a phone Settings is the gear at the top right
+ * of Home.
  *
  * Log work is an action, styled as one, but a link like the others: it opens
  * the Log work page of the current space. While that page is open the tabs
