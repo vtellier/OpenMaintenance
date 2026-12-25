@@ -3,11 +3,10 @@ import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
-import { canUpdateHours, currentReadingText, hoursUpdateFormOf, readingFromInput, saveHoursUpdate } from '@/lib/hoursForm'
+import { canUpdateHours, hoursUpdateFormOf, readingFromInput, readingNowText, saveHoursUpdate } from '@/lib/hoursForm'
 import type { HoursUpdateValues } from '@/lib/hoursForm'
 import { toEquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
-import { formatTimestampDate } from '@/lib/timestamp'
 import type { IsoTimestamp } from '@/lib/timestamp'
 
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -62,6 +61,9 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
   if (!loaded) content = <p className="page__empty">Loading...</p>
   else if (error && !name) content = <div className="flash flash--error">{error}</div>
   else {
+    // The current reading and when it was taken; saving the same number
+    // confirms it (doc/gui/equipments.md, "Flow: Update hour-meter").
+    const readingNow = readingNowText(form.currentHours, lastUpdated)
     content = (
       <>
         <h1>Update hours</h1>
@@ -71,23 +73,13 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
         <div className="form-page">
           <p className="confirm-text">Updating hours for <strong>{name}</strong></p>
 
-          <div className="form-field">
-            <label className="form-field__label">Current hours</label>
-            <p>{currentReadingText(form.currentHours)}</p>
-          </div>
-
-          {lastUpdated && (
-            <div className="form-field">
-              <label className="form-field__label">Last updated</label>
-              <p>{formatTimestampDate(lastUpdated)}</p>
-            </div>
-          )}
+          {readingNow != null && <p>{readingNow}</p>}
 
           <div className="form-field">
-            <label className="form-field__label">New hours</label>
+            <label className="form-field__label">Reading now</label>
             <input
               type="number"
-              aria-label="New hours"
+              aria-label="Reading now"
               min={String(form.currentHours ?? 0)}
               value={form.newHours == null ? '' : String(form.newHours)}
               onChange={e => setForm({ ...form, newHours: readingFromInput(e.target.value) })}
