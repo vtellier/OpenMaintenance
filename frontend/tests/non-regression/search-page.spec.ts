@@ -174,6 +174,15 @@ test('a section with more than twenty rows shows Show all and opens them all', a
   await expect(showAll).toHaveCount(0)
 })
 
+test('the field stops the typing at the API limit of 100 characters', async ({ page }) => {
+  await page.goto('/s/my-space/search')
+
+  // One keystroke over the limit: the API answers 400 over 100 characters
+  // (doc/gui/search.md, "API"), so the field must not let it be typed.
+  await field(page).pressSequentially('a'.repeat(101))
+  await expect(field(page)).toHaveValue('a'.repeat(100))
+})
+
 test('nothing found says so, with the words', async ({ page }) => {
   await page.goto('/s/my-space/search')
   await field(page).fill('gaskett')

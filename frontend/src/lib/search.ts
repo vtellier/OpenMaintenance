@@ -78,6 +78,13 @@ export function searchFailedText(): string {
   return 'Could not search. Try again.'
 }
 
+/**
+ * The most characters the API accepts in `q` (doc/gui/search.md, "API":
+ * 400 over 100 characters). The fields cap the typing there, so the API
+ * never answers 400 for too long a query.
+ */
+export const searchMaxQuery = 100
+
 /** The button that opens a section's rows beyond the first twenty. */
 export function showAllText(total: number): string {
   return `Show all ${total}`

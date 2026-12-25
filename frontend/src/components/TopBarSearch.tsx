@@ -7,7 +7,7 @@ import { SearchDocumentViewer } from '@/components/SearchDocumentViewer'
 import { SearchRowView } from '@/components/SearchRowView'
 import { apiToday } from '@/lib/calendar-date'
 import {
-  isSearchFocusKey, nothingFound, nothingFoundText, searchFailedText, searchOpenHref, searchSectionsOf,
+  isSearchFocusKey, nothingFound, nothingFoundText, searchFailedText, searchMaxQuery, searchOpenHref, searchSectionsOf,
 } from '@/lib/search'
 import type { SearchRowDocument } from '@/lib/search'
 
@@ -124,6 +124,7 @@ export function TopBarSearch({ slug }: { slug: string }) {
         className="navbar__search-field"
         aria-label="Search"
         placeholder="Search tasks, comments, documents"
+        maxLength={searchMaxQuery}
         value={query}
         onChange={e => setQuery(e.target.value)}
         onKeyDown={onKeyDown}

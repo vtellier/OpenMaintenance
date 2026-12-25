@@ -154,6 +154,15 @@ test('the `/` key leaves the focus alone while a dialog is open', async ({ page 
   await expect(box(page)).toBeFocused()
 })
 
+test('the box stops the typing at the API limit of 100 characters', async ({ page }) => {
+  await page.goto('/s/my-space/')
+
+  // One keystroke over the limit: the API answers 400 over 100 characters
+  // (doc/gui/search.md, "API"), so the field must not let it be typed.
+  await box(page).pressSequentially('a'.repeat(101))
+  await expect(box(page)).toHaveValue('a'.repeat(100))
+})
+
 test('a click inside the panel does not close it under the click', async ({ page }) => {
   await page.goto('/s/my-space/')
   await box(page).fill('zzqxv')

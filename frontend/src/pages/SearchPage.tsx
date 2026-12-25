@@ -9,7 +9,7 @@ import { SearchRowView } from '@/components/SearchRowView'
 import { apiToday } from '@/lib/calendar-date'
 import {
   nothingFound, nothingFoundText, searchFailedText, searchHref, searchIntroText,
-  searchQueryOf, searchSectionsOf, showAllText,
+  searchMaxQuery, searchQueryOf, searchSectionsOf, showAllText,
 } from '@/lib/search'
 import type { SearchKind, SearchRowDocument } from '@/lib/search'
 
@@ -132,6 +132,7 @@ export function SearchPage({ slug, spaceName }: { slug: string, spaceName: strin
         className="search-page__field"
         aria-label="Search"
         placeholder="Tasks, comments, documents"
+        maxLength={searchMaxQuery}
         value={query}
         onChange={e => onQueryChange(e.target.value)}
         autoFocus
