@@ -293,8 +293,8 @@ a { color: var(--link); }
   line-height: 1;
 }
 
-/* While the present form Log work opens is open, the tabs hide on a phone,
-   so its own button has the place (doc/gui/navigation.md). */
+/* While the Log work page is open, the tabs hide on a phone, so its own
+   button has the place (doc/gui/navigation.md). */
 @media (max-width: 1023px) {
   .nav--log-open .navbar-mobile {
     display: none;
