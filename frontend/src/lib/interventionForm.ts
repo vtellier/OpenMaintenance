@@ -1,13 +1,14 @@
 import { Equipment } from '@generated/api/models/Equipment'
 import { InterventionInput } from '@generated/api/models/InterventionInput'
 import { Task } from '@generated/api/models/Task'
-import { extractErrorMessage, formatHours } from '@/lib/format'
+import { formatHours } from '@/lib/format'
 import { CalendarDate, today, toApiDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
 import { pastReadingHint } from '@/lib/logWorkStep2'
 import { isReplacement, replacementAfter } from '@/lib/meterReplacement'
 import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import { InterventionRow } from '@/lib/rows'
+import { writeFailureMessage } from '@/lib/writeFailure'
 
 // The intervention form (to log, to mark a task done, and to edit): its
 // values, how it is prefilled, when it can be saved and the request it
@@ -330,7 +331,10 @@ export interface InterventionSaver {
   updateIntervention(req: { id: number, interventionInput: InterventionInput }): Promise<unknown>
 }
 
-/** Saves the form. Resolves to null on success, or to the reason it failed, as the backend gives it. */
+/**
+ * Saves the form. Resolves to null on success, or to the reason it failed, as
+ * the backend gives it, or where to check when no answer came.
+ */
 export async function save(form: InterventionFormValues, ctx: InterventionFormContext, slug: string, api: InterventionSaver): Promise<string | null> {
   const { id, interventionInput } = toRequest(form, ctx)
   try {
@@ -338,7 +342,7 @@ export async function save(form: InterventionFormValues, ctx: InterventionFormCo
     else await api.createIntervention({ slug, interventionInput })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to save job')
+    return writeFailureMessage(err, 'Failed to save job', 'the history')
   }
 }
 

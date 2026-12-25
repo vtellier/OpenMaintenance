@@ -4,6 +4,7 @@ import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { decommissioningDateAllowed } from '@/lib/decommissioning'
 import { extractErrorMessage } from '@/lib/format'
 import { EquipmentRow, toTaskRow } from '@/lib/rows'
+import { writeFailureMessage } from '@/lib/writeFailure'
 
 // The equipment forms: Add equipment (Equipments list), the edit form, and the
 // icon picked from the detail header. What each requires and the request it
@@ -64,14 +65,14 @@ export interface EquipmentCreator {
 
 /**
  * Saves Add equipment. Resolves to the equipment created, whose page opens
- * next, or to the reason it failed, as the backend gives it. Call only when
- * canAddEquipment.
+ * next, or to the reason it failed, as the backend gives it, or where to check
+ * when no answer came. Call only when canAddEquipment.
  */
 export async function saveNewEquipment(form: NewEquipmentValues, slug: string, api: EquipmentCreator): Promise<{ id?: number } | string> {
   try {
     return await api.createEquipment({ slug, equipmentInput: toNewEquipmentInput(form) })
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to add equipment')
+    return writeFailureMessage(err, 'Failed to add equipment', 'the equipment list')
   }
 }
 

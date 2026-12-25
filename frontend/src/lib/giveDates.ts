@@ -4,11 +4,11 @@ import type { TaskInput } from '@generated/api/models/TaskInput'
 import type { TaskMissingEnum } from '@generated/api/models/Task'
 import { apiToday, toApiDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
-import { extractErrorMessage } from '@/lib/format'
 import { readingFromInput } from '@/lib/hoursForm'
 import { COMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
+import { writeFailureMessage } from '@/lib/writeFailure'
 
 // The rules of the Give the missing dates form (doc/gui/tasks.md, "Give the
 // missing dates"; doc/data-model.md, "Incomplete"): one form for every
@@ -185,7 +185,8 @@ function expiryDateTaskInput(task: TaskRow, equipmentId: number, expiryDate: Cal
  * point comment, an expiry date as the task's current one, and a reading as
  * the equipment's, once per equipment and before the interventions, so an
  * hours_at cannot raise the reading a reading field has just set below it.
- * A refused one keeps its reason beside it; the others are saved. Resolves
+ * A refused one keeps its reason beside it, as does one whose answer is lost,
+ * with where to check; the others are saved. Resolves
  * to the values stored — a saved intervention with a reading fills
  * hours_reading too, like any intervention with hours_at (doc/data-model.md,
  * "What changes the reading") — and the refusals.
@@ -218,7 +219,7 @@ export async function saveGivenDates(
       await api.updateEquipmentHours({ id: eq.id, equipmentHoursInput: { hours } })
       creditReading(eq.id)
     } catch (err: unknown) {
-      failures.push({ kind: 'equipment', equipmentId: eq.id, reason: await extractErrorMessage(err, 'Failed to save the reading') })
+      failures.push({ kind: 'equipment', equipmentId: eq.id, reason: await writeFailureMessage(err, 'Failed to save the reading', 'the hour meter') })
     }
   }
 
@@ -244,14 +245,14 @@ export async function saveGivenDates(
         filled.push({ taskId: task.id, code: 'date_baseline' })
         if (hoursAt != null) creditReading(task.equipmentId)
       } catch (err: unknown) {
-        failures.push({ kind: 'task', taskId: task.id, reason: await extractErrorMessage(err, 'Failed to save the date') })
+        failures.push({ kind: 'task', taskId: task.id, reason: await writeFailureMessage(err, 'Failed to save the date', 'the history') })
       }
     } else if (fields.expiryDate && expiryDate) {
       try {
         await api.updateTask({ id: task.id, today: apiToday(), taskInput: expiryDateTaskInput(task, task.equipmentId, expiryDate) })
         filled.push({ taskId: task.id, code: 'expiry_date' })
       } catch (err: unknown) {
-        failures.push({ kind: 'task', taskId: task.id, reason: await extractErrorMessage(err, 'Failed to save the expiry date') })
+        failures.push({ kind: 'task', taskId: task.id, reason: await writeFailureMessage(err, 'Failed to save the expiry date', 'the task') })
       }
     }
   }

@@ -2,13 +2,13 @@ import type { InterventionBatchResult } from '@generated/api/models/Intervention
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { toApiDate } from '@/lib/calendar-date'
-import { responseOf } from '@/lib/format'
 import type { LogWorkEntry } from '@/lib/logWorkStep1'
 import { jobEquipmentId, jobKey } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
 import { backHref } from '@/lib/navigation'
 import type { EquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
+import { unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
 
 // The rules of Log work's save (doc/gui/interventions.md, "Saving";
 // doc/data-model.md, "Logging several jobs"): the batch's jobs built from
@@ -92,7 +92,7 @@ export type BatchSave =
  * Saves the jobs in one request, all or nothing (doc/data-model.md, "Logging
  * several jobs"). Resolves to the batch's answer, or to the refusal: the
  * server's reason and the refused job's place when the answer names it, null
- * when the list itself was refused or nothing answers.
+ * when the list itself was refused or it is not known whether it was saved.
  */
 export async function saveBatch(slug: string, interventions: InterventionInput[], api: LogWorkBatchApi): Promise<BatchSave> {
   try {
@@ -103,22 +103,11 @@ export async function saveBatch(slug: string, interventions: InterventionInput[]
   }
 }
 
-/** The reason of a refused batch, and the refused job's place when the answer carries it. */
+/** The reason of a failed batch, and the refused job's place when the answer carries it. */
 async function batchRefusalOf(err: unknown): Promise<{ index: number | null, reason: string }> {
-  const response = responseOf(err)
-  // No answer at all: the save may have gone through before the connection
-  // dropped, so a second Save could log the jobs twice. Say to check the
-  // history first.
-  if (response === null) {
-    return { index: null, reason: 'No answer from the server. Check the history before saving again.' }
-  }
-  try {
-    const body = await response.json() as { error?: unknown, index?: unknown }
-    if (typeof body?.error === 'string') {
-      return { index: typeof body.index === 'number' ? body.index : null, reason: body.error }
-    }
-  } catch { /* no reason given */ }
-  return { index: null, reason: 'Failed to save the jobs' }
+  const failure = await writeFailureOf(err)
+  if (failure.kind === 'unknown') return { index: null, reason: unknownOutcomeMessage('the history') }
+  return { index: failure.index, reason: failure.reason ?? 'Failed to save the jobs' }
 }
 
 /**

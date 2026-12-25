@@ -109,6 +109,8 @@ Filling the value clears it everywhere at once. A decommissioned equipment is ne
 
 Saving a new equipment opens its page, whose empty maintenance program says what to do next.
 
+When it is not known whether a new equipment was added (no answer, or a 502, 503 or 504 without the server's reason), the form keeps what was typed and says "No answer from the server. Check the equipment list before saving again."
+
 ### The Group picker
 A select labelled **Group**, in the create and edit forms:
 
