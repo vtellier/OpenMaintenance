@@ -224,3 +224,40 @@ test('the delete confirmation is the shared dialog over the viewer, and Back clo
   await expect(viewer).toHaveCount(0)
   await expect(confirm).toHaveCount(0)
 })
+
+test('a failed delete shows its reason in the confirmation, which stays open', async ({ page, expectErrors }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Fail Engine', icon: '⛵' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Fail Oil', months_interval: 6 })
+  const up = await page.request.post(`${API}/tasks/${task.id}/files`, {
+    multipart: { file: { name: 'fail-task.png', mimeType: 'image/png', buffer: PNG } },
+  })
+  expect(up.ok(), await up.text()).toBeTruthy()
+
+  // The delete refuses.
+  await page.route(`**/api/tasks/${task.id}/files/*`, route =>
+    route.request().method() === 'DELETE'
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'disk is full' }) })
+      : route.fallback())
+  expectErrors(failedRequest(new RegExp(`^/api/tasks/${task.id}/files/`), 500))
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await photosPart(page).getByRole('img', { name: 'fail-task.png' }).click()
+  const viewer = page.locator('.photo-viewer')
+  await viewer.getByRole('button', { name: 'More actions for fail-task.png' }).click()
+  await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
+
+  const confirm = page.getByRole('dialog', { name: 'Delete photo' })
+  await confirm.getByRole('button', { name: 'Delete' }).click()
+  // The reason shows in the confirmation, which stays open over the viewer —
+  // not in the page behind the overlays, where nobody sees it.
+  await expect(confirm.locator('.flash--error')).toHaveText('Failed to delete photo')
+  await expect(confirm).toBeVisible()
+  await expect(viewer).toBeVisible()
+
+  // Keeping closes the confirmation; the photo is still in the grid.
+  await confirm.getByRole('button', { name: 'Keep it' }).click()
+  await expect(confirm).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+  await expect(photosPart(page).getByRole('img', { name: 'fail-task.png' })).toBeVisible()
+})

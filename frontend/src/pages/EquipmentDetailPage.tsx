@@ -119,7 +119,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // viewer (Use as the equipment's photo, Delete photo), each saved at once.
   const [addingPhoto, setAddingPhoto] = useState(false)
   const [pictureError, setPictureError] = useState<string | null>(null)
-  const [photosError, setPhotosError] = useState<string | null>(null)
+  // The reason the last photo delete failed, shown in its confirmation.
+  const [photoConfirmError, setPhotoConfirmError] = useState<string | null>(null)
   // A refusal in the viewer, e.g. a failed copy as the equipment's photo.
   const [viewerError, setViewerError] = useState<string | null>(null)
   // The message at the bottom, e.g. once a photo is copied as the equipment's.
@@ -325,11 +326,12 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     const target = deletePhotoTarget
     if (!target || deletingPhoto) return
     setDeletingPhoto(true)
-    setPhotosError(null)
+    setPhotoConfirmError(null)
     const failure = await deleteSourcedPhoto(target, { equipments: equipmentApi, tasks: taskApi, interventions: interventionApi })
     setDeletingPhoto(false)
     if (failure !== null) {
-      setPhotosError(failure)
+      // The reason shows in the confirmation, which stays open, not behind the viewer.
+      setPhotoConfirmError(failure)
       return
     }
     if (viewingPhotoName === target.name) {
@@ -340,6 +342,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       setViewerError(null)
     }
     setDeletePhotoTarget(null)
+    setPhotoConfirmError(null)
     await reload()
   }
 
@@ -478,7 +481,6 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             {/* Part 6: Photos — its own, its tasks' and its past work's. */}
             <section className="equipment-part" id="photos">
               <h2>Photos</h2>
-              {photosError && <div className="flash flash--error">{photosError}</div>}
               {photos.length === 0 ? (
                 <p className="page__empty">No photos yet. Those you add to tasks and past work appear here too.</p>
               ) : (
@@ -610,7 +612,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             images={viewerImages}
             index={viewerIndex}
             onIndexChange={i => setViewingPhotoName(viewablePhotos[i]?.name ?? null)}
-            onClose={() => { setViewingPhotoName(null); setViewerError(null); setDeletePhotoTarget(null) }}
+            onClose={() => { setViewingPhotoName(null); setViewerError(null); setDeletePhotoTarget(null); setPhotoConfirmError(null) }}
             menuItems={viewerMenuItems}
             error={viewerError}
             suspended={deletePhotoTarget !== null}
@@ -621,8 +623,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             title="Delete photo"
             text="Delete this photo? This can't be undone."
             overlayClassName="photo-confirm"
+            error={photoConfirmError}
             busy={deletingPhoto}
-            onKeep={() => setDeletePhotoTarget(null)}
+            onKeep={() => { setDeletePhotoTarget(null); setPhotoConfirmError(null) }}
             onDelete={onPhotoDeleted}
           >
             {deletePhotoTarget.missing
