@@ -86,6 +86,34 @@ export function compareCalendarDates(a: CalendarDate | null | undefined, b: Cale
   return x < y ? -1 : x > y ? 1 : 0
 }
 
+// ── Date arithmetic ──
+
+/** Whole days from the epoch to a calendar date, counted at UTC midnight: no timezone shifts them. */
+export function dayNumber(date: CalendarDate): number {
+  return Date.parse(date + 'T00:00:00Z') / MS_PER_DAY
+}
+
+/** A calendar date plus days: the day that many days later or earlier. */
+export function addDays(date: CalendarDate, days: number): CalendarDate {
+  return utcDay(new Date((dayNumber(date) + days) * MS_PER_DAY))
+}
+
+/** The first day of a calendar date's month. */
+export function firstOfMonth(date: CalendarDate): CalendarDate {
+  return format(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 1)
+}
+
+/**
+ * A calendar date plus months, on the same day of the month, or the target
+ * month's last day when that day does not exist there: Jan 31 + 1 month is
+ * Feb 28, not Mar 3 — the backend's addMonths (doc/data-model.md, #80).
+ */
+export function addMonths(date: CalendarDate, months: number): CalendarDate {
+  const first = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1 + months, 1))
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
+  return format(first.getUTCFullYear(), first.getUTCMonth() + 1, Math.min(Number(date.slice(8, 10)), lastDay))
+}
+
 // ── API boundary ──
 
 /**

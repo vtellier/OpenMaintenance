@@ -1,4 +1,4 @@
-import { MONTH_ABBREVIATIONS, compareCalendarDates, formatCalendarDate } from '@/lib/calendar-date'
+import { MONTH_ABBREVIATIONS, addDays, addMonths, compareCalendarDates, dayNumber, firstOfMonth, formatCalendarDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DO_NEXT_CARDS, doNextTasks } from '@/lib/doNext'
 import { formatHours } from '@/lib/format'
@@ -206,37 +206,6 @@ function axisMonths(
 
 function monthLabel(date: CalendarDate): string {
   return MONTH_ABBREVIATIONS[Number(date.slice(5, 7)) - 1]
-}
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000
-
-/** Whole days from the epoch to a calendar date, counted at UTC midnight: no timezone shifts them. */
-function dayNumber(date: CalendarDate): number {
-  return Date.parse(date + 'T00:00:00Z') / MS_PER_DAY
-}
-
-function addDays(date: CalendarDate, days: number): CalendarDate {
-  const d = new Date((dayNumber(date) + days) * MS_PER_DAY)
-  return formatDay(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
-}
-
-function firstOfMonth(date: CalendarDate): CalendarDate {
-  return formatDay(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, 1)
-}
-
-/**
- * A date plus calendar months, on the same day of the month, or the target
- * month's last day when that day does not exist there: Jan 31 + 1 month is
- * Feb 28, not Mar 3 — the backend's addMonths (doc/data-model.md, #80).
- */
-function addMonths(date: CalendarDate, months: number): CalendarDate {
-  const first = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1 + months, 1))
-  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
-  return formatDay(first.getUTCFullYear(), first.getUTCMonth(), Math.min(Number(date.slice(8, 10)), lastDay))
-}
-
-function formatDay(year: number, month: number, day: number): CalendarDate {
-  return String(year).padStart(4, '0') + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0')
 }
 
 /** The reader's now for the date texts: today at local noon, the same calendar day in every timezone. */
