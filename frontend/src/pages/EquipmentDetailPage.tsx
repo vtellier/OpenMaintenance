@@ -22,6 +22,7 @@ import type { ViewerImage } from '@/components/PhotoViewer'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { TaskFormModal } from '@/components/TaskFormModal'
 import { apiToday, today } from '@/lib/calendar-date'
+import { signedOutMessage } from '@/lib/format'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
 import {
   aboutRows, allPhotosText, doneBeforeRows, equipmentLoadError, equipmentPageMenu, equipmentThumbnail, hourMeterReadClassName,
@@ -183,7 +184,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   }, [slug, equipmentId])
 
   // The documents load apart from the page: an upload reloads them alone.
-  const reloadDocuments = useCallback(async (signal?: AbortSignal) => {
+  // Quiet, a failed reload leaves the list as it is.
+  const reloadDocuments = useCallback(async (signal?: AbortSignal, quiet = false) => {
     const call = ++documentReloads.current
     try {
       const files = await equipmentApi.listEquipmentFiles({ equipmentId }, { signal })
@@ -191,7 +193,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       setDocuments(files.map(toFileRow))
       setDocumentsError(null)
     } catch {
-      if (signal?.aborted || call !== documentReloads.current) return
+      if (signal?.aborted || call !== documentReloads.current || quiet) return
       setDocumentsError('Failed to load documents')
     }
     setDocumentsLoaded(true)
@@ -279,8 +281,11 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     // A client of its own: it reports this upload's progress.
     const uploader = new EquipmentApi(uploadConfig((sent, total) => setUploadProgress({ sent, total })))
     const failure = await uploadDocument(equipmentId, file, uploader)
-    if (failure === null) await reloadDocuments()
-    else setUploadError(failure)
+    setUploadError(failure)
+    // Reloaded after a failure too: the answer can be lost once the document
+    // is stored (#343). Not when signed out: a read answered 401 leaves the
+    // page (#349).
+    if (failure !== signedOutMessage) await reloadDocuments(undefined, failure !== null)
     setUploading(false)
     input.value = ''
   }

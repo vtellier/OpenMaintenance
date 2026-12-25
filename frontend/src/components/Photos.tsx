@@ -8,6 +8,7 @@ import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
+import { signedOutMessage } from '@/lib/format'
 import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoAltText, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
 import { toFileRow } from '@/lib/rows'
 import type { FileRow } from '@/lib/rows'
@@ -103,7 +104,10 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
     const reasons = await uploadPhotos(files, photoOwner, (finished, total) => setAdding({ finished, total }))
     setAdding(null)
     setRefusals(reasons)
-    if (reasons.length < files.length) await reload()
+    // Reloaded even when every photo failed: an answer can be lost once the
+    // photo is stored (#343). Not when signed out: a read answered 401 leaves
+    // the page (#349).
+    if (!reasons.includes(signedOutMessage)) await reload()
     input.value = ''
   }
 

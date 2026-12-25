@@ -1,3 +1,4 @@
+import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { InterventionBatchResult } from '@generated/api/models/InterventionBatchResult'
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
 import type { CalendarDate } from '@/lib/calendar-date'
@@ -15,8 +16,9 @@ import { unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
 // doc/data-model.md, "Logging several jobs"): the batch's jobs built from
 // step 2's values, the batch saved all or nothing with a refusal that names
 // the refused job, then the photos sent once each and copied to the other
-// jobs, a failed photo kept for Try again, and the words of the result.
-// Pages only render them.
+// jobs, a failed photo kept for Try again with the reason it was refused, Try
+// again sending only what a job does not have yet, and the words of the
+// result. Pages only render them.
 
 /** A photo picked on step 2, kept on the page until the save. */
 export interface PickedPhoto {
@@ -30,6 +32,10 @@ export interface PendingPhoto {
   file: Blob
   /** The stored name once the upload to the first job succeeded, so a retry copies without uploading again. */
   uploadedName?: string
+  /** Set once sending it failed: an answer may have been lost, so it is sent again only where it is not. */
+  tried?: boolean
+  /** Why it was refused, when that is known. */
+  reason?: string
 }
 
 /** The part of the generated InterventionApi the batch saves through. */
@@ -39,6 +45,7 @@ export interface LogWorkBatchApi {
 
 /** The part of the generated InterventionApi the photos go through. */
 export interface LogWorkPhotoApi {
+  listInterventionFiles(req: { id: number }): Promise<Pick<FileInfo, 'name' | 'size' | 'url'>[]>
   uploadInterventionFile(req: { id: number, file: Blob }): Promise<{ name: string }>
   copyInterventionFile(req: { id: number, filename: string, interventionFileCopyInput: { interventionIds: number[] } }): Promise<unknown>
 }
@@ -117,28 +124,76 @@ async function batchRefusalOf(err: unknown): Promise<{ index: number | null, rea
  * "Saving"): each uploaded once to the first job, then copied to the other
  * jobs by the server, so every job ends with its own file. A photo that
  * fails does not undo the jobs: it is collected, with the stored name when
- * its upload succeeded, so Try again sends only what is missing. Resolves to
- * the photos still not on every job.
+ * its upload succeeded and the reason when it was refused. Resolves to the
+ * photos still not on every job. Sent again, as by Try again, a collected
+ * photo goes only where it is not: its upload or its copy may have gone
+ * through with the answer lost, so what each job has is read first.
  */
-export async function sendPhotos(photos: PendingPhoto[], interventionIds: number[], api: LogWorkPhotoApi): Promise<PendingPhoto[]> {
+export async function sendPhotos(
+  photos: PendingPhoto[],
+  interventionIds: number[],
+  api: LogWorkPhotoApi,
+  fetchFn: typeof fetch = fetch,
+): Promise<PendingPhoto[]> {
   const [first, ...rest] = interventionIds
   if (first === undefined) return [...photos]
   const failed: PendingPhoto[] = []
   for (const photo of photos) {
     let name = photo.uploadedName
+    let missing = rest
     try {
+      if (photo.tried) {
+        name ??= await storedNameOf(photo.file, first, api, fetchFn)
+        missing = []
+        for (const id of rest) {
+          if (await storedNameOf(photo.file, id, api, fetchFn) === undefined) missing.push(id)
+        }
+      }
       if (name === undefined) {
         const uploaded = await api.uploadInterventionFile({ id: first, file: photo.file })
         name = uploaded.name
       }
-      if (rest.length > 0) {
-        await api.copyInterventionFile({ id: first, filename: name, interventionFileCopyInput: { interventionIds: rest } })
+      if (missing.length > 0) {
+        await api.copyInterventionFile({ id: first, filename: name, interventionFileCopyInput: { interventionIds: missing } })
       }
-    } catch {
-      failed.push(name === undefined ? photo : { ...photo, uploadedName: name })
+    } catch (err: unknown) {
+      failed.push({ file: photo.file, uploadedName: name, tried: true, reason: await photoRefusalOf(err) })
     }
   }
   return failed
+}
+
+/**
+ * The stored name of the photo among a job's files, undefined when the job
+ * does not have it. Told by its content, as two photos can share a name; only
+ * a file of the same size is read.
+ */
+async function storedNameOf(photo: Blob, interventionId: number, api: LogWorkPhotoApi, fetchFn: typeof fetch): Promise<string | undefined> {
+  const files = await api.listInterventionFiles({ id: interventionId })
+  for (const file of files) {
+    if (file.size !== photo.size) continue
+    const response = await fetchFn(file.url)
+    if (!response.ok) throw new Error('could not read a stored photo')
+    if (await sameBytes(await response.blob(), photo)) return file.name
+  }
+  return undefined
+}
+
+async function sameBytes(a: Blob, b: Blob): Promise<boolean> {
+  const [first, second] = await Promise.all([a, b].map(async blob => new Uint8Array(await blob.arrayBuffer())))
+  return first.length === second.length && first.every((byte, i) => byte === second[i])
+}
+
+/** Why a photo was not added: the server's reason, or that the browser is signed out; none when the server gives none or nothing answers. */
+async function photoRefusalOf(err: unknown): Promise<string | undefined> {
+  const failure = await writeFailureOf(err)
+  if (failure.kind === 'signed-out') return signedOutMessage
+  return failure.kind === 'refused' ? failure.reason ?? undefined : undefined
+}
+
+/** The reasons the result shows under its count of failed photos, each said once. */
+export function photoFailureReasons(failed: PendingPhoto[]): string[] {
+  return [...new Set(failed.flatMap(photo => (photo.reason === undefined ? [] : [photo.reason])))]
 }
 
 /** What the result says when photos failed: "1 photo could not be added". */

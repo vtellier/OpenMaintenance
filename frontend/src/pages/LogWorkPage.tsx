@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
-import { apiConfig } from '@/api/config'
+import { apiConfig, saveStepConfig } from '@/api/config'
 import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
 import { LoadFailed } from '@/components/LoadFailed'
 import { LogWorkStep2 } from '@/components/LogWorkStep2'
@@ -23,7 +23,7 @@ import {
 import { canSaveDetails, expiryTasksOf, initialDetailsValues, step2Jobs } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues } from '@/lib/logWorkStep2'
 import {
-  batchInputOf, doneDestination, photoFailureText, resultTitle, saveBatch, sendPhotos,
+  batchInputOf, doneDestination, photoFailureReasons, photoFailureText, resultTitle, saveBatch, sendPhotos,
 } from '@/lib/logWorkSave'
 import type { PendingPhoto, PickedPhoto } from '@/lib/logWorkSave'
 import { resultLines, undoBatch } from '@/lib/logWorkResult'
@@ -35,6 +35,9 @@ import { timingText } from '@/lib/timingText'
 const taskApi = new TaskApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
+// The photos' files are read as a step of Try again: a 401 fails it, as it
+// fails the upload, instead of leaving the result.
+const photoApi = new InterventionApi(saveStepConfig)
 
 /**
  * The Log work page `/s/:slug/log`, step 1, choose the jobs
@@ -272,7 +275,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
       return
     }
     const ids = saved.result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
-    const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file })), ids, interventionApi)
+    const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file })), ids, photoApi)
     // The result's next dates are read from the tasks as the save left them.
     await refresh()
     setResult({ count: jobs.length, interventions: saved.result.interventions, undo: saved.result.undo, photoFailures })
@@ -286,7 +289,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
     if (result === null || retrying || undoing) return
     setRetrying(true)
     const ids = result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
-    const photoFailures = await sendPhotos(result.photoFailures, ids, interventionApi)
+    const photoFailures = await sendPhotos(result.photoFailures, ids, photoApi)
     setResult({ ...result, photoFailures })
     setRetrying(false)
   }
@@ -334,6 +337,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
             title={resultTitle(result.count)}
             lines={resultLines(result.interventions, tasks, equipments)}
             photoFailures={result.photoFailures.length}
+            photoReasons={photoFailureReasons(result.photoFailures)}
             retrying={retrying}
             onRetry={onRetryPhotos}
             undoing={undoing}
@@ -439,16 +443,17 @@ export function LogWorkPage({ slug }: { slug: string }) {
  * "Undo"): the count of jobs logged, each saved job with its name, its
  * equipment and what comes next of it — a task's next date or how late it
  * still is, a one-off repair in the history —, a photo that could not be
- * added with Try again, Undo until the dialog is closed, and Done, which
+ * added with Try again and the server's reason, Undo until the dialog is closed, and Done, which
  * returns to the page Log work was opened from, or to Home. While a retry or
  * an undo runs, Try again, Undo and Done wait: none may cut the other off.
  * The dialog takes the focus and keeps it inside, and Escape answers Done,
  * as the app's other dialogs do (FormDialog, ConfirmDialog).
  */
-function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing, undoRefusal, onUndo, onDone }: {
+function LogWorkResult({ title, lines, photoFailures, photoReasons, retrying, onRetry, undoing, undoRefusal, onUndo, onDone }: {
   title: string
   lines: ResultLine[]
   photoFailures: number
+  photoReasons: string[]
   retrying: boolean
   onRetry: () => void
   undoing: boolean
@@ -488,6 +493,7 @@ function LogWorkResult({ title, lines, photoFailures, retrying, onRetry, undoing
             <button type="button" className="button button--text" onClick={onRetry} disabled={retrying || undoing}>
               {retrying ? 'Trying again...' : 'Try again'}
             </button>
+            {photoReasons.map(reason => <div key={reason}>{reason}</div>)}
           </div>
         )}
         {undoRefusal !== null && <div className="flash flash--error">{undoRefusal}</div>}
