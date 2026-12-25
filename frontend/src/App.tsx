@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Space } from '@generated/api/models/Space'
+import { Message } from '@/components/Message'
 import { NavBar } from '@/components/NavBar'
+import { clearStashedMessage, stashedMessage } from '@/lib/message'
 
 interface ShellProps {
   /** The page's pathname, for the navigation's highlight. */
@@ -26,10 +28,18 @@ export function App({ currentPath, slug, spaces, children }: ShellProps) {
  * whose `main.not-found` sets its own width and padding.
  */
 export function AppShell({ currentPath, slug, spaces, children }: ShellProps) {
+  // A message stashed before a full page load (a delete that leaves its page):
+  // the shell shows it on the page landed on, then clears the stash.
+  const [flash, setFlash] = useState<string | null>(() => stashedMessage())
+  useEffect(() => {
+    clearStashedMessage()
+  }, [])
+
   return (
     <div className="app-shell">
       <NavBar currentPath={currentPath} slug={slug} spaces={spaces} />
       {children}
+      <Message text={flash} onExpire={() => setFlash(null)} />
     </div>
   )
 }

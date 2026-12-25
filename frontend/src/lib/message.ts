@@ -82,3 +82,28 @@ export const browserClock: MessageClock = {
   clearTimeout: handle => clearTimeout(handle as ReturnType<typeof setTimeout>),
   now: () => Date.now(),
 }
+
+// A message carried to the next page load: a delete leaves its page, and a
+// full page load loses the state, so the page stashes the message before
+// navigating and the shell shows it on the page landed on. sessionStorage
+// keeps it to the tab, and the shell clears it once read.
+
+const STASH_KEY = 'openmaintenance:message'
+
+/** Stashes a message for the next page load in this tab. */
+export function stashMessage(text: string): void {
+  sessionStorage.setItem(STASH_KEY, text)
+}
+
+/**
+ * The message stashed for this page load, if any. Reading does not clear it:
+ * StrictMode runs the reader twice, and the shell clears it in an effect.
+ */
+export function stashedMessage(): string | null {
+  return sessionStorage.getItem(STASH_KEY)
+}
+
+/** Clears the stashed message, once the shell has read it. */
+export function clearStashedMessage(): void {
+  sessionStorage.removeItem(STASH_KEY)
+}
