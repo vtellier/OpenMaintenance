@@ -109,6 +109,31 @@ test.describe('on a 360 px wide phone', () => {
     }
   })
 
+  // Review of #327: at 360 px the white Settings gear sat on the boat
+  // drawing's yellow sun — icons need 3:1 (doc/gui/design.md,
+  // "Accessibility"). The drawing keeps left of the gear, as the approved
+  // prototype draws it.
+  test('the header drawing stays left of the Settings gear', async ({ page }) => {
+    // The open instance's space cannot carry a drawing (doc/spaces.md,
+    // "Drawing"), so the list is stubbed with one that does.
+    await page.route(/\/api\/spaces$/, route => route.request().method() === 'GET'
+      ? route.fulfill({ json: [{ slug: 'my-space', name: 'My space', drawing: 'boat', role: null }] })
+      : route.fallback())
+    await page.goto('/s/my-space/')
+
+    const gear = page.locator('.home-header__gear')
+    const drawing = page.locator('.home-header__drawing')
+    await expect(gear).toBeVisible()
+    await expect(drawing).toBeVisible()
+    await expect.poll(async () => {
+      const g = await gear.boundingBox()
+      const d = await drawing.boundingBox()
+      if (g === null || d === null) return false
+      // The boxes do not meet: the drawing is left of the gear.
+      return d.x + d.width <= g.x || g.x + g.width <= d.x || d.y + d.height <= g.y || g.y + g.height <= d.y
+    }, { message: 'the drawing stays clear of the gear' }).toBe(true)
+  })
+
   // Review of #322: at 360 px the group's status line squeezed the name, which
   // was cut with an ellipsis (doc/gui/design.md, "Layout": from 360 px wide,
   // nothing scrolls sideways).

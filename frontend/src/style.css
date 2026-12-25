@@ -467,8 +467,9 @@ a { color: var(--link); }
 }
 
 /* The space's drawing, on the right of the deep background (doc/spaces.md,
-   "Drawing"); the header keeps the height the drawing needs, and the gear
-   stays above it. */
+   "Drawing"); the header keeps the height the drawing needs. Below 1024 px
+   it stays clear of the Settings gear, which the media query below places
+   left of. */
 .home-header--drawn .home-header__inner {
   min-height: 150px;
 }
@@ -485,8 +486,12 @@ a { color: var(--link); }
 }
 
 @media (max-width: 1023px) {
+  /* Clear of the Settings gear (44 px wide at right: 16 px, plus a 16 px
+     gap): at 360 px the white gear sat on the boat's yellow sun, under the
+     3:1 icons need (doc/gui/design.md, "Accessibility"; review of #327).
+     The drawing stays left of the gear, as the approved prototype draws it. */
   .home-header__drawing {
-    right: 16px;
+    right: 76px;
   }
 }
 
