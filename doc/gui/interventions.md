@@ -51,6 +51,8 @@ Everything is prefilled, so one job on today's date takes one tap.
 
 A dialog, "3 jobs logged": each task with its next date, "Next: 24 Apr or 612 h", or "Still 12 days late" for one logged with an old date. A one-off repair reads "In the history". **Done** returns to the page Log work was opened from, or to Home.
 
+While a photo could not be added, leaving the result asks first, as the photo is kept nowhere else ([photos.md](./photos.md#leaving-before-a-photo-is-stored)): **Done** and Escape ask "Leave without saving?", Back, reload and a closed tab get the browser's own asking.
+
 ### Undo
 
 The result has **Undo**, until it is closed. It removes these jobs and their photos, and puts back what they changed: the equipment's reading and its freshness, the tasks' set-aside and current expiry date. It then returns to step 2 with everything as it was typed.

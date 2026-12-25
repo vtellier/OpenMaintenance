@@ -22,6 +22,12 @@ In a list, a task's picture is its first photo, or its equipment's picture. Past
 - A JPEG, PNG, WebP or GIF image of up to 10 MB. **A refused upload** shows the server's reason under the grid, e.g. "file exceeds the 10 MB limit"; "Could not add the photo" when there is none. The other photos of the same choice are still added. The grid is reloaded even when every photo failed: one stored while its answer was lost shows.
 - **A photo whose file is gone** shows "Photo missing on the server" in its place. It can still be deleted, from its **⋯**.
 
+## Leaving before a photo is stored
+
+- **While a photo or a document uploads**, leaving the page asks first: a link asks "Leave without saving?", Back, reload and a closed tab get the browser's own asking. This holds for a photo of a task, of past work and of an equipment, and for a document.
+- **On Edit equipment**, **Save** waits for the photo: it is disabled until the photo is stored or refused.
+- **On Log work**, the photos are kept until the save: see [Saving](./interventions.md#saving) and [The result](./interventions.md#the-result).
+
 ## Viewer
 
 Full screen, on a dark background, with the original photo.

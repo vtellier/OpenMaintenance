@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * caller renders "Leave without saving?" for it, answered by `leave` or
  * `keep`. Back, reload and a closed tab get the browser's own asking, which no
  * page can replace. `release` lets the next page load through: a save that
- * succeeded opens its page without asking.
+ * succeeded opens its page without asking. `go` opens a page for a button
+ * that leaves, as Done: it asks first, like a link.
  */
 export function useLeaveGuard(unsaved: boolean) {
   const [pendingLeave, setPendingLeave] = useState<string | null>(null)
@@ -50,11 +51,16 @@ export function useLeaveGuard(unsaved: boolean) {
   const keep = useCallback(() => setPendingLeave(null), [])
   const release = useCallback(() => { leaveApproved.current = true }, [])
 
+  function go(href: string) {
+    if (unsaved) setPendingLeave(href)
+    else window.location.href = href
+  }
+
   function leave() {
     if (pendingLeave === null) return
     release()
     window.location.href = pendingLeave
   }
 
-  return { pendingLeave, leave, keep, release }
+  return { pendingLeave, go, leave, keep, release }
 }

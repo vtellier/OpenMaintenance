@@ -4,6 +4,7 @@ import { InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Icon } from '@/components/icons'
+import { LeaveGuard } from '@/components/LeaveGuard'
 import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
 import { PhotoViewer } from '@/components/PhotoViewer'
@@ -242,6 +243,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
         />
       )}
       <Message text={message} onExpire={() => setMessage(null)} />
+      <LeaveGuard unsaved={adding !== null} />
     </>
   )
 }

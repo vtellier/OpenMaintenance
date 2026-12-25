@@ -8,7 +8,7 @@ import { PNG, day, saveButton, taskRow } from '../log-work-helpers'
  * was left before they were stored: from Log work's result with photos that
  * could not be added, during an upload of a photo or a document, and by Save
  * on Edit equipment while its photo uploaded. Leaving now asks first, and Save
- * waits for the photo (doc/gui/photos.md, "Leaving during an upload";
+ * waits for the photo (doc/gui/photos.md, "Leaving before a photo is stored";
  * doc/gui/interventions.md, "The result").
  * Issue: #344
  */

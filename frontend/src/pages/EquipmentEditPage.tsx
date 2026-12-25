@@ -5,6 +5,7 @@ import type { FileInfo } from '@generated/api/models/FileInfo'
 import { apiConfig, saveStepConfig } from '@/api/config'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
+import { LeaveGuard } from '@/components/LeaveGuard'
 import { PageTopBar } from '@/components/PageTopBar'
 import { today } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
@@ -101,7 +102,8 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
 
   // confirmed: the user has confirmed turning the hour-meter on or off.
   async function onSubmit(confirmed: boolean) {
-    if (saving || !form || !canSaveEdit(form, todayDate)) return
+    // Saving opens the equipment page: not while the photo is on its way.
+    if (saving || photoBusy != null || !form || !canSaveEdit(form, todayDate)) return
     setSaving(true)
     setError(null)
     const result = await saveEdit(form, equipmentId, { equipments: equipmentApi, tasks: taskApi }, confirmed)
@@ -162,6 +164,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     <section className="page">
       {form && <PageTopBar back={{ href: backHref, label: form.name }} />}
       {content}
+      <LeaveGuard unsaved={photoBusy === 'add' || photoBusy === 'change'} />
     </section>
   )
 }
@@ -286,7 +289,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
       )}
       <div className="form__actions">
         <a href={backHref} className="button button--secondary">Cancel</a>
-        <button className="button button--main" onClick={onSubmit} disabled={saving || !canSaveEdit(form, today)}>
+        <button className="button button--main" onClick={onSubmit} disabled={saving || photoBusy != null || !canSaveEdit(form, today)}>
           {saving ? 'Saving...' : 'Save'}
         </button>
       </div>

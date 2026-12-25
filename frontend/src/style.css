@@ -2623,8 +2623,10 @@ a.photo-viewer__source {
   font-style: italic;
 }
 
-/* The photo delete confirmation (ConfirmDialog) stacks over the viewer. */
-.dialog-overlay.photo-confirm {
+/* The photo delete confirmation (ConfirmDialog) stacks over the viewer, and
+   so does the leave question, which a photo's link to its page can ask. */
+.dialog-overlay.photo-confirm,
+.dialog-overlay.leave-question {
   z-index: 400;
 }
 

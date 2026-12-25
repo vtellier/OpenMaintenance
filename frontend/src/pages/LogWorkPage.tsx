@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
@@ -59,7 +60,8 @@ const photoApi = new InterventionApi(saveStepConfig)
  * "The result" and "Undo").
  * Leaving with something filled in asks first: a navigation link gets the
  * "Leave without saving?" question, and Back, reload and a closed tab get
- * the browser's own asking.
+ * the browser's own asking. So does leaving the result while photos are
+ * missing, by Done or Escape too.
  */
 export function LogWorkPage({ slug }: { slug: string }) {
   const [tasks, setTasks] = useState<TaskRow[]>([])
@@ -189,14 +191,15 @@ export function LogWorkPage({ slug }: { slug: string }) {
   // Leaving with something filled in asks first (doc/gui/interventions.md,
   // "Saving"). A save, a photo retry or an undo running counts as filled in:
   // leaving would cut it off. The result dialog open means the jobs are
-  // saved, so leaving then drops only the dialog and asks nothing.
+  // saved, so leaving then drops only the dialog, and asks only while photos
+  // could not be added: they are kept here alone.
   const busy = saving || retrying || undoing
   const draft: LogWorkDraft = { ticked, oneOffText, filter, photoCount: photos.length, details }
   const openedWith: LogWorkDraft = {
     ticked: initialTicked, oneOffText: '', filter: '', photoCount: 0, details: initialDetails,
   }
-  const unsaved = busy || (result === null && logWorkUnsaved(openedWith, draft))
-  const { pendingLeave, leave, keep } = useLeaveGuard(unsaved)
+  const unsaved = busy || (result === null ? logWorkUnsaved(openedWith, draft) : result.photoFailures.length > 0)
+  const { pendingLeave, go, leave, keep } = useLeaveGuard(unsaved)
 
   // Escape answers Keep editing on the leave question.
   useEffect(() => {
@@ -243,8 +246,8 @@ export function LogWorkPage({ slug }: { slug: string }) {
 
   const sections = logWorkSections(tasks, equipments, filter, entry.equipmentId)
   const count = jobCount(ticked, tasks, oneOffText)
-  // The leave question a navigation link gets; Back, reload and a closed tab
-  // get the browser's own asking.
+  // The leave question a navigation link gets, and Done on a result with
+  // photos missing; Back, reload and a closed tab get the browser's own asking.
   const leaveQuestion = pendingLeave !== null && <LeaveWithoutSaving onLeave={leave} onKeep={keep} />
   const equipmentNameOf = (task: TaskRow) => equipments.find(e => e.id === task.equipmentId)?.name ?? ''
   // The equipment a one-off repair was on: those in service first, then the
@@ -343,10 +346,11 @@ export function LogWorkPage({ slug }: { slug: string }) {
             undoing={undoing}
             undoRefusal={undoRefusal}
             onUndo={onUndo}
-            onDone={() => { window.location.href = doneDestination(slug, entry, document.referrer, window.location.origin) }}
+            onDone={() => go(doneDestination(slug, entry, document.referrer, window.location.origin))}
+            question={leaveQuestion}
           />
         )}
-        {leaveQuestion}
+        {result === null && leaveQuestion}
       </>
     )
   }
@@ -447,9 +451,10 @@ export function LogWorkPage({ slug }: { slug: string }) {
  * returns to the page Log work was opened from, or to Home. While a retry or
  * an undo runs, Try again, Undo and Done wait: none may cut the other off.
  * The dialog takes the focus and keeps it inside, and Escape answers Done,
- * as the app's other dialogs do (FormDialog, ConfirmDialog).
+ * as the app's other dialogs do (FormDialog, ConfirmDialog). The page's
+ * leave question is asked inside it, so it takes the keys.
  */
-function LogWorkResult({ title, lines, photoFailures, photoReasons, retrying, onRetry, undoing, undoRefusal, onUndo, onDone }: {
+function LogWorkResult({ title, lines, photoFailures, photoReasons, retrying, onRetry, undoing, undoRefusal, onUndo, onDone, question }: {
   title: string
   lines: ResultLine[]
   photoFailures: number
@@ -460,17 +465,21 @@ function LogWorkResult({ title, lines, photoFailures, photoReasons, retrying, on
   undoRefusal: string | null
   onUndo: () => void
   onDone: () => void
+  question: ReactNode
 }) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   useDialogFocus(overlayRef)
-  // The dialog takes the focus when it opens.
+  const asking = Boolean(question)
+  // The dialog takes the focus when it opens, and takes it back when the
+  // leave question closes.
   useEffect(() => {
-    if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus()
-  }, [])
+    if (!asking && !panelRef.current?.contains(document.activeElement)) panelRef.current?.focus()
+  }, [asking])
   // Escape answers Done, unless a retry or an undo runs: none may cut the
-  // other off, as the buttons wait too.
-  useEscapeToClose(!(retrying || undoing), onDone)
+  // other off, as the buttons wait too. While the question is asked, Escape
+  // is its own.
+  useEscapeToClose(!(retrying || undoing || asking), onDone)
 
   return (
     <div ref={overlayRef} className="modal-overlay">
@@ -504,6 +513,7 @@ function LogWorkResult({ title, lines, photoFailures, photoReasons, retrying, on
           </button>
         </div>
       </div>
+      {question}
     </div>
   )
 }

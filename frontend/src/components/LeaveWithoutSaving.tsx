@@ -14,7 +14,7 @@ interface LeaveWithoutSavingProps {
  */
 export function LeaveWithoutSaving({ onLeave, onKeep }: LeaveWithoutSavingProps) {
   return (
-    <div className="dialog-overlay" onClick={e => { if (e.target === e.currentTarget) onKeep() }}>
+    <div className="dialog-overlay leave-question" onClick={e => { if (e.target === e.currentTarget) onKeep() }}>
       <div className="dialog" role="alertdialog" aria-modal="true" aria-label={LEAVE_WITHOUT_SAVING}>
         <h2 className="dialog__title">{LEAVE_WITHOUT_SAVING}</h2>
         <div className="dialog__actions">

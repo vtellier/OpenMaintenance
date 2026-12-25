@@ -13,6 +13,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormDialog } from '@/components/FormDialog'
 import { Icon } from '@/components/icons'
+import { LeaveGuard } from '@/components/LeaveGuard'
 import { ListRow } from '@/components/ListRow'
 import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
@@ -705,6 +706,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         {actions}
       </PageTopBar>
       {content}
+      <LeaveGuard unsaved={uploading || addingPhoto} />
     </section>
   )
 }
