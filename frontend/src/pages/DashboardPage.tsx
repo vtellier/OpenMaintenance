@@ -688,6 +688,7 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
   async function onSave() {
     if (saving || !canSaveReadMeters(form, equipments)) return
     setSaving(true)
+    setFailures([])
     const result = await saveReadMeters(form, equipments, readMetersApi)
     const total = savedCount + result.saved
     if (result.failures.length === 0) {

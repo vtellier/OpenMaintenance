@@ -198,6 +198,7 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
   async function onSave() {
     if (saving || !canSaveGiveDates(form, tasks, equipments, now)) return
     setSaving(true)
+    setFailures([])
     const result = await saveGivenDates(form, tasks, equipments, slug, giveDatesApi)
     const all = [...filled, ...result.filled]
     if (result.failures.length === 0) {
