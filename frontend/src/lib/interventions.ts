@@ -68,6 +68,15 @@ export function lastInterventionOfTask<I extends LinkedIntervention>(interventio
 }
 
 /**
+ * The task's own interventions, in the order given (doc/gui/tasks.md, "Task
+ * page": "Done 3 times" lists them, newest first — newestFirst does the
+ * ordering). An exceptional intervention (no task) belongs to no task.
+ */
+export function taskInterventions<I extends LinkedIntervention>(interventions: I[], taskId: number): I[] {
+  return interventions.filter(inv => inv.taskId === taskId)
+}
+
+/**
  * The equipment's latest intervention, its card's "Last:" line: the latest
  * of any kind, standard or exceptional (#179). `equipmentTasks` are the
  * equipment's tasks.

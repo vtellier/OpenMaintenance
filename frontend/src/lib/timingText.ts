@@ -117,8 +117,8 @@ function lacksSentences(missing: Task['missing']): string {
   return (missing ?? []).map(code => LACKS_SENTENCE[code] ?? '').join(' ')
 }
 
-/** "at 480 h", in total hours and saying so on an equipment with a replacement; '' when unknown. */
-function atHours(nextDueHours: number | null | undefined, totalHours: boolean | undefined): string {
+/** "480 h", in total hours and saying so on an equipment with a replacement; '' when unknown. */
+export function atHours(nextDueHours: number | null | undefined, totalHours: boolean | undefined): string {
   if (nextDueHours == null) return ''
   return formatHours(nextDueHours) + (totalHours ? ' total' : '')
 }

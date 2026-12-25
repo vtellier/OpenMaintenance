@@ -1,4 +1,8 @@
+import { isReplacement } from '@/lib/meterReplacement'
+import type { InterventionRow } from '@/lib/rows'
 import { parseSpaceAddress } from '@/lib/spaceAddress'
+import { timingText } from '@/lib/timingText'
+import type { TimingInput, TimingText } from '@/lib/timingText'
 
 // The rules of the task page (doc/gui/tasks.md, "Task page"; navigation.md,
 // "Pages below a section"). Pages only render them.
@@ -10,6 +14,8 @@ export const TASK_LOAD_ERROR = 'Could not load the task. Try again.'
 export interface DescriptionPart {
   text: string
   href: string | null
+  /** Where the part starts in the description: its key when the page renders the parts. */
+  start: number
 }
 
 /**
@@ -130,10 +136,37 @@ export function descriptionParts(description: string | null | undefined): Descri
   for (const match of description.matchAll(WEB_ADDRESS)) {
     const index = match.index
     const href = addressHref(match[0])
-    if (index > last) parts.push({ text: description.slice(last, index), href: null })
-    parts.push({ text: href, href })
+    if (index > last) parts.push({ text: description.slice(last, index), href: null, start: last })
+    parts.push({ text: href, href, start: index })
     last = index + href.length
   }
-  if (last < description.length) parts.push({ text: description.slice(last), href: null })
+  if (last < description.length) parts.push({ text: description.slice(last), href: null, start: last })
   return parts
+}
+
+/**
+ * Whether the task page opens Give the missing dates first, as its main
+ * button (doc/gui/tasks.md, "Task page": on a task that may be overdue).
+ * Never on an out-of-service equipment, whose tasks are never due.
+ */
+export function mayBeOverdue(task: Pick<TimingInput, 'dueStatus'>, outOfService: boolean): boolean {
+  return !outOfService && task.dueStatus === 'incomplete'
+}
+
+/**
+ * Whether the equipment's hours are read in total hours: it has an
+ * hour-meter replacement (doc/data-model.md, "Total hours"). The facts and
+ * the timing text then say "total".
+ */
+export function readsTotalHours(interventions: ReadonlyArray<Pick<InterventionRow, 'meterStart'>>): boolean {
+  return interventions.some(isReplacement)
+}
+
+/**
+ * The timing text of the task page, in its long form: none on an
+ * out-of-service equipment, whose tasks are never due
+ * (doc/gui/tasks.md, "Task page").
+ */
+export function taskPageTiming(task: TimingInput, totalHours: boolean, outOfService: boolean): TimingText | null {
+  return outOfService ? null : timingText(task, { totalHours })
 }

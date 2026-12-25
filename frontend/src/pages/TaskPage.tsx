@@ -23,9 +23,8 @@ import { documentViewUrl } from '@/lib/equipmentDocuments'
 import { responseOf, formatHours } from '@/lib/format'
 import { giveDatesButtonLabel, giveDatesMessage } from '@/lib/giveDates'
 import type { InterventionFormSource } from '@/lib/interventionForm'
-import { equipmentInterventions, newestFirst } from '@/lib/interventions'
+import { equipmentInterventions, newestFirst, taskInterventions } from '@/lib/interventions'
 import type { MenuItem } from '@/lib/menuItems'
-import { isReplacement } from '@/lib/meterReplacement'
 import { photoThumbnailUrl } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
@@ -37,10 +36,11 @@ import {
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
 import {
-  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, taskBackHref, taskBackLabel, taskDeletedHash,
+  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, mayBeOverdue, outOfServiceText, readsTotalHours, taskBackHref,
+  taskBackLabel, taskDeletedHash, taskPageTiming,
 } from '@/lib/taskPage'
 import { triggerText } from '@/lib/taskRow'
-import { timingText } from '@/lib/timingText'
+import { atHours } from '@/lib/timingText'
 
 const taskApi = new TaskApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -241,11 +241,11 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   const equipmentId = task.equipmentId
   const outOfService = isDecommissioned(eq)
   // A task that may be overdue opens Give the missing dates first, as its main button.
-  const mayBeOverdue = !outOfService && task.dueStatus === 'incomplete'
-  // The equipment's interventions, and the task's own, newest first.
-  const done = newestFirst(interventions.filter(inv => inv.taskId === taskId))
-  const totalHours = interventions.some(isReplacement)
-  const timing = outOfService ? null : timingText(task, { totalHours })
+  const giveDatesFirst = mayBeOverdue(task, outOfService)
+  // The task's own interventions, newest first.
+  const done = newestFirst(taskInterventions(interventions, taskId))
+  const totalHours = readsTotalHours(interventions)
+  const timing = taskPageTiming(task, totalHours, outOfService)
   const parts = descriptionParts(task.description)
   const equipmentHref = spacePath(slug, '/equipments/' + equipmentId)
   const backHref = taskBackHref(document.referrer, window.location.origin, equipmentHref)
@@ -289,14 +289,14 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
             </div>
           )}
           <div className="task-actions">
-            {mayBeOverdue && (
+            {giveDatesFirst && (
               <button type="button" className="button button--main" onClick={() => setGivingDates(true)}>
                 {giveDatesButtonLabel([task])}
               </button>
             )}
             <button
               type="button"
-              className={mayBeOverdue ? 'button button--secondary' : 'button button--main'}
+              className={giveDatesFirst ? 'button button--secondary' : 'button button--main'}
               onClick={() => setFormSource({ done: { taskId } })}
             >
               Log work
@@ -313,8 +313,8 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
               ? <p className="task-description text-muted">No description yet.</p>
               : (
                 <p className="task-description">
-                  {parts.map((part, index) => (part.href !== null
-                    ? <a key={index} href={part.href}>{part.text}</a>
+                  {parts.map(part => (part.href !== null
+                    ? <a key={part.start} href={part.href}>{part.text}</a>
                     : part.text))}
                 </p>
               )}
@@ -332,7 +332,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
               </div>
             )}
             {!outOfService && task.nextDueHours != null && (
-              <div className="facts__row"><span>Next by hours</span>{formatHours(task.nextDueHours)}{totalHours ? ' total' : ''}</div>
+              <div className="facts__row"><span>Next by hours</span>{atHours(task.nextDueHours, totalHours)}</div>
             )}
           </div>
 
@@ -348,7 +348,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           <section>
             <h2>{doneHeading(done.length)}</h2>
             {done.map(inv => (
-              <div key={inv.id} className="list-row done-row">
+              <div key={inv.id} className="list-row">
                 <span className="list-row__thumb">
                   {inv.photoUrl != null
                     ? <img src={photoThumbnailUrl(inv.photoUrl)} alt="" />

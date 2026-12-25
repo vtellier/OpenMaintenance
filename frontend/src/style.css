@@ -3350,7 +3350,7 @@ a.space-row:hover {
   gap: 10px;
 }
 
-.facts > div {
+.facts__row {
   padding: 11px 14px;
   border-radius: var(--radius-card);
   background: var(--soft);
@@ -3358,7 +3358,7 @@ a.space-row:hover {
   line-height: 1.25;
 }
 
-.facts span {
+.facts__row span {
   display: block;
   font-size: var(--text-secondary);
   font-weight: 500;

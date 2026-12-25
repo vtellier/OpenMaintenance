@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { timingText } from '@/lib/timingText'
+import { atHours, timingText } from '@/lib/timingText'
 
 // The timing texts of a task (doc/gui/dashboard.md, "Timing text"): one test
 // per row of the tables, the short text of the lists and the long text of the
@@ -146,5 +146,18 @@ describe('timingText, no due status', () => {
     expect(timingText({ dueStatus: 'overdue', dueTrigger: 'months' }, { now })).toBeNull()
     expect(timingText({ dueStatus: 'overdue', dueTrigger: 'hours' }, { now })).toBeNull()
     expect(timingText({ dueStatus: 'due_soon', dueTrigger: 'hours' }, { now })).toBeNull()
+  })
+})
+
+describe('atHours', () => {
+  it('reads "480 h", in total hours and saying so on an equipment with a replacement', () => {
+    expect(atHours(480, false)).toBe('480 h')
+    expect(atHours(480, true)).toBe('480 h total')
+    expect(atHours(3000, true)).toBe('3,000 h total')
+  })
+
+  it('is empty when the hours are unknown', () => {
+    expect(atHours(null, false)).toBe('')
+    expect(atHours(undefined, true)).toBe('')
   })
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, taskBackHref, taskBackLabel, taskDeletedHash, wasTaskDeleted,
+  deleteTaskQuestion, descriptionParts, doneHeading, mayBeOverdue, outOfServiceText, readsTotalHours, taskBackHref, taskBackLabel,
+  taskDeletedHash, taskPageTiming, wasTaskDeleted,
 } from '@/lib/taskPage'
 
 // The rules of the task page (doc/gui/tasks.md, "Task page"; navigation.md,
@@ -52,6 +53,40 @@ describe('taskBackLabel', () => {
   })
 })
 
+describe('mayBeOverdue', () => {
+  it('opens Give the missing dates first on an incomplete task in service', () => {
+    expect(mayBeOverdue({ dueStatus: 'incomplete' }, false)).toBe(true)
+  })
+
+  it('does not on a task with a due status, nor on an out-of-service equipment', () => {
+    expect(mayBeOverdue({ dueStatus: 'overdue' }, false)).toBe(false)
+    expect(mayBeOverdue({ dueStatus: 'ok' }, false)).toBe(false)
+    expect(mayBeOverdue({ dueStatus: 'incomplete' }, true)).toBe(false)
+  })
+})
+
+describe('readsTotalHours', () => {
+  it('reads total hours once the equipment has an hour-meter replacement, 0 included', () => {
+    expect(readsTotalHours([])).toBe(false)
+    expect(readsTotalHours([{}])).toBe(false)
+    expect(readsTotalHours([{ meterStart: 0 }])).toBe(true)
+    expect(readsTotalHours([{}, { meterStart: 1434 }])).toBe(true)
+  })
+})
+
+describe('taskPageTiming', () => {
+  const overdue = { dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32, nextDueHours: 3000 } as const
+
+  it('gives no timing on an out-of-service equipment, whose tasks are never due', () => {
+    expect(taskPageTiming(overdue, true, true)).toBeNull()
+  })
+
+  it('gives the long timing text otherwise, in total hours when they are read so', () => {
+    expect(taskPageTiming(overdue, false, false)?.long).toBe('32 h over. It was due at 3,000 h.')
+    expect(taskPageTiming(overdue, true, false)?.long).toBe('32 h over. It was due at 3,000 h total.')
+  })
+})
+
 describe('deleteTaskQuestion', () => {
   it('says what goes away and that it cannot be undone', () => {
     expect(deleteTaskQuestion(3)).toBe("Delete this task? Its 3 logged jobs and all photos go with it. This can't be undone.")
@@ -90,44 +125,44 @@ describe('the mark of a deleted task', () => {
 
 describe('descriptionParts', () => {
   it('keeps a plain description as one part', () => {
-    expect(descriptionParts('Drain the oil warm.')).toEqual([{ text: 'Drain the oil warm.', href: null }])
+    expect(descriptionParts('Drain the oil warm.')).toEqual([{ text: 'Drain the oil warm.', href: null, start: 0 }])
     expect(descriptionParts('')).toEqual([])
   })
 
   it('makes a web address a link, and keeps the line breaks', () => {
     expect(descriptionParts('See https://example.com/manual\nthen drain.')).toEqual([
-      { text: 'See ', href: null },
-      { text: 'https://example.com/manual', href: 'https://example.com/manual' },
-      { text: '\nthen drain.', href: null },
+      { text: 'See ', href: null, start: 0 },
+      { text: 'https://example.com/manual', href: 'https://example.com/manual', start: 4 },
+      { text: '\nthen drain.', href: null, start: 30 },
     ])
   })
 
   it('links an http address too, and several addresses', () => {
     expect(descriptionParts('http://a.example and https://b.example')).toEqual([
-      { text: 'http://a.example', href: 'http://a.example' },
-      { text: ' and ', href: null },
-      { text: 'https://b.example', href: 'https://b.example' },
+      { text: 'http://a.example', href: 'http://a.example', start: 0 },
+      { text: ' and ', href: null, start: 16 },
+      { text: 'https://b.example', href: 'https://b.example', start: 21 },
     ])
   })
 
   it('leaves the trailing punctuation of the sentence out of the link', () => {
     expect(descriptionParts('See https://example.com/manual.')).toEqual([
-      { text: 'See ', href: null },
-      { text: 'https://example.com/manual', href: 'https://example.com/manual' },
-      { text: '.', href: null },
+      { text: 'See ', href: null, start: 0 },
+      { text: 'https://example.com/manual', href: 'https://example.com/manual', start: 4 },
+      { text: '.', href: null, start: 30 },
     ])
     expect(descriptionParts('(see https://example.com/a).')).toEqual([
-      { text: '(see ', href: null },
-      { text: 'https://example.com/a', href: 'https://example.com/a' },
-      { text: ').', href: null },
+      { text: '(see ', href: null, start: 0 },
+      { text: 'https://example.com/a', href: 'https://example.com/a', start: 5 },
+      { text: ').', href: null, start: 26 },
     ])
   })
 
   it('keeps a balanced closing bracket in the address', () => {
     expect(descriptionParts('See https://example.com/a_(b).')).toEqual([
-      { text: 'See ', href: null },
-      { text: 'https://example.com/a_(b)', href: 'https://example.com/a_(b)' },
-      { text: '.', href: null },
+      { text: 'See ', href: null, start: 0 },
+      { text: 'https://example.com/a_(b)', href: 'https://example.com/a_(b)', start: 4 },
+      { text: '.', href: null, start: 29 },
     ])
   })
 })

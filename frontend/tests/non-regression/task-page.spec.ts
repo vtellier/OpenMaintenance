@@ -38,8 +38,8 @@ test('a task page shows its timing, what to do, the facts and its logged jobs, a
 
   // Done once: the logged job, with its date, its reading and its comment.
   await expect(page.getByRole('heading', { name: 'Done once' })).toBeVisible()
-  await expect(page.locator('.done-row').filter({ hasText: 'Oil changed' })).toContainText('1 Dec')
-  await expect(page.locator('.done-row').filter({ hasText: 'Oil changed' })).toContainText('100 h')
+  await expect(page.locator('.list-row').filter({ hasText: 'Oil changed' })).toContainText('1 Dec')
+  await expect(page.locator('.list-row').filter({ hasText: 'Oil changed' })).toContainText('100 h')
 
   // Log work stays on the page (the navigation has its own, out of main).
   await expect(page.getByRole('main').getByRole('button', { name: 'Log work' })).toBeVisible()

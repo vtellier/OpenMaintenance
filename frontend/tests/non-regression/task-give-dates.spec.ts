@@ -55,7 +55,7 @@ test('a task that lacks its last done date gets a starting point from its page',
 
   // The starting point is in the history, where it can be edited like any other.
   await expect(page.getByRole('heading', { name: 'Done once' })).toBeVisible()
-  await expect(page.locator('.done-row').filter({ hasText: 'Starting point.' })).toBeVisible()
+  await expect(page.locator('.list-row').filter({ hasText: 'Starting point.' })).toBeVisible()
   const interventions = await (await page.request.get(`${API}/spaces/my-space/interventions`)).json()
   const starting = interventions.find((i: { task_id: number }) => i.task_id === task.id)
   expect(starting.date).toBe(day(-60))
