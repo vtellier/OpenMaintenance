@@ -8,7 +8,9 @@ export const LEAVE_WITHOUT_SAVING = 'Leave without saving?'
 /**
  * Whether a form's values have changed since it opened: closing then asks
  * first. A deep comparison of plain form values (strings, numbers,
- * booleans, null, arrays and plain objects).
+ * booleans, null, arrays and plain objects), where an empty text and no key at
+ * all are the same: a field kept by id (Give the missing dates) has no key
+ * until it is filled, and keeps '' once emptied.
  */
 export function isDirty(initial: unknown, current: unknown): boolean {
   return !sameValue(initial, current)
@@ -22,10 +24,10 @@ function sameValue(a: unknown, b: unknown): boolean {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
     return a.every((value, i) => sameValue(value, b[i]))
   }
-  const keysA = Object.keys(a)
-  const keysB = Object.keys(b)
-  if (keysA.length !== keysB.length) return false
-  return keysA.every(key =>
-    sameValue((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
-  )
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...keys].every(key => sameValue(fieldOf(a, key), fieldOf(b, key)))
+}
+
+function fieldOf(values: object, key: string): unknown {
+  return key in values ? (values as Record<string, unknown>)[key] : ''
 }
