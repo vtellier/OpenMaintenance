@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { LATE_AXIS_MAX_DAYS, comingUpTimeline } from '@/lib/comingUp'
-import type { ComingUpOptions, ComingUpTask } from '@/lib/comingUp'
+import { LATE_AXIS_MAX_DAYS, comingUpLineLabel, comingUpTimeline, namedAxisMonths, textSideOf } from '@/lib/comingUp'
+import type { ComingUpAxis, ComingUpLine, ComingUpOptions, ComingUpTask } from '@/lib/comingUp'
 
 // Coming up (doc/gui/dashboard.md, "Coming up"): the pure function from the
 // tasks, the period and today to the lines, the late bars and the axis, each
@@ -279,5 +279,72 @@ describe('comingUpTimeline', () => {
 describe('LATE_AXIS_MAX_DAYS', () => {
   it('is the 75 days the axis reaches back for the late bars at most', () => {
     expect(LATE_AXIS_MAX_DAYS).toBe(75)
+  })
+})
+
+describe('namedAxisMonths', () => {
+  const months = (count: number): ComingUpAxis['months'] =>
+    Array.from({ length: count }, (_, index) => ({ label: 'M' + index, position: index / count }))
+
+  it('names every month on a computer', () => {
+    expect(namedAxisMonths(months(13), false).map(m => m.label)).toEqual(months(13).map(m => m.label))
+  })
+
+  it('names every month on a phone while they do not touch', () => {
+    expect(namedAxisMonths(months(4), true).map(m => m.label)).toEqual(['M0', 'M1', 'M2', 'M3'])
+    expect(namedAxisMonths(months(7), true).map(m => m.label)).toEqual(['M0', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6'])
+  })
+
+  it('names every second month on a phone when they would touch', () => {
+    expect(namedAxisMonths(months(8), true).map(m => m.label)).toEqual(['M0', 'M2', 'M4', 'M6'])
+    expect(namedAxisMonths(months(9), true).map(m => m.label)).toEqual(['M0', 'M2', 'M4', 'M6', 'M8'])
+  })
+
+  it('names every third month on a phone when even that would touch', () => {
+    expect(namedAxisMonths(months(10), true).map(m => m.label)).toEqual(['M0', 'M3', 'M6', 'M9'])
+    expect(namedAxisMonths(months(13), true).map(m => m.label)).toEqual(['M0', 'M3', 'M6', 'M9', 'M12'])
+  })
+
+  it('always names the start month, and keeps the positions', () => {
+    const named = namedAxisMonths(months(13), true)
+    expect(named[0].label).toBe('M0')
+    expect(named[0].position).toBe(0)
+    expect(named.map(m => m.position)).toEqual([0, 3 / 13, 6 / 13, 9 / 13, 12 / 13])
+  })
+})
+
+describe('textSideOf', () => {
+  it('puts the text right of its mark except near the right edge, where it sits left so it is never cut', () => {
+    expect(textSideOf(0)).toBe('right')
+    expect(textSideOf(0.5)).toBe('right')
+    expect(textSideOf(0.62)).toBe('right')
+    expect(textSideOf(0.63)).toBe('left')
+    expect(textSideOf(0.9)).toBe('left')
+    expect(textSideOf(1)).toBe('left')
+  })
+})
+
+describe('comingUpLineLabel', () => {
+  const line = (partial: Partial<ComingUpLine>): ComingUpLine => ({
+    id: 1,
+    name: 'Fuel filter',
+    equipmentName: 'Main engine',
+    kind: 'due',
+    dot: 0.2,
+    textAt: 0.2,
+    text: '1 Apr',
+    color: 'warning',
+    ...partial,
+  })
+
+  it('reads the task, its equipment and its text', () => {
+    expect(comingUpLineLabel(line({}))).toBe('Fuel filter (Main engine), 1 Apr')
+    expect(comingUpLineLabel(line({ kind: 'late-bar', text: '61 days late', color: 'late' }))).toBe(
+      'Fuel filter (Main engine), 61 days late',
+    )
+  })
+
+  it('leaves the equipment out when the list did not give it', () => {
+    expect(comingUpLineLabel(line({ equipmentName: '' }))).toBe('Fuel filter, 1 Apr')
   })
 })
