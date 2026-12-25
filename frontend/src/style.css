@@ -848,14 +848,14 @@ code {
   font-size: var(--text-secondary);
 }
 
-.hour-meters .btn {
+.hour-meters .button {
   white-space: nowrap;
   margin-left: auto;
 }
 
 @media (max-width: 1023px) {
-  .may-be-overdue .btn,
-  .hour-meters .btn {
+  .may-be-overdue .button,
+  .hour-meters .button {
     width: 100%;
     margin-left: 0;
   }

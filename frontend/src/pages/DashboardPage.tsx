@@ -197,7 +197,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           </div>
         </div>
         <p className="do-next__empty">{EMPTY_DO_NEXT_TEXT}</p>
-        <a className="btn do-next__add" href={add.href}>
+        <a className="button button--secondary do-next__add" href={add.href}>
           {add.label}
         </a>
       </section>
@@ -271,7 +271,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           <h2>{mayBeOverdueTitle(incomplete.length)}</h2>
           <p>{links}{'. ' + mayBeOverdueMissingText(incomplete)}</p>
         </div>
-        <button type="button" className="btn btn--accent" onClick={() => setGivingDates(true)}>
+        <button type="button" className="button button--main" onClick={() => setGivingDates(true)}>
           {giveDatesButtonLabel(incomplete)}
         </button>
       </section>
@@ -286,7 +286,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           <h2>{hourMetersTitle(meters)}</h2>
           <p>{hourMetersText(meters)}</p>
         </div>
-        <button type="button" className="btn" onClick={() => setReadingMeters(true)}>
+        <button type="button" className="button button--secondary" onClick={() => setReadingMeters(true)}>
           {readMetersButtonLabel(meters.length)}
         </button>
       </section>

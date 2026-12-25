@@ -115,6 +115,8 @@ test('the block says what is missing, and its button reads Give a date, Give dat
   await expect(block.getByRole('link', { name: 'MBO Stub Oil' })).toHaveAttribute('href', '/s/my-space/tasks/990002')
   await expect(block).toContainText("The app doesn't know when they were last done.")
   await expect(block.getByRole('button', { name: 'Give a date' })).toBeVisible()
+  // The button system's fully round shape, not the old square .btn (doc/gui/design.md, "Common parts").
+  expect(await block.getByRole('button', { name: 'Give a date' }).evaluate(el => getComputedStyle(el).borderRadius)).toBe('999px')
 
   // Only expiry dates missing.
   stubTasks = [incomplete(990_002, 'MBO Stub Oil', ['expiry_date'])]

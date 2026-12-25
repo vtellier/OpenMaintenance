@@ -62,6 +62,9 @@ test('the block names the meters due for a reading, a no-reading one first, and 
   // No task may be overdue: that block is left out.
   await expect(page.locator('.may-be-overdue')).toHaveCount(0)
 
+  // The button system's fully round shape, not the old square .btn (doc/gui/design.md, "Common parts").
+  expect(await block.getByRole('button', { name: 'Read them' }).evaluate(el => getComputedStyle(el).borderRadius)).toBe('999px')
+
   await block.getByRole('button', { name: 'Read them' }).click()
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   await expect(dialog).toContainText('Leave the number as it is when it has not run since.')

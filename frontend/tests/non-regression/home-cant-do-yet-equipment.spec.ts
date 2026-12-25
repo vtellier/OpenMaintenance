@@ -212,6 +212,8 @@ test('with no equipment the empty space keeps the four sections, each with its l
   await expect(doNext.getByRole('heading', { name: 'Do next' })).toBeVisible()
   await expect(doNext).toContainText('The most urgent work of your maintenance programs will be here.')
   await expect(doNext.getByRole('link', { name: 'Add your first equipment' })).toHaveAttribute('href', '/s/my-space/equipments')
+  // The button system's fully round shape, not the old square .btn (doc/gui/design.md, "Common parts").
+  expect(await doNext.getByRole('link', { name: 'Add your first equipment' }).evaluate(el => getComputedStyle(el).borderRadius)).toBe('999px')
 
   const comingUp = page.locator('.coming-up')
   await expect(comingUp.getByRole('heading', { name: 'Coming up' })).toBeVisible()
