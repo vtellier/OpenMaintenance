@@ -8,6 +8,7 @@ import {
   neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
 } from '@/lib/giveDates'
 import type { FilledValue, GiveDatesApi, GiveDatesFailure, GiveDatesValues } from '@/lib/giveDates'
+import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 
 const taskApi = new TaskApi(apiConfig)
@@ -33,25 +34,6 @@ interface GiveDatesModalProps {
    * message and reloads.
    */
   onSaved: (completed: number) => void | Promise<void>
-}
-
-/**
- * The form's values kept to what a refused save left: the fields that saved
- * are cleared, so a second Save does not save them again.
- */
-function keepOnlyFailed(form: GiveDatesValues, failures: GiveDatesFailure[]): GiveDatesValues {
-  const failedTasks = new Set(failures.filter(f => f.kind === 'task').map(f => f.taskId))
-  const failedEquipments = new Set(failures.filter(f => f.kind === 'equipment').map(f => f.equipmentId))
-  const keepTasks = (record: Record<number, string>) =>
-    Object.fromEntries(Object.entries(record).filter(([id]) => failedTasks.has(Number(id))))
-  const keepEquipments = (record: Record<number, string>) =>
-    Object.fromEntries(Object.entries(record).filter(([id]) => failedEquipments.has(Number(id))))
-  return {
-    lastDone: keepTasks(form.lastDone),
-    atHours: keepTasks(form.atHours),
-    expiryDate: keepTasks(form.expiryDate),
-    meterNow: keepEquipments(form.meterNow),
-  }
 }
 
 /**
@@ -99,7 +81,11 @@ export function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: Gi
     setFailures(result.failures)
     // The values saved are cleared, so a second Save does not save them
     // again; the baseline follows, so closing now asks about nothing.
-    const kept = keepOnlyFailed(form, result.failures)
+    const failedTasks = new Set(result.failures.filter(f => f.kind === 'task').map(f => f.taskId))
+    const failedEquipments = new Set(result.failures.filter(f => f.kind === 'equipment').map(f => f.equipmentId))
+    const kept = keepOnlyFailed(form, {
+      lastDone: failedTasks, atHours: failedTasks, expiryDate: failedTasks, meterNow: failedEquipments,
+    })
     setForm(kept)
     setBaseline(kept)
     setSaving(false)

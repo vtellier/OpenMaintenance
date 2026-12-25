@@ -34,6 +34,7 @@ import {
   meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersMessage, saveReadMeters,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersFailure, ReadMetersValues } from '@/lib/hourMeters'
+import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
 import { logWorkHref } from '@/lib/logWorkStep1'
 import { MAY_BE_OVERDUE_LINKS, mayBeOverdueMissingText, mayBeOverdueTasks, mayBeOverdueTitle } from '@/lib/mayBeOverdue'
 import { photoThumbnailUrl } from '@/lib/photos'
@@ -648,14 +649,6 @@ function ComingUpRow({ slug, line, axis }: ComingUpRowProps) {
 const readMetersApi: ReadMetersApi = {
   updateEquipmentHours: req => equipmentApi.updateEquipmentHours(req),
 }
-/**
- * The form's values kept to what a refused save left: the readings that
- * saved are cleared, so a second Save does not save them again.
- */
-function keepOnlyFailedReadings(form: ReadMetersValues, failures: ReadMetersFailure[]): ReadMetersValues {
-  const failed = new Set(failures.map(f => f.equipmentId))
-  return { readings: Object.fromEntries(Object.entries(form.readings).filter(([id]) => failed.has(Number(id)))) }
-}
 
 interface ReadMetersModalProps {
   /** The hour meters due for a reading: one field each. */
@@ -705,7 +698,8 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
     setFailures(result.failures)
     // The readings saved are cleared, so a second Save does not save them
     // again; the baseline follows, so closing now asks about nothing.
-    const kept = keepOnlyFailedReadings(form, result.failures)
+    const failed = new Set(result.failures.map(f => f.equipmentId))
+    const kept = keepOnlyFailed(form, { readings: failed })
     setForm(kept)
     setBaseline(kept)
     setSaving(false)
