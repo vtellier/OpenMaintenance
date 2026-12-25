@@ -3340,6 +3340,103 @@ a.space-row:hover {
   line-height: 1;
 }
 
+/* ── Log work, step 1: choose the jobs (doc/gui/interventions.md, "Step 1:
+   choose the jobs"; LogWorkPage.tsx) ──
+   One narrow column, as the approved prototype draws it: the title and its
+   line, the filter, the sections of tasks to tick, the one-off repair, and
+   the Continue button always in view, above the bottom tabs on a phone. */
+.log-work {
+  max-width: 680px;
+}
+
+.log-work__lead {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.log-work__filter {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 24px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+}
+
+.log-work__section {
+  margin-bottom: 24px;
+}
+
+.log-work__section h2 {
+  margin: 0 0 4px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* The Out of service section is folded: its heading is the button that
+   opens it. */
+.log-work__fold {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+/* A task to tick: the whole row is the checkbox's label. */
+.log-work__task {
+  cursor: pointer;
+}
+
+.log-work__task input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--link);
+}
+
+/* The one-off repair: its text and the equipment it was on, side by side
+   on a computer, one under the other on a phone. */
+.log-work__one-off {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .log-work__one-off {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The Continue button, always in view: sticky at the bottom, above the
+   bottom tabs on a phone, at the bottom of the page from 1024 px up. */
+.log-work__continue-bar {
+  position: sticky;
+  bottom: calc(8px + var(--tabbar-h));
+  z-index: 2;
+  padding: 10px 0;
+  background: var(--bg);
+}
+
+.log-work__continue {
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .log-work__continue-bar {
+    bottom: 16px;
+  }
+}
+
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──
    No `size` on @page: the printer may take A4 or Letter. */
 @media print {
