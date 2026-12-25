@@ -262,75 +262,100 @@ test('a click inside the panel does not close it under the click', async ({ page
   await expect(box(page)).toBeFocused()
 })
 
-// Set on <html> once the page has read a search answer's JSON (see below).
+// Set on <html> once the page has read a search answer's JSON, and when a
+// search request is aborted (see below).
 const SEARCH_HANDLED = 'data-search-handled'
+const SEARCH_ABORTED = 'data-search-aborted'
 
-test('a late answer never replaces the results of a newer search', async ({ page }) => {
+test('a superseded search is aborted, so its late answer never replaces the newer results', async ({ page }) => {
   await apiPost(page, '/spaces/my-space/equipments', { name: 'Topbar Late Hélice' })
 
-  // Nothing visible changes when the late answer is ignored, so the test
-  // needs a sign that the page has handled it. An init script wraps fetch.
-  // Once the page has read a search answer's JSON, it marks <html> after
-  // three hops, one per way a UI can schedule its re-render (a 0 ms timer
-  // after the microtasks, an animation frame, a posted message): the mark
-  // comes after the render the answer queued. The same pattern as
-  // manual-update-check.spec.ts.
-  await page.addInitScript(attr => {
+  // Nothing visible shows that a superseded search was cancelled or that a
+  // late answer was ignored, so the test needs signs the page gives itself.
+  // An init script wraps fetch: it marks <html> when a search request
+  // rejects with an AbortError, and once per search answer whose JSON the
+  // page has read, after three hops, one per way a UI can schedule its
+  // re-render (a 0 ms timer after the microtasks, an animation frame, a
+  // posted message): the mark comes after the render the answer queued. The
+  // same pattern as manual-update-check.spec.ts.
+  await page.addInitScript(({ handledAttr, abortedAttr }) => {
     const realFetch = window.fetch
     let handled = 0
     window.fetch = async (...args) => {
-      const response = await realFetch(...args)
-      const url = new URL(response.url, location.href)
-      if (url.pathname === '/api/spaces/my-space/search') {
-        const realJson = response.json.bind(response)
-        response.json = async () => {
-          const body = await realJson()
-          setTimeout(() => requestAnimationFrame(() => {
-            const channel = new MessageChannel()
-            channel.port1.onmessage = () => {
-              channel.port1.close()
-              handled += 1
-              document.documentElement.setAttribute(attr, String(handled))
-            }
-            channel.port2.postMessage(null)
-          }))
-          return body
+      try {
+        const response = await realFetch(...args)
+        const url = new URL(response.url, location.href)
+        if (url.pathname === '/api/spaces/my-space/search') {
+          const realJson = response.json.bind(response)
+          response.json = async () => {
+            const body = await realJson()
+            setTimeout(() => requestAnimationFrame(() => {
+              const channel = new MessageChannel()
+              channel.port1.onmessage = () => {
+                channel.port1.close()
+                handled += 1
+                document.documentElement.setAttribute(handledAttr, String(handled))
+              }
+              channel.port2.postMessage(null)
+            }))
+            return body
+          }
         }
+        return response
+      } catch (err) {
+        const url = typeof args[0] === 'string' ? args[0] : args[0] instanceof Request ? args[0].url : ''
+        if (url.includes('/api/spaces/my-space/search') && err instanceof Error && err.name === 'AbortError') {
+          document.documentElement.setAttribute(abortedAttr, '1')
+        }
+        throw err
       }
-      return response
     }
-  }, SEARCH_HANDLED)
+  }, { handledAttr: SEARCH_HANDLED, abortedAttr: SEARCH_ABORTED })
 
-  // The first search's answer is held until released; every later one goes
+  // The first search's request is held until released; every later one goes
   // to the real server.
   let releaseFirst!: () => void
   const firstHeld = new Promise<void>(resolve => { releaseFirst = resolve })
   let firstSeen!: () => void
   const firstArrived = new Promise<void>(resolve => { firstSeen = resolve })
+  let firstDone!: () => void
+  const firstReleased = new Promise<void>(resolve => { firstDone = resolve })
   let count = 0
   await page.route(/\/api\/spaces\/my-space\/search/, async route => {
     count += 1
     if (count === 1) {
       firstSeen()
       await firstHeld
+      // The request was aborted while held: continuing it answers no one.
+      await route.continue().catch(() => {})
+      firstDone()
+      return
     }
     await route.continue()
   })
 
   await page.goto('/s/my-space/')
 
-  // The first search fires and its answer is held.
+  // The first search fires and its request is held.
   await box(page).fill('helice')
   await firstArrived
 
-  // Newer words while the first answer is still held: their results show.
+  // Newer words while the first request is still held: the superseded search
+  // is aborted, and the newer words' results show.
   await box(page).fill('zzqxv')
+  await expect(page.locator(':root')).toHaveAttribute(SEARCH_ABORTED, '1')
   await expect(panel(page)).toContainText('Nothing found for \u201Czzqxv\u201D')
   await expect(page.locator(':root')).toHaveAttribute(SEARCH_HANDLED, '1')
 
-  // The held answer lands late: it must not replace the newer results.
+  // The held request is released late: its answer cannot land, the fetch was
+  // aborted, so the newer results stay and no second answer is ever read.
   releaseFirst()
-  await expect(page.locator(':root')).toHaveAttribute(SEARCH_HANDLED, '2')
+  await firstReleased
+  // One frame and one task: the page has rendered what the release queued.
+  await page.evaluate(() => new Promise<void>(resolve => {
+    requestAnimationFrame(() => setTimeout(resolve, 0))
+  }))
+  await expect(page.locator(':root')).toHaveAttribute(SEARCH_HANDLED, '1')
   await expect(panel(page)).toContainText('Nothing found for \u201Czzqxv\u201D')
   await expect(panel(page)).not.toContainText('Topbar Late Hélice')
 })
