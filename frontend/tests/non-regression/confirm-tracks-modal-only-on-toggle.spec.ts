@@ -2,8 +2,8 @@ import { API, expect, test } from '../fixtures'
 
 /**
  * Bug: saving other fields (e.g. commissioning date) on an equipment that already
- *      has hour-meter tracking enabled spuriously shows the "Enable hour-meter
- *      tracking?" confirmation modal — the modal must only appear when the user
+ *      has hour-meter tracking enabled spuriously shows the "Follow the hour
+ *      meter?" confirmation modal — the modal must only appear when the user
  *      toggles tracks_hours from off → on.
  * Fixed in: open (issue #9)
  */

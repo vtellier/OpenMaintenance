@@ -25,7 +25,7 @@ test('an equipment added without a reading is incomplete until each value is fil
   const modal = page.locator('.modal')
   await modal.getByPlaceholder('e.g. Main Engine').fill('Incomplete Outboard')
   await modal.locator('.toggle-switch').click()
-  await expect(modal.getByLabel('Initial hours')).toHaveValue('')
+  await expect(modal.getByLabel('Reading now')).toHaveValue('')
   await expect(modal).toContainText("Leave empty if you don't know it yet.")
   await modal.getByRole('button', { name: /^(Add|Save|Create)/ }).click()
 

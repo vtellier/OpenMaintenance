@@ -19,7 +19,7 @@ test('editing an equipment leaves its hour-meter reading and freshness alone', a
   await expect(name).toHaveValue('Edit Keeps Hour-meter')
 
   // Already tracking: the reading is changed through "Update hours", not here.
-  await expect(page.getByText('Current hours')).toHaveCount(0)
+  await expect(page.getByText('Reading now')).toHaveCount(0)
 
   await name.fill('Edit Keeps Hour-meter (renamed)')
   await page.getByRole('button', { name: 'Save' }).click()
@@ -42,10 +42,14 @@ test('turning the hour-meter on asks for the initial reading', async ({ page }) 
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await expect(page.getByPlaceholder('e.g. Main Engine')).toHaveValue('Turn On Hour-meter')
-  await expect(page.getByText('Current hours')).toHaveCount(0)
+  await expect(page.getByText('Reading now')).toHaveCount(0)
+  // The dates carry their hints (doc/gui/equipments.md, "Flow: Add or edit an
+  // equipment" and "Flow: Decommission an equipment").
+  await expect(page.getByText('The app counts from this date for work never done.')).toBeVisible()
+  await expect(page.getByText('Its tasks are no longer due; its history is kept.', { exact: true })).toBeVisible()
 
-  await page.getByRole('checkbox', { name: 'This equipment has an hour meter' }).check()
-  const hours = page.getByLabel('Current hours')
+  await page.getByRole('checkbox', { name: 'It has an hour meter' }).check()
+  const hours = page.getByLabel('Reading now')
   await expect(hours).toHaveValue('')
   await hours.fill('42')
   await page.getByRole('button', { name: 'Save' }).click()
