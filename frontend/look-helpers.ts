@@ -21,12 +21,48 @@ function braced(open: number): { body: string; end: number } {
 
 /**
  * The block of one selector, braces matched. The selector is given with its
- * opening brace where a variant could be taken for the base class.
+ * opening brace where a variant could be taken for the base class; the brace
+ * then requires the rule's own opening brace, where a bare selector also
+ * accepts the comma of a shared list. An occurrence counts only where the
+ * selector is a whole member of a selector list: a bare indexOf would take
+ * the first textual occurrence, e.g. the `.text-late` of
+ * `.task-timing.text-late,`.
  */
 export function blockOf(selector: string): string {
-  const start = css.indexOf(selector)
+  const hadBrace = /\{\s*$/.test(selector)
+  const needle = selector.replace(/\s*\{\s*$/, '')
+  let start = -1
+  let from = 0
+  for (;;) {
+    const at = css.indexOf(needle, from)
+    if (at < 0) break
+    from = at + needle.length
+    if (!beginsMember(at)) continue
+    let i = at + needle.length
+    while (i < css.length && /\s/.test(css[i])) i++
+    if (css[i] === '{' || (!hadBrace && css[i] === ',')) {
+      start = at
+      break
+    }
+  }
   expect(start, `selector ${selector}`).toBeGreaterThanOrEqual(0)
-  return braced(css.indexOf('{', start)).body
+  return braced(css.indexOf('{', start + needle.length)).body
+}
+
+// Whether the text at `at` begins a member of a selector list: only
+// whitespace and comments between it and the previous rule's closing brace,
+// an at-rule's opening brace, a comma, or the start of the sheet.
+function beginsMember(at: number): boolean {
+  let i = at - 1
+  for (;;) {
+    while (i >= 0 && /\s/.test(css[i])) i--
+    if (i > 0 && css[i] === '/' && css[i - 1] === '*') {
+      i = css.lastIndexOf('/*', i - 1) - 1
+      continue
+    }
+    break
+  }
+  return i < 0 || css[i] === '}' || css[i] === '{' || css[i] === ','
 }
 
 /** The blocks of a media query: several can share one, so all are returned. */

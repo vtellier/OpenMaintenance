@@ -11,12 +11,12 @@ import { apiPost, expect, test } from '../fixtures'
 test('the add-equipment form fits the screen, and the new card is listed', async ({ page }) => {
   await page.goto('/s/my-space/equipments')
   await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
-  // On a phone the floating button is the only add control (#168).
-  const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
-  await expect(fab).toBeVisible()
-  await fab.tap()
+  // The header's Add is the add control on a phone too (#322).
+  const add = page.getByRole('button', { name: 'Add', exact: true })
+  await expect(add).toBeVisible()
+  await add.tap()
 
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Add equipment' })
   await expect(modal.getByRole('heading', { name: 'Add equipment' })).toBeVisible()
   const width = page.viewportSize()!.width
   await expect.poll(async () => {
@@ -26,55 +26,31 @@ test('the add-equipment form fits the screen, and the new card is listed', async
 
   await modal.getByPlaceholder('e.g. Main Engine').fill('Mobile Add Canoe')
   await modal.getByRole('button', { name: 'Save', exact: true }).tap()
-  await expect(modal).toBeHidden()
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Mobile Add Canoe' })).toBeVisible()
-})
-
-// Issue: https://github.com/vtellier/OpenMaintenance/issues/168
-test('the floating + button adds an equipment, above the tab bar', async ({ page }) => {
+  // Saving a new equipment opens its page (doc/gui/equipments.md, "Flow: Add
+  // or edit an equipment"); the list is checked back on it.
+  await page.waitForURL(/\/s\/my-space\/equipments\/\d+$/)
   await page.goto('/s/my-space/equipments')
-  await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
-
-  // The floating button's name: its visible text is only a "+".
-  const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
-  await expect(fab).toBeVisible()
-  const tabBar = page.locator('.navbar-mobile')
-  await expect(tabBar).toBeVisible()
-  await expect.poll(async () => {
-    const fabBox = await fab.boundingBox()
-    const tabBarBox = await tabBar.boundingBox()
-    return fabBox !== null && tabBarBox !== null && fabBox.y + fabBox.height <= tabBarBox.y
-  }, { message: 'the floating button sits above the tab bar' }).toBe(true)
-  // On a phone the header button hides: the floating one replaces it.
-  await expect(page.getByRole('button', { name: '+ Add equipment', exact: true })).toBeHidden()
-
-  await fab.tap()
-  const modal = page.locator('.modal')
-  await modal.getByPlaceholder('e.g. Main Engine').fill('Mobile Fab Kayak')
-  await modal.getByRole('button', { name: 'Save', exact: true }).tap()
-
-  await expect(modal).toBeHidden()
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Mobile Fab Kayak' })).toBeVisible()
+  await expect(page.locator('.card').filter({ hasText: 'Mobile Add Canoe' })).toBeVisible()
 })
 
-// Issue: https://github.com/vtellier/OpenMaintenance/issues/168
-test('scrolled to the end, the floating + button leaves the last card uncovered', async ({ page }) => {
-  // Enough cards that the list scrolls; "Zz" sorts them after the other specs' cards.
-  for (let i = 1; i <= 10; i++) {
+test('scrolled to the end, the tab bar leaves the last card uncovered', async ({ page }) => {
+  // Enough cards that the list scrolls, two per row on a phone; "Zz" sorts
+  // them after the other specs' cards.
+  for (let i = 1; i <= 16; i++) {
     await apiPost(page, '/spaces/my-space/equipments', { name: `Zz Mobile Scroll ${String(i).padStart(2, '0')}` })
   }
   await page.goto('/s/my-space/equipments')
-  const lastCard = page.locator('.equipment-card').filter({ hasText: 'Zz Mobile Scroll 10' })
+  const lastCard = page.locator('.card').filter({ hasText: 'Zz Mobile Scroll 16' })
   await expect(lastCard).toBeVisible()
-  const fab = page.getByRole('button', { name: 'Add equipment', exact: true })
-  await expect(fab).toBeVisible()
+  const tabBar = page.locator('.navbar-mobile')
+  await expect(tabBar).toBeVisible()
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect.poll(async () => {
     const cardBox = await lastCard.boundingBox()
-    const fabBox = await fab.boundingBox()
-    return cardBox !== null && fabBox !== null && cardBox.y + cardBox.height <= fabBox.y
-  }, { message: "the last card's bottom is at or above the floating button's top" }).toBe(true)
+    const tabBarBox = await tabBar.boundingBox()
+    return cardBox !== null && tabBarBox !== null && cardBox.y + cardBox.height <= tabBarBox.y
+  }, { message: "the last card's bottom is at or above the tab bar's top" }).toBe(true)
 })
 
 test('History shows each intervention as a card, its date under its task, with no table header', async ({ page }) => {
@@ -100,8 +76,8 @@ test('History shows each intervention as a card, its date under its task, with n
 })
 
 // Review of #319: at 360 px, the equipment page's "Export", "Report" and
-// "+ Add task" ran past the page margin (doc/gui/design.md, "Layout": from
-// 360 px wide, nothing scrolls sideways).
+// "Add" ran past the page margin (doc/gui/design.md, "Layout": from 360 px
+// wide, nothing scrolls sideways).
 test.describe('on a 360 px wide phone', () => {
   test.use({ viewport: { width: 360, height: 740 } })
 
@@ -117,11 +93,58 @@ test.describe('on a 360 px wide phone', () => {
     for (const control of [
       page.getByRole('button', { name: 'Export' }),
       page.getByRole('link', { name: 'Report' }),
-      page.getByRole('button', { name: '+ Add task' }),
+      page.getByRole('button', { name: 'Add', exact: true }),
     ]) {
       const box = (await control.boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(margin)
       expect(box.x + box.width).toBeLessThanOrEqual(360 - margin)
     }
+  })
+
+  // Review of #322: at 360 px the group's status line squeezed the name, which
+  // was cut with an ellipsis (doc/gui/design.md, "Layout": from 360 px wide,
+  // nothing scrolls sideways).
+  test("a group's header keeps its whole name, its status line on its own row", async ({ page }) => {
+    const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Narrow Phone Winches' })
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Narrow Phone Grouped Winch', group_id: group.id })
+    // An overdue task (its expiry date is past) puts a status line on the header.
+    await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Narrow Phone Grouped Grease', kind: 'expiry', current_expiry_date: '2020-01-01' })
+
+    await page.goto('/s/my-space/equipments')
+    const header = page.locator('.equipment-group').filter({ hasText: 'Narrow Phone Winches' }).locator('.equipment-group__toggle')
+    await expect(header).toBeVisible()
+    const name = header.locator('.equipment-group__name')
+    const status = header.locator('.equipment-group__line')
+    await expect(status).toContainText('1 overdue')
+    await expect.poll(async () => {
+      const nameBox = await name.boundingBox()
+      const statusBox = await status.boundingBox()
+      return nameBox !== null && statusBox !== null && statusBox.y >= nameBox.y + nameBox.height - 1
+    }, { message: 'the status line sits on its own row under the name' }).toBe(true)
+    // The name is not cut to make room for the status beside it.
+    expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  })
+
+  // Review of #322: at 360 px the "Show out of service" checkbox squeezed the
+  // page's title instead of taking its own line under it.
+  test('the out-of-service checkbox takes its own line under the title', async ({ page }) => {
+    const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Narrow Phone Old Boat' })
+    // Decommission it from the edit form, as decommissioned-equipment.spec.ts does.
+    await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
+    await page.getByLabel('Out of service since').fill('2025-06-01')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
+
+    await page.goto('/s/my-space/equipments')
+    const title = page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })
+    const check = page.getByRole('checkbox', { name: /Show out of service/ })
+    await expect(check).toBeVisible()
+    await expect.poll(async () => {
+      const titleBox = await title.boundingBox()
+      const checkBox = await check.boundingBox()
+      return titleBox !== null && checkBox !== null && checkBox.y >= titleBox.y + titleBox.height - 1
+    }, { message: 'the checkbox sits on its own line under the title' }).toBe(true)
+    // Nothing scrolls sideways (doc/gui/design.md, "Layout").
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= 360)).toBe(true)
   })
 })

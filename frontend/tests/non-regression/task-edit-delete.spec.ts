@@ -1,10 +1,11 @@
 import { API, apiPost, expect, test } from '../fixtures'
 
 /**
- * Flow, not a bug: the Tasks tab's empty state, and editing and deleting a
- * task (doc/gui/tasks.md, "Empty program", "Task form", "Delete a task").
- * Adding one is pinned by task-form.spec.ts, task-list-appears-after-add.spec.ts
- * and expiry-task-happy-path.spec.ts.
+ * Flow, not a bug: the maintenance program's empty state, and editing and
+ * deleting a task (doc/gui/tasks.md, "Empty program", "Task form", "Delete a
+ * task"). Since #322 a task's edit and delete live on its page, which the
+ * program row opens. Adding one is pinned by task-form.spec.ts,
+ * task-list-appears-after-add.spec.ts and expiry-task-happy-path.spec.ts.
  * Issue: #150
  */
 
@@ -12,8 +13,8 @@ test('an equipment with no task says so, and its first task needs an interval be
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Task Empty Bilge Pump' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.getByText('No maintenance program yet for this equipment.')).toBeVisible()
-  await page.getByRole('link', { name: 'Add the first task' }).click()
+  await expect(page.getByText('Copy the maintenance schedule from its manual')).toBeVisible()
+  await page.getByRole('button', { name: 'Add the first task' }).click()
 
   const modal = page.getByRole('dialog', { name: 'New task in the program' })
   await expect(modal.getByRole('heading', { name: 'New task in the program' })).toBeVisible()
@@ -34,8 +35,8 @@ test('an equipment with no task says so, and its first task needs an interval be
 
   // Back on the equipment page, the program lists it and no longer says it is empty.
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.task-row').filter({ hasText: 'Task Empty Check float' })).toBeVisible()
-  await expect(page.getByText('No maintenance program yet for this equipment.')).toHaveCount(0)
+  await expect(page.locator('.list-row').filter({ hasText: 'Task Empty Check float' })).toBeVisible()
+  await expect(page.getByText('Copy the maintenance schedule from its manual')).toHaveCount(0)
 })
 
 test('Edit opens the task form prefilled, without the kind choice, and saves the change', async ({ page }) => {
@@ -44,8 +45,11 @@ test('Edit opens the task form prefilled, without the kind choice, and saves the
     equipment_id: eq.id, name: 'Task Edit Impeller', description: 'Task Edit spare in locker', hours_interval: 100, months_interval: 6,
   })
 
+  // A task's edit lives on its page since #322: the program row opens it.
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.locator('.task-row').filter({ hasText: 'Task Edit Impeller' }).getByRole('button', { name: 'Edit' }).click()
+  await page.locator('.list-row').filter({ hasText: 'Task Edit Impeller' }).click()
+  await expect(page).toHaveURL(/\/s\/my-space\/tasks\/\d+$/)
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
 
   const modal = page.getByRole('dialog', { name: 'Edit task' })
   await expect(modal.getByRole('heading', { name: 'Edit task' })).toBeVisible()
@@ -62,7 +66,9 @@ test('Edit opens the task form prefilled, without the kind choice, and saves the
   await modal.getByRole('button', { name: 'Save' }).click()
 
   await expect(modal).toBeHidden()
-  const row = page.locator('.task-row').filter({ hasText: 'Task Edit Impeller and seals' })
+  // Back on the equipment page, the program lists the change.
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const row = page.locator('.list-row').filter({ hasText: 'Task Edit Impeller and seals' })
   await expect(row).toContainText('Every 100 h or 12 months')
   const saved = await (await page.request.get(`${API}/tasks/${task.id}`)).json()
   expect(saved).toMatchObject({ name: 'Task Edit Impeller and seals', hours_interval: 100, months_interval: 12 })
@@ -74,20 +80,27 @@ test('Delete warns that the task\'s interventions go too, then removes both', as
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Task Delete Kept task', months_interval: 12 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
 
+  // A task's delete lives on its page since #322: the program row opens it.
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  const row = page.locator('.task-row').filter({ hasText: 'Task Delete Grease gypsy' })
-  await row.getByRole('button', { name: 'Del' }).click()
+  await page.locator('.list-row').filter({ hasText: 'Task Delete Grease gypsy' }).click()
+  await expect(page).toHaveURL(/\/s\/my-space\/tasks\/\d+$/)
+  await page.getByRole('button', { name: 'More actions for Task Delete Grease gypsy' }).click()
+  await page.getByRole('menu').getByRole('menuitem', { name: 'Delete task' }).click()
 
-  const modal = page.locator('.modal')
-  await expect(modal.getByRole('heading', { name: 'Delete task' })).toBeVisible()
-  await expect(modal).toContainText('Task Delete Grease gypsy')
-  await expect(modal).toContainText('All jobs logged for this task will also be deleted.')
-  await modal.getByRole('button', { name: 'Delete' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete task' })
+  await expect(dialog).toBeVisible()
+  // The confirm names what goes away, not the task (doc/gui/tasks.md, "Delete a task").
+  await expect(dialog).toContainText("Delete this task? Its 1 logged job and all photos go with it. This can't be undone.")
+  await dialog.getByRole('button', { name: 'Delete' }).click()
 
-  await expect(modal).toBeHidden()
-  await expect(row).toHaveCount(0)
-  await expect(page.locator('.task-row').filter({ hasText: 'Task Delete Kept task' })).toBeVisible()
+  // The equipment page opens, saying the task is deleted; the program lists the kept task only.
+  await expect(page).toHaveURL(`/s/my-space/equipments/${eq.id}#task-deleted`)
+  await expect(page.locator('.flash--success')).toContainText('Task deleted.')
+  await expect(page.locator('.list-row').filter({ hasText: 'Task Delete Grease gypsy' })).toHaveCount(0)
+  await expect(page.locator('.list-row').filter({ hasText: 'Task Delete Kept task' })).toBeVisible()
 
-  await page.locator('.sub-tabs').getByRole('link', { name: 'History' }).click()
-  await expect(page.getByText('No history yet for this equipment.')).toBeVisible()
+  // The intervention went with the task: the old History address opens the
+  // page at Done before, which has nothing left.
+  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
+  await expect(page.getByText('Nothing logged yet.')).toBeVisible()
 })

@@ -29,9 +29,10 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   const id = await seedEngine(page, 'Replaced Meter Keep', 1491)
   await logWork(page, id, { date: '2013-06-10', hours_at: 1380 })
   await page.goto(`/s/my-space/equipments/${id}/history`)
-  await expect(page.locator('.detail-header__hours')).not.toContainText('total')
+  await expect(page.locator('.hour-meter')).not.toContainText('total')
 
-  await page.getByRole('button', { name: 'Hour meter replaced' }).click()
+  await page.getByRole('button', { name: 'More actions for Replaced Meter Keep' }).click()
+  await page.getByRole('menuitem', { name: 'Hour meter replaced' }).click()
   await expect(page.getByRole('heading', { name: 'Hour meter replaced' })).toBeVisible()
   await expect(page.getByLabel('One-off repair')).toBeChecked()
   await expect(page.getByLabel('One-off repair')).toBeDisabled()
@@ -52,13 +53,16 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   await expect(keep).toBeFocused()
   await keep.click()
 
-  await expect(page.locator('.detail-header__hours')).toContainText('1,491 h• total 2,925 h• updated')
+  const hourMeter = page.locator('.hour-meter')
+  await expect(hourMeter).toContainText('1,491 h, 2,925 h in total')
+  await expect(hourMeter).toContainText(/read /)
   await expect(page.locator('.history-item').filter({ hasText: '1,434 h → 0 h (total 1,434 h)' })).toBeVisible()
   await expect(page.locator('.history-item').filter({ hasText: '1,380 h (total 1,380 h)' })).toBeVisible()
   expect(await reading(page, id)).toBe(1491)
 
   // Logging before the replacement says which counter the reading is on.
-  await page.getByRole('button', { name: '+ Log work' }).click()
+  await page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
+    .getByRole('button', { name: 'Log work' }).click()
   await expect(page.getByText('Reading of the hour meter in use on that date')).toHaveCount(0)
   await page.getByLabel('Date', { exact: true }).fill('2013-01-01')
   await expect(page.getByText('Reading of the hour meter in use on that date, replaced on 27 May 2014 at 1,434 h.')).toBeVisible()
@@ -67,19 +71,21 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
 test('a counter replaced today: the reading is set to the new counter\'s first one', async ({ page }) => {
   const id = await seedEngine(page, 'Replaced Meter Set', 1434)
   await page.goto(`/s/my-space/equipments/${id}`)
-  await page.getByRole('button', { name: 'Hour meter replaced' }).click()
+  await page.getByRole('button', { name: 'More actions for Replaced Meter Set' }).click()
+  await page.getByRole('menuitem', { name: 'Hour meter replaced' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
   await page.getByRole('button', { name: 'Set it to 0 h' }).click()
 
   await expect(page.getByRole('heading', { name: 'Which counter is the reading on?' })).toHaveCount(0)
-  await expect(page.locator('.detail-header__hours')).toContainText('0 h• total 1,434 h')
+  await expect(page.locator('.hour-meter')).toContainText('0 h, 1,434 h in total')
   expect(await reading(page, id)).toBe(0)
 })
 
 test('with no reading yet, the question can be left for later', async ({ page }) => {
   const id = await seedEngine(page, 'Replaced Meter Unread', undefined)
   await page.goto(`/s/my-space/equipments/${id}`)
-  await page.getByRole('button', { name: 'Hour meter replaced' }).click()
+  await page.getByRole('button', { name: 'More actions for Replaced Meter Unread' }).click()
+  await page.getByRole('menuitem', { name: 'Hour meter replaced' }).click()
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled()
   await page.getByLabel('Old counter\'s last reading').fill('10')
   await page.getByRole('button', { name: 'Save' }).click()
@@ -119,13 +125,24 @@ test('the report prints total hours and the replacement', async ({ page }) => {
   await expect(doc).toContainText(/Hour-meter replaced on .*\(1,434\sh → 0\sh\)/)
 })
 
-test('on a phone, every action of the header fits the screen', async ({ page }) => {
+test('on a phone, the top bar\'s Edit and ⋯ menu fit the screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const id = await seedEngine(page, 'Replaced Meter Phone', 1491)
   await page.goto(`/s/my-space/equipments/${id}`)
-  const actions = page.locator('.detail-header__actions').locator('.btn')
-  await expect(actions).toHaveCount(5)
+  // Edit and the ⋯ menu live in the top bar since #322; Update lives in the
+  // hour-meter block. Nothing may scroll sideways from 360 px wide
+  // (doc/gui/design.md, "Layout").
+  const actions = page.locator('.topbar__actions').locator('.icon-button')
+  await expect(actions).toHaveCount(2)
   for (const box of await actions.evaluateAll(all => all.map(el => el.getBoundingClientRect().right))) {
+    expect(box).toBeLessThanOrEqual(390)
+  }
+
+  // The menu opens over the page, and its items stay inside the screen too.
+  await page.getByRole('button', { name: 'More actions for Replaced Meter Phone' }).click()
+  const items = page.getByRole('menuitem')
+  await expect(items).toHaveText(['Edit', 'Correct the reading', 'Hour meter replaced', 'Delete equipment'])
+  for (const box of await items.evaluateAll(all => all.map(el => el.getBoundingClientRect().right))) {
     expect(box).toBeLessThanOrEqual(390)
   }
 })

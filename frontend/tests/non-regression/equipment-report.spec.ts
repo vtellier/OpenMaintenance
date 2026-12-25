@@ -41,7 +41,7 @@ test('Report is hidden on an equipment with no tasks', async ({ page }) => {
 
   await page.goto('/s/my-space/equipments/' + eq.id)
 
-  await expect(page.getByRole('button', { name: '+ Add task' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Report' })).toHaveCount(0)
 })
 
@@ -49,7 +49,8 @@ test('the Report link opens the report page, titled after the equipment', async 
   const id = await createEquipmentWithTasks(page, 'Report Link Eq')
   await page.goto('/s/my-space/equipments/' + id)
 
-  const link = page.getByRole('link', { name: 'Report' })
+  // Exact: a task row's name can contain "Report" too.
+  const link = page.getByRole('link', { name: 'Report', exact: true })
   await expect(link).toHaveAttribute('href', `/s/my-space/equipments/${id}/report`)
   await link.click()
 

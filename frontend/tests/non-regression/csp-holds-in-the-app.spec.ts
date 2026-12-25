@@ -33,14 +33,17 @@ test('the app and its emoji picker run under the policy with no violation', asyn
   expect(headers['x-content-type-options']).toBe('nosniff')
   await expect(page.getByRole('heading', { name: 'Policy Holds Dinghy' })).toBeVisible()
 
-  // The emoji picker: its shadow DOM styles, its data, and a choice.
-  await page.getByTitle('Change icon').click()
+  // The emoji picker: its shadow DOM styles, its data, and a choice. Since
+  // #322 it opens from the edit form's Icon field, the detail header's avatar
+  // that opened it here being gone.
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
+  await page.getByRole('button', { name: 'Choose icon' }).click()
   const first = page.getByRole('region', { name: 'Emoji picker' }).getByRole('menuitem').first()
   await expect(first).toBeVisible()
   const chosen = (await first.textContent())!.trim()
   await first.click()
   await expect(page.locator('.icon-picker__popover')).toBeHidden()
-  await expect(page.getByTitle('Change icon')).toHaveText(chosen)
+  await expect(page.getByRole('button', { name: 'Choose icon' })).toContainText(chosen)
 
   const violations = await page.evaluate(() => (window as unknown as { __violations: string[] }).__violations)
   expect(violations).toEqual([])

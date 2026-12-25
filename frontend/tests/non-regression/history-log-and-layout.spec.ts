@@ -52,7 +52,7 @@ test('the ⓘ next to One-off repair explains it on hover', async ({ page }) => 
 test('an exceptional intervention needs its label instead of a task, and leaves the task as due as before', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Exceptional Log Pump' })
   // Never done, no commissioning date: incomplete (#103).
-  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Exceptional Log Service', months_interval: 12 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Exceptional Log Service', months_interval: 12 })
 
   await page.goto('/s/my-space/history')
   await page.getByRole('button', { name: '+ Log work' }).click()
@@ -71,9 +71,13 @@ test('an exceptional intervention needs its label instead of a task, and leaves 
     .toContainText('Exceptional Log Pump')
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  const row = page.locator('.task-row').filter({ hasText: 'Exceptional Log Service' })
+  const row = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Maintenance program', level: 2 }) })
+    .locator('.list-row').filter({ hasText: 'Exceptional Log Service' })
   await expect(row).toContainText('May be overdue')
-  await expect(row).toContainText('Last: never')
+  // The one-off repair logged no job against the task: its page says Never logged.
+  await row.click()
+  await page.waitForURL(`/s/my-space/tasks/${task.id}`)
+  await expect(page.getByRole('heading', { name: 'Never logged' })).toBeVisible()
 })
 
 test('an exceptional intervention is listed like a standard one, not marked apart', async ({ page }) => {

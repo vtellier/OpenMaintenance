@@ -55,13 +55,14 @@ test('tapping a tab opens its section and highlights that tab', async ({ page })
 })
 
 test('the tab bar stays at the bottom of the screen while the page scrolls', async ({ page }) => {
-  // Enough cards for the Equipment list to be taller than the screen.
-  for (let i = 1; i <= 8; i++) {
-    await apiPost(page, '/spaces/my-space/equipments', { name: `Mobile Tab Bar Scroll ${i}`, description: 'Long enough to need scrolling' })
+  // Enough cards for the Equipment list to be taller than the screen, two per
+  // row on a phone.
+  for (let i = 1; i <= 16; i++) {
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Mobile Tab Bar Scroll ${String(i).padStart(2, '0')}` })
   }
 
   await page.goto('/s/my-space/equipments')
-  await expect(page.locator('.equipment-card').filter({ hasText: 'Mobile Tab Bar Scroll 8' })).toBeVisible()
+  await expect(page.locator('.card').filter({ hasText: 'Mobile Tab Bar Scroll 16' })).toBeVisible()
   const tabBar = page.locator('.navbar-mobile')
   const screenHeight = page.viewportSize()!.height
 

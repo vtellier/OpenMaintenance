@@ -3,7 +3,7 @@ import { ResponseError } from '@generated/api/runtime'
 import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
 import {
-  canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, editFormOf, EMPTY_READING_HINT, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
+  canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, deleteEquipmentQuestion, editFormOf, EMPTY_READING_HINT, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
   EquipmentUpdater, hasHoursInterval, hoursTooLow, iconChanged, iconChangeInput, lastReadingHint, newEquipmentForm, NewEquipmentValues, saveEdit,
   saveIcon, saveNewEquipment, shownIcon, toEquipmentEditInput, toNewEquipmentInput, turningOff, turningOn,
 } from '@/lib/equipmentForm'
@@ -75,15 +75,16 @@ describe('Add equipment', () => {
         createEquipment: async (req) => {
           calls.push(req)
           if (fail) throw fail
+          return { id: 42 }
         },
       }
       return { api, calls }
     }
 
-    it('sends the request, and resolves to null', async () => {
+    it('sends the request, and resolves to the equipment created, whose page opens', async () => {
       const { api, calls } = fakeApi()
 
-      expect(await saveNewEquipment(engine, 'our-boat', api)).toBeNull()
+      expect(await saveNewEquipment(engine, 'our-boat', api)).toEqual({ id: 42 })
       expect(calls).toEqual([{ slug: 'our-boat', equipmentInput: toNewEquipmentInput(engine) }])
     })
 
@@ -458,5 +459,23 @@ describe('saveIcon', () => {
 
     expect(await saveIcon(engine, '⚓', fakeApi(refused).api)).toBe('Failed to update icon')
     expect(await saveIcon(engine, '⚓', fakeApi(new Error('network')).api)).toBe('Failed to update icon')
+  })
+})
+
+describe('deleteEquipmentQuestion', () => {
+  it('asks, names what goes with it, and offers setting it out of service instead', () => {
+    expect(deleteEquipmentQuestion('Main engine', 9)).toBe(
+      'Delete Main engine? Its 9 tasks, all its past work, its photos and its documents go with it. This can\'t be undone. To keep its history, set it out of service instead.',
+    )
+  })
+
+  it('says "Its 1 task" for a single task', () => {
+    expect(deleteEquipmentQuestion('Main engine', 1)).toContain('Its 1 task, all its past work')
+  })
+
+  it('leaves the tasks out when there are none', () => {
+    expect(deleteEquipmentQuestion('Main engine', 0)).toBe(
+      'Delete Main engine? All its past work, its photos and its documents go with it. This can\'t be undone. To keep its history, set it out of service instead.',
+    )
   })
 })

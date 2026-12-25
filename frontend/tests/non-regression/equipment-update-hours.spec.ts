@@ -1,10 +1,10 @@
 import { API, apiPost, expect, test, type Page } from '../fixtures'
 
 /**
- * Flow, not a bug: "Update hours", from the equipment header and from the
- * Dashboard's hour-meter banner (doc/gui/equipments.md, "Flow: Update
- * hour-meter"; doc/gui/dashboard.md, "Flow: Update an hour-meter from the
- * dashboard banner"). The refused save is pinned by
+ * Flow, not a bug: "Update hours", from the equipment page's hour-meter block
+ * and from the Dashboard's hour-meter banner (doc/gui/equipments.md, "Flow:
+ * Update hour-meter"; doc/gui/dashboard.md, "Flow: Update an hour-meter from
+ * the dashboard banner"). The refused save is pinned by
  * equipment-hours-error-shows-reason.spec.ts.
  * Issue: #150
  */
@@ -13,25 +13,28 @@ async function reading(page: Page, id: number): Promise<{ hours: number; hours_u
   return (await page.request.get(`${API}/equipments/${id}`)).json()
 }
 
-test('Update hours from the equipment header saves a higher reading and returns to the equipment', async ({ page }) => {
+test('Update hours from the hour-meter block saves a higher reading and returns to the equipment', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Update Hours Header Engine', tracks_hours: true, hours: 100 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.locator('.detail-header').getByRole('link', { name: 'Update hours' }).click()
+  await page.locator('.hour-meter').getByRole('link', { name: 'Update', exact: true }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)
   await expect(page.getByRole('heading', { name: 'Update hours' })).toBeVisible()
   await expect(page.getByText('Updating hours for Update Hours Header Engine')).toBeVisible()
-  await expect(page.locator('.form-field').filter({ hasText: 'Current hours' })).toContainText('100 h')
-  const newHours = page.getByLabel('New hours')
+  // The form asks for the Reading now, with the current reading and when it
+  // was taken (doc/gui/equipments.md, "Flow: Update hour-meter").
+  await expect(page.getByText(/100 h, read (just now|\d+m ago)\. If it has not run since, save the same number\./)).toBeVisible()
+  const newHours = page.getByLabel('Reading now')
   await expect(newHours).toHaveValue('100')
 
   await newHours.fill('140')
   await page.getByRole('button', { name: 'Update hours' }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header__hours')).toContainText('140 h')
-  await expect(page.locator('.detail-header__hours')).toContainText('updated just now')
+  const hourMeter = page.locator('.hour-meter')
+  await expect(hourMeter).toContainText('140 h')
+  await expect(hourMeter).toContainText('read just now')
   expect((await reading(page, eq.id)).hours).toBe(140)
 })
 
@@ -40,7 +43,7 @@ test('a reading lower than the current one cannot be saved, and Cancel changes n
   const before = await reading(page, eq.id)
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours`)
-  const newHours = page.getByLabel('New hours')
+  const newHours = page.getByLabel('Reading now')
   const save = page.getByRole('button', { name: 'Update hours' })
   await newHours.fill('90')
   await expect(save).toBeDisabled()
@@ -49,7 +52,7 @@ test('a reading lower than the current one cannot be saved, and Cancel changes n
 
   await page.getByRole('link', { name: 'Cancel' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('.detail-header__hours')).toContainText('100 h')
+  await expect(page.locator('.hour-meter')).toContainText('100 h')
   expect(await reading(page, eq.id)).toMatchObject({ hours: 100, hours_updated_at: before.hours_updated_at })
 })
 
@@ -58,7 +61,7 @@ test('saving the same reading confirms it: the reading stays and is fresh again'
   const before = await reading(page, eq.id)
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours`)
-  await expect(page.getByLabel('New hours')).toHaveValue('100')
+  await expect(page.getByLabel('Reading now')).toHaveValue('100')
   await page.getByRole('button', { name: 'Update hours' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
@@ -91,7 +94,7 @@ test('Update on a stale Dashboard banner row opens the hours form, and the saved
   await staleRow.getByRole('link', { name: 'Update', exact: true }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)
-  await page.getByLabel('New hours').fill('230')
+  await page.getByLabel('Reading now').fill('230')
   await page.getByRole('button', { name: 'Update hours' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 

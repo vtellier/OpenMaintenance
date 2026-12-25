@@ -1,54 +1,54 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
+import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { Card } from '@/components/Card'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
+import { FormDialog } from '@/components/FormDialog'
 import { GroupPicker } from '@/components/GroupPicker'
+import { Icon } from '@/components/icons'
 import { IconPicker } from '@/components/IconPicker'
-import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
+import { LoadFailed } from '@/components/LoadFailed'
+import { apiToday } from '@/lib/calendar-date'
 import { decommissionedCount, isDecommissioned } from '@/lib/decommissioning'
-import { cardClassName, cardHoursClassName, cardStatusLine, lastInterventionText, tasksByEquipment } from '@/lib/equipmentCard'
-import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon, EMPTY_READING_HINT } from '@/lib/equipmentForm'
+import { cardStatusLine, groupHeaderLine, tasksByEquipment } from '@/lib/equipmentCard'
+import type { CardLine } from '@/lib/equipmentCard'
+import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon, COMMISSIONED_AT_HINT, EMPTY_READING_HINT } from '@/lib/equipmentForm'
 import type { NewEquipmentValues } from '@/lib/equipmentForm'
-import { DEFAULT_GROUP_ICON, emptyGroupText, equipmentList, equipmentStatus, groupStatus, listBlocks, statusBadge } from '@/lib/equipmentGroups'
+import { DEFAULT_GROUP_ICON, emptyGroupText, equipmentList, listBlocks } from '@/lib/equipmentGroups'
 import {
   isCollapsed, readCollapsed, readShowDecommissioned, toggleCollapsed, writeCollapsed, writeShowDecommissioned,
 } from '@/lib/equipmentsListPrefs'
 import type { CollapsedGroups } from '@/lib/equipmentsListPrefs'
-import { formatHours } from '@/lib/format'
 import { canRenameGroup, changeGroupIcon, deleteGroup, deleteGroupText, iconUnchanged, renameGroup } from '@/lib/groupForm'
 import { readingFromInput } from '@/lib/hoursForm'
-import { hasNoReading, lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
-import { latestEquipmentIntervention } from '@/lib/interventions'
-import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
-import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
-import { relativeTime } from '@/lib/timestamp'
+import { photoThumbnailUrl } from '@/lib/photos'
+import { toEquipmentRow, toGroupRow, toTaskRow } from '@/lib/rows'
+import type { EquipmentRow, GroupRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
-const interventionApi = new InterventionApi(apiConfig)
 const groupApi = new GroupApi(apiConfig)
 
 /**
- * The Equipments list: group sections and ungrouped cards, "Show
- * decommissioned", "+ Add equipment", and each group's menu (Rename, Change
- * icon, Delete) (doc/gui/equipments.md, "Equipments list").
+ * The Equipments list: cards with the one line on how each equipment stands,
+ * group sections whose header shows the worst line among their cards, "Show
+ * out of service", "Add", and each group's menu (Rename, Change icon, Delete)
+ * (doc/gui/equipments.md, "Equipments list").
  */
 export function EquipmentsPage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
   const [groups, setGroups] = useState<GroupRow[]>([])
   const [tasksOf, setTasksOf] = useState<Record<number, TaskRow[]>>({})
-  const [interventions, setInterventions] = useState<InterventionRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // The Add equipment form lives here, not in its modal, so Cancel keeps
-  // what was typed for the next open; a save empties it.
+  // The Add equipment form lives in its dialog, which holds its own state
+  // (TaskFormModal's pattern): closing it with changes asks first
+  // (doc/gui/design.md, "Common parts").
   const [showAddModal, setShowAddModal] = useState(false)
-  const [addForm, setAddForm] = useState<NewEquipmentValues>(newEquipmentForm)
-  const [adding, setAdding] = useState(false)
-  const [addError, setAddError] = useState<string | null>(null)
 
   // Remembered per browser (equipmentsListPrefs.ts).
   const [collapsed, setCollapsed] = useState<CollapsedGroups>(readCollapsed)
@@ -56,9 +56,6 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   const [menuGroupId, setMenuGroupId] = useState<number | null>(null)
 
   const [renameTarget, setRenameTarget] = useState<GroupRow | null>(null)
-  const [renameName, setRenameName] = useState('')
-  const [renameSaving, setRenameSaving] = useState(false)
-  const [renameError, setRenameError] = useState<string | null>(null)
 
   const [deleteTarget, setDeleteTarget] = useState<GroupRow | null>(null)
   const [deleteSaving, setDeleteSaving] = useState(false)
@@ -79,16 +76,14 @@ export function EquipmentsPage({ slug }: { slug: string }) {
     setLoading(true)
     setError(null)
     try {
-      const [eqs, ts, invs, gs] = await Promise.all([
+      const [eqs, ts, gs] = await Promise.all([
         equipmentApi.listEquipments({ slug }, { signal }),
         taskApi.listTasks({ slug, today: apiToday() }, { signal }),
-        interventionApi.listInterventions({ slug }, { signal }),
         groupApi.listGroups({ slug }, { signal }),
       ])
       if (signal?.aborted || call !== reloads.current) return
       setGroups(gs.map(toGroupRow))
       setEquipments(eqs.map(toEquipmentRow))
-      setInterventions(invs.map(toInterventionRow))
       setTasksOf(tasksByEquipment(ts.map(toTaskRow)))
     } catch {
       if (signal?.aborted || call !== reloads.current) return
@@ -106,22 +101,6 @@ export function EquipmentsPage({ slug }: { slug: string }) {
     }
   }, [reload])
 
-  async function onSaveAdd() {
-    if (adding || !canAddEquipment(addForm)) return
-    setAdding(true)
-    setAddError(null)
-    const failure = await saveNewEquipment(addForm, slug, equipmentApi)
-    if (failure !== null) {
-      setAddError(failure)
-      setAdding(false)
-      return
-    }
-    setShowAddModal(false)
-    setAddForm(newEquipmentForm())
-    await reload()
-    setAdding(false)
-  }
-
   function onToggleShowDecommissioned() {
     const next = !showDecommissioned
     setShowDecommissioned(next)
@@ -137,22 +116,6 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   function openRename(group: GroupRow) {
     setMenuGroupId(null)
     setRenameTarget(group)
-    setRenameName(group.name ?? '')
-    setRenameError(null)
-  }
-
-  async function onConfirmRename() {
-    if (!renameTarget || renameSaving || !canRenameGroup(renameName)) return
-    setRenameSaving(true)
-    setRenameError(null)
-    const failure = await renameGroup(renameTarget, renameName, groupApi)
-    if (failure === null) {
-      setRenameTarget(null)
-      await reload()
-    } else {
-      setRenameError(failure)
-    }
-    setRenameSaving(false)
   }
 
   async function changeIcon(group: GroupRow, icon: string) {
@@ -191,27 +154,33 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   const decommissioned = decommissionedCount(equipments)
 
   return (
-    <section className="page page--fab">
+    <section className="page">
       <div className="page__header">
         <h1>Equipment</h1>
         <div className="page__header-actions">
           {decommissioned > 0 && (
-            <label className="form-field__checkbox-label">
+            <label className="form-field__checkbox-label page__header-check">
               <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> Show out of service ({decommissioned})
             </label>
           )}
-          <button className="btn btn--accent page__header-add" onClick={onAddClick}>+ Add equipment</button>
+          <button className="button button--secondary" onClick={onAddClick}>
+            <Icon name="plus" size={18} />
+            Add
+          </button>
         </div>
       </div>
 
       {loading && <p className="page__empty">Loading equipment...</p>}
 
-      {error && <div className="flash flash--error">{error}</div>}
+      {error && <LoadFailed message={error} onRetry={() => reload()} />}
 
       {groupError && <div className="flash flash--error">{groupError}</div>}
 
       {!loading && !error && equipments.length === 0 && groups.length === 0 && (
-        <p className="page__empty">No equipment yet. <a href="#" onClick={onAddClick}>Add your first equipment</a>.</p>
+        <div className="page__empty">
+          <p>Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents.</p>
+          <button className="button button--secondary" onClick={onAddClick}>Add your first equipment</button>
+        </div>
       )}
 
       {!loading && (equipments.length > 0 || groups.length > 0) && (
@@ -220,7 +189,6 @@ export function EquipmentsPage({ slug }: { slug: string }) {
           groups={groups}
           equipments={equipments}
           tasksOf={tasksOf}
-          interventions={interventions}
           showDecommissioned={showDecommissioned}
           collapsed={collapsed}
           menuGroupId={menuGroupId}
@@ -236,37 +204,32 @@ export function EquipmentsPage({ slug }: { slug: string }) {
       {showAddModal && (
         <AddEquipmentModal
           slug={slug}
-          form={addForm}
           groups={groups}
-          error={addError}
-          adding={adding}
-          onChange={setAddForm}
           onGroupCreated={g => setGroups(gs => [...gs, g])}
-          onCancel={() => setShowAddModal(false)}
-          onSave={onSaveAdd}
+          onClose={() => setShowAddModal(false)}
+          onSaved={reload}
         />
       )}
       {renameTarget && (
         <RenameGroupModal
-          name={renameName}
-          error={renameError}
-          saving={renameSaving}
-          onChange={setRenameName}
-          onCancel={() => setRenameTarget(null)}
-          onSave={onConfirmRename}
+          group={renameTarget}
+          onClose={() => setRenameTarget(null)}
+          onSaved={async () => {
+            setRenameTarget(null)
+            await reload()
+          }}
         />
       )}
       {deleteTarget && (
-        <DeleteGroupModal
+        <ConfirmDialog
+          title="Delete group"
           text={deleteGroupText(deleteTarget, equipments)}
           error={deleteError}
-          deleting={deleteSaving}
-          onCancel={() => setDeleteTarget(null)}
+          busy={deleteSaving}
+          onKeep={() => setDeleteTarget(null)}
           onDelete={onConfirmDeleteGroup}
         />
       )}
-
-      <button className="fab" aria-label="Add equipment" onClick={onAddClick}>+</button>
     </section>
   )
 }
@@ -286,7 +249,6 @@ interface EquipmentListProps extends GroupActions {
   groups: GroupRow[]
   equipments: EquipmentRow[]
   tasksOf: Record<number, TaskRow[]>
-  interventions: InterventionRow[]
   showDecommissioned: boolean
   collapsed: CollapsedGroups
   menuGroupId: number | null
@@ -296,11 +258,11 @@ interface EquipmentListProps extends GroupActions {
  * The list: group sections and runs of ungrouped cards, sorted together
  * (equipmentList), each run in one grid between the sections (listBlocks).
  */
-function EquipmentList({ slug, groups, equipments, tasksOf, interventions, showDecommissioned, collapsed, menuGroupId, ...actions }: EquipmentListProps) {
+function EquipmentList({ slug, groups, equipments, tasksOf, showDecommissioned, collapsed, menuGroupId, ...actions }: EquipmentListProps) {
   const entries = equipmentList(groups, equipments, { showDecommissioned })
   if (entries.length === 0) return <p className="page__empty">No equipment in service.</p>
   const cards = (list: EquipmentRow[]) => list.map(eq => (
-    <EquipmentCard key={eq.id} slug={slug} eq={eq} tasks={tasksOf[eq.id!] || []} interventions={interventions} />
+    <EquipmentCard key={eq.id} slug={slug} eq={eq} tasks={tasksOf[eq.id!] || []} />
   ))
 
   return (
@@ -312,7 +274,7 @@ function EquipmentList({ slug, groups, equipments, tasksOf, interventions, showD
             key={'group-' + block.group.id}
             group={block.group}
             hidden={block.hidden}
-            status={groupStatus(block.equipments.map(eq => equipmentStatus(tasksOf[eq.id!] || [], eq)))}
+            line={groupHeaderLine(block.equipments.map(eq => ({ tasks: tasksOf[eq.id!] || [], equipment: eq })))}
             count={block.equipments.length}
             collapsed={isCollapsed(collapsed, block.group.id!)}
             menuOpen={menuGroupId === block.group.id}
@@ -329,8 +291,8 @@ interface GroupSectionProps extends GroupActions {
   group: GroupRow
   /** How many of its equipments are decommissioned and not shown. */
   hidden: number
-  /** The worst status among its equipments (groupStatus), for the header's badge. */
-  status: ReturnType<typeof groupStatus>
+  /** The worst line among its cards (groupHeaderLine), none when all is well. */
+  line: CardLine | null
   /** How many of its equipments the section shows. */
   count: number
   collapsed: boolean
@@ -341,10 +303,9 @@ interface GroupSectionProps extends GroupActions {
 
 /** A group's collapsible section: its header, with its menu, then its cards. */
 function GroupSection({
-  group, hidden, status, count, collapsed, menuOpen, children, onToggleGroup, onToggleMenu, onCloseMenu, onRename, onChangeIcon, onDelete,
+  group, hidden, line, count, collapsed, menuOpen, children, onToggleGroup, onToggleMenu, onCloseMenu, onRename, onChangeIcon, onDelete,
 }: GroupSectionProps) {
   const groupId = group.id!
-  const badge = status ? statusBadge(status) : null
   const icon = shownIcon(group.icon, DEFAULT_GROUP_ICON)
 
   return (
@@ -355,10 +316,10 @@ function GroupSection({
           <EquipmentAvatar icon={icon} />
           <span className="equipment-group__name">{group.name}</span>
           <span className="equipment-group__count">{'· ' + count}</span>
-          {badge && <span className={badge.className}>{badge.label}</span>}
+          {line && <span className={'equipment-group__line text-' + line.color}>{line.text}</span>}
         </button>
         <div className="equipment-group__menu">
-          <button type="button" className="btn btn--small" aria-label="Group actions" title="Group actions" onClick={() => onToggleMenu(groupId)}>{'⋯'}</button>
+          <button type="button" className="icon-button" aria-label="Group actions" title="Group actions" onClick={() => onToggleMenu(groupId)}>{'⋯'}</button>
           {menuOpen && (
             <>
               <div className="menu__backdrop" onClick={onCloseMenu}></div>
@@ -383,177 +344,175 @@ interface EquipmentCardProps {
   eq: EquipmentRow
   /** The equipment's tasks. */
   tasks: TaskRow[]
-  /** Every intervention; the card finds its latest. */
-  interventions: InterventionRow[]
 }
 
-/** An equipment's card (doc/gui/equipments.md, "Card content"); it opens the detail. */
-function EquipmentCard({ slug, eq, tasks, interventions }: EquipmentCardProps) {
-  // The badge follows the shared rule, which the section headers use too.
-  const statusLine = cardStatusLine(tasks, eq)
-  const badge = statusLine ? statusBadge(statusLine.status) : null
+/**
+ * An equipment's card (doc/gui/equipments.md, "Card"): its photo or emoji,
+ * its name and the one line on how it stands; it opens the equipment page.
+ */
+function EquipmentCard({ slug, eq, tasks }: EquipmentCardProps) {
+  const line = cardStatusLine(tasks, eq)
+  // A photo missing on the server falls back to the emoji, as no photo would.
+  const photo = eq.photo != null && !eq.photo.missing ? eq.photo : null
 
   return (
-    <a href={spacePath(slug, '/equipments/' + eq.id)} className={cardClassName(eq)}>
-      <div className="equipment-card__head">
-        <EquipmentAvatar icon={eq.icon} />
-        <p className="equipment-card__title">{eq.name}</p>
-      </div>
-      {eq.description ? <p className="equipment-card__desc">{eq.description}</p> : null}
-      {eq.tracksHours && (
-        <div className="equipment-card__hours">
-          {hasNoReading(eq)
-            ? <span className={lacksReading(eq) ? 'no-reading' : undefined}>{NO_READING_TEXT}</span>
-            : (
-              <>
-                <span>{formatHours(eq.hours)}</span>
-                <span className={cardHoursClassName(eq)}>{'• ' + relativeTime(eq.hoursUpdatedAt)}</span>
-              </>
-            )}
-        </div>
-      )}
-      <div className="equipment-card__meta">{lastInterventionText(latestEquipmentIntervention(interventions, eq.id!, tasks), tasks)}</div>
-      {isDecommissioned(eq) && (
-        <div className="equipment-card__due">
-          <span className="due-indicator due-indicator--decommissioned">Out of service since</span> {formatCalendarDate(eq.decommissionedAt)}
-        </div>
-      )}
-      {badge && statusLine && (
-        <div className="equipment-card__due">
-          <span className={badge.className}>{badge.label}</span> {statusLine.text}
-        </div>
-      )}
-    </a>
+    <Card
+      href={spacePath(slug, '/equipments/' + eq.id)}
+      picture={photo != null
+        ? <img src={photoThumbnailUrl(photo.url)} alt={eq.name ?? ''} />
+        : <span className="card__emoji" aria-hidden="true">{shownIcon(eq.icon)}</span>}
+      title={eq.name ?? ''}
+      line={<span className={'text-' + line.color}>{line.text}</span>}
+      dimmed={isDecommissioned(eq)}
+    />
   )
 }
 
 interface AddEquipmentModalProps {
   slug: string
-  form: NewEquipmentValues
   groups: GroupRow[]
-  error: string | null
-  adding: boolean
-  onChange: (form: NewEquipmentValues) => void
   onGroupCreated: (group: GroupRow) => void
-  onCancel: () => void
-  onSave: () => void
+  onClose: () => void
+  /** Called once the equipment is saved without an id to open: the page reloads the list. */
+  onSaved: () => void | Promise<void>
 }
 
-/** "+ Add equipment" (doc/gui/equipments.md, "Flow: Add an equipment"). */
-function AddEquipmentModal({ slug, form, groups, error, adding, onChange, onGroupCreated, onCancel, onSave }: AddEquipmentModalProps) {
-  const set = (fields: Partial<NewEquipmentValues>) => onChange({ ...form, ...fields })
+/**
+ * "Add equipment" (doc/gui/equipments.md, "Flow: Add an equipment"), the
+ * form dialog of the new look. Its state is its own, dropped when it closes;
+ * closing it with changes asks first. Saving opens the new equipment's page,
+ * or reloads the list when the answer carries no id.
+ */
+function AddEquipmentModal({ slug, groups, onGroupCreated, onClose, onSaved }: AddEquipmentModalProps) {
+  const [initialForm] = useState<NewEquipmentValues>(() => newEquipmentForm())
+  const [form, setForm] = useState<NewEquipmentValues>(initialForm)
+  const [adding, setAdding] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const set = (fields: Partial<NewEquipmentValues>) => setForm({ ...form, ...fields })
+
+  async function onSave() {
+    if (adding || !canAddEquipment(form)) return
+    setAdding(true)
+    setError(null)
+    const result = await saveNewEquipment(form, slug, equipmentApi)
+    if (typeof result === 'string') {
+      setError(result)
+      setAdding(false)
+      return
+    }
+    onClose()
+    // Saving a new equipment opens its page (doc/gui/equipments.md, "Flow:
+    // Add or edit an equipment"); the reload is the fallback when the answer
+    // carries no id.
+    if (result.id != null) {
+      window.location.href = spacePath(slug, '/equipments/' + result.id)
+      return
+    }
+    await onSaved()
+  }
 
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onCancel() }}>
-      <div className="modal">
-        <h2 className="modal__title">Add equipment</h2>
-        {error && <div className="flash flash--error">{error}</div>}
-        <div className="form-field">
-          <label className="form-field__label">Name *</label>
-          <input placeholder="e.g. Main Engine" value={form.name} onChange={e => set({ name: e.target.value })} />
-        </div>
-        <div className="form-field">
-          <label className="form-field__label">Notes</label>
-          <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
-        </div>
-        <div className="form-field">
-          <label className="form-field__label">Icon</label>
-          <IconPicker current={form.icon} onSelect={icon => set({ icon })} />
-          <p className="form-field__hint">Shown in lists and on Home. Defaults to 🔧.</p>
-        </div>
-        <div className="form-field">
-          <label className="form-field__label">Group</label>
-          <GroupPicker slug={slug} groups={groups} current={form.groupId} onSelect={groupId => set({ groupId })} onCreated={onGroupCreated} />
-        </div>
-        <div className="form-field">
-          <label className="form-field__label">In service since</label>
-          <input type="date" aria-label="In service since" value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
-        </div>
-        <div className="toggle-row">
-          <span className="toggle-row__label">This equipment has an hour meter</span>
-          <label className="toggle-switch">
-            <input
-              type="checkbox"
-              aria-label="This equipment has an hour meter"
-              checked={form.tracksHours}
-              onChange={() => set({ tracksHours: !form.tracksHours })}
-            />
-            <span className="toggle-slider"></span>
-          </label>
-        </div>
-        {form.tracksHours && (
-          <div className="form-field">
-            <label className="form-field__label">Initial hours</label>
-            <input type="number" min="0" aria-label="Initial hours" value={form.hours == null ? '' : String(form.hours)} onChange={e => set({ hours: readingFromInput(e.target.value) })} />
-            <p className="form-field__hint">{EMPTY_READING_HINT}</p>
-          </div>
-        )}
-        <div className="modal__actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--accent" onClick={onSave} disabled={adding || !canAddEquipment(form)}>
-            {adding ? 'Saving...' : 'Save'}
-          </button>
-        </div>
+    <FormDialog
+      title="Add equipment"
+      initialValues={initialForm}
+      values={form}
+      saveLabel="Save"
+      saveDisabled={!canAddEquipment(form)}
+      onSave={onSave}
+      saving={adding}
+      onClose={onClose}
+    >
+      {error && <div className="flash flash--error">{error}</div>}
+      <div className="form-field">
+        <label className="form-field__label">Name *</label>
+        <input placeholder="e.g. Main Engine" value={form.name} onChange={e => set({ name: e.target.value })} />
       </div>
-    </div>
+      <div className="form-field">
+        <label className="form-field__label">Notes</label>
+        <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
+      </div>
+      <div className="form-field">
+        <label className="form-field__label">Icon</label>
+        <IconPicker current={form.icon} onSelect={icon => set({ icon })} />
+        <p className="form-field__hint">Shown in lists and on Home. Defaults to 🔧.</p>
+      </div>
+      <div className="form-field">
+        <label className="form-field__label">Group</label>
+        <GroupPicker slug={slug} groups={groups} current={form.groupId} onSelect={groupId => set({ groupId })} onCreated={onGroupCreated} />
+      </div>
+      <div className="form-field">
+        <label className="form-field__label">In service since</label>
+        <input type="date" aria-label="In service since" value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
+        <p className="form-field__hint">{COMMISSIONED_AT_HINT}</p>
+      </div>
+      <div className="toggle-row">
+        <span className="toggle-row__label">It has an hour meter</span>
+        <label className="toggle-switch">
+          <input
+            type="checkbox"
+            aria-label="It has an hour meter"
+            checked={form.tracksHours}
+            onChange={() => set({ tracksHours: !form.tracksHours })}
+          />
+          <span className="toggle-slider"></span>
+        </label>
+      </div>
+      {form.tracksHours && (
+        <div className="form-field">
+          <label className="form-field__label">Reading now</label>
+          <input type="number" min="0" aria-label="Reading now" value={form.hours == null ? '' : String(form.hours)} onChange={e => set({ hours: readingFromInput(e.target.value) })} />
+          <p className="form-field__hint">{EMPTY_READING_HINT}</p>
+        </div>
+      )}
+    </FormDialog>
   )
 }
 
 interface RenameGroupModalProps {
-  name: string
-  error: string | null
-  saving: boolean
-  onChange: (name: string) => void
-  onCancel: () => void
-  onSave: () => void
+  /** The group being renamed; its name is the form's opening value. */
+  group: GroupRow
+  onClose: () => void
+  /** Called once the rename is saved; the page closes the dialog and reloads. */
+  onSaved: () => void | Promise<void>
 }
 
-/** A group's Rename, from its menu. */
-function RenameGroupModal({ name, error, saving, onChange, onCancel, onSave }: RenameGroupModalProps) {
+/** A group's Rename, from its menu (doc/gui/equipments.md, "Flow: Manage a group"). */
+function RenameGroupModal({ group, onClose, onSaved }: RenameGroupModalProps) {
+  const [initialName] = useState(() => group.name ?? '')
+  const [name, setName] = useState(initialName)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function onSave() {
+    if (saving || !canRenameGroup(name)) return
+    setSaving(true)
+    setError(null)
+    const failure = await renameGroup(group, name, groupApi)
+    if (failure === null) {
+      await onSaved()
+      return
+    }
+    setError(failure)
+    setSaving(false)
+  }
+
   return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onCancel() }}>
-      <div className="modal">
-        <h2 className="modal__title">Rename group</h2>
-        {error && <div className="flash flash--error">{error}</div>}
-        <div className="form-field">
-          <label className="form-field__label">Name *</label>
-          <input aria-label="Group name" value={name} onChange={e => onChange(e.target.value)} />
-        </div>
-        <div className="modal__actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--accent" onClick={onSave} disabled={saving || !canRenameGroup(name)}>
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-        </div>
+    <FormDialog
+      title="Rename group"
+      initialValues={{ name: initialName }}
+      values={{ name }}
+      saveLabel="Save"
+      saveDisabled={!canRenameGroup(name)}
+      onSave={onSave}
+      saving={saving}
+      onClose={onClose}
+    >
+      {error && <div className="flash flash--error">{error}</div>}
+      <div className="form-field">
+        <label className="form-field__label">Name *</label>
+        <input aria-label="Group name" value={name} onChange={e => setName(e.target.value)} />
       </div>
-    </div>
-  )
-}
-
-interface DeleteGroupModalProps {
-  /** The question, with the group's name and how many equipments it keeps (deleteGroupText). */
-  text: string
-  error: string | null
-  deleting: boolean
-  onCancel: () => void
-  onDelete: () => void
-}
-
-/** A group's Delete, from its menu: its equipments are kept, with no group. */
-function DeleteGroupModal({ text, error, deleting, onCancel, onDelete }: DeleteGroupModalProps) {
-  return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onCancel() }}>
-      <div className="modal">
-        <h2 className="modal__title">Delete group</h2>
-        {error && <div className="flash flash--error">{error}</div>}
-        <p className="confirm-text">{text}</p>
-        <div className="modal__actions">
-          <button className="btn" onClick={onCancel}>Cancel</button>
-          <button className="btn btn--danger" onClick={onDelete} disabled={deleting}>
-            {deleting ? 'Deleting...' : 'Delete'}
-          </button>
-        </div>
-      </div>
-    </div>
+    </FormDialog>
   )
 }

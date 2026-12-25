@@ -65,3 +65,6 @@ export function fillIns(task: Pick<Task, 'missing'>): FillIn[] {
 
 /** The part of the edit form's address that opens it at the date of commissioning. */
 export const COMMISSIONED_AT_HASH = '#commissioned-at'
+
+/** The part of the edit form's address that opens it at the out-of-service date. */
+export const DECOMMISSIONED_AT_HASH = '#decommissioned-at'

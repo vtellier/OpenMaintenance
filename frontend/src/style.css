@@ -152,6 +152,9 @@ body { margin: 0; }
 
 button, a { font: inherit; }
 
+/* A plain link takes the link token, never the browser's blue (review of #322). */
+a { color: var(--link); }
+
 #app { min-height: 100vh; }
 
 /* ── App Shell ── */
@@ -407,6 +410,19 @@ button, a { font: inherit; }
   gap: 12px;
 }
 
+/* On a phone the header wraps rather than squeezing the title, and the
+   out-of-service checkbox takes its own line under it (review of #322). */
+@media (max-width: 1023px) {
+  .page__header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .page__header-check {
+    flex-basis: 100%;
+  }
+}
+
 .page h1 {
   margin: 0 0 8px;
   font-size: var(--text-page-title);
@@ -434,79 +450,13 @@ button, a { font: inherit; }
   color: var(--fg);
 }
 
-/* ── Tab toolbar ── */
-
-/* On a narrow phone the actions go under the title, and wrap among
-   themselves, rather than run past the page margin. */
-.tab-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.tab-toolbar__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tab-toolbar h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-/* ── Sub-tabs (equipment detail) ── */
-
-.sub-tabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.sub-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.sub-tab {
-  padding: 10px 20px;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition: color 0.15s, border-color 0.15s;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.sub-tab:hover {
-  color: var(--fg);
-}
-
-.sub-tab.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-}
-
-.tab-content {
-  padding: 8px 0;
-}
-
 /* ── Button ── */
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--border);
@@ -524,8 +474,9 @@ button, a { font: inherit; }
   background: var(--card-hover);
 }
 
-/* A .btn that is a label around a visually hidden file input shows the focus. */
-label.btn:focus-within {
+/* A .btn or .button that is a label around a visually hidden file input shows the focus. */
+label.btn:focus-within,
+label.button:focus-within {
   outline: 3px solid var(--coral);
   outline-offset: 2px;
 }
@@ -869,10 +820,22 @@ code {
 
 /* ── Equipment Grid ── */
 
+/* Two cards per row on a phone, as many as fit on a computer
+   (doc/gui/equipments.md, "Equipments list"); the picture heights are the
+   approved prototype's. */
 .equipment-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  --card-picture-h: 96px;
+}
+
+@media (min-width: 1024px) {
+  .equipment-grid {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 16px;
+    --card-picture-h: 130px;
+  }
 }
 
 /* ── Equipment groups (issue #112) ── */
@@ -938,6 +901,19 @@ code {
 .equipment-group__count {
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* On a phone the header wraps, and the status line takes its own row under
+   the name, so a long group name is never cut to fit the status beside it
+   (review of #322). */
+@media (max-width: 1023px) {
+  .equipment-group__toggle {
+    flex-wrap: wrap;
+  }
+
+  .equipment-group__line {
+    flex-basis: 100%;
+  }
 }
 
 .equipment-group__header + .equipment-grid,
@@ -1034,75 +1010,6 @@ code {
   gap: 8px;
 }
 
-.equipment-card {
-  display: block;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--fg);
-  text-decoration: none;
-  transition: border-color 0.15s, background 0.15s;
-  cursor: pointer;
-}
-
-.equipment-card:hover {
-  border-color: var(--border-hover);
-  background: var(--card-hover);
-}
-
-.equipment-card__title {
-  font-size: 16px;
-  font-weight: 600;
-  margin: 0 0 4px;
-}
-
-.equipment-card__desc {
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.equipment-card__hours {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 4px;
-}
-
-.equipment-card__hours .stale {
-  color: var(--warning);
-  font-weight: 600;
-}
-
-/* Same warning as the banner's: an old reading is never the late red. */
-.equipment-card__hours .very-stale,
-.detail-header__hours .very-stale {
-  color: var(--warning);
-  font-weight: 600;
-}
-
-.equipment-card__meta {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.5;
-}
-
-.equipment-card__due {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 /* A due status reads as plain colored text, as the approved prototype
    draws it: no pill, so the text sits straight on the page or the card,
    where look.test.ts pins its contrast. Late is the late red, due soon
@@ -1135,65 +1042,6 @@ code {
 }
 
 .due-indicator--ok {
-  color: var(--muted);
-}
-
-/* A decommissioned equipment: no due status, kept for its history (#113). */
-.due-indicator--decommissioned {
-  color: var(--muted);
-}
-
-.equipment-card--decommissioned {
-  opacity: 0.55;
-}
-
-.equipment-card--decommissioned:hover {
-  opacity: 0.8;
-}
-
-/* ── Detail Header ── */
-
-.detail-header {
-  margin-bottom: 20px;
-}
-
-.detail-header__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.detail-header__title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.detail-header__title h1 {
-  margin: 0;
-  font-size: var(--text-page-title);
-}
-
-.detail-header__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.detail-header__hours {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.detail-header__meta {
-  margin-top: 4px;
-  font-size: 13px;
   color: var(--muted);
 }
 
@@ -1230,17 +1078,6 @@ code {
 
 .equipment-avatar--lg .equipment-avatar__emoji {
   font-size: 30px;
-}
-
-.equipment-card__head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 4px;
-}
-
-.equipment-card__head .equipment-card__title {
-  margin: 0;
 }
 
 .equipment-block__name {
@@ -1669,23 +1506,10 @@ code {
   margin: 0 0 2px;
 }
 
-.task-row__interval {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 0;
-}
-
 .task-row__meta {
   font-size: 12px;
   color: var(--muted);
   margin: 4px 0 0;
-}
-
-.task-row__fill-ins {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 6px 0;
 }
 
 .task-row__actions {
@@ -1780,17 +1604,6 @@ div.doc-row__open {
 
 .doc-row__meta--missing {
   color: var(--accent);
-}
-
-.upload-inline {
-  color: var(--accent, #2563eb);
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.upload-inline:focus-within {
-  outline: 3px solid var(--coral);
-  outline-offset: 2px;
 }
 
 /* ── History list ── */
@@ -1916,71 +1729,12 @@ div.doc-row__open {
   min-width: 140px;
 }
 
-/* ── Info tab ── */
-
-.info-tab {
-  max-width: 480px;
-}
-
-.info-tab .form-field input:disabled {
-  opacity: 0.5;
-}
-
-/* ── Floating action button (mobile) ── */
-
-/* Hidden on a wide screen. This rule must come before the tab-bar block
-   below: both have one class, so the later one wins (#168). */
-.fab {
-  display: none;
-}
-
-/* Wherever the tab bar shows, the floating + button takes the place of the
-   header's "+ Add equipment" (doc/gui/equipments.md). The tab bar itself
-   shows below 1024 px (see the top bar and bottom tabs block above). */
-@media (max-width: 1023px) {
-  .fab {
-    position: fixed;
-    bottom: calc(var(--tabbar-h) + 16px);
-    right: 16px;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background: var(--coral);
-    color: var(--on-coral);
-    border: none;
-    font-size: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    z-index: 50;
-    cursor: pointer;
-  }
-
-  .page__header-add {
-    display: none;
-  }
-
-  /* Room below the last card for the floating button, so scrolled to the end
-     it covers no card. .app-content already leaves 96px; the button's top sits
-     tab bar + 16px + 56px = 136px above the screen's bottom, plus a 16px gap:
-     152px in all (#168). */
-  .page--fab {
-    padding-bottom: calc(var(--tabbar-h) + 16px + 56px + 16px - 96px);
-  }
-}
-
 /* Phone widths: the content itself narrows. A portrait tablet keeps the
    wide-screen task rows; only under this boundary do their actions wrap
-   below the info (doc/gui/tasks.md). The equipment grid follows the same
-   boundary, which no doc pins. */
+   below the info (doc/gui/tasks.md). */
 @media (max-width: 640px) {
   .app-content {
     padding: 24px 16px 96px;
-  }
-
-  .equipment-grid {
-    grid-template-columns: 1fr;
   }
 
   .task-row {
@@ -2003,9 +1757,19 @@ div.doc-row__open {
 
 .form__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 24px;
+}
+
+/* On a phone, stacked full-width actions rather than a bad wrap (the delete
+   page's three actions, review of #322). */
+@media (max-width: 1023px) {
+  .form__actions--stack {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .btn--danger {
@@ -2139,12 +1903,6 @@ div.doc-row__open {
   outline-offset: 2px;
 }
 
-.photo-badge {
-  display: inline-block;
-  font-size: 12px;
-  color: var(--accent);
-}
-
 /* The viewer stays dark in both themes (doc/gui/photos.md, "Viewer"): its
    colors are its own tokens, declared here once, so a theme cannot light it
    up and no use duplicates a theme's token as a raw hex. look.test.ts pins
@@ -2181,6 +1939,23 @@ div.doc-row__open {
   flex: 1;
   font-size: 14px;
   color: var(--viewer-muted);
+}
+
+/* Where the photo comes from, when the page says it (doc/gui/photos.md,
+   "Viewer"): beside the position, ellipsized rather than pushing the menu
+   off a phone's screen. A task's photo reads as a link to its page. */
+.photo-viewer__source {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--viewer-muted);
+}
+
+a.photo-viewer__source {
+  color: var(--viewer-button-ink);
 }
 
 .photo-viewer__header .flash {
@@ -3103,6 +2878,17 @@ a.space-row:hover {
   object-fit: cover;
 }
 
+/* The emoji a card shows until its equipment has a photo. */
+.card__emoji {
+  font-size: 44px;
+  line-height: 1;
+}
+
+/* An out-of-service equipment's card (doc/gui/equipments.md, "Card"). */
+.card--dimmed {
+  opacity: 0.55;
+}
+
 .card__body {
   display: block;
   padding: 12px 14px 14px;
@@ -3112,6 +2898,11 @@ a.space-row:hover {
   margin: 0;
   font-size: var(--text-card-title);
   line-height: 1.2;
+  /* The name on two lines at most (doc/gui/equipments.md, "Card"). */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .card__line {
@@ -3157,6 +2948,11 @@ a.space-row:hover {
   display: flex;
   align-items: center;
   gap: 4px;
+  /* Several text actions (the equipment page's, until its ⋯ menu) wrap
+     rather than scroll the page sideways on a phone (doc/gui/design.md,
+     "Layout": from 360 px wide, nothing scrolls sideways). */
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* The ⋯ menu (MoreMenu.tsx) reuses the app's menu classes; its list anchors
@@ -3211,6 +3007,7 @@ a.space-row:hover {
 
 .dialog__actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
@@ -3399,6 +3196,148 @@ a.space-row:hover {
     flex-direction: column;
     gap: 24px;
   }
+}
+
+/* ── The equipment page (doc/gui/equipments.md, "Equipment page") ──
+   One column on a phone, two on a computer: parts 1 to 5 on the left,
+   6 to 9 on the right. */
+
+.equipment-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 32px 44px;
+  align-items: start;
+}
+
+.equipment-main,
+.equipment-side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (max-width: 1023px) {
+  .equipment-columns {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+}
+
+/* Part 1, the picture; part 2, the name and the notes. */
+.equipment-picture {
+  height: 210px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--mint);
+  display: grid;
+  place-items: center;
+}
+
+.equipment-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.equipment-picture__emoji {
+  font-size: 72px;
+  line-height: 1;
+}
+
+/* The edit form's photo: the current one, with Change and Remove. */
+.equipment-photo-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.equipment-photo-field__thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+}
+
+.equipment-notes {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* Part 3, the hour meter: the reading, when it was read, and Update.
+   Mint like the prototype's note; its button takes the page's color so it
+   stays visible on the mint (review of #322). */
+.hour-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  background: var(--mint);
+}
+
+.hour-meter .button {
+  background: var(--bg);
+}
+
+.hour-meter__label {
+  display: block;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+
+.hour-meter__reading {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* A part's head: its heading, and the action on the right when it has one. */
+.equipment-part__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.equipment-part__head h2 {
+  margin: 0;
+  flex: 1;
+}
+
+.equipment-part__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.equipment-part__title h2 {
+  margin: 0;
+}
+
+.equipment-part__note {
+  margin: 0;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+
+.equipment-part__more {
+  margin: 8px 0 0;
+}
+
+.equipment-program__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* The emoji of a task row's thumbnail, when neither the task nor its
+   equipment has a photo. */
+.list-row__emoji {
+  font-size: 26px;
+  line-height: 1;
 }
 
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──

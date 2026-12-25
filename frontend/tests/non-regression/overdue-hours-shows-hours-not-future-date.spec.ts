@@ -27,12 +27,12 @@ test('overdue-by-hours task shows hours info, not future date', async ({ page })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
 
-  // The task must be flagged overdue.
-  const overdueIndicator = page.locator('.due-indicator--overdue')
-  await expect(overdueIndicator).toBeVisible()
+  // The task must be flagged overdue: its timing text in the late color.
+  const row = page.locator('.list-row').filter({ hasText: 'Overdue Hours Test Task' })
+  await expect(row.locator('.text-late')).toBeVisible()
 
   // Fixed behaviour: shows hours-based info, not a future date ("in Xd").
-  // Since #67 that is the hours past due ("500 h ago"), the timing text
+  // Since #67 that is the hours past due ("500 h over"), the timing text
   // every page shares; before, it was the due reading ("at 500 h").
-  await expect(overdueIndicator).toContainText('500 h over')
+  await expect(row.locator('.list-row__value')).toContainText('500 h over')
 })

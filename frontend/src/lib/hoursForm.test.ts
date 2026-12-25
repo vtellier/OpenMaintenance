@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
   canCorrect, canUpdateHours, currentReadingText, HoursCorrector, HoursUpdater, hoursUpdateFormOf, prefilledReading, readingFromInput,
-  saveCorrection, saveHoursUpdate,
+  readingNowText, saveCorrection, saveHoursUpdate,
 } from '@/lib/hoursForm'
 
 const backendError = (message: string) => new ResponseError(new Response(JSON.stringify({ error: message }), { status: 400 }))
@@ -97,6 +97,18 @@ describe('Update hour meter', () => {
 
     it('opens empty when there is no reading yet: never an invented 0 (#103)', () => {
       expect(hoursUpdateFormOf({})).toEqual({ currentHours: null, newHours: null })
+    })
+  })
+
+  describe('readingNowText', () => {
+    it('reads the current reading, when it was taken, and that the same number confirms it', () => {
+      // 12.5 days ago: whole days, whatever a timezone's DST shift does.
+      const twelveDaysAgo = new Date(Date.now() - 12.5 * 24 * 60 * 60 * 1000).toISOString()
+      expect(readingNowText(512, twelveDaysAgo)).toBe('512 h, read 12 days ago. If it has not run since, save the same number.')
+    })
+
+    it('is null when there is no reading: there is nothing to confirm yet', () => {
+      expect(readingNowText(null, null)).toBeNull()
     })
   })
 

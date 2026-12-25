@@ -31,10 +31,13 @@ async function createEquipmentWithOverdueTask(
 }
 
 test('mark-done modal stays open when clicking an input (equipment page)', async ({ page }) => {
-  const { eq, taskName } = await createEquipmentWithOverdueTask(page, 'Equipment Page')
+  const { eq } = await createEquipmentWithOverdueTask(page, 'Equipment Page')
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await page.locator('.task-row').getByRole('button', { name: 'Log work' }).click()
+  // The page's Log work button sits in Done before since #322: a task row
+  // carries no button any more.
+  await page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
+    .getByRole('button', { name: 'Log work' }).click()
   await expect(page.locator('.modal').getByRole('heading', { name: 'Log work' })).toBeVisible()
 
   // Click the Comments field — should NOT close the modal

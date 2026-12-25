@@ -8,6 +8,8 @@ interface CardProps {
   title: string
   /** The one line under the title. */
   line: ReactNode
+  /** Dimmed: an out-of-service equipment's card (doc/gui/equipments.md, "Card"). */
+  dimmed?: boolean
   /** The actions under the text, outside the link, e.g. the main button. */
   children?: ReactNode
 }
@@ -16,9 +18,9 @@ interface CardProps {
  * A card of the new look (doc/gui/design.md, "Common parts"): picture on
  * top, title, one line.
  */
-export function Card({ href, picture, title, line, children }: CardProps) {
+export function Card({ href, picture, title, line, dimmed, children }: CardProps) {
   return (
-    <article className="card">
+    <article className={dimmed ? 'card card--dimmed' : 'card'}>
       <a className="card__link" href={href}>
         <span className="card__picture">{picture}</span>
         <div className="card__body">

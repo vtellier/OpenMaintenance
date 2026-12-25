@@ -1,4 +1,4 @@
-import { API, apiPost, expect, test } from '../fixtures'
+import { API, apiPost, expect, test, type Page } from '../fixtures'
 
 /**
  * Flow, not a bug: a photo added to a past intervention, opened full screen
@@ -15,6 +15,11 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
 )
+
+/** The Done before part of the equipment page, with its Log work button and latest jobs. */
+function doneBefore(page: Page) {
+  return page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
+}
 
 test('a photo added to a past intervention shows in its grid and in the history, opens full screen, and is deleted after a confirmation', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Flow Winch' })
@@ -66,8 +71,8 @@ test('a reading lower than the equipment\'s is saved with the intervention, and 
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Lower Hours Oil service', hours_interval: 100 })
   const before = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
 
-  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
-  await page.getByRole('button', { name: '+ Log work' }).click()
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await doneBefore(page).getByRole('button', { name: 'Log work' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Lower Hours Oil service' })
   const hours = modal.getByLabel('Hours', { exact: true })
@@ -78,8 +83,8 @@ test('a reading lower than the equipment\'s is saved with the intervention, and 
   await save.click()
 
   await expect(modal).toBeHidden()
-  await expect(page.locator('.history-item').filter({ hasText: 'Lower Hours Oil service' })).toContainText('150 h')
-  await expect(page.locator('.detail-header__hours')).toContainText('200 h')
+  await expect(doneBefore(page).locator('.history-item').filter({ hasText: 'Lower Hours Oil service' })).toContainText('150 h')
+  await expect(page.locator('.hour-meter')).toContainText('200 h')
   const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(after).toMatchObject({ hours: 200, hours_updated_at: before.hours_updated_at })
   const interventions: { hours_at?: number }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
@@ -92,8 +97,8 @@ test('a reading lower than the equipment\'s shows an inline warning in the inter
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Lower Hours Warning Engine', tracks_hours: true, hours: 200 })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Lower Hours Warning Filter', hours_interval: 100 })
 
-  await page.goto(`/s/my-space/equipments/${eq.id}/history`)
-  await page.getByRole('button', { name: '+ Log work' }).click()
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await doneBefore(page).getByRole('button', { name: 'Log work' }).click()
   const modal = page.locator('.modal')
   await modal.getByLabel('Task', { exact: true }).selectOption({ label: 'Lower Hours Warning Filter' })
   const hours = modal.getByLabel('Hours', { exact: true })

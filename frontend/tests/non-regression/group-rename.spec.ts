@@ -20,7 +20,7 @@ test('Rename saves the new name, and refuses a name another group has', async ({
   await section(page, 'Rename Group Ropes').getByRole('button', { name: 'Group actions' }).click()
   await section(page, 'Rename Group Ropes').getByRole('button', { name: 'Rename', exact: true }).click()
 
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Rename group' })
   await expect(modal.getByRole('heading', { name: 'Rename group' })).toBeVisible()
   const name = modal.getByLabel('Group name')
   await expect(name).toHaveValue('Rename Group Ropes')
@@ -40,15 +40,18 @@ test('Rename saves the new name, and refuses a name another group has', async ({
   await expect(section(page, 'Rename Group Ropes')).toHaveCount(0)
 })
 
-test('Cancel on Rename changes nothing', async ({ page }) => {
+test('Cancel on Rename asks first while the name changed, and changes nothing', async ({ page }) => {
   await apiPost(page, '/spaces/my-space/groups', { name: 'Rename Group Unchanged' })
 
   await page.goto('/s/my-space/equipments')
   await section(page, 'Rename Group Unchanged').getByRole('button', { name: 'Group actions' }).click()
   await section(page, 'Rename Group Unchanged').getByRole('button', { name: 'Rename', exact: true }).click()
-  const modal = page.locator('.modal')
+  const modal = page.getByRole('dialog', { name: 'Rename group' })
   await modal.getByLabel('Group name').fill('Rename Group Never saved')
   await modal.getByRole('button', { name: 'Cancel' }).click()
+
+  // Closing the form with changes asks first (doc/gui/design.md, "Common parts").
+  await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave' }).click()
 
   await expect(modal).toBeHidden()
   await expect(section(page, 'Rename Group Unchanged')).toBeVisible()

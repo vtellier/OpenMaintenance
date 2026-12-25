@@ -59,17 +59,17 @@ export function toNewEquipmentInput(form: NewEquipmentValues): EquipmentInput {
 
 /** The part of the generated EquipmentApi that Add equipment saves through. */
 export interface EquipmentCreator {
-  createEquipment(req: { slug: string, equipmentInput: EquipmentInput }): Promise<unknown>
+  createEquipment(req: { slug: string, equipmentInput: EquipmentInput }): Promise<{ id?: number }>
 }
 
 /**
- * Saves Add equipment. Resolves to null on success, or to the reason it
- * failed, as the backend gives it. Call only when canAddEquipment.
+ * Saves Add equipment. Resolves to the equipment created, whose page opens
+ * next, or to the reason it failed, as the backend gives it. Call only when
+ * canAddEquipment.
  */
-export async function saveNewEquipment(form: NewEquipmentValues, slug: string, api: EquipmentCreator): Promise<string | null> {
+export async function saveNewEquipment(form: NewEquipmentValues, slug: string, api: EquipmentCreator): Promise<{ id?: number } | string> {
   try {
-    await api.createEquipment({ slug, equipmentInput: toNewEquipmentInput(form) })
-    return null
+    return await api.createEquipment({ slug, equipmentInput: toNewEquipmentInput(form) })
   } catch (err: unknown) {
     return extractErrorMessage(err, 'Failed to add equipment')
   }
@@ -147,6 +147,12 @@ export function lastReadingHint(form: Pick<EquipmentEditValues, 'minHours'>): st
 
 /** What the reading field says when it may be left empty: no reading is kept from an earlier tracking period. */
 export const EMPTY_READING_HINT = "Leave empty if you don't know it yet. The app will remind you to give it."
+
+/** The hint under In service since, in the add and edit forms (doc/gui/equipments.md, "Flow: Add or edit an equipment"). */
+export const COMMISSIONED_AT_HINT = 'The app counts from this date for work never done.'
+
+/** The hint under Out of service since, in the edit form (doc/gui/equipments.md, "Flow: Decommission an equipment"). */
+export const DECOMMISSIONED_AT_HINT = 'Its tasks are no longer due; its history is kept.'
 
 /** Turning the hour-meter on with a reading below the one kept, or without it: the meter cannot go back. */
 export function hoursTooLow(form: EquipmentEditValues): boolean {
@@ -242,6 +248,21 @@ export async function deleteEquipment(equipmentId: number, api: EquipmentDeleter
   } catch {
     return 'Failed to delete equipment'
   }
+}
+
+/**
+ * The question the delete page asks (doc/gui/equipments.md, "Flow: Delete an
+ * equipment"): what goes with the equipment, that it cannot be undone, and
+ * the way to keep its history instead. The tasks are left out when the
+ * equipment has none.
+ */
+export function deleteEquipmentQuestion(name: string, taskCount: number): string {
+  const goes = taskCount === 0
+    ? 'All its past work, its photos and its documents go with it.'
+    : taskCount === 1
+      ? 'Its 1 task, all its past work, its photos and its documents go with it.'
+      : `Its ${taskCount} tasks, all its past work, its photos and its documents go with it.`
+  return `Delete ${name}? ${goes} This can't be undone. To keep its history, set it out of service instead.`
 }
 
 // ── Icon from the detail header ──
