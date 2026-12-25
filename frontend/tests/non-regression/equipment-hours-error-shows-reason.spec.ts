@@ -31,7 +31,7 @@ test("a refused Update hours shows the backend's reason", async ({ page, expectE
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours`)
   await expect(page.getByRole('heading', { name: 'Update hours' })).toBeVisible()
-  await page.getByLabel('New hours').fill('150')
+  await page.getByLabel('Reading now').fill('150')
 
   // The reading moves on elsewhere while the page is open: 150 is now lower
   // than the current reading, and the server refuses it.

@@ -22,8 +22,10 @@ test('Update hours from the hour-meter block saves a higher reading and returns 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)
   await expect(page.getByRole('heading', { name: 'Update hours' })).toBeVisible()
   await expect(page.getByText('Updating hours for Update Hours Header Engine')).toBeVisible()
-  await expect(page.locator('.form-field').filter({ hasText: 'Current hours' })).toContainText('100 h')
-  const newHours = page.getByLabel('New hours')
+  // The form asks for the Reading now, with the current reading and when it
+  // was taken (doc/gui/equipments.md, "Flow: Update hour-meter").
+  await expect(page.getByText(/100 h, read (just now|\d+m ago)\. If it has not run since, save the same number\./)).toBeVisible()
+  const newHours = page.getByLabel('Reading now')
   await expect(newHours).toHaveValue('100')
 
   await newHours.fill('140')
@@ -41,7 +43,7 @@ test('a reading lower than the current one cannot be saved, and Cancel changes n
   const before = await reading(page, eq.id)
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours`)
-  const newHours = page.getByLabel('New hours')
+  const newHours = page.getByLabel('Reading now')
   const save = page.getByRole('button', { name: 'Update hours' })
   await newHours.fill('90')
   await expect(save).toBeDisabled()
@@ -59,7 +61,7 @@ test('saving the same reading confirms it: the reading stays and is fresh again'
   const before = await reading(page, eq.id)
 
   await page.goto(`/s/my-space/equipments/${eq.id}/edit/hours`)
-  await expect(page.getByLabel('New hours')).toHaveValue('100')
+  await expect(page.getByLabel('Reading now')).toHaveValue('100')
   await page.getByRole('button', { name: 'Update hours' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
@@ -92,7 +94,7 @@ test('Update on a stale Dashboard banner row opens the hours form, and the saved
   await staleRow.getByRole('link', { name: 'Update', exact: true }).click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)
-  await page.getByLabel('New hours').fill('230')
+  await page.getByLabel('Reading now').fill('230')
   await page.getByRole('button', { name: 'Update hours' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 

@@ -81,10 +81,11 @@ test('an equipment added without a reading is incomplete until each value is fil
   // 2. The reading, from the hour-meter block's Enter the reading.
   await hourMeter.getByRole('link', { name: 'Enter the reading' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}/edit/hours`)
-  await expect(page.getByLabel('New hours')).toHaveValue('')
-  await expect(page.locator('.form-field').filter({ hasText: 'Current hours' })).toContainText('No reading')
+  await expect(page.getByLabel('Reading now')).toHaveValue('')
+  // No reading yet: no sentence about confirming one.
+  await expect(page.getByText(/If it has not run since/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Update hours' })).toBeDisabled()
-  await page.getByLabel('New hours').fill('40')
+  await page.getByLabel('Reading now').fill('40')
   await page.getByRole('button', { name: 'Update hours' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
