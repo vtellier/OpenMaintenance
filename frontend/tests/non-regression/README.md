@@ -304,6 +304,7 @@ Requests to the app itself are not touched.
 | `photo-copy-sizes.spec.ts` | Photos were blurry: every screen asked for the 200 px copy of a photo. Cards, photo grids and the top of the equipment page now ask for the 1000 px one, rows and the edit form's thumbnail keep the 200 px one, and the viewer keeps the original (issue #356, slice 1) | — |
 | `photo-crop-centred.spec.ts` | Photos were cropped from the top: on Do next cards, wide equipment cards and the top of the equipment page the frame showed the top of the photo instead of its centre. The image's box now equals its frame's, and the emoji stays centred (issue #356, slice 2) | — |
 | `history-row-date-right-aligned.spec.ts` | On a computer the date of a History row and of a Done before row was left-aligned in its column, ending well before the row's right edge; it now ends at the right edge of the row, as the spec puts it (issue #356) | — |
+| `history-row-pictures-52px.spec.ts` | The picture and check tile of a History row and of a Done before row were 40 px square, where the approved prototype and the app's other list rows are 52 px; they are 52 px now (issue #356) | — |
 
 ## Flow map
 
