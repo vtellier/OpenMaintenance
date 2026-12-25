@@ -81,20 +81,33 @@ test('the old History, Documents and Info addresses open the same page at their 
   await expect(page.locator('.hour-meter')).toContainText('75 h')
 })
 
-test('the equipment name on a Dashboard block opens its equipment page', async ({ page }) => {
+test('the equipment card on Home opens its equipment page', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Jump Dashboard Compressor' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Jump Dashboard Drain tank', months_interval: 1 })
-  // Done 27 days ago on a 1-month interval: due in a few days, so the task
-  // stays on its equipment block on Home (#325 slice 2 moved the never-done
-  // tasks to the Tasks that may be overdue block, whose names are plain text).
+  // Done 27 days ago on a 1-month interval: due in a few days, so the
+  // equipment has a due-soon status on Home.
   await apiPost(page, '/spaces/my-space/interventions', {
     task_id: task.id,
     date: new Date(Date.now() - 27 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
   })
+  // The run shares one database: Home's lists answer with this test's own
+  // equipment alone, so its card is among the few Home shows.
+  await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks)(\?.*)?$/, async route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const response = await route.fetch()
+    const list = await response.json()
+    const path = new URL(route.request().url()).pathname
+    const scoped = path.endsWith('/equipments')
+      ? list.filter((e: { id: number }) => e.id === eq.id)
+      : list.filter((t: { equipment_id: number }) => t.equipment_id === eq.id)
+    return route.fulfill({ response, json: scoped })
+  })
 
   await page.goto('/')
-  const block = page.locator('.equipment-block').filter({ hasText: 'Jump Dashboard Compressor' })
-  await block.getByRole('link', { name: 'Jump Dashboard Compressor' }).click()
+  // Since #325 slice 5 the equipment name on Home is its card in the
+  // Equipment section, the old due-task blocks are gone.
+  const card = page.locator('.home-equipment .card').filter({ hasText: 'Jump Dashboard Compressor' })
+  await card.click()
 
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   await expect(page.getByRole('heading', { name: 'Jump Dashboard Compressor', level: 1 })).toBeVisible()

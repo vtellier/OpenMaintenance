@@ -30,12 +30,11 @@ test('the due status follows the date of the device, not the UTC date', async ({
   await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: task, kind: 'expiry', current_expiry_date: utcDay(0) },
   })
-  // Home's due block reads the time left; the equipment page's program row
-  // reads the short timing text of the lists (doc/gui/dashboard.md, "Timing
-  // text"): "Expires 25 Dec" for a due-soon expiry, "Expired 1 day ago" once
-  // overdue. Both follow the date of the device, which is what this pins.
-  const expected = west ? /Expires in 1 day(?!s)/ : /Expired 1 day ago/
-  const rowText = west ? `Expires ${shortDate(utcDay(0))}` : /Expired 1 day ago/
+  // Home reads the time left where the task stands since #325: an overdue
+  // task is a Do next card, a due-soon one a line of the Coming up timeline
+  // (the equipment blocks are gone since slice 5). Both follow the date of
+  // the device, which is what this pins.
+  const homeText = west ? `Expires ${shortDate(utcDay(0))}` : /Expired 1 day ago/
 
   const asked: URL[] = []
   page.on('request', r => {
@@ -44,13 +43,16 @@ test('the due status follows the date of the device, not the UTC date', async ({
   })
 
   await page.goto('/')
-  // Overdue tasks moved to Do next (#325 slice 1), due-soon ones stay in
-  // their equipment block: unfold, then read the text where the task stands.
+  // Unfold the overdue tasks past the three cards, when there are any, then
+  // read the text where the task stands.
   const more = page.getByRole('button', { name: /See \d+ more overdue/ })
   if (await more.count() > 0) await more.click()
-  await expect(page.locator('.do-next, .equipment-block').filter({ hasText: task })).toContainText(expected)
+  const home = west
+    ? page.locator('.coming-up__row').filter({ hasText: task })
+    : page.locator('.do-next').filter({ hasText: task })
+  await expect(home).toContainText(homeText)
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('main')).toContainText(rowText)
+  await expect(page.locator('main')).toContainText(west ? `Expires ${shortDate(utcDay(0))}` : /Expired 1 day ago/)
   await page.goto('/s/my-space/equipments')
   await expect(page.getByText('Local Today Boat')).toBeVisible()
   await page.goto('/s/my-space/history')

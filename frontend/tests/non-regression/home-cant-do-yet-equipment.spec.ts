@@ -73,7 +73,10 @@ test("Can't do yet shows one tile per reason that has tasks, each opening the Ca
   const aside = async (name: string, reason: string) => {
     const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: boat.id, name, months_interval: 1 })
     await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: day(-60) })
-    const res = await page.request.put(`${API}/tasks/${task.id}/set-aside?today=${day(0)}`, { data: { reason } })
+    // The reason "other" refuses without a note saying what the task needs.
+    const res = await page.request.put(`${API}/tasks/${task.id}/set-aside?today=${day(0)}`, {
+      data: { reason, note: reason === 'other' ? 'a special tool' : undefined },
+    })
     expect(res.ok(), await res.text()).toBeTruthy()
   }
   await aside('Cdy Rigger job', 'professional')
@@ -182,8 +185,10 @@ test('Equipment cards the in-service equipments worst status first then by name,
 test('on a phone Equipment shows 4 cards, and nothing scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   const ids: number[] = []
+  // Each equipment has a task done today, so the space is not the empty
+  // space and every card has the same OK status: the order is by name.
   for (const name of ['Eq Phone Alpha', 'Eq Phone Beta', 'Eq Phone Gamma', 'Eq Phone Delta', 'Eq Phone Epsilon', 'Eq Phone Zeta']) {
-    ids.push((await apiPost(page, '/spaces/my-space/equipments', { name })).id)
+    ids.push((await equipmentWithTask(page, name, `${name} task`, day(0), 12)).eq.id)
   }
   await scopeLists(page, ids)
 

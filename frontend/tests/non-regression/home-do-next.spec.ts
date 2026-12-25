@@ -218,7 +218,16 @@ test('Do next says nothing is late, and promises nothing when a task may be over
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
   }
-  let stubTasks: unknown[] = []
+  // One OK task to start: since #325 slice 5 a space with no task yet is the
+  // empty space, whose Do next line is another text.
+  let stubTasks: unknown[] = [{
+    id: 990_003,
+    equipment_id: 990_001,
+    name: 'Do Next Stub OK Task',
+    due_status: 'ok',
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  }]
   await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks|interventions|groups)(\?.*)?$/, route => {
     if (route.request().method() !== 'GET') return route.fallback()
     const path = new URL(route.request().url()).pathname
