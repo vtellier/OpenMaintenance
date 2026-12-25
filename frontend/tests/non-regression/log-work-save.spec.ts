@@ -7,7 +7,7 @@ import type { Page } from '../fixtures'
  * none, a refusal shown under the job concerned with everything kept as
  * typed, then the photos sent once each and copied to the other jobs, a
  * failed photo that does not undo the jobs, with Try again. The result's
- * next dates and Undo belong to the next slice of the issue.
+ * next dates and Undo are pinned by log-work-result.spec.ts.
  * Issue: #323
  */
 
