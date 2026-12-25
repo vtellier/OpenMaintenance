@@ -206,7 +206,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
             <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url)} alt={photo.originalName} />
             <label className="btn">
               {photoBusy === 'change' ? 'Changing...' : 'Change'}
-              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={onPhotoChange} disabled={photoBusy != null} />
+              <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={photoBusy != null} />
             </label>
             <button type="button" className="btn" onClick={onPhotoRemove} disabled={photoBusy != null}>
               {photoBusy === 'remove' ? 'Removing...' : 'Remove'}
@@ -215,7 +215,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         ) : (
           <label className="btn">
             {photoBusy === 'add' ? 'Adding...' : 'Add its photo'}
-            <input type="file" accept="image/*" style={{ display: 'none' }} onChange={onPhotoChange} disabled={photoBusy != null} />
+            <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={photoBusy != null} />
           </label>
         )}
         {photoError && <div className="flash flash--error">{photoError}</div>}

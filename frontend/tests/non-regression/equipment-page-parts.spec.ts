@@ -207,7 +207,7 @@ test('the Photos part shows the 6 most recent photos, then All N photos shows th
   await expect(photos.locator('.photo-thumb')).toHaveCount(7)
 
   // A thumbnail opens the viewer, which goes through the grid's photos.
-  await photos.locator('.photo-thumb').first().getByRole('img').click()
+  await photos.locator('.photo-thumb__button').first().click()
   const viewer = page.locator('.photo-viewer')
   await expect(viewer).toBeVisible()
   await expect(viewer).toContainText('1 of 7')

@@ -31,8 +31,12 @@ test('the page shows the emoji without a photo, and Add its photo sets one, save
   await expect(picture).toContainText('⛵')
   await expect(picture.getByRole('img')).toHaveCount(0)
 
-  await page.getByLabel('Add its photo', { exact: true })
-    .setInputFiles({ name: 'page-photo.png', mimeType: 'image/png', buffer: PNG })
+  // The file input is visually hidden, not display:none: it can take the focus.
+  const addInput = page.getByLabel('Add its photo', { exact: true })
+  await addInput.focus()
+  await expect(addInput).toBeFocused()
+
+  await addInput.setInputFiles({ name: 'page-photo.png', mimeType: 'image/png', buffer: PNG })
   await expect(picture.getByRole('img', { name: 'Photo Page Engine' })).toBeVisible()
   await expect(picture).not.toContainText('⛵')
   await expect(page.getByLabel('Add its photo', { exact: true })).toHaveCount(0)
@@ -66,8 +70,10 @@ test('the edit form adds, changes and removes the photo, each saved at once', as
 
   // No photo: Add its photo.
   await expect(field.getByText('Add its photo', { exact: true })).toBeVisible()
-  await field.getByLabel('Add its photo', { exact: true })
-    .setInputFiles({ name: 'edit-photo-1.png', mimeType: 'image/png', buffer: PNG })
+  const addInput = field.getByLabel('Add its photo', { exact: true })
+  await addInput.focus()
+  await expect(addInput).toBeFocused()
+  await addInput.setInputFiles({ name: 'edit-photo-1.png', mimeType: 'image/png', buffer: PNG })
   await expect(field.getByRole('img', { name: 'edit-photo-1.png' })).toBeVisible()
   await expect(field.getByRole('button', { name: 'Remove' })).toBeVisible()
 
@@ -79,8 +85,10 @@ test('the edit form adds, changes and removes the photo, each saved at once', as
 
   // Change replaces it, saved at once too.
   await page.goto(editUrl)
-  await field.getByLabel('Change', { exact: true })
-    .setInputFiles({ name: 'edit-photo-2.png', mimeType: 'image/png', buffer: PNG })
+  const changeInput = field.getByLabel('Change', { exact: true })
+  await changeInput.focus()
+  await expect(changeInput).toBeFocused()
+  await changeInput.setInputFiles({ name: 'edit-photo-2.png', mimeType: 'image/png', buffer: PNG })
   await expect(field.getByRole('img', { name: 'edit-photo-2.png' })).toBeVisible()
   equipment = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(equipment.photo?.original_name).toBe('edit-photo-2.png')
@@ -105,9 +113,14 @@ test('the viewer copies one of the equipment\'s photos as its photo, and deletin
   expect(upload.ok(), await upload.text()).toBeTruthy()
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await photosPart(page).getByRole('img', { name: 'viewer-task.png' }).click()
+  // The thumbnail is a button, and its text says what the photo belongs to,
+  // not its file name (doc/gui/design.md, "Accessibility").
+  await expect(photosPart(page).locator('img[data-original-name="viewer-task.png"]'))
+    .toHaveAttribute('alt', 'Photo 1 of Photo Viewer Engine')
+  await photosPart(page).locator('.photo-thumb__button:has([data-original-name="viewer-task.png"])').click()
 
   const viewer = page.locator('.photo-viewer')
+  await expect(viewer.locator('.photo-viewer__img')).toHaveAttribute('alt', 'Photo 1 of Photo Viewer Engine')
   await viewer.getByRole('button', { name: 'More actions for viewer-task.png' }).click()
   const menu = viewer.getByRole('menu')
   await expect(menu.getByRole('menuitem')).toHaveText([
@@ -157,7 +170,7 @@ test('the viewer\'s Delete photo removes the photo from where it comes from, aft
   await expect(photos.locator('.photo-thumb')).toHaveCount(3)
 
   // The equipment's own photo offers no Use as the equipment's photo: it already is it.
-  await photos.getByRole('img', { name: 'delete-own.png' }).click()
+  await photos.locator('.photo-thumb__button:has([data-original-name="delete-own.png"])').click()
   const viewer = page.locator('.photo-viewer')
   await viewer.getByRole('button', { name: 'More actions for delete-own.png' }).click()
   await expect(viewer.getByRole('menu').getByRole('menuitem')).toHaveText(['Download', 'Delete photo'])
@@ -168,20 +181,22 @@ test('the viewer\'s Delete photo removes the photo from where it comes from, aft
   await expect(viewer).toHaveCount(0)
 
   // Delete photo on a task's photo: the confirmation, then it goes from the task.
-  await photos.getByRole('img', { name: 'delete-task-a.png' }).click()
+  await photos.locator('.photo-thumb__button:has([data-original-name="delete-task-a.png"])').click()
   await viewer.getByRole('button', { name: 'More actions for delete-task-a.png' }).click()
   await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
   const confirm = page.locator('.photo-confirm')
   await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
+  // The preview's text says what the photo belongs to, not its file name.
+  await expect(confirm.locator('img')).toHaveAttribute('alt', /^Photo \d+ of Photo Delete Engine$/)
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(viewer).toHaveCount(0)
-  await expect(photos.getByRole('img', { name: 'delete-task-a.png' })).toHaveCount(0)
+  await expect(photos.locator('img[data-original-name="delete-task-a.png"]')).toHaveCount(0)
   await expect(photos.locator('.photo-thumb')).toHaveCount(2)
   const files = await (await page.request.get(`${API}/tasks/${task.id}/files`)).json()
   expect(files.map((f: { original_name: string }) => f.original_name)).toEqual(['delete-task-b.png'])
 
   // Delete photo on the equipment's own photo removes it: the emoji returns.
-  await photos.getByRole('img', { name: 'delete-own.png' }).click()
+  await photos.locator('.photo-thumb__button:has([data-original-name="delete-own.png"])').click()
   await viewer.getByRole('button', { name: 'More actions for delete-own.png' }).click()
   await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
   await page.locator('.photo-confirm').getByRole('button', { name: 'Delete' }).click()
@@ -201,7 +216,7 @@ test('the delete confirmation is the shared dialog over the viewer, and Back clo
   expect(up.ok(), await up.text()).toBeTruthy()
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await photosPart(page).getByRole('img', { name: 'confirm-task.png' }).click()
+  await photosPart(page).locator('.photo-thumb__button:has([data-original-name="confirm-task.png"])').click()
   const viewer = page.locator('.photo-viewer')
   await viewer.getByRole('button', { name: 'More actions for confirm-task.png' }).click()
   await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
@@ -241,7 +256,7 @@ test('a failed delete shows its reason in the confirmation, which stays open', a
   expectErrors(failedRequest(new RegExp(`^/api/tasks/${task.id}/files/`), 500))
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await photosPart(page).getByRole('img', { name: 'fail-task.png' }).click()
+  await photosPart(page).locator('.photo-thumb__button:has([data-original-name="fail-task.png"])').click()
   const viewer = page.locator('.photo-viewer')
   await viewer.getByRole('button', { name: 'More actions for fail-task.png' }).click()
   await viewer.getByRole('menu').getByRole('menuitem', { name: 'Delete photo' }).click()
@@ -259,7 +274,7 @@ test('a failed delete shows its reason in the confirmation, which stays open', a
   await expect(confirm).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
-  await expect(photosPart(page).getByRole('img', { name: 'fail-task.png' })).toBeVisible()
+  await expect(photosPart(page).locator('img[data-original-name="fail-task.png"]')).toBeVisible()
 })
 
 test('a photo missing on the server is deleted from its ⋯ menu', async ({ page }) => {

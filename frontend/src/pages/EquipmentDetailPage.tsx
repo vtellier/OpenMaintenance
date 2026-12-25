@@ -35,7 +35,7 @@ import type { InterventionFormSource } from '@/lib/interventionForm'
 import { equipmentInterventions, interventionTaskLabel } from '@/lib/interventions'
 import { isReplacement, replacedEquipmentIds } from '@/lib/meterReplacement'
 import type { MenuItem } from '@/lib/menuItems'
-import { copyAsEquipmentPhoto, photoThumbnailUrl } from '@/lib/photos'
+import { copyAsEquipmentPhoto, photoAltText, photoThumbnailUrl } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
@@ -374,7 +374,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     // missing one has nothing to show full-screen.
     const visiblePhotos = photoGridVisible(photos, showAllPhotos)
     const viewablePhotos = visiblePhotos.filter(p => !p.missing)
-    const viewerImages: ViewerImage[] = viewablePhotos.map(p => ({ name: p.name, url: p.url, originalName: p.originalName }))
+    const viewerImages: ViewerImage[] = viewablePhotos.map((p, i) => ({
+      name: p.name, url: p.url, originalName: p.originalName, alt: photoAltText(i, eq.name ?? ''),
+    }))
     const viewerIndex = viewingPhotoName == null ? -1 : viewablePhotos.findIndex(p => p.name === viewingPhotoName)
     const viewedPhoto = viewerIndex >= 0 ? viewablePhotos[viewerIndex] : null
     // The viewer's ⋯ menu: Use as the equipment's photo for a task's or an
@@ -424,7 +426,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               <>
                 <label className="photo-add">
                   {addingPhoto ? 'Adding...' : 'Add its photo'}
-                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={onPictureChange} disabled={addingPhoto} />
+                  <input type="file" accept="image/*" className="visually-hidden" onChange={onPictureChange} disabled={addingPhoto} />
                 </label>
                 {pictureError && <div className="flash flash--error">{pictureError}</div>}
               </>
@@ -486,7 +488,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               ) : (
                 <>
                   <div className="photo-grid">
-                    {visiblePhotos.map(p => (
+                    {visiblePhotos.map((p, i) => (
                       <div key={p.name} className="photo-thumb">
                         {p.missing
                           // A photo missing on the server has nothing to show full-screen;
@@ -500,7 +502,16 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                               />
                             </>
                           )
-                          : <img className="photo-thumb__img" src={photoThumbnailUrl(p.url)} alt={p.originalName} onClick={() => setViewingPhotoName(p.name)} />}
+                          : (
+                            <button type="button" className="photo-thumb__button" onClick={() => setViewingPhotoName(p.name)}>
+                              <img
+                                className="photo-thumb__img"
+                                src={photoThumbnailUrl(p.url)}
+                                alt={photoAltText(i, eq.name ?? '')}
+                                data-original-name={p.originalName}
+                              />
+                            </button>
+                          )}
                       </div>
                     ))}
                   </div>
@@ -640,7 +651,13 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
           >
             {deletePhotoTarget.missing
               ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
-              : <img className="photo-confirm__preview" src={deletePhotoTarget.url} alt={deletePhotoTarget.originalName} />}
+              : (
+                <img
+                  className="photo-confirm__preview"
+                  src={deletePhotoTarget.url}
+                  alt={photoAltText(visiblePhotos.findIndex(p => p.name === deletePhotoTarget.name), eq.name ?? '')}
+                />
+              )}
           </ConfirmDialog>
         )}
         {viewingDoc != null && (
