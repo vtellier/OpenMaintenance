@@ -1,0 +1,196 @@
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
+import type { Page } from '../fixtures'
+
+/**
+ * Flow, not a bug: the Search page `/s/:slug/search` (doc/gui/search.md,
+ * "Where it is", "What it searches" and "Results") — the words in the
+ * address so Back returns to the same results, the results by kind with the
+ * highlighted passage, and every empty and failed state. The phone's Search
+ * tab is pinned by `mobile-tab-bar.spec.ts`; the top bar's search box is
+ * issue #326, slice 2.
+ * Issue: #326
+ */
+
+// A 1×1 PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+async function uploadDocument(page: Page, equipmentId: number, name: string, mimeType: string, buffer: Buffer) {
+  const res = await page.request.post(`${API}/equipments/${equipmentId}/files`, {
+    multipart: { file: { name, mimeType, buffer } },
+  })
+  expect(res.ok(), await res.text()).toBeTruthy()
+}
+
+/** The section of the results a heading names. */
+function section(page: Page, heading: string) {
+  return page.locator('.search-page').locator('section')
+    .filter({ has: page.getByRole('heading', { name: heading, level: 2 }) })
+}
+
+test('the page opens with the cursor in the field and says what it finds', async ({ page }) => {
+  await page.goto('/s/my-space/search')
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Search')
+  await expect(page.getByLabel('Search', { exact: true })).toBeFocused()
+  await expect(page.getByText('Finds everything written in My space: names, descriptions, comments on past work and document names.')).toBeVisible()
+})
+
+test('typing "helice" finds "Hélice", highlighted, and Back from the result returns to the results', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Wobble Hélice' })
+  await page.goto('/s/my-space/search')
+
+  await page.getByLabel('Search', { exact: true }).fill('helice')
+
+  // The words stand in the address, so Back returns to the same results.
+  await expect(page).toHaveURL('/s/my-space/search?q=helice')
+  const equipment = section(page, 'Equipment')
+  const row = equipment.getByRole('link', { name: /Wobble Hélice/ })
+  await expect(row).toBeVisible()
+  // Capitals and accents do not matter, and the matched words are highlighted.
+  const marks = equipment.locator('mark')
+  await expect(marks).toHaveCount(1)
+  await expect(marks).toHaveText('Hélice')
+
+  await row.click()
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
+  await page.goBack()
+  await page.waitForURL('/s/my-space/search?q=helice')
+  await expect(section(page, 'Equipment').getByRole('link', { name: /Wobble Hélice/ })).toBeVisible()
+})
+
+test('the results come by kind, in order, each row with its equipment, its passage highlighted and what it shows', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Quokkaset Engine' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Quokkaset Oil change', months_interval: 12 })
+  await uploadDocument(page, eq.id, 'quokkaset-manual.pdf', 'application/pdf', Buffer.from('%PDF-1.4 manual'))
+  await apiPost(page, '/spaces/my-space/interventions', {
+    task_id: task.id, date: '2024-03-03', comments: 'Quokkaset done at the pontoon',
+  })
+
+  await page.goto('/s/my-space/search')
+  await page.getByLabel('Search', { exact: true }).fill('quokkaset')
+
+  // The four sections, in the order of the spec's table.
+  await expect(page.locator('.search-page').getByRole('heading', { level: 2 })).toHaveText(['Tasks', 'Equipment', 'Documents', 'Past work'])
+
+  // A task row: its equipment, its timing text, the matched words highlighted.
+  const tasks = section(page, 'Tasks')
+  const taskRow = tasks.getByRole('link', { name: /Quokkaset Oil change/ })
+  await expect(taskRow).toContainText('Quokkaset Engine')
+  await expect(taskRow).toContainText('May be overdue')
+  await expect(tasks.locator('mark')).toHaveText('Quokkaset')
+
+  const equipments = section(page, 'Equipment')
+  await expect(equipments.getByRole('link', { name: /Quokkaset Engine/ })).toBeVisible()
+  await expect(equipments.locator('mark')).toHaveText('Quokkaset')
+
+  // A document row opens as from its equipment: a PDF in the browser, in a new tab.
+  const documents = section(page, 'Documents')
+  const pdf = documents.getByRole('link', { name: /quokkaset-manual\.pdf/ })
+  await expect(pdf).toContainText('Quokkaset Engine')
+  await expect(pdf).toHaveAttribute('target', '_blank')
+  await expect(pdf).toHaveAttribute('href', /^\/api\/equipments\/\d+\/files\/[^?]+\?view=1$/)
+  await expect(documents.locator('mark')).toHaveText('quokkaset')
+
+  // A past work row: its date, its equipment, the matched words highlighted.
+  const pastWork = section(page, 'Past work')
+  const jobRow = pastWork.getByRole('link', { name: /Quokkaset Oil change/ })
+  await expect(jobRow).toContainText('Quokkaset Engine')
+  await expect(jobRow).toContainText('3 Mar 2024')
+  await expect(pastWork.locator('mark')).toHaveText('Quokkaset')
+})
+
+test('a document row opens as from its equipment: an image in the viewer, any other file downloaded', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Quill Test Engine' })
+  await uploadDocument(page, eq.id, 'quill-photo.png', 'image/png', PNG)
+  await uploadDocument(page, eq.id, 'quill-notes.txt', 'text/plain', Buffer.from('notes'))
+
+  await page.goto('/s/my-space/search')
+  await page.getByLabel('Search', { exact: true }).fill('quill')
+
+  const documents = section(page, 'Documents')
+  await documents.getByRole('button', { name: /quill-photo\.png/ }).click()
+  const viewer = page.getByRole('dialog', { name: 'quill-photo.png' })
+  await expect(viewer).toBeVisible()
+  await viewer.getByRole('button', { name: 'Close' }).click()
+  await expect(viewer).toHaveCount(0)
+
+  const notes = documents.getByRole('link', { name: /quill-notes\.txt/ })
+  await expect(notes).toHaveAttribute('download', 'quill-notes.txt')
+})
+
+test('a section with more than twenty rows shows Show all and opens them all', async ({ page }) => {
+  for (let i = 1; i <= 21; i++) {
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Zibble Show All ${String(i).padStart(2, '0')}` })
+  }
+
+  await page.goto('/s/my-space/search')
+  await page.getByLabel('Search', { exact: true }).fill('zibble')
+
+  const equipments = section(page, 'Equipment')
+  await expect(equipments.locator('.list-row')).toHaveCount(20)
+  const showAll = page.getByRole('button', { name: 'Show all 21' })
+  await expect(showAll).toBeVisible()
+  await showAll.click()
+  await expect(equipments.locator('.list-row')).toHaveCount(21)
+  await expect(showAll).toHaveCount(0)
+})
+
+test('nothing found says so, with the words', async ({ page }) => {
+  await page.goto('/s/my-space/search')
+  await page.getByLabel('Search', { exact: true }).fill('gaskett')
+
+  await expect(page.getByText('Nothing found for \u201Cgaskett\u201D. Text inside PDFs and photos isn\'t searched.')).toBeVisible()
+  await expect(page.locator('.search-page').getByRole('heading', { level: 2 })).toHaveCount(0)
+})
+
+test('a failed search says so, and Try again runs it again', async ({ page, expectErrors }) => {
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Faille Test Engine' })
+  await page.goto('/s/my-space/search')
+
+  expectErrors(failedRequest('/api/spaces/my-space/search', 'net::ERR_FAILED'))
+  await page.route(/\/api\/spaces\/my-space\/search/, route => route.abort())
+  await page.getByLabel('Search', { exact: true }).fill('faille')
+
+  await expect(page.getByText('Could not search. Try again.')).toBeVisible()
+  const retry = page.getByRole('button', { name: 'Try again' })
+  await expect(retry).toBeVisible()
+
+  await page.unroute(/\/api\/spaces\/my-space\/search/)
+  await retry.click()
+  await expect(section(page, 'Equipment').getByRole('link', { name: /Faille Test Engine/ })).toBeVisible()
+})
+
+test('one character does not run a search yet', async ({ page }) => {
+  let searches = 0
+  page.on('request', request => {
+    if (request.url().includes('/api/spaces/my-space/search')) searches += 1
+  })
+  // The clock makes the wait of the debounce deterministic: a search that
+  // ran for one character would have fired within it.
+  await page.clock.install()
+  await page.goto('/s/my-space/search')
+
+  await page.getByLabel('Search', { exact: true }).fill('h')
+  await page.clock.runFor(1000)
+
+  expect(searches).toBe(0)
+  await expect(page).toHaveURL('/s/my-space/search?q=h')
+  await expect(page.getByText(/Finds everything written in My space/)).toBeVisible()
+  await expect(page.locator('.search-page').getByRole('heading', { level: 2 })).toHaveCount(0)
+})
+
+test('an out-of-service equipment and what belongs to it are found, marked', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Yarrow Old Dinghy', decommissioned_at: '2024-03-03' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Yarrow Hull check', months_interval: 12 })
+
+  await page.goto('/s/my-space/search')
+  await page.getByLabel('Search', { exact: true }).fill('yarrow')
+
+  await expect(section(page, 'Equipment').getByRole('link', { name: /Yarrow Old Dinghy/ }))
+    .toContainText('Out of service since 3 Mar 2024')
+  await expect(section(page, 'Tasks').getByRole('link', { name: /Yarrow Hull check/ }))
+    .toContainText('Out of service since 3 Mar 2024')
+})

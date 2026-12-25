@@ -289,6 +289,7 @@ Requests to the app itself are not touched.
 | `home-cant-do-yet-equipment.spec.ts` | Flow, not a bug: Home's Can't do yet tiles, Equipment section and empty space (doc/gui/dashboard.md, "Can't do yet", "Equipment" and "Empty space") — one tile per reason that has tasks, each opening the Can't do yet page, the equipments in service with the worst status first then by name as cards (5 on a computer, 4 on a phone) under a "See all N" link, and the four sections' own lines when the space has no equipment yet or no task yet (issue #325, slice 5) | — |
 | `home-load-retry.spec.ts` | Review of #325: a failed load on Home showed only "Failed to load data" with no Try again, and a later success never cleared the error — it is LoadFailed now, and a retry that succeeds clears it (issue #325) | — |
 | `mobile-home-header-lines.spec.ts` | Review of #325, `mobile` project only: at 360 px Home's overdue count stays beside the Do next title and Coming up's period picker beside the Late tasks checkbox, as the approved prototype has them, and nothing scrolls sideways (issue #325) | — |
+| `search-page.spec.ts` | Flow, not a bug: the Search page `/s/:slug/search` (doc/gui/search.md) — the words in the address so Back returns to the same results, typing "helice" finding "Hélice" with the matched words highlighted, the results by kind in order with each row's equipment, timing text or date, a document row opening as from its equipment, Show all on a section over twenty rows, and the empty and failed states (issue #326, slice 1) | — |
 
 ## Flow map
 
@@ -308,7 +309,7 @@ is the bug.
 | Addresses from before v2.1.0 open their page under `/s/<slug>/` | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Space not found | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Desktop top navbar: the four sections, the active one highlighted, the app name goes to the Dashboard | `navigation.spec.ts` |
-| Mobile bottom tab bar: four tabs with icon and label, active one highlighted, fixed to the bottom | `navigation.spec.ts` (`mobile` project), `mobile-tab-bar.spec.ts` |
+| Mobile bottom tab bar: five tabs with icon and label, active one highlighted, fixed to the bottom | `navigation.spec.ts` (`mobile` project), `mobile-tab-bar.spec.ts` |
 | Tablet portrait: the bottom tab bar; tablet landscape: the top navbar | `mobile-tab-bar.spec.ts` (issue #174) |
 | Theme follows the system by default | `settings.spec.ts` |
 | The space switcher: from two spaces on, the same section in the other space, Space settings, + New space; none on an open instance | `tests/sign-in/spaces-ways-in.spec.ts`, `spaces-open-instance.spec.ts` |
@@ -450,6 +451,17 @@ is the bug.
 | Empty state, per equipment | `equipment-history-appears-after-add.spec.ts`, `task-edit-delete.spec.ts` |
 | Flow: Inspect or edit a past intervention | `history-edit-keeps-equipment.spec.ts`, `edit-intervention-asks-about-reading.spec.ts`, `past-work-edit-delete.spec.ts` |
 | Flow: Backdated intervention | `history-log-and-layout.spec.ts` |
+
+### Search (`doc/gui/search.md`)
+
+| Flow | Spec |
+|---|---|
+| The page `/s/:slug/search`: the cursor in the field, what it finds before typing, the words in the address so Back returns to the same results | `search-page.spec.ts` |
+| Results by kind in order, the row's picture, name, equipment and highlighted passage, a task's timing text, a past work's date, a document opening as from its equipment | `search-page.spec.ts` |
+| Show all on a section with more than twenty rows | `search-page.spec.ts` |
+| Nothing found, a failed search with Try again, one character not searching yet, an out-of-service equipment and what belongs to it marked | `search-page.spec.ts` |
+| The phone's Search tab | `mobile-tab-bar.spec.ts` |
+| The top bar's search box (results while typing, Enter, the `/` key) | *Uncovered: issue #326, slice 2* |
 
 ### Settings (`doc/gui/settings.md`)
 
