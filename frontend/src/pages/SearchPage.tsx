@@ -6,67 +6,47 @@ import { apiConfig } from '@/api/config'
 import { LoadFailed } from '@/components/LoadFailed'
 import { SearchDocumentViewer } from '@/components/SearchDocumentViewer'
 import { SearchRowView } from '@/components/SearchRowView'
+import { useSearch } from '@/hooks/useSearch'
 import { apiToday } from '@/lib/calendar-date'
 import {
-  nothingFound, nothingFoundText, searchFailedText, searchHref, searchIntroText,
-  searchMaxQuery, searchQueryOf, searchSectionsOf, showAllText,
+  nothingFound, nothingFoundText, searchHref, searchIntroText,
+  searchMaxQuery, searchMinChars, searchQueryOf, searchSectionsOf, showAllText,
 } from '@/lib/search'
 import type { SearchKind, SearchRowDocument } from '@/lib/search'
 
+// Show all's own call, outside the hook's search: a section's rows, which a
+// superseded search does not abort (the showAllCalls guard ignores its late
+// answer instead).
 const searchApi = new SearchApi(apiConfig)
 
 /**
  * The Search page `/s/:slug/search` (doc/gui/search.md): the field with the
  * cursor in it, the words in the address so Back returns to the same results,
  * the results by kind with the highlighted passage, and every empty and
- * failed state. The search runs 200 ms after the last key, from 2 characters
- * on, and a late answer never replaces the results of a newer search.
+ * failed state. The search itself — the debounce, the abort of a superseded
+ * search and the guard against a late answer — is useSearch's; Show all
+ * fetches a section's rows outside it.
  */
 export function SearchPage({ slug, spaceName }: { slug: string, spaceName: string | null }) {
   const [query, setQuery] = useState(() => searchQueryOf(window.location.search))
-  // The last answer, with the words it answers, and the last failure.
-  const [answer, setAnswer] = useState<{ q: string, results: SearchResults } | null>(null)
-  const [failure, setFailure] = useState<{ q: string, message: string } | null>(null)
   // The rows of a section Show all opened, which replace its first twenty.
   const [expanded, setExpanded] = useState<Partial<Record<SearchKind, SearchItem[]>>>({})
-  const [attempt, setAttempt] = useState(0)
   const [viewingDoc, setViewingDoc] = useState<SearchRowDocument | null>(null)
-  // Two searches can overlap, and the older one's answer can land last: each
-  // counts itself, and only the latest one sets state.
-  const searches = useRef(0)
+  // A Show all answer that lands after newer words were typed is ignored:
+  // each Show all counts itself, and only the latest one sets state.
   const showAllCalls = useRef(0)
 
   const words = query.trim()
+  // The search itself: the debounce, the abort of a superseded search and
+  // the guard against a late answer (doc/gui/search.md, "Results").
+  const { answer, failure, retry } = useSearch(slug, words)
 
+  // New words: the sections Show all opened belong to the old ones, and a
+  // Show all left in flight answers into the void.
   useEffect(() => {
-    // New words: the sections Show all opened belong to the old ones.
     setExpanded({})
     showAllCalls.current += 1
-    // From 2 characters on (doc/gui/search.md, "What it searches").
-    if (words.length < 2) return
-    const controller = new AbortController()
-    const { signal } = controller
-    // The search runs 200 ms after the last key (doc/gui/search.md, "Results").
-    const timer = setTimeout(() => {
-      const call = ++searches.current
-      searchApi.searchSpace({ slug, q: words, today: apiToday() }, { signal }).then(
-        results => {
-          if (signal.aborted || call !== searches.current) return
-          setAnswer({ q: words, results })
-          setFailure(null)
-        },
-        () => {
-          if (signal.aborted || call !== searches.current) return
-          setFailure({ q: words, message: searchFailedText() })
-        },
-      )
-    }, 200)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-      searches.current += 1
-    }
-  }, [slug, words, attempt])
+  }, [slug, words])
 
   function onQueryChange(value: string) {
     setQuery(value)
@@ -112,10 +92,10 @@ export function SearchPage({ slug, spaceName }: { slug: string, spaceName: strin
   const failed = failure !== null && failure.q === words ? failure.message : null
 
   let content: ReactNode
-  if (words.length < 2) {
+  if (words.length < searchMinChars) {
     content = <p>{searchIntroText(spaceName ?? slug)}</p>
   } else if (failed !== null) {
-    content = <LoadFailed message={failed} onRetry={() => setAttempt(a => a + 1)} />
+    content = <LoadFailed message={failed} onRetry={retry} />
   } else if (current !== null) {
     content = resultsContent(words, current)
   } else if (answer !== null) {

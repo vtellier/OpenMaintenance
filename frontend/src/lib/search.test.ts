@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { SearchItem, SearchResults } from '@generated/api'
 import {
-  SEARCH_KINDS, isSearchFocusKey, nothingFound, nothingFoundText, passageIsName, searchFailedText, searchHref,
-  searchIntroText, searchMaxQuery, searchOpenHref, searchQueryOf, searchRowOf, searchSectionsOf, showAllText,
+  SEARCH_KINDS, isSearchFocusKey, nothingFound, nothingFoundText, passageIsName, searchDebounceMs, searchFailedText, searchHref,
+  searchIntroText, searchMaxQuery, searchMinChars, searchOpenHref, searchQueryOf, searchRowOf, searchSectionsOf, showAllText,
 } from '@/lib/search'
 
 // The Search page's and the top bar search box's rules (doc/gui/search.md,
@@ -49,6 +49,11 @@ describe('the texts of the empty and failed states', () => {
 
   it('caps the words at the 100 characters the API accepts', () => {
     expect(searchMaxQuery).toBe(100)
+  })
+
+  it('runs from 2 characters on, 200 ms after the last key', () => {
+    expect(searchMinChars).toBe(2)
+    expect(searchDebounceMs).toBe(200)
   })
 
   it('names the total on the Show all button', () => {

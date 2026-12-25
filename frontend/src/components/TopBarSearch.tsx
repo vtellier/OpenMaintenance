@@ -1,71 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { SearchApi } from '@generated/api'
 import type { SearchResults } from '@generated/api'
-import { apiConfig } from '@/api/config'
 import { LoadFailed } from '@/components/LoadFailed'
 import { SearchDocumentViewer } from '@/components/SearchDocumentViewer'
 import { SearchRowView } from '@/components/SearchRowView'
-import { apiToday } from '@/lib/calendar-date'
+import { useSearch } from '@/hooks/useSearch'
 import {
-  isSearchFocusKey, nothingFound, nothingFoundText, searchFailedText, searchHref, searchMaxQuery, searchOpenHref, searchSectionsOf,
+  isSearchFocusKey, nothingFound, nothingFoundText, searchHref, searchMaxQuery, searchMinChars, searchOpenHref, searchSectionsOf,
   showAllText,
 } from '@/lib/search'
 import type { SearchRowDocument } from '@/lib/search'
-
-const searchApi = new SearchApi(apiConfig)
 
 /**
  * The search box of the top bar (doc/gui/search.md, "Where it is"; the top bar
  * of doc/gui/navigation.md, "Navigation pattern (responsive)"): the results
  * show in a panel under the box while typing, Enter opens them on the Search
- * page, and the `/` key moves the focus to the box. The search runs 200 ms
- * after the last key, from 2 characters on, and a late answer never replaces
- * the results of a newer search: each search counts itself, and only the
- * latest one sets state. The NavBar renders the box only with a current space.
+ * page, and the `/` key moves the focus to the box. The search itself — the
+ * debounce, the abort of a superseded search and the guard against a late
+ * answer — is useSearch's. The NavBar renders the box only with a current
+ * space.
  */
 export function TopBarSearch({ slug }: { slug: string }) {
   const [query, setQuery] = useState('')
-  // The last answer, with the words it answers, and the last failure.
-  const [answer, setAnswer] = useState<{ q: string, results: SearchResults } | null>(null)
-  const [failure, setFailure] = useState<{ q: string, message: string } | null>(null)
   // The panel shows while the box holds the focus.
   const [open, setOpen] = useState(false)
   const [viewingDoc, setViewingDoc] = useState<SearchRowDocument | null>(null)
-  // Bumped by Try again in the failed panel, which runs the search again.
-  const [attempt, setAttempt] = useState(0)
   const boxRef = useRef<HTMLInputElement>(null)
-  // Two searches can overlap, and the older one's answer can land last: each
-  // counts itself, and only the latest one sets state.
-  const searches = useRef(0)
 
   const words = query.trim()
-
-  useEffect(() => {
-    // From 2 characters on (doc/gui/search.md, "What it searches").
-    if (words.length < 2) return
-    // The search runs 200 ms after the last key (doc/gui/search.md, "Results").
-    const timer = setTimeout(() => {
-      const call = ++searches.current
-      searchApi.searchSpace({ slug, q: words, today: apiToday() }).then(
-        results => {
-          if (call !== searches.current) return
-          setAnswer({ q: words, results })
-          setFailure(null)
-        },
-        () => {
-          if (call !== searches.current) return
-          setFailure({ q: words, message: searchFailedText() })
-        },
-      )
-    }, 200)
-    return () => {
-      clearTimeout(timer)
-      // A search left in flight answers into the void: the counter has moved
-      // on, so its answer is ignored.
-      searches.current += 1
-    }
-  }, [slug, words, attempt])
+  // The search itself: the debounce, the abort of a superseded search and
+  // the guard against a late answer (doc/gui/search.md, "Results").
+  const { answer, failure, retry } = useSearch(slug, words)
 
   // The `/` key moves the focus to the box (doc/gui/search.md, "Where it is"),
   // at the top bar's width, where the box shows.
@@ -115,7 +80,7 @@ export function TopBarSearch({ slug }: { slug: string }) {
   const failed = failure !== null && failure.q === words ? failure.message : null
 
   let content: ReactNode = null
-  if (failed !== null) content = <LoadFailed message={failed} onRetry={() => setAttempt(a => a + 1)} />
+  if (failed !== null) content = <LoadFailed message={failed} onRetry={retry} />
   else if (current !== null) content = resultsContent(words, current)
   else if (answer !== null) {
     // The answer for these words has not arrived yet: the previous results stay.
@@ -141,7 +106,7 @@ export function TopBarSearch({ slug }: { slug: string }) {
         onChange={e => setQuery(e.target.value)}
         onKeyDown={onKeyDown}
       />
-      {open && words.length >= 2 && content !== null && (
+      {open && words.length >= searchMinChars && content !== null && (
         // A mousedown in the panel must not move the focus: Safari blurs the
         // box with relatedTarget null on any mousedown, and the blur would
         // unmount the panel before the click lands on a result.

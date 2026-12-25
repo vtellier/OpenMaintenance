@@ -43,7 +43,7 @@ export function searchHref(slug: string, q: string): string {
  */
 export function searchOpenHref(slug: string, q: string): string | null {
   const words = q.trim()
-  return words.length < 2 ? null : searchHref(slug, words)
+  return words.length < searchMinChars ? null : searchHref(slug, words)
 }
 
 /** The modifier keys of a key press, for `isSearchFocusKey`. */
@@ -84,6 +84,15 @@ export function searchFailedText(): string {
  * never answers 400 for too long a query.
  */
 export const searchMaxQuery = 100
+
+/**
+ * The fewest characters a search runs from (doc/gui/search.md, "What it
+ * searches": from 2 characters on; the API answers 400 below).
+ */
+export const searchMinChars = 2
+
+/** The pause after the last key before the search runs (doc/gui/search.md, "Results": 200 ms). */
+export const searchDebounceMs = 200
 
 /** The button that opens a section's rows beyond the first twenty. */
 export function showAllText(total: number): string {
