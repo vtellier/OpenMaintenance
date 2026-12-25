@@ -2,11 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { CounterQuestionModal } from '@/components/CounterQuestionModal'
-import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { Icon } from '@/components/icons'
-import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
 import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
 import { equipmentLabel } from '@/lib/decommissioning'
 import { byName, groupOptionLabel } from '@/lib/equipmentGroups'
@@ -31,8 +28,6 @@ import { logWorkHref } from '@/lib/logWorkStep1'
 import { replacedEquipmentIds } from '@/lib/meterReplacement'
 import { pastWorkHref } from '@/lib/pastWork'
 import { photoThumbnailUrl } from '@/lib/photos'
-import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
-import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -50,19 +45,16 @@ interface HistoryRowProps {
   replacedEquipments: ReadonlySet<number>
   /** The address of the intervention's past-work page, which the row opens. */
   href: string
-  onEdit: (inv: InterventionRow) => void
-  onDelete: (inv: InterventionRow) => void
 }
 
 /**
  * One row of the History page (doc/gui/history.md, "History page"): its
  * picture (first photo, or a check mark), what was done, its equipment and
  * the start of its comment, its date on the right, and on a computer the
- * reading, the place and who did it. The row opens the past-work page; Edit
- * and Del stay until they move to that page (#324, slices 2 and 3), and their
- * clicks do not open it.
+ * reading, the place and who did it. The row opens the past-work page and
+ * carries no button: Edit and Delete live on that page (#324, slice 3).
  */
-function HistoryRow({ inv, equipments, tasks, replacedEquipments, href, onEdit, onDelete }: HistoryRowProps) {
+function HistoryRow({ inv, equipments, tasks, replacedEquipments, href }: HistoryRowProps) {
   const withTotal = inv.equipmentId != null && replacedEquipments.has(inv.equipmentId)
   const open = () => { window.location.href = href }
   return (
@@ -86,12 +78,6 @@ function HistoryRow({ inv, equipments, tasks, replacedEquipments, href, onEdit, 
       <span className="history-item__place">{inv.location ?? ''}</span>
       <span className="history-item__by">{inv.performedBy ?? ''}</span>
       <span className="history-item__date">{formatCalendarDate(inv.date)}</span>
-      <div className="history-item__actions" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-        <button className="btn btn--small" onClick={() => onEdit(inv)}>Edit</button>
-        {/* Not red: the Del opens the confirm, whose own Delete is the
-            only red button (doc/gui/design.md, principle 4). */}
-        <button className="btn btn--small" onClick={() => onDelete(inv)}>Del</button>
-      </div>
     </div>
   )
 }
@@ -104,8 +90,8 @@ function sameFilters(a: HistoryFilters, b: HistoryFilters): boolean {
 /**
  * History: every intervention, newest first, one section per year, with the
  * equipment (or group) and date filters in the address, "+ Log work", and
- * rows that open the past-work page (doc/gui/history.md). Edit and Del stay
- * on the rows until they move to that page (#324, slice 3).
+ * rows that open the past-work page (doc/gui/history.md). Editing and
+ * deleting a job live on that page (#324, slice 3).
  */
 export function HistoryPage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
@@ -125,12 +111,9 @@ export function HistoryPage({ slug }: { slug: string }) {
   // On a phone the date inputs hide behind the Dates button until it is opened.
   const [datesOpen, setDatesOpen] = useState(false)
 
-  // What the intervention form is open for; null while it is closed.
+  // What the intervention form is open for; null while it is closed. A new
+  // log only: editing and deleting a job live on its past-work page.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<InterventionRow | null>(null)
-  // The question about the reading a delete, an edit or an hour-meter
-  // replacement leaves.
-  const [question, setQuestion] = useState<ReadingQuestion | null>(null)
 
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state; leaving the page
@@ -202,26 +185,9 @@ export function HistoryPage({ slug }: { slug: string }) {
     window.history.pushState(null, '', historyHref(slug, next))
   }
 
-  // Once a change is saved: reload, then ask about the reading it may have
-  // left in doubt, against the reloaded equipments (the ones held before, if
-  // the reload failed).
-  async function reloadAndAsk(before: ReadingQuestion | null) {
-    const fresh = await reload()
-    setQuestion(stillAsked(before, fresh ?? equipments))
-  }
-
-  async function onFormSaved(before: ReadingQuestion | null) {
+  // Once a new log is saved: close the form and reload the list.
+  async function onFormSaved() {
     setFormSource(null)
-    await reloadAndAsk(before)
-  }
-
-  async function onDeleted(before: ReadingQuestion | null) {
-    setDeleteTarget(null)
-    await reloadAndAsk(before)
-  }
-
-  async function onReadingSet() {
-    setQuestion(null)
     await reload()
   }
 
@@ -271,8 +237,6 @@ export function HistoryPage({ slug }: { slug: string }) {
                     tasks={tasks}
                     replacedEquipments={replaced}
                     href={pastWorkHref(slug, inv.id!)}
-                    onEdit={inv => setFormSource({ edit: inv })}
-                    onDelete={setDeleteTarget}
                   />
                 ))}
               </section>
@@ -344,17 +308,6 @@ export function HistoryPage({ slug }: { slug: string }) {
           interventions={interventions}
           onClose={() => setFormSource(null)}
           onSaved={onFormSaved}
-        />
-      )}
-      {question && (isCounterQuestion(question)
-        ? <CounterQuestionModal question={question} onKeep={() => setQuestion(null)} onSet={onReadingSet} />
-        : <ReadingDoubtModal slug={slug} doubt={question} onKeep={() => setQuestion(null)} />)}
-      {deleteTarget && (
-        <DeleteInterventionModal
-          intervention={deleteTarget}
-          context={{ equipments, tasks, interventions }}
-          onCancel={() => setDeleteTarget(null)}
-          onDeleted={onDeleted}
         />
       )}
     </section>

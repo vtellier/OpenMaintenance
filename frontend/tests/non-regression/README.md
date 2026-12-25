@@ -408,7 +408,7 @@ is the bug.
 | Validation: lower hours allowed, equipment not lowered | `intervention-photos-and-hours.spec.ts` |
 | Validation: lower hours show an inline warning | `intervention-photos-and-hours.spec.ts` |
 | Side effects: standard re-computes the task, exceptional does not | `done-opens-full-form-prefilled.spec.ts`, `history-log-and-layout.spec.ts` |
-| Editing and deleting, from either History | `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `date-shifts-back-east-of-utc.spec.ts` |
+| Editing and deleting, from the past-work page and the equipment page's Done before rows | `past-work-edit-delete.spec.ts`, `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `date-shifts-back-east-of-utc.spec.ts` |
 | Reading in doubt after a delete or an edit | `delete-intervention-asks-about-reading.spec.ts`, `edit-intervention-asks-about-reading.spec.ts` |
 | Hour-meter replacement mode, and which counter the reading is on | `hour-meter-replacement.spec.ts` |
 | Reading in doubt: not asked when another intervention backs the reading, or the reading changed meanwhile | Uncovered here: rules in `src/lib/readingDoubt.ts`, checked by its Vitest test |
@@ -421,10 +421,11 @@ is the bug.
 
 | Flow | Spec |
 |---|---|
-| One section per year; a row's picture, what was done, its equipment and the start of its comment, its date on the right; on a computer the reading, the place and who did it in columns that stay aligned; Edit and Del stay on the rows until #324 slice 3 moves them to the past-work page | `history-page.spec.ts`, `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts` |
+| One section per year; a row's picture, what was done, its equipment and the start of its comment, its date on the right; on a computer the reading, the place and who did it in columns that stay aligned; a row carries no button | `history-page.spec.ts`, `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `past-work-edit-delete.spec.ts` |
 | A row opens the past-work page | `past-work-page.spec.ts` |
 | The first 50 rows, then Show more; no title cut at 360 px | `history-page.spec.ts` |
 | Past-work page: what was done and its Done on line, the comment with its line breaks, the photos with Add a photo, the facts each only when it has a value, Open the task and Open the equipment, Back, a job that is gone | `past-work-page.spec.ts` |
+| Past-work page: Edit and the ⋯ menu (Edit, Delete this job), the edit form with What was done as text and Change, the delete, and the questions on the reading | `past-work-edit-delete.spec.ts` |
 | Exceptional interventions listed like any other entry | `history-log-and-layout.spec.ts` |
 | Cards on a phone | `mobile-layout.spec.ts` |
 | Filter: equipment | `history-filters-refresh.spec.ts` |
@@ -433,7 +434,7 @@ is the bug.
 | Empty state, global, no equipment | `empty-states.spec.ts` |
 | Empty state, global, equipments but nothing logged | `empty-states.spec.ts` (issue #170) |
 | Empty state, per equipment | `equipment-history-appears-after-add.spec.ts`, `task-edit-delete.spec.ts` |
-| Flow: Inspect or edit a past intervention | `history-edit-keeps-equipment.spec.ts`, `edit-intervention-asks-about-reading.spec.ts` |
+| Flow: Inspect or edit a past intervention | `history-edit-keeps-equipment.spec.ts`, `edit-intervention-asks-about-reading.spec.ts`, `past-work-edit-delete.spec.ts` |
 | Flow: Backdated intervention | `history-log-and-layout.spec.ts` |
 
 ### Settings (`doc/gui/settings.md`)

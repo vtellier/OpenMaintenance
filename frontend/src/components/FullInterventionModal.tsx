@@ -5,16 +5,14 @@ import type { Equipment } from '@generated/api/models/Equipment'
 import type { Task } from '@generated/api/models/Task'
 import { apiConfig } from '@/api/config'
 import { ExpiryDateField } from '@/components/ExpiryDateField'
-import { Photos } from '@/components/Photos'
 import { today } from '@/lib/calendar-date'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { readingFromInput } from '@/lib/hoursForm'
 import {
-  canSave, dateAfterToday, equipmentChoices, formTitle, hoursWarning, isExpiryTask, prefill, questionAfterSave, save, selectEquipment, showsHours, taskChoices, withExceptional,
+  canSave, dateAfterToday, equipmentChoices, formTitle, hoursLabel, hoursWarning, isExpiryTask, prefill, questionAfterSave, save, selectEquipment, showsHours, taskChoices, whatWasDoneMode, whatWasDoneText, withExceptional,
 } from '@/lib/interventionForm'
 import type { InterventionFormSource, InterventionFormValues } from '@/lib/interventionForm'
 import { counterHint } from '@/lib/meterReplacement'
-import { taskName } from '@/lib/interventions'
 import type { InterventionReading, ReadingQuestion } from '@/lib/readingDoubt'
 
 const interventionApi = new InterventionApi(apiConfig)
@@ -43,12 +41,20 @@ export interface FullInterventionModalProps {
  * resets what the user typed (#73). It validates and saves through
  * lib/interventionForm.ts. The page renders it while open, closes it, and
  * reloads its data once it has saved.
+ *
+ * What was done follows whatWasDoneMode: the pickers of a new log or a task
+ * marked done, the text of an edit with Change to pick another task, another
+ * equipment or a one-off repair instead, or the fixed text of an hour-meter
+ * replacement, which cannot move. Photos are added on the job's past-work
+ * page, not in the form.
  */
 export function FullInterventionModal({ slug, source, equipments, tasks, interventions, equipmentIdFixed, onClose, onSaved }: FullInterventionModalProps) {
   const ctx = { equipments, tasks, interventions }
   const [form, setForm] = useState<InterventionFormValues>(() => prefill(source, ctx))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // On an edit, what was done shows as text until Change reveals the pickers.
+  const [changing, setChanging] = useState(false)
 
   const set = (fields: Partial<InterventionFormValues>) => setForm({ ...form, ...fields })
   // The reading entered can be lower than the equipment's current one: the
@@ -56,9 +62,10 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
   const warning = hoursWarning(form, ctx)
   const { replacement } = form
   const hint = replacement ? null : counterHint(interventions, form.equipmentId, form.date)
-  // What the photos belong to, for their alt text: the task's name, or the
-  // label of a one-off repair or an hour-meter replacement.
-  const photoOwnerName = form.taskId != null ? taskName(tasks, form.taskId) : form.exceptionalLabel.trim()
+  const mode = whatWasDoneMode(form)
+  // The pickers show on a new log or a task marked done, and on an edit once
+  // Change is asked for; never on an hour-meter replacement (mode 'fixed').
+  const pickers = mode === 'pickers' || changing
 
   function chooseEquipment(value: string) {
     const next = { ...form }
@@ -90,44 +97,58 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
         <h2 className="modal__title">{formTitle(form)}</h2>
         {error && <div className="flash flash--error">{error}</div>}
 
-        {equipmentIdFixed == null && (
+        {mode !== 'pickers' && (
           <div className="form-field">
-            <label className="form-field__label">Equipment *</label>
-            <select aria-label="Equipment" value={form.equipmentId != null ? String(form.equipmentId) : ''} onChange={e => chooseEquipment(e.target.value)} disabled={replacement != null}>
-              <option value="">-- Select equipment --</option>
-              {equipmentChoices(equipments).map(eq => (
-                <option key={eq.id} value={String(eq.id)}>{eq.label}</option>
-              ))}
-            </select>
+            <span className="form-field__label">What was done</span>
+            <p className="form-field__text">{whatWasDoneText(form, ctx)}</p>
+            {mode === 'changeable' && !changing && (
+              <button type="button" className="btn btn--small" onClick={() => setChanging(true)}>Change</button>
+            )}
           </div>
         )}
 
-        <div className="form-field form-field--inline">
-          <label className="form-field__checkbox-label">
-            <input type="checkbox" checked={form.isExceptional} disabled={replacement != null} onChange={e => setForm(withExceptional(form, e.target.checked))} /> One-off repair
-          </label>
-          <span className="info-icon" data-tooltip="A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date.">ⓘ</span>
-        </div>
+        {pickers && (
+          <>
+            {equipmentIdFixed == null && (
+              <div className="form-field">
+                <label className="form-field__label">Equipment *</label>
+                <select aria-label="Equipment" value={form.equipmentId != null ? String(form.equipmentId) : ''} onChange={e => chooseEquipment(e.target.value)}>
+                  <option value="">-- Select equipment --</option>
+                  {equipmentChoices(equipments).map(eq => (
+                    <option key={eq.id} value={String(eq.id)}>{eq.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
 
-        <div className="form-field">
-          <label className="form-field__label">Task *</label>
-          <select
-            aria-label="Task"
-            value={form.taskId != null ? String(form.taskId) : ''}
-            onChange={e => set({ taskId: e.target.value ? parseInt(e.target.value, 10) : null })}
-            disabled={form.isExceptional}
-          >
-            <option value="">-- Select task --</option>
-            {taskChoices(form, tasks).map(t => (
-              <option key={t.id} value={String(t.id)}>{t.name}</option>
-            ))}
-          </select>
-        </div>
+            <div className="form-field form-field--inline">
+              <label className="form-field__checkbox-label">
+                <input type="checkbox" checked={form.isExceptional} onChange={e => setForm(withExceptional(form, e.target.checked))} /> One-off repair
+              </label>
+              <span className="info-icon" data-tooltip="A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date.">ⓘ</span>
+            </div>
+
+            <div className="form-field">
+              <label className="form-field__label">Task *</label>
+              <select
+                aria-label="Task"
+                value={form.taskId != null ? String(form.taskId) : ''}
+                onChange={e => set({ taskId: e.target.value ? parseInt(e.target.value, 10) : null })}
+                disabled={form.isExceptional}
+              >
+                <option value="">-- Select task --</option>
+                {taskChoices(form, tasks).map(t => (
+                  <option key={t.id} value={String(t.id)}>{t.name}</option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}
 
         {form.isExceptional && (
           <div className="form-field">
             <label className="form-field__label">What was fixed *</label>
-            <input placeholder="e.g. Replaced broken impeller" value={form.exceptionalLabel} onChange={e => set({ exceptionalLabel: e.target.value })} />
+            <input placeholder="e.g. Replaced broken impeller" aria-label="What was fixed" value={form.exceptionalLabel} onChange={e => set({ exceptionalLabel: e.target.value })} />
           </div>
         )}
 
@@ -139,11 +160,11 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
 
         {showsHours(form, ctx) && (
           <div className="form-field">
-            <label className="form-field__label">{replacement ? 'Old counter\'s last reading *' : 'Hours'}</label>
+            <label className="form-field__label">{hoursLabel(form)}{replacement ? ' *' : ''}</label>
             <input
               type="number"
               min="0"
-              aria-label={replacement ? 'Old counter\'s last reading' : 'Hours'}
+              aria-label={hoursLabel(form)}
               value={form.hours == null ? '' : String(form.hours)}
               onChange={e => set({ hours: readingFromInput(e.target.value) })}
             />
@@ -183,10 +204,8 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
           <textarea placeholder="Optional notes" value={form.comments} onChange={e => set({ comments: e.target.value })}></textarea>
         </div>
 
-        {/* Photos attach to a saved intervention only: they need its id. */}
-        {form.editId != null
-          ? <Photos owner="intervention" ownerId={form.editId} ownerName={photoOwnerName} equipmentId={form.equipmentId ?? undefined} />
-          : <p className="photo-hint">Save the job to attach photos.</p>}
+        {/* Photos are added on the job's past-work page, not in the form. */}
+        {form.editId == null && <p className="photo-hint">Save the job to attach photos.</p>}
 
         <div className="modal__actions">
           <button className="btn" onClick={onClose}>Cancel</button>

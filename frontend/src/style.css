@@ -1099,6 +1099,11 @@ code {
   color: var(--muted);
 }
 
+.form-field__text {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
 .form-field__error {
   margin: 4px 0 0;
   font-size: 12px;
@@ -1816,13 +1821,6 @@ div.doc-row__open {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.history-years .history-item__actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
 }
 
 .history-more {
