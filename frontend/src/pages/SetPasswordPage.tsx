@@ -60,7 +60,7 @@ export function SetPasswordPage() {
     return (
       <AuthPage>
         <p className="auth-card__lead">Password saved. Sign in with it and a code from your app.</p>
-        <button type="button" className="btn btn--accent auth-card__submit" onClick={() => {
+        <button type="button" className="button button--main auth-card__submit" onClick={() => {
           window.location.href = '/sign-in?username=' + encodeURIComponent(link.username)
         }}>
           Sign in
@@ -77,7 +77,7 @@ export function SetPasswordPage() {
         <PasswordField label="New password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="new-password" reveal autoFocus />
         <PasswordField label="Repeat" value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint} />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
-        <button type="submit" className="btn btn--accent auth-card__submit" disabled={saving}>
+        <button type="submit" className="button button--main auth-card__submit" disabled={saving}>
           {saving ? 'Saving...' : 'Save'}
         </button>
       </form>

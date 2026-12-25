@@ -110,13 +110,13 @@ export function SignInPage() {
               autoFocus
             />
           </div>
-          <button type="submit" className="btn btn--accent auth-card__submit" disabled={signingIn || code === ''}>
+          <button type="submit" className="button button--main auth-card__submit" disabled={signingIn || code === ''}>
             {signingIn ? 'Checking…' : 'Verify'}
           </button>
           {error && <div className="flash flash--error" role="alert">{error}</div>}
         </form>
         <p className="auth-card__note">Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance.</p>
-        <button type="button" className="btn" onClick={() => { setAskingCode(false); setError(null) }}>&larr; Back</button>
+        <button type="button" className="button button--text" onClick={() => { setAskingCode(false); setError(null) }}>&larr; Back</button>
       </AuthPage>
     )
   }
@@ -139,7 +139,7 @@ export function SignInPage() {
           />
         </div>
         <PasswordField label="Password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="current-password" reveal />
-        <button type="submit" className="btn btn--accent auth-card__submit" disabled={signingIn}>
+        <button type="submit" className="button button--main auth-card__submit" disabled={signingIn}>
           {signingIn ? 'Signing in…' : 'Sign in'}
         </button>
         {error && <div className="flash flash--error" role="alert">{error}</div>}

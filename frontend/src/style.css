@@ -2677,7 +2677,7 @@ a.photo-viewer__source {
   width: min(400px, 100%);
   padding: 24px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--card);
 }
 
@@ -3114,7 +3114,7 @@ a.space-row:hover {
 }
 
 .report-task__handle,
-.report-task__move {
+.button.report-task__move {
   flex: none;
   min-width: 32px;
   min-height: 32px;
@@ -3129,13 +3129,13 @@ a.space-row:hover {
   touch-action: none;
 }
 
-/* Narrow screens: the shortcut and sort buttons are as tall as the handle and
-   the move buttons, so a finger lands on them; the global .btn--small is
-   untouched, and the rule never applies to paper. */
-@media screen and (max-width: 640px) {
-  .report-controls .btn--small {
-    min-height: 32px;
-  }
+/* The shortcut and sort buttons stay compact inside the controls, at the
+   32 px of the report spec ("Narrow screens") and the 14 px secondary text,
+   while naming the button system of the new look. */
+.button.report-shortcut {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: var(--text-secondary);
 }
 
 /* The preview keeps its printed width and scrolls inside its own container. */

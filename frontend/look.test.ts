@@ -305,3 +305,28 @@ describe('the History rows of the look', () => {
     expect(blockOf('.history-years .history-item__thumb {')).toContain('border-radius: var(--radius-picture)')
   })
 })
+
+// Issue #327, slice 2: the sign-in and report pages take the new look — the
+// card's rounded shape and the button system of design.md ("Common parts").
+describe('the sign-in and report pages of the new look (#327)', () => {
+  const read = (p: string) => readFileSync(path.join(__dirname, 'src', p), 'utf8')
+
+  test('the auth card has the 22px radius of the spec', () => {
+    expect(blockOf('.auth-card {')).toContain('border-radius: var(--radius-card)')
+  })
+
+  test('the sign-in pages name the button system, not the old .btn classes', () => {
+    for (const p of ['pages/SignInPage.tsx', 'pages/SetPasswordPage.tsx', 'pages/InvitePage.tsx']) {
+      const source = read(p)
+      expect(source, p).not.toMatch(/className="btn[ "]/)
+      expect(source, p).not.toContain('btn--accent')
+    }
+  })
+
+  test('the report page names the button system, not the old .btn classes', () => {
+    const source = read('pages/EquipmentReportPage.tsx')
+    expect(source).not.toMatch(/className="btn[ "]/)
+    expect(source).not.toContain('btn--accent')
+    expect(source).not.toContain('btn--small')
+  })
+})
