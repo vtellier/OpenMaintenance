@@ -41,7 +41,7 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   await expect(modal.getByText('Replaced Meter Keep', { exact: true })).toBeVisible()
   await expect(modal.getByRole('button', { name: 'Change' })).toHaveCount(0)
   await expect(modal.getByLabel('One-off repair')).toHaveCount(0)
-  await expect(modal.getByLabel('What was fixed')).toHaveValue('Hour-meter replaced')
+  await expect(modal.getByLabel('What was fixed')).toHaveValue('Hour meter replaced')
   await expect(page.getByLabel('Old counter\'s last reading')).toHaveValue('1491')
   await expect(page.getByLabel('New counter\'s first reading')).toHaveValue('0')
 

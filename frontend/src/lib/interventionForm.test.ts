@@ -484,17 +484,18 @@ describe('showsHours', () => {
 })
 
 // A reading lower than the equipment's current one is allowed, and warned
-// about inline under Hours (doc/gui/interventions.md, "Validation rules").
+// about inline under Hours with the spec's words (doc/gui/interventions.md,
+// "Step 2: details", 3).
 describe('hoursWarning', () => {
   it("warns when the reading entered is lower than the equipment's current one", () => {
     expect(hoursWarning({ equipmentId: 1, hours: 100 }, ctx)).toBe(
-      "Lower than the equipment's current reading of 120 h. The equipment's hour meter reading will not be lowered.",
+      'Lower than the current 120 h. The equipment keeps its reading.',
     )
   })
 
   it('a reading of 0 is a reading: it warns too when the equipment has one', () => {
     expect(hoursWarning({ equipmentId: 1, hours: 0 }, ctx)).toBe(
-      "Lower than the equipment's current reading of 120 h. The equipment's hour meter reading will not be lowered.",
+      'Lower than the current 120 h. The equipment keeps its reading.',
     )
   })
 

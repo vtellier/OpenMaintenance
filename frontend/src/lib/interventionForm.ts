@@ -111,7 +111,7 @@ export function prefill(source: InterventionFormSource, ctx: InterventionFormCon
     return {
       ...newLog(source.replacement.equipmentId, null, ctx),
       isExceptional: true,
-      exceptionalLabel: 'Hour-meter replaced',
+      exceptionalLabel: 'Hour meter replaced',
       replacement: { meterStart: 0 },
     }
   }
@@ -207,8 +207,8 @@ export function showsHours(form: Pick<InterventionFormValues, 'equipmentId' | 'r
 
 /**
  * The warning under Hours when the reading entered is lower than the
- * equipment's current one: the save stays allowed, and the equipment's hours
- * are not lowered (doc/gui/interventions.md, "Validation rules"). Null when
+ * equipment's current one: the save stays allowed, and the equipment keeps
+ * its reading (doc/gui/interventions.md, "Step 2: details", 3). Null when
  * there is nothing to warn about: no reading entered, or no current one to
  * compare with, or a reading of an hour-meter replaced since.
  */
@@ -216,7 +216,7 @@ export function hoursWarning(form: Pick<InterventionFormValues, 'equipmentId' | 
   if (form.replacement || replacementAfter(ctx.interventions ?? [], form.equipmentId, form.date)) return null
   const current = startingReading(form.equipmentId, ctx)
   if (form.hours == null || current == null || form.hours >= current) return null
-  return `Lower than the equipment's current reading of ${formatHours(current)}. The equipment's hour meter reading will not be lowered.`
+  return `Lower than the current ${formatHours(current)}. The equipment keeps its reading.`
 }
 
 /**
