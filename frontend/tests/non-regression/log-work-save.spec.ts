@@ -208,3 +208,32 @@ test('a save whose answer never arrives says to check the history before saving 
   await expect(page.getByText('No answer from the server. Check the history before saving again.')).toBeVisible()
   await expect(page.getByText('Failed to save the jobs')).toHaveCount(0)
 })
+
+test('a refusal under a job off-screen at Save scrolls to it', async ({ page, expectErrors }) => {
+  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'LWS5 Engine', commissioned_at: '2020-01-01', tracks_hours: true, hours: 100 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'LWS5 Oil change', months_interval: 1 })
+  const boat = await apiPost(page, '/spaces/my-space/equipments', { name: 'LWS5 Boat', commissioned_at: day(0) })
+  for (let i = 1; i <= 9; i++) {
+    await apiPost(page, '/spaces/my-space/tasks', { equipment_id: boat.id, name: `LWS5 Task ${String(i).padStart(2, '0')}`, months_interval: 12 })
+  }
+
+  await page.goto('/s/my-space/log')
+  // The refused job is ticked first: it is the first job, at the top of a long step 2.
+  await taskRow(page, 'LWS5 Oil change').getByRole('checkbox').check()
+  for (let i = 1; i <= 9; i++) {
+    await taskRow(page, `LWS5 Task ${String(i).padStart(2, '0')}`).getByRole('checkbox').check()
+  }
+  await page.getByRole('button', { name: 'Continue with 10 jobs' }).click()
+  await page.getByLabel('LWS5 Engine, hours').fill('-5')
+
+  // At the Save bar, at the bottom of the form, the first job is off-screen.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  expectErrors(failedRequest('/api/spaces/my-space/interventions/batch', 400))
+  await saveButton(page).click()
+
+  // The server's reason shows under the job concerned, and the page scrolls to it.
+  const refusal = job(page, 'LWS5 Oil change').getByRole('alert')
+  await expect(refusal).toContainText('Hours cannot be negative')
+  await expect(refusal).toBeInViewport()
+})
