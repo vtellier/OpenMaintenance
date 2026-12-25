@@ -40,7 +40,7 @@ test('a job deleted while an older reload is still loading does not come back wh
 
   // Delete the second job: its reload lands first and shows it gone.
   await secondJob.getByRole('button', { name: 'Del' }).click()
-  const confirm = page.locator('.modal')
+  const confirm = page.locator('.dialog')
   await confirm.getByRole('button', { name: 'Delete' }).click()
   await expect(confirm).toBeHidden()
   await expect(firstJob).toBeVisible()
