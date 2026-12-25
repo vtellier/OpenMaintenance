@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SearchItem, SearchResults } from '@generated/api'
 import {
-  SEARCH_KINDS, isSearchFocusKey, nothingFound, nothingFoundText, passageIsName, searchDebounceMs, searchFailedText, searchHref,
+  SEARCH_KINDS, isSearchFocusKey, nothingFound, nothingFoundText, passageIsName, passagePiecesOf, searchDebounceMs, searchFailedText, searchHref,
   searchIntroText, searchMaxQuery, searchMinChars, searchOpenHref, searchQueryOf, searchRowOf, searchSectionsOf, showAllText,
 } from '@/lib/search'
 
@@ -206,6 +206,32 @@ describe('passageIsName', () => {
       passage: [{ text: 'A'.repeat(100), match: true }],
     }), 'my-space')
     expect(passageIsName(long)).toBe(false)
+  })
+})
+
+describe('passagePiecesOf', () => {
+  it('gives every piece a key no other piece of the passage shares', () => {
+    const keys = passagePiecesOf([
+      { text: 'foo', match: true },
+      { text: ' bar ', match: false },
+      { text: 'foo', match: true },
+    ]).map(piece => piece.key)
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it('keys the same passage the same way on every call, and a changed passage differently', () => {
+    const passage = [{ text: 'foo', match: true }, { text: ' bar', match: false }]
+    const keys = passagePiecesOf(passage).map(piece => piece.key)
+    expect(passagePiecesOf(passage).map(piece => piece.key)).toEqual(keys)
+    const changed = [{ text: 'fo', match: true }, { text: 'o bar', match: false }]
+    expect(passagePiecesOf(changed).map(piece => piece.key)).not.toEqual(keys)
+  })
+
+  it('keeps the text and match of each piece', () => {
+    const [piece] = passagePiecesOf([{ text: 'Hélice', match: true }])
+    expect(piece.text).toBe('Hélice')
+    expect(piece.match).toBe(true)
+    expect(typeof piece.key).toBe('string')
   })
 })
 

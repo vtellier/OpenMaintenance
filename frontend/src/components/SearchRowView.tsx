@@ -1,6 +1,8 @@
+import { Fragment } from 'react'
+import type { SearchPiece } from '@generated/api'
 import { Icon } from '@/components/icons'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
-import { passageIsName } from '@/lib/search'
+import { passageIsName, passagePiecesOf } from '@/lib/search'
 import type { SearchRow, SearchRowDocument } from '@/lib/search'
 
 interface SearchRowViewProps {
@@ -35,14 +37,12 @@ export function SearchRowView({ row, onOpenDocument }: SearchRowViewProps) {
       {thumbnail !== null && <span className="list-row__thumb">{thumbnail}</span>}
       <span className="list-row__text">
         <span className="list-row__title">
-          {nameMatched
-            ? row.passage.map((piece, i) => piece.match ? <mark key={i}>{piece.text}</mark> : piece.text)
-            : row.name}
+          {nameMatched ? passageView(row.passage) : row.name}
         </span>
         {row.equipmentLine !== '' && <span className="list-row__subtitle">{row.equipmentLine}</span>}
         {!nameMatched && (
           <span className="list-row__subtitle">
-            {row.passage.map((piece, i) => piece.match ? <mark key={i}>{piece.text}</mark> : piece.text)}
+            {passageView(row.passage)}
           </span>
         )}
       </span>
@@ -67,4 +67,15 @@ export function SearchRowView({ row, onOpenDocument }: SearchRowViewProps) {
   }
   if (row.href === null) return <div className="list-row">{body}</div>
   return <a className="list-row" href={row.href}>{body}</a>
+}
+
+/**
+ * A passage's pieces, the matched words highlighted (doc/gui/search.md,
+ * "Results"). Every child carries the piece's stable key (passagePiecesOf),
+ * never its index in the array.
+ */
+function passageView(passage: SearchPiece[]) {
+  return passagePiecesOf(passage).map(piece => piece.match
+    ? <mark key={piece.key}>{piece.text}</mark>
+    : <Fragment key={piece.key}>{piece.text}</Fragment>)
 }

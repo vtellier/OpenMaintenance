@@ -210,6 +210,27 @@ export function passageIsName(row: SearchRow): boolean {
   return row.name !== '' && row.passage.map(piece => piece.text).join('') === row.name
 }
 
+/** One piece of a passage with its key, from passagePiecesOf. */
+export interface SearchPieceView extends SearchPiece {
+  key: string
+}
+
+/**
+ * The pieces of a passage, each with a key stable across renders: its start
+ * offset in the passage's text, which no other piece of the passage shares
+ * (the API cuts contiguous, non-empty pieces, doc/gui/search.md, "API"). An
+ * array index would reuse a piece's DOM when the words change under the same
+ * row.
+ */
+export function passagePiecesOf(passage: SearchPiece[]): SearchPieceView[] {
+  let offset = 0
+  return passage.map(piece => {
+    const view = { ...piece, key: String(offset) }
+    offset += piece.text.length
+    return view
+  })
+}
+
 /** One section of the results, with its rows. */
 export interface SearchSectionView {
   kind: SearchKind
