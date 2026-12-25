@@ -147,8 +147,13 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     const call = ++reloads.current
     let fresh: EquipmentRow | null = null
     try {
-      const [eq, ts, invs, allTs, phs, grs] = await Promise.all([
-        equipmentApi.getEquipment({ id: equipmentId }, { signal }),
+      // The equipment first, its sub-resources only once it has loaded: on
+      // another space's address it is not found, and asking for its photos
+      // and tasks too would log 404s the page did not need to make.
+      const eq = await equipmentApi.getEquipment({ id: equipmentId }, { signal })
+      if (signal?.aborted) return null
+      fresh = toEquipmentRow(eq)
+      const [ts, invs, allTs, phs, grs] = await Promise.all([
         taskApi.listTasksByEquipment({ equipmentId, today: apiToday() }, { signal }),
         interventionApi.listInterventions({ slug }, { signal }),
         taskApi.listTasks({ slug, today: apiToday() }, { signal }),
@@ -156,7 +161,6 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         groupApi.listGroups({ slug }, { signal }),
       ])
       if (signal?.aborted) return null
-      fresh = toEquipmentRow(eq)
       if (call !== reloads.current) return fresh
       setLoadError(null)
       const equipmentTasks = ts.map(toTaskRow)
