@@ -2,14 +2,15 @@ import { API, apiPost, expect, test, type Page } from '../fixtures'
 
 /**
  * Flow, not a bug: a photo added to a past intervention, opened full screen
- * and deleted, on the real backend (doc/gui/interventions.md, "Photos"); and
+ * and deleted, on the real backend (doc/gui/photos.md, "Photo grid"); and
  * a reading lower than the equipment's (doc/gui/interventions.md,
  * "Validation rules", "Side effects on save"). Since #323 the reading flows
  * go through the Log work screen, opened from the equipment page's Log work
- * link. Refused uploads are pinned by photo-upload-error-shows-reason.spec.ts,
- * missing photos by missing-file-says-so.spec.ts, the grid itself by
- * photo-grid.spec.ts (#320).
- * Issue: #150, #323
+ * link; since #324 slice 3 the photos live on the past-work page a History
+ * row opens, not in the edit form. Refused uploads are pinned by
+ * photo-upload-error-shows-reason.spec.ts, missing photos by
+ * missing-file-says-so.spec.ts, the grid itself by photo-grid.spec.ts (#320).
+ * Issue: #150, #323, #324
  */
 
 // A 1×1 PNG.
@@ -26,49 +27,51 @@ function doneBefore(page: Page) {
 test('a photo added to a past intervention shows in its grid and in the history, opens full screen, and is deleted after a confirmation', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Flow Winch' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Flow Service winch', months_interval: 12 })
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
 
-  // Scoped to its equipment: the run shares one database, and the page shows
-  // the first 50 rows of the whole list, which earlier specs may have filled.
-  await page.goto(`/s/my-space/history?equipment=${eq.id}`)
-  const row = page.locator('.history-item').filter({ hasText: 'Photo Flow Service winch' })
-  await row.getByRole('button', { name: 'Edit' }).click()
-  const modal = page.locator('.modal')
-  await expect(modal.getByText('No photos yet.')).toBeVisible()
+  // The photos live on the past-work page (#324, slice 3).
+  await page.goto(`/s/my-space/history/${inv.id}`)
+  const photos = page.locator('.photo-section')
+  await expect(photos.getByText('No photos yet.')).toBeVisible()
 
-  await modal.getByLabel('Add a photo', { exact: true }).setInputFiles({
+  await photos.getByLabel('Add a photo', { exact: true }).setInputFiles({
     name: 'photo-flow-drum.png', mimeType: 'image/png', buffer: PNG,
   })
-  const thumb = modal.locator('.photo-thumb__img[data-original-name="photo-flow-drum.png"]')
+  const thumb = photos.locator('.photo-thumb__img[data-original-name="photo-flow-drum.png"]')
   await expect(thumb).toBeVisible()
   // The alt text says what the photo belongs to: the task's name
   // (doc/gui/design.md, "Accessibility").
   await expect(thumb).toHaveAttribute('alt', 'Photo 1 of Photo Flow Service winch')
-  await expect(modal.getByText('No photos yet.')).toHaveCount(0)
+  await expect(photos.getByText('No photos yet.')).toHaveCount(0)
 
-  await modal.locator('.photo-thumb__button').click()
+  await photos.locator('.photo-thumb__button').click()
   const viewer = page.locator('.photo-viewer')
   await expect(viewer.locator('.photo-viewer__img')).toBeVisible()
   // A click beside the photo closes it.
   await viewer.click({ position: { x: 5, y: 300 } })
   await expect(viewer).toHaveCount(0)
 
-  await modal.getByRole('button', { name: 'Cancel' }).click()
+  // A photo is saved as soon as it is chosen: a reload keeps it.
   await page.reload()
-  // The row shows the job's first photo as its picture.
+  await expect(photos.locator('.photo-thumb__img[data-original-name="photo-flow-drum.png"]')).toBeVisible()
+
+  // The History row shows the job's first photo as its picture.
+  await page.goto(`/s/my-space/history?equipment=${eq.id}`)
+  const row = page.locator('.history-item').filter({ hasText: 'Photo Flow Service winch' })
   await expect(row.locator('.history-item__photo')).toBeVisible()
 
-  await row.getByRole('button', { name: 'Edit' }).click()
-  // A present photo is deleted from the viewer's ⋯ (doc/gui/photos.md, "Photo grid").
-  await modal.locator('.photo-thumb__button').click()
+  // The row opens the past-work page; a present photo is deleted from the
+  // viewer's ⋯ (doc/gui/photos.md, "Photo grid").
+  await row.click()
+  await photos.locator('.photo-thumb__button').click()
   const viewer2 = page.locator('.photo-viewer')
   await viewer2.getByRole('button', { name: 'More actions for photo-flow-drum.png' }).click()
   await page.getByRole('menuitem', { name: 'Delete photo' }).click()
   const confirm = page.locator('.photo-confirm')
   await expect(confirm).toContainText('Delete this photo? This can\'t be undone.')
   await confirm.getByRole('button', { name: 'Delete' }).click()
-  await expect(modal.locator('.photo-thumb__img[data-original-name="photo-flow-drum.png"]')).toHaveCount(0)
-  await expect(modal.getByText('No photos yet.')).toBeVisible()
+  await expect(photos.locator('.photo-thumb__img[data-original-name="photo-flow-drum.png"]')).toHaveCount(0)
+  await expect(photos.getByText('No photos yet.')).toBeVisible()
 })
 
 test('a reading lower than the equipment\'s is saved with the intervention, and the equipment keeps its reading', async ({ page }) => {
