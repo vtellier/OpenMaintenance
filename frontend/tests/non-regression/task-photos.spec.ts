@@ -53,11 +53,11 @@ test('a photo added to a task on its page shows in its grid and on the equipment
   // carries it as its picture: the emoji fallback is gone from the row.
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const photos = part(page, 'Photos')
-  await expect(photos.getByRole('img', { name: 'task-photo-drum.png' })).toBeVisible()
+  await expect(photos.locator('img[data-original-name="task-photo-drum.png"]')).toBeVisible()
   const row = part(page, 'Maintenance program').locator('.list-row').filter({ hasText: 'Task Photo Grease drum' })
   await expect(row.locator('.list-row__emoji')).toHaveCount(0)
   await page.reload()
-  await expect(photos.getByRole('img', { name: 'task-photo-drum.png' })).toBeVisible()
+  await expect(photos.locator('img[data-original-name="task-photo-drum.png"]')).toBeVisible()
   await expect(row.locator('.list-row__emoji')).toHaveCount(0)
 
   // Deleted on the task's page, the photo goes from the equipment page too.
@@ -77,7 +77,7 @@ test('a photo added to a task on its page shows in its grid and on the equipment
   await expect(page.getByLabel('Add a photo', { exact: true })).toBeVisible()
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(photos.getByRole('img', { name: 'task-photo-drum.png' })).toHaveCount(0)
+  await expect(photos.locator('img[data-original-name="task-photo-drum.png"]')).toHaveCount(0)
   await expect(photos).toContainText('No photos yet. Those you add to tasks and past work appear here too.')
   await expect(row.locator('.list-row__emoji')).toHaveCount(1)
   await page.reload()
