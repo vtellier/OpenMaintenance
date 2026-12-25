@@ -5,7 +5,7 @@ import { API, expect, test } from '../fixtures'
  * Since #321 saving a new task opens its page, and the equipment page lists
  * it when the browser comes back: the list is never stale.
  * Roadmap: Milestone 10 — "Task list not refreshed after add"
- * Fixed in: open
+ * Fixed in: issue #321
  */
 test('a newly added task shows without a page reload: its page opens, and the list has it', async ({ page }) => {
   const eqRes = await page.request.post(`${API}/spaces/my-space/equipments`, {
