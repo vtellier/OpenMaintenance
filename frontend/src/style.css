@@ -3304,6 +3304,27 @@ a.space-row:hover {
   gap: 12px;
 }
 
+/* The main button fills the row (the prototype's .row2 > .p). */
+.task-actions .button--main {
+  flex: 1;
+}
+
+/* The title and its timing: 6 px apart, without the browser's default
+   margins. The timing is bold unless the task is OK, as the prototype's late
+   and muted timings are (doc/gui/dashboard.md, "Timing text"). */
+.task-head h1 {
+  margin: 0;
+}
+
+.task-head p {
+  margin: 6px 0 0;
+}
+
+.task-timing.text-late,
+.task-timing.text-warning {
+  font-weight: 600;
+}
+
 /* The set-aside note of the task page (doc/gui/tasks.md, "Task page"): why
    the task is in "Can't do yet", who or what and the return date, and the
    actions on it. */

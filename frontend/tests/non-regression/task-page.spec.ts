@@ -168,3 +168,50 @@ test('a failed load says so, and Try again recovers', async ({ page, expectError
   await expect(page.getByRole('heading', { name: 'TP Retry Task', level: 1 })).toBeVisible()
   await expect(page.getByText('Could not load the task. Try again.')).toHaveCount(0)
 })
+
+test('the timing sits 6 px under the title, bold unless the task is OK, and the main button fills the row', async ({ page }) => {
+  // Overdue by hours: 500 h now, due at 200 h.
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Layout Boat', tracks_hours: true, hours: 500 })
+  const late = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Layout oil', hours_interval: 100 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: late.id, date: '2026-12-01', hours_at: 100 })
+  // OK: done today, due in 12 months.
+  const ok = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Layout belts', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: ok.id, date: new Date().toISOString().slice(0, 10) })
+
+  await page.goto(`/s/my-space/tasks/${late.id}`)
+
+  // 6 px between the title and the timing, no browser-default margins.
+  const title = page.getByRole('heading', { name: 'TP Layout oil', level: 1 })
+  const timing = page.getByText('300 h over. It was due at 200 h.')
+  await expect(title).toBeVisible()
+  await expect(timing).toBeVisible()
+  const titleBox = await title.boundingBox()
+  const timingBox = await timing.boundingBox()
+  expect(titleBox).not.toBeNull()
+  expect(timingBox).not.toBeNull()
+  expect(Math.round(timingBox!.y - (titleBox!.y + titleBox!.height))).toBe(6)
+
+  // Bold when the task is not OK (the prototype's late timing).
+  expect(await timing.evaluate(el => getComputedStyle(el).fontWeight)).toBe('600')
+
+  // The main button fills the row: Log work and Set aside exactly fill it.
+  const actions = page.locator('.task-actions')
+  const mainButton = actions.getByRole('button', { name: 'Log work' })
+  const asideButton = actions.getByRole('button', { name: 'Set aside' })
+  await expect(mainButton).toBeVisible()
+  await expect(asideButton).toBeVisible()
+  const rowBox = await actions.boundingBox()
+  const mainBox = await mainButton.boundingBox()
+  const asideBox = await asideButton.boundingBox()
+  const gap = parseFloat(await actions.evaluate(el => getComputedStyle(el).columnGap))
+  expect(rowBox).not.toBeNull()
+  expect(mainBox).not.toBeNull()
+  expect(asideBox).not.toBeNull()
+  expect(Math.abs(mainBox!.width + gap + asideBox!.width - rowBox!.width)).toBeLessThanOrEqual(1)
+
+  // An OK task's timing keeps the normal weight (the prototype's muted one).
+  await page.goto(`/s/my-space/tasks/${ok.id}`)
+  const okTiming = page.getByText(/Next on /)
+  await expect(okTiming).toBeVisible()
+  expect(await okTiming.evaluate(el => getComputedStyle(el).fontWeight)).toBe('400')
+})

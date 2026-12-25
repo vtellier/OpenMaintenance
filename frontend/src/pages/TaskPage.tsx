@@ -234,10 +234,12 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
 
       <div className="task-columns">
         <div className="task-main">
-          <h1>{task.name}</h1>
-          {outOfService
-            ? <p className="text-muted">{outOfServiceText(eq.name ?? '')}</p>
-            : timing !== null && <p className={`text-${timing.color}`}>{timing.long}</p>}
+          <div className="task-head">
+            <h1>{task.name}</h1>
+            {outOfService
+              ? <p className="text-muted">{outOfServiceText(eq.name ?? '')}</p>
+              : timing !== null && <p className={`task-timing text-${timing.color}`}>{timing.long}</p>}
+          </div>
           {task.setAside != null && (
             <div className="set-aside-note">
               <p className="set-aside-note__title">{setAsideNoteTitle(task.setAside.reason)}</p>
