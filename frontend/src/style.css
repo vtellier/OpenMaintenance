@@ -398,6 +398,101 @@ a { color: var(--link); }
   }
 }
 
+/* The space's drawing, on the right of the deep background (doc/spaces.md,
+   "Drawing"); the header keeps the height the drawing needs, and the gear
+   stays above it. */
+.home-header--drawn .home-header__inner {
+  min-height: 150px;
+}
+
+.home-header__drawing {
+  position: absolute;
+  right: 32px;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.home-header__gear {
+  z-index: 1;
+}
+
+@media (max-width: 1023px) {
+  .home-header__drawing {
+    right: 16px;
+  }
+}
+
+/* ── Do next (doc/gui/dashboard.md, "Do next"; DashboardPage.tsx) ── */
+
+.do-next__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.do-next__header h2 {
+  margin: 0;
+}
+
+.do-next__subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.do-next__count {
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.do-next__empty {
+  margin: 14px 0 0;
+}
+
+.do-next__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+/* On a phone the first card is the largest, spanning the grid's columns,
+   and the only one that carries the buttons (doc/gui/dashboard.md, "Do next"). */
+.do-next__grid .card:first-child {
+  grid-column: 1 / -1;
+}
+
+.do-next__grid .card:not(:first-child) .card__actions {
+  display: none;
+}
+
+.do-next__more {
+  margin-top: 12px;
+}
+
+.do-next__rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+@media (min-width: 1024px) {
+  .do-next__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .do-next__grid .card:first-child {
+    grid-column: auto;
+  }
+
+  .do-next__grid .card:not(:first-child) .card__actions {
+    display: flex;
+  }
+}
+
 /* ── Page ── */
 
 .page { }

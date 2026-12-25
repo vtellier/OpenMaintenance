@@ -3,22 +3,33 @@ import type { ReactNode } from 'react'
 import type { Space } from '@generated/api/models/Space'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { Card } from '@/components/Card'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
+import { HomeDrawing } from '@/components/HomeDrawing'
 import { Icon } from '@/components/icons'
+import { ListRow } from '@/components/ListRow'
+import { Message } from '@/components/Message'
+import { SetAsideFormModal } from '@/components/SetAsideFormModal'
 import { SpaceSwitcher } from '@/components/SpaceSwitcher'
 import { apiToday, longDateText, today } from '@/lib/calendar-date'
-import { dueLine, dueTaskBlocks } from '@/lib/dashboard'
+import { blockTasks, dueLine, dueTaskBlocks } from '@/lib/dashboard'
 import type { DueTaskBlock } from '@/lib/dashboard'
-import { formatHours } from '@/lib/format'
+import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, mayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
+import { shownIcon } from '@/lib/equipmentForm'
 import { statusBadge } from '@/lib/equipmentGroups'
+import { formatHours } from '@/lib/format'
 import { bannerRowClasses, freshnessBanner, sameHoursReading, saveSameHours } from '@/lib/hourMeterFreshness'
 import { lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
+import { logWorkHref } from '@/lib/logWorkStep1'
+import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
-import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
-import { relativeTime } from '@/lib/timestamp'
+import type { EquipmentRow, InterventionRow, SetAsideRow, TaskRow } from '@/lib/rows'
+import { SET_ASIDE_MESSAGE, bringBack, saveSetAside, setAsideInputOfRow } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { showSwitcher } from '@/lib/spaces'
+import { timingText } from '@/lib/timingText'
+import { relativeTime } from '@/lib/timestamp'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -28,15 +39,17 @@ interface DashboardPageProps {
   slug: string
   /** The current space's name, for Home's header; null when the list could not be read. */
   spaceName: string | null
-  /** The account's spaces, for the switcher in Home's header; null when the list could not be read. */
+  /** The account's spaces, for the switcher and the drawing of Home's header; null when the list could not be read. */
   spaces: ReadonlyArray<Space> | null
 }
 
 /**
  * The Dashboard: Home's header (the space's name — the switcher with two
- * spaces or more —, today's date, and on a phone the Settings gear), then the
- * hour-meter freshness banner, then the overdue, incomplete and due soon tasks
- * grouped by equipment, each with Log work (doc/gui/dashboard.md).
+ * spaces or more —, today's date, the space's drawing, and on a phone the
+ * Settings gear), then Do next (the overdue tasks not set aside, the first
+ * three as cards, the rest unfolded as rows), then the hour-meter freshness
+ * banner, then the due tasks that are not overdue, grouped by equipment
+ * (doc/gui/dashboard.md).
  */
 export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
@@ -47,6 +60,12 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   // The task Done opened the intervention form for; null while it is closed.
   const [doneTaskId, setDoneTaskId] = useState<number | null>(null)
   const [sameHoursSavingId, setSameHoursSavingId] = useState<number | null>(null)
+  // The rest of Do next unfolded as rows, past the cards.
+  const [unfolded, setUnfolded] = useState(false)
+  // The task the Set aside form is open on; null while it is closed.
+  const [setAsideTarget, setSetAsideTarget] = useState<TaskRow | null>(null)
+  const [message, setMessage] = useState<{ text: string; onUndo?: () => void } | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state; leaving the page
@@ -100,13 +119,94 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     await reload()
   }
 
+  async function onSetAsideSaved(saved: TaskRow, previous: SetAsideRow | null) {
+    setSetAsideTarget(null)
+    setActionError(null)
+    setMessage({ text: SET_ASIDE_MESSAGE, onUndo: () => { void restoreSetAside(saved, previous) } })
+    // The list around the card changes too (the count, the cards after it):
+    // reload, as after the page's other saves.
+    await reload()
+  }
+
+  // Undo of a set-aside change: the values it had before, or brought back
+  // when it had none (doc/data-model.md, "Set aside").
+  async function restoreSetAside(task: TaskRow, previous: SetAsideRow | null) {
+    if (task.id == null) return
+    setActionError(null)
+    const result = previous == null
+      ? await bringBack(task.id, taskApi)
+      : await saveSetAside(task.id, setAsideInputOfRow(previous), taskApi)
+    if (result.task == null) {
+      setActionError(result.failure ?? 'Failed to undo')
+      return
+    }
+    setMessage(null)
+    await reload()
+  }
+
   let content: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
   else if (loadError) content = <div className="flash flash--error">{loadError}</div>
   else {
+    // Do next: the overdue tasks not set aside, most urgent first; the first
+    // three are cards, the rest unfold as rows (doc/gui/dashboard.md, "Do next").
+    const overdue = doNextTasks(tasks)
+    const cards = overdue.slice(0, DO_NEXT_CARDS)
+    const rest = overdue.slice(DO_NEXT_CARDS)
+    // The blocks below hold the due tasks that are not overdue.
+    const blocks = dueTaskBlocks(blockTasks(tasks))
     const { stale, fresh } = freshnessBanner(equipments)
-    const blocks = dueTaskBlocks(tasks)
     const rowProps = { slug, savingId: sameHoursSavingId, onSameHours: confirmSameHours }
+    const equipmentOf = (task: TaskRow) => equipments.find(e => e.id === task.equipmentId)
+
+    // A space with no equipment yet keeps its old empty state until the empty
+    // space of #325 slice 5 replaces it; Do next answers once there is one.
+    const doNext = equipments.length > 0 && (
+      <section className="do-next">
+        <div className="do-next__header">
+          <div>
+            <h2>Do next</h2>
+            <p className="do-next__subtitle">To stay on your maintenance programs</p>
+          </div>
+          <span className="do-next__count">{overdueCountText(overdue.length)}</span>
+        </div>
+        {overdue.length === 0 ? (
+          <p className="do-next__empty">{doNextEmptyText(mayBeOverdue(tasks))}</p>
+        ) : (
+          <>
+            <div className="do-next__grid">
+              {cards.map((task, index) => (
+                <DoNextCard
+                  key={task.id}
+                  slug={slug}
+                  task={task}
+                  equipment={equipmentOf(task)}
+                  main={index === 0}
+                  onSetAside={setSetAsideTarget}
+                />
+              ))}
+            </div>
+            {rest.length > 0 && (
+              <button
+                type="button"
+                className="button button--secondary do-next__more"
+                aria-expanded={unfolded}
+                onClick={() => setUnfolded(v => !v)}
+              >
+                {seeMoreText(rest.length, unfolded)}
+              </button>
+            )}
+            {unfolded && rest.length > 0 && (
+              <div className="do-next__rows">
+                {rest.map(task => (
+                  <DoNextRow key={task.id} slug={slug} task={task} equipment={equipmentOf(task)} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+    )
 
     let dueTasks: ReactNode
     if (blocks.length > 0) {
@@ -125,11 +225,12 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
         </p>
       )
     } else {
-      dueTasks = <p className="page__empty">You're all caught up. Nothing due right now.</p>
+      dueTasks = null
     }
 
     content = (
       <>
+        {doNext}
         {stale.length + fresh.length > 0 && (
           <div className="hours-banner">
             <div className="hours-banner__header">
@@ -156,20 +257,26 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const headerSwitcher = spaces !== null && showSwitcher(spaces)
     ? <SpaceSwitcher spaces={spaces} currentSlug={slug} currentPath={spacePath(slug)} />
     : null
+  // The space's drawing of the header; none or an unread list gives a plain one.
+  const drawing = spaces?.find(s => s.slug === slug)?.drawing
+  const headerClasses = ['home-header']
+  if (headerSwitcher !== null) headerClasses.push('home-header--switching')
+  if (drawing != null && drawing !== 'none') headerClasses.push('home-header--drawn')
 
   return (
     <>
       {/* Home's header brings its own <header> and <main>: it spans the full
           width and joins the top bar, outside the page column (doc/gui/
           dashboard.md, "Header"; the approved prototype). The space's name
-          is the page's h1; its drawing is not built yet. */}
-      <header className={headerSwitcher !== null ? 'home-header home-header--switching' : 'home-header'}>
+          is the page's h1. */}
+      <header className={headerClasses.join(' ')}>
         <div className="home-header__inner">
           <div className="home-header__title">
             {spaceName !== null && <h1 className="home-header__name">{spaceName}</h1>}
             {headerSwitcher}
             <p className="home-header__date">{longDateText(today())}</p>
           </div>
+          <HomeDrawing drawing={drawing} />
           {/* On a phone Settings is this gear; from 1024 px up it is a link of the top bar. */}
           <a className="icon-button home-header__gear" href="/settings" aria-label="Settings">
             <Icon name="gear" />
@@ -178,6 +285,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       </header>
       <main className="app-content">
         <section className="page">
+          {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
           {content}
           {doneTaskId != null && (
             <FullInterventionModal
@@ -190,9 +298,82 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
               onSaved={onDoneFormSaved}
             />
           )}
+          {setAsideTarget != null && (
+            <SetAsideFormModal
+              task={setAsideTarget}
+              onClose={() => setSetAsideTarget(null)}
+              onSaved={onSetAsideSaved}
+            />
+          )}
+          <Message text={message?.text ?? null} onUndo={message?.onUndo} onExpire={() => setMessage(null)} />
         </section>
       </main>
     </>
+  )
+}
+
+interface DoNextCardProps {
+  slug: string
+  task: TaskRow
+  /** The task's equipment; absent when the list did not give it. */
+  equipment: EquipmentRow | undefined
+  /** The first card: its Log work is the main button, the others' secondary. */
+  main: boolean
+  onSetAside: (task: TaskRow) => void
+}
+
+/**
+ * A card of Do next (doc/gui/dashboard.md, "Do next"): the equipment's
+ * picture, the task's name, its equipment and how late it is. The card opens
+ * the task page; its buttons are Log work, which opens the Log work screen
+ * with this task, and Set aside.
+ */
+function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps) {
+  if (task.id == null) return null
+  const timing = timingText(task)
+  // A photo missing on the server falls back to the emoji, as no photo would.
+  const photo = equipment?.photo != null && !equipment.photo.missing ? equipment.photo : null
+  return (
+    <Card
+      href={spacePath(slug, '/tasks/' + task.id)}
+      picture={photo != null
+        ? <img src={photoThumbnailUrl(photo.url)} alt={equipment?.name ?? ''} />
+        : <span className="card__emoji" aria-hidden="true">{shownIcon(equipment?.icon)}</span>}
+      title={task.name ?? ''}
+      line={<>{equipment?.name ?? ''} · <span className={'text-' + (timing?.color ?? 'muted')}>{timing?.short ?? ''}</span></>}
+    >
+      <a className={main ? 'button button--main' : 'button button--secondary'} href={logWorkHref(slug, { taskId: task.id, equipmentId: null })}>
+        Log work
+      </a>
+      <button type="button" className="button button--secondary" onClick={() => onSetAside(task)}>
+        Set aside
+      </button>
+    </Card>
+  )
+}
+
+interface DoNextRowProps {
+  slug: string
+  task: TaskRow
+  /** The task's equipment; absent when the list did not give it. */
+  equipment: EquipmentRow | undefined
+}
+
+/** A row of the unfolded rest of Do next: the task, its equipment, how late it is. */
+function DoNextRow({ slug, task, equipment }: DoNextRowProps) {
+  if (task.id == null) return null
+  const timing = timingText(task)
+  const photo = equipment?.photo != null && !equipment.photo.missing ? equipment.photo : null
+  return (
+    <ListRow
+      href={spacePath(slug, '/tasks/' + task.id)}
+      thumbnail={photo != null
+        ? <img src={photoThumbnailUrl(photo.url)} alt={equipment?.name ?? ''} />
+        : <span className="list-row__emoji" aria-hidden="true">{shownIcon(equipment?.icon)}</span>}
+      title={task.name ?? ''}
+      subtitle={equipment?.name ?? ''}
+      value={<span className={'text-' + (timing?.color ?? 'muted')}>{timing?.short ?? ''}</span>}
+    />
   )
 }
 
@@ -241,7 +422,7 @@ interface EquipmentBlockProps {
   onDone: (taskId: number) => void
 }
 
-/** An equipment's due tasks, most urgent first, each with Done. */
+/** An equipment's due tasks that are not overdue, most urgent first, each with Log work. */
 function EquipmentBlock({ slug, block, equipments, onDone }: EquipmentBlockProps) {
   const eq = equipments.find(e => e.id === block.equipmentId)
   if (!eq) {

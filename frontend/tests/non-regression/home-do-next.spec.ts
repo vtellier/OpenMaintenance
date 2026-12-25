@@ -12,10 +12,11 @@ import type { Page } from '../fixtures'
  * The run shares one database, wiped once per run, and files run
  * alphabetically with one worker. Only the first three overdue tasks are
  * cards, and only a card carries the buttons, so a test that clicks a
- * card's button gives its task a done date older than every clicking test
- * before it, to hold one of the three card slots when it runs (the other
- * specs' tasks stay under ~35 of urgency). The count is read back from the
- * API.
+ * card's button gives its task an urgency above every clicking test before
+ * it, to hold one of the three card slots when it runs. Urgency is the
+ * fraction of the interval elapsed (doc/data-model.md), so a done date in a
+ * 30-day month can outrank an older one in a 31-day month: the dates below
+ * keep wide margins. The count is read back from the API.
  */
 
 /** The local today plus offset days, as the app's today parameter reads it. */
@@ -37,7 +38,7 @@ async function makeOverdueTask(page: Page, equipmentName: string, taskName: stri
 
 /** Unfolds the overdue tasks past the three cards, when there are any. */
 async function unfoldDoNext(page: Page) {
-  await expect(page.getByRole('heading', { name: 'Do next' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Do next', exact: true })).toBeVisible()
   const more = page.getByRole('button', { name: /See \d+ more overdue/ })
   if (await more.count() > 0) await more.click()
 }
@@ -99,12 +100,15 @@ test('Do next cards the overdue tasks in urgency order, and unfolds the rest as 
     return t
   }
   // Created in an order unrelated to their urgency. Alpha and Beta hold the
-  // first two card slots: their done dates are older than every clicking
-  // test before this file (dashboard-*, done-opens-full-form-prefilled).
+  // first two card slots: the clicking tests before this file (dashboard-*,
+  // done-opens-full-form-prefilled) log their tasks done or clean them up,
+  // so nothing foreign outranks them. Beta's done date sits a year after
+  // Alpha's: urgency is the fraction of the interval elapsed, and a 30-day
+  // month would otherwise let a newer done date outrank an older one.
   await task('Do Next Gamma', '2020-01-01')
   const alpha = await task('Do Next Alpha', '2013-01-01')
   await task('Do Next Delta', '2023-01-01')
-  await task('Do Next Beta', '2013-06-01')
+  await task('Do Next Beta', '2014-06-01')
   await task('Do Next Epsilon', '2025-06-01')
   // A set-aside task leaves Do next.
   const parked = await task('Do Next Parked', '2010-06-01')
@@ -115,7 +119,7 @@ test('Do next cards the overdue tasks in urgency order, and unfolds the rest as 
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'Do Next Impeller', hours_interval: 100 })
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Do next' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Do next', exact: true })).toBeVisible()
   await expect(page.getByText('To stay on your maintenance programs')).toBeVisible()
 
   // The count on the right is the overdue tasks not set aside, as the API answers them.
@@ -247,8 +251,10 @@ test('Do next says nothing is late, and promises nothing when a task may be over
 test('on a phone, only the first card carries the buttons, and it is the largest', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Do Next Phone Boat' })
-  // The two oldest done dates of the run so far: the first and second cards.
-  for (const [name, doneDate] of [['Do Next Phone Alpha', '2012-01-01'], ['Do Next Phone Beta', '2012-06-01']] as const) {
+  // The two highest urgencies of the run so far: the first and second cards.
+  // Beta's done date sits months after Alpha's, clear of the month-length
+  // normalization (a 30-day interval can outrank an older 31-day one).
+  for (const [name, doneDate] of [['Do Next Phone Alpha', '2012-01-01'], ['Do Next Phone Beta', '2012-08-01']] as const) {
     const t = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name, months_interval: 1 })
     await apiPost(page, '/spaces/my-space/interventions', { task_id: t.id, date: doneDate })
   }

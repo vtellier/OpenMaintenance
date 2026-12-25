@@ -47,4 +47,13 @@ test("a refused save from Dashboard Done keeps the form open and shows the backe
   // The screen stays open, everything as typed.
   await expect(job).toBeVisible()
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2099-12-31')
+
+  // Clean up for the later files: the run shares one database, and this task
+  // would otherwise hold one of Do next's three card slots for them. Log the
+  // job today — the server's real today, not the browser's moved clock — so
+  // the task leaves Do next.
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const cleanup = await page.request.post(`${API}/spaces/my-space/interventions`, { data: { task_id: task.id, date: today } })
+  expect(cleanup.ok(), await cleanup.text()).toBeTruthy()
 })
