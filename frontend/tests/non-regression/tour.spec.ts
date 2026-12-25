@@ -254,3 +254,30 @@ test('the tour does not open over another dialog, the switcher\'s New space one 
   await expect(dialog).toBeVisible()
   await expect(dialog.getByLabel('Name')).toBeFocused()
 })
+
+test('a resize only re-places the tour: it neither scrolls back nor takes the focus again', async ({ page }) => {
+  await makeOverdueTask(page, 'Tour Resize Boat', 'Tour Resize Task')
+  await page.goto('/')
+
+  const tip = page.locator('.tour__tip')
+  await expect(tip).toBeVisible()
+  await expect(tip).toContainText('1 of 6')
+
+  // Scroll away from the part step 1 points at, and move the focus off Next.
+  const scrolled = await page.evaluate(() => {
+    window.scrollTo(0, document.body.scrollHeight)
+    return window.scrollY
+  })
+  expect(scrolled).toBeGreaterThan(0)
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Skip' })).toBeFocused()
+
+  // A resize resolves the steps again (the bars swap at the width's
+  // breakpoint): the hole and the card are placed again, but the page does
+  // not scroll back and the focus stays where it is.
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await settled(page)
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+  await expect(page.getByRole('button', { name: 'Skip' })).toBeFocused()
+  await expect(tip).toContainText('1 of 6')
+})

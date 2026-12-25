@@ -79,6 +79,11 @@ export function Tour({ onClose }: TourProps) {
   useDialogFocus(overlayRef)
 
   const current = steps[index] ?? null
+  // The step itself, not its resolved wrapper: a resize resolves the steps
+  // again into new wrappers around the same step objects, and the effect
+  // below is keyed on this, so a resize does not scroll back or take the
+  // focus again.
+  const step = current?.step ?? null
 
   /** Positions the hole over the current part and the card next to it. */
   const place = useCallback(() => {
@@ -104,13 +109,22 @@ export function Tour({ onClose }: TourProps) {
   }, [steps, index])
 
   // A new step: its part scrolls into view, the hole and the card are placed,
-  // and the primary button takes the focus.
+  // and the primary button takes the focus. Keyed on the step alone, not on
+  // the resolved list or on `place`: a resize re-resolves the steps around
+  // the same step objects and only re-places (the effect below).
   useLayoutEffect(() => {
     if (current === null) return
     scrollIntoView(current.el)
     place()
     primaryRef.current?.focus()
-  }, [current, place])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately keyed on the step alone; see the comment above.
+  }, [step])
+
+  // A resize (or any re-resolve of the steps) moves the parts: place the hole
+  // and the card again, without scrolling or moving the focus.
+  useEffect(() => {
+    place()
+  }, [place])
 
   // A scroll moves the parts: the hole follows. A resize can swap the bars
   // and move a part off the screen: the steps are resolved again.
