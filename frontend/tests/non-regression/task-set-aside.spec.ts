@@ -87,9 +87,10 @@ test('Set aside on the task page shows the note, and Undo takes it back', async 
   await expect(note).toBeVisible()
   expect(await note.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await tokenBackground(page, '--mint'))
 
-  // The message says what happened, with Undo. The page holds several status
-  // regions (the NavBar's and the photo upload's), so name the message by its text.
-  const message = page.getByRole('status').filter({ hasText: 'Set aside.' })
+  // The message says what happened, with Undo. The task page carries two
+  // status regions, the photo grid's and the page's own: the bubble is
+  // rendered only by the region that has a text.
+  const message = page.locator('.message')
   await expect(message).toContainText('Set aside.')
   await message.getByRole('button', { name: 'Undo' }).click()
 
@@ -111,7 +112,7 @@ test('Bring back on the note acts at once, and Undo puts the set-aside back', as
   await expect(page).toHaveURL(`/s/my-space/tasks/${task.id}`)
   await expect(page.getByText("Can't do yet: needs the right moment")).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('button', { name: 'Set aside' })).toBeVisible()
-  const message = page.getByRole('status').filter({ hasText: 'Back with your other tasks.' })
+  const message = page.locator('.message')
   await expect(message).toContainText('Back with your other tasks.')
 
   // Undo sends the four values back as they were.
