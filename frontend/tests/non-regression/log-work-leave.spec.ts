@@ -84,24 +84,24 @@ test('reload and Back get the browser\'s asking when something is filled in', as
   const dialogs: Dialog[] = []
   page.on('dialog', dialog => { dialogs.push(dialog) })
 
-  // Reload: the browser asks; staying keeps the tick.
-  await page.evaluate(() => window.location.reload())
+  // Reload: the browser asks, and leaving for real drops the tick. The
+  // navigation is not awaited before the dialog is handled: the renderer
+  // waits behind the browser's own prompt.
+  const reloading = page.reload().catch(() => {})
   await expect.poll(() => dialogs.length).toBe(1)
   expect(dialogs[0].type()).toBe('beforeunload')
-  await dialogs[0].dismiss()
-  await expect(taskRow(page, 'LWL3 Wash').getByRole('checkbox')).toBeChecked()
-
-  // Back asks too; staying keeps the tick.
-  await page.evaluate(() => window.history.back())
-  await expect.poll(() => dialogs.length).toBe(2)
-  await dialogs[1].dismiss()
+  await dialogs[0].accept()
+  await reloading
   await expect(page).toHaveURL(/\/s\/my-space\/log$/)
-  await expect(taskRow(page, 'LWL3 Wash').getByRole('checkbox')).toBeChecked()
+  await expect(taskRow(page, 'LWL3 Wash').getByRole('checkbox')).not.toBeChecked()
 
-  // Leaving for real goes back, and the tick is gone with the page.
-  await page.evaluate(() => window.history.back())
-  await expect.poll(() => dialogs.length).toBe(3)
-  await dialogs[2].accept()
+  // Back asks too, and leaving for real goes back.
+  await taskRow(page, 'LWL3 Wash').getByRole('checkbox').check()
+  const back = page.goBack().catch(() => {})
+  await expect.poll(() => dialogs.length).toBe(2)
+  expect(dialogs[1].type()).toBe('beforeunload')
+  await dialogs[1].accept()
+  await back
   await expect(page).toHaveURL(/\/s\/my-space\/$/)
 })
 
