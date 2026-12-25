@@ -1,4 +1,4 @@
-import { API, apiPost, expect, test } from '../fixtures'
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 import type { Page } from '../fixtures'
 
 /**
@@ -165,4 +165,43 @@ test('giving a date from Home saves it, and the task leaves the block without a 
   const starting = interventions.find((i: { task_id: number }) => i.task_id === task.id)
   expect(starting.date).toBe(day(-60))
   expect(starting.comments).toBe('Starting point.')
+})
+
+test('Cancel after a partly refused save says what was saved and reloads Home', async ({ page, expectErrors }) => {
+  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'MBO Cancel Engine', tracks_hours: true })
+  await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: engine.id, name: 'MBO Cancel Impeller', months_interval: 12, hours_interval: 100,
+  })
+  await scopeLists(page, [engine.id])
+
+  // The intervention the form would save is refused; the reading goes through.
+  expectErrors(failedRequest('/api/spaces/my-space/interventions', 400))
+  await page.route('**/api/spaces/my-space/interventions', route =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Hours cannot be negative' }) })
+      : route.continue())
+
+  await page.goto('/')
+  const block = page.locator('.may-be-overdue')
+  await expect(block.getByRole('link', { name: 'MBO Cancel Impeller' })).toBeVisible()
+  await expect(block).toContainText('The app needs a date or a reading to follow them.')
+  await block.getByRole('button', { name: 'Give a date' }).click()
+  const dialog = page.getByRole('dialog', { name: 'MBO Cancel Impeller' })
+
+  await dialog.getByLabel('Last done', { exact: true }).fill(day(-30))
+  await dialog.getByLabel('Hour meter now', { exact: true }).fill('50')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  // The refused value keeps the form open with its reason; the reading is saved.
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Hours cannot be negative')).toBeVisible()
+
+  // Cancel closes the form, says what was saved, and reloads Home: the task
+  // still lacks its last done date, and no longer the reading.
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
+  await expect(block).toContainText("The app doesn't know when they were last done.")
+  await expect(block).not.toContainText('The app needs a date or a reading to follow them.')
+  expect((await (await page.request.get(`${API}/equipments/${engine.id}`)).json()).hours).toBe(50)
 })

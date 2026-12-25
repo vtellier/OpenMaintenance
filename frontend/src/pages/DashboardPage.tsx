@@ -660,9 +660,9 @@ interface ReadMetersModalProps {
   equipments: EquipmentRow[]
   onClose: () => void
   /**
-   * Called once every given reading is saved, with how many readings were
-   * saved over the form's saves: the page closes the form, shows the message
-   * and reloads.
+   * Called once every given reading is saved, and when the form closes after
+   * a partly refused save, with how many readings were saved over the form's
+   * saves: the page closes the form, shows the message and reloads.
    */
   onSaved: (saved: number) => void | Promise<void>
 }
@@ -677,7 +677,10 @@ interface ReadMetersModalProps {
  * when a field changed, and the dialog takes the focus and gives it back.
  */
 function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps) {
-  const [initialForm] = useState<ReadMetersValues>(() => newReadMetersForm(equipments))
+  // The values the form opened with, and the values as of the last save
+  // attempt: closing then asks only about what a save has not taken yet, so
+  // Cancel after a partly refused save still reports what was saved.
+  const [baseline, setBaseline] = useState<ReadMetersValues>(() => newReadMetersForm(equipments))
   const [form, setForm] = useState<ReadMetersValues>(() => newReadMetersForm(equipments))
   const [saving, setSaving] = useState(false)
   const [failures, setFailures] = useState<ReadMetersFailure[]>([])
@@ -698,20 +701,35 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
     }
     setSavedCount(total)
     setFailures(result.failures)
-    setForm(f => keepOnlyFailedReadings(f, result.failures))
+    // The readings saved are cleared, so a second Save does not save them
+    // again; the baseline follows, so closing now asks about nothing.
+    const kept = keepOnlyFailedReadings(form, result.failures)
+    setForm(kept)
+    setBaseline(kept)
     setSaving(false)
+  }
+
+  // Closing after a partly refused save reports what was saved and reloads
+  // Home, as a save that went through does; with nothing saved yet, the
+  // form simply closes.
+  function dismiss() {
+    if (savedCount === 0) {
+      onClose()
+      return
+    }
+    void onSaved(savedCount)
   }
 
   return (
     <FormDialog
       title={READ_METERS_TITLE}
-      initialValues={initialForm}
+      initialValues={baseline}
       values={form}
       saveLabel="Save"
       saveDisabled={!canSaveReadMeters(form, equipments)}
       onSave={onSave}
       saving={saving}
-      onClose={onClose}
+      onClose={dismiss}
     >
       <p className="form-field__hint">{READ_METERS_HINT}</p>
       {equipments.map(eq => {

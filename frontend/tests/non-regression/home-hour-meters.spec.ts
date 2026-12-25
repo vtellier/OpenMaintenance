@@ -216,3 +216,39 @@ test('Escape after typing asks Leave without saving?, and Leave closes without s
   expect(after.hours).toBe(100)
   await expect(page.locator('.hour-meters')).toContainText('HM Escape Engine')
 })
+
+test('Cancel after a partly refused save says what was saved and reloads Home', async ({ page, expectErrors }) => {
+  const alpha = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Cancel Alpha', tracks_hours: true, hours: 100 })
+  const beta = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Cancel Beta', tracks_hours: true, hours: 50 })
+  await scopeLists(page, [alpha.id, beta.id], [staleReading(alpha, 12), staleReading(beta, 12)])
+
+  // Alpha's reading is refused by the server; Beta's goes through.
+  expectErrors(failedRequest(`/api/equipments/${alpha.id}/hours`, 400))
+  await page.route(`**/api/equipments/${alpha.id}/hours`, route =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'hours cannot be lower than the current reading (200 h)' }) })
+      : route.continue())
+
+  await page.goto('/')
+  const block = page.locator('.hour-meters')
+  await expect(block.getByRole('heading', { name: '2 hour meters are due for a reading' })).toBeVisible()
+  await block.getByRole('button', { name: 'Read them' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
+  await dialog.getByLabel('HM Cancel Beta, read 12 days ago').fill('60')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  // The refused reading keeps the form open with its reason; the other is saved.
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('.form-field').filter({ hasText: 'HM Cancel Alpha' }).locator('.flash--error'))
+    .toHaveText('hours cannot be lower than the current reading (200 h)')
+
+  // Cancel closes the form, says what was saved, and reloads Home: the saved
+  // reading left the block, the refused one keeps its equipment there.
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Hour meter updated.')).toBeVisible()
+  await expect(block.getByRole('heading', { name: "HM Cancel Alpha's hour meter is due for a reading" })).toBeVisible()
+  await expect(block).not.toContainText('HM Cancel Beta')
+  expect((await (await page.request.get(`${API}/equipments/${beta.id}`)).json()).hours).toBe(60)
+  expect((await (await page.request.get(`${API}/equipments/${alpha.id}`)).json()).hours).toBe(100)
+})
