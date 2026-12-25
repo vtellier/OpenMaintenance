@@ -853,7 +853,7 @@ code {
   margin-left: auto;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
   .may-be-overdue .btn,
   .hour-meters .btn {
     width: 100%;
@@ -1052,7 +1052,7 @@ code {
   overflow: visible;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
   .coming-up__choices {
     width: 100%;
     justify-content: space-between;
@@ -1074,7 +1074,7 @@ code {
 
 /* On a computer the name sits in its own column left of the track, and the
    axis aligns with the track. */
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .coming-up__timeline {
     padding: 14px 20px 8px;
   }
@@ -1181,7 +1181,7 @@ code {
   background: var(--mint);
 }
 
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

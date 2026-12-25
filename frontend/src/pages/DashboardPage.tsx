@@ -85,8 +85,10 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   // Coming up's choices, remembered per browser (doc/gui/dashboard.md, "Coming up").
   const [comingUpPeriod, setComingUpPeriod] = useState<ComingUpPeriod>(() => readComingUpPeriod())
   const [showLateKept, setShowLateKept] = useState<boolean | null>(() => readShowLate())
-  // A phone starts with the late tasks hidden, a computer with them shown.
-  const [isPhone] = useState(() => window.matchMedia('(max-width: 899px)').matches)
+  // A phone starts with the late tasks hidden, a computer with them shown;
+  // the phone is the narrow side of the one 1024 px breakpoint (doc/gui/
+  // design.md, "Layout").
+  const [isPhone] = useState(() => window.matchMedia('(max-width: 1023px)').matches)
   const showLate = showLateOrDefault(showLateKept, isPhone)
   const [message, setMessage] = useState<{ text: string; onUndo?: () => void } | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)

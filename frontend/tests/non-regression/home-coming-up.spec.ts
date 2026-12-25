@@ -335,6 +335,28 @@ test('on a phone the late tasks start hidden under a "Late tasks" label, and not
   await deleteEquipments(page, [boat.id])
 })
 
+test('below the one 1024 px breakpoint Home takes the phone side, at 1000 px too', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 })
+  const boat = await apiPost(page, '/spaces/my-space/equipments', { name: 'Coming Up Mid Boat' })
+  const late = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: boat.id, name: 'Coming Up Mid Late', months_interval: 1 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: late.id, date: day(-40) })
+  const filter = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: boat.id, name: 'Coming Up Mid Filter', months_interval: 1 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: filter.id, date: day(-10) })
+  await scopeLists(page, [boat.id])
+
+  await page.goto('/')
+  // One breakpoint for the layout, 1024 px (doc/gui/design.md, "Layout"): at
+  // 1000 px the late tasks start hidden under the phone's label, and the
+  // rows keep the phone's stacked layout, not the computer's name column.
+  const checkbox = page.getByRole('checkbox', { name: 'Late tasks', exact: true })
+  await expect(checkbox).not.toBeChecked()
+  const row = page.locator('.coming-up__row').first()
+  await expect(row).toBeVisible()
+  expect(await row.evaluate(el => getComputedStyle(el).display)).toBe('block')
+
+  await deleteEquipments(page, [boat.id])
+})
+
 test('the timeline holds more than fifty tasks', async ({ page }) => {
   const boat = await apiPost(page, '/spaces/my-space/equipments', { name: 'Coming Up Many Boat' })
   // 55 tasks done today on a monthly interval: all due in about a month.
