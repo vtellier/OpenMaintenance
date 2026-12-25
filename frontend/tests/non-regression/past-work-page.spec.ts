@@ -78,8 +78,9 @@ test('a one-off repair reads with its own label, no task, and no comment', async
   await expect(page.getByRole('link', { name: 'Open the task' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Open Past Work OneOff Pump' })).toBeVisible()
 
-  // Opened from outside the app, Back leads to History.
+  // Opened from outside the app, Back leads to History, and says so.
   await expect(page.locator('.topbar__back')).toHaveAttribute('href', '/s/my-space/history')
+  await expect(page.locator('.topbar__back')).toContainText('History')
 })
 
 test('an hour-meter replacement reads its two readings with the total, as in the list', async ({ page }) => {
@@ -136,7 +137,8 @@ test('a History row opens the past-work page, and Back returns to the filters', 
   await expect(page).toHaveURL(`/s/my-space/history/${inv.id}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past Work Back Service')
 
-  // Back returns to the page it was opened from, with its filters.
+  // Back returns to the page it was opened from, with its filters, and names it.
+  await expect(page.locator('.topbar__back')).toContainText('History')
   await page.locator('.topbar__back').click()
   await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}`)
   await expect(page.locator('.history-item').filter({ hasText: 'Past Work Back Service' })).toBeVisible()
@@ -151,6 +153,9 @@ test('a task page\'s done row opens the past-work page', async ({ page }) => {
   await page.locator('.done-row').filter({ hasText: 'Past Work DoneRow note' }).click()
   await expect(page).toHaveURL(`/s/my-space/history/${inv.id}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past Work DoneRow Service')
+  // Back names where it leads: the task page it was opened from.
+  await expect(page.locator('.topbar__back')).toHaveAttribute('href', `/s/my-space/tasks/${task.id}`)
+  await expect(page.locator('.topbar__back')).toContainText('Past Work DoneRow Service')
 })
 
 test('a job that is gone says Not here any more', async ({ page, expectErrors }) => {

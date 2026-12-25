@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { doneOnText, pastWorkBackHref, pastWorkFacts, pastWorkHref, pastWorkTitle } from '@/lib/pastWork'
+import { doneOnText, pastWorkBackHref, pastWorkBackLabel, pastWorkFacts, pastWorkHref, pastWorkTitle } from '@/lib/pastWork'
 
 // The rules of the past-work page (doc/gui/history.md, "Past-work page";
 // navigation.md, "Pages below a section"). Pages only render them.
@@ -86,5 +86,34 @@ describe('pastWorkBackHref', () => {
     expect(pastWorkBackHref('my-space', 'not a url', ORIGIN)).toBe('/s/my-space/history')
     expect(pastWorkBackHref('my-space', ORIGIN + '/sign-in', ORIGIN)).toBe('/s/my-space/history')
     expect(pastWorkBackHref('my-space', ORIGIN + '//another-site.example', ORIGIN)).toBe('/s/my-space/history')
+  })
+})
+
+describe('pastWorkBackLabel', () => {
+  const equipmentHref = '/s/my-space/equipments/4'
+
+  it('names the task when Back leads to the job\'s task page', () => {
+    expect(pastWorkBackLabel('/s/my-space/tasks/12', '/s/my-space/tasks/12', 'Engine oil & filter change', equipmentHref, 'Main engine'))
+      .toBe('Engine oil & filter change')
+    // With the task page's own query, still the task's name.
+    expect(pastWorkBackLabel('/s/my-space/tasks/12?from=home', '/s/my-space/tasks/12', 'Engine oil & filter change', equipmentHref, 'Main engine'))
+      .toBe('Engine oil & filter change')
+  })
+
+  it('names the equipment when Back leads to its page', () => {
+    expect(pastWorkBackLabel(equipmentHref, '/s/my-space/tasks/12', 'Engine oil & filter change', equipmentHref, 'Main engine'))
+      .toBe('Main engine')
+  })
+
+  it('names the section otherwise, as taskBackLabel does', () => {
+    expect(pastWorkBackLabel('/s/my-space/history?equipment=4', '/s/my-space/tasks/12', 'Engine oil & filter change', equipmentHref, 'Main engine'))
+      .toBe('History')
+    expect(pastWorkBackLabel('/s/my-space/', '/s/my-space/tasks/12', 'Engine oil & filter change', equipmentHref, 'Main engine'))
+      .toBe('Home')
+    // Another task's page, or no task of the job: the section's name.
+    expect(pastWorkBackLabel('/s/my-space/tasks/99', '/s/my-space/tasks/12', 'Engine oil & filter change', equipmentHref, 'Main engine'))
+      .toBe('Task')
+    expect(pastWorkBackLabel('/s/my-space/tasks/12', null, null, equipmentHref, 'Main engine'))
+      .toBe('Task')
   })
 })
