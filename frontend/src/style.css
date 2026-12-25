@@ -803,7 +803,7 @@ code {
   margin: 24px 0;
   padding: 12px 14px;
   background: var(--peach);
-  border-radius: 22px;
+  border-radius: var(--radius-card);
 }
 
 .may-be-overdue > svg {
@@ -922,7 +922,7 @@ code {
 .coming-up__periods {
   display: flex;
   background: var(--mint);
-  border-radius: 22px;
+  border-radius: var(--radius-card);
   padding: 3px;
 }
 
@@ -949,7 +949,7 @@ code {
    text near the edge is cut by the card, never scrolling the page. */
 .coming-up__timeline {
   margin-top: 14px;
-  border-radius: 22px;
+  border-radius: var(--radius-card);
   background: var(--soft);
   padding: 12px 14px 6px;
   overflow: hidden;
