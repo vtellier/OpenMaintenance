@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   datesButtonText, filterValue, hasFilter, HISTORY_PAGE_SIZE, historyEmptyState, historyFiltersOf, historyHref,
   historyItemSubtitle, historyList, type HistoryFilters, historyYearSections, inDateRange,
-  parseFilterValue, stashHistoryView, stashedHistoryView, clearStashedHistoryView, visibleHistoryRows,
+  parseFilterValue, sameFilters, stashHistoryView, stashedHistoryView, clearStashedHistoryView, visibleHistoryRows,
 } from '@/lib/history'
 
 // The History screen's list, rows and filters (doc/gui/history.md).
@@ -341,5 +341,29 @@ describe('the view stashed over a full page load', () => {
     store.clear()
     store.set('openmaintenance:history-view', 'not json')
     expect(stashedHistoryView('/s/my-space/history')).toBeNull()
+  })
+})
+
+describe('sameFilters: whether two filter sets name the same equipment or group and the same days', () => {
+  const none: HistoryFilters = { filter: null, from: '', to: '' }
+
+  it('is true when the equipment or group and both days are the same', () => {
+    expect(sameFilters(none, none)).toBe(true)
+    expect(sameFilters(
+      { filter: { equipmentId: 4 }, from: '2026-01-01', to: '' },
+      { filter: { equipmentId: 4 }, from: '2026-01-01', to: '' },
+    )).toBe(true)
+    expect(sameFilters(
+      { filter: { groupId: 2 }, from: '', to: '2026-12-31' },
+      { filter: { groupId: 2 }, from: '', to: '2026-12-31' },
+    )).toBe(true)
+  })
+
+  it('is false when the equipment, the group or either day differs', () => {
+    expect(sameFilters(none, { filter: { equipmentId: 4 }, from: '', to: '' })).toBe(false)
+    // An equipment and a group never name the same filter, whatever their id.
+    expect(sameFilters({ filter: { equipmentId: 4 }, from: '', to: '' }, { filter: { groupId: 4 }, from: '', to: '' })).toBe(false)
+    expect(sameFilters({ filter: null, from: '2026-01-01', to: '' }, none)).toBe(false)
+    expect(sameFilters(none, { filter: null, from: '', to: '2026-01-01' })).toBe(false)
   })
 })
