@@ -66,14 +66,12 @@ describe('the color tokens of the look', () => {
       ['.due-indicator--incomplete', 'var(--warning)'],
       ['.due-indicator--due-soon', 'var(--warning)'],
       ['.due-indicator--ok', 'var(--muted)'],
-      ['.due-indicator--decommissioned', 'var(--muted)'],
       ['.no-reading', 'var(--warning)'],
       ['.hours-banner__updated.stale', 'var(--warning)'],
       ['.hours-banner__updated.very-stale', 'var(--warning)'],
       ['.text-late', 'var(--late)'],
       ['.text-warning', 'var(--warning)'],
       ['.text-muted', 'var(--muted)'],
-      ['.detail-header__hours .very-stale', 'var(--warning)'],
       ['.second-factor-warning', 'var(--warning)'],
       ['.flash--warning', 'var(--warning)'],
     ]
@@ -190,7 +188,7 @@ describe('the focus, the sizes and the tabs of the look', () => {
   })
 
   test('a page title is the 30px of the spec', () => {
-    for (const selector of ['.page h1', '.detail-header__title h1', '.not-found h1']) {
+    for (const selector of ['.page h1', '.not-found h1']) {
       expect(blockOf(selector), selector).toContain('font-size: var(--text-page-title)')
     }
   })

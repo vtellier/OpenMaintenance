@@ -447,73 +447,6 @@ button, a { font: inherit; }
   color: var(--fg);
 }
 
-/* ── Tab toolbar ── */
-
-/* On a narrow phone the actions go under the title, and wrap among
-   themselves, rather than run past the page margin. */
-.tab-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.tab-toolbar__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tab-toolbar h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-/* ── Sub-tabs (equipment detail) ── */
-
-.sub-tabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.sub-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.sub-tab {
-  padding: 10px 20px;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition: color 0.15s, border-color 0.15s;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.sub-tab:hover {
-  color: var(--fg);
-}
-
-.sub-tab.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-}
-
-.tab-content {
-  padding: 8px 0;
-}
-
 /* ── Button ── */
 
 .btn {
@@ -1073,12 +1006,6 @@ code {
   gap: 8px;
 }
 
-/* Same warning as the banner's: an old reading is never the late red. */
-.detail-header__hours .very-stale {
-  color: var(--warning);
-  font-weight: 600;
-}
-
 /* A due status reads as plain colored text, as the approved prototype
    draws it: no pill, so the text sits straight on the page or the card,
    where look.test.ts pins its contrast. Late is the late red, due soon
@@ -1111,57 +1038,6 @@ code {
 }
 
 .due-indicator--ok {
-  color: var(--muted);
-}
-
-/* A decommissioned equipment: no due status, kept for its history (#113). */
-.due-indicator--decommissioned {
-  color: var(--muted);
-}
-
-/* ── Detail Header ── */
-
-.detail-header {
-  margin-bottom: 20px;
-}
-
-.detail-header__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.detail-header__title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.detail-header__title h1 {
-  margin: 0;
-  font-size: var(--text-page-title);
-}
-
-.detail-header__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.detail-header__hours {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.detail-header__meta {
-  margin-top: 4px;
-  font-size: 13px;
   color: var(--muted);
 }
 
@@ -1626,23 +1502,10 @@ code {
   margin: 0 0 2px;
 }
 
-.task-row__interval {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 0;
-}
-
 .task-row__meta {
   font-size: 12px;
   color: var(--muted);
   margin: 4px 0 0;
-}
-
-.task-row__fill-ins {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 6px 0;
 }
 
 .task-row__actions {
@@ -1737,17 +1600,6 @@ div.doc-row__open {
 
 .doc-row__meta--missing {
   color: var(--accent);
-}
-
-.upload-inline {
-  color: var(--accent, #2563eb);
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.upload-inline:focus-within {
-  outline: 3px solid var(--coral);
-  outline-offset: 2px;
 }
 
 /* ── History list ── */
@@ -1871,16 +1723,6 @@ div.doc-row__open {
   margin-bottom: 0;
   flex: 1;
   min-width: 140px;
-}
-
-/* ── Info tab ── */
-
-.info-tab {
-  max-width: 480px;
-}
-
-.info-tab .form-field input:disabled {
-  opacity: 0.5;
 }
 
 /* Phone widths: the content itself narrows. A portrait tablet keeps the
@@ -2055,12 +1897,6 @@ div.doc-row__open {
 .photo-add:focus-within {
   outline: 3px solid var(--coral);
   outline-offset: 2px;
-}
-
-.photo-badge {
-  display: inline-block;
-  font-size: 12px;
-  color: var(--accent);
 }
 
 /* The viewer stays dark in both themes (doc/gui/photos.md, "Viewer"): its
