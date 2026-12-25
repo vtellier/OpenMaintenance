@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { Icon } from '@/components/icons'
-import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
+import { HistoryRow } from '@/components/HistoryRow'
+import { apiToday } from '@/lib/calendar-date'
 import { equipmentLabel } from '@/lib/decommissioning'
 import { byName, groupOptionLabel } from '@/lib/equipmentGroups'
 import { interventionReadingsText } from '@/lib/format'
@@ -29,7 +29,6 @@ import type { HistoryFilters } from '@/lib/history'
 import { logWorkHref } from '@/lib/logWorkStep1'
 import { replacedEquipmentIds } from '@/lib/meterReplacement'
 import { pastWorkHref } from '@/lib/pastWork'
-import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -38,47 +37,6 @@ const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
 const groupApi = new GroupApi(apiConfig)
-
-interface HistoryRowProps {
-  inv: InterventionRow
-  equipments: EquipmentRow[]
-  tasks: TaskRow[]
-  /** The equipments with an hour-meter replacement: their rows also show total hours. */
-  replacedEquipments: ReadonlySet<number>
-  /** The address of the intervention's past-work page, which the row opens. */
-  href: string
-  /** Called when the row is opened, before the full page load: stashes the list's state. */
-  onOpen: () => void
-}
-
-/**
- * One row of the History page (doc/gui/history.md, "History page"): its
- * picture (first photo, or a check mark), what was done, its equipment and
- * the start of its comment, its date on the right, and on a computer the
- * reading, the place and who did it. The row is a link that opens the
- * past-work page and carries no button: Edit and Delete live on that page
- * (#324, slice 3).
- */
-function HistoryRow({ inv, equipments, tasks, replacedEquipments, href, onOpen }: HistoryRowProps) {
-  const withTotal = inv.equipmentId != null && replacedEquipments.has(inv.equipmentId)
-  return (
-    <a className="history-item" href={href} onClick={onOpen}>
-      <span className="history-item__thumb">
-        {inv.photoUrl != null && inv.photoUrl !== ''
-          ? <img className="history-item__photo" src={photoThumbnailUrl(inv.photoUrl, 'small')} alt="" />
-          : <span className="history-item__check"><Icon name="check" /></span>}
-      </span>
-      <span className="history-item__text">
-        <span className="history-item__title">{interventionTaskLabel(inv, tasks)}</span>
-        <span className="history-item__subtitle">{historyItemSubtitle(inv, equipments, tasks)}</span>
-      </span>
-      <span className="history-item__reading">{interventionReadingsText(inv, withTotal)}</span>
-      <span className="history-item__place">{inv.location ?? ''}</span>
-      <span className="history-item__by">{inv.performedBy ?? ''}</span>
-      <span className="history-item__date">{formatCalendarDate(inv.date)}</span>
-    </a>
-  )
-}
 
 /**
  * History: every intervention, newest first, one section per year, with the
@@ -244,9 +202,11 @@ export function HistoryPage({ slug }: { slug: string }) {
                   <HistoryRow
                     key={inv.id}
                     inv={inv}
-                    equipments={equipments}
-                    tasks={tasks}
-                    replacedEquipments={replaced}
+                    title={interventionTaskLabel(inv, tasks)}
+                    subtitle={historyItemSubtitle(inv, equipments, tasks)}
+                    reading={interventionReadingsText(inv, inv.equipmentId != null && replaced.has(inv.equipmentId))}
+                    place={inv.location ?? ''}
+                    by={inv.performedBy ?? ''}
                     href={pastWorkHref(slug, inv.id!)}
                     onOpen={() => stashHistoryView(window.location.pathname + window.location.search, { showAll, scrollY: window.scrollY })}
                   />

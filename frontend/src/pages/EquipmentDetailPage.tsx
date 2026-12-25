@@ -5,10 +5,9 @@ import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import { apiConfig, uploadConfig } from '@/api/config'
 import { downloadMarkdownFile } from '@/download'
 import { CounterQuestionModal } from '@/components/CounterQuestionModal'
-import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { DocumentRow } from '@/components/DocumentRow'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
-import { HistoryList } from '@/components/HistoryList'
+import { HistoryRow } from '@/components/HistoryRow'
 import { LoadFailed } from '@/components/LoadFailed'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormDialog } from '@/components/FormDialog'
@@ -35,11 +34,12 @@ import type { DetailTab } from '@/lib/equipmentDetail'
 import { addingDocumentText, deleteDocument, deleteDocumentQuestion, documentViewUrl, uploadDocument } from '@/lib/equipmentDocuments'
 import { canUseAsEquipmentPhoto, deleteSourcedPhoto, photoSourceLine, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { shownIcon } from '@/lib/equipmentForm'
+import { historyCommentStart } from '@/lib/history'
 import { COMMISSIONED_AT_HASH, hasNoReading, lacksCommissioningDate } from '@/lib/incomplete'
 import type { InterventionFormSource } from '@/lib/interventionForm'
 import { equipmentInterventions, interventionTaskLabel } from '@/lib/interventions'
 import { logWorkHref } from '@/lib/logWorkStep1'
-import { isReplacement, replacedEquipmentIds } from '@/lib/meterReplacement'
+import { isReplacement } from '@/lib/meterReplacement'
 import type { MenuItem } from '@/lib/menuItems'
 import { backHref } from '@/lib/navigation'
 import { pastWorkHref } from '@/lib/pastWork'
@@ -64,12 +64,14 @@ const groupApi = new GroupApi(apiConfig)
  * tabs — its nine parts, one column on a phone, two on a computer (parts 1
  * to 5 on the left, 6 to 9 on the right). The maintenance program lists the
  * task rows, each opening its task page; Done before lists the 6 latest
- * jobs; Photos the equipment's own, its tasks' and its past work's; About
+ * jobs as the History page lists them, each row opening its past-work page;
+ * Photos the equipment's own, its tasks' and its past work's; About
  * its metadata. The old tab addresses (`…/history`, `…/documents`,
  * `…/info`) open the page at Done before, Documents and About, the address
  * unchanged. `tab` is the old tab the URL names: '' for the page itself.
- * Adding a task, exporting, logging and editing work and the documents stay
- * here; a task's own edit, delete and log-work live on its page. The top bar
+ * Adding a task, exporting and the documents stay here; logging moves to the
+ * Log work screen and a job's edit and delete to its past-work page; a
+ * task's own edit, delete and log-work live on its page. The top bar
  * holds Edit and the ⋯ menu of the rarer actions (Edit, Report, Export
  * tasks, Correct the reading, Hour meter replaced, Delete equipment), each
  * only when it applies. The equipment's photo is set from part 1
@@ -100,9 +102,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
-  const [deleteInterventionTarget, setDeleteInterventionTarget] = useState<InterventionRow | null>(null)
-  // The question about the reading a delete, an edit or an hour-meter
-  // replacement leaves.
+  // The question about the reading an edit or an hour-meter replacement
+  // leaves.
   const [question, setQuestion] = useState<ReadingQuestion | null>(null)
 
   const [documents, setDocuments] = useState<FileRow[]>([])
@@ -260,11 +261,6 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   async function onFormSaved(before: ReadingQuestion | null) {
     setFormSource(null)
-    await reloadAndAsk(before)
-  }
-
-  async function onInterventionDeleted(before: ReadingQuestion | null) {
-    setDeleteInterventionTarget(null)
     await reloadAndAsk(before)
   }
 
@@ -568,7 +564,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                 </div>
               )}
             </section>
-            {/* Part 8: Done before — the 6 latest jobs, of any kind. */}
+            {/* Part 8: Done before — the 6 latest jobs, of any kind, with the
+                History page's rows (#356): the whole row opens the past-work
+                page, where editing and deleting live. */}
             <section className="equipment-part" id="done-before">
               <div className="equipment-part__head">
                 <h2>Done before</h2>
@@ -577,15 +575,17 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               {doneRows.length === 0 ? (
                 <p className="page__empty">Nothing logged yet.</p>
               ) : (
-                <HistoryList
-                  replacedEquipments={replacedEquipmentIds(interventions)}
-                  interventions={doneRows}
-                  taskHeading="Task"
-                  labelOf={inv => interventionTaskLabel(inv, allTasks)}
-                  hrefOf={inv => pastWorkHref(slug, inv.id!)}
-                  onEdit={inv => setFormSource({ edit: inv })}
-                  onDelete={setDeleteInterventionTarget}
-                />
+                <div>
+                  {doneRows.map(inv => (
+                    <HistoryRow
+                      key={inv.id}
+                      inv={inv}
+                      title={interventionTaskLabel(inv, allTasks)}
+                      subtitle={historyCommentStart(inv.comments)}
+                      href={pastWorkHref(slug, inv.id!)}
+                    />
+                  ))}
+                </div>
               )}
               <p className="equipment-part__more"><a href={historyHref}>See all in the history</a></p>
             </section>
@@ -646,14 +646,6 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         {question && (isCounterQuestion(question)
           ? <CounterQuestionModal question={question} onKeep={() => setQuestion(null)} onSet={onReadingSet} />
           : <ReadingDoubtModal slug={slug} doubt={question} onKeep={() => setQuestion(null)} />)}
-        {deleteInterventionTarget && (
-          <DeleteInterventionModal
-            intervention={deleteInterventionTarget}
-            context={{ equipments: [eq], tasks: allTasks, interventions }}
-            onCancel={() => setDeleteInterventionTarget(null)}
-            onDeleted={onInterventionDeleted}
-          />
-        )}
         {viewedPhoto != null && (
           <PhotoViewer
             images={viewerImages}

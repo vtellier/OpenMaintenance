@@ -2038,115 +2038,7 @@ div.doc-row__open {
   color: var(--accent);
 }
 
-/* ── History list (an equipment's History tab) ── */
-
-/* Default (tablet / desktop ≥ 768px): plain table. See @media below for mobile cards. */
-.history-list {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--card);
-}
-
-.history-list .history-header,
-.history-list .history-item {
-  display: grid;
-  grid-template-columns: 90px 1fr minmax(0, 1fr) 120px;
-  align-items: center;
-  padding: 6px 12px;
-  gap: 0 12px;
-}
-
-.history-list .history-header {
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-}
-
-.history-list .history-header > span {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.history-list .history-item {
-  border-bottom: 1px solid var(--border);
-}
-
-.history-list .history-item:last-child {
-  border-bottom: none;
-}
-
-.history-list .history-item__date {
-  font-size: 12px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.history-list .history-item__task {
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.history-list .history-item__meta {
-  font-size: 12px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.history-list .history-item__actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-/* Mobile (< 768px): stacked cards instead of the table. */
-@media (max-width: 767px) {
-  .history-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    border: none;
-    border-radius: 0;
-    overflow: visible;
-    background: none;
-  }
-
-  .history-list .history-header {
-    display: none;
-  }
-
-  .history-list .history-item {
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      "task    actions"
-      "date    date"
-      "meta    meta";
-    padding: 8px 10px;
-    gap: 2px 8px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--card);
-  }
-
-  .history-list .history-item:last-child {
-    border-bottom: 1px solid var(--border);
-  }
-
-  .history-list .history-item__task { grid-area: task; }
-  .history-list .history-item__date { grid-area: date; }
-  .history-list .history-item__meta { grid-area: meta; white-space: normal; }
-  .history-list .history-item__actions { grid-area: actions; align-self: start; }
-}
-
-/* ── History page: one section per year, rows that wrap ── */
+/* ── History rows: the History page's and an equipment's Done before (#356) ── */
 
 .history-years {
   display: flex;
@@ -2159,7 +2051,7 @@ div.doc-row__open {
   font-weight: 600;
 }
 
-.history-years .history-item {
+.history-item {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -2172,11 +2064,11 @@ div.doc-row__open {
   cursor: pointer;
 }
 
-.history-years .history-item:last-child {
+.history-item:last-child {
   border-bottom: none;
 }
 
-.history-years .history-item__thumb {
+.history-item__thumb {
   flex: 0 0 40px;
   width: 40px;
   height: 40px;
@@ -2190,14 +2082,14 @@ div.doc-row__open {
   color: var(--muted);
 }
 
-.history-years .history-item__photo {
+.history-item__photo {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.history-years .history-item__text {
+.history-item__text {
   /* A basis small enough that the picture, the text and the date fit on one
      line from 360 px up (40 + 12 + 120 + 12 + 90 = 274 px): the date stays on
      the right instead of dropping under the picture. The text grows into the
@@ -2210,31 +2102,32 @@ div.doc-row__open {
 }
 
 /* The title is never cut: it wraps (doc/gui/history.md). */
-.history-years .history-item__title {
+.history-item__title {
   font-size: var(--text-card-title);
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.history-years .history-item__subtitle {
+.history-item__subtitle {
   font-size: var(--text-secondary);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
 
-/* On a computer (1024 px and wider) the reading, the place and who did it
-   show in columns that stay aligned from row to row. The reading is never
-   cut: its column sizes to the widest reading (the shared grid below). The
-   place and who did it keep their fixed columns, cut with an ellipsis. */
-.history-years .history-item__reading {
+/* On History, on a computer (1024 px and wider), the reading, the place and
+   who did it show in columns that stay aligned from row to row (an equipment's
+   Done before rows carry none of them). The reading is never cut: its column
+   sizes to the widest reading (the shared grid below). The place and who did
+   it keep their fixed columns, cut with an ellipsis. */
+.history-item__reading {
   font-size: var(--text-secondary);
   color: var(--muted);
   white-space: nowrap;
 }
 
-.history-years .history-item__place,
-.history-years .history-item__by {
+.history-item__place,
+.history-item__by {
   font-size: var(--text-secondary);
   color: var(--muted);
   white-space: nowrap;
@@ -2242,13 +2135,13 @@ div.doc-row__open {
   text-overflow: ellipsis;
 }
 
-.history-years .history-item__place { flex: 0 0 140px; }
-.history-years .history-item__by { flex: 0 0 110px; }
+.history-item__place { flex: 0 0 140px; }
+.history-item__by { flex: 0 0 110px; }
 
 /* A fixed basis, like the columns before it: a date's width varies with its
    text ("3 Feb", "30 Sep 2025"), and a variable width here would shift the
    flexible text column and misalign every column after it from row to row. */
-.history-years .history-item__date {
+.history-item__date {
   flex: 0 0 90px;
   font-size: var(--text-secondary);
   color: var(--muted);
@@ -2263,9 +2156,9 @@ div.doc-row__open {
 }
 
 @media (max-width: 1023px) {
-  .history-years .history-item__reading,
-  .history-years .history-item__place,
-  .history-years .history-item__by {
+  .history-item__reading,
+  .history-item__place,
+  .history-item__by {
     display: none;
   }
 }
