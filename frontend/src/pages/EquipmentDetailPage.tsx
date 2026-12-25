@@ -38,6 +38,7 @@ import { equipmentInterventions, interventionTaskLabel } from '@/lib/interventio
 import { logWorkHref } from '@/lib/logWorkStep1'
 import { isReplacement, replacedEquipmentIds } from '@/lib/meterReplacement'
 import type { MenuItem } from '@/lib/menuItems'
+import { backHref } from '@/lib/navigation'
 import { pastWorkHref } from '@/lib/pastWork'
 import { copyAsEquipmentPhoto, photoAltText, photoThumbnailUrl } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
@@ -46,7 +47,7 @@ import { toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } f
 import type { EquipmentRow, FileRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { signInUrl } from '@/lib/signIn'
 import { spacePath } from '@/lib/spaceAddress'
-import { descriptionParts, wasTaskDeleted } from '@/lib/taskPage'
+import { descriptionParts, taskBackLabel, wasTaskDeleted } from '@/lib/taskPage'
 import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import { timingText } from '@/lib/timingText'
 
@@ -693,9 +694,15 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     )
   }
 
+  // Where Back leads, and the name of where it leads (navigation.md, "Pages
+  // below a section"): the page the equipment was opened from when it was in
+  // the app — a search result returns to the results — the list otherwise.
+  const listHref = spacePath(slug, '/equipments')
+  const back = backHref(document.referrer, window.location.origin, listHref)
+
   return (
     <section className="page">
-      <PageTopBar back={{ href: spacePath(slug, '/equipments'), label: 'Equipment' }}>
+      <PageTopBar back={{ href: back, label: taskBackLabel(back, listHref, 'Equipment') }}>
         {actions}
       </PageTopBar>
       {content}
