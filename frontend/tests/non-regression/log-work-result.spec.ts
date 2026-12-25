@@ -175,3 +175,74 @@ test('a job logged with an old date shows how late the task still is', async ({ 
   await expect(resultLine(page, 'LWR3 Wash')).toContainText(/Still \d+ days late/)
   await expect(resultLine(page, 'LWR3 Polish')).toContainText(/Next: /)
 })
+
+test('Undo, Done and Try again wait while a retry or an undo runs', async ({ page, expectErrors }) => {
+  const boat = await apiPost(page, '/spaces/my-space/equipments', { name: 'LWR4 Boat', commissioned_at: day(0) })
+  const wash = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: boat.id, name: 'LWR4 Wash', months_interval: 12 })
+
+  // The photo uploads fail, as a full disk would refuse them. One retry is
+  // held back and fails again, so a photo stays owed.
+  let mode: 'fail' | 'gateFail' | 'pass' = 'fail'
+  let releaseGate: () => void = () => {}
+  let gate: Promise<void> = Promise.resolve()
+  await page.route(/\/api\/interventions\/\d+\/files$/, async route => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    if (mode === 'fail') return route.fulfill({ status: 500, json: { error: 'disk full' } })
+    if (mode === 'gateFail') {
+      mode = 'pass'
+      await gate
+      return route.fulfill({ status: 500, json: { error: 'disk full' } })
+    }
+    return route.fallback()
+  })
+  expectErrors(failedRequest(/\/api\/interventions\/\d+\/files/, 500))
+
+  await page.goto('/s/my-space/log')
+  await taskRow(page, 'LWR4 Wash').getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Continue with 1 job' }).click()
+  await page.getByLabel('Add photos').setInputFiles([
+    { name: 'lwr4-a.png', mimeType: 'image/png', buffer: PNG },
+    { name: 'lwr4-b.png', mimeType: 'image/png', buffer: PNG },
+  ])
+  await saveButton(page).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('1 job logged')).toBeVisible()
+  await expect(dialog.getByText('2 photos could not be added')).toBeVisible()
+
+  // A retry held back: Try again, Undo and Done wait while it runs.
+  mode = 'gateFail'
+  gate = new Promise<void>(resolve => { releaseGate = resolve })
+  await dialog.getByRole('button', { name: 'Try again' }).click()
+  await expect(dialog.getByRole('button', { name: 'Trying again...' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Done' })).toBeDisabled()
+
+  // The retry ends with one photo still owed: the buttons come back.
+  releaseGate()
+  await expect(dialog.getByText('1 photo could not be added')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Try again' })).toBeEnabled()
+  await expect(dialog.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled()
+  await expect(dialog.getByRole('button', { name: 'Done' })).toBeEnabled()
+
+  // An undo held back: Undo, Done and Try again wait while it runs.
+  let releaseUndo: () => void = () => {}
+  const undoGate = new Promise<void>(resolve => { releaseUndo = resolve })
+  let holdUndo = true
+  await page.route(/\/api\/spaces\/my-space\/interventions\/undo$/, async route => {
+    if (holdUndo) {
+      holdUndo = false
+      await undoGate
+    }
+    return route.fallback()
+  })
+  await dialog.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: 'Undoing...' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Done' })).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Try again' })).toBeDisabled()
+
+  // The undo ends: the dialog closes and step 2 comes back with everything as typed.
+  releaseUndo()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue(day(0))
+})
