@@ -91,7 +91,7 @@ The app builds its own small set and adds no UI library.
 | **Card** | Picture on top, title, one line. |
 | **Page top bar** | On a page below a section: **Back** with the name of where it leads, then **Edit** and **⋯**. |
 | **⋯ menu** | The rarer actions, **Delete** last. |
-| **Form** | A dialog on a computer, a full-screen sheet on a phone, with **Save** always in view. Closing it with changes asks first: "Leave without saving?". So does leaving the page: a link asks the same question, Back and reload get the browser's own asking. While it saves, its fields are locked and **Cancel**, Escape and a click outside do nothing; after a refused save, everything is usable again with what was typed. |
+| **Form** | A dialog on a computer, a full-screen sheet on a phone, with **Save** always in view. Closing it with changes asks first: "Leave without saving?". So does leaving the page: a link asks the same question, Back and reload get the browser's own asking. While it saves, its fields are locked and **Cancel**, Escape and a click outside do nothing; after a refused save, everything is usable again with what was typed, and what was not saved still counts as a change. |
 | **Confirm** | Says what goes away and that it cannot be undone. **Delete** in red, **Keep it** focused. |
 | **Message** | At the bottom, for 7 seconds: "Set aside." with **Undo** when there is one. It waits while the pointer or the focus is on it, and is announced to screen readers. |
 | **Photo grid and viewer** | [photos.md](./photos.md). |

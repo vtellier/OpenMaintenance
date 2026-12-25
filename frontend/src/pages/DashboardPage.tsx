@@ -717,9 +717,8 @@ interface ReadMetersModalProps {
  * when a field changed, and the dialog takes the focus and gives it back.
  */
 function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps) {
-  // The values the form opened with, and the values as of the last save
-  // attempt: closing then asks only about what a save has not taken yet, so
-  // Cancel after a partly refused save still reports what was saved.
+  // The values the form opened with, emptied by a refused save: a refused
+  // reading is not saved, so closing still asks, even one left as prefilled.
   const [baseline, setBaseline] = useState<ReadMetersValues>(() => newReadMetersForm(equipments))
   const [form, setForm] = useState<ReadMetersValues>(() => newReadMetersForm(equipments))
   const [saving, setSaving] = useState(false)
@@ -743,11 +742,11 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
     setSavedCount(total)
     setFailures(result.failures)
     // The readings saved are cleared, so a second Save does not save them
-    // again; the baseline follows, so closing now asks about nothing.
+    // again.
     const failed = new Set(result.failures.map(f => f.equipmentId))
     const kept = keepOnlyFailed(form, { readings: failed })
     setForm(kept)
-    setBaseline(kept)
+    setBaseline({ readings: {} })
     setSaving(false)
   }
 

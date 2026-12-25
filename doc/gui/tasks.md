@@ -80,6 +80,7 @@ One form for every [incomplete](../data-model.md#incomplete) task it is opened w
 | `expiry_date` | **Expiry date printed on it** | The task's `current_expiry_date` |
 | `hours_reading` | **Hour meter now**, once per equipment | The equipment's reading ([Update hours](../data-model.md#what-changes-the-reading)) |
 
+- **At how many hours** goes with its **Last done**: while a task has hours and no date, **Save** is disabled and the field says "Give the Last done date too, or leave this empty."
 - **"Never done?"** under the Last done fields: "Give the date the equipment entered service instead", which opens the equipment's edit form at **In service since**. The app then counts from that date.
 - **A task is complete** when every value it lacks is given: its last date, its expiry date, its equipment's reading. **Save** is possible as soon as one is. What was given for a task that is not complete is saved too, and the task stays on the list for the rest. The message says how many: "2 dates saved. The app can now tell when they are due."
 - Each task is saved on its own. A refused one keeps the form open with the server's reason beside it, and the others are saved.

@@ -19,8 +19,8 @@ import { isDecommissioned } from '@/lib/decommissioning'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
 import { responseOf, formatHours } from '@/lib/format'
 import {
-  GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, asksMeterNow, canSaveGiveDates, completedTasks, giveDatesButtonLabel,
-  giveDatesMessage, giveDatesTitle, neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
+  AT_HOURS_NEEDS_DATE, GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, asksMeterNow, atHoursLacksDate, canSaveGiveDates,
+  completedTasks, giveDatesButtonLabel, giveDatesMessage, giveDatesTitle, neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
 } from '@/lib/giveDates'
 import type { FilledValue, GiveDatesApi, GiveDatesFailure, GiveDatesValues } from '@/lib/giveDates'
 import { equipmentInterventions, newestFirst, taskInterventions } from '@/lib/interventions'
@@ -172,10 +172,6 @@ interface GiveDatesModalProps {
  * others are saved.
  */
 function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDatesModalProps) {
-  // The values the form opened with, and the values as of the last save
-  // attempt: closing then asks only about what a save has not taken yet, so
-  // Cancel after a partly refused save still reports what was saved.
-  const [baseline, setBaseline] = useState<GiveDatesValues>(() => newGiveDatesForm())
   const [form, setForm] = useState<GiveDatesValues>(() => newGiveDatesForm())
   const [saving, setSaving] = useState(false)
   const [failures, setFailures] = useState<GiveDatesFailure[]>([])
@@ -209,14 +205,14 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
     setFilled(all)
     setFailures(result.failures)
     // The values saved are cleared, so a second Save does not save them
-    // again; the baseline follows, so closing now asks about nothing.
+    // again. What is left was refused: it differs from the empty form, so
+    // closing still asks.
     const failedTasks = new Set(result.failures.filter(f => f.kind === 'task').map(f => f.taskId))
     const failedEquipments = new Set(result.failures.filter(f => f.kind === 'equipment').map(f => f.equipmentId))
     const kept = keepOnlyFailed(form, {
       lastDone: failedTasks, atHours: failedTasks, expiryDate: failedTasks, meterNow: failedEquipments,
     })
     setForm(kept)
-    setBaseline(kept)
     setSaving(false)
   }
 
@@ -234,7 +230,7 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
   return (
     <FormDialog
       title={title}
-      initialValues={baseline}
+      initialValues={newGiveDatesForm()}
       values={form}
       saveLabel="Save"
       saveDisabled={!canSaveGiveDates(form, tasks, equipments, now)}
@@ -285,6 +281,7 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
                   value={form.atHours[taskId] ?? ''}
                   onChange={e => setAtHours(taskId, e.target.value)}
                 />
+                {atHoursLacksDate(form, taskId) && <p className="form-field__error">{AT_HOURS_NEEDS_DATE}</p>}
               </div>
             )}
             {fields.expiryDate && (

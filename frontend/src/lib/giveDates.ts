@@ -25,6 +25,9 @@ export const NEVER_DONE_LINK_TEXT = 'Give the date the equipment entered service
 /** The comment of the intervention a Last done saves (doc/gui/tasks.md, "Give the missing dates"). */
 export const STARTING_POINT_COMMENT = 'Starting point.'
 
+/** Said under At how many hours while it is filled and its Last done is not (doc/gui/tasks.md, "Give the missing dates"). */
+export const AT_HOURS_NEEDS_DATE = 'Give the Last done date too, or leave this empty.'
+
 // ── The button that opens the form, and its title ──
 
 /**
@@ -105,10 +108,18 @@ export function newGiveDatesForm(): GiveDatesValues {
 }
 
 /**
+ * Whether a task has At how many hours filled and no Last done: an
+ * intervention needs its date, so a save would drop the hours.
+ */
+export function atHoursLacksDate(form: GiveDatesValues, taskId: number): boolean {
+  return !form.lastDone[taskId] && readingFromInput(form.atHours[taskId] ?? '') != null
+}
+
+/**
  * Whether the form can be saved: at least one value given — a Last done, an
- * expiry date, or a reading — and no Last done after today
- * (doc/gui/tasks.md, "Give the missing dates"). At how many hours alone
- * saves nothing: it rides along with its Last done.
+ * expiry date, or a reading — no Last done after today, and no task with
+ * hours but no date, which the save would drop (doc/gui/tasks.md, "Give the
+ * missing dates").
  */
 export function canSaveGiveDates(
   form: GiveDatesValues,
@@ -122,6 +133,7 @@ export function canSaveGiveDates(
     const eq = equipments.find(e => e.id === task.equipmentId)
     const fields = taskDateFields(task, eq)
     const lastDone = form.lastDone[task.id]
+    if (fields.atHours && atHoursLacksDate(form, task.id)) return false
     if (fields.lastDone && lastDone) {
       if (lastDone > today) return false
       given = true
