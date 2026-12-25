@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursLabel, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, save,
+  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursLabel, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, readingHint, save,
   selectEquipment, showsHours, taskChoices, toRequest, whatWasDoneMode, whatWasDoneText, withExceptional,
 } from '@/lib/interventionForm'
 
@@ -63,7 +63,7 @@ describe('prefill', () => {
 
       expect(form).toEqual({
         editId: null, equipmentId: 1, taskId: null, isExceptional: false, exceptionalLabel: '',
-        date: '2026-06-22', hours: 120, expiryDate: '', location: '', performedBy: '', comments: '',
+        date: '2026-06-22', hours: 120, hoursCurrent: true, expiryDate: '', location: '', performedBy: '', comments: '',
       })
     })
 
@@ -79,7 +79,7 @@ describe('prefill', () => {
 
       expect(form).toEqual({
         editId: null, equipmentId: 1, taskId: 10, isExceptional: false, exceptionalLabel: '',
-        date: '2026-06-22', hours: 120, expiryDate: '', location: '', performedBy: '', comments: '',
+        date: '2026-06-22', hours: 120, hoursCurrent: true, expiryDate: '', location: '', performedBy: '', comments: '',
       })
     })
 
@@ -341,6 +341,41 @@ describe('selectEquipment', () => {
     expect(form).toMatchObject({ equipmentId: 3, hours: null })
     expect(toRequest({ ...form, taskId: 13 }, ctx).interventionInput.hoursAt).toBeUndefined()
   })
+
+  // Issue #324 review: on an edit, Change to another equipment and back must
+  // not leave the equipment's current reading in place of the stored one.
+  describe('on an edit', () => {
+    const winch = { id: 4, name: 'Winch', tracksHours: true, hours: 300 }
+    const editCtx = { ...ctx, equipments: [...ctx.equipments, winch] }
+
+    it('restores the stored reading when the job\'s own equipment is picked again', () => {
+      const form = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-05-03', hoursAt: 110 } }, editCtx)
+
+      selectEquipment(form, 4, editCtx)
+      expect(form).toMatchObject({ equipmentId: 4, hours: 300 })
+
+      selectEquipment(form, 1, editCtx)
+      expect(form).toMatchObject({ equipmentId: 1, hours: 110 })
+    })
+
+    it('restores an empty reading when the job was logged without one', () => {
+      const form = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-05-03' } }, editCtx)
+
+      selectEquipment(form, 4, editCtx)
+      selectEquipment(form, 1, editCtx)
+
+      expect(form.hours).toBeNull()
+    })
+
+    it('keeps prefilling the current reading on a new log', () => {
+      const form = prefill({ new: { equipmentId: 1 } }, editCtx)
+
+      selectEquipment(form, 4, editCtx)
+      selectEquipment(form, 1, editCtx)
+
+      expect(form.hours).toBe(120)
+    })
+  })
 })
 
 // Issue #113: the equipment picker still offers decommissioned equipments, so
@@ -480,6 +515,47 @@ describe('hoursWarning', () => {
     expect(hoursWarning({ equipmentId: 2, hours: 50 }, ctx)).toBeNull()
     expect(hoursWarning({ equipmentId: 99, hours: 50 }, ctx)).toBeNull()
     expect(hoursWarning({ equipmentId: null, hours: 50 }, ctx)).toBeNull()
+  })
+})
+
+// The hint under the reading field when it holds today's reading on a date in
+// the past (doc/gui/interventions.md, "Step 2: details", 3); issue #324
+// review: it was missing from the intervention form.
+describe('readingHint', () => {
+  const now = '2026-06-22'
+
+  it('asks what the counter showed that day on a past date over an untouched current reading', () => {
+    expect(readingHint({ ...standard, date: '2026-06-20', hoursCurrent: true }, now)).toBe('This is today\'s reading. What did it show that day?')
+  })
+
+  it('is not there on today\'s date, an empty one, an edited field, or no reading', () => {
+    const form = { ...standard, date: '2026-06-20', hoursCurrent: true }
+    expect(readingHint({ ...form, date: now }, now)).toBeNull()
+    expect(readingHint({ ...form, date: '' }, now)).toBeNull()
+    expect(readingHint({ ...form, hoursCurrent: false }, now)).toBeNull()
+    expect(readingHint({ ...form, hours: null }, now)).toBeNull()
+  })
+
+  it('is never there on an edit\'s stored reading, even one equal to the current', () => {
+    const stored = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-06-20', hoursAt: 120 } }, ctx)
+    expect(stored.hours).toBe(120) // equal to the engine's current reading
+    expect(readingHint(stored, now)).toBeNull()
+  })
+
+  it('shows once Change picks another equipment on a past date, and goes back on the job\'s own', () => {
+    const winch = { id: 4, name: 'Winch', tracksHours: true, hours: 300 }
+    const editCtx = { ...ctx, equipments: [...ctx.equipments, winch] }
+    const form = prefill({ edit: { id: 7, taskId: 10, equipmentId: 1, date: '2026-06-20', hoursAt: 110 } }, editCtx)
+
+    selectEquipment(form, 4, editCtx)
+    expect(readingHint(form, now)).toBe('This is today\'s reading. What did it show that day?')
+
+    selectEquipment(form, 1, editCtx)
+    expect(readingHint(form, now)).toBeNull()
+  })
+
+  it('is not there in replacement mode', () => {
+    expect(readingHint({ ...standard, date: '2026-06-20', hoursCurrent: true, replacement: { meterStart: 0 } }, now)).toBeNull()
   })
 })
 

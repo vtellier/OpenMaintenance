@@ -4,6 +4,7 @@ import { Task } from '@generated/api/models/Task'
 import { extractErrorMessage, formatHours } from '@/lib/format'
 import { CalendarDate, today, toApiDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
+import { pastReadingHint } from '@/lib/logWorkStep2'
 import { isReplacement, replacementAfter } from '@/lib/meterReplacement'
 import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import { InterventionRow } from '@/lib/rows'
@@ -22,6 +23,14 @@ export interface InterventionFormValues {
   date: CalendarDate | ''
   /** The hour-meter reading; null when none is entered. */
   hours: number | null
+  /**
+   * Set while the reading field holds the equipment's current reading, put
+   * there by the form itself (a new log, an equipment picked) and not yet
+   * edited: on a date in the past, readingHint asks what the counter showed
+   * that day (doc/gui/interventions.md, "Step 2: details", 3). Never set on
+   * an edit's stored reading, nor once the user edits the field.
+   */
+  hoursCurrent?: boolean
   /** The expiry date of the part fitted, for an expiry task; '' when none is entered. */
   expiryDate: CalendarDate | ''
   location: string
@@ -34,6 +43,12 @@ export interface InterventionFormValues {
    * never turns it on or off.
    */
   replacement?: { meterStart: number | null }
+  /**
+   * On an edit, the equipment and reading the job was logged with: picking
+   * that equipment again in Change restores its stored reading, which the
+   * form opened with (doc/gui/interventions.md, "Edit past work").
+   */
+  editOrigin?: { equipmentId: number | null, hours: number | null }
 }
 
 export interface InterventionFormContext {
@@ -69,6 +84,7 @@ function equipmentOfTask(taskId: number | null | undefined, ctx: InterventionFor
 }
 
 function newLog(equipmentId: number | null, taskId: number | null, ctx: InterventionFormContext): InterventionFormValues {
+  const hours = startingReading(equipmentId, ctx)
   return {
     editId: null,
     equipmentId,
@@ -76,7 +92,8 @@ function newLog(equipmentId: number | null, taskId: number | null, ctx: Interven
     isExceptional: false,
     exceptionalLabel: '',
     date: today(),
-    hours: startingReading(equipmentId, ctx),
+    hours,
+    hoursCurrent: hours != null,
     expiryDate: '',
     location: '',
     performedBy: '',
@@ -99,9 +116,10 @@ export function prefill(source: InterventionFormSource, ctx: InterventionFormCon
     }
   }
   const inv = source.edit
+  const equipmentId = inv.equipmentId ?? equipmentOfTask(inv.taskId, ctx)
   return {
     editId: inv.id ?? null,
-    equipmentId: inv.equipmentId ?? equipmentOfTask(inv.taskId, ctx),
+    equipmentId,
     taskId: inv.taskId ?? null,
     isExceptional: inv.taskId == null,
     exceptionalLabel: inv.exceptionalLabel ?? '',
@@ -111,6 +129,7 @@ export function prefill(source: InterventionFormSource, ctx: InterventionFormCon
     location: inv.location ?? '',
     performedBy: inv.performedBy ?? '',
     comments: inv.comments ?? '',
+    editOrigin: { equipmentId, hours: inv.hoursAt ?? null },
     ...(isReplacement(inv) && { replacement: { meterStart: inv.meterStart ?? null } }),
   }
 }
@@ -201,6 +220,19 @@ export function hoursWarning(form: Pick<InterventionFormValues, 'equipmentId' | 
 }
 
 /**
+ * The hint under the reading field when it holds the equipment's current
+ * reading, put there by the form and not edited, on a date in the past: it
+ * is today's reading, and the user should check what the counter showed that
+ * day (doc/gui/interventions.md, "Step 2: details", 3) — step 2's rule
+ * (pastReadingHint), hoursCurrent marking the untouched prefill. Null in
+ * replacement mode.
+ */
+export function readingHint(form: Pick<InterventionFormValues, 'date' | 'hours' | 'hoursCurrent' | 'replacement'>, now: CalendarDate = today()): string | null {
+  if (form.replacement) return null
+  return pastReadingHint(form.date, !form.hoursCurrent, form.hoursCurrent ? form.hours : null, now)
+}
+
+/**
  * The form once the exceptional switch is set: checking it clears the task,
  * unchecking it clears the exceptional label. A new object: the form given is
  * unchanged.
@@ -211,11 +243,22 @@ export function withExceptional(form: InterventionFormValues, isExceptional: boo
     : { ...form, isExceptional, exceptionalLabel: '' }
 }
 
-/** Picks the equipment: its tasks replace the previous one's, and the reading starts at its current one. */
+/**
+ * Picks the equipment: its tasks replace the previous one's, and the reading
+ * starts at its current one — except on an edit back on the job's own
+ * equipment, which gets its stored reading back (doc/gui/interventions.md,
+ * "Edit past work").
+ */
 export function selectEquipment(form: InterventionFormValues, equipmentId: number | null, ctx: InterventionFormContext): void {
   form.equipmentId = equipmentId
   form.taskId = null
+  if (form.editOrigin != null && equipmentId === form.editOrigin.equipmentId) {
+    form.hours = form.editOrigin.hours
+    form.hoursCurrent = false
+    return
+  }
   form.hours = startingReading(equipmentId, ctx)
+  form.hoursCurrent = form.hours != null
 }
 
 /**

@@ -9,7 +9,7 @@ import { today } from '@/lib/calendar-date'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { readingFromInput } from '@/lib/hoursForm'
 import {
-  canSave, dateAfterToday, equipmentChoices, formTitle, hoursLabel, hoursWarning, isExpiryTask, prefill, questionAfterSave, save, selectEquipment, showsHours, taskChoices, whatWasDoneMode, whatWasDoneText, withExceptional,
+  canSave, dateAfterToday, equipmentChoices, formTitle, hoursLabel, hoursWarning, isExpiryTask, prefill, questionAfterSave, readingHint, save, selectEquipment, showsHours, taskChoices, whatWasDoneMode, whatWasDoneText, withExceptional,
 } from '@/lib/interventionForm'
 import type { InterventionFormSource, InterventionFormValues } from '@/lib/interventionForm'
 import { counterHint } from '@/lib/meterReplacement'
@@ -62,6 +62,8 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
   const warning = hoursWarning(form, ctx)
   const { replacement } = form
   const hint = replacement ? null : counterHint(interventions, form.equipmentId, form.date)
+  // The reading field holds today's reading, untouched, on a past date.
+  const past = readingHint(form)
   const mode = whatWasDoneMode(form)
   // The pickers show on a new log or a task marked done, and on an edit once
   // Change is asked for; never on an hour-meter replacement (mode 'fixed').
@@ -166,9 +168,10 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
               min="0"
               aria-label={hoursLabel(form)}
               value={form.hours == null ? '' : String(form.hours)}
-              onChange={e => set({ hours: readingFromInput(e.target.value) })}
+              onChange={e => set({ hours: readingFromInput(e.target.value), hoursCurrent: false })}
             />
             {hint && <p className="form-field__hint">{hint}</p>}
+            {past && <p className="form-field__hint">{past}</p>}
             {warning && <p className="form-field__warning" role="alert">{warning}</p>}
           </div>
         )}
