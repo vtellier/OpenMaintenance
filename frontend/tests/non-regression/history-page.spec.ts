@@ -115,6 +115,11 @@ test('the filters are in the address, and Back returns to them', async ({ page }
   await apiPost(page, '/spaces/my-space/interventions', { task_id: taskB.id, date: '2026-03-10' })
 
   await page.goto('/s/my-space/history')
+  // The run shares one database, so earlier specs may have filled the first
+  // 50 rows the page shows: ask for the rest when there are more.
+  await expect(page.locator('.history-item').first()).toBeVisible()
+  const more = page.getByRole('button', { name: 'Show more' })
+  if (await more.isVisible()) await more.click()
   await expect(page.locator('.history-item').filter({ hasText: 'History Page Filter Service A' })).toBeVisible()
   await expect(page.locator('.history-item').filter({ hasText: 'History Page Filter Service B' })).toBeVisible()
 
@@ -126,6 +131,8 @@ test('the filters are in the address, and Back returns to them', async ({ page }
   // Back returns to the address before the filter, and the whole list with it.
   await page.evaluate(() => window.history.back())
   await expect(page).toHaveURL('/s/my-space/history')
+  await expect(page.locator('.history-item').first()).toBeVisible()
+  if (await more.isVisible()) await more.click()
   await expect(page.locator('.history-item').filter({ hasText: 'History Page Filter Service B' })).toBeVisible()
 })
 
