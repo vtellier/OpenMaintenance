@@ -11,13 +11,18 @@ import { saveButton, taskRow } from '../log-work-helpers'
  * Issue: #342
  */
 
-/** Lets the server take the first write to `url`, then loses its answer. */
+/**
+ * Lets the server take the first write to `url`, then loses its answer. The
+ * forwarded request says it comes from the app, as the browser's own does:
+ * the server refuses it otherwise, and would store nothing.
+ */
 async function loseAnswer(page: Page, url: RegExp, how: 'dropped' | 'gateway') {
   let lost = false
   await page.route(url, async route => {
     if (lost || route.request().method() === 'GET') return route.fallback()
     lost = true
-    await route.fetch()
+    const stored = await route.fetch({ headers: { ...route.request().headers(), 'sec-fetch-site': 'same-origin' } })
+    expect(stored.status()).toBe(201)
     if (how === 'dropped') return route.abort()
     return route.fulfill({ status: 504, contentType: 'text/html', body: '<h1>504 Gateway Time-out</h1>' })
   })
