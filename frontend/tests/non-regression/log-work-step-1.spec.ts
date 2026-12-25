@@ -6,8 +6,9 @@ import type { Page } from '../fixtures'
  * "Step 1: choose the jobs" and "Where it opens from") — the tasks by section in
  * urgency order, the out-of-service ones folded, the filter that never unticks,
  * the one-off repair and its equipment, the count on the Continue button, and
- * the three ways in. Step 2, saving and the result belong to the next slices of
- * the issue; a `?task=` address still opens step 1 here, with the task ticked.
+ * the three ways in. Saving, the result and undo belong to the next slices of
+ * the issue; a `?task=` address opens step 2 here, with that task as the only
+ * job (doc/gui/interventions.md, "Where it opens from").
  * Issue: #323
  */
 
@@ -132,7 +133,7 @@ test('the one-off repair adds a job to the count, on the equipment picked', asyn
   await expect(continueButton(page)).toHaveText('Continue with 2 jobs')
 })
 
-test('the three ways in: nothing ticked, a task ticked, an equipment\'s tasks shown', async ({ page }) => {
+test('the three ways in: nothing ticked, a task opened at step 2, an equipment\'s tasks shown', async ({ page }) => {
   const { oil, winch } = await makeJobs(page, 'LW4')
 
   // Log work in the navigation: nothing ticked yet.
@@ -140,11 +141,11 @@ test('the three ways in: nothing ticked, a task ticked, an equipment\'s tasks sh
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
   await expect(continueButton(page)).toHaveText('Tick at least one task')
 
-  // Log work on a task page or a card of Home: that task is ticked. Step 2
-  // does not exist yet in this slice, so the screen stays on step 1.
+  // Log work on a task page or a card of Home: that task is ticked, and the
+  // screen opens at step 2 with it as the only job.
   await page.goto(`/s/my-space/log?task=${oil.id}`)
-  await expect(row(page, 'LW4 Oil change').getByRole('checkbox')).toBeChecked()
-  await expect(continueButton(page)).toHaveText('Continue with 1 job')
+  await expect(page.locator('.log-work__job').filter({ hasText: 'LW4 Oil change' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save 1 job' })).toBeVisible()
 
   // Log work on the equipment page: step 1 shows that equipment's tasks.
   await page.goto(`/s/my-space/log?equipment=${winch.id}`)
