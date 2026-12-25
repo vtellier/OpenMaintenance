@@ -53,26 +53,22 @@ test('scrolled to the end, the tab bar leaves the last card uncovered', async ({
   }, { message: "the last card's bottom is at or above the tab bar's top" }).toBe(true)
 })
 
-test('History shows each intervention as a card, its date under its task, with no table header', async ({ page }) => {
+test('History shows each intervention as a row that wraps: its picture, what was done, its equipment, and its date on the right', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Mobile History Winch' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Mobile History Grease', months_interval: 12 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', location: 'Mobile History Pontoon' })
 
   await page.goto('/s/my-space/history')
-  const card = page.locator('.history-item').filter({ hasText: 'Mobile History Grease' })
-  await expect(card).toBeVisible()
-  await expect(card).toContainText('3 Feb')
-  await expect(card).toContainText('Mobile History Pontoon')
-  await expect(card.getByRole('button', { name: 'Edit' })).toBeVisible()
+  const row = page.locator('.history-item').filter({ hasText: 'Mobile History Grease' })
+  await expect(row).toBeVisible()
+  await expect(row.locator('.history-item__title')).toHaveText('Mobile History Grease')
+  await expect(row.locator('.history-item__subtitle')).toHaveText('Mobile History Winch')
+  await expect(row.locator('.history-item__date')).toContainText('3 Feb')
+  await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible()
 
-  await expect(page.locator('.history-header')).toBeHidden()
-  const taskLine = card.getByText('Mobile History Winch / Mobile History Grease')
-  const dateLine = card.getByText('3 Feb')
-  await expect.poll(async () => {
-    const taskBox = await taskLine.boundingBox()
-    const dateBox = await dateLine.boundingBox()
-    return taskBox !== null && dateBox !== null && dateBox.y >= taskBox.y + taskBox.height
-  }, { message: 'the date starts below the task line' }).toBe(true)
+  // One section per year; on a phone the reading, place and who columns are hidden.
+  await expect(page.getByRole('heading', { name: '2026', level: 2 })).toBeVisible()
+  await expect(row.locator('.history-item__place')).toBeHidden()
 })
 
 // Review of #319: at 360 px, the equipment page's "Export", "Report" and

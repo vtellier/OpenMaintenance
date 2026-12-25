@@ -2,10 +2,11 @@ import { apiPost, expect, test } from '../fixtures'
 
 /**
  * Flow, not a bug: logging from the global History screen, a backdated
- * standard intervention and an exceptional one, and the History table on a
- * wide screen (doc/gui/history.md, "Flow: Backdated intervention" and
- * "Responsive layout"; doc/gui/interventions.md, "Fields", "Side effects on
- * save"). The phone layout is pinned by mobile-layout.spec.ts.
+ * standard intervention and an exceptional one (doc/gui/history.md,
+ * doc/gui/interventions.md, "Fields", "Side effects on save"). The History
+ * page's own layout — the year sections, the rows, the filters in the
+ * address, Show more — is pinned by history-page.spec.ts, and the phone
+ * layout by mobile-layout.spec.ts.
  * Issue: #150
  */
 
@@ -115,28 +116,4 @@ test('the date range filter keeps the interventions from its first day to its la
   await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025'])
   await page.getByPlaceholder('To').fill('2025-10-31')
   await expect(dates).toHaveText(['31 Oct 2025', '1 Oct 2025'])
-})
-
-test('on a wide screen, History is a table with a header row, and a long detail is in full on hover', async ({ page }) => {
-  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Table Davit' })
-  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'History Table Check falls', months_interval: 12 })
-  const comment = 'History Table a long comment about the falls, the blocks, the shackles and the cleats, longer than its column'
-  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', comments: comment })
-
-  await page.goto('/s/my-space/history')
-  const header = page.locator('.history-header')
-  await expect(header).toBeVisible()
-  await expect(header).toContainText('Date')
-  await expect(header).toContainText('Details')
-
-  const row = page.locator('.history-item').filter({ hasText: 'History Table Check falls' })
-  await expect(row.locator('.history-item__meta')).toHaveAttribute('title', new RegExp(comment))
-  // One row: the date and the task share a line.
-  const dateCell = row.getByText('3 Feb')
-  const taskCell = row.getByText('History Table Davit / History Table Check falls')
-  await expect.poll(async () => {
-    const dateBox = await dateCell.boundingBox()
-    const taskBox = await taskCell.boundingBox()
-    return dateBox !== null && taskBox !== null && Math.abs(dateBox.y - taskBox.y) < taskBox.height
-  }, { message: 'the date and the task share a line' }).toBe(true)
 })

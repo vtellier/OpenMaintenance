@@ -64,20 +64,22 @@ test('with every equipment out of service and no group, the Equipments list says
   await expect(page.getByText('No equipment in service.')).toHaveCount(0)
 })
 
-test('with no equipment, History says nothing is logged yet and offers to log one', async ({ page }) => {
+test('with no equipment, History says nothing is logged yet and offers to add the first one', async ({ page }) => {
   await stubLists(page)
 
   await page.goto('/s/my-space/history')
-  await expect(page.getByText("No jobs logged yet. Once you add equipment and log work, they'll appear here.", { exact: true })).toBeVisible()
+  await expect(page.getByText('Nothing logged yet. Work you log appears here.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Add your first equipment' })).toHaveAttribute('href', '/s/my-space/equipments')
   await expect(page.getByRole('button', { name: '+ Log work' })).toBeVisible()
 })
 
 // It said "No interventions match your filters." with no filter set (#170).
-test('with equipments but no intervention, History says nothing is logged yet', async ({ page }) => {
+test('with equipments but no intervention, History says nothing is logged yet and offers Log work', async ({ page }) => {
   await stubLists(page, [STUB_EQUIPMENT])
 
   await page.goto('/s/my-space/history')
-  await expect(page.getByText("No jobs logged yet. Once you log work, they'll appear here.", { exact: true })).toBeVisible()
-  await expect(page.getByText('No jobs match your filters.')).toHaveCount(0)
+  await expect(page.getByText('Nothing logged yet. Work you log appears here.', { exact: true })).toBeVisible()
+  await expect(page.locator('.page__empty').getByRole('link', { name: 'Log work' })).toHaveAttribute('href', '/s/my-space/log')
+  await expect(page.getByText('Nothing matches these filters.')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '+ Log work' })).toBeVisible()
 })

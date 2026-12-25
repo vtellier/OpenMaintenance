@@ -53,7 +53,8 @@ test('a photo added to a past intervention shows in its grid and in the history,
 
   await modal.getByRole('button', { name: 'Cancel' }).click()
   await page.reload()
-  await expect(row).toContainText('1 photo')
+  // The row shows the job's first photo as its picture.
+  await expect(row.locator('.history-item__photo')).toBeVisible()
 
   await row.getByRole('button', { name: 'Edit' }).click()
   // A present photo is deleted from the viewer's ⋯ (doc/gui/photos.md, "Photo grid").
