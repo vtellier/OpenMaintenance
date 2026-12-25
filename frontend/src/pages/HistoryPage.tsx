@@ -5,30 +5,95 @@ import { apiConfig } from '@/api/config'
 import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DeleteInterventionModal } from '@/components/DeleteInterventionModal'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
-import { HistoryList } from '@/components/HistoryList'
+import { Icon } from '@/components/icons'
 import { ReadingDoubtModal } from '@/components/ReadingDoubtModal'
-import { apiToday } from '@/lib/calendar-date'
-import type { CalendarDate } from '@/lib/calendar-date'
+import { apiToday, formatCalendarDate } from '@/lib/calendar-date'
 import { equipmentLabel } from '@/lib/decommissioning'
 import { byName, groupOptionLabel } from '@/lib/equipmentGroups'
-import type { HistoryFilter } from '@/lib/equipmentGroups'
-import { filterValue, historyEmptyText, historyItemLabel, historyList, parseFilterValue } from '@/lib/history'
+import { interventionReadingsText } from '@/lib/format'
+import {
+  datesButtonText,
+  filterValue,
+  HISTORY_PAGE_SIZE,
+  historyEmptyState,
+  historyFiltersOf,
+  historyHref,
+  historyItemSubtitle,
+  historyItemTitle,
+  historyList,
+  historyYearSections,
+  parseFilterValue,
+  visibleHistoryRows,
+} from '@/lib/history'
+import type { HistoryFilters } from '@/lib/history'
 import type { InterventionFormSource } from '@/lib/interventionForm'
+import { logWorkHref } from '@/lib/logWorkStep1'
 import { replacedEquipmentIds } from '@/lib/meterReplacement'
+import { photoThumbnailUrl } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
+import { spacePath } from '@/lib/spaceAddress'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
 const groupApi = new GroupApi(apiConfig)
 
+interface HistoryRowProps {
+  inv: InterventionRow
+  equipments: EquipmentRow[]
+  tasks: TaskRow[]
+  /** The equipments with an hour-meter replacement: their rows also show total hours. */
+  replacedEquipments: ReadonlySet<number>
+  onEdit: (inv: InterventionRow) => void
+  onDelete: (inv: InterventionRow) => void
+}
+
 /**
- * History: every intervention, newest first, with the equipment (or group)
- * and date filters, "+ Log intervention", and Edit and Delete on each row
- * (doc/gui/history.md).
+ * One row of the History page (doc/gui/history.md, "History page"): its
+ * picture (first photo, or a check mark), what was done, its equipment and
+ * the start of its comment, its date on the right, and on a computer the
+ * reading, the place and who did it. Edit and Del stay until the row opens
+ * the past-work page (#324, slices 2 and 3).
+ */
+function HistoryRow({ inv, equipments, tasks, replacedEquipments, onEdit, onDelete }: HistoryRowProps) {
+  const withTotal = inv.equipmentId != null && replacedEquipments.has(inv.equipmentId)
+  return (
+    <div className="history-item">
+      <span className="history-item__thumb">
+        {inv.photoUrl != null && inv.photoUrl !== ''
+          ? <img className="history-item__photo" src={photoThumbnailUrl(inv.photoUrl)} alt="" />
+          : <span className="history-item__check"><Icon name="check" /></span>}
+      </span>
+      <span className="history-item__text">
+        <span className="history-item__title">{historyItemTitle(inv, tasks)}</span>
+        <span className="history-item__subtitle">{historyItemSubtitle(inv, equipments, tasks)}</span>
+      </span>
+      <span className="history-item__reading">{interventionReadingsText(inv, withTotal)}</span>
+      <span className="history-item__place">{inv.location ?? ''}</span>
+      <span className="history-item__by">{inv.performedBy ?? ''}</span>
+      <span className="history-item__date">{formatCalendarDate(inv.date)}</span>
+      <div className="history-item__actions">
+        <button className="btn btn--small" onClick={() => onEdit(inv)}>Edit</button>
+        {/* Not red: the Del opens the confirm, whose own Delete is the
+            only red button (doc/gui/design.md, principle 4). */}
+        <button className="btn btn--small" onClick={() => onDelete(inv)}>Del</button>
+      </div>
+    </div>
+  )
+}
+
+/** Whether two filter sets name the same equipment or group and the same days. */
+function sameFilters(a: HistoryFilters, b: HistoryFilters): boolean {
+  return filterValue(a.filter) === filterValue(b.filter) && a.from === b.from && a.to === b.to
+}
+
+/**
+ * History: every intervention, newest first, one section per year, with the
+ * equipment (or group) and date filters in the address, "+ Log work", and
+ * Edit and Delete on each row (doc/gui/history.md).
  */
 export function HistoryPage({ slug }: { slug: string }) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
@@ -38,9 +103,15 @@ export function HistoryPage({ slug }: { slug: string }) {
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  const [filter, setFilter] = useState<HistoryFilter>(null)
-  const [filterDateFrom, setFilterDateFrom] = useState<CalendarDate | ''>('')
-  const [filterDateTo, setFilterDateTo] = useState<CalendarDate | ''>('')
+  // The filters live in the address (?equipment=4, ?group=2, ?from=…&to=…),
+  // read once on load and after every Back; a change pushes a new address.
+  const [filters, setFilters] = useState<HistoryFilters>(() => historyFiltersOf(window.location.search))
+  // The handler below reads the current filters through this ref: an effect
+  // with no deps closes over the first render's state.
+  const filtersRef = useRef(filters)
+  const [showAll, setShowAll] = useState(false)
+  // On a phone the date inputs hide behind the Dates button until it is opened.
+  const [datesOpen, setDatesOpen] = useState(false)
 
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
@@ -94,6 +165,31 @@ export function HistoryPage({ slug }: { slug: string }) {
     }
   }, [reload])
 
+  // Back and Forward return to the filters an address carried. A popstate
+  // whose address carries the same filters sets nothing: the photo viewer
+  // closes by popping the history entry it pushed, and a re-render here
+  // would re-render the open form, whose viewer re-runs its own history
+  // effect on the new onClose and so misses the popstate that was closing
+  // it — the viewer would stay open.
+  useEffect(() => {
+    const onPopState = () => {
+      const next = historyFiltersOf(window.location.search)
+      if (sameFilters(filtersRef.current, next)) return
+      filtersRef.current = next
+      setFilters(next)
+      setShowAll(false)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  function applyFilters(next: HistoryFilters) {
+    filtersRef.current = next
+    setFilters(next)
+    setShowAll(false)
+    window.history.pushState(null, '', historyHref(slug, next))
+  }
+
   // Once a change is saved: reload, then ask about the reading it may have
   // left in doubt, against the reloaded equipments (the ones held before, if
   // the reload failed).
@@ -119,20 +215,62 @@ export function HistoryPage({ slug }: { slug: string }) {
 
   let listContent: ReactNode = null
   if (loaded && !loadError) {
-    const filters = { filter, from: filterDateFrom, to: filterDateTo }
     const list = historyList(interventions, filters, equipments, tasks)
-    listContent = list.length === 0
-      ? <p className="page__empty">{historyEmptyText({ interventionCount: interventions.length, equipmentCount: equipments.length, filters })}</p>
-      : (
-        <HistoryList
-          replacedEquipments={replacedEquipmentIds(interventions)}
-          interventions={list}
-          taskHeading="Equipment / Task"
-          labelOf={inv => historyItemLabel(inv, equipments, tasks)}
-          onEdit={inv => setFormSource({ edit: inv })}
-          onDelete={setDeleteTarget}
-        />
+    if (list.length === 0) {
+      const empty = historyEmptyState({
+        interventionCount: interventions.length,
+        equipmentCount: equipments.length,
+        filters,
+      })
+      listContent = (
+        <div className="page__empty">
+          <p>{empty.text}</p>
+          {empty.action === 'clear-filters' && (
+            <button className="btn" style={{ marginTop: '12px' }} onClick={() => applyFilters({ filter: null, from: '', to: '' })}>
+              Clear the filters
+            </button>
+          )}
+          {empty.action === 'log-work' && (
+            <a className="btn" style={{ marginTop: '12px', display: 'inline-flex' }} href={logWorkHref(slug, { taskId: null, equipmentId: null })}>
+              Log work
+            </a>
+          )}
+          {empty.action === 'add-equipment' && (
+            <a className="btn" style={{ marginTop: '12px', display: 'inline-flex' }} href={spacePath(slug, '/equipments')}>
+              Add your first equipment
+            </a>
+          )}
+        </div>
       )
+    } else {
+      const replaced = replacedEquipmentIds(interventions)
+      const sections = historyYearSections(visibleHistoryRows(list, showAll))
+      listContent = (
+        <>
+          <div className="history-years">
+            {sections.map(section => (
+              <section key={section.year === '' ? 'undated' : section.year} className="history-year">
+                {section.year !== '' && <h2>{section.year}</h2>}
+                {section.rows.map(inv => (
+                  <HistoryRow
+                    key={inv.id}
+                    inv={inv}
+                    equipments={equipments}
+                    tasks={tasks}
+                    replacedEquipments={replaced}
+                    onEdit={inv => setFormSource({ edit: inv })}
+                    onDelete={setDeleteTarget}
+                  />
+                ))}
+              </section>
+            ))}
+          </div>
+          {list.length > HISTORY_PAGE_SIZE && !showAll && (
+            <button className="btn history-more" onClick={() => setShowAll(true)}>Show more</button>
+          )}
+        </>
+      )
+    }
   }
 
   return (
@@ -145,7 +283,7 @@ export function HistoryPage({ slug }: { slug: string }) {
       <div className="history-body">
         <div className="history-filters">
           <div className="form-field">
-            <select aria-label="Equipment" value={filterValue(filter)} onChange={e => setFilter(parseFilterValue(e.target.value))}>
+            <select aria-label="Equipment" value={filterValue(filters.filter)} onChange={e => applyFilters({ ...filters, filter: parseFilterValue(e.target.value) })}>
               <option value="">All equipment</option>
               {groups.length > 0 && (
                 <optgroup label="Groups">
@@ -162,11 +300,21 @@ export function HistoryPage({ slug }: { slug: string }) {
               </optgroup>
             </select>
           </div>
-          <div className="form-field">
-            <input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} placeholder="From" />
-          </div>
-          <div className="form-field">
-            <input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} placeholder="To" />
+          <button
+            type="button"
+            className="btn history-dates__toggle"
+            aria-expanded={datesOpen}
+            onClick={() => setDatesOpen(open => !open)}
+          >
+            {datesButtonText(filters)}
+          </button>
+          <div className={datesOpen ? 'history-dates history-dates--open' : 'history-dates'}>
+            <div className="form-field">
+              <input type="date" value={filters.from} onChange={e => applyFilters({ ...filters, from: e.target.value })} placeholder="From" />
+            </div>
+            <div className="form-field">
+              <input type="date" value={filters.to} onChange={e => applyFilters({ ...filters, to: e.target.value })} placeholder="To" />
+            </div>
           </div>
         </div>
         {!loaded && <p className="page__empty">Loading...</p>}

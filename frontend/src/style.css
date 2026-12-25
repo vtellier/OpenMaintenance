@@ -1613,7 +1613,7 @@ div.doc-row__open {
   color: var(--accent);
 }
 
-/* ── History list ── */
+/* ── History list (an equipment's History tab) ── */
 
 /* Default (tablet / desktop ≥ 768px): plain table. See @media below for mobile cards. */
 .history-list {
@@ -1623,8 +1623,8 @@ div.doc-row__open {
   background: var(--card);
 }
 
-.history-header,
-.history-item {
+.history-list .history-header,
+.history-list .history-item {
   display: grid;
   grid-template-columns: 90px 1fr minmax(0, 1fr) 120px;
   align-items: center;
@@ -1632,12 +1632,12 @@ div.doc-row__open {
   gap: 0 12px;
 }
 
-.history-header {
+.history-list .history-header {
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
-.history-header > span {
+.history-list .history-header > span {
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
@@ -1645,21 +1645,21 @@ div.doc-row__open {
   color: var(--muted);
 }
 
-.history-item {
+.history-list .history-item {
   border-bottom: 1px solid var(--border);
 }
 
-.history-item:last-child {
+.history-list .history-item:last-child {
   border-bottom: none;
 }
 
-.history-item__date {
+.history-list .history-item__date {
   font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
 }
 
-.history-item__task {
+.history-list .history-item__task {
   font-size: 13px;
   font-weight: 600;
   overflow: hidden;
@@ -1667,7 +1667,7 @@ div.doc-row__open {
   white-space: nowrap;
 }
 
-.history-item__meta {
+.history-list .history-item__meta {
   font-size: 12px;
   color: var(--muted);
   overflow: hidden;
@@ -1675,7 +1675,7 @@ div.doc-row__open {
   white-space: nowrap;
 }
 
-.history-item__actions {
+.history-list .history-item__actions {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1694,11 +1694,11 @@ div.doc-row__open {
     background: none;
   }
 
-  .history-header {
+  .history-list .history-header {
     display: none;
   }
 
-  .history-item {
+  .history-list .history-item {
     grid-template-columns: 1fr auto;
     grid-template-areas:
       "task    actions"
@@ -1711,14 +1711,129 @@ div.doc-row__open {
     background: var(--card);
   }
 
-  .history-item:last-child {
+  .history-list .history-item:last-child {
     border-bottom: 1px solid var(--border);
   }
 
-  .history-item__task { grid-area: task; }
-  .history-item__date { grid-area: date; }
-  .history-item__meta { grid-area: meta; white-space: normal; }
-  .history-item__actions { grid-area: actions; align-self: start; }
+  .history-list .history-item__task { grid-area: task; }
+  .history-list .history-item__date { grid-area: date; }
+  .history-list .history-item__meta { grid-area: meta; white-space: normal; }
+  .history-list .history-item__actions { grid-area: actions; align-self: start; }
+}
+
+/* ── History page: one section per year, rows that wrap ── */
+
+.history-years {
+  display: flex;
+  flex-direction: column;
+}
+
+.history-year h2 {
+  margin: 16px 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.history-years .history-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-years .history-item:last-child {
+  border-bottom: none;
+}
+
+.history-years .history-item__thumb {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.history-years .history-item__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.history-years .history-item__text {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The title is never cut: it wraps (doc/gui/history.md). */
+.history-years .history-item__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.history-years .history-item__subtitle {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* On a computer (1024 px and wider) the reading, the place and who did it
+   show in columns that stay aligned from row to row. */
+.history-years .history-item__reading,
+.history-years .history-item__place,
+.history-years .history-item__by {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-years .history-item__reading { flex: 0 0 90px; }
+.history-years .history-item__place { flex: 0 0 140px; }
+.history-years .history-item__by { flex: 0 0 110px; }
+
+/* A fixed basis, like the columns before it: a date's width varies with its
+   text ("3 Feb", "30 Sep 2025"), and a variable width here would shift the
+   flexible text column and misalign every column after it from row to row. */
+.history-years .history-item__date {
+  flex: 0 0 90px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-years .history-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.history-more {
+  display: flex;
+  margin: 12px auto 0;
+}
+
+@media (max-width: 1023px) {
+  .history-years .history-item__reading,
+  .history-years .history-item__place,
+  .history-years .history-item__by {
+    display: none;
+  }
 }
 
 /* ── History filters ── */
@@ -1734,6 +1849,33 @@ div.doc-row__open {
   margin-bottom: 0;
   flex: 1;
   min-width: 140px;
+}
+
+/* The date range: two inputs on a computer, behind a Dates button below
+   1024 px (doc/gui/history.md, "Filters"). */
+.history-dates {
+  display: flex;
+  gap: 8px;
+  flex: 2 1 280px;
+}
+
+.history-dates__toggle {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .history-dates {
+    display: none;
+  }
+
+  .history-dates--open {
+    display: flex;
+    flex-basis: 100%;
+  }
+
+  .history-dates__toggle {
+    display: inline-flex;
+  }
 }
 
 /* Phone widths: the content itself narrows. A portrait tablet keeps the
