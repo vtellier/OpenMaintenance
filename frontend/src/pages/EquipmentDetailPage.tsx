@@ -38,6 +38,7 @@ import { equipmentInterventions, interventionTaskLabel } from '@/lib/interventio
 import { logWorkHref } from '@/lib/logWorkStep1'
 import { isReplacement, replacedEquipmentIds } from '@/lib/meterReplacement'
 import type { MenuItem } from '@/lib/menuItems'
+import { pastWorkHref } from '@/lib/pastWork'
 import { copyAsEquipmentPhoto, photoAltText, photoThumbnailUrl } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
@@ -386,7 +387,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         name: p.name, url: p.url, originalName: p.originalName, alt: photoAltText(i, eq.name ?? ''),
         source: line == null ? undefined : {
           text: line.text,
-          href: line.taskId != null ? spacePath(slug, '/tasks/' + line.taskId) : undefined,
+          href: line.taskId != null
+            ? spacePath(slug, '/tasks/' + line.taskId)
+            : line.interventionId != null ? pastWorkHref(slug, line.interventionId) : undefined,
         },
       }
     })

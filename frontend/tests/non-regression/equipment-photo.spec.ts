@@ -325,7 +325,7 @@ test('a photo missing on the server is deleted from its ⋯ menu', async ({ page
   await expect(photos).toContainText('No photos yet.')
 })
 
-test('the viewer says where each photo comes from: a task\'s photo opens its task page, the others read as plain text', async ({ page }) => {
+test('the viewer says where each photo comes from: a task\'s photo opens its task page, a past work\'s its page, the equipment\'s own reads as plain text', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Photo Source Engine', icon: '⛵' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Source Oil', months_interval: 6 })
   const done = new Date(Date.now() - 40 * 24 * 3600 * 1000).toISOString().slice(0, 10)
@@ -353,12 +353,12 @@ test('the viewer says where each photo comes from: a task\'s photo opens its tas
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
 
-  // A past work's photo reads "Photo Source Oil, 15 Nov" as plain text: its
-  // page comes with #324.
+  // A past work's photo reads "Photo Source Oil, 15 Nov" and opens its past-work page (#324).
   await photos.locator('.photo-thumb__button:has([data-original-name="source-done.png"])').click()
   const doneText = `Photo Source Oil, ${pastDateText(done)}`
   await expect(viewer.locator('.photo-viewer__source')).toHaveText(doneText)
-  await expect(viewer.getByRole('link', { name: doneText, exact: true })).toHaveCount(0)
+  await expect(viewer.getByRole('link', { name: doneText, exact: true }))
+    .toHaveAttribute('href', `/s/my-space/history/${inv.id}`)
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
 

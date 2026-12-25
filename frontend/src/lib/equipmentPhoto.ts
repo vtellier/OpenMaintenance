@@ -101,6 +101,8 @@ export interface PhotoSourceLine {
   text: string
   /** The id of the task whose page the text opens; absent when the text is plain. */
   taskId?: number
+  /** The id of the intervention whose past-work page the text opens; absent when the text is plain. */
+  interventionId?: number
 }
 
 /**
@@ -108,10 +110,9 @@ export interface PhotoSourceLine {
  * it (doc/gui/photos.md, "Viewer": "each photo says where it comes from":
  * "Engine oil & filter change, 24 Apr", which opens that page). A task's
  * photo reads the task's name and opens the task's page; a past work's photo
- * reads its name and day as plain text, its page coming with #324; the
- * equipment's own photo reads the equipment's name as plain text, the page it
- * would open being the one already open. Null when the source has nothing to
- * read.
+ * reads its name and day and opens its past-work page (#324); the equipment's
+ * own photo reads the equipment's name as plain text, the page it would open
+ * being the one already open. Null when the source has nothing to read.
  */
 export function photoSourceLine(source: PhotoSource, now: Date = new Date()): PhotoSourceLine | null {
   switch (source.type) {
@@ -120,7 +121,7 @@ export function photoSourceLine(source: PhotoSource, now: Date = new Date()): Ph
     case 'intervention': {
       const date = formatCalendarDate(fromApiDate(source.date), now)
       const text = source.name ? (date ? source.name + ', ' + date : source.name) : date
-      return text ? { text } : null
+      return text ? { text, interventionId: source.id } : null
     }
     case 'equipment':
       return source.name ? { text: source.name } : null
