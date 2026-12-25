@@ -15,6 +15,14 @@ test.use({ timezoneId: west ? 'Etc/GMT+12' : 'Pacific/Kiritimati' })
 const DAY = 24 * 3600 * 1000
 const utcDay = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10)
 
+// A date as the lists format it: the day and the month's abbreviation, with no
+// year within the next 120 days (doc/gui/design.md, "Dates and numbers").
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+function shortDate(yyyyMmDd: string): string {
+  const [, month, day] = yyyyMmDd.split('-')
+  return `${Number(day)} ${MONTHS[Number(month) - 1]}`
+}
+
 test('the due status follows the date of the device, not the UTC date', async ({ page }) => {
   // An expiry task: its due date is the date itself, with no month arithmetic.
   const eq = await (await page.request.post(`${API}/spaces/my-space/equipments`, { data: { name: 'Local Today Boat' } })).json()
@@ -22,7 +30,12 @@ test('the due status follows the date of the device, not the UTC date', async ({
   await page.request.post(`${API}/spaces/my-space/tasks`, {
     data: { equipment_id: eq.id, name: task, kind: 'expiry', current_expiry_date: utcDay(0) },
   })
+  // Home's due block reads the time left; the equipment page's program row
+  // reads the short timing text of the lists (doc/gui/dashboard.md, "Timing
+  // text"): "Expires 25 Dec" for a due-soon expiry, "Expired 1 day ago" once
+  // overdue. Both follow the date of the device, which is what this pins.
   const expected = west ? /Expires in 1 day(?!s)/ : /Expired 1 day ago/
+  const rowText = west ? `Expires ${shortDate(utcDay(0))}` : /Expired 1 day ago/
 
   const asked: URL[] = []
   page.on('request', r => {
@@ -33,7 +46,7 @@ test('the due status follows the date of the device, not the UTC date', async ({
   await page.goto('/')
   await expect(page.locator('.task-row', { hasText: task })).toContainText(expected)
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.locator('main')).toContainText(expected)
+  await expect(page.locator('main')).toContainText(rowText)
   await page.goto('/s/my-space/equipments')
   await expect(page.getByText('Local Today Boat')).toBeVisible()
   await page.goto('/s/my-space/history')
