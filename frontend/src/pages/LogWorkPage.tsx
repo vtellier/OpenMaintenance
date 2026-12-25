@@ -8,12 +8,13 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { LogWorkStep2 } from '@/components/LogWorkStep2'
 import { PageLoading } from '@/components/PageLoading'
 import { apiToday } from '@/lib/calendar-date'
+import { isDecommissioned } from '@/lib/decommissioning'
 import { byName } from '@/lib/equipmentGroups'
 import { equipmentChoices } from '@/lib/interventionForm'
 import { logWorkUnsaved } from '@/lib/logWorkLeave'
 import type { LogWorkDraft } from '@/lib/logWorkLeave'
 import {
-  continueLabel, equipmentFilterPreset, jobCount, logWorkEntry, logWorkSections,
+  continueLabel, jobCount, logWorkEntry, logWorkSections,
 } from '@/lib/logWorkStep1'
 import { canSaveDetails, expiryTasksOf, initialDetailsValues, step2Jobs } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues } from '@/lib/logWorkStep2'
@@ -42,11 +43,13 @@ const interventionApi = new InterventionApi(apiConfig)
  *
  * The three ways in are read from the address once ("Where it opens from"):
  * nothing ticked, `?task=12` ticked and opened at step 2, and `?equipment=4`,
- * whose tasks step 1 shows through the filter, preset to the equipment's
- * name. The page holds both steps' state, so Add or remove jobs and Continue
- * lose nothing, and the save's state: the photos picked, the refusal, and
- * the result of a saved batch (doc/gui/interventions.md, "Saving"), with its
- * lines and its Undo (doc/gui/interventions.md, "The result" and "Undo").
+ * whose tasks step 1 shows to the exclusion of the others — its Out of
+ * service section unfolded when it is decommissioned, and the one-off's On
+ * preset to it. The page holds both steps' state, so Add or remove jobs and
+ * Continue lose nothing, and the save's state: the photos picked, the
+ * refusal, and the result of a saved batch (doc/gui/interventions.md,
+ * "Saving"), with its lines and its Undo (doc/gui/interventions.md,
+ * "The result" and "Undo").
  * Leaving with something filled in asks first: a navigation link gets the
  * "Leave without saving?" question, and Back, reload and a closed tab get
  * the browser's own asking.
@@ -64,7 +67,6 @@ export function LogWorkPage({ slug }: { slug: string }) {
   // the user's doing.
   const [initialTicked] = useState<ReadonlySet<number>>(() => new Set(entry.taskId === null ? [] : [entry.taskId]))
   const [initialDetails] = useState<LogWorkDetailsValues>(() => initialDetailsValues())
-  const initialFilter = useRef('')
   // A task page or a Home card opens at step 2; the rest opens at step 1.
   const [step, setStep] = useState<1 | 2>(() => (entry.taskId === null ? 1 : 2))
   const [ticked, setTicked] = useState<ReadonlySet<number>>(initialTicked)
@@ -94,8 +96,9 @@ export function LogWorkPage({ slug }: { slug: string }) {
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state.
   const reloads = useRef(0)
-  // The filter an equipment page opens with is applied once, at the load.
-  const presetApplied = useRef(false)
+  // The equipment an equipment page opens with is applied once, at the load:
+  // its Out of service section unfolds, so its tasks show.
+  const entryEquipmentApplied = useRef(false)
   // The way in is checked against the loaded tasks once: a `?task=` address
   // that names a gone task falls back to step 1, where it counts for nothing.
   const entryStepChecked = useRef(false)
@@ -113,13 +116,10 @@ export function LogWorkPage({ slug }: { slug: string }) {
       setTasks(rawTasks.map(toTaskRow))
       setEquipments(loadedEquipments)
       setInterventions(rawInterventions.map(toInterventionRow))
-      if (!presetApplied.current && entry.equipmentId !== null) {
-        presetApplied.current = true
-        const preset = equipmentFilterPreset(entry.equipmentId, loadedEquipments)
-        // The preset is not the user's doing: the leave guard compares the
-        // filter against it, not against the empty one the page opened with.
-        initialFilter.current = preset
-        setFilter(preset)
+      if (!entryEquipmentApplied.current && entry.equipmentId !== null) {
+        entryEquipmentApplied.current = true
+        const opened = loadedEquipments.find(e => e.id === entry.equipmentId)
+        if (opened != null && isDecommissioned(opened)) setOutOfServiceOpen(true)
       }
       if (!entryStepChecked.current) {
         entryStepChecked.current = true
@@ -177,7 +177,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
   const busy = saving || retrying || undoing
   const draft: LogWorkDraft = { ticked, oneOffText, filter, photoCount: photos.length, details }
   const openedWith: LogWorkDraft = {
-    ticked: initialTicked, oneOffText: '', filter: initialFilter.current, photoCount: 0, details: initialDetails,
+    ticked: initialTicked, oneOffText: '', filter: '', photoCount: 0, details: initialDetails,
   }
   const unsaved = busy || (result === null && logWorkUnsaved(openedWith, draft))
 
@@ -259,7 +259,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
     )
   }
 
-  const sections = logWorkSections(tasks, equipments, filter)
+  const sections = logWorkSections(tasks, equipments, filter, entry.equipmentId)
   const count = jobCount(ticked, tasks, oneOffText)
   // The leave question a navigation link gets; Back, reload and a closed tab
   // get the browser's own asking.
@@ -276,7 +276,10 @@ export function LogWorkPage({ slug }: { slug: string }) {
   // The equipment a one-off repair was on: those in service first, then the
   // decommissioned ones, marked (lib/interventionForm.ts).
   const choices = equipmentChoices([...equipments].sort(byName))
-  const oneOffEquipment = oneOffEquipmentId ?? choices[0]?.id ?? null
+  // The one picked, else the equipment the page opened from when the space
+  // has it, else the first in service.
+  const openedEquipmentId = entry.equipmentId !== null && choices.some(c => c.id === entry.equipmentId) ? entry.equipmentId : null
+  const oneOffEquipment = oneOffEquipmentId ?? openedEquipmentId ?? choices[0]?.id ?? null
 
   function onPickPhotos(files: File[]) {
     setPhotos(previous => [...previous, ...files.map(file => ({ file, url: URL.createObjectURL(file) }))])

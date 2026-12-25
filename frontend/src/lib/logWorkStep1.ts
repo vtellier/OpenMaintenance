@@ -43,8 +43,10 @@ export function taskMatchesFilter(task: Pick<TaskRow, 'name'>, equipmentName: st
  * equipment, which past work can still be logged on. Each section holds its
  * tasks in urgency order — the out-of-service ones, never due, in name order —
  * and the filter applies to every section. Sections with no task are left out.
+ * An equipment id restrains the list to that equipment's tasks (an equipment
+ * page opens Log work on its own): the text filter still applies on top.
  */
-export function logWorkSections(tasks: TaskRow[], equipments: EquipmentRow[], filter: string): LogWorkSection[] {
+export function logWorkSections(tasks: TaskRow[], equipments: EquipmentRow[], filter: string, equipmentId: number | null = null): LogWorkSection[] {
   const equipmentOf = new Map(equipments.map(e => [e.id, e]))
   const groups: Record<LogWorkSectionId, TaskRow[]> = {
     'overdue': [],
@@ -53,6 +55,7 @@ export function logWorkSections(tasks: TaskRow[], equipments: EquipmentRow[], fi
     'out-of-service': [],
   }
   for (const task of tasks) {
+    if (equipmentId !== null && task.equipmentId !== equipmentId) continue
     const equipment = equipmentOf.get(task.equipmentId)
     if (!taskMatchesFilter(task, equipment?.name ?? '', filter)) continue
     if (equipment != null && isDecommissioned(equipment)) groups['out-of-service'].push(task)
@@ -109,7 +112,7 @@ function positiveInt(value: string | null): number | null {
  * The address of the Log work page with the way in of an entry point
  * (doc/gui/interventions.md, "Where it opens from"): the navigation's plain
  * address, a task page's `?task=<id>` (the task ticked when the screen opens),
- * an equipment page's `?equipment=<id>` (step 1 filtered to its tasks).
+ * an equipment page's `?equipment=<id>` (step 1 showing its tasks only).
  * logWorkEntry reads the address back.
  */
 export function logWorkHref(slug: string, wayIn: LogWorkEntry): string {
@@ -118,13 +121,4 @@ export function logWorkHref(slug: string, wayIn: LogWorkEntry): string {
   if (wayIn.equipmentId != null) params.set('equipment', String(wayIn.equipmentId))
   const query = params.toString()
   return spacePath(slug, '/log') + (query === '' ? '' : '?' + query)
-}
-
-/**
- * The filter an equipment page opens Log work with: the equipment's name, so
- * step 1 shows its tasks; empty when the equipment is not in the space. The
- * user can clear it, like any filter.
- */
-export function equipmentFilterPreset(equipmentId: number, equipments: EquipmentRow[]): string {
-  return equipments.find(e => e.id === equipmentId)?.name ?? ''
 }
