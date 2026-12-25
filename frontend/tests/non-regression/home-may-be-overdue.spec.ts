@@ -112,7 +112,7 @@ test('the block says what is missing, and its button reads Give a date, Give dat
   stubTasks = [incomplete(990_002, 'MBO Stub Oil', ['date_baseline'])]
   await page.goto('/')
   await expect(block.getByRole('heading', { name: '1 task may be overdue' })).toBeVisible()
-  await expect(block.getByRole('link', { name: 'MBO Stub Oil' })).toHaveAttribute('href', '/s/my-space/tasks/990_002')
+  await expect(block.getByRole('link', { name: 'MBO Stub Oil' })).toHaveAttribute('href', '/s/my-space/tasks/990002')
   await expect(block).toContainText("The app doesn't know when they were last done.")
   await expect(block.getByRole('button', { name: 'Give a date' })).toBeVisible()
 

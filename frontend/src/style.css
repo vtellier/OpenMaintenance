@@ -777,116 +777,83 @@ code {
 
 /* ── Dashboard ── */
 
-.hours-banner {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  margin-bottom: 24px;
-  overflow: hidden;
-}
-
-.hours-banner__header {
+/* The Tasks that may be overdue block: an orange block with a warning sign
+   (doc/gui/dashboard.md, "Tasks that may be overdue"; the approved prototype). */
+.may-be-overdue {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
+  gap: 8px 12px;
+  margin: 24px 0;
+  padding: 12px 14px;
+  background: var(--peach);
+  border-radius: 22px;
 }
 
-.hours-banner__title {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.hours-banner__fresh {
-  border-top: 1px solid var(--border);
-}
-
-.hours-banner__summary {
-  font-size: 12px;
-  color: var(--accent);
-  font-weight: 500;
-  cursor: pointer;
-  padding: 10px 16px;
-  list-style: none;
-  user-select: none;
-}
-
-.hours-banner__summary::-webkit-details-marker {
-  display: none;
-}
-
-.hours-banner__row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  font-size: 13px;
-  border-bottom: 1px solid var(--border);
-}
-
-.hours-banner__row:last-child {
-  border-bottom: none;
-}
-
-.hours-banner__row--stale {
-  background: rgba(245, 158, 11, 0.05);
-}
-
-/* No reading yet: a badge and a longer button. On a phone the name takes a line of its own. */
-@media (max-width: 640px) {
-  .hours-banner__row--no-reading {
-    flex-wrap: wrap;
-  }
-
-  .hours-banner__row--no-reading .hours-banner__eq-name {
-    flex: 1 0 100%;
-  }
-
-  .hours-banner__row--no-reading .btn {
-    margin-left: auto;
-  }
-}
-
-.hours-banner__eq-name {
-  color: var(--fg);
-  text-decoration: none;
-  font-weight: 500;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-}
-
-.hours-banner__eq-name:hover {
-  color: var(--accent);
-}
-
-.hours-banner__hours {
-  color: var(--muted);
-  white-space: nowrap;
+.may-be-overdue > svg {
+  color: var(--warning);
   flex-shrink: 0;
 }
 
-.hours-banner__updated {
+.may-be-overdue__text {
+  flex: 1 1 220px;
+}
+
+.may-be-overdue__text h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+}
+
+.may-be-overdue__text p {
+  margin: 4px 0 0;
+  font-size: var(--text-secondary);
+}
+
+.may-be-overdue__text a {
+  color: inherit;
+  font-weight: 600;
+}
+
+/* The Hour meters block: one quiet bordered block, its text left and its
+   button right on one line (doc/gui/dashboard.md, "Hour meters"; the
+   approved prototype, version C). */
+.hour-meters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 24px 0;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.hour-meters__text {
+  flex: 1 1 200px;
+}
+
+.hour-meters__text h2 {
+  margin: 0;
+  font-size: var(--text-section-title);
+}
+
+.hour-meters__text p {
+  margin: 4px 0 0;
   color: var(--muted);
-  text-align: right;
+  font-size: var(--text-secondary);
+}
+
+.hour-meters .btn {
   white-space: nowrap;
-  flex-shrink: 0;
-  font-size: 12px;
+  margin-left: auto;
 }
 
-.hours-banner__updated.stale {
-  color: var(--warning);
-  font-weight: 600;
-}
-
-/* An old hour-meter reading is the warning of the spec, never the late red,
-   which says overdue and nothing else (doc/gui/design.md, "Colors"; principle 4). */
-.hours-banner__updated.very-stale {
-  color: var(--warning);
-  font-weight: 600;
+@media (max-width: 899px) {
+  .may-be-overdue .btn,
+  .hour-meters .btn {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 .dashboard-tasks {

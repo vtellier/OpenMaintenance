@@ -6,6 +6,7 @@ import { apiConfig } from '@/api/config'
 import { Card } from '@/components/Card'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
+import { GiveDatesModal } from '@/components/GiveDatesModal'
 import { HomeDrawing } from '@/components/HomeDrawing'
 import { Icon } from '@/components/icons'
 import { ListRow } from '@/components/ListRow'
@@ -17,11 +18,15 @@ import { blockTasks, dueLine, dueTaskBlocks } from '@/lib/dashboard'
 import type { DueTaskBlock } from '@/lib/dashboard'
 import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, mayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
 import { shownIcon } from '@/lib/equipmentForm'
-import { statusBadge } from '@/lib/equipmentGroups'
+import { giveDatesButtonLabel, giveDatesMessage } from '@/lib/giveDates'
 import { formatHours } from '@/lib/format'
-import { bannerRowClasses, freshnessBanner, sameHoursReading, saveSameHours } from '@/lib/hourMeterFreshness'
-import { lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
+import {
+  READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, hourMetersText, hourMetersTitle,
+  meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersMessage, saveReadMeters,
+} from '@/lib/hourMeters'
+import type { ReadMetersApi, ReadMetersFailure, ReadMetersValues } from '@/lib/hourMeters'
 import { logWorkHref } from '@/lib/logWorkStep1'
+import { MAY_BE_OVERDUE_LINKS, mayBeOverdueMissingText, mayBeOverdueTasks, mayBeOverdueTitle } from '@/lib/mayBeOverdue'
 import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, SetAsideRow, TaskRow } from '@/lib/rows'
@@ -29,7 +34,6 @@ import { SET_ASIDE_MESSAGE, bringBack, saveSetAside, setAsideInputOfRow } from '
 import { spacePath } from '@/lib/spaceAddress'
 import { showSwitcher } from '@/lib/spaces'
 import { timingText } from '@/lib/timingText'
-import { relativeTime } from '@/lib/timestamp'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -47,9 +51,10 @@ interface DashboardPageProps {
  * The Dashboard: Home's header (the space's name — the switcher with two
  * spaces or more —, today's date, the space's drawing, and on a phone the
  * Settings gear), then Do next (the overdue tasks not set aside, the first
- * three as cards, the rest unfolded as rows), then the hour-meter freshness
- * banner, then the due tasks that are not overdue, grouped by equipment
- * (doc/gui/dashboard.md).
+ * three as cards, the rest unfolded as rows), then the Tasks that may be
+ * overdue block and the Hour meters block, each with one form for all of
+ * what it holds, then the due tasks that are not overdue, grouped by
+ * equipment (doc/gui/dashboard.md).
  */
 export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [equipments, setEquipments] = useState<EquipmentRow[]>([])
@@ -59,11 +64,14 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [loadError, setLoadError] = useState<string | null>(null)
   // The task Done opened the intervention form for; null while it is closed.
   const [doneTaskId, setDoneTaskId] = useState<number | null>(null)
-  const [sameHoursSavingId, setSameHoursSavingId] = useState<number | null>(null)
   // The rest of Do next unfolded as rows, past the cards.
   const [unfolded, setUnfolded] = useState(false)
   // The task the Set aside form is open on; null while it is closed.
   const [setAsideTarget, setSetAsideTarget] = useState<TaskRow | null>(null)
+  // The Give the missing dates form, opened from the Tasks that may be overdue block.
+  const [givingDates, setGivingDates] = useState(false)
+  // The Read the hour meters form, opened from the Hour meters block.
+  const [readingMeters, setReadingMeters] = useState(false)
   const [message, setMessage] = useState<{ text: string; onUndo?: () => void } | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -104,15 +112,6 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     }
   }, [reload])
 
-  async function confirmSameHours(eq: EquipmentRow) {
-    if (eq.id == null || sameHoursReading(eq) == null || sameHoursSavingId != null) return
-    setSameHoursSavingId(eq.id)
-    const failure = await saveSameHours(eq, equipmentApi)
-    if (failure === null) await reload()
-    else setLoadError(failure)
-    setSameHoursSavingId(null)
-  }
-
   // A new log never leaves the reading in doubt: nothing to ask.
   async function onDoneFormSaved() {
     setDoneTaskId(null)
@@ -144,6 +143,12 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     await reload()
   }
 
+  // The Tasks that may be overdue block's tasks and the Hour meters block's
+  // equipments, each with one form for all of what it holds
+  // (doc/gui/dashboard.md, "Tasks that may be overdue" and "Hour meters").
+  const incomplete = mayBeOverdueTasks(tasks)
+  const meters = hourMetersDue(equipments, tasks)
+
   let content: ReactNode
   if (!loaded) content = <p className="page__empty">Loading...</p>
   else if (loadError) content = <div className="flash flash--error">{loadError}</div>
@@ -155,8 +160,6 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     const rest = overdue.slice(DO_NEXT_CARDS)
     // The blocks below hold the due tasks that are not overdue.
     const blocks = dueTaskBlocks(blockTasks(tasks))
-    const { stale, fresh } = freshnessBanner(equipments)
-    const rowProps = { slug, savingId: sameHoursSavingId, onSameHours: confirmSameHours }
     const equipmentOf = (task: TaskRow) => equipments.find(e => e.id === task.equipmentId)
 
     // A space with no equipment yet keeps its old empty state until the empty
@@ -208,6 +211,50 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       </section>
     )
 
+    // The Tasks that may be overdue block: an orange block with a warning
+    // sign, the first two tasks as links with their equipment, the rest
+    // counting as "and N more", then what is missing over all of them, and
+    // one button that opens one form for all of them (doc/gui/dashboard.md,
+    // "Tasks that may be overdue").
+    const named = incomplete.slice(0, MAY_BE_OVERDUE_LINKS)
+    const more = incomplete.length - named.length
+    const links: ReactNode[] = []
+    named.forEach((task, index) => {
+      if (index > 0) links.push(index === named.length - 1 && more === 0 ? ' and ' : ', ')
+      links.push(
+        <a key={task.id ?? task.name} href={spacePath(slug, '/tasks/' + task.id)}>{task.name}</a>,
+        ` (${equipmentOf(task)?.name ?? ''})`,
+      )
+    })
+    if (more > 0) links.push(` and ${more} more`)
+    const mayBeOverdueBlock = incomplete.length > 0 && (
+      <section className="may-be-overdue">
+        <Icon name="warn" />
+        <div className="may-be-overdue__text">
+          <h2>{mayBeOverdueTitle(incomplete.length)}</h2>
+          <p>{links}{'. ' + mayBeOverdueMissingText(incomplete)}</p>
+        </div>
+        <button type="button" className="btn btn--accent" onClick={() => setGivingDates(true)}>
+          {giveDatesButtonLabel(incomplete)}
+        </button>
+      </section>
+    )
+
+    // The Hour meters block: one quiet block whatever the number of meters
+    // due for a reading, each with the age of its reading, and one button
+    // that opens one form for all of them (doc/gui/dashboard.md, "Hour meters").
+    const hourMetersBlock = meters.length > 0 && (
+      <section className="hour-meters">
+        <div className="hour-meters__text">
+          <h2>{hourMetersTitle(meters)}</h2>
+          <p>{hourMetersText(meters)}</p>
+        </div>
+        <button type="button" className="btn" onClick={() => setReadingMeters(true)}>
+          {readMetersButtonLabel(meters.length)}
+        </button>
+      </section>
+    )
+
     let dueTasks: ReactNode
     if (blocks.length > 0) {
       dueTasks = (
@@ -231,22 +278,8 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     content = (
       <>
         {doNext}
-        {stale.length + fresh.length > 0 && (
-          <div className="hours-banner">
-            <div className="hours-banner__header">
-              <span className="hours-banner__title">Keep your hour meters fresh</span>
-            </div>
-            <div className="hours-banner__list">
-              {stale.map(eq => <BannerRow key={eq.id} eq={eq} {...rowProps} />)}
-              {fresh.length > 0 && (
-                <details className="hours-banner__fresh">
-                  <summary className="hours-banner__summary">{fresh.length} fresh (show/hide)</summary>
-                  {fresh.map(eq => <BannerRow key={eq.id} eq={eq} {...rowProps} />)}
-                </details>
-              )}
-            </div>
-          </div>
-        )}
+        {mayBeOverdueBlock}
+        {hourMetersBlock}
         {dueTasks}
       </>
     )
@@ -303,6 +336,30 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
               task={setAsideTarget}
               onClose={() => setSetAsideTarget(null)}
               onSaved={onSetAsideSaved}
+            />
+          )}
+          {givingDates && (
+            <GiveDatesModal
+              slug={slug}
+              tasks={incomplete}
+              equipments={equipments}
+              onClose={() => setGivingDates(false)}
+              onSaved={async saved => {
+                setGivingDates(false)
+                setMessage({ text: giveDatesMessage(saved) })
+                await reload()
+              }}
+            />
+          )}
+          {readingMeters && (
+            <ReadMetersModal
+              equipments={meters}
+              onClose={() => setReadingMeters(false)}
+              onSaved={async saved => {
+                setReadingMeters(false)
+                setMessage({ text: readMetersMessage(saved) })
+                await reload()
+              }}
             />
           )}
           <Message text={message?.text ?? null} onUndo={message?.onUndo} onExpire={() => setMessage(null)} />
@@ -377,40 +434,94 @@ function DoNextRow({ slug, task, equipment }: DoNextRowProps) {
   )
 }
 
-interface BannerRowProps {
-  slug: string
-  eq: EquipmentRow
-  /** The equipment whose "Same hours" is saving, if any. */
-  savingId: number | null
-  onSameHours: (eq: EquipmentRow) => void
+const readMetersApi: ReadMetersApi = {
+  updateEquipmentHours: req => equipmentApi.updateEquipmentHours(req),
 }
 
-/** One equipment of the freshness banner, stale or fresh, or with no reading yet: Incomplete, with Enter reading alone. */
-function BannerRow({ slug, eq, savingId, onSameHours }: BannerRowProps) {
-  const hoursHref = spacePath(slug, '/equipments/' + eq.id + '/edit/hours')
-  if (lacksReading(eq)) {
-    const badge = statusBadge('incomplete')
-    return (
-      <div className="hours-banner__row hours-banner__row--no-reading">
-        <a href={spacePath(slug, '/equipments/' + eq.id)} className="hours-banner__eq-name">{eq.name}</a>
-        <span className={badge.className}>{badge.label}</span>
-        <span className="no-reading">{NO_READING_TEXT}</span>
-        <a href={hoursHref} className="btn btn--small">Enter reading</a>
-      </div>
-    )
+/**
+ * The form's values kept to what a refused save left: the readings that
+ * saved are cleared, so a second Save does not save them again.
+ */
+function keepOnlyFailedReadings(form: ReadMetersValues, failures: ReadMetersFailure[]): ReadMetersValues {
+  const failed = new Set(failures.map(f => f.equipmentId))
+  return { readings: Object.fromEntries(Object.entries(form.readings).filter(([id]) => failed.has(Number(id)))) }
+}
+
+interface ReadMetersModalProps {
+  /** The hour meters due for a reading: one field each. */
+  equipments: EquipmentRow[]
+  onClose: () => void
+  /**
+   * Called once every given reading is saved, with how many readings were
+   * saved over the form's saves: the page closes the form, shows the message
+   * and reloads.
+   */
+  onSaved: (saved: number) => void | Promise<void>
+}
+
+/**
+ * The Read the hour meters form (doc/gui/dashboard.md, "Hour meters"): one
+ * form for every meter it is opened with, each reading saved on its own,
+ * prefilled with the current reading and empty where there is none yet. Its
+ * state is its own, dropped when it closes. A refused reading keeps the form
+ * open with the server's reason beside its field, and the others are saved.
+ */
+function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps) {
+  const [form, setForm] = useState<ReadMetersValues>(() => newReadMetersForm(equipments))
+  const [saving, setSaving] = useState(false)
+  const [failures, setFailures] = useState<ReadMetersFailure[]>([])
+  // How many readings were saved over the form's saves.
+  const [savedCount, setSavedCount] = useState(0)
+
+  const setReading = (equipmentId: number, value: string) =>
+    setForm(f => ({ readings: { ...f.readings, [equipmentId]: value } }))
+
+  async function onSave() {
+    if (saving || !canSaveReadMeters(form, equipments)) return
+    setSaving(true)
+    const result = await saveReadMeters(form, equipments, readMetersApi)
+    const total = savedCount + result.saved
+    if (result.failures.length === 0) {
+      await onSaved(total)
+      return
+    }
+    setSavedCount(total)
+    setFailures(result.failures)
+    setForm(f => keepOnlyFailedReadings(f, result.failures))
+    setSaving(false)
   }
-  const classes = bannerRowClasses(eq)
-  const saving = savingId === eq.id
+
   return (
-    <div className={classes.row}>
-      <a href={spacePath(slug, '/equipments/' + eq.id)} className="hours-banner__eq-name">{eq.name}</a>
-      <span className="hours-banner__hours">{formatHours(eq.hours)}</span>
-      <span className={classes.updated}>updated {relativeTime(eq.hoursUpdatedAt)}</span>
-      {/* No reading yet: nothing to confirm, so only Update is offered. */}
-      {sameHoursReading(eq) != null && (
-        <button className="btn btn--small btn--ghost" onClick={() => onSameHours(eq)} disabled={saving}>{saving ? '...' : 'Same hours'}</button>
-      )}
-      <a href={hoursHref} className="btn btn--small">Update</a>
+    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={READ_METERS_TITLE}>
+        <h2 className="modal__title">{READ_METERS_TITLE}</h2>
+        <p className="form-field__hint">{READ_METERS_HINT}</p>
+        {equipments.map(eq => {
+          if (eq.id == null) return null
+          const equipmentId = eq.id
+          const failure = failures.find(f => f.equipmentId === equipmentId)?.reason
+          return (
+            <div className="form-field" key={equipmentId}>
+              <label className="form-field__label" htmlFor={`reading-${equipmentId}`}>{meterFieldLabel(eq)}</label>
+              <input
+                id={`reading-${equipmentId}`}
+                type="number"
+                min={meterMin(eq)}
+                step="any"
+                value={form.readings[equipmentId] ?? ''}
+                onChange={e => setReading(equipmentId, e.target.value)}
+              />
+              {failure && <div className="flash flash--error">{failure}</div>}
+            </div>
+          )
+        })}
+        <div className="modal__actions">
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn btn--accent" onClick={onSave} disabled={saving || !canSaveReadMeters(form, equipments)}>
+            {saving ? 'Saving...' : 'Save'}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
