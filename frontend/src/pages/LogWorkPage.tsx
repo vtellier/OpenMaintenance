@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
+import type { Intervention } from '@generated/api/models/Intervention'
+import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
 import { apiConfig } from '@/api/config'
 import { LoadFailed } from '@/components/LoadFailed'
 import { LogWorkStep2 } from '@/components/LogWorkStep2'
@@ -10,8 +12,12 @@ import { equipmentChoices } from '@/lib/interventionForm'
 import {
   continueLabel, equipmentFilterPreset, jobCount, logWorkEntry, logWorkSections,
 } from '@/lib/logWorkStep1'
-import { initialDetailsValues, step2Jobs } from '@/lib/logWorkStep2'
+import { canSaveDetails, expiryTasksOf, initialDetailsValues, step2Jobs } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues } from '@/lib/logWorkStep2'
+import {
+  batchInputOf, doneDestination, photoFailureText, resultTitle, saveBatch, sendPhotos,
+} from '@/lib/logWorkSave'
+import type { PendingPhoto, PickedPhoto } from '@/lib/logWorkSave'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { timingText } from '@/lib/timingText'
@@ -33,7 +39,9 @@ const interventionApi = new InterventionApi(apiConfig)
  * nothing ticked, `?task=12` ticked and opened at step 2, and `?equipment=4`,
  * whose tasks step 1 shows through the filter, preset to the equipment's
  * name. The page holds both steps' state, so Add or remove jobs and Continue
- * lose nothing. Saving belongs to the next slice of the issue.
+ * lose nothing, and the save's state: the photos picked, the refusal, and
+ * the result of a saved batch (doc/gui/interventions.md, "Saving"). The
+ * result's next dates and Undo belong to the next slice of the issue.
  */
 export function LogWorkPage({ slug }: { slug: string }) {
   const [tasks, setTasks] = useState<TaskRow[]>([])
@@ -52,6 +60,19 @@ export function LogWorkPage({ slug }: { slug: string }) {
   const [outOfServiceOpen, setOutOfServiceOpen] = useState(false)
   // Step 2's form, held here so that going back to step 1 loses nothing.
   const [details, setDetails] = useState<LogWorkDetailsValues>(() => initialDetailsValues())
+  // The photos picked on step 2, kept here so that going back loses nothing.
+  const [photos, setPhotos] = useState<PickedPhoto[]>([])
+  const [saving, setSaving] = useState(false)
+  // The last refusal: the server's reason, and the refused job's place when the answer names it.
+  const [refusal, setRefusal] = useState<{ index: number | null, reason: string } | null>(null)
+  // The result of a saved batch, until Done leaves the page.
+  const [result, setResult] = useState<{
+    count: number
+    interventions: Intervention[]
+    undo: InterventionUndo
+    photoFailures: PendingPhoto[]
+  } | null>(null)
+  const [retrying, setRetrying] = useState(false)
 
   // Two reloads can overlap, and the older one's response can land last. Each
   // reload counts itself, and only the latest one sets state.
@@ -129,16 +150,70 @@ export function LogWorkPage({ slug }: { slug: string }) {
   const choices = equipmentChoices([...equipments].sort(byName))
   const oneOffEquipment = oneOffEquipmentId ?? choices[0]?.id ?? null
 
+  function onPickPhotos(files: File[]) {
+    setPhotos(previous => [...previous, ...files.map(file => ({ file, url: URL.createObjectURL(file) }))])
+  }
+
+  // The save (doc/gui/interventions.md, "Saving"): the jobs in one batch, all
+  // or nothing; a refusal keeps everything as typed and names the job concerned;
+  // then the photos, each sent once and copied to the other jobs.
+  async function onSave() {
+    if (saving || result !== null) return
+    const jobs = step2Jobs(ticked, tasks, oneOffText, oneOffEquipment)
+    if (jobs.length === 0 || !canSaveDetails(details, expiryTasksOf(jobs))) return
+    setSaving(true)
+    setRefusal(null)
+    const saved = await saveBatch(slug, batchInputOf(jobs, details, equipments), interventionApi)
+    if (saved.kind === 'refused') {
+      setRefusal({ index: saved.index, reason: saved.reason })
+      setSaving(false)
+      return
+    }
+    const ids = saved.result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
+    const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file })), ids, interventionApi)
+    setResult({ count: jobs.length, interventions: saved.result.interventions, undo: saved.result.undo, photoFailures })
+    setSaving(false)
+  }
+
+  // Try again sends only what a failed photo still owes the jobs.
+  async function onRetryPhotos() {
+    if (result === null || retrying) return
+    setRetrying(true)
+    const ids = result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
+    const photoFailures = await sendPhotos(result.photoFailures, ids, interventionApi)
+    setResult({ ...result, photoFailures })
+    setRetrying(false)
+  }
+
   if (step === 2) {
     return (
-      <LogWorkStep2
-        jobs={step2Jobs(ticked, tasks, oneOffText, oneOffEquipment)}
-        equipments={equipments}
-        interventions={interventions}
-        values={details}
-        onChange={setDetails}
-        onBack={() => setStep(1)}
-      />
+      <>
+        <LogWorkStep2
+          jobs={step2Jobs(ticked, tasks, oneOffText, oneOffEquipment)}
+          equipments={equipments}
+          interventions={interventions}
+          values={details}
+          onChange={setDetails}
+          onBack={() => {
+            setRefusal(null)
+            setStep(1)
+          }}
+          photos={photos}
+          onPickPhotos={onPickPhotos}
+          onSave={onSave}
+          saving={saving}
+          refusal={refusal}
+        />
+        {result !== null && (
+          <LogWorkResult
+            title={resultTitle(result.count)}
+            photoFailures={result.photoFailures.length}
+            retrying={retrying}
+            onRetry={onRetryPhotos}
+            onDone={() => { window.location.href = doneDestination(slug, entry) }}
+          />
+        )}
+      </>
     )
   }
 
@@ -225,6 +300,39 @@ export function LogWorkPage({ slug }: { slug: string }) {
         </button>
       </div>
     </section>
+  )
+}
+
+/**
+ * The result of a saved batch (doc/gui/interventions.md, "Saving"): the count
+ * of jobs logged, a photo that could not be added with Try again, and Done,
+ * which returns to the page Log work was opened from, or to Home. The next
+ * dates and Undo belong to the next slice of the issue.
+ */
+function LogWorkResult({ title, photoFailures, retrying, onRetry, onDone }: {
+  title: string
+  photoFailures: number
+  retrying: boolean
+  onRetry: () => void
+  onDone: () => void
+}) {
+  return (
+    <div className="modal-overlay">
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+        <h2 className="modal__title">{title}</h2>
+        {photoFailures > 0 && (
+          <div className="flash flash--error">
+            {photoFailureText(photoFailures)}{' '}
+            <button type="button" className="button button--text" onClick={onRetry} disabled={retrying}>
+              {retrying ? 'Trying again...' : 'Try again'}
+            </button>
+          </div>
+        )}
+        <div className="modal__actions">
+          <button type="button" className="button button--main" onClick={onDone}>Done</button>
+        </div>
+      </div>
+    </div>
   )
 }
 

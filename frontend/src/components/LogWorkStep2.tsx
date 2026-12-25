@@ -1,3 +1,4 @@
+import { Icon } from '@/components/icons'
 import { today } from '@/lib/calendar-date'
 import { readingFromInput } from '@/lib/hoursForm'
 import { dateAfterToday } from '@/lib/interventionForm'
@@ -6,6 +7,7 @@ import {
   pastReadingHint, saveLabel, showsOwnComments, showsSharedNote,
 } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
+import type { PickedPhoto } from '@/lib/logWorkSave'
 import { counterHint } from '@/lib/meterReplacement'
 import type { EquipmentRow, InterventionRow } from '@/lib/rows'
 
@@ -20,6 +22,14 @@ export interface LogWorkStep2Props {
   onChange: (values: LogWorkDetailsValues) => void
   /** Back to step 1, losing nothing. */
   onBack: () => void
+  /** The photos picked, kept on the page until the save. */
+  photos: PickedPhoto[]
+  onPickPhotos: (files: File[]) => void
+  /** The save, and whether it is running. */
+  onSave: () => void
+  saving: boolean
+  /** The last refusal: the server's reason, and the refused job's place when the answer names it. */
+  refusal: { index: number | null, reason: string } | null
 }
 
 /**
@@ -27,12 +37,12 @@ export interface LogWorkStep2Props {
  * the jobs each with its equipment and, with more than one, its own comment;
  * the date; one hour-meter field per equipment among the jobs that tracks
  * hours, with the spec's hints and warning; the new expiry date of each
- * expiry task; the comment common to every job, place and done by; and the
- * Save button, always in view, disabled until the required fields are
- * filled. Saving belongs to the next slice of the issue, so the button has
- * no handler yet. The page holds the values and renders this view.
+ * expiry task; the photos picked, kept until the save; the comment common to
+ * every job, place and done by; and the Save button, always in view, disabled
+ * until the required fields are filled. The page holds the values, the photos
+ * and the save's state, and renders this view.
  */
-export function LogWorkStep2({ jobs, equipments, interventions, values, onChange, onBack }: LogWorkStep2Props) {
+export function LogWorkStep2({ jobs, equipments, interventions, values, onChange, onBack, photos, onPickPhotos, onSave, saving, refusal }: LogWorkStep2Props) {
   const set = (fields: Partial<LogWorkDetailsValues>) => onChange({ ...values, ...fields })
   const count = jobs.length
   const many = showsOwnComments(count)
@@ -45,7 +55,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
     <section className="page log-work">
       <h1>Log work</h1>
       <div className="log-work__jobs">
-        {jobs.map(job => (
+        {jobs.map((job, index) => (
           <JobRow
             key={jobKey(job)}
             job={job}
@@ -53,6 +63,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
             many={many}
             values={values}
             onChange={onChange}
+            refusal={refusal !== null && refusal.index === index ? refusal.reason : null}
           />
         ))}
       </div>
@@ -117,6 +128,34 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
         )
       })}
 
+      <section className="photo-section">
+        {photos.length > 0 && (
+          <div className="photo-grid">
+            {photos.map(photo => (
+              <div key={photo.url} className="photo-thumb">
+                <img className="photo-thumb__img" style={{ cursor: 'default' }} src={photo.url} alt={photo.file.name} />
+              </div>
+            ))}
+          </div>
+        )}
+        <label className="photo-add">
+          <Icon name="plus" />
+          Add photos
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            style={{ display: 'none' }}
+            onChange={e => {
+              const input = e.currentTarget
+              const files = Array.from(input.files ?? [])
+              input.value = ''
+              if (files.length > 0) onPickPhotos(files)
+            }}
+          />
+        </label>
+      </section>
+
       <div className="form-field">
         <label className="form-field__label" htmlFor="log-work-comment">{commentLabel}</label>
         <textarea
@@ -151,13 +190,18 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
         <p className="log-work__note">The date, photos, place, name and this comment go on every job above.</p>
       )}
 
+      {refusal !== null && refusal.index === null && (
+        <div className="flash flash--error">{refusal.reason}</div>
+      )}
+
       <div className="log-work__continue-bar">
         <button
           type="button"
           className="button button--main log-work__continue"
-          disabled={count === 0 || !canSaveDetails(values, expiryTasks)}
+          disabled={saving || count === 0 || !canSaveDetails(values, expiryTasks)}
+          onClick={onSave}
         >
-          {saveLabel(count)}
+          {saving ? 'Saving...' : saveLabel(count)}
         </button>
       </div>
     </section>
@@ -165,12 +209,14 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 }
 
 /** A job of step 2: its name and equipment, and with more than one job its own comment. */
-function JobRow({ job, equipmentName, many, values, onChange }: {
+function JobRow({ job, equipmentName, many, values, onChange, refusal }: {
   job: LogWorkJob
   equipmentName: string
   many: boolean
   values: LogWorkDetailsValues
   onChange: (values: LogWorkDetailsValues) => void
+  /** The server's reason when this job was the refused one, under the job. */
+  refusal: string | null
 }) {
   const key = jobKey(job)
   const own = values.jobComments[key] ?? ''
@@ -194,6 +240,7 @@ function JobRow({ job, equipmentName, many, values, onChange }: {
           </button>
         )}
       </div>
+      {refusal !== null && <p className="form-field__error" role="alert">{refusal}</p>}
       {many && open && (
         <div className="form-field">
           <label className="form-field__label" htmlFor={`log-work-own-comment-${key}`}>Comment for this job only</label>
