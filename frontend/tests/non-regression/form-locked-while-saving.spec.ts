@@ -131,3 +131,36 @@ test('Edit equipment takes nothing while it saves, so nothing is lost', async ({
   const saved = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(saved.description).toBe('FLS before Save')
 })
+
+// Something else on the page can ask before the new task's page opens, here a
+// document uploading: staying must not leave the form locked on Saving...
+test('a saved form closes even when the user then stays on the page', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'FLS Stay Boat' })
+  let upload: () => void = () => {}
+  const gate = new Promise<void>(resolve => { upload = resolve })
+  await page.route(`**/api/equipments/${eq.id}/files`, async route => {
+    if (route.request().method() === 'POST') await gate
+    return route.fallback()
+  })
+  const askings: string[] = []
+  page.on('dialog', dialog => {
+    askings.push(dialog.type())
+    void dialog.dismiss()
+  })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByLabel('Add a document').setInputFiles({ name: 'fls-manual.txt', mimeType: 'text/plain', buffer: Buffer.from('manual') })
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'New task in the program' })
+  await dialog.getByLabel('Name *').fill('FLS Stay Task')
+  await dialog.getByLabel('Every, in months').fill('6')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  await expect.poll(() => askings).toEqual(['beforeunload'])
+  await expect(dialog).toHaveCount(0)
+  await expect(page).toHaveURL(new RegExp(`/equipments/${eq.id}$`))
+  await expect(page.getByRole('link', { name: /FLS Stay Task/ })).toBeVisible()
+
+  upload()
+  await expect(page.getByText('fls-manual.txt')).toBeVisible()
+})

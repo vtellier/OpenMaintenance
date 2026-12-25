@@ -355,3 +355,35 @@ test.describe('on a 360 px wide phone', () => {
     await expect(sheet.getByRole('button', { name: 'Create' })).toBeInViewport()
   })
 })
+
+// A page that holds something else asks before the new space's Dashboard
+// opens: the dialog is done with all the same, so staying leaves the draft
+// usable, not a form locked on Saving... over it (#345).
+test('a new space created over a draft closes its form, and staying keeps the draft', async ({ page, expectErrors }) => {
+  test.skip(test.info().project.name === 'sign-in-mobile', 'Log work on a phone has no switcher')
+  expectErrors(failedRequest('/api/session', 401))
+  const username = uniqueUsername('newspace-draft')
+  await createAccount(username)
+  await signIn(page, username)
+  const alpha = (await apiPost(page, '/spaces', { name: 'Draft Alpha' })).slug
+  await apiPost(page, '/spaces', { name: 'Draft Beta' })
+  const askings: string[] = []
+  page.on('dialog', dialog => {
+    askings.push(dialog.type())
+    void dialog.dismiss()
+  })
+
+  await page.goto(`/s/${alpha}/log`)
+  const oneOff = page.getByLabel('One-off repair')
+  await oneOff.fill('Typed, not saved')
+  await page.getByRole('button', { name: 'Draft Alpha' }).click()
+  await page.getByRole('button', { name: '+ New space' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New space' })
+  await dialog.getByLabel('Name').fill('Draft Gamma')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+
+  await expect.poll(() => askings).toEqual(['beforeunload'])
+  await expect(dialog).toHaveCount(0)
+  await expect(page).toHaveURL(`/s/${alpha}/log`)
+  await expect(oneOff).toHaveValue('Typed, not saved')
+})
