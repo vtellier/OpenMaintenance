@@ -171,6 +171,12 @@ test('filters that match nothing say so, and Clear the filters brings the list b
   await expect(page.getByText('Nothing matches these filters.')).toBeVisible()
   await page.getByRole('button', { name: 'Clear the filters' }).click()
   await expect(page).toHaveURL('/s/my-space/history')
+  // The list is back. The run shares one database, so earlier specs may have
+  // filled the first 50 rows the page shows: ask for the rest when there are
+  // more. Waiting for the empty text to go first lets the list re-render.
+  await expect(page.getByText('Nothing matches these filters.')).toHaveCount(0)
+  const more = page.getByRole('button', { name: 'Show more' })
+  if (await more.isVisible()) await more.click()
   await expect(page.locator('.history-item').filter({ hasText: 'History Page Empty Service' })).toBeVisible()
 })
 

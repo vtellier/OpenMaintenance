@@ -28,7 +28,9 @@ test('a photo added to a past intervention shows in its grid and in the history,
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Photo Flow Service winch', months_interval: 12 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
 
-  await page.goto('/s/my-space/history')
+  // Scoped to its equipment: the run shares one database, and the page shows
+  // the first 50 rows of the whole list, which earlier specs may have filled.
+  await page.goto(`/s/my-space/history?equipment=${eq.id}`)
   const row = page.locator('.history-item').filter({ hasText: 'Photo Flow Service winch' })
   await row.getByRole('button', { name: 'Edit' }).click()
   const modal = page.locator('.modal')

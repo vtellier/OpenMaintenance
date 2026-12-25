@@ -58,7 +58,9 @@ test('History shows each intervention as a row that wraps: its picture, what was
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Mobile History Grease', months_interval: 12 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03', location: 'Mobile History Pontoon' })
 
-  await page.goto('/s/my-space/history')
+  // Scoped to its equipment: the run shares one database, and the page shows
+  // the first 50 rows of the whole list, which earlier specs may have filled.
+  await page.goto(`/s/my-space/history?equipment=${eq.id}`)
   const row = page.locator('.history-item').filter({ hasText: 'Mobile History Grease' })
   await expect(row).toBeVisible()
   await expect(row.locator('.history-item__title')).toHaveText('Mobile History Grease')
