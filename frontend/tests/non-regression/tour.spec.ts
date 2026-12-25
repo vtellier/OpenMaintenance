@@ -220,6 +220,51 @@ test('an empty space points the steps at their sections', async ({ page }) => {
   }
 })
 
+test('in a short window the card sits beside the lit part when neither above nor below fits', async ({ page }) => {
+  // Review of #327: at 740x360 the card covered the lit Set aside button.
+  await page.setViewportSize({ width: 740, height: 360 })
+  await makeOverdueTask(page, 'Tour Short Boat', 'Tour Short Task')
+  await page.goto('/')
+
+  const tip = page.locator('.tour__tip')
+  const hole = page.locator('.tour__hole')
+  await expect(tip).toBeVisible()
+
+  /** The card's box never meets the hole's: it never covers the lit part. */
+  async function expectClear(step: number) {
+    await expect.poll(async () => {
+      const t = await tip.boundingBox()
+      const h = await hole.boundingBox()
+      if (t === null || h === null) return false
+      return t.x + t.width <= h.x || h.x + h.width <= t.x || t.y + t.height <= h.y || h.y + h.height <= t.y
+    }, { message: `step ${step}: the card covers the lit part` }).toBe(true)
+  }
+
+  // Step 2 points at the Set aside button: in 360 px neither above nor below
+  // fits, so the card sits beside the part, clear of it sideways and on the
+  // screen.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tip).toContainText('2 of 6')
+  await expectClear(2)
+  const t = (await tip.boundingBox())!
+  const h = (await hole.boundingBox())!
+  expect(t.x + t.width <= h.x || t.x >= h.x + h.width, 'the card sits beside the part, not over it').toBe(true)
+  expect(t.x).toBeGreaterThanOrEqual(0)
+  expect(t.x + t.width).toBeLessThanOrEqual(740)
+  expect(t.y).toBeGreaterThanOrEqual(0)
+  expect(t.y + t.height).toBeLessThanOrEqual(360)
+
+  // The steps pointing at a bottom tab keep the card above it. Steps 1 and 3
+  // point at parts as wide as the window (the first card, the Coming up
+  // section): in a 360 px-tall window no placement clears a part that spans
+  // the width and most of the height, so the card keeps its fallback there.
+  for (let n = 3; n <= 6; n++) {
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(tip).toContainText(`${n} of 6`)
+    if (n >= 4) await expectClear(n)
+  }
+})
+
 test('the tour does not open over another dialog, the switcher\'s New space one included', async ({ page }) => {
   // Two spaces, so the switcher shows (doc/gui/navigation.md): the open
   // instance has one, so the list is stubbed.

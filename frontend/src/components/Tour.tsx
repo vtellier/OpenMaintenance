@@ -96,14 +96,31 @@ export function Tour({ onClose }: TourProps) {
     hole.style.top = `${rect.top - HOLE_GAP}px`
     hole.style.width = `${rect.width + 2 * HOLE_GAP}px`
     hole.style.height = `${rect.height + 2 * HOLE_GAP}px`
-    // The card sits below the part when it fits, above it otherwise, and
-    // never off the screen sideways.
+    // The card sits below the part when it fits, above it otherwise; when
+    // neither fits (a short window), beside the part — right, then left —
+    // and as a last resort at the bottom of the screen. It never covers the
+    // lit part when a placement clears it, and never goes off the screen.
     const tipWidth = tip.offsetWidth
     const tipHeight = tip.offsetHeight
     const below = rect.bottom + 18 + tipHeight < window.innerHeight
     const above = rect.top - 18 - tipHeight > 0
-    const y = below ? rect.bottom + 18 : above ? rect.top - 18 - tipHeight : window.innerHeight - tipHeight - 16
-    const x = Math.min(Math.max(16, rect.left), window.innerWidth - tipWidth - 16)
+    const holeRight = rect.right + HOLE_GAP
+    const holeLeft = rect.left - HOLE_GAP
+    const besideRight = holeRight + 18 + tipWidth <= window.innerWidth - 16
+    const besideLeft = holeLeft - 18 - tipWidth >= 16
+    const clampX = () => Math.min(Math.max(16, rect.left), window.innerWidth - tipWidth - 16)
+    let x: number
+    let y: number
+    if (below || above) {
+      y = below ? rect.bottom + 18 : rect.top - 18 - tipHeight
+      x = clampX()
+    } else if (besideRight || besideLeft) {
+      x = besideRight ? holeRight + 18 : holeLeft - 18 - tipWidth
+      y = Math.min(Math.max(16, rect.top), Math.max(16, window.innerHeight - tipHeight - 16))
+    } else {
+      y = window.innerHeight - tipHeight - 16
+      x = clampX()
+    }
     tip.style.top = `${y}px`
     tip.style.left = `${x}px`
   }, [steps, index])
