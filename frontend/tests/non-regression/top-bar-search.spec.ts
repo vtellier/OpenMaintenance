@@ -1,4 +1,4 @@
-import { API, apiPost, expect, test } from '../fixtures'
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 import type { Page } from '../fixtures'
 
 /**
@@ -152,6 +152,40 @@ test('the `/` key leaves the focus alone while a dialog is open', async ({ page 
   await expect(viewer).toHaveCount(0)
   await page.keyboard.press('/')
   await expect(box(page)).toBeFocused()
+})
+
+test('a section with more than twenty rows shows Show all N in the panel, which opens the Search page', async ({ page, expectErrors }) => {
+  for (let i = 1; i <= 21; i++) {
+    await apiPost(page, '/spaces/my-space/equipments', { name: `Pibble Panel ${String(i).padStart(2, '0')}` })
+  }
+  await page.goto('/s/my-space/')
+  await box(page).fill('pibble')
+
+  // The panel shows the first twenty and the total, as a link to the page.
+  const p = panel(page)
+  await expect(p.locator('.list-row')).toHaveCount(20)
+  const showAll = p.getByRole('link', { name: 'Show all 21' })
+  await expect(showAll).toBeVisible()
+  await expect(showAll).toHaveAttribute('href', '/s/my-space/search?q=pibble')
+  await showAll.click()
+  await page.waitForURL('/s/my-space/search?q=pibble')
+
+  // On the Search page the section still shows its first twenty, and a failed
+  // Show all there keeps them: the flow that starts from the panel.
+  const rows = page.locator('.search-page').locator('.list-row')
+  await expect(rows).toHaveCount(20)
+  expectErrors(failedRequest('/api/spaces/my-space/search', 'net::ERR_FAILED'))
+  await page.route(/\/api\/spaces\/my-space\/search\?.*section=/, route => route.abort())
+  const requestFailed = page.waitForEvent('requestfailed', r => r.url().includes('section='))
+  await page.getByRole('button', { name: 'Show all 21' }).click()
+  await requestFailed
+  // One frame and one task: the page has rendered what the failure queued.
+  await page.evaluate(() => new Promise<void>(resolve => {
+    requestAnimationFrame(() => setTimeout(resolve, 0))
+  }))
+  await expect(rows).toHaveCount(20)
+  await expect(page.getByText('Could not search. Try again.')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Show all 21' })).toBeVisible()
 })
 
 test('the box stops the typing at the API limit of 100 characters', async ({ page }) => {

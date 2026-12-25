@@ -7,7 +7,8 @@ import { SearchDocumentViewer } from '@/components/SearchDocumentViewer'
 import { SearchRowView } from '@/components/SearchRowView'
 import { apiToday } from '@/lib/calendar-date'
 import {
-  isSearchFocusKey, nothingFound, nothingFoundText, searchFailedText, searchMaxQuery, searchOpenHref, searchSectionsOf,
+  isSearchFocusKey, nothingFound, nothingFoundText, searchFailedText, searchHref, searchMaxQuery, searchOpenHref, searchSectionsOf,
+  showAllText,
 } from '@/lib/search'
 import type { SearchRowDocument } from '@/lib/search'
 
@@ -95,6 +96,14 @@ export function TopBarSearch({ slug }: { slug: string }) {
       <section key={section.kind}>
         <h2>{section.heading}</h2>
         {section.rows.map(row => <SearchRowView key={row.key} row={row} onOpenDocument={setViewingDoc} />)}
+        {section.rows.length < section.total && (
+          // The panel holds the first twenty only: Show all opens the rest on
+          // the Search page, whose address holds the words (doc/gui/search.md,
+          // "Results").
+          <a className="button button--secondary search-page__show-all" href={searchHref(slug, q)}>
+            {showAllText(section.total)}
+          </a>
+        )}
       </section>
     ))
   }
