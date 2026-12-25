@@ -226,6 +226,18 @@ export function LogWorkPage({ slug }: { slug: string }) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [pendingLeave])
 
+  // A step change goes to the top of the page and focuses the step's title,
+  // so the new step is seen and announced from its start. The first render
+  // is no change: the page opens where the address sent it.
+  const stepTitle = useRef<HTMLHeadingElement>(null)
+  const previousStep = useRef(step)
+  useEffect(() => {
+    if (previousStep.current === step) return
+    previousStep.current = step
+    window.scrollTo(0, 0)
+    stepTitle.current?.focus({ preventScroll: true })
+  }, [step])
+
   function onToggle(task: TaskRow) {
     if (task.id == null) return
     const id = task.id
@@ -332,6 +344,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
           interventions={interventions}
           values={details}
           onChange={setDetails}
+          titleRef={stepTitle}
           onBack={() => {
             setRefusal(null)
             setStep(1)
@@ -362,7 +375,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
 
   return (
     <section className="page log-work">
-      <h1>Log work</h1>
+      <h1 ref={stepTitle} tabIndex={-1}>Log work</h1>
       <p className="log-work__lead">Tick everything you did. You give the date and place once.</p>
       <input
         type="search"

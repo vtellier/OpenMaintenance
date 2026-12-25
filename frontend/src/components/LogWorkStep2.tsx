@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import { Icon } from '@/components/icons'
 import { today } from '@/lib/calendar-date'
 import { readingFromInput } from '@/lib/hoursForm'
@@ -20,6 +21,8 @@ export interface LogWorkStep2Props {
   /** The form's values, held by the page so that going back to step 1 loses nothing. */
   values: LogWorkDetailsValues
   onChange: (values: LogWorkDetailsValues) => void
+  /** The step's title, which the page focuses when the step changes. */
+  titleRef: RefObject<HTMLHeadingElement | null>
   /** Back to step 1, losing nothing. */
   onBack: () => void
   /** The photos picked, kept on the page until the save. */
@@ -44,7 +47,7 @@ export interface LogWorkStep2Props {
  * under it. The page holds the values, the photos and the save's state, and
  * renders this view.
  */
-export function LogWorkStep2({ jobs, equipments, interventions, values, onChange, onBack, photos, onPickPhotos, onSave, saving, refusal }: LogWorkStep2Props) {
+export function LogWorkStep2({ jobs, equipments, interventions, values, onChange, titleRef, onBack, photos, onPickPhotos, onSave, saving, refusal }: LogWorkStep2Props) {
   const set = (fields: Partial<LogWorkDetailsValues>) => onChange({ ...values, ...fields })
   const count = jobs.length
   const many = showsOwnComments(count)
@@ -55,7 +58,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 
   return (
     <section className="page log-work">
-      <h1>Log work</h1>
+      <h1 ref={titleRef} tabIndex={-1}>Log work</h1>
       <div className="log-work__jobs">
         {jobs.map((job, index) => (
           <JobRow
