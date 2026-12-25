@@ -98,6 +98,9 @@ describe('pastWorkBackLabel', () => {
       .toBe('History')
     expect(pastWorkBackLabel('/s/my-space/', '/s/my-space/tasks/12', 'Engine oil & filter change', equipmentHref, 'Main engine'))
       .toBe('Home')
+    // The Search page the job was opened from.
+    expect(pastWorkBackLabel('/s/my-space/search?q=oil', '/s/my-space/tasks/12', 'Engine oil & filter change', equipmentHref, 'Main engine'))
+      .toBe('Search')
     // Another task's page, or no task of the job: the section's name.
     expect(pastWorkBackLabel('/s/my-space/tasks/99', '/s/my-space/tasks/12', 'Engine oil & filter change', equipmentHref, 'Main engine'))
       .toBe('Task')

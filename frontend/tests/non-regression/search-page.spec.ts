@@ -93,6 +93,57 @@ test('typing "helice" finds "Hélice", highlighted, and Back from the result ret
   await expect(section(page, 'Equipment').getByRole('link', { name: /Wobble Hélice/ })).toBeVisible()
 })
 
+test('a task and a past-work result open their page, whose Back names Search and returns to the results', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Backflow Engine' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Backflow Oil change', months_interval: 12 })
+  const job = await apiPost(page, '/spaces/my-space/interventions', {
+    task_id: task.id, date: '2024-03-03', comments: 'Backflow done at the pontoon',
+  })
+
+  await page.goto('/s/my-space/search')
+  await field(page).fill('backflow')
+
+  // A task result opens the task page.
+  await section(page, 'Tasks').getByRole('link', { name: /Backflow Oil change/ }).click()
+  await page.waitForURL(`/s/my-space/tasks/${task.id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Backflow Oil change')
+  // Back names where it leads: the Search page the result was opened from.
+  let back = page.locator('.topbar__back')
+  await expect(back).toHaveAttribute('href', '/s/my-space/search?q=backflow')
+  await expect(back).toContainText('Search')
+  await back.click()
+  await page.waitForURL('/s/my-space/search?q=backflow')
+  await expect(section(page, 'Tasks').getByRole('link', { name: /Backflow Oil change/ })).toBeVisible()
+
+  // A past-work result opens the past-work page, with the same Back.
+  await section(page, 'Past work').getByRole('link', { name: /Backflow Oil change/ }).click()
+  await page.waitForURL(`/s/my-space/history/${job.id}`)
+  back = page.locator('.topbar__back')
+  await expect(back).toHaveAttribute('href', '/s/my-space/search?q=backflow')
+  await expect(back).toContainText('Search')
+  await back.click()
+  await page.waitForURL('/s/my-space/search?q=backflow')
+  await expect(section(page, 'Past work').getByRole('link', { name: /Backflow Oil change/ })).toBeVisible()
+})
+
+test('an equipment result opens the equipment page, whose Back returns to the results', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Backflow Winch' })
+
+  await page.goto('/s/my-space/search')
+  await field(page).fill('backflow')
+
+  await section(page, 'Equipment').getByRole('link', { name: /Backflow Winch/ }).click()
+  await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Backflow Winch')
+  // Back returns to the results the equipment was opened from, not to the list.
+  const back = page.locator('.topbar__back')
+  await expect(back).toHaveAttribute('href', '/s/my-space/search?q=backflow')
+  await expect(back).toContainText('Search')
+  await back.click()
+  await page.waitForURL('/s/my-space/search?q=backflow')
+  await expect(section(page, 'Equipment').getByRole('link', { name: /Backflow Winch/ })).toBeVisible()
+})
+
 test('the results come by kind, in order, each row with its equipment, its passage highlighted and what it shows', async ({ page }) => {
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Quokkaset Engine' })
   // Never done and no commissioning date: incomplete, so its timing text is

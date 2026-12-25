@@ -37,6 +37,7 @@ export function taskBackLabel(href: string, equipmentHref: string, equipmentName
   if (rest === '/set-aside') return "Can't do yet"
   if (rest === '/equipments' || rest.startsWith('/equipments/')) return 'Equipment'
   if (rest === '/history' || rest.startsWith('/history/')) return 'History'
+  if (rest === '/search') return 'Search'
   if (rest.startsWith('/tasks/')) return 'Task'
   if (rest === '/space' || rest.startsWith('/space/')) return 'Space settings'
   if (path === '/settings' || path.startsWith('/settings/')) return 'Settings'
