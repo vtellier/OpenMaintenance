@@ -153,6 +153,11 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     }
     if (!tourAsked.current && tourSeen()) return
     if (setAsideTarget !== null || givingDates || readingMeters) return
+    // Nor over any other dialog — the switcher's New space one, which the
+    // page's own state does not know about (doc/gui/dashboard.md, "Tour").
+    // A tour held back this way plays on the next Home visit: nothing marks
+    // it as seen here.
+    if (document.querySelector('[role="dialog"]') !== null) return
     tourStarted.current = true
     setTourOpen(true)
   }, [loaded, loadError, setAsideTarget, givingDates, readingMeters])

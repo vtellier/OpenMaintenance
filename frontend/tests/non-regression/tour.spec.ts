@@ -219,3 +219,38 @@ test('an empty space points the steps at their sections', async ({ page }) => {
     await expect(tip).toContainText(`${n} of 6`)
   }
 })
+
+test('the tour does not open over another dialog, the switcher\'s New space one included', async ({ page }) => {
+  // Two spaces, so the switcher shows (doc/gui/navigation.md): the open
+  // instance has one, so the list is stubbed.
+  await page.route(/\/api\/spaces$/, route => route.request().method() === 'GET'
+    ? route.fulfill({ json: [
+        { slug: 'my-space', name: 'Tour Dialog Boat', drawing: 'none', role: null },
+        { slug: 'other-space', name: 'Tour Dialog House', drawing: 'none', role: null },
+      ] })
+    : route.fallback())
+  // The page's lists wait until the New space dialog is open.
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route(/\/api\/spaces\/my-space\/(equipments|tasks)(\?.*)?$/, async route => {
+    await gate
+    return route.fallback()
+  })
+
+  await page.goto('/s/my-space/')
+  // The switcher's New space dialog opens while Home is still loading.
+  await page.getByRole('button', { name: 'Tour Dialog Boat' }).click()
+  await page.locator('.space-switcher__menu').getByRole('button', { name: '+ New space' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New space' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByLabel('Name')).toBeFocused()
+  release()
+
+  // Home loads: the tour must not open over the dialog nor take its focus
+  // (doc/gui/dashboard.md, "Tour": it never opens over another dialog).
+  await expect(page.getByRole('heading', { name: 'Do next', exact: true })).toBeVisible()
+  await settled(page)
+  await expect(page.locator('.tour__tip')).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByLabel('Name')).toBeFocused()
+})
