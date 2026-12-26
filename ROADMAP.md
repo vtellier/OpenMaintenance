@@ -358,6 +358,7 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 - [x] **v2.1.0 released** (2026-12-08): shared spaces (Milestone 29)
 - [x] **v2.2.0 released** (2026-12-11): the equipment report (Milestone 30), task photos and more (Milestone 31)
 - [x] **v2.3.0 released** (2026-12-23): the optional second factor (Milestone 32), incomplete equipment, hour-meter replacement and more (Milestone 33)
+- [x] **v3.2.0 released** (2026-12-26): HEIC and AVIF photos (issue #363)
 
 ## HEIC and AVIF photos (issue #363)
 
