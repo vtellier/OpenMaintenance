@@ -1475,24 +1475,12 @@ code {
   gap: 16px;
 }
 
-/* A section is a panel, so the top-level cards after an expanded section do
-   not read as part of it. */
-.equipment-group {
-  padding: 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-}
-
+/* A group is a plain section: no box around it, its cards as wide as the
+   top-level ones (doc/gui/equipments.md, "Equipments list"; issue #357). */
 .equipment-group__header {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.equipment-group__header + .equipment-grid,
-.equipment-group__header + .equipment-group__empty {
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
 }
 
 .equipment-group__header + .equipment-grid {
@@ -1520,7 +1508,7 @@ code {
 }
 
 .equipment-group__name {
-  font-size: 16px;
+  font-size: var(--text-section-title);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;

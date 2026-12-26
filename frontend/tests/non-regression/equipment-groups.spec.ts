@@ -121,3 +121,53 @@ test('a group created from the form, then the form cancelled, shows as an empty 
   await expect(page.locator('.card').filter({ hasText: 'Groups Anchor' })).toHaveCount(1)
   await expect(page.locator('.card').filter({ hasText: 'Groups Zinc anode' })).toHaveCount(1)
 })
+
+// Issue #357 slice 1: the equipment with no group first, then the groups,
+// each alphabetical ignoring case (doc/gui/equipments.md, "Equipments list").
+test('the list shows the equipment with no group first, then the groups, each alphabetical ignoring case', async ({ page }) => {
+  const apple = await apiPost(page, '/spaces/my-space/groups', { name: 'Order Slice apple' })
+  const banana = await apiPost(page, '/spaces/my-space/groups', { name: 'Order Slice Banana' })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Order Slice Gala', group_id: apple.id })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Order Slice Kiwi', group_id: banana.id })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Order Slice zebra' })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Order Slice melon' })
+
+  await page.goto('/s/my-space/equipments')
+
+  // Reading order, row by row and left to right: the ungrouped cards first,
+  // even when a group's name sorts before theirs, then the groups; each run
+  // alphabetical, ignoring case ('melon' before 'zebra', 'apple' before
+  // 'Banana').
+  const box = async (selector: string, name: string) => (await page.locator(selector).filter({ hasText: name }).boundingBox())!
+  const comesBefore = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    a.y < b.y - 1 || (a.y <= b.y + 1 && a.x < b.x)
+  const melon = await box('.card', 'Order Slice melon')
+  const zebra = await box('.card', 'Order Slice zebra')
+  const appleSection = await box('.equipment-group', 'Order Slice apple')
+  const bananaSection = await box('.equipment-group', 'Order Slice Banana')
+  expect(comesBefore(melon, zebra)).toBe(true)
+  expect(comesBefore(zebra, appleSection)).toBe(true)
+  expect(comesBefore(appleSection, bananaSection)).toBe(true)
+})
+
+// Issue #357 slice 1: a group is a plain section — no box around it, its
+// name at section-title size, its cards as wide as the top-level ones
+// (doc/gui/equipments.md, "Equipments list" and "Section header").
+test('a group is a plain section: no box, its name at section-title size, cards as wide as the top-level ones', async ({ page }) => {
+  const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Plain Slice Winches' })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Plain Slice Port Winch', group_id: group.id })
+  await apiPost(page, '/spaces/my-space/equipments', { name: 'Plain Slice Anchor' })
+
+  await page.goto('/s/my-space/equipments')
+
+  const section = page.locator('.equipment-group').filter({ hasText: 'Plain Slice Winches' })
+  // No box around the section.
+  await expect(section).toHaveCSS('border-top-width', '0px')
+  await expect(section).toHaveCSS('border-top-left-radius', '0px')
+  // Its name at section-title size (doc/gui/design.md, "Sizes").
+  await expect(section.locator('.equipment-group__name')).toHaveCSS('font-size', '21px')
+  // Its cards as wide as the top-level ones.
+  const inGroup = await section.locator('.card').filter({ hasText: 'Plain Slice Port Winch' }).boundingBox()
+  const topLevel = await page.locator('.card').filter({ hasText: 'Plain Slice Anchor' }).boundingBox()
+  expect(inGroup!.width).toBeCloseTo(topLevel!.width, 0)
+})

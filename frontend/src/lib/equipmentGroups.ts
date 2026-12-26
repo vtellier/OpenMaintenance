@@ -28,36 +28,39 @@ export interface ListOptions {
   showDecommissioned?: boolean
 }
 
-// equipmentList arranges the Equipments list: one section per group, holding
-// its equipments, and one top-level card per equipment with no group. Sections
-// and cards are sorted together alphabetically by name, ignoring case; a group
-// comes before an equipment of the same name. The equipments of a section are
-// sorted the same way. Same-named equipments keep their creation order (id).
-// An equipment whose group is unknown is shown ungrouped. Decommissioned
-// equipments are left out unless showDecommissioned; a section counts the
-// ones it leaves out.
+// equipmentList arranges the Equipments list: the equipments with no group
+// first, as top-level cards, then one section per group holding its
+// equipments. Each of the two is sorted alphabetically by name, ignoring
+// case; same-named equipments keep their creation order (id). The equipments
+// of a section are sorted the same way. An equipment whose group is unknown
+// is shown ungrouped. Decommissioned equipments are left out unless
+// showDecommissioned; a section counts the ones it leaves out.
+// (doc/gui/equipments.md, "Equipments list"; issue #357.)
 export function equipmentList<G extends NamedGroup, E extends GroupedEquipment>(groups: G[], equipments: E[], options: ListOptions = {}): ListEntry<G, E>[] {
   const sections = new Map<number, { kind: 'group'; group: G; equipments: E[]; hidden: number }>()
   for (const group of groups) {
     if (group.id != null) sections.set(group.id, { kind: 'group', group, equipments: [], hidden: 0 })
   }
 
-  const entries: ListEntry<G, E>[] = [...sections.values()]
+  const ungrouped: E[] = []
   for (const equipment of equipments) {
     const section = equipment.groupId != null ? sections.get(equipment.groupId) : undefined
     if (isDecommissioned(equipment) && !options.showDecommissioned) {
       if (section) section.hidden++
     } else if (section) section.equipments.push(equipment)
-    else entries.push({ kind: 'equipment', equipment })
+    else ungrouped.push(equipment)
   }
 
   for (const section of sections.values()) section.equipments.sort(byName)
-  return entries.sort(byEntry)
+  ungrouped.sort(byName)
+  const entries: ListEntry<G, E>[] = ungrouped.map(equipment => ({ kind: 'equipment' as const, equipment }))
+  entries.push(...[...sections.values()].sort((a, b) => byName(a.group, b.group)))
+  return entries
 }
 
 /**
- * A block of the rendered list: a group's section, or a run of consecutive
- * ungrouped cards, which share one grid between the sections.
+ * A block of the rendered list: a group's section, or the run of ungrouped
+ * cards at the top, which share one grid.
  */
 export type ListBlock<G extends NamedGroup, E extends GroupedEquipment> =
   | { kind: 'group'; group: G; equipments: E[]; hidden: number }
@@ -86,25 +89,10 @@ export function emptyGroupText(hidden: number): string {
   return hidden > 0 ? 'All the equipment of this group is out of service.' : 'No equipment in this group.'
 }
 
-function byEntry(a: ListEntry<NamedGroup, GroupedEquipment>, b: ListEntry<NamedGroup, GroupedEquipment>): number {
-  const name = compareNames(entryName(a), entryName(b))
-  if (name !== 0) return name
-  if (a.kind !== b.kind) return a.kind === 'group' ? -1 : 1
-  return entryId(a) - entryId(b)
-}
-
 // byName orders groups or equipments alphabetically, ignoring case, then by
 // id: the order of the Equipments list, also used by the pickers.
 export function byName(a: { id?: number; name?: string }, b: { id?: number; name?: string }): number {
   return compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0)
-}
-
-function entryName(e: ListEntry<NamedGroup, GroupedEquipment>): string | undefined {
-  return e.kind === 'group' ? e.group.name : e.equipment.name
-}
-
-function entryId(e: ListEntry<NamedGroup, GroupedEquipment>): number {
-  return (e.kind === 'group' ? e.group.id : e.equipment.id) ?? 0
 }
 
 // compareNames orders names alphabetically, ignoring case.

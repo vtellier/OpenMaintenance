@@ -11,19 +11,21 @@ const names = (entries: ReturnType<typeof equipmentList>) =>
     : e.equipment.name)
 
 describe('equipmentList', () => {
-  it('sorts groups and ungrouped equipments together, alphabetically ignoring case', () => {
-    const groups: Lists[0] = [{ id: 1, name: 'Winches' }, { id: 2, name: 'safety gear' }]
+  // Issue #357: the equipment with no group first, then the groups, each
+  // alphabetical ignoring case (doc/gui/equipments.md, "Equipments list").
+  it('lists the equipment with no group first, then the groups, each alphabetical ignoring case', () => {
+    const groups: Lists[0] = [{ id: 1, name: 'Zebra gear' }, { id: 2, name: 'apple gear' }]
     const equipments: Lists[1] = [
-      { id: 1, name: 'Main engine' },
+      { id: 1, name: 'Zodiac' },
       { id: 2, name: 'Port winch', groupId: 1 },
-      { id: 3, name: 'anchor' },
+      { id: 3, name: 'main engine' },
       { id: 4, name: 'Life jacket', groupId: 2 },
     ]
     expect(names(equipmentList(groups, equipments))).toEqual([
-      'anchor',
-      'Main engine',
-      'group safety gear [Life jacket]',
-      'group Winches [Port winch]',
+      'main engine',
+      'Zodiac',
+      'group apple gear [Life jacket]',
+      'group Zebra gear [Port winch]',
     ])
   })
 
@@ -43,7 +45,7 @@ describe('equipmentList', () => {
     expect(names(equipmentList([{ id: 1, name: 'Sails' }], []))).toEqual(['group Sails []'])
   })
 
-  it('puts a group before an equipment of the same name, and same-named equipments in creation order', () => {
+  it('lists an ungrouped equipment before a group of the same name, and same-named equipments in creation order', () => {
     const groups: Lists[0] = [{ id: 1, name: 'Winches' }]
     const equipments: Lists[1] = [
       { id: 7, name: 'winches' },
@@ -51,8 +53,8 @@ describe('equipmentList', () => {
       { id: 2, name: 'Winch', groupId: 1 },
     ]
     const list = equipmentList(groups, equipments)
-    expect(names(list)).toEqual(['group Winches [Winch, Winch]', 'winches'])
-    expect(list[0].kind === 'group' && list[0].equipments.map(eq => eq.id)).toEqual([2, 3])
+    expect(names(list)).toEqual(['winches', 'group Winches [Winch, Winch]'])
+    expect(list[1].kind === 'group' && list[1].equipments.map(eq => eq.id)).toEqual([2, 3])
   })
 
   it('shows an equipment whose group is unknown as ungrouped', () => {
@@ -158,14 +160,14 @@ describe('listBlocks', () => {
   const blocks = (entries: ReturnType<typeof equipmentList>) =>
     listBlocks(entries).map(b => b.kind === 'group' ? 'group ' + b.group.name : 'cards ' + b.equipments.map(eq => eq.name).join(', '))
 
-  it('puts consecutive ungrouped cards in one grid, between the sections, in the order given', () => {
+  it('puts the ungrouped cards in one grid at the top, then the sections', () => {
     const groups = [{ id: 1, name: 'Engines' }, { id: 2, name: 'Sails' }]
     const equipments = [
       { id: 10, name: 'Anchor' }, { id: 11, name: 'Bilge pump' }, { id: 12, name: 'Main engine', groupId: 1 },
       { id: 13, name: 'Radar' }, { id: 14, name: 'Zinc anode' },
     ]
 
-    expect(blocks(equipmentList(groups, equipments))).toEqual(['cards Anchor, Bilge pump', 'group Engines', 'cards Radar', 'group Sails', 'cards Zinc anode'])
+    expect(blocks(equipmentList(groups, equipments))).toEqual(['cards Anchor, Bilge pump, Radar, Zinc anode', 'group Engines', 'group Sails'])
   })
 
   it('keeps a section, its equipments and its hidden count as equipmentList gives them', () => {
