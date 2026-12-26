@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import type { ChangeEvent, ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, ReactNode, RefObject } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
@@ -56,6 +56,10 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   // chooser is open.
   const [photos, setPhotos] = useState<EquipmentPhoto[]>([])
   const [choosing, setChoosing] = useState(false)
+  // The Main photo field, and whether its first control is owed the focus:
+  // Show the icon instead goes with the photo.
+  const photoFieldRef = useRef<HTMLDivElement>(null)
+  const focusPhotoField = useRef(false)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -90,6 +94,13 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     load()
     return () => controller.abort()
   }, [slug, equipmentId])
+
+  // Once the field's controls are usable again.
+  useEffect(() => {
+    if (!focusPhotoField.current || photoBusy != null) return
+    focusPhotoField.current = false
+    photoFieldRef.current?.querySelector<HTMLElement>('button, input')?.focus()
+  }, [photoBusy])
 
   const todayDate = today()
 
@@ -138,6 +149,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     if (failure !== null) setPhotoError(failure)
     else {
       setPhoto(null)
+      focusPhotoField.current = true
       await reloadPhoto()
     }
     setPhotoBusy(null)
@@ -180,6 +192,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           photo={photo}
           photoBusy={photoBusy}
           photoError={photoError}
+          photoFieldRef={photoFieldRef}
           choosable={choosablePhotos(photos).length > 0}
           onChoose={() => { setPhotoError(null); setChoosing(true) }}
           onChange={setForm}
@@ -196,6 +209,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
             photos={photos}
             reload={reloadPhoto}
             onClose={() => setChoosing(false)}
+            replacementRef={photoFieldRef}
           />
         )}
 
@@ -237,6 +251,7 @@ interface EditFormProps {
   /** The photo change in flight, if any. */
   photoBusy: 'add' | 'change' | 'stop' | null
   photoError: string | null
+  photoFieldRef: RefObject<HTMLDivElement | null>
   /** There is a photo to choose the main one from. */
   choosable: boolean
   onChoose: () => void
@@ -248,7 +263,7 @@ interface EditFormProps {
 }
 
 /** The edit form's fields and its Cancel and Save buttons. */
-function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, choosable, onChoose, onChange, onPhotoChange, onShowIcon, onGroupCreated, onSubmit }: EditFormProps) {
+function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, photoFieldRef, choosable, onChoose, onChange, onPhotoChange, onShowIcon, onGroupCreated, onSubmit }: EditFormProps) {
   const set = (fields: Partial<EquipmentEditValues>) => onChange({ ...form, ...fields })
   const hint = lastReadingHint(form)
 
@@ -265,7 +280,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
       </div>
       {/* The main photo, saved at once on its own route, whatever Save or Cancel does. */}
-      <div className="form-field">
+      <div className="form-field" ref={photoFieldRef}>
         <label className="form-field__label">Main photo</label>
         {photo != null && !photo.missing ? (
           <div className="equipment-photo-field">

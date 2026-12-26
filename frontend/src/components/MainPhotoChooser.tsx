@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, RefObject } from 'react'
 import { EquipmentApi } from '@generated/api'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import { apiConfig } from '@/api/config'
@@ -22,6 +22,9 @@ interface MainPhotoChooserProps {
    * save, a reload that fails too leaves them as they are. */
   reload: (afterFailure: boolean) => Promise<unknown>
   onClose: () => void
+  /** Takes the focus at the close when the button that opened the chooser is
+   * gone, as Add its photo is once chosen (useDialogFocus). */
+  replacementRef: RefObject<HTMLElement | null>
 }
 
 /**
@@ -31,12 +34,12 @@ interface MainPhotoChooserProps {
  * saves, the dialog cannot be closed, and while a photo uploads, leaving the
  * page asks first. A refusal shows its reason and keeps it open.
  */
-export function MainPhotoChooser({ equipmentId, equipmentName, photos, reload, onClose }: MainPhotoChooserProps) {
+export function MainPhotoChooser({ equipmentId, equipmentName, photos, reload, onClose, replacementRef }: MainPhotoChooserProps) {
   const [saving, setSaving] = useState<'upload' | 'choose' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  useDialogFocus(overlayRef)
+  useDialogFocus(overlayRef, true, replacementRef)
   useEscapeToClose(saving === null, onClose)
   useEffect(() => panelRef.current?.focus(), [])
 

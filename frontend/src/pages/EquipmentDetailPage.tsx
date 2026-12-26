@@ -136,6 +136,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // changes, each saved at once.
   const [addingPhoto, setAddingPhoto] = useState(false)
   const [pictureError, setPictureError] = useState<string | null>(null)
+  const pictureRef = useRef<HTMLDivElement>(null)
   // Whether "Choose the main photo" is open, and "Arrange the photos".
   const [choosing, setChoosing] = useState(false)
   const [arranging, setArranging] = useState(false)
@@ -459,7 +460,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         <div className="equipment-columns">
           <div className="equipment-main">
             {/* Part 1: the picture, with Add its photo when there is none. */}
-            <div className="equipment-picture">
+            <div className="equipment-picture" ref={pictureRef} tabIndex={-1}>
               {thumbnail.kind === 'equipment-photo'
                 ? <img src={thumbnail.url} alt={eq.name ?? ''} />
                 : <span className="equipment-picture__emoji" aria-hidden="true">{shownIcon(eq.icon)}</span>}
@@ -689,6 +690,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             photos={photos}
             reload={failed => reload(undefined, failed)}
             onClose={() => setChoosing(false)}
+            replacementRef={pictureRef}
           />
         )}
         {arranging && (

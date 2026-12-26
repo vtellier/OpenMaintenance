@@ -1,5 +1,5 @@
 import { API, apiPost, expect, failedRequest, test } from '../fixtures'
-import type { Page } from '../fixtures'
+import type { Locator, Page } from '../fixtures'
 
 /**
  * Flow, not a bug: the chooser "Choose the main photo" (doc/gui/photos.md,
@@ -162,4 +162,31 @@ test('with the connection lost, a failed choice and a failed upload show their r
   await page.locator('.equipment-part').getByLabel('Add a photo').setInputFiles(png('chooser-offline-new.png'))
   await reloaded
   await expect(page.locator('#photos .flash--error')).toHaveText('Could not add the photo')
+})
+
+/** Presses the control as a keyboard user does. */
+async function press(control: Locator, page: Page) {
+  await control.focus()
+  await page.keyboard.press('Enter')
+}
+
+test('when the button that opened the chooser is gone, the focus goes to what took its place', async ({ page }) => {
+  const { eq } = await equipmentWithPhotos(page, 'chooser-focus')
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await press(page.getByRole('button', { name: 'Add its photo' }), page)
+  await press(choice(page, 'chooser-focus-own-1.png'), page)
+  await expect(chooserOf(page)).toHaveCount(0)
+  // Add its photo is gone: the picture it added has the focus.
+  await expect(page.locator('.equipment-picture')).toBeFocused()
+
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
+  const field = page.locator('.form-field').filter({ has: page.getByText('Main photo', { exact: true }) })
+  await press(field.getByRole('button', { name: 'Show the icon instead' }), page)
+  const addIts = field.getByRole('button', { name: 'Add its photo' })
+  await expect(addIts).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await press(choice(page, 'chooser-focus-own-2.png'), page)
+  await expect(chooserOf(page)).toHaveCount(0)
+  await expect(field.getByRole('button', { name: 'Change' })).toBeFocused()
 })

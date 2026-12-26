@@ -18,14 +18,17 @@ function focusBeforeOpen(): HTMLElement | null {
  * the element around the dialog — or the dialog itself, as the photo
  * viewer's root is; a question nested in it, the last one, takes the keys.
  * The dialog itself needs a tabIndex of -1. `active` is false while another
- * dialog is over this one: its keys then do nothing.
+ * dialog is over this one: its keys then do nothing. When what had the focus
+ * is gone at the close, `replacementRef` takes it: itself when it has a
+ * tabIndex, its first control otherwise.
  */
-export function useDialogFocus(overlayRef: RefObject<HTMLElement | null>, active = true): void {
+export function useDialogFocus(overlayRef: RefObject<HTMLElement | null>, active = true, replacementRef?: RefObject<HTMLElement | null>): void {
   const [previousFocus] = useState(focusBeforeOpen)
 
   useEffect(() => {
     if (!active) return
     const overlay = overlayRef.current
+    const replacement = replacementRef?.current
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Tab' || !overlay) return
       const dialogs = Array.from(overlay.querySelectorAll<HTMLElement>(DIALOGS))
@@ -42,7 +45,9 @@ export function useDialogFocus(overlayRef: RefObject<HTMLElement | null>, active
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       // Still in the page: StrictMode's rehearsal, not a close.
-      if (!overlay?.isConnected) previousFocus?.focus()
+      if (overlay?.isConnected) return
+      if (previousFocus?.isConnected) return previousFocus.focus()
+      ;(replacement?.matches('[tabindex]') ? replacement : replacement?.querySelector<HTMLElement>(CONTROLS))?.focus()
     }
-  }, [overlayRef, previousFocus, active])
+  }, [overlayRef, previousFocus, active, replacementRef])
 }
