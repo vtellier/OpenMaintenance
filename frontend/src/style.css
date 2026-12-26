@@ -3915,6 +3915,14 @@ div.doc-row__open {
     flex-direction: column;
     gap: 24px;
   }
+
+  /* Full width on a phone (doc/gui/tasks.md, "Task page"): the base rule's
+     align-items: start, kept for the desktop grid, would shrink each column
+     to its texts here, so the columns stretch instead. */
+  .task-main,
+  .task-side {
+    align-self: stretch;
+  }
 }
 
 /* ── The past-work page (doc/gui/history.md, "Past-work page") ──

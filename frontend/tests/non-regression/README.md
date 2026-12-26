@@ -307,6 +307,7 @@ Requests to the app itself are not touched.
 | `history-row-pictures-52px.spec.ts` | The picture and check tile of a History row and of a Done before row were 40 px square, where the approved prototype and the app's other list rows are 52 px; they are 52 px now (issue #356) | — |
 | `home-do-next-picture-height.spec.ts` | On a computer Home's Do next card pictures were 120 px high (the card frame's fallback), where the approved prototype draws them 150 px; they are 150 px now (issue #356) | — |
 | `home-hour-meters-rows.spec.ts` | Flow, not a bug: the rows of Home's Hour meters block (doc/gui/dashboard.md, "Hour meters") — every equipment in service that tracks hours, the fewest hours left first, its reading with its age, the bar of its next work with the hours used and left in text beside it, the task's name and "and N more within 10 h", the count overdue by hours, no bar where no task has hours left, the first three rows and See N more, and the rows' small photo copy (issue #355, slice 2) | — |
+| `mobile-task-and-log.spec.ts` | Flow, not a bug, `mobile` project only: the task page and Log work's step 1 on a phone against the approved prototype — a set-aside task page is the full width of the screen even with short texts (issue #357, slice 4) | — |
 
 ## Flow map
 
@@ -402,7 +403,7 @@ is the bug.
 | Flow | Spec |
 |---|---|
 | Row: name, trigger summary, urgency, last intervention | `interval-display-deduplication.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts`, `expiry-task-happy-path.spec.ts` |
-| Task page: what it shows, Back, Edit, ⋯ with Delete; a task gone, an address that names another space | `task-page.spec.ts` |
+| Task page: what it shows, Back, Edit, ⋯ with Delete; a task gone, an address that names another space | `task-page.spec.ts`; the full width of the page on a phone: `mobile-task-and-log.spec.ts` |
 | Task page: a done row opens the past-work page | `past-work-page.spec.ts` |
 | Set aside: the form, the note with Bring back and Change, Undo | `task-set-aside.spec.ts` |
 | Can't do yet page: the sections by reason, the rows and Bring back with Undo, Back to Home, the empty state | `task-set-aside.spec.ts` |

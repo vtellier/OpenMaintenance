@@ -138,6 +138,11 @@ describe('the task page against the prototype', () => {
   test("the note's buttons sit on the page color, visible on the note", () => {
     expect(blockOf('.set-aside-note .button {')).toContain('background: var(--bg)')
   })
+
+  test('on a phone the task page columns are the full width of the page', () => {
+    const phone = mediaBlocks('@media (max-width: 1023px)')
+    expect(phone.some(b => /\.task-main,\s*\.task-side\s*\{[^}]*align-self:\s*stretch/.test(b))).toBe(true)
+  })
 })
 
 describe('the page top bar of the new look', () => {
