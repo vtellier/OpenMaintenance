@@ -203,6 +203,13 @@ describe('the focus, the sizes and the tabs of the look', () => {
     }
   })
 
+  // Issue #357, slice 5: the page title keeps the prototype's tight leading,
+  // so it sits close to what it introduces (doc/gui/design.md, "Type, shape
+  // and pictures").
+  test('a page title keeps the tight leading of the prototype', () => {
+    expect(blockOf('.page h1')).toContain('line-height: 1.1')
+  })
+
   test('a button is at least 44px high', () => {
     expect(blockOf('.button {')).toContain('min-height: 44px')
   })

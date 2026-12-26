@@ -310,6 +310,7 @@ Requests to the app itself are not touched.
 | `mobile-task-and-log.spec.ts` | Flow, not a bug, `mobile` project only: the task page and Log work's step 1 on a phone against the approved prototype — a set-aside task page is the full width of the screen even with short texts, and a task's timing text sits on the right of its row in step 1 (issue #357, slice 4) | — |
 | `history-against-prototype.spec.ts` | Against the approved prototype, on a computer the History page's equipment filter sat higher than From and To, and its own "+ Log work" was a second coral button beside the navigation's; the three fields sit aligned and the page's button is secondary (issue #357, slice 5) | — |
 | `mobile-history-row.spec.ts` | On a phone a History row's check mark sat off centre in its tile (the inline SVG's baseline gap); it is centred now, and the row's date ends at the right edge (issue #357, slice 5) | — |
+| `mobile-page-margins.spec.ts` | On a phone, pages other than Home had 32 px side margins where Home keeps the prototype's 20 px; every page keeps 20 px now (issue #357, slice 5) | — |
 
 ## Flow map
 

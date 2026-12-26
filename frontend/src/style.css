@@ -630,6 +630,9 @@ a { color: var(--link); }
   margin: 0 0 8px;
   font-size: var(--text-page-title);
   font-weight: 700;
+  /* The prototype's tight leading, so the title sits close to what it
+     introduces (doc/gui/design.md, "Type, shape and pictures"; #357). */
+  line-height: 1.1;
 }
 
 .page__empty {
@@ -2327,16 +2330,12 @@ code {
   }
 }
 
-/* Phone widths: the content itself narrows. */
+/* Phone widths: the content itself narrows. Every page keeps the approved
+   prototype's 20 px a side, as Home does (16 px of the width calc plus 4 px
+   of padding), so "Maintenance program" no longer wraps
+   (doc/gui/design.md, "Layout"; #357). */
 @media (max-width: 640px) {
   .app-content {
-    padding: 24px 16px 96px;
-  }
-
-  /* Home takes the approved prototype's 20 px a side (16 px of the width
-     calc plus 4 px of padding), so its header lines fit at 360 px as the
-     prototype has them (review of #325). The other pages keep theirs. */
-  .app-content:has(.do-next) {
     padding: 24px 4px 96px;
   }
 }
