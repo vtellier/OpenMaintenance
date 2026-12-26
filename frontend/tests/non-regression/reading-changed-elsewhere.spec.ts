@@ -129,7 +129,7 @@ test('Read the hour meters left open does not put back a reading corrected elsew
   const days10 = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
   await scopeLists(page, [eq.id], [{ id: eq.id, updatedAt: eq.hours_updated_at, shownAs: days10 }])
   await page.goto('/')
-  await page.locator('.hour-meters').getByRole('button', { name: 'Read it' }).click()
+  await page.locator('.hour-meters__reminder').getByRole('button', { name: 'Read it' }).click()
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   await expect(dialog.getByLabel('RCE Meters Engine, read 10 days ago')).toHaveValue('5000')
 
@@ -141,8 +141,10 @@ test('Read the hour meters left open does not put back a reading corrected elsew
 
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Hour meter updated.')).toBeVisible()
-  // The meter is read now: the block is left out once Home has reloaded.
-  await expect(page.locator('.hour-meters')).toHaveCount(0)
+  // The meter is read now: the reminder line goes away once Home has
+  // reloaded, and the row stays in the block with the fresh reading.
+  await expect(page.locator('.hour-meters__reminder')).toHaveCount(0)
+  await expect(page.locator('.hour-meters')).toContainText('500 h, read today')
   expect(await readingOf(page, eq.id)).toBe(500)
 })
 

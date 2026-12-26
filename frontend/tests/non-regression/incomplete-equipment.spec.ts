@@ -43,16 +43,21 @@ test('an equipment added without a reading is incomplete until each value is fil
   const cartridge = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Incomplete Cartridge', kind: 'expiry' })
 
   // Home's Tasks that may be overdue block lists the tasks, and its one form
-  // offers the missing reading; the equipment is not in the Hour meters
-  // block, which the block above covers (#325 slice 2). The lists are scoped
-  // to this equipment, as the run shares one database.
+  // offers the missing reading. The Hour meters block still holds the
+  // equipment's row — every hour-tracked equipment has one — with no
+  // reading yet and no bar; the reminder does not ask for the reading,
+  // which the block above covers. The lists are scoped to this equipment,
+  // as the run shares one database.
   await scopeLists(page, [eq.id])
   await page.goto('/s/my-space')
   const block = page.locator('.may-be-overdue')
   await expect(block.getByRole('heading', { name: '2 tasks may be overdue' })).toBeVisible()
   await expect(block.getByRole('link', { name: 'Incomplete Gearbox oil' })).toBeVisible()
   await expect(block.getByRole('link', { name: 'Incomplete Cartridge' })).toBeVisible()
-  await expect(page.locator('.hour-meters')).toHaveCount(0)
+  const meters = page.locator('.hour-meters')
+  await expect(meters).toContainText('Incomplete Outboard')
+  await expect(meters).toContainText('No reading yet')
+  await expect(meters.locator('.hour-meters__reminder')).toHaveCount(0)
   await block.getByRole('button', { name: 'Give dates' }).click()
   const giveDialog = page.getByRole('dialog', { name: 'When were they last done?' })
   await expect(giveDialog.getByLabel('Last done', { exact: true })).toBeVisible()
@@ -152,12 +157,17 @@ test('the Export dialog selects the incomplete tasks, and an incomplete task has
 
 test('on a phone, the Hour meters block of an equipment with no reading still shows its name', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await apiPost(page, '/spaces/my-space/equipments', { name: 'Phone Banner Outboard', tracks_hours: true })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Phone Banner Outboard', tracks_hours: true })
+  // The lists are scoped to this equipment, as the run shares one database:
+  // the block holds a row for every hour-tracked equipment of the run.
+  await scopeLists(page, [eq.id])
 
   await page.goto('/s/my-space')
   const block = page.locator('.hour-meters')
-  // The name is in the block's text, whole: the line wraps, nothing is cut.
-  await expect(block).toContainText('Phone Banner Outboard no reading yet')
+  // The name is in the row's text, whole: the line wraps, nothing is cut.
+  const row = block.locator('.hour-meters__row')
+  await expect(row).toContainText('Phone Banner Outboard')
+  await expect(row).toContainText('No reading yet')
   // Nothing scrolls sideways at 390 px.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })

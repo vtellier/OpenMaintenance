@@ -5,9 +5,11 @@ import { day, scopeLists } from '../home-helpers'
 /**
  * Flow, not a bug: Home's Coming up timeline (doc/gui/dashboard.md, "Coming
  * up") — the lines by date with their dots, the late tasks with their bars
- * when shown, a set-aside task by its return date, the hour-meter lines under
- * the timeline, the period and late choices remembered per browser, the list
- * of the same lines for screen readers, and the phone's own defaults.
+ * when shown, a set-aside task by its return date, the period and late choices
+ * remembered per browser, the list of the same lines for screen readers, and
+ * the phone's own defaults. The hour-meter lines under the timeline went with
+ * #355, slice 4: the timeline holds dated tasks only, and a task counted in
+ * hours shows under Home's Hour meters block instead.
  * Issue: #325, slice 4.
  *
  * The run shares one database, wiped once per run, so the lists the page loads
@@ -241,16 +243,16 @@ test('the period and late choices switch the timeline and are remembered per bro
   await deleteEquipments(page, [boat.id])
 })
 
-test('tasks counted in hours are lines under the timeline, and a task counted in both keeps its dot and its hours', async ({ page }) => {
+test('tasks counted in hours are not listed under the timeline, and a task counted in both keeps its dot and its hours', async ({ page }) => {
   const engine = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Coming Up Engine', tracks_hours: true, hours: 50, commissioned_at: day(-10),
   })
-  const impeller = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'Coming Up Impeller', hours_interval: 100 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'Coming Up Impeller', hours_interval: 100 })
   const belt = await apiPost(page, '/spaces/my-space/tasks', {
     equipment_id: engine.id, name: 'Coming Up Belt', hours_interval: 100, months_interval: 1,
   })
   // Counted in both, but its date is past the 3 months the timeline starts on.
-  const farBelt = await apiPost(page, '/spaces/my-space/tasks', {
+  await apiPost(page, '/spaces/my-space/tasks', {
     equipment_id: engine.id, name: 'Coming Up Far belt', hours_interval: 100, months_interval: 6,
   })
   await scopeLists(page, [engine.id])
@@ -258,23 +260,24 @@ test('tasks counted in hours are lines under the timeline, and a task counted in
   await page.goto('/')
   const section = page.locator('.coming-up')
 
-  // Counted in hours only: nobody knows when the hours will be reached, so
-  // the line sits under the timeline, not on it.
-  const hoursLine = section.getByRole('link', { name: 'By hour meter: Coming Up Impeller (Coming Up Engine), 50 h left' })
-  await expect(hoursLine).toBeVisible()
-  await expect(hoursLine).toHaveAttribute('href', `/s/my-space/tasks/${impeller.id}`)
-  await expect(srLinks(page)).toHaveCount(1)
-
   // Counted in both: its dot on the timeline, and its hours on the same line.
+  // Waited on first: the absences below only mean something once the page has
+  // rendered (a count of none passes at once on a subtree not rendered yet).
+  await expect(srLinks(page)).toHaveCount(1)
   await expect(srLinks(page).nth(0)).toContainText('Coming Up Belt')
   await expect(srLinks(page).nth(0)).toContainText(' or 50 h')
   await expect(srLinks(page).nth(0)).toHaveAttribute('href', `/s/my-space/tasks/${belt.id}`)
 
-  // Counted in both with its date past the period: no dot in the period, but
-  // its hours still show, as a line under the timeline.
-  const farHoursLine = section.getByRole('link', { name: 'By hour meter: Coming Up Far belt (Coming Up Engine), 50 h left' })
-  await expect(farHoursLine).toBeVisible()
-  await expect(farHoursLine).toHaveAttribute('href', `/s/my-space/tasks/${farBelt.id}`)
+  // Counted in hours only: nobody knows when the hours will be reached, so
+  // the task is neither on the timeline nor listed under it — it shows under
+  // Home's Hour meters block instead (doc/gui/dashboard.md, "Coming up").
+  await expect(page.locator('.hour-meters')).toContainText('Coming Up Engine')
+  await expect(section.getByRole('link', { name: /Coming Up Impeller/ })).toHaveCount(0)
+  await expect(section).not.toContainText('By hour meter')
+
+  // Counted in both with its date past the period: no dot in the period, and
+  // no line under the timeline either.
+  await expect(section.getByRole('link', { name: /Coming Up Far belt/ })).toHaveCount(0)
   await expect(srLinks(page)).toHaveCount(1)
 
   await deleteEquipments(page, [engine.id])

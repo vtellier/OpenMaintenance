@@ -700,14 +700,14 @@ interface ComingUpSectionProps {
 /**
  * Home's Coming up timeline (doc/gui/dashboard.md, "Coming up"): the period
  * and late-task choices, the lines by date with their dots and the late bars
- * on the axis, the hour-meter lines under it, and a list of the same lines
- * for screen readers. Every position comes from the lib; the section renders
- * it and decides no date itself. The visual timeline is hidden from screen
- * readers, which get the list instead; its rows stay clickable for a mouse
- * but out of the tab order, which the list's links keep.
+ * on the axis, and a list of the same lines for screen readers. Every position
+ * comes from the lib; the section renders it and decides no date itself. The
+ * visual timeline is hidden from screen readers, which get the list instead;
+ * its rows stay clickable for a mouse but out of the tab order, which the
+ * list's links keep.
  */
 function ComingUpSection({ slug, timeline, period, showLate, isPhone, onChoosePeriod, onToggleLate }: ComingUpSectionProps) {
-  const { lines, hoursLines, axis } = timeline
+  const { lines, axis } = timeline
   const named = namedAxisMonths(axis.months, isPhone)
   const pct = (fraction: number) => `${fraction * 100}%`
   return (
@@ -761,11 +761,6 @@ function ComingUpSection({ slug, timeline, period, showLate, isPhone, onChoosePe
           </ul>
         </>
       )}
-      {hoursLines.map(line => (
-        <a key={line.id} className={'coming-up__hours text-' + line.color} href={spacePath(slug, '/tasks/' + line.id)}>
-          {line.text}
-        </a>
-      ))}
     </section>
   )
 }

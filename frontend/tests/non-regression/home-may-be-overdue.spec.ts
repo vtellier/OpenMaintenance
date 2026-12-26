@@ -31,8 +31,13 @@ test('the block lists the incomplete tasks with what is missing over all of them
   await expect(block).toContainText('and 1 more')
   // Three kinds missing over the three tasks: a date or a reading.
   await expect(block).toContainText('The app needs a date or a reading to follow them.')
-  // The engine's reading is asked for by its task: the Hour meters block does not hold it.
-  await expect(page.locator('.hour-meters')).toHaveCount(0)
+  // The engine's reading is asked for by its task: the block above covers
+  // it, so the reminder does not. The Hour meters block still holds its
+  // row — every hour-tracked equipment has one — with no reading yet.
+  const meters = page.locator('.hour-meters')
+  await expect(meters).toContainText('MBO Engine')
+  await expect(meters).toContainText('No reading yet')
+  await expect(meters.locator('.hour-meters__reminder')).toHaveCount(0)
 
   // A set-aside task stays in the block: what it lacks is a value, not the work.
   const aside = await page.request.put(`${API}/tasks/${gamma.id}/set-aside?today=${day(0)}`, { data: { reason: 'part' } })

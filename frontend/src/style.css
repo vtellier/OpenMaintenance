@@ -1264,12 +1264,6 @@ code {
   color: var(--muted);
 }
 
-.coming-up__hours {
-  display: block;
-  margin-top: 8px;
-  font-size: var(--text-secondary);
-}
-
 /* The list screen readers get appears when one of its links takes focus, so
    a keyboard user never tabs to an invisible link. */
 .coming-up__sr:focus-within {
