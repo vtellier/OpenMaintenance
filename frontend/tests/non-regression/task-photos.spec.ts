@@ -48,6 +48,10 @@ test('a photo added to a task on its page shows in its grid and on the equipment
   // The alt text says what the photo belongs to: the task's name
   // (doc/gui/design.md, "Accessibility").
   await expect(thumb).toHaveAttribute('alt', 'Photo 1 of Task Photo Grease drum')
+  // No label over the grid on the task page (#357): neither the v2 "saved
+  // immediately" note nor a "Photos" title (doc/gui/photos.md, "Photo grid").
+  await expect(page.getByText('saved immediately')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Photos' })).toHaveCount(0)
 
   // The equipment page shows the photo in its Photos part, and the task's row
   // carries it as its picture: the emoji fallback is gone from the row.

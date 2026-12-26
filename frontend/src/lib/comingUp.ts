@@ -202,20 +202,61 @@ function nowOf(today: CalendarDate): Date {
 
 /**
  * The months the axis names (doc/gui/dashboard.md, "Coming up"): every one
- * while they do not touch, and past that only those far enough apart — a 1st
- * that falls days after the start would touch the start's month, so the
- * distance on the axis decides, not the month count. The start's month is
- * always named. The gap is a fraction of the axis: a label with its margin
- * is about 30 px wide, the track about 300 px on a phone (a 360 px screen)
- * and 560 px on a computer (from the 900 px breakpoint).
+ * while they do not touch, and past that an even thinning — every second or
+ * third — so that no month is skipped between two named ones unless all are
+ * thinned out evenly. When the start's month would touch the next, the
+ * start's month is the one left out. Among the even thinnings whose named
+ * months sit far enough apart, the one naming the most months wins; a tie
+ * goes — when the start's month would touch the next — to one that leaves
+ * the start's month out, then to the smaller stride, then to the smaller
+ * first index. The gap is a fraction of the axis: a label with its margin is
+ * about 30 px wide, the track about 300 px on a phone (a 360 px screen) and
+ * 560 px on a computer (from the 900 px breakpoint).
  */
 export function namedAxisMonths(months: ComingUpAxis['months'], isPhone: boolean): ComingUpAxis['months'] {
   const minGap = isPhone ? 30 / 300 : 30 / 560
-  const named: ComingUpAxis['months'] = []
-  for (const month of months) {
-    if (named.length === 0 || month.position - named[named.length - 1].position >= minGap) named.push(month)
+  const count = months.length
+  if (count === 0) return []
+  // The start's month would touch the next one: a thinning that leaves it out
+  // wins a tie (issue #357).
+  const startTouches = count > 1 && months[1].position - months[0].position < minGap
+  // Every even thinning of the list is considered: the named indices are an
+  // arithmetic progression — a first index and a stride — so no month is
+  // skipped between two named ones unless all are thinned out evenly. Among
+  // the thinnings whose named months sit at least minGap apart, the best names
+  // the most months, then — when the start's month would touch the next — one
+  // that leaves the start's month out, then the smaller stride, then the
+  // smaller first index. The start's month alone always fits, so a best
+  // thinning is never missing.
+  const better = (key: number[], bestKey: number[]) =>
+    key[0] !== bestKey[0] ? key[0] < bestKey[0]
+    : key[1] !== bestKey[1] ? key[1] < bestKey[1]
+    : key[2] !== bestKey[2] ? key[2] < bestKey[2]
+    : key[3] < bestKey[3]
+  let best: number[] = [0]
+  let bestKey = [-1, startTouches ? 1 : 0, count, 0]
+  for (let first = 0; first < count; first++) {
+    for (let stride = 1; stride <= count; stride++) {
+      const indices: number[] = []
+      for (let index = first; index < count; index += stride) indices.push(index)
+      const apart = indices.every(
+        (index, j) => j === 0 || months[index].position - months[indices[j - 1]].position >= minGap,
+      )
+      if (!apart) continue
+      const keepsStart = first === 0
+      const key = [
+        -indices.length,
+        startTouches === keepsStart ? 1 : 0,
+        indices.length > 1 ? stride : count,
+        first,
+      ]
+      if (better(key, bestKey)) {
+        best = indices
+        bestKey = key
+      }
+    }
   }
-  return named
+  return best.map(index => months[index])
 }
 
 /**

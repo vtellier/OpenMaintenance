@@ -260,3 +260,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Gates green**: `pnpm test:unit`, lint, typecheck, build, `make check-docs`, and the 37 Playwright specs that mention Home (183 tests, two batches).
 - **Next**: review, then #357.
 
+## 2026-12-26 — #357 slice 5: History, phone margins, outlines and notes
+
+- **Landed on `feat/issue-357-prototype-differences`**: History's equipment filter, From and To aligned on a computer, the page's own + Log work a secondary button, and on a phone the date ending at the row's right edge and the check mark centred on its tile; 20 px side margins on every phone page and the page title's tight leading; field and select outlines at the 3:1 design.md asks (`--muted`, not `--line`); the equipment page's notes muted secondary text under its name. With slices 1–4 already on the branch, #357 is complete.
+- **Test fixed**: mobile-page-margins measured the loading title's h1 (PageLoading shows the task's name too), whose node the loaded page swaps out, so boundingBox() returned null; the locator is scoped to `section.page` and the measurement retried with `toPass`.
+- **Gates green**: look.test.ts, history-against-prototype, mobile-history-row, mobile-page-margins (five consecutive runs), lint, typecheck, build, make check-docs.
+- **Choices where the spec was silent**: retry the measurement rather than wait a fixed time; README.md untouched, no feature, installation or configuration changed.
+- **Next**: review, then the PR.
+

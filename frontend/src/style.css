@@ -510,7 +510,9 @@ a { color: var(--link); }
 }
 
 .do-next__subtitle {
-  margin: 4px 0 0;
+  /* No margin under the title: the prototype gives title and subtitle none
+     (h1, h2, h3, p { margin: 0 }; #357). */
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-secondary);
 }
@@ -560,8 +562,15 @@ a { color: var(--link); }
   display: none;
 }
 
+/* Log work takes the free width beside Set aside (the approved prototype,
+   issue #357). */
+.do-next__log {
+  flex: 1;
+}
+
 .do-next__more {
   margin-top: 12px;
+  width: 100%;
 }
 
 .do-next__rows {
@@ -623,6 +632,9 @@ a { color: var(--link); }
   margin: 0 0 8px;
   font-size: var(--text-page-title);
   font-weight: 700;
+  /* The prototype's tight leading, so the title sits close to what it
+     introduces (doc/gui/design.md, "Type, shape and pictures"; #357). */
+  line-height: 1.1;
 }
 
 .page__empty {
@@ -691,6 +703,13 @@ a { color: var(--link); }
   color: var(--link);
 }
 
+/* The dark button (doc/gui/design.md, "Common parts"): ink background, bg
+   text — Home's Give dates, beside the screen's one coral button (#357). */
+.button--dark {
+  background: var(--ink);
+  color: var(--bg);
+}
+
 .button--text {
   background: none;
   padding: 0 10px;
@@ -744,6 +763,13 @@ code {
 
 .settings-section {
   margin-bottom: 32px;
+}
+
+/* The first section clears the page title by the prototype's column gap
+   (24 px, .col { gap: 24px }), not by the h1's 8 px alone (#357). The h1's
+   bottom margin and this top margin collapse to the larger one, 24 px. */
+.page > h1 + .settings-section {
+  margin-top: 24px;
 }
 
 .settings-section__title {
@@ -906,7 +932,7 @@ code {
 
 .may-be-overdue__text h2 {
   margin: 0;
-  font-size: var(--text-section-title);
+  font-size: var(--text-card-title);
 }
 
 .may-be-overdue__text p {
@@ -1281,8 +1307,10 @@ code {
   .coming-up__choices {
     width: 100%;
     justify-content: space-between;
-    /* The prototype's phone gap: at 360 px the checkbox and the period
-       picker share the line, not two lines of their own (review of #325). */
+    /* The prototype's phone order and gap: the period switch sits left of
+       the checkbox, and at 360 px the two share the line, not two lines of
+       their own (review of #325, issue #357). */
+    flex-direction: row-reverse;
     gap: 4px 8px;
   }
 
@@ -1356,7 +1384,8 @@ code {
 }
 
 .cant-do-yet__subtitle {
-  margin: 4px 0 0;
+  /* No margin under the title, as the prototype has it (#357). */
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-secondary);
 }
@@ -1368,7 +1397,8 @@ code {
 }
 
 /* One tile per reason that has tasks, each a link to the Can't do yet page
-   (the approved prototype): the count large above what the tasks need. */
+   (the approved prototype): the count large above what the tasks need, up to
+   three on one row on a phone as on a computer (#357). */
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1411,9 +1441,12 @@ code {
   background: var(--mint);
 }
 
-@media (max-width: 1023px) {
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* On a phone the side padding gives way to the label: at 360 px, three tiles
+   to a row left 74 px of room for "professional" (77 px wide), and body's
+   overflow-wrap: anywhere broke the word mid-letter (#357). */
+@media (max-width: 640px) {
+  .tile {
+    padding: 12px 8px;
   }
 }
 
@@ -1475,24 +1508,12 @@ code {
   gap: 16px;
 }
 
-/* A section is a panel, so the top-level cards after an expanded section do
-   not read as part of it. */
-.equipment-group {
-  padding: 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-}
-
+/* A group is a plain section: no box around it, its cards as wide as the
+   top-level ones (doc/gui/equipments.md, "Equipments list"; issue #357). */
 .equipment-group__header {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.equipment-group__header + .equipment-grid,
-.equipment-group__header + .equipment-group__empty {
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
 }
 
 .equipment-group__header + .equipment-grid {
@@ -1520,7 +1541,7 @@ code {
 }
 
 .equipment-group__name {
-  font-size: 16px;
+  font-size: var(--text-section-title);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1532,16 +1553,19 @@ code {
   white-space: nowrap;
 }
 
-/* On a phone the header wraps, and the status line takes its own row under
-   the name, so a long group name is never cut to fit the status beside it
-   (review of #322). */
+/* On a phone the header wraps only when the name is long: a short name
+   keeps its count, its status line and the ⋯ on one row, as the approved
+   prototype keeps a group's title on one line, and a long name still wraps
+   its status line under it, so the name is never cut to fit the status
+   beside it (review of #322; #357, review). The ⋯ aligns with the first
+   row, not between two rows. */
 @media (max-width: 1023px) {
-  .equipment-group__toggle {
-    flex-wrap: wrap;
+  .equipment-group__header {
+    align-items: flex-start;
   }
 
-  .equipment-group__line {
-    flex-basis: 100%;
+  .equipment-group__toggle {
+    flex-wrap: wrap;
   }
 }
 
@@ -1886,26 +1910,40 @@ code {
   margin-bottom: 16px;
 }
 
+/* The approved prototype's .f label: 15 px semibold (#357, review). */
 .form-field__label {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--fg);
   margin-bottom: 6px;
 }
 
+/* The outline is --muted, not --border (--line): design.md asks 3:1 of
+   every outline, and --line against the field's card is far under it
+   (issue #357, slice 5). The field itself takes the approved prototype's
+   .f look: white (--bg), 14 px corners, 10 px 14 px of padding and 16 px
+   text (#357, review). */
 .form-field input,
 .form-field select,
 .form-field textarea {
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
+  padding: 10px 14px;
+  border: 1px solid var(--muted);
+  border-radius: 14px;
+  background: var(--bg);
   color: var(--fg);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   transition: border-color 0.15s;
+}
+
+/* The approved prototype's fields are 48 px high (its .f input/select
+   min-height): on History the equipment filter was 37 px against From and
+   To's 43 px. Checkboxes and radios keep their own size (#357, review). */
+.form-field input:not([type="checkbox"]):not([type="radio"]),
+.form-field select {
+  min-height: 48px;
 }
 
 .form-field input:focus,
@@ -2100,71 +2138,6 @@ code {
   border: 1px solid rgba(34, 197, 94, 0.2);
 }
 
-/* ── Documents list ── */
-
-.doc-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.doc-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  gap: 12px;
-}
-
-.doc-row__info {
-  flex: 1;
-  min-width: 0;
-}
-
-/* The whole row opens the file: a link for a PDF or a download, a button for
-  an image (the viewer), a plain block for a file missing on the server. */
-.doc-row__open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-div.doc-row__open {
-  cursor: default;
-}
-
-.doc-row__name {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0 0 2px;
-  overflow-wrap: anywhere;
-}
-
-.doc-row__meta {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  margin: 0;
-}
-
-.doc-row__meta--missing {
-  color: var(--accent);
-}
-
 /* ── History rows: the History page's and an equipment's Done before (#356) ── */
 
 .history-years {
@@ -2209,6 +2182,14 @@ div.doc-row__open {
      prototype; a photo covers it (doc/gui/design.md, "Pictures first"). */
   background: var(--mint);
   color: var(--muted);
+}
+
+/* The check mark is centred on its tile (doc/gui/history.md, "History
+   page"): the span holds the icon as a grid item, so the inline SVG's
+   baseline gap cannot push it off centre (#357). */
+.history-item__check {
+  display: grid;
+  place-items: center;
 }
 
 .history-item__photo {
@@ -2348,6 +2329,16 @@ div.doc-row__open {
   min-width: 140px;
 }
 
+/* On a computer the three fields — equipment, From, To — sit aligned on one
+   line (doc/gui/history.md, "Filters"): the date fields carry their labels
+   above, so the row bottom-aligns its items and the equipment filter, which
+   has no label, ends on the same line as the date inputs (#357). */
+@media (min-width: 1024px) {
+  .history-filters {
+    align-items: flex-end;
+  }
+}
+
 /* The date range: two inputs on a computer, behind a Dates button below
    1024 px (doc/gui/history.md, "Filters"). */
 .history-dates {
@@ -2375,16 +2366,12 @@ div.doc-row__open {
   }
 }
 
-/* Phone widths: the content itself narrows. */
+/* Phone widths: the content itself narrows. Every page keeps the approved
+   prototype's 20 px a side, as Home does (16 px of the width calc plus 4 px
+   of padding), so "Maintenance program" no longer wraps
+   (doc/gui/design.md, "Layout"; #357). */
 @media (max-width: 640px) {
   .app-content {
-    padding: 24px 16px 96px;
-  }
-
-  /* Home takes the approved prototype's 20 px a side (16 px of the width
-     calc plus 4 px of padding), so its header lines fit at 360 px as the
-     prototype has them (review of #325). The other pages keep theirs. */
-  .app-content:has(.do-next) {
     padding: 24px 4px 96px;
   }
 }
@@ -2422,6 +2409,14 @@ div.doc-row__open {
 .photo-section {
   margin-top: 8px;
   margin-bottom: 16px;
+}
+
+/* The past-work page's "Photos" title: the section title of the spec, tight
+   above the grid — it matched no h2 rule and kept the browser's size and
+   margins (doc/gui/design.md, "Type, shape and pictures"; #357). */
+.photo-section > h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-section-title);
 }
 
 .photo-hint {
@@ -2508,7 +2503,9 @@ div.doc-row__open {
   color: #fff;
 }
 
-/* Add a photo, under the grid: the dashed control of the prototype. */
+/* Add a photo, under the grid: the dashed control of the prototype. The
+   outline keeps the 3:1 contrast design.md asks of outlines (look.test.ts
+   pins it), so it uses --muted, not the fainter --border. */
 .photo-add {
   display: flex;
   align-items: center;
@@ -2516,7 +2513,7 @@ div.doc-row__open {
   gap: 8px;
   min-height: 52px;
   margin-top: 10px;
-  border: 2px dashed var(--border);
+  border: 2px dashed var(--muted);
   border-radius: var(--radius-picture);
   font-weight: 700;
   color: var(--link);
@@ -2645,13 +2642,6 @@ a.photo-viewer__source {
 .photo-viewer__nav-button:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.photo-section__note {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
-  font-style: italic;
 }
 
 /* The photo delete confirmation (ConfirmDialog) stacks over the viewer, and
@@ -2846,7 +2836,9 @@ a.photo-viewer__source {
   flex: 1;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  /* --muted, not --border: the 3:1 design.md asks of every field's outline
+     (issue #357, review). */
+  border: 1px solid var(--muted);
   border-radius: 8px;
   background: var(--card);
   color: var(--fg);
@@ -3492,6 +3484,61 @@ a.space-row:hover {
   font-size: var(--text-secondary);
 }
 
+/* ── Documents list ──
+   A document's row is the common list row above (doc/gui/design.md, "Common
+   parts"; doc/gui/photos.md, "Documents"): a file icon on a sky tile, the
+   name, its type, size and date, and Open on the right for what opens. */
+
+.doc-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The icon tile of a document row sits on sky, not on the mint of a picture.
+   Declared after .list-row__thumb, whose mint it overrides. */
+.doc-row__thumb {
+  background: var(--sky);
+}
+
+/* The row but its ⋯ opens the file: a link for a PDF or a download, a button
+   for an image (the viewer), a plain block for a file missing on the server. */
+.doc-row__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+div.doc-row__open {
+  cursor: default;
+}
+
+/* The type, size and date, under the name like a row's one line under it. */
+.doc-row__meta {
+  display: block;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+
+.doc-row__meta--missing {
+  color: var(--accent);
+}
+
+/* Open, on the right, for what opens: the link color, as the prototype's. */
+.doc-row__value {
+  color: var(--link);
+  font-weight: 700;
+}
+
 /* Card: picture on top, title, one line (the component is Card.tsx). */
 .card {
   display: flex;
@@ -3573,6 +3620,21 @@ a.space-row:hover {
   display: flex;
   align-items: center;
   gap: 4px;
+  /* The approved prototype's .top takes margin -12px -10px against
+     main.wrap's padding-top (20 px on a phone, 26 px on a computer): a net
+     8 px / 14 px from the top of main, and 10 px outside the page margin on
+     each side, so Back begins left of the page title. .app-content keeps
+     24 px / 32 px of padding-top, so the bar takes -16 px / -18 px; the
+     equal positive bottom margin leaves the title below where it was
+     (doc/gui/navigation.md, "Pages below a section"; #357, review). */
+  margin: -16px -10px 16px;
+}
+
+@media screen and (min-width: 1024px) {
+  .topbar {
+    margin-top: -18px;
+    margin-bottom: 18px;
+  }
 }
 
 .topbar__back {
@@ -3808,6 +3870,16 @@ a.space-row:hover {
   min-width: 0;
 }
 
+/* A section's title in the task page's columns: the 21 px of the spec and
+   the prototype's tight spacing above what it introduces. These h2s matched
+   no rule and kept the browser's 24 px and ~20 px margins
+   (doc/gui/design.md, "Type, shape and pictures"; #357). */
+.task-main > section > h2,
+.task-side > section > h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-section-title);
+}
+
 .task-actions {
   display: flex;
   flex-wrap: wrap;
@@ -3837,14 +3909,36 @@ a.space-row:hover {
 
 /* The set-aside note of the task page (doc/gui/tasks.md, "Task page"): why
    the task is in "Can't do yet", who or what and the return date, and the
-   actions on it. */
+   actions on it. It takes its reason's color, as Home's Can't do yet tiles
+   do (doc/gui/dashboard.md, "Can't do yet"). */
 .set-aside-note {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 12px 16px;
   border-radius: var(--radius-card);
+}
+
+.set-aside-note--professional {
+  background: var(--sky);
+}
+
+.set-aside-note--part {
+  background: var(--peach);
+}
+
+.set-aside-note--moment {
+  background: var(--leaf);
+}
+
+.set-aside-note--other {
   background: var(--mint);
+}
+
+/* Its buttons sit on the page color, so they stay visible on the note's
+   color, as the hour-meter note's do (doc/gui/design.md, "Common parts"). */
+.set-aside-note .button {
+  background: var(--bg);
 }
 
 .set-aside-note__title {
@@ -3870,8 +3964,11 @@ a.space-row:hover {
   white-space: pre-line;
 }
 
+/* Semibold, as the approved prototype's .late rule sets every late text
+   (issue #357, review). */
 .text-late {
   color: var(--late);
+  font-weight: 600;
 }
 
 .text-warning {
@@ -3908,6 +4005,14 @@ a.space-row:hover {
     display: flex;
     flex-direction: column;
     gap: 24px;
+  }
+
+  /* Full width on a phone (doc/gui/tasks.md, "Task page"): the base rule's
+     align-items: start, kept for the desktop grid, would shrink each column
+     to its texts here, so the columns stretch instead. */
+  .task-main,
+  .task-side {
+    align-self: stretch;
   }
 }
 
@@ -4004,9 +4109,14 @@ a.space-row:hover {
   display: block;
 }
 
+/* The notes sit right under the equipment's name, as the approved
+   prototype draws them: muted, at the body's 16 px, not dark body text
+   (doc/gui/equipments.md; issue #357, review). */
 .equipment-notes {
   margin: 0;
   white-space: pre-line;
+  color: var(--muted);
+  font-size: var(--text-body);
 }
 
 /* Part 3, the hour meter: the reading, when it was read, and Update.
@@ -4039,16 +4149,30 @@ a.space-row:hover {
   line-height: 1.1;
 }
 
-/* A part's head: its heading, and the action on the right when it has one. */
+/* A part's own title, when it has no head (Photos, About): the section title
+   of the spec, tight above what it introduces — it matched no h2 rule and
+   kept the browser's size and margins
+   (doc/gui/design.md, "Type, shape and pictures"; #357). */
+.equipment-part > h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-section-title);
+}
+
+/* A part's head: its heading at the section-title size, and the action on
+   the right when it has one (issue #357, review). The 12 px under it are the
+   prototype's section gap between the head and what it introduces
+   (section { gap: 12px }; #357). */
 .equipment-part__head {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 12px;
 }
 
 .equipment-part__head h2 {
   margin: 0;
   flex: 1;
+  font-size: var(--text-section-title);
 }
 
 .equipment-part__title {
@@ -4058,6 +4182,7 @@ a.space-row:hover {
 
 .equipment-part__title h2 {
   margin: 0;
+  font-size: var(--text-section-title);
 }
 
 .equipment-part__note {
@@ -4101,10 +4226,13 @@ a.space-row:hover {
   width: 100%;
   min-height: 48px;
   margin-bottom: 24px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
+  padding: 10px 14px;
+  /* --muted, not --border: the 3:1 design.md asks of outlines (issue #357,
+     slice 5). White (--bg) with 14 px corners, as the approved prototype's
+     fields (#357, review). */
+  border: 1px solid var(--muted);
+  border-radius: 14px;
+  background: var(--bg);
   color: var(--fg);
   font: inherit;
 }
@@ -4147,8 +4275,9 @@ a.space-row:hover {
 }
 
 /* The one-off repair, and the pairs of fields of step 2 (the date and the
-   hour meters, place and done by): side by side on a computer, one under
-   the other on a phone. */
+   hour meters, place and done by): side by side on a computer. The one-off
+   pair stays side by side on a phone too, as the approved prototype's .g2
+   does (#357, review); the pairs of step 2 take one under the other. */
 .log-work__one-off,
 .log-work__pair {
   display: grid;
@@ -4157,7 +4286,6 @@ a.space-row:hover {
 }
 
 @media (max-width: 640px) {
-  .log-work__one-off,
   .log-work__pair {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -4227,7 +4355,9 @@ a.space-row:hover {
   min-height: 48px;
   margin-bottom: 24px;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  /* --muted, not --border: the 3:1 design.md asks of every field's outline
+     (issue #357, review). */
+  border: 1px solid var(--muted);
   border-radius: 14px;
   background: var(--bg);
   color: var(--fg);

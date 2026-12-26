@@ -254,8 +254,8 @@ interface EquipmentListProps extends GroupActions {
 }
 
 /**
- * The list: group sections and runs of ungrouped cards, sorted together
- * (equipmentList), each run in one grid between the sections (listBlocks).
+ * The list: the ungrouped cards in one grid at the top, then the group
+ * sections (equipmentList, listBlocks).
  */
 function EquipmentList({ slug, groups, equipments, tasksOf, showDecommissioned, collapsed, menuGroupId, ...actions }: EquipmentListProps) {
   const entries = equipmentList(groups, equipments, { showDecommissioned })

@@ -40,13 +40,14 @@ export function documentTypeLabel(mimeType: string | undefined, originalName: st
 }
 
 /**
- * A row's type, size and upload date, "PDF • 2.0 KB • 1 Nov". A file gone
- * from the server reads "File missing on the server" in place of its size
- * (#122, #320): its size is 0.
+ * A row's type, size and upload date, "PDF · 2.0 KB · 1 Nov", with the middle
+ * dot the screen's other inline separators use ("Done on 24 Apr · one-off
+ * repair"). A file gone from the server reads "File missing on the server" in
+ * place of its size (#122, #320): its size is 0.
  */
 export function documentMetaText(file: DocumentMetaFile): string {
   const size = file.missing ? 'File missing on the server' : formatFileSize(file.size)
-  return [documentTypeLabel(file.mimeType, file.originalName), size, formatTimestampDate(file.uploadedAt)].join(' • ')
+  return [documentTypeLabel(file.mimeType, file.originalName), size, formatTimestampDate(file.uploadedAt)].join(' · ')
 }
 
 /** What tapping a document's row does (doc/gui/photos.md, "Documents"). */
@@ -63,6 +64,16 @@ export function documentOpenKind(file: Pick<DocumentMetaFile, 'missing' | 'mimeT
   if (file.mimeType === 'application/pdf') return 'pdf'
   if (file.mimeType != null && IMAGE_TYPES.includes(file.mimeType)) return 'image'
   return 'download'
+}
+
+/**
+ * The word on the right of a row that opens: "Open" for what opens — a PDF in
+ * the browser, an image in the viewer — and nothing for a file that downloads
+ * or is gone from the server (doc/gui/photos.md, "Documents"; #357).
+ */
+export function documentOpenLabel(file: Pick<DocumentMetaFile, 'missing' | 'mimeType'>): string | null {
+  const kind = documentOpenKind(file)
+  return kind === 'pdf' || kind === 'image' ? 'Open' : null
 }
 
 /**

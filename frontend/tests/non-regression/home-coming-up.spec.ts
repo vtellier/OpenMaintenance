@@ -296,6 +296,11 @@ test('on a phone the late tasks start hidden under a "Late tasks" label, and not
   const section = page.locator('.coming-up')
   const checkbox = page.getByRole('checkbox', { name: 'Late tasks', exact: true })
   await expect(checkbox).not.toBeChecked()
+  // Issue #357, slice 3: on a phone the period switch sits left of the
+  // checkbox, as in the approved prototype.
+  const periodsBox = await section.locator('.coming-up__periods').boundingBox()
+  const lateBox = await section.locator('.coming-up__late').boundingBox()
+  expect(periodsBox!.x).toBeLessThan(lateBox!.x)
   await expect(srLinks(page)).toHaveCount(1)
   await expect(srLinks(page).nth(0)).toContainText('Coming Up Phone Filter')
 

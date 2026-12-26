@@ -47,8 +47,9 @@ test('a missing document says so, does not open, and can be deleted', async ({ p
   await expect(missingRow.locator('.doc-row__meta')).not.toContainText('0 B')
   await expect(presentRow.locator('.doc-row__meta')).toContainText('2.0 KB')
 
-  // A missing file does not open: its row holds no link, and its ⋯ no Download.
+  // A missing file does not open: its row holds no link, no Open, and its ⋯ no Download.
   await expect(missingRow.getByRole('link')).toHaveCount(0)
+  await expect(missingRow.getByText('Open', { exact: true })).toHaveCount(0)
   await missingRow.getByRole('button', { name: 'More actions for invoice.pdf' }).click()
   await expect(page.getByRole('menuitem', { name: 'Download' })).toHaveCount(0)
   await page.keyboard.press('Escape')

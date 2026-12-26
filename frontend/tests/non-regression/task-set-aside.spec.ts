@@ -54,6 +54,11 @@ async function tokenBackground(page: Page, token: string): Promise<string> {
   }, token)
 }
 
+/** The computed background color of the task page's set-aside note. */
+async function noteBackground(page: Page): Promise<string> {
+  return page.locator('.set-aside-note').evaluate(el => getComputedStyle(el).backgroundColor)
+}
+
 test('Set aside on the task page shows the note, and Undo takes it back', async ({ page }) => {
   const { task } = await makeTask(page, 'SA Form Boat', 'SA Life raft service')
   await page.goto(`/s/my-space/tasks/${task.id}`)
@@ -82,10 +87,17 @@ test('Set aside on the task page shows the note, and Undo takes it back', async 
   await expect(page.getByRole('main').getByRole('button', { name: 'Bring back' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('button', { name: 'Change' })).toBeVisible()
 
-  // The note's background is the mint token (doc/gui/design.md, the tokens).
+  // The note's background is its reason's color, as Home's tiles
+  // (doc/gui/tasks.md, "Task page"): sky for a professional.
   const note = page.locator('.set-aside-note')
   await expect(note).toBeVisible()
-  expect(await note.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await tokenBackground(page, '--mint'))
+  expect(await noteBackground(page)).toBe(await tokenBackground(page, '--sky'))
+  // Its buttons sit on the page color, visible on the note
+  // (doc/gui/design.md, "Common parts").
+  for (const name of ['Bring back', 'Change']) {
+    const button = page.getByRole('main').getByRole('button', { name })
+    expect(await button.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await tokenBackground(page, '--bg'))
+  }
 
   // The message says what happened, with Undo. The task page carries two
   // status regions, the photo grid's and the page's own: the bubble is
@@ -105,6 +117,8 @@ test('Bring back on the note acts at once, and Undo puts the set-aside back', as
   await page.goto(`/s/my-space/tasks/${task.id}`)
   await expect(page.getByText("Can't do yet: needs the right moment")).toBeVisible()
   await expect(page.getByText(/^Spring haul-out, back on \d{1,2} [A-Z][a-z]{2}/)).toBeVisible()
+  // The note takes its reason's color: leaf for the right moment.
+  expect(await noteBackground(page)).toBe(await tokenBackground(page, '--leaf'))
 
   await page.getByRole('main').getByRole('button', { name: 'Bring back' }).click()
 
@@ -126,6 +140,8 @@ test('Change opens the form prefilled, and saving moves the note', async ({ page
   await setAsideViaApi(page, task.id, { reason: 'part', note: 'Foot switch', until: day(30) })
 
   await page.goto(`/s/my-space/tasks/${task.id}`)
+  // The note takes its reason's color: peach for a part.
+  expect(await noteBackground(page)).toBe(await tokenBackground(page, '--peach'))
   await page.getByRole('main').getByRole('button', { name: 'Change' }).click()
 
   const dialog = page.getByRole('dialog')
@@ -140,6 +156,8 @@ test('Change opens the form prefilled, and saving moves the note', async ({ page
 
   await expect(page.getByText("Can't do yet: needs something else")).toBeVisible()
   await expect(page.getByText(/^Ordered, arriving Friday, back on \d{1,2} [A-Z][a-z]{2}/)).toBeVisible()
+  // Something else takes mint.
+  expect(await noteBackground(page)).toBe(await tokenBackground(page, '--mint'))
 })
 
 test('Something else needs who or what before the form saves', async ({ page }) => {

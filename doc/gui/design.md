@@ -65,17 +65,17 @@ Each color has a light and a dark value. A component names the token, never a va
 | `coral` | `#ff7a59` | `#ff7a59` | The main action of a screen, the focus outline, today on the timeline. Its text is `#2b0f07` |
 | `late` | `#a8330f` | `#ffab90` | Overdue |
 | `warning` | `#9a4a08` | `#ffb877` | Due soon, may be overdue, an old hour meter |
-| `peach`, `sky`, `leaf` | `#f9d9b8`, `#cfe3f3`, `#dcebd2` | `#573a20`, `#1d3f56`, `#2c4527` | Backgrounds: the warning block, and the tiles of [Can't do yet](./dashboard.md#cant-do-yet) |
+| `peach`, `sky`, `leaf` | `#f9d9b8`, `#cfe3f3`, `#dcebd2` | `#573a20`, `#1d3f56`, `#2c4527` | Backgrounds: the warning block, the tiles of [Can't do yet](./dashboard.md#cant-do-yet), and the set-aside note of a [task page](./tasks.md#task-page) |
 | `dot` | `#1c7f93` | `#6cc7d6` | A coming task on the timeline |
 
 - **Text has a contrast of 4.5:1 or more** on its background, in both themes; icons and outlines 3:1.
 - **A color never carries the meaning alone**: a text always says it too.
-- **A screen has one coral button at most in view**, its main action. On Home, it is the first card's **Log work**.
+- **A screen has one coral button at most in view**, its main action. On Home, it is the first card's **Log work**; the **Give dates** of the may-be-overdue block is the dark button.
 
 ### Type, shape and pictures
 
 - **Figtree**, served by the app like the present fonts (SIL Open Font License), replaces Inter. JetBrains Mono stays for codes and keys. No font comes from another site.
-- **Sizes**: page title 30 px, section title 21 px, card title 16 px, text 16 px, secondary text 14 px. Nothing is smaller than 12 px.
+- **Sizes**: page title 30 px, section title 21 px, card title 16 px, text 16 px, secondary text 14 px. Nothing is smaller than 12 px. A page title keeps the prototype's tight leading (line-height 1.1), so it sits close to what it introduces.
 - **Rounded shapes**: cards 22 px, buttons fully round, pictures in a list 14 px.
 - **Pictures first**: an equipment shows its [photo](./photos.md#equipment-photo), or its emoji on a `mint` background.
 - **Icons** are drawn as inline SVG lines in one file of the app. No icon library.
@@ -86,12 +86,12 @@ The app builds its own small set and adds no UI library.
 
 | Part | Rules |
 |---|---|
-| **Button** | Main (coral), secondary (`mint`), text only. 44 px high at least. |
+| **Button** | Main (coral), secondary (`mint`), dark (`ink` background, `bg` text), text only. On a colored note, a button sits on the `bg` color. 44 px high at least. |
 | **List row** | Picture or icon, title, one line under it, a value on the right. The whole row is the link. |
 | **Card** | Picture on top, title, one line. |
 | **Page top bar** | On a page below a section: **Back** with the name of where it leads, then **Edit** and **⋯**. |
 | **⋯ menu** | The rarer actions, **Delete** last. |
-| **Form** | A dialog on a computer, a full-screen sheet on a phone, with **Save** always in view. Closing it with changes asks first: "Leave without saving?". So does leaving the page: a link asks the same question, Back and reload get the browser's own asking. While it saves, its fields are locked and **Cancel**, Escape and a click outside do nothing; after a refused save, everything is usable again with what was typed, and what was not saved still counts as a change. Once saved, a form that opens another page closes, so a user who stays, because the page holds something else unsaved, finds the page usable. Back to a page left by a save or by **Leave** shows it loaded anew. |
+| **Form** | A dialog on a computer, a full-screen sheet on a phone, with **Save** always in view. Closing it with changes asks first: "Leave without saving?". So does leaving the page: a link asks the same question, Back and reload get the browser's own asking. While it saves, its fields are locked and **Cancel**, Escape and a click outside do nothing; after a refused save, everything is usable again with what was typed, and what was not saved still counts as a change. Once saved, a form that opens another page closes, so a user who stays, because the page holds something else unsaved, finds the page usable. Back to a page left by a save or by **Leave** shows it loaded anew. A field or select keeps a visible outline — the 3:1 every outline keeps ([Colors](#colors)). |
 | **Confirm** | Says what goes away and that it cannot be undone. **Delete** in red, **Keep it** focused. |
 | **Message** | At the bottom, for 7 seconds: "Set aside." with **Undo** when there is one. It waits while the pointer or the focus is on it, and is announced to screen readers. |
 | **Photo grid and viewer** | [photos.md](./photos.md). |
@@ -102,6 +102,7 @@ The app builds its own small set and adds no UI library.
 
 - **One breakpoint for the layout, 1024 px**, the one of the [navigation](./navigation.md#navigation-pattern-responsive). Below it, one column and the bottom tabs. From it up, the top bar, a 1200 px page at most, and two columns on the equipment and task pages.
 - **From 360 px wide, nothing scrolls sideways**, except the printed sheet of the report.
+- **On a phone (640 px and narrower), every page keeps 20 px side margins**, as Home does.
 - **While a page loads**, its title and grey shapes of its content show, never a blank page. **A load that fails** says so in place, with **Try again**.
 
 ## Accessibility

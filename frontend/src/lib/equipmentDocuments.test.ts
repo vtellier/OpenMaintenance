@@ -3,7 +3,7 @@ import { ResponseError } from '@generated/api/runtime'
 import {
   addingDocumentText,
   deleteDocument, DocumentDeleter, deleteDocumentQuestion, documentMetaClassName, documentMetaText, documentOpenKind,
-  DocumentUploader, documentTypeLabel, documentViewUrl, uploadDocument,
+  documentOpenLabel, DocumentUploader, documentTypeLabel, documentViewUrl, uploadDocument,
 } from '@/lib/equipmentDocuments'
 
 // An equipment's Documents tab (doc/gui/photos.md, "Documents").
@@ -48,17 +48,17 @@ describe('documentTypeLabel', () => {
 })
 
 describe('documentMetaText', () => {
-  it("reads the file's type, size and upload date (#320)", () => {
+  it("reads the file's type, size and upload date (#320, #357)", () => {
     // Noon on 24 December 2026, local time: the upload is of the same year.
     vi.useFakeTimers({ now: new Date(2026, 11, 24, 12) })
-    expect(documentMetaText({ size: 2048, uploadedAt, missing: false, mimeType: 'application/pdf', originalName: 'manual.pdf' })).toBe('PDF • 2.0 KB • 1 Nov')
-    expect(documentMetaText({ size: 25, uploadedAt, missing: false, mimeType: 'text/plain', originalName: 'notes.txt' })).toBe('TXT • 25 B • 1 Nov')
+    expect(documentMetaText({ size: 2048, uploadedAt, missing: false, mimeType: 'application/pdf', originalName: 'manual.pdf' })).toBe('PDF · 2.0 KB · 1 Nov')
+    expect(documentMetaText({ size: 25, uploadedAt, missing: false, mimeType: 'text/plain', originalName: 'notes.txt' })).toBe('TXT · 25 B · 1 Nov')
   })
 
   it('says a missing file is missing, in place of its size, never "0 B" (#122, #320)', () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 24, 12) })
     expect(documentMetaText({ size: 0, uploadedAt, missing: true, mimeType: 'application/pdf', originalName: 'manual.pdf' }))
-      .toBe('PDF • File missing on the server • 1 Nov')
+      .toBe('PDF · File missing on the server · 1 Nov')
   })
 })
 
@@ -80,6 +80,18 @@ describe('documentOpenKind', () => {
   it('does not open a file missing on the server (#320)', () => {
     expect(documentOpenKind({ missing: true, mimeType: 'application/pdf' })).toBe('none')
     expect(documentOpenKind({ missing: true, mimeType: 'image/png' })).toBe('none')
+  })
+})
+
+describe('documentOpenLabel', () => {
+  it('says Open for what opens: a PDF and an image (#357)', () => {
+    expect(documentOpenLabel({ missing: false, mimeType: 'application/pdf' })).toBe('Open')
+    expect(documentOpenLabel({ missing: false, mimeType: 'image/png' })).toBe('Open')
+  })
+
+  it('says nothing for a file that downloads or is gone from the server (#357)', () => {
+    expect(documentOpenLabel({ missing: false, mimeType: 'text/plain' })).toBeNull()
+    expect(documentOpenLabel({ missing: true, mimeType: 'application/pdf' })).toBeNull()
   })
 })
 

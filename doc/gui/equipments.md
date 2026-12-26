@@ -7,8 +7,9 @@ Two screens: the **list** of all equipment, and the **page** of a single one. (T
 Titled **Equipment**, with **Add** beside the title.
 
 - **Cards**, in a grid: two per row on a phone, as many as fit on a computer.
-- **Groups** are **collapsible sections** holding the cards of their equipments. An equipment with **no group** is a card at the same level as the sections. There is no "No group" section.
-- **Order**: sections and top-level cards **together, alphabetically by name**, ignoring case. When a group and an equipment have the same name, the group comes first. The cards inside a section are sorted alphabetically too. Equipments with the same name are ordered by creation (`id`). A manual order is out of scope.
+- **Groups** are **collapsible sections** holding the cards of their equipments. An equipment with **no group** is a card at the top level, before the sections. There is no "No group" section.
+- **Order**: the equipments with **no group first**, then the **groups**; each of the two **alphabetically by name**, ignoring case. The cards inside a section are sorted alphabetically too. Equipments with the same name are ordered by creation (`id`). A manual order is out of scope.
+- A group is a **plain section**: no box around it, and its cards are as wide as the top-level ones.
 
 ### Card
 
@@ -31,7 +32,7 @@ Titled **Equipment**, with **Add** beside the title.
 
 ### Section header
 
-- The group's **icon** (emoji, 🗂️ by default), its **name** and the **number of its equipments** the section shows: "🗂️ Winches · 4". Its decommissioned ones count only while **Show out of service** is checked.
+- The group's **icon** (emoji, 🗂️ by default), its **name** at section-title size ([design.md](./design.md)) and the **number of its equipments** the section shows: "🗂️ Winches · 4". Its decommissioned ones count only while **Show out of service** is checked.
 - The **worst line** among its cards, in the order of the card's table: "3 overdue" (the tasks of all its cards), "1 may be overdue", "No reading yet", or "Due soon". Nothing when all is well. A collapsed group therefore never hides an equipment that needs attention.
 - A **⋯** menu with **Rename**, **Change icon** and **Delete** ([Manage a group](#flow-manage-a-group)).
 - Clicking the header, outside its menu, collapses or expands the section. A chevron shows which. Sections are **expanded by default**; the choice is remembered **per browser**, for each group.
@@ -68,7 +69,7 @@ Computer
 ```
 
 1. **Picture**, with **Add its photo** when there is none.
-2. **Name**, then the **notes** (the description), with their line breaks and their web addresses as links. "Out of service since 3 Mar 2024" when it is.
+2. **Name**, then the **notes** (the description) as muted text at the body's size — 16 px ([design.md](./design.md#type-shape-and-pictures)) — right under it, with their line breaks and their web addresses as links. "Out of service since 3 Mar 2024" when it is.
 3. **Hour meter** (only when it tracks hours): "512 h, read 12 days ago", with **Update**. In the `warning` color after 7 days, on an equipment in service. "No reading yet" with **Enter the reading** when there is none. Once it has a [replacement](../data-model.md#hour-meter-replacement), the total follows: "1,491 h, 2,925 h in total".
 4. **Maintenance program**, "What the manufacturer asks for, and how often.", with **Add**: the [task rows](./tasks.md#task-row).
 5. **Report** and **Export** ([tasks.md](./tasks.md#export-tasks)).

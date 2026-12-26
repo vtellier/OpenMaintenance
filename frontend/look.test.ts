@@ -134,6 +134,53 @@ describe('the color tokens of the look', () => {
       expect(ratio, `${fg} on ${bg}`).toBeGreaterThanOrEqual(3)
     }
   })
+
+  // Issue #357, slice 2: the dashed outline of "Add a photo" keeps the 3:1
+  // design.md asks of outlines, on the page's background, in both themes.
+  test('the dashed outline of Add a photo keeps 3:1 on the page in both themes', () => {
+    expect(blockOf('.photo-add {')).toContain('border: 2px dashed var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  // Issue #357, slice 5: a field's or select's outline was var(--border)
+  // (--line), far under the 3:1 design.md asks of every outline; it is
+  // --muted now. The outline sits against the field's background (--card,
+  // which is --soft) and the page (--bg), in both themes.
+  test('a form field keeps a visible outline — 3:1 on its background and the page, in both themes', () => {
+    expect(blockOf('.form-field input')).toContain('border: 1px solid var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--soft'])).toBeGreaterThanOrEqual(3)
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  test('the Log work filter keeps a visible outline — 3:1 on its background and the page, in both themes', () => {
+    expect(blockOf('.log-work__filter {')).toContain('border: 1px solid var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--soft'])).toBeGreaterThanOrEqual(3)
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  // Issue #357, review: the Search page's field and a dialog's link field
+  // kept the faint --border (--line) outline although design.md asks 3:1 of
+  // every field's outline; they are --muted now, like the form fields.
+  test('the Search page field keeps a visible outline — 3:1 on the page, in both themes', () => {
+    expect(blockOf('.search-page__field {')).toContain('border: 1px solid var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  test("a dialog's link field keeps a visible outline — 3:1 on its background and the page, in both themes", () => {
+    expect(blockOf('.link-field input {')).toContain('border: 1px solid var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--soft'])).toBeGreaterThanOrEqual(3)
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
 })
 
 // doc/gui/design.md, "Type, shape and pictures": the type scale and the
@@ -192,6 +239,22 @@ describe('the focus, the sizes and the tabs of the look', () => {
     for (const selector of ['.page h1', '.not-found h1']) {
       expect(blockOf(selector), selector).toContain('font-size: var(--text-page-title)')
     }
+  })
+
+  // Issue #357, slice 5: the page title keeps the prototype's tight leading,
+  // so it sits close to what it introduces (doc/gui/design.md, "Type, shape
+  // and pictures").
+  test('a page title keeps the tight leading of the prototype', () => {
+    expect(blockOf('.page h1')).toContain('line-height: 1.1')
+  })
+
+  // Issue #357, review: an equipment's notes keep the muted color but take
+  // the body's 16 px, as the prototype draws them, not the secondary 14 px
+  // (doc/gui/equipments.md).
+  test('an equipment\'s notes are muted text at the body size', () => {
+    const notes = blockOf('.equipment-notes {')
+    expect(notes).toContain('color: var(--muted)')
+    expect(notes).toContain('font-size: var(--text-body)')
   })
 
   test('a button is at least 44px high', () => {

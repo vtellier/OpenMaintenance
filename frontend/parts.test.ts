@@ -45,6 +45,18 @@ describe('the buttons of the new look', () => {
     expect(block).toContain('border-radius: var(--radius-button)')
   })
 
+  // Issue #357, slice 3: Home's Give dates is the dark button (ink
+  // background, bg text), not coral — the screen's one coral button is the
+  // first card's Log work (doc/gui/design.md, "Colors").
+  test('the dark button is ink with the page color as its text, at 4.5:1 in both themes', () => {
+    const block = blockOf('.button--dark {')
+    expect(block).toContain('background: var(--ink)')
+    expect(block).toContain('color: var(--bg)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--bg'], theme['--ink'])).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
 })
 
 describe('the message of the new look', () => {
@@ -76,6 +88,60 @@ describe('the list row and the card of the new look', () => {
     const block = blockOf('.card {')
     expect(block).toContain('border-radius: var(--radius-card)')
     expect(block).toContain('background: var(--soft)')
+  })
+
+  // Issue #357, slice 2: a document's row is the common list row — its icon
+  // tile on sky, and Open on the right in the link color, for what opens
+  // (doc/gui/photos.md, "Documents").
+  test("a document row's icon tile sits on sky, and its Open takes the link color", () => {
+    expect(blockOf('.doc-row__thumb {')).toContain('background: var(--sky)')
+    expect(blockOf('.doc-row__value {')).toContain('color: var(--link)')
+  })
+})
+
+// Issue #357, slice 3: Home against the approved prototype
+describe('Home against the prototype', () => {
+  test('the may-be-overdue title is at the card-title size', () => {
+    expect(blockOf('.may-be-overdue__text h2 {')).toContain('font-size: var(--text-card-title)')
+  })
+
+  test("a Do next card's Log work takes the free width beside Set aside", () => {
+    expect(blockOf('.do-next__log {')).toContain('flex: 1')
+  })
+
+  test('"See N more overdue" is full width', () => {
+    expect(blockOf('.do-next__more {')).toContain('width: 100%')
+  })
+
+  test("Can't do yet tiles sit up to three on one row on a phone too", () => {
+    expect(blockOf('.tiles {')).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))')
+    const phone = mediaBlocks('@media (max-width: 1023px)')
+    expect(phone.some(b => /\.tiles\s*\{[^}]*repeat\(2/.test(b))).toBe(false)
+  })
+
+  test('on a phone the period switch sits left of the Late tasks checkbox', () => {
+    const phone = mediaBlocks('@media (max-width: 1023px)')
+    expect(phone.some(b => /\.coming-up__choices\s*\{[^}]*flex-direction:\s*row-reverse/.test(b))).toBe(true)
+  })
+})
+
+// Issue #357, slice 4: the task page against the approved prototype
+describe('the task page against the prototype', () => {
+  test("the set-aside note takes its reason's color, as Home's tiles", () => {
+    expect(blockOf('.set-aside-note {')).not.toContain('background')
+    expect(blockOf('.set-aside-note--professional {')).toContain('background: var(--sky)')
+    expect(blockOf('.set-aside-note--part {')).toContain('background: var(--peach)')
+    expect(blockOf('.set-aside-note--moment {')).toContain('background: var(--leaf)')
+    expect(blockOf('.set-aside-note--other {')).toContain('background: var(--mint)')
+  })
+
+  test("the note's buttons sit on the page color, visible on the note", () => {
+    expect(blockOf('.set-aside-note .button {')).toContain('background: var(--bg)')
+  })
+
+  test('on a phone the task page columns are the full width of the page', () => {
+    const phone = mediaBlocks('@media (max-width: 1023px)')
+    expect(phone.some(b => /\.task-main,\s*\.task-side\s*\{[^}]*align-self:\s*stretch/.test(b))).toBe(true)
   })
 })
 

@@ -52,6 +52,8 @@ test('step 1 lists the tasks by section, each with its equipment and timing text
   await expect(overdue.locator('.log-work__task').filter({ hasText: 'LW1 Oil change' })).toBeVisible()
   await expect(taskRow(page, 'LW1 Oil change')).toContainText('LW1 Engine')
   await expect(taskRow(page, 'LW1 Oil change')).toContainText(/late/)
+  // The timing text sits on the right of the row, not on a third line (#357).
+  await expect(taskRow(page, 'LW1 Oil change').locator('.list-row__text')).not.toContainText(/late/)
   await expect(taskRow(page, 'LW1 Oil change').getByRole('checkbox')).not.toBeChecked()
 
   await expect(section(page, "Can't do yet").locator('.log-work__task').filter({ hasText: 'LW1 Impeller' })).toBeVisible()

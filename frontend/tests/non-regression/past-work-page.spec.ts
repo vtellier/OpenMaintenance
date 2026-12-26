@@ -120,6 +120,10 @@ test('a photo added on the page is saved at once and shows in the grid', async (
   const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24' })
 
   await page.goto(`/s/my-space/history/${inv.id}`)
+  // The grid sits under the plain title "Photos", without the v2 "saved
+  // immediately" label (doc/gui/photos.md, "Photo grid"; #357).
+  await expect(page.getByRole('heading', { name: 'Photos' })).toBeVisible()
+  await expect(page.getByText('saved immediately')).toHaveCount(0)
   await expect(page.getByText('No photos yet.')).toBeVisible()
   await page.getByLabel('Add a photo', { exact: true }).setInputFiles([
     { name: 'past-work-deck.png', mimeType: 'image/png', buffer: PNG },

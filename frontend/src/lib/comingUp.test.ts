@@ -336,18 +336,51 @@ describe('namedAxisMonths', () => {
     expect(namedAxisMonths(months(span(8)), true).map(m => m.label)).toEqual(months(span(8)).map(m => m.label))
   })
 
-  it('skips by distance on the axis, not by month count: a 1st days after the start would touch it', () => {
+  it("leaves the start's month out when it would touch the next 1st, and names the 1sts", () => {
     // The start near a month end: the start's month at 0, the next 1st two days later.
+    // Naming the start's month would push that 1st out and skip a month between
+    // two named ones — 'Dec, Feb, Mar' on a phone — so the start's month is the
+    // one left out (issue #357).
     const near = months([0, 2 / 90, 33 / 90, 61 / 90])
-    expect(namedAxisMonths(near, true).map(m => m.label)).toEqual(['M0', 'M2', 'M3'])
-    expect(namedAxisMonths(near, false).map(m => m.label)).toEqual(['M0', 'M2', 'M3'])
+    expect(namedAxisMonths(near, true).map(m => m.label)).toEqual(['M1', 'M2', 'M3'])
+    expect(namedAxisMonths(near, false).map(m => m.label)).toEqual(['M1', 'M2', 'M3'])
+  })
+
+  it('on a computer too: the start\'s month left out, no month skipped between two named ones', () => {
+    // The start two days before a 1st over five months: 'Oct, Dec, Jan' today
+    // becomes the 1sts all named (issue #357).
+    const near = months([0, 2 / 150, 32 / 150, 63 / 150, 93 / 150])
+    expect(namedAxisMonths(near, false).map(m => m.label)).toEqual(['M1', 'M2', 'M3', 'M4'])
+    expect(namedAxisMonths(near, true).map(m => m.label)).toEqual(['M1', 'M2', 'M3', 'M4'])
+  })
+
+  it('never skips a month between two named ones unless all are thinned out evenly', () => {
+    // Whatever the positions, the named indices form an arithmetic progression.
+    const sets = [
+      [0, 2 / 90, 33 / 90, 61 / 90],
+      [0, 0.05, 0.12, 0.19, 0.26, 0.33, 0.4],
+      [0, 0.02, 0.1, 0.18, 0.26, 0.34, 0.42, 0.5],
+      span(13),
+      span(8),
+    ]
+    for (const positions of sets) {
+      for (const isPhone of [true, false]) {
+        const all = months(positions)
+        const indices = namedAxisMonths(all, isPhone).map(m => all.indexOf(m))
+        const stride = indices.length > 1 ? indices[1] - indices[0] : 1
+        expect(
+          indices.every((index, j) => j === 0 || index - indices[j - 1] === stride),
+          `positions ${positions} phone=${isPhone}`,
+        ).toBe(true)
+      }
+    }
   })
 
   it('names every second month on a phone over a year, where the 1sts would touch', () => {
     expect(namedAxisMonths(months(span(13)), true).map(m => m.label)).toEqual(['M0', 'M2', 'M4', 'M6', 'M8', 'M10', 'M12'])
   })
 
-  it('always names the start month, and keeps the positions', () => {
+  it("keeps the positions, and names the start's month when the thinning that names the most months starts there", () => {
     const named = namedAxisMonths(months(span(13)), true)
     expect(named[0].label).toBe('M0')
     expect(named[0].position).toBe(0)
