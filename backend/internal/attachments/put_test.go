@@ -7,30 +7,44 @@ import (
 	"testing"
 )
 
-// Issue #317 review: Put and PutFrom set the one attachment of an owner (the
-// equipment's photo, doc/file-storage.md, "Equipment photo"), replacing the
-// one there is. These tests pin their failure paths: a refused or failed put
-// stores nothing, and a failed replace leaves the previous photo in place.
+// Issue #317 review, #365: AddMain and SetMainFrom set the main photo of an
+// equipment (doc/file-storage.md, "Equipment photos"). These tests pin their
+// failure paths — a refused or failed one stores nothing and leaves the main
+// photo as it was — and that neither deletes the previous one.
 
 // newEquipmentPhotoStore returns the test store with the equipment photos
-// table, which newTestStore does not create. The table mirrors its migration
-// in package db, which this package cannot import (db imports it).
+// table, which newTestStore does not create.
 func newEquipmentPhotoStore(t *testing.T) *Store {
 	t.Helper()
 	s := newTestStore(t)
-	if _, err := s.db.Exec(`CREATE TABLE equipment_photos (
-		equipment_id INTEGER NOT NULL UNIQUE,
-		file_path TEXT PRIMARY KEY,
-		original_name TEXT NOT NULL,
-		uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-	)`); err != nil {
-		t.Fatalf("create table: %v", err)
-	}
+	createEquipmentPhotos(t, s)
 	return s
 }
 
+// createEquipmentPhotos creates the equipment photos table. It mirrors its
+// migrations in package db, which this package cannot import (db imports it).
+func createEquipmentPhotos(t *testing.T, s *Store) {
+	t.Helper()
+	for _, stmt := range []string{
+		`CREATE TABLE equipment_photos (
+			equipment_id INTEGER NOT NULL,
+			file_path TEXT PRIMARY KEY,
+			original_name TEXT NOT NULL,
+			uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			position INTEGER NOT NULL DEFAULT 0,
+			is_main INTEGER NOT NULL DEFAULT 0,
+			copied_from TEXT
+		)`,
+		`CREATE UNIQUE INDEX idx_equipment_photos_main ON equipment_photos(equipment_id) WHERE is_main = 1`,
+	} {
+		if _, err := s.db.Exec(stmt); err != nil {
+			t.Fatalf("create table: %v", err)
+		}
+	}
+}
+
 // refusePhotoInserts makes every INSERT into equipment_photos fail, so
-// replaceRows fails after the new file is written.
+// adding the row fails after the new file is written.
 func refusePhotoInserts(t *testing.T, s *Store) {
 	t.Helper()
 	if _, err := s.db.Exec(`CREATE TRIGGER refuse_photo_insert BEFORE INSERT ON equipment_photos
@@ -67,7 +81,7 @@ func assertPhotoUnchanged(t *testing.T, s *Store, o Owner, a Attachment, content
 }
 
 // A refused upload stores nothing: no row, no file.
-func TestPut_RefusedUploadStoresNothing(t *testing.T) {
+func TestAddMain_RefusedUploadStoresNothing(t *testing.T) {
 	overCapBody := append(append([]byte{}, photoBlob...), make([]byte, maxPhotoSize)...)
 	tests := []struct {
 		name         string
@@ -86,8 +100,8 @@ func TestPut_RefusedUploadStoresNothing(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s := newEquipmentPhotoStore(t)
 			o := EquipmentPhotoOwner(1)
-			if _, err := s.Put(o, tt.originalName, tt.declaredSize, bytes.NewReader(tt.body)); !errors.Is(err, tt.want) {
-				t.Errorf("Put: err = %v, want %v", err, tt.want)
+			if _, err := s.AddMain(o, tt.originalName, tt.declaredSize, bytes.NewReader(tt.body)); !errors.Is(err, tt.want) {
+				t.Errorf("AddMain: err = %v, want %v", err, tt.want)
 			}
 			assertNothingStored(t, s, o)
 		})
@@ -95,7 +109,7 @@ func TestPut_RefusedUploadStoresNothing(t *testing.T) {
 }
 
 // A failed write stores nothing: no row, no file.
-func TestPut_FailedWriteStoresNothing(t *testing.T) {
+func TestAddMain_FailedWriteStoresNothing(t *testing.T) {
 	t.Run("the sync fails", func(t *testing.T) {
 		s := newEquipmentPhotoStore(t)
 		errDisk := errors.New("no space left on device")
@@ -110,8 +124,8 @@ func TestPut_FailedWriteStoresNothing(t *testing.T) {
 		t.Cleanup(func() { createFile = orig })
 
 		o := EquipmentPhotoOwner(1)
-		if _, err := s.Put(o, "photo.png", int64(len(photoBlob)), bytes.NewReader(photoBlob)); !errors.Is(err, errDisk) {
-			t.Errorf("Put: err = %v, want the disk error", err)
+		if _, err := s.AddMain(o, "photo.png", int64(len(photoBlob)), bytes.NewReader(photoBlob)); !errors.Is(err, errDisk) {
+			t.Errorf("AddMain: err = %v, want the disk error", err)
 		}
 		assertNothingStored(t, s, o)
 	})
@@ -124,8 +138,8 @@ func TestPut_FailedWriteStoresNothing(t *testing.T) {
 		t.Cleanup(func() { randSource = orig })
 
 		o := EquipmentPhotoOwner(1)
-		if _, err := s.Put(o, "photo.png", int64(len(photoBlob)), bytes.NewReader(photoBlob)); !errors.Is(err, errRand) {
-			t.Errorf("Put: err = %v, want the random source's error", err)
+		if _, err := s.AddMain(o, "photo.png", int64(len(photoBlob)), bytes.NewReader(photoBlob)); !errors.Is(err, errRand) {
+			t.Errorf("AddMain: err = %v, want the random source's error", err)
 		}
 		assertNothingStored(t, s, o)
 	})
@@ -141,8 +155,8 @@ func TestPut_FailedWriteStoresNothing(t *testing.T) {
 		}
 
 		o := EquipmentPhotoOwner(1)
-		if _, err := s.Put(o, "photo.png", int64(len(photoBlob)), bytes.NewReader(photoBlob)); err == nil {
-			t.Error("Put: err = nil, want a failure")
+		if _, err := s.AddMain(o, "photo.png", int64(len(photoBlob)), bytes.NewReader(photoBlob)); err == nil {
+			t.Error("AddMain: err = nil, want a failure")
 		}
 		// The directory cannot even be read: only the rows can be checked.
 		if list, err := s.List(o); err != nil || len(list) != 0 {
@@ -151,29 +165,29 @@ func TestPut_FailedWriteStoresNothing(t *testing.T) {
 	})
 }
 
-// A failed replace keeps the previous photo: the new row is rolled back and
-// the new file removed, the previous row and file untouched.
-func TestPut_FailedReplaceKeepsThePreviousPhoto(t *testing.T) {
+// A failed add keeps the previous photo: the new row is rolled back and the
+// new file removed, the previous row and file untouched.
+func TestAddMain_FailedInsertKeepsThePreviousPhoto(t *testing.T) {
 	s := newEquipmentPhotoStore(t)
 	o := EquipmentPhotoOwner(1)
 	previous := addPhoto(t, s, o)
 	refusePhotoInserts(t, s)
 
-	if _, err := s.Put(o, "new.png", int64(len(photoBlob)), bytes.NewReader(photoBlob)); err == nil {
-		t.Fatal("Put: err = nil, want the insert's failure")
+	if _, err := s.AddMain(o, "new.png", int64(len(photoBlob)), bytes.NewReader(photoBlob)); err == nil {
+		t.Fatal("AddMain: err = nil, want the insert's failure")
 	}
 	assertPhotoUnchanged(t, s, o, previous, photoBlob)
 }
 
 // A source with no such attachment, or whose file is gone from disk, is not
 // found, and the target stores nothing.
-func TestPutFrom_MissingSourceIsNotFound(t *testing.T) {
+func TestSetMainFrom_MissingSourceIsNotFound(t *testing.T) {
 	t.Run("no row for this name", func(t *testing.T) {
 		s := newEquipmentPhotoStore(t)
 		source := TaskPhotos(1, 7)
 		target := EquipmentPhotoOwner(1)
-		if _, err := s.PutFrom(source, "0123456789abcdef0123456789abcdef.png", target); !errors.Is(err, ErrNotFound) {
-			t.Errorf("PutFrom: err = %v, want ErrNotFound", err)
+		if _, err := s.SetMainFrom(source, "0123456789abcdef0123456789abcdef.png", target); !errors.Is(err, ErrNotFound) {
+			t.Errorf("SetMainFrom: err = %v, want ErrNotFound", err)
 		}
 		assertNothingStored(t, s, target)
 	})
@@ -186,15 +200,15 @@ func TestPutFrom_MissingSourceIsNotFound(t *testing.T) {
 		if err := os.Remove(s.abs(source.path(uploaded.Name))); err != nil {
 			t.Fatalf("remove the source file: %v", err)
 		}
-		if _, err := s.PutFrom(source, uploaded.Name, target); !errors.Is(err, ErrNotFound) {
-			t.Errorf("PutFrom: err = %v, want ErrNotFound", err)
+		if _, err := s.SetMainFrom(source, uploaded.Name, target); !errors.Is(err, ErrNotFound) {
+			t.Errorf("SetMainFrom: err = %v, want ErrNotFound", err)
 		}
 		assertNothingStored(t, s, target)
 	})
 }
 
-// A PutFrom that cannot name or copy the file stores nothing.
-func TestPutFrom_FailedCopyStoresNothing(t *testing.T) {
+// A SetMainFrom that cannot name or copy the file stores nothing.
+func TestSetMainFrom_FailedCopyStoresNothing(t *testing.T) {
 	t.Run("no randomness", func(t *testing.T) {
 		s := newEquipmentPhotoStore(t)
 		source := TaskPhotos(1, 7)
@@ -205,8 +219,8 @@ func TestPutFrom_FailedCopyStoresNothing(t *testing.T) {
 		randSource = failingReader{errRand}
 		t.Cleanup(func() { randSource = orig })
 
-		if _, err := s.PutFrom(source, uploaded.Name, target); !errors.Is(err, errRand) {
-			t.Errorf("PutFrom: err = %v, want the random source's error", err)
+		if _, err := s.SetMainFrom(source, uploaded.Name, target); !errors.Is(err, errRand) {
+			t.Errorf("SetMainFrom: err = %v, want the random source's error", err)
 		}
 		assertNothingStored(t, s, target)
 		assertPhotoUnchanged(t, s, source, uploaded, photoBlob)
@@ -225,8 +239,8 @@ func TestPutFrom_FailedCopyStoresNothing(t *testing.T) {
 			t.Fatalf("write the blocking file: %v", err)
 		}
 
-		if _, err := s.PutFrom(source, uploaded.Name, target); err == nil {
-			t.Error("PutFrom: err = nil, want a failure")
+		if _, err := s.SetMainFrom(source, uploaded.Name, target); err == nil {
+			t.Error("SetMainFrom: err = nil, want a failure")
 		}
 		// The target's directory cannot even be read: only its rows can be
 		// checked.
@@ -237,9 +251,9 @@ func TestPutFrom_FailedCopyStoresNothing(t *testing.T) {
 	})
 }
 
-// A failed replace keeps the previous photo of the target and leaves the
-// source untouched: the copied file is removed with the rolled-back row.
-func TestPutFrom_FailedReplaceKeepsThePreviousPhoto(t *testing.T) {
+// A failed add keeps the previous photo of the target and leaves the source
+// untouched: the copied file is removed with the rolled-back row.
+func TestSetMainFrom_FailedInsertKeepsThePreviousPhoto(t *testing.T) {
 	s := newEquipmentPhotoStore(t)
 	source := TaskPhotos(1, 7)
 	target := EquipmentPhotoOwner(1)
@@ -247,25 +261,61 @@ func TestPutFrom_FailedReplaceKeepsThePreviousPhoto(t *testing.T) {
 	previous := addPhoto(t, s, target)
 	refusePhotoInserts(t, s)
 
-	if _, err := s.PutFrom(source, uploaded.Name, target); err == nil {
-		t.Fatal("PutFrom: err = nil, want the insert's failure")
+	if _, err := s.SetMainFrom(source, uploaded.Name, target); err == nil {
+		t.Fatal("SetMainFrom: err = nil, want the insert's failure")
 	}
 	assertPhotoUnchanged(t, s, target, previous, photoBlob)
 	assertPhotoUnchanged(t, s, source, uploaded, photoBlob)
 }
 
-// A PutFrom that succeeds replaces the previous photo and leaves the source
-// untouched (doc/file-storage.md, "Equipment photo").
-func TestPutFrom_ReplacesThePreviousPhoto(t *testing.T) {
+// When the photo cannot be made the main one, the row added with it is rolled
+// back and the previous one is still the main one.
+func TestAddMain_FailedMarkRollsTheRowBack(t *testing.T) {
+	s := newEquipmentPhotoStore(t)
+	o := EquipmentPhotoOwner(1)
+	previous := addPhoto(t, s, o)
+	if _, err := s.db.Exec(`CREATE TRIGGER refuse_mark BEFORE UPDATE ON equipment_photos WHEN NEW.is_main = 1
+		BEGIN SELECT RAISE(FAIL, 'refused'); END`); err != nil {
+		t.Fatalf("create trigger: %v", err)
+	}
+
+	if _, err := s.AddMain(o, "new.png", int64(len(photoBlob)), bytes.NewReader(photoBlob)); err == nil {
+		t.Fatal("AddMain: err = nil, want the update's failure")
+	}
+	assertPhotoUnchanged(t, s, o, previous, photoBlob)
+	assertMain(t, s, o, previous.Name)
+}
+
+// assertMain fails unless the main photo of o is the one named name, alone.
+func assertMain(t *testing.T, s *Store, o Owner, name string) {
+	t.Helper()
+	list, err := s.List(o)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	var mains []string
+	for _, a := range list {
+		if a.Main {
+			mains = append(mains, a.Name)
+		}
+	}
+	if len(mains) != 1 || mains[0] != name {
+		t.Errorf("main = %v, want %s alone", mains, name)
+	}
+}
+
+// A photo from another owner is copied at the end and becomes the main one;
+// the previous one and the source are kept.
+func TestSetMainFrom_CopiesAndKeepsThePreviousPhoto(t *testing.T) {
 	s := newEquipmentPhotoStore(t)
 	source := TaskPhotos(1, 7)
 	target := EquipmentPhotoOwner(1)
 	uploaded := addPhoto(t, s, source)
 	previous := addPhoto(t, s, target)
 
-	a, err := s.PutFrom(source, uploaded.Name, target)
+	a, err := s.SetMainFrom(source, uploaded.Name, target)
 	if err != nil {
-		t.Fatalf("PutFrom: %v", err)
+		t.Fatalf("SetMainFrom: %v", err)
 	}
 	if a.Name == uploaded.Name {
 		t.Errorf("the copy kept the source's stored name %q", a.Name)
@@ -274,37 +324,32 @@ func TestPutFrom_ReplacesThePreviousPhoto(t *testing.T) {
 		t.Errorf("original name = %q, want the source's %q", a.OriginalName, uploaded.OriginalName)
 	}
 	list, err := s.List(target)
-	if err != nil || len(list) != 1 || list[0].Name != a.Name {
-		t.Errorf("list target = %+v, %v; want the copy alone", list, err)
+	if err != nil || len(list) != 2 || list[0].Name != previous.Name || list[1].Name != a.Name {
+		t.Errorf("list target = %+v, %v; want the previous one, then the copy", list, err)
 	}
-	if _, err := os.Stat(s.abs(target.path(previous.Name))); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the replaced photo's file is still on disk")
-	}
+	assertMain(t, s, target, a.Name)
 	assertPhotoUnchanged(t, s, source, uploaded, photoBlob)
 }
 
-// A Put that succeeds replaces the previous photo (doc/file-storage.md,
-// "Equipment photo").
-func TestPut_ReplacesThePreviousPhoto(t *testing.T) {
+// An upload is added at the end and becomes the main one; the previous one is
+// kept.
+func TestAddMain_KeepsThePreviousPhoto(t *testing.T) {
 	s := newEquipmentPhotoStore(t)
 	o := EquipmentPhotoOwner(1)
 	previous := addPhoto(t, s, o)
 
-	a, err := s.Put(o, "new.png", int64(len(photoBlob)), bytes.NewReader(photoBlob))
+	a, err := s.AddMain(o, "new.png", int64(len(photoBlob)), bytes.NewReader(photoBlob))
 	if err != nil {
-		t.Fatalf("Put: %v", err)
-	}
-	if a.Name == previous.Name {
-		t.Errorf("the new photo kept the previous stored name %q", a.Name)
+		t.Fatalf("AddMain: %v", err)
 	}
 	list, err := s.List(o)
-	if err != nil || len(list) != 1 || list[0].Name != a.Name {
-		t.Errorf("list = %+v, %v; want the new photo alone", list, err)
+	if err != nil || len(list) != 2 || list[0].Name != previous.Name || list[1].Name != a.Name {
+		t.Errorf("list = %+v, %v; want the previous one, then the new one", list, err)
 	}
-	if _, err := os.Stat(s.abs(o.path(previous.Name))); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the replaced photo's file is still on disk")
-	}
-	if got, err := os.ReadFile(s.abs(o.path(a.Name))); err != nil || !bytes.Equal(got, photoBlob) {
-		t.Errorf("the new photo's file = %d bytes, %v; want the uploaded %d", len(got), err, len(photoBlob))
+	assertMain(t, s, o, a.Name)
+	for _, name := range []string{previous.Name, a.Name} {
+		if got, err := os.ReadFile(s.abs(o.path(name))); err != nil || !bytes.Equal(got, photoBlob) {
+			t.Errorf("file %s = %d bytes, %v; want the %d uploaded", name, len(got), err, len(photoBlob))
+		}
 	}
 }

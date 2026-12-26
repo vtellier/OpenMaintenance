@@ -40,8 +40,9 @@ func (s *Store) abs(relPath string) string {
 // name's extension changed to .jpg. declaredSize is the size the upload
 // announced; the cap is enforced on it first, then again while reading, so a
 // lying announcement cannot exceed it. uploadKey is the browser's random key
-// (#363), stored only for a kind that has the column; nil stores none. A
-// refused or failed upload leaves no file and no row behind.
+// (#363), stored only for a kind that has the column; nil stores none. An
+// attachment of an ordered kind goes at the end, and is the main one when o
+// had none. A refused or failed upload leaves no file and no row behind.
 func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Reader, uploadKey *string) (Attachment, error) {
 	st, err := s.stage(o, originalName, declaredSize, src)
 	if err != nil {
@@ -49,26 +50,40 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 	}
 	uploadedAt := time.Now()
 	k := o.kind
-	if k.uploadKeyColumn != "" {
-		if _, err := s.db.Exec(
+	switch {
+	case k.ordered:
+		err = insertLast(s.db, o, st.relPath, st.originalName, uploadedAt)
+	case k.uploadKeyColumn != "":
+		_, err = s.db.Exec(
 			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at, `+k.uploadKeyColumn+`)
 			 VALUES (?, ?, ?, ?, ?)`,
 			o.id, st.relPath, st.originalName, uploadedAt, uploadKey,
-		); err != nil {
-			os.Remove(st.absPath)
-			return Attachment{}, err
-		}
-	} else {
-		if _, err := s.db.Exec(
+		)
+	default:
+		_, err = s.db.Exec(
 			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at)
 			 VALUES (?, ?, ?, ?)`,
 			o.id, st.relPath, st.originalName, uploadedAt,
-		); err != nil {
-			os.Remove(st.absPath)
-			return Attachment{}, err
-		}
+		)
+	}
+	if err != nil {
+		os.Remove(st.absPath)
+		return Attachment{}, err
 	}
 	return s.attachment(st.relPath, st.originalName, uploadedAt, uploadKey), nil
+}
+
+// insertLast adds, through ex, the row of an attachment of an ordered kind at
+// the end of o's: it is the main one when o had none at all. It is one
+// statement, so two uploads at once take two places.
+func insertLast(ex Execer, o Owner, relPath, originalName string, uploadedAt time.Time) error {
+	k := o.kind
+	_, err := ex.Exec(
+		`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at, position, is_main)
+		 SELECT ?, ?, ?, ?, COALESCE(MAX(position) + 1, 0), COUNT(*) = 0 FROM `+k.table+` WHERE `+k.ownerColumn+` = ?`,
+		o.id, relPath, originalName, uploadedAt, o.id,
+	)
+	return err
 }
 
 // staged is an upload validated against its kind's rules and written to disk
@@ -213,13 +228,14 @@ func (s *Store) stageConverted(o Owner, originalName string, consumed []byte, sr
 	return staged{relPath: relPath, absPath: absPath, originalName: name}, nil
 }
 
-// List returns the attachments of o, oldest upload first. An attachment whose
-// file is gone from disk is kept and reported Missing.
+// List returns the attachments of o, oldest upload first, or in their order
+// for an ordered kind. An attachment whose file is gone from disk is kept and
+// reported Missing.
 func (s *Store) List(o Owner) ([]Attachment, error) {
 	k := o.kind
 	rows, err := s.db.Query(
-		`SELECT file_path, original_name, uploaded_at`+k.keyColumn()+` FROM `+k.table+`
-		 WHERE `+k.ownerColumn+` = ? ORDER BY uploaded_at`,
+		`SELECT `+k.columns()+` FROM `+k.table+`
+		 WHERE `+k.ownerColumn+` = ? ORDER BY `+k.order(),
 		o.id,
 	)
 	if err != nil {
@@ -229,21 +245,35 @@ func (s *Store) List(o Owner) ([]Attachment, error) {
 
 	list := make([]Attachment, 0)
 	for rows.Next() {
-		var relPath, originalName string
-		var uploadedAt time.Time
-		var uploadKey *string
-		if k.uploadKeyColumn != "" {
-			if err := rows.Scan(&relPath, &originalName, &uploadedAt, &uploadKey); err != nil {
-				return nil, err
-			}
-		} else {
-			if err := rows.Scan(&relPath, &originalName, &uploadedAt); err != nil {
-				return nil, err
-			}
+		a, err := s.scan(rows, k)
+		if err != nil {
+			return nil, err
 		}
-		list = append(list, s.attachment(relPath, originalName, uploadedAt, uploadKey))
+		list = append(list, a)
 	}
 	return list, rows.Err()
+}
+
+// scan reads the attachment of a row of kind k: its columns(), after the
+// columns the caller scans into before.
+func (s *Store) scan(rows *sql.Rows, k *Kind, before ...any) (Attachment, error) {
+	var relPath, originalName string
+	var uploadedAt time.Time
+	var uploadKey *string
+	var main bool
+	dest := append(before, &relPath, &originalName, &uploadedAt)
+	if k.uploadKeyColumn != "" {
+		dest = append(dest, &uploadKey)
+	}
+	if k.ordered {
+		dest = append(dest, &main)
+	}
+	if err := rows.Scan(dest...); err != nil {
+		return Attachment{}, err
+	}
+	a := s.attachment(relPath, originalName, uploadedAt, uploadKey)
+	a.Main = main
+	return a, nil
 }
 
 // Open returns what serving the attachment of o named name needs. It answers
@@ -392,17 +422,28 @@ type OwnedAttachment struct {
 }
 
 // ListByOwners returns the attachments of kind k owned by any of ownerIDs,
-// oldest upload first as List answers, each with its owner's id. An
-// attachment whose file is gone from disk is kept and reported Missing. It
-// is one query, whatever the number of owners.
+// ordered as List answers, each with its owner's id. An attachment whose file
+// is gone from disk is kept and reported Missing. It is one query, whatever
+// the number of owners.
 func (s *Store) ListByOwners(k *Kind, ownerIDs []int) ([]OwnedAttachment, error) {
+	return s.listByOwners(k, ownerIDs, "")
+}
+
+// MainPhotos returns the main photo of each equipment among equipmentIDs that
+// has one, in one query, without reading the files of its other photos.
+func (s *Store) MainPhotos(equipmentIDs []int) ([]OwnedAttachment, error) {
+	return s.listByOwners(EquipmentPhoto, equipmentIDs, " AND is_main = 1")
+}
+
+// listByOwners is ListByOwners' and MainPhotos' work; and narrows the rows.
+func (s *Store) listByOwners(k *Kind, ownerIDs []int, and string) ([]OwnedAttachment, error) {
 	list := make([]OwnedAttachment, 0)
 	if len(ownerIDs) == 0 {
 		return list, nil
 	}
 	rows, err := s.db.Query(
-		`SELECT `+k.ownerColumn+`, file_path, original_name, uploaded_at`+k.keyColumn()+` FROM `+k.table+
-			` WHERE `+k.ownerColumn+` IN (`+placeholders(len(ownerIDs))+`) ORDER BY uploaded_at`,
+		`SELECT `+k.ownerColumn+`, `+k.columns()+` FROM `+k.table+
+			` WHERE `+k.ownerColumn+` IN (`+placeholders(len(ownerIDs))+`)`+and+` ORDER BY `+k.order(),
 		ownerArgs(ownerIDs)...,
 	)
 	if err != nil {
@@ -412,19 +453,11 @@ func (s *Store) ListByOwners(k *Kind, ownerIDs []int) ([]OwnedAttachment, error)
 
 	for rows.Next() {
 		var id int
-		var relPath, originalName string
-		var uploadedAt time.Time
-		var uploadKey *string
-		if k.uploadKeyColumn != "" {
-			if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt, &uploadKey); err != nil {
-				return nil, err
-			}
-		} else {
-			if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt); err != nil {
-				return nil, err
-			}
+		a, err := s.scan(rows, k, &id)
+		if err != nil {
+			return nil, err
 		}
-		list = append(list, OwnedAttachment{OwnerID: id, Attachment: s.attachment(relPath, originalName, uploadedAt, uploadKey)})
+		list = append(list, OwnedAttachment{OwnerID: id, Attachment: a})
 	}
 	return list, rows.Err()
 }

@@ -130,14 +130,7 @@ func TestAdd_FailedSyncOrCloseStoresNothing(t *testing.T) {
 		for _, up := range uploads {
 			t.Run(tc.name+", "+up.path, func(t *testing.T) {
 				s := newTestStore(t)
-				if _, err := s.db.Exec(`CREATE TABLE equipment_photos (
-				equipment_id INTEGER NOT NULL UNIQUE,
-				file_path TEXT PRIMARY KEY,
-				original_name TEXT NOT NULL,
-				uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-			)`); err != nil {
-					t.Fatalf("create table: %v", err)
-				}
+				createEquipmentPhotos(t, s)
 				orig := createFile
 				createFile = func(name string) (storedFile, error) {
 					f, err := os.Create(name)

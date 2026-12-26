@@ -64,6 +64,8 @@ type crossCase struct {
 	// her own rows: it is refused with 400 and wantError instead of 404.
 	ref       bool
 	wantError string
+	// control is the status the control answers when it is not a success.
+	control int
 }
 
 var pastDate = func() string { return today() }
@@ -145,6 +147,10 @@ var crossCases = map[string][]crossCase{
 	"GET /equipments/{equipment_id}/tasks": {{method: "GET", path: "/equipments/{eq}/tasks"}},
 	"PUT /equipments/{id}/photo": {
 		{method: "PUT", path: "/equipments/{eq}/photo", upload: "x.png"},
+		// Alice sets her own equipment's main photo to one of bob's own ones.
+		{method: "PUT", path: "/equipments/{my_eq}/photo", ref: true, wantError: "Photo not found on this equipment", body: func(t, mine target) any {
+			return map[string]any{"from": "/api/equipments/" + itoa(t.eq) + "/photo/" + t.eqPhoto}
+		}},
 		// Alice sets her own equipment's photo from one of bob's photos.
 		{method: "PUT", path: "/equipments/{my_eq}/photo", ref: true, wantError: "Photo not found on this equipment", body: func(t, mine target) any {
 			return map[string]any{"from": "/api/tasks/" + itoa(t.task) + "/files/" + t.taskPhoto}
@@ -155,6 +161,16 @@ var crossCases = map[string][]crossCase{
 	},
 	"DELETE /equipments/{id}/photo": {{method: "DELETE", path: "/equipments/{eq}/photo"}},
 	"GET /equipments/{id}/photos":   {{method: "GET", path: "/equipments/{eq}/photos"}},
+	"POST /equipments/{id}/photos":  {{method: "POST", path: "/equipments/{eq}/photos", upload: "x.png"}},
+	"PUT /equipments/{id}/photos/order": {
+		// Not implemented yet (#365): 501 on the rows' own space.
+		{method: "PUT", path: "/equipments/{eq}/photos/order", control: http.StatusNotImplemented, body: func(t, mine target) any {
+			return map[string]any{"names": []string{t.eqPhoto}}
+		}},
+	},
+	"DELETE /equipments/{id}/photos/{filename}": {
+		{method: "DELETE", path: "/equipments/{eq}/photos/{eq_photo}", control: http.StatusNotImplemented},
+	},
 
 	"PUT /groups/{id}":    {{method: "PUT", path: "/groups/{group}", body: bodyOf(map[string]any{"name": "renamed"})}},
 	"DELETE /groups/{id}": {{method: "DELETE", path: "/groups/{group}"}},
@@ -528,7 +544,7 @@ func TestTwoSpaceCases_AMemberOfOneSpaceCannotReachTheOther(t *testing.T) {
 				if c.ref {
 					who, tg = ctl.alice, ctl.a
 				}
-				if rec := ctl.send(c, who, tg, tg); rec.Code < 200 || rec.Code > 299 {
+				if rec := ctl.send(c, who, tg, tg); (rec.Code < 200 || rec.Code > 299) && rec.Code != c.control {
 					t.Fatalf("control: got %d (%s), want a success", rec.Code, rec.Body.String())
 				}
 

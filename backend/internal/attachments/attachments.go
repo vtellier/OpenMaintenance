@@ -59,6 +59,9 @@ type Kind struct {
 	// key (#363), empty for the kinds that carry none: only an intervention
 	// photo has one, so Log work's Try again can compare keys.
 	uploadKeyColumn string
+	// ordered marks a kind whose attachments have an order chosen by the
+	// user and at most one main one: the columns position and is_main (#365).
+	ordered bool
 }
 
 // Document is a file attached to an equipment: any type, downloaded under its
@@ -124,9 +127,9 @@ var TaskPhoto = &Kind{
 	},
 }
 
-// EquipmentPhoto is the photo of an equipment (#315), one at most
-// (equipment_id is unique): the same cap, types and inline serving as the
-// photos of a task and of an intervention.
+// EquipmentPhoto is a photo of an equipment's own (#315), any number of them
+// in an order, one of them the main one or none (#365): the same cap, types
+// and inline serving as the photos of a task and of an intervention.
 var EquipmentPhoto = &Kind{
 	table:         "equipment_photos",
 	ownerColumn:   "equipment_id",
@@ -137,6 +140,7 @@ var EquipmentPhoto = &Kind{
 	inline:        true,
 	photo:         true,
 	convertsHEIF:  true,
+	ordered:       true,
 	dir: func(equipmentID, _ int) string {
 		return equipmentDir(equipmentID) + "/photo"
 	},
@@ -152,14 +156,25 @@ func equipmentDir(equipmentID int) string {
 // MaxSize is the largest file of this kind accepted, in bytes.
 func (k *Kind) MaxSize() int64 { return k.maxSize }
 
-// keyColumn returns the SQL fragment naming the upload key column, preceded
-// by a comma and a space, or "" for a kind that carries none. Used to build
-// the SELECT and INSERT statements of the kinds that have the column.
-func (k *Kind) keyColumn() string {
-	if k.uploadKeyColumn == "" {
-		return ""
+// columns are the columns a listing reads of a row of this kind, as Store.scan
+// reads them.
+func (k *Kind) columns() string {
+	columns := "file_path, original_name, uploaded_at"
+	if k.uploadKeyColumn != "" {
+		columns += ", " + k.uploadKeyColumn
 	}
-	return ", " + k.uploadKeyColumn
+	if k.ordered {
+		columns += ", is_main"
+	}
+	return columns
+}
+
+// order is the column the attachments of an owner are listed by.
+func (k *Kind) order() string {
+	if k.ordered {
+		return "position"
+	}
+	return "uploaded_at"
 }
 
 // TooLarge is the refusal for a file over the kind's cap. It is built from the
@@ -229,7 +244,7 @@ func EquipmentDocuments(equipmentID int) Owner {
 	return Owner{kind: Document, id: equipmentID, equipmentID: equipmentID}
 }
 
-// EquipmentPhotoOwner names the photo of an equipment, kept under the
+// EquipmentPhotoOwner names the photos of an equipment's own, kept under the
 // equipment itself.
 func EquipmentPhotoOwner(equipmentID int) Owner {
 	return Owner{kind: EquipmentPhoto, id: equipmentID, equipmentID: equipmentID}
@@ -267,6 +282,7 @@ type Attachment struct {
 	UploadedAt   time.Time
 	Missing      bool    // its row exists but its file is gone from disk
 	UploadKey    *string // the browser's random key (#363); nil for kinds without the column
+	Main         bool    // the main one of its owner (#365); read by the listings of an ordered kind
 }
 
 // Download is what serving an attachment needs.

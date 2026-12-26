@@ -442,9 +442,9 @@ func TestPhotoSize_DeletedPhotoTakesItsCopies(t *testing.T) {
 	}
 }
 
-// Replacing the equipment's photo, and removing it, take the replaced
-// photo's copies with it.
-func TestPhotoSize_EquipmentPhotoReplacedOrRemovedTakesItsCopies(t *testing.T) {
+// A photo that stops being the main one keeps its copies: it is still one of
+// the equipment's photos (#365).
+func TestPhotoSize_EquipmentPhotoNoLongerMainKeepsItsCopies(t *testing.T) {
 	e, h, baseDir := newTestServer(t)
 	eqID := seedEquipment(t, h)
 	relDir := filepath.Join("equipments", itoa(eqID), "photo")
@@ -466,21 +466,10 @@ func TestPhotoSize_EquipmentPhotoReplacedOrRemovedTakesItsCopies(t *testing.T) {
 	firstCopy := sizedCopyPath(baseDir, "small", relDir, first.Name)
 	assertCopy(t, e, first.Url, "small", firstCopy, 200, 100)
 
-	// A new photo replaces the first: its copy goes with it.
-	second := put("second.jpg")
-	if _, err := os.Stat(firstCopy); !os.IsNotExist(err) {
-		t.Errorf("the replaced photo's copy %s remains", firstCopy)
-	}
-
-	// Removing the photo takes its copy too.
-	secondCopy := sizedCopyPath(baseDir, "small", relDir, second.Name)
-	assertCopy(t, e, second.Url, "small", secondCopy, 200, 100)
-	rec := request(e, http.MethodDelete, "/api/equipments/"+itoa(eqID)+"/photo")
-	if rec.Code != http.StatusNoContent {
-		t.Fatalf("DELETE photo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
-	}
-	if _, err := os.Stat(secondCopy); !os.IsNotExist(err) {
-		t.Errorf("the removed photo's copy %s remains", secondCopy)
+	// A new main photo leaves the first one, and its copy, where they are.
+	put("second.jpg")
+	if _, err := os.Stat(firstCopy); err != nil {
+		t.Errorf("the previous photo's copy is gone: %v", err)
 	}
 }
 

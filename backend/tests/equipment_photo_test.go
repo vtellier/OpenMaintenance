@@ -117,31 +117,6 @@ func TestEquipmentPhoto_UploadServeDelete(t *testing.T) {
 	}
 }
 
-// A new photo replaces the one there is: the old row and file go away, and
-// the address changes, so a browser never shows the old one.
-func TestEquipmentPhoto_UploadReplacesThePreviousOne(t *testing.T) {
-	e, h, baseDir := newTestServer(t)
-	id := seedEquipment(t, h)
-
-	first := mustPutEquipmentPhoto(t, e, id, "old.png")
-	second := mustPutEquipmentPhoto(t, e, id, "new.png")
-	if first.Name == second.Name {
-		t.Fatalf("the replaced photo kept its address %q", first.Name)
-	}
-	if n := equipmentPhotoRows(t, h, id); n != 1 {
-		t.Fatalf("equipment_photos has %d rows after two uploads, want 1", n)
-	}
-	if n := countFiles(t, equipmentPhotoDir(baseDir, id)); n != 1 {
-		t.Fatalf("%d files in the photo directory after two uploads, want 1", n)
-	}
-	if rec := request(e, http.MethodGet, first.Url); rec.Code != http.StatusNotFound {
-		t.Errorf("serving the replaced photo: expected 404, got %d (%s)", rec.Code, rec.Body.String())
-	}
-	if rec := request(e, http.MethodGet, second.Url); rec.Code != http.StatusOK {
-		t.Errorf("serving the new photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
-	}
-}
-
 // The photo kind's rules are the other photo kinds': 10 MB, JPEG, PNG, WebP
 // or GIF, sniffed from the bytes.
 func TestEquipmentPhoto_RefusesWhatOtherPhotosRefuse(t *testing.T) {
@@ -300,8 +275,9 @@ func TestEquipmentPhoto_PutFromCopiesAnInterventionPhoto(t *testing.T) {
 	}
 }
 
-// A photo set from another one replaces the photo there is, like an upload.
-func TestEquipmentPhoto_PutFromReplacesThePreviousOne(t *testing.T) {
+// A photo set from another one is added to the equipment's own ones, like an
+// upload: the previous main photo is kept (#365).
+func TestEquipmentPhoto_PutFromKeepsThePreviousOne(t *testing.T) {
 	e, h, baseDir := newTestServer(t)
 	eqID := seedEquipment(t, h)
 	taskID := seedTask(t, h, eqID)
@@ -309,17 +285,15 @@ func TestEquipmentPhoto_PutFromReplacesThePreviousOne(t *testing.T) {
 
 	first := mustPutEquipmentPhoto(t, e, eqID, "old.png")
 	second := mustPutEquipmentPhotoFrom(t, e, eqID, source.Url)
-	if first.Name == second.Name {
-		t.Fatalf("the replaced photo kept its address %q", first.Name)
+	assertMainPhoto(t, e, eqID, second.Name)
+	if n := equipmentPhotoRows(t, h, eqID); n != 2 {
+		t.Fatalf("equipment_photos has %d rows, want 2", n)
 	}
-	if n := equipmentPhotoRows(t, h, eqID); n != 1 {
-		t.Fatalf("equipment_photos has %d rows, want 1", n)
+	if n := countFiles(t, equipmentPhotoDir(baseDir, eqID)); n != 2 {
+		t.Fatalf("%d files in the photo directory, want 2", n)
 	}
-	if n := countFiles(t, equipmentPhotoDir(baseDir, eqID)); n != 1 {
-		t.Fatalf("%d files in the photo directory, want 1", n)
-	}
-	if rec := request(e, http.MethodGet, first.Url); rec.Code != http.StatusNotFound {
-		t.Errorf("serving the replaced photo: expected 404, got %d (%s)", rec.Code, rec.Body.String())
+	if rec := request(e, http.MethodGet, first.Url); rec.Code != http.StatusOK {
+		t.Errorf("serving the previous photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 }
 
