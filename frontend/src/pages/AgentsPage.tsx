@@ -1,15 +1,27 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { AccountsApi, SpacesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { FormDialog } from '@/components/FormDialog'
 import { LoadFailed } from '@/components/LoadFailed'
-import { loadAgents, revokeToken } from '@/lib/agentTokens'
-import type { AgentsLoad, TokenRow } from '@/lib/agentTokens'
+import { PasswordField } from '@/components/PasswordField'
+import {
+  canCreateToken, createToken, emptyAgentForm, levelLabels, lifetimeLabels, loadAgents, revokeToken, serverAddressOf, toggleSpace,
+  unreachableOnline,
+} from '@/lib/agentTokens'
+import type { AgentForm, AgentsLoad, Lifetime, SpaceChoice, TokenRow } from '@/lib/agentTokens'
 
 const accountsApi = new AccountsApi(apiConfig)
 const spacesApi = new SpacesApi(apiConfig)
 
 type Loaded = Extract<AgentsLoad, { kind: 'ready' }>
+
+/** A token just made: it is held here only, so leaving the page loses it. */
+interface Created {
+  id: number
+  token: string
+}
 
 /** The account's access tokens for AI agents (doc/gui/settings.md, "AI agents page"). */
 export function AgentsPage() {
@@ -18,6 +30,16 @@ export function AgentsPage() {
   const [revoking, setRevoking] = useState<TokenRow | null>(null)
   const [revokeError, setRevokeError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [connecting, setConnecting] = useState(false)
+  const [created, setCreated] = useState<Created | null>(null)
+
+  // A browser can keep a page it left and show it again on Back: the token
+  // must not be in it.
+  useEffect(() => {
+    const forget = () => flushSync(() => setCreated(null))
+    window.addEventListener('pagehide', forget)
+    return () => window.removeEventListener('pagehide', forget)
+  }, [])
 
   const reload = useCallback(async (signal?: AbortSignal) => {
     const result = await loadAgents({ accounts: accountsApi, spaces: spacesApi }, signal)
@@ -50,15 +72,34 @@ export function AgentsPage() {
     if (failure === null) {
       setLoaded(l => l && { ...l, tokens: l.tokens.filter(t => t.id !== id) })
       setRevoking(null)
+      setCreated(c => c?.id === id ? null : c)
     } else {
       setRevokeError(failure)
     }
     setBusy(false)
   }
 
+  function onCreated(token: string, row: TokenRow) {
+    setConnecting(false)
+    setCreated({ id: row.id, token })
+    setLoaded(l => l && { ...l, tokens: [...l.tokens, row] })
+  }
+
   let content: ReactNode
   if (loaded) {
-    content = <TokenList tokens={loaded.tokens} onRevoke={askRevoke} />
+    content = (
+      <>
+        {loaded.mcpEnabled ? (
+          <p className="agents__connect">
+            <button type="button" className="button button--main" onClick={() => setConnecting(true)}>Connect an agent</button>
+          </p>
+        ) : (
+          <div className="flash flash--warning agents__warning">The person who runs this OpenMaintenance turned the connection of AI agents off.</div>
+        )}
+        {created && <CreatedToken key={created.id} token={created.token} />}
+        <TokenList tokens={loaded.tokens} onRevoke={askRevoke} />
+      </>
+    )
   } else if (loadFailed) {
     content = <LoadFailed message="Could not load your tokens." onRetry={() => { setLoadFailed(false); reload() }} />
   } else {
@@ -70,7 +111,15 @@ export function AgentsPage() {
       <a href="/settings" className="back-link">&larr; Back</a>
       <h1>AI agents</h1>
       <p className="page__hint">An AI agent such as Claude or Mistral can read and change your data, within what you choose here. It uses a token, never your password.</p>
+      {unreachableOnline(window.location) && (
+        <div className="flash flash--warning agents__warning">
+          Claude's and Mistral's online apps cannot reach this address: they need a public HTTPS address. An agent that runs on your computer may still reach it.
+        </div>
+      )}
       {content}
+      {connecting && loaded && (
+        <ConnectDialog username={loaded.username} spaces={loaded.spaces} onCreated={onCreated} onClose={() => setConnecting(false)} />
+      )}
       {revoking && (
         <ConfirmDialog
           title={`Revoke ${revoking.name}?`}
@@ -83,6 +132,150 @@ export function AgentsPage() {
         />
       )}
     </section>
+  )
+}
+
+interface ConnectDialogProps {
+  username: string
+  spaces: SpaceChoice[]
+  onCreated: (token: string, row: TokenRow) => void
+  onClose: () => void
+}
+
+/** Connect an agent (doc/gui/settings.md, "Connect an agent"). */
+function ConnectDialog({ username, spaces, onCreated, onClose }: ConnectDialogProps) {
+  const [form, setForm] = useState<AgentForm>(emptyAgentForm)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const nameId = useId()
+  const lifetimeId = useId()
+  const set = (fields: Partial<AgentForm>) => setForm(f => ({ ...f, ...fields }))
+
+  async function onSave() {
+    if (saving || !canCreateToken(form)) return
+    setSaving(true)
+    setError(null)
+    const result = await createToken(form, accountsApi)
+    if (result.kind === 'created') {
+      onCreated(result.token, result.row)
+      return
+    }
+    setError(result.message)
+    if (result.clearPassword) set({ password: '' })
+    setSaving(false)
+  }
+
+  return (
+    <FormDialog
+      title="Connect an agent"
+      initialValues={emptyAgentForm}
+      values={form}
+      saveLabel="Create token"
+      saveDisabled={!canCreateToken(form)}
+      saving={saving}
+      onSave={onSave}
+      onClose={onClose}
+    >
+      <div className="form-field">
+        <label className="form-field__label" htmlFor={nameId}>Name</label>
+        <input id={nameId} value={form.name} maxLength={100} autoComplete="off" autoFocus onChange={e => set({ name: e.target.value })} />
+        <p className="form-field__hint">To tell your agents apart, such as Claude or Mistral.</p>
+      </div>
+      <fieldset className="form-field form-field--choices agents__choices">
+        <legend className="form-field__label">Access</legend>
+        {Object.entries(levelLabels).map(([level, label]) => (
+          <label key={level} className="form-field__checkbox-label">
+            <input type="radio" name="level" checked={form.level === level} onChange={() => set({ level: level as AgentForm['level'] })} /> {label}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="form-field form-field--choices agents__choices">
+        <legend className="form-field__label">Spaces</legend>
+        {spaces.map(s => (
+          <label key={s.slug} className="form-field__checkbox-label">
+            <input type="checkbox" checked={form.spaces.includes(s.slug)} onChange={() => setForm(f => ({ ...f, spaces: toggleSpace(f.spaces, s.slug) }))} /> {s.name}
+          </label>
+        ))}
+        {spaces.length === 0 && <p className="form-field__hint">An agent needs a space: you are not in any yet.</p>}
+      </fieldset>
+      <div className="form-field">
+        <label className="form-field__label" htmlFor={lifetimeId}>Ends after</label>
+        <select id={lifetimeId} value={form.lifetime} onChange={e => set({ lifetime: e.target.value as Lifetime })}>
+          {lifetimeLabels.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+        </select>
+      </div>
+      {/* For the password manager: the field below is this account's, and the name above is not its username. */}
+      <input type="text" className="visually-hidden" value={username} autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" />
+      <PasswordField label="Current password" value={form.password} onChange={password => set({ password })} autoComplete="current-password" />
+      {error && <div className="flash flash--error" role="alert">{error}</div>}
+    </FormDialog>
+  )
+}
+
+/** A value to paste in the agent's settings, with its Copy button. `status` says what the last Copy of this one did. */
+function CopyField({ label, value, status, onCopy }: { label: string, value: string, status: string, onCopy: () => void }) {
+  const id = useId()
+  return (
+    <div className="form-field">
+      <label className="form-field__label" htmlFor={id}>{label}</label>
+      <div className="link-field">
+        <input id={id} value={value} readOnly onFocus={e => e.currentTarget.select()} />
+        <button type="button" className="button button--secondary" aria-label={'Copy ' + label.toLowerCase()} onClick={onCopy}>Copy</button>
+      </div>
+      <p className="link-field__status" role="status">{status}</p>
+    </div>
+  )
+}
+
+/** What shows once, after a token is made: the address, the token and the steps. */
+function CreatedToken({ token }: { token: string }) {
+  // The clipboard holds one of the two: only the last Copy says anything.
+  const [copy, setCopy] = useState<{ label: string, status: string }>({ label: '', status: '' })
+
+  async function onCopy(label: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopy({ label, status: 'Copied.' })
+    } catch {
+      // No clipboard on a page that is not a secure context, or it was refused.
+      setCopy({ label, status: 'Could not copy. Select it and copy it.' })
+    }
+  }
+
+  const field = (label: string, value: string) => (
+    <CopyField label={label} value={value} status={copy.label === label ? copy.status : ''} onCopy={() => onCopy(label, value)} />
+  )
+
+  return (
+    <section className="agents__created" aria-label="Your new token">
+      <p className="agents__once">The token is shown only once. Copy it now: leaving this page loses it.</p>
+      {field('Server address', serverAddressOf(window.location.origin))}
+      {field('Token', token)}
+      <AgentSteps />
+    </section>
+  )
+}
+
+/** The steps checked against each provider's documentation; doc/gui/settings.md cites the pages. */
+function AgentSteps() {
+  return (
+    <>
+      <h2 className="agents__provider">Claude</h2>
+      <ol className="agents__steps">
+        <li>In Claude, open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noreferrer">Connectors</a>, select <strong>Add</strong>, then <strong>Add custom connector</strong>.</li>
+        <li>Paste the server address, then select <strong>Continue</strong>.</li>
+        <li>For the sign-in, choose <strong>API key</strong>, paste the token and send it as <strong>Authorization: Bearer</strong>. With no <strong>API key</strong> choice, choose <strong>No sign-in</strong> and add, under <strong>Request headers</strong>, <code>authorization</code> with the value <code>Bearer </code>, a space, then the token.</li>
+        <li>Select <strong>Add</strong>, then <strong>Connect</strong> if it shows.</li>
+      </ol>
+      <p className="form-field__hint">On a Team or Enterprise plan, an Owner adds the connector for the whole organization, and everyone there then acts with your token.</p>
+      <h2 className="agents__provider">Mistral</h2>
+      <ol className="agents__steps">
+        <li>In Mistral, open <strong>Connectors</strong>, select <strong>+ Add Connector</strong>, then the <strong>Custom MCP Connector</strong> tab.</li>
+        <li>Enter a name without spaces, such as <code>OpenMaintenance</code>, and paste the server address as the <strong>Server URL</strong>.</li>
+        <li>Select <strong>Connect</strong>. When Mistral asks how to sign in, choose <strong>HTTP Bearer Token</strong> and paste the token.</li>
+      </ol>
+      <p className="form-field__hint">Only an administrator can add a connector. On the Free, Pro and Max plans, that is the account's owner.</p>
+    </>
   )
 }
 

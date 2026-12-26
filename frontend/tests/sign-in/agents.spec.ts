@@ -1,7 +1,7 @@
 import { expect, failedRequest, test } from '../fixtures'
 import type { Page } from '../fixtures'
 import { BACKEND_URL } from '../target'
-import { createAccessToken, createAccountWithSpace, PASSWORD, uniqueUsername } from './instance'
+import { createAccessToken, createAccount, createAccountWithSpace, PASSWORD, uniqueUsername } from './instance'
 
 /**
  * Flow, not a bug: Settings → AI agents (doc/gui/settings.md, "AI agents
@@ -100,4 +100,147 @@ test('an ended token is marked, and a list that cannot be loaded offers Try agai
   await expect(row(page, 'Old one').getByText('Ended', { exact: true })).toBeVisible()
   await expect(row(page, 'Old one')).toContainText('Read, change and delete')
   await expect(row(page, 'Old one')).toContainText('No space left')
+})
+
+const claudeWarning = 'Claude\'s and Mistral\'s online apps cannot reach this address'
+
+/** Opens Connect an agent and fills what has no preselection. */
+async function fillConnect(page: Page, name: string, space: string, password = PASSWORD) {
+  await page.getByRole('button', { name: 'Connect an agent' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Connect an agent' })
+  await dialog.getByLabel('Name').fill(name)
+  await dialog.getByRole('checkbox', { name: space }).check()
+  await dialog.getByLabel('Current password').fill(password)
+  return dialog
+}
+
+test('Connect an agent shows the address and the token once, with the steps', async ({ page, context, expectErrors }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const username = uniqueUsername('connect')
+  await createAccountWithSpace(username, 'Our boat')
+  expectErrors(failedRequest('/api/session', 401))
+  await signedIn(page, username)
+  await page.goto('/settings/agents')
+  await expect(page.getByText('No token yet.')).toBeVisible()
+  // The specs' instance is on a private address, over plain HTTP.
+  await expect(page.getByText(claudeWarning)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Connect an agent' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Connect an agent' })
+  await expect(dialog.getByRole('radio', { name: 'Read and change' })).toBeChecked()
+  await expect(dialog.getByLabel('Ends after')).toHaveValue('90d')
+  await expect(dialog.getByRole('checkbox', { name: 'Our boat' })).not.toBeChecked()
+  const create = dialog.getByRole('button', { name: 'Create token' })
+  await dialog.getByLabel('Name').fill('Claude')
+  await dialog.getByLabel('Current password').fill(PASSWORD)
+  await expect(create).toBeDisabled()
+  await dialog.getByRole('checkbox', { name: 'Our boat' }).check()
+  await create.click()
+  await expect(dialog).toHaveCount(0)
+
+  await expect(page.getByText('The token is shown only once.')).toBeVisible()
+  const address = new URL('/mcp', page.url()).href
+  await expect(page.getByLabel('Server address', { exact: true })).toHaveValue(address)
+  const token = await page.getByLabel('Token', { exact: true }).inputValue()
+  expect(token).toMatch(/^omt_/)
+
+  await page.getByRole('button', { name: 'Copy server address' }).click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address)
+  await page.getByRole('button', { name: 'Copy token' }).click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token)
+  await expect(page.getByText('Copied.')).toHaveCount(1)
+
+  await expect(page.getByRole('heading', { name: 'Claude', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mistral', exact: true })).toBeVisible()
+  await expect(page.getByText('Add custom connector')).toBeVisible()
+  await expect(page.getByText('Custom MCP Connector')).toBeVisible()
+
+  await expect(row(page, 'Claude')).toContainText('Read and change')
+  await expect(row(page, 'Claude')).toContainText('Our boat')
+  expect(await mcpStatus(token)).toBe(200)
+
+  // Leaving the page loses the token: Back does not bring it again.
+  await page.getByRole('link', { name: '← Back' }).click()
+  await expect(page).toHaveURL(/\/settings$/)
+  await page.goBack()
+  await expect(row(page, 'Claude')).toBeVisible()
+  await expect(page.getByLabel('Token', { exact: true })).toHaveCount(0)
+})
+
+test('the chosen access, spaces and end are the token\'s; revoking it removes what was shown', async ({ page, expectErrors }) => {
+  const username = uniqueUsername('choose')
+  await createAccountWithSpace(username, 'Our boat')
+  expectErrors(failedRequest('/api/session', 401))
+  await signedIn(page, username)
+  // Where the browser has no clipboard (plain HTTP on the LAN), Copy says so.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.goto('/settings/agents')
+
+  const dialog = await fillConnect(page, 'Mistral', 'Our boat')
+  await dialog.getByRole('radio', { name: 'Read, change and delete' }).check()
+  await dialog.getByLabel('Ends after').selectOption({ label: 'Never' })
+  await dialog.getByRole('button', { name: 'Create token' }).click()
+
+  await expect(row(page, 'Mistral')).toContainText('Read, change and delete')
+  await expect(row(page, 'Mistral')).toContainText('No end date')
+  await page.getByRole('button', { name: 'Copy token' }).click()
+  await expect(page.getByText('Could not copy. Select it and copy it.')).toBeVisible()
+
+  await row(page, 'Mistral').getByRole('button', { name: 'Revoke' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Revoke' }).click()
+  await expect(page.getByText('No token yet.')).toBeVisible()
+  await expect(page.getByLabel('Token', { exact: true })).toHaveCount(0)
+})
+
+test('a wrong password keeps the form, with the server\'s reason', async ({ page, expectErrors }) => {
+  const username = uniqueUsername('agentsbad')
+  await createAccountWithSpace(username, 'Our boat')
+  expectErrors(failedRequest('/api/session', 401), failedRequest('/api/account/tokens', 400))
+  await signedIn(page, username)
+  await page.goto('/settings/agents')
+
+  const dialog = await fillConnect(page, 'Claude', 'Our boat', 'definitely not it')
+  await dialog.getByRole('button', { name: 'Create token' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('The current password is wrong.')
+  await expect(dialog.getByLabel('Current password')).toHaveValue('')
+  await expect(dialog.getByLabel('Name')).toHaveValue('Claude')
+  await expect(dialog.getByRole('checkbox', { name: 'Our boat' })).toBeChecked()
+
+  // Closing it with changes asks first.
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Leave' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('No token yet.')).toBeVisible()
+})
+
+test('an account in no space cannot create a token', async ({ page, expectErrors }) => {
+  const username = uniqueUsername('nospace')
+  await createAccount(username)
+  expectErrors(failedRequest('/api/session', 401))
+  await signedIn(page, username)
+  await page.goto('/settings/agents')
+
+  await page.getByRole('button', { name: 'Connect an agent' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Connect an agent' })
+  await expect(dialog).toContainText('An agent needs a space: you are not in any yet.')
+  await expect(dialog.getByRole('button', { name: 'Create token' })).toBeDisabled()
+})
+
+test('when the operator turned MCP off, the page says so and still revokes', async ({ page, expectErrors }) => {
+  const username = uniqueUsername('mcpoff')
+  const space = await createAccountWithSpace(username)
+  await createAccessToken(username, { name: 'Claude', spaces: [space] })
+  expectErrors(failedRequest('/api/session', 401))
+  await signedIn(page, username)
+  // The specs' instance has MCP on: only what it says is changed.
+  await page.route('**/api/session', async route => {
+    const response = await route.fetch()
+    const json = await response.json()
+    await route.fulfill({ response, json: { ...json, account: { ...json.account, mcp_enabled: false } } })
+  })
+  await page.goto('/settings/agents')
+
+  await expect(page.getByText('turned the connection of AI agents off.')).toBeVisible()
+  await expect(row(page, 'Claude').getByRole('button', { name: 'Revoke' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Connect an agent' })).toHaveCount(0)
 })

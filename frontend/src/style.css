@@ -3015,6 +3015,53 @@ a.photo-viewer__source {
 
 /* ── Settings → AI agents ── */
 
+.agents__warning {
+  margin: 0 0 16px;
+}
+
+.agents__connect {
+  margin: 0 0 16px;
+}
+
+.agents__choices .form-field__checkbox-label {
+  min-height: 32px;
+  /* A space's name can be one long word (#176). */
+  overflow-wrap: anywhere;
+}
+
+/* A fieldset in a form keeps the form's gap below it. */
+.agents__choices {
+  margin: 0;
+}
+
+/* The token just made, set apart from the list under it. */
+.agents__created {
+  margin: 0 0 24px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.agents__once {
+  margin: 0 0 16px;
+  font-weight: 700;
+}
+
+.agents__provider {
+  margin: 8px 0;
+  font-size: var(--text-card-title);
+}
+
+.agents__steps {
+  margin: 0 0 8px;
+  padding-inline-start: 20px;
+}
+
+.agents__steps li {
+  margin-bottom: 8px;
+}
+
 .token-list {
   list-style: none;
   padding: 0;
