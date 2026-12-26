@@ -358,8 +358,8 @@ func enrichItemFromEquipment(item *models.SearchItem, eq *models.Equipment) {
 }
 
 // pictureOfEquipment fills a row's picture from its equipment: the
-// equipment's photo, or its emoji when it has none or its file is gone from
-// the server (doc/gui/photos.md, "Equipment photo"). A photo whose file is
+// equipment's main photo, or its emoji when it has none or its file is gone
+// from the server (doc/gui/photos.md, "Main photo"). A photo whose file is
 // missing is never sent as photo_url.
 func pictureOfEquipment(item *models.SearchItem, eq *models.Equipment) {
 	if eq.Photo != nil && !eq.Photo.Missing {

@@ -58,7 +58,7 @@ func (h *Handler) attachEquipmentPhotos(equipments []models.Equipment) {
 
 // errPhotoNotOnEquipment is the answer to a PUT whose "from" names anything
 // else than a photo of this equipment (doc/file-storage.md, "Equipment
-// photo").
+// photos").
 const errPhotoNotOnEquipment = "Photo not found on this equipment"
 
 // PutEquipmentPhoto sets the equipment's main photo (doc/file-storage.md,

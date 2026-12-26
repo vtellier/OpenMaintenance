@@ -630,7 +630,7 @@ func TestSearchSpace_DocumentsReadFailureIsAnError(t *testing.T) {
 }
 
 // Issue #318, review: a row whose picture is its equipment's shows the
-// equipment's emoji when it has no photo (doc/gui/photos.md, "Equipment
+// equipment's emoji when it has no main photo (doc/gui/photos.md, "Main
 // photo"), and a photo whose file is gone from the server is never sent as
 // photo_url. A past work's row never shows its equipment's picture: its
 // fallback is a check mark.

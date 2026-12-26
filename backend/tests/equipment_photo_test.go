@@ -16,10 +16,10 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
 )
 
-// Issue #317, slice 1: the photo of an equipment (doc/file-storage.md,
-// "Equipment photo"). One photo at most, kept under files/equipments/{id}/photo/,
-// uploaded with PUT (replacing the one there is), served inline, removed with
-// DELETE — 204 also when there is none.
+// Issue #317, slice 1: the main photo of an equipment (doc/file-storage.md,
+// "Equipment photos"). One at most, kept under files/equipments/{id}/photo/,
+// uploaded with PUT, served inline; DELETE stops using it — 204 also when
+// there is none.
 
 func uploadEquipmentPhoto(t *testing.T, e *echo.Echo, equipmentID int, filename string, content []byte) *httptest.ResponseRecorder {
 	t.Helper()
@@ -212,7 +212,7 @@ func mustPutEquipmentPhotoFrom(t *testing.T, e *echo.Echo, equipmentID int, from
 
 // "Use as the equipment's photo" copies one of the equipment's task or
 // intervention photos: the copy is the equipment's own file, so deleting the
-// original later changes nothing (doc/gui/photos.md, "Equipment photo").
+// original later changes nothing (doc/gui/photos.md, "Main photo").
 func TestEquipmentPhoto_PutFromCopiesATaskPhoto(t *testing.T) {
 	e, h, baseDir := newTestServer(t)
 	eqID := seedEquipment(t, h)
