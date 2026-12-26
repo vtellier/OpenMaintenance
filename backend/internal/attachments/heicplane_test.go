@@ -29,7 +29,10 @@ func testYCbCr(w, h int) *image.YCbCr {
 }
 
 // samePixels reports whether a and b cover the same rectangle with the same
-// colours.
+// colours, compared at the 8 bits per channel oriented() keeps: a YCbCr's or
+// an NRGBA64's RGBA() answers 16-bit precise values, which never equal the
+// 8-bit replicated ones of the RGBA oriented() builds, so both sides are
+// shifted down before comparing.
 func samePixels(a, b image.Image) bool {
 	if a.Bounds() != b.Bounds() {
 		return false
@@ -39,7 +42,7 @@ func samePixels(a, b image.Image) bool {
 		for x := r.Min.X; x < r.Max.X; x++ {
 			ra, ga, ba, aa := a.At(x, y).RGBA()
 			rb, gb, bb, ab := b.At(x, y).RGBA()
-			if ra != rb || ga != gb || ba != bb || aa != ab {
+			if ra>>8 != rb>>8 || ga>>8 != gb>>8 || ba>>8 != bb>>8 || aa>>8 != ab>>8 {
 				return false
 			}
 		}
