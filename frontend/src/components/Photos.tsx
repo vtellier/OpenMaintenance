@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ChangeEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { AddPhotos, useAddPhotos } from '@/components/AddPhotos'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { Icon } from '@/components/icons'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import type { ViewerImage } from '@/components/PhotoViewer'
-import { signedOutMessage } from '@/lib/format'
-import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoAltText, photoThumbnailUrl, taskPhotos, uploadPhotos } from '@/lib/photos'
+import { deletePhoto, interventionPhotos, photoAltText, photoThumbnailUrl, setMainPhotoFrom, taskPhotos } from '@/lib/photos'
 import { toFileRow } from '@/lib/rows'
 import type { FileRow } from '@/lib/rows'
 import type { MenuItem } from '@/lib/menuItems'
@@ -25,7 +24,7 @@ interface PhotosProps {
   ownerId: number
   /** What the photos belong to, for their alt text (doc/gui/design.md, "Accessibility"). */
   ownerName: string
-  /** The equipment the photos belong to: the viewer's ⋯ can then copy one as its photo. */
+  /** The equipment the photos belong to: the viewer's ⋯ can then make one its main photo. */
   equipmentId?: number
 }
 
@@ -48,19 +47,15 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
   const [photos, setPhotos] = useState<FileRow[]>([])
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // The reason of each photo the last choice refused, under the grid.
-  const [refusals, setRefusals] = useState<string[]>([])
-  // The uploads of the choice in flight: how many are finished, how many were picked.
-  const [adding, setAdding] = useState<{ finished: number; total: number } | null>(null)
   // The stored name of the photo being deleted.
   const [deletingName, setDeletingName] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<FileRow | null>(null)
   // The reason the last delete failed, shown in the confirmation.
   const [confirmError, setConfirmError] = useState<string | null>(null)
   const [viewing, setViewing] = useState<FileRow | null>(null)
-  // A refusal in the viewer, e.g. a failed copy as the equipment's photo.
+  // A refusal in the viewer, e.g. a failed choice of the main photo.
   const [viewerError, setViewerError] = useState<string | null>(null)
-  // The message at the bottom, e.g. once a photo is copied as the equipment's.
+  // The message at the bottom, e.g. once a photo is used as the main one.
   const [message, setMessage] = useState<string | null>(null)
 
   // Two reloads can overlap, and the older one's response can land last. Each
@@ -92,26 +87,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
     }
   }, [reload])
 
-  async function onUploadChange(e: ChangeEvent<HTMLInputElement>) {
-    // Read before the first await: React clears currentTarget once the
-    // handler returns, and emptying the field empties its live FileList.
-    const input = e.currentTarget
-    const files = input.files ? Array.from(input.files) : []
-    if (adding !== null || files.length === 0) return
-    setAdding({ finished: 0, total: files.length })
-    setRefusals([])
-    setError(null)
-    // A refusal does not stop the others of the same choice: each keeps its
-    // reason, shown under the grid.
-    const reasons = await uploadPhotos(files, photoOwner, (finished, total) => setAdding({ finished, total }))
-    setAdding(null)
-    setRefusals(reasons)
-    // Reloaded even when every photo failed: an answer can be lost once the
-    // photo is stored (#343). Not when signed out: a read answered 401 leaves
-    // the page (#349).
-    if (!reasons.includes(signedOutMessage)) await reload()
-    input.value = ''
-  }
+  const addPhotos = useAddPhotos(photoOwner, () => reload())
 
   async function onConfirmDelete() {
     const f = confirmDelete
@@ -146,21 +122,23 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
   }))
   const viewerIndex = viewing == null ? -1 : viewable.findIndex(f => f.name === viewing.name)
 
-  async function onUseAsEquipmentPhoto() {
+  // The equipment has its own copy: choosing the same photo again uses it
+  // (doc/gui/photos.md, "Main photo"), so this is offered on every photo here.
+  async function onUseAsMainPhoto() {
     if (equipmentId == null || viewing == null) return
-    const result = await copyAsEquipmentPhoto(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, viewing.url)
+    const result = await setMainPhotoFrom(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, viewing.url)
     if (result.kind === 'error') {
       setViewerError(result.message)
       return
     }
     setViewerError(null)
-    setMessage('Used as the equipment\'s photo.')
+    setMessage('Used as main photo.')
   }
 
   // The viewer's ⋯ menu, re-made on every render so Download and Delete photo
   // follow the photo being viewed.
   const viewerMenuItems: MenuItem[] | undefined = viewing == null ? undefined : [
-    ...(equipmentId != null ? [{ label: 'Use as the equipment\'s photo', onSelect: onUseAsEquipmentPhoto }] : []),
+    ...(equipmentId != null ? [{ label: 'Use as main photo', onSelect: onUseAsMainPhoto }] : []),
     { label: 'Download', href: viewing.url, download: viewing.originalName },
     { label: 'Delete photo', danger: true, onSelect: () => setConfirmDelete(viewing) },
   ]
@@ -207,12 +185,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
         {owner === 'intervention' && <h2>Photos</h2>}
         {error && <div className="flash flash--error">{error}</div>}
         {!bareAdd && content}
-        {refusals.map((reason, i) => <div key={`${i}-${reason}`} className="flash flash--error">{reason}</div>)}
-        <label className="photo-add">
-          <Icon name="plus" />
-          {adding === null ? 'Add a photo' : addingText(adding)}
-          <input type="file" accept="image/*" multiple className="visually-hidden" onChange={onUploadChange} disabled={adding !== null} />
-        </label>
+        <AddPhotos {...addPhotos} />
       </div>
       {confirmDelete && (
         <ConfirmDialog
@@ -243,7 +216,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
         />
       )}
       <Message text={message} onExpire={() => setMessage(null)} />
-      <LeaveGuard unsaved={adding !== null} />
+      <LeaveGuard unsaved={addPhotos.adding !== null} />
     </>
   )
 }

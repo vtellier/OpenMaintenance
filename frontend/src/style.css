@@ -2622,6 +2622,22 @@ code {
   background: repeating-linear-gradient(45deg, transparent, transparent 6px, var(--border) 6px, var(--border) 7px);
 }
 
+/* The "Main" label on the equipment's main photo (doc/gui/photos.md, "Photo
+   grid"), over the thumbnail, which keeps the clicks. */
+.photo-thumb__main {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
 /* The ⋯ of a missing photo, in the corner the × of a present one held. */
 .photo-thumb .more-menu {
   position: absolute;
@@ -2648,6 +2664,19 @@ code {
   border-radius: var(--radius-picture);
   font-weight: 700;
   color: var(--link);
+  cursor: pointer;
+}
+
+/* "Add its photo" opening the chooser is a button with the same look. */
+button.photo-add {
+  width: 100%;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+}
+
+/* A photo of the chooser is chosen, not zoomed; it holds its "Main" label. */
+.photo-thumb__button--choose {
   cursor: pointer;
 }
 
@@ -3232,7 +3261,8 @@ a.space-row:hover {
   gap: 2px;
 }
 
-.report-task {
+.report-task,
+.arrange-row {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -3240,15 +3270,18 @@ a.space-row:hover {
   border-top: 2px solid transparent;
 }
 
-.report-task--dragged {
+.report-task--dragged,
+.arrange-row--dragged {
   opacity: 0.5;
 }
 
-.report-task--drop-before {
+.report-task--drop-before,
+.arrange-row--drop-before {
   border-top-color: var(--accent);
 }
 
-.report-task__drop-end {
+.report-task__drop-end,
+.arrange-row__drop-end {
   border-top: 2px solid var(--accent);
 }
 
@@ -3285,14 +3318,24 @@ a.space-row:hover {
 }
 
 .report-task__handle,
-.button.report-task__move {
+.button.report-task__move,
+.arrange-row__handle,
+.button.arrange-row__move {
   flex: none;
   min-width: 32px;
   min-height: 32px;
   padding: 0;
 }
 
-.report-task__handle {
+/* The 32 px are the report's own exception (doc/gui/report.md). */
+.arrange-row__handle,
+.button.arrange-row__move {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.report-task__handle,
+.arrange-row__handle {
   border: 0;
   background: none;
   color: var(--muted);
@@ -4247,9 +4290,10 @@ div.doc-row__open {
   line-height: 1;
 }
 
-/* The edit form's photo: the current one, with Change and Remove. */
+/* The edit form's main photo: the current one, with Change and Show the icon instead. */
 .equipment-photo-field {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -4260,6 +4304,34 @@ div.doc-row__open {
   object-fit: cover;
   border-radius: 12px;
   display: block;
+}
+
+/* "Arrange the photos": a row per photo of the equipment's own, its name
+   between its thumbnail and the move buttons. */
+.arrange-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.arrange-row__thumb {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.arrange-row__thumb--missing {
+  border: 1px solid var(--border);
+  background: repeating-linear-gradient(45deg, transparent, transparent 6px, var(--border) 6px, var(--border) 7px);
+}
+
+.arrange-row__name {
+  flex: 1;
+  min-width: 0;
+  margin-left: 6px;
+  overflow-wrap: anywhere;
 }
 
 /* The notes sit right under the equipment's name, as the approved

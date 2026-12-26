@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
-import type { ChangeEvent, ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, ReactNode, RefObject } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
+import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import { apiConfig, saveStepConfig } from '@/api/config'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
 import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
+import { MainPhotoButton } from '@/components/MainPhotoButton'
+import { MainPhotoChooser } from '@/components/MainPhotoChooser'
 import { PageTopBar } from '@/components/PageTopBar'
 import { useEscapeToClose } from '@/hooks/useEscapeToClose'
 import { useLeaveGuard } from '@/hooks/useLeaveGuard'
@@ -15,7 +18,7 @@ import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { canSaveEdit, decommissioningInvalid, editFormOf, COMMISSIONED_AT_HINT, DECOMMISSIONED_AT_HINT, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
 import { isDirty } from '@/lib/formDialog'
-import { removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { choosablePhotos, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { readingFromInput } from '@/lib/hoursForm'
 import { COMMISSIONED_AT_HASH, DECOMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import { photoThumbnailUrl } from '@/lib/photos'
@@ -31,10 +34,11 @@ const groupApi = new GroupApi(apiConfig)
 /**
  * Edit equipment: its fields, its group, its decommissioning date and its
  * hour-meter, which asks for a reading only while turning it on
- * (doc/gui/equipments.md). Its photo sits between the notes and the icon —
- * Add its photo, or Change and Remove — each saved at once on its own route,
- * whatever the form's Save or Cancel does (doc/gui/photos.md, "Equipment
- * photo"). While it saves, the form is locked. With something changed,
+ * (doc/gui/equipments.md). Its main photo sits between the notes and the icon
+ * — Add its photo, or Change and Show the icon instead, both of the first two
+ * opening the chooser when there is a photo to choose — each saved at once on
+ * its own route, whatever the form's Save or Cancel does (doc/gui/photos.md,
+ * "Main photo"). While it saves, the form is locked. With something changed,
  * leaving the page asks first.
  */
 export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
@@ -44,10 +48,18 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   // The form's values as it opened, to tell whether something changed.
   const [opened, setOpened] = useState<EquipmentEditValues | null>(null)
   const [groups, setGroups] = useState<GroupRow[]>([])
-  // The equipment's photo, and the change in flight, if any.
+  // The equipment's main photo, and the change in flight, if any.
   const [photo, setPhoto] = useState<FileInfo | null>(null)
-  const [photoBusy, setPhotoBusy] = useState<'add' | 'change' | 'remove' | null>(null)
+  const [photoBusy, setPhotoBusy] = useState<'add' | 'change' | 'stop' | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
+  // The equipment's photos, to choose the main one from, and whether the
+  // chooser is open.
+  const [photos, setPhotos] = useState<EquipmentPhoto[]>([])
+  const [choosing, setChoosing] = useState(false)
+  // The Main photo field, and whether its first control is owed the focus:
+  // Show the icon instead goes with the photo.
+  const photoFieldRef = useRef<HTMLDivElement>(null)
+  const focusPhotoField = useRef(false)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,8 +74,12 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           equipmentApi.getEquipment({ id: equipmentId }, { signal }),
           groupApi.listGroups({ slug }, { signal }),
         ])
+        // Only once the equipment is found. Unread, the file picker opens
+        // in place of the chooser.
+        const loadedPhotos = await equipmentApi.listEquipmentPhotos({ id: equipmentId }, { signal }).catch(() => [])
         if (signal.aborted) return
         const row = toEquipmentRow(equipment)
+        setPhotos(loadedPhotos)
         setGroups(loadedGroups.map(toGroupRow))
         const values = editFormOf(row)
         setOpened(values)
@@ -79,12 +95,31 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     return () => controller.abort()
   }, [slug, equipmentId])
 
+  // Once the field's controls are usable again.
+  useEffect(() => {
+    if (!focusPhotoField.current || photoBusy != null) return
+    focusPhotoField.current = false
+    photoFieldRef.current?.querySelector<HTMLElement>('button, input')?.focus()
+  }, [photoBusy])
+
   const todayDate = today()
 
   // Leaving asks while the form holds changes, or its photo is not stored yet.
   const unsaved = isDirty(opened, form) || photoBusy === 'add' || photoBusy === 'change'
   const { pendingLeave, leave, keep, release } = useLeaveGuard(unsaved)
   useEscapeToClose(pendingLeave !== null, keep)
+
+  // After each change: the main photo, and those to choose it from.
+  async function reloadPhoto() {
+    try {
+      const [equipment, loadedPhotos] = await Promise.all([
+        equipmentApi.getEquipment({ id: equipmentId }),
+        equipmentApi.listEquipmentPhotos({ id: equipmentId }),
+      ])
+      setPhoto(toEquipmentRow(equipment).photo ?? null)
+      setPhotos(loadedPhotos)
+    } catch { /* what shows stays; a read answered 401 leaves the page */ }
+  }
 
   // The photo is saved at once, on its own route: the form's Save or Cancel
   // never carries it.
@@ -98,18 +133,25 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     setPhotoError(null)
     const result = await uploadEquipmentPhoto(file, equipmentId, equipmentApi)
     if ('error' in result) setPhotoError(result.error)
-    else setPhoto(result.photo)
+    else {
+      setPhoto(result.photo)
+      await reloadPhoto()
+    }
     setPhotoBusy(null)
     input.value = ''
   }
 
-  async function onPhotoRemove() {
+  async function onShowIcon() {
     if (photoBusy != null) return
-    setPhotoBusy('remove')
+    setPhotoBusy('stop')
     setPhotoError(null)
-    const failure = await removeEquipmentPhoto(equipmentId, equipmentApi)
+    const failure = await stopUsingMainPhoto(equipmentId, equipmentApi)
     if (failure !== null) setPhotoError(failure)
-    else setPhoto(null)
+    else {
+      setPhoto(null)
+      focusPhotoField.current = true
+      await reloadPhoto()
+    }
     setPhotoBusy(null)
   }
 
@@ -150,12 +192,26 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           photo={photo}
           photoBusy={photoBusy}
           photoError={photoError}
+          photoFieldRef={photoFieldRef}
+          choosable={choosablePhotos(photos).length > 0}
+          onChoose={() => { setPhotoError(null); setChoosing(true) }}
           onChange={setForm}
           onPhotoChange={onPhotoChange}
-          onPhotoRemove={onPhotoRemove}
+          onShowIcon={onShowIcon}
           onGroupCreated={g => setGroups(gs => [...gs, g])}
           onSubmit={() => onSubmit(false)}
         />
+
+        {choosing && (
+          <MainPhotoChooser
+            equipmentId={equipmentId}
+            equipmentName={opened?.name ?? ''}
+            photos={photos}
+            reload={reloadPhoto}
+            onClose={() => setChoosing(false)}
+            replacementRef={photoFieldRef}
+          />
+        )}
 
         {showConfirmTracks && (
           turningOn(form) ? (
@@ -190,20 +246,24 @@ interface EditFormProps {
   today: CalendarDate
   backHref: string
   saving: boolean
-  /** The equipment's photo, null while there is none. */
+  /** The equipment's main photo, null while there is none. */
   photo: FileInfo | null
   /** The photo change in flight, if any. */
-  photoBusy: 'add' | 'change' | 'remove' | null
+  photoBusy: 'add' | 'change' | 'stop' | null
   photoError: string | null
+  photoFieldRef: RefObject<HTMLDivElement | null>
+  /** There is a photo to choose the main one from. */
+  choosable: boolean
+  onChoose: () => void
   onChange: (form: EquipmentEditValues) => void
   onPhotoChange: (e: ChangeEvent<HTMLInputElement>) => void
-  onPhotoRemove: () => void
+  onShowIcon: () => void
   onGroupCreated: (group: GroupRow) => void
   onSubmit: () => void
 }
 
 /** The edit form's fields and its Cancel and Save buttons. */
-function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, onChange, onPhotoChange, onPhotoRemove, onGroupCreated, onSubmit }: EditFormProps) {
+function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, photoFieldRef, choosable, onChoose, onChange, onPhotoChange, onShowIcon, onGroupCreated, onSubmit }: EditFormProps) {
   const set = (fields: Partial<EquipmentEditValues>) => onChange({ ...form, ...fields })
   const hint = lastReadingHint(form)
 
@@ -219,25 +279,37 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         <label className="form-field__label">Notes</label>
         <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
       </div>
-      {/* The photo, saved at once on its own route, whatever Save or Cancel does. */}
-      <div className="form-field">
-        <label className="form-field__label">Photo</label>
+      {/* The main photo, saved at once on its own route, whatever Save or Cancel does. */}
+      <div className="form-field" ref={photoFieldRef}>
+        <label className="form-field__label">Main photo</label>
         {photo != null && !photo.missing ? (
           <div className="equipment-photo-field">
             <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url, 'small')} alt={photo.originalName} />
-            <label className="button button--secondary">
-              {photoBusy === 'change' ? 'Changing...' : 'Change'}
-              <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />
-            </label>
-            <button type="button" className="button button--secondary" onClick={onPhotoRemove} disabled={saving || photoBusy != null}>
-              {photoBusy === 'remove' ? 'Removing...' : 'Remove'}
+            <MainPhotoButton
+              className="button button--secondary"
+              label="Change"
+              busyLabel="Changing..."
+              busy={photoBusy === 'change'}
+              disabled={saving || photoBusy != null}
+              choosable={choosable}
+              onOpen={onChoose}
+              onFile={onPhotoChange}
+            />
+            <button type="button" className="button button--secondary" onClick={onShowIcon} disabled={saving || photoBusy != null}>
+              Show the icon instead
             </button>
           </div>
         ) : (
-          <label className="button button--secondary">
-            {photoBusy === 'add' ? 'Adding...' : 'Add its photo'}
-            <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />
-          </label>
+          <MainPhotoButton
+            className="button button--secondary"
+            label="Add its photo"
+            busyLabel="Adding..."
+            busy={photoBusy === 'add'}
+            disabled={saving || photoBusy != null}
+            choosable={choosable}
+            onOpen={onChoose}
+            onFile={onPhotoChange}
+          />
         )}
         {photoError && <div className="flash flash--error">{photoError}</div>}
       </div>

@@ -5,7 +5,7 @@ import type { Page, Locator } from '../fixtures'
  * Flow, not a bug: the photo viewer (doc/gui/photos.md, "Viewer") — full
  * screen on a dark background with the original photo, its position
  * ("2 of 5"), Previous and Next, the arrow keys, Escape and Close, and its ⋯
- * menu: Use as the equipment's photo, Download and Delete photo. Since #324
+ * menu: Use as main photo, Download and Delete photo. Since #324
  * slice 3 the intervention's photos live on its past-work page, not in the
  * edit form. The grid itself is pinned by photo-grid.spec.ts, a missing photo
  * by missing-file-says-so.spec.ts.
@@ -97,7 +97,7 @@ test('the viewer shows the original photo full screen, goes through the grid by 
   await expect(viewer).toHaveCount(0)
 })
 
-test('the viewer\'s ⋯ menu copies the photo as the equipment\'s photo, downloads it, and deletes it after the confirmation', async ({ page }) => {
+test('the viewer\'s ⋯ menu copies the photo as the main photo, downloads it, and deletes it after the confirmation', async ({ page }) => {
   const { eq, photos } = await openFormWithPhotos(page, 'Viewer Menu Winch', ['viewer-menu-1.png', 'viewer-menu-2.png'])
 
   await thumbButton(photos, 'viewer-menu-1.png').click()
@@ -107,9 +107,9 @@ test('the viewer\'s ⋯ menu copies the photo as the equipment\'s photo, downloa
 
   await viewer.getByRole('button', { name: 'More actions for viewer-menu-1.png' }).click()
   const menu = viewer.getByRole('menu')
-  // Use as the equipment's photo, Download, and Delete photo last.
+  // Use as main photo, Download, and Delete photo last.
   await expect(menu.getByRole('menuitem')).toHaveText([
-    'Use as the equipment\'s photo',
+    'Use as main photo',
     'Download',
     'Delete photo',
   ])
@@ -119,10 +119,10 @@ test('the viewer\'s ⋯ menu copies the photo as the equipment\'s photo, downloa
   await expect(download).toHaveAttribute('href', photoUrl!)
   await expect(download).toHaveAttribute('download', 'viewer-menu-1.png')
 
-  // Use as the equipment's photo copies it: the equipment has a photo now.
-  await menu.getByRole('menuitem', { name: 'Use as the equipment\'s photo' }).click()
+  // Use as main photo copies it: the equipment has a photo now.
+  await menu.getByRole('menuitem', { name: 'Use as main photo' }).click()
   // The nav bar keeps a status region of its own, so the message is found by its class.
-  await expect(page.locator('.message')).toContainText('Used as the equipment\'s photo.')
+  await expect(page.locator('.message')).toContainText('Used as main photo.')
   // The message stays clear of Previous and Next, which it covered at 1280 px.
   const messageBox = await page.locator('.message').boundingBox()
   const navBox = await viewer.locator('.photo-viewer__nav').boundingBox()

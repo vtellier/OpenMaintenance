@@ -359,11 +359,18 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 - [x] **v2.2.0 released** (2026-12-11): the equipment report (Milestone 30), task photos and more (Milestone 31)
 - [x] **v2.3.0 released** (2026-12-23): the optional second factor (Milestone 32), incomplete equipment, hour-meter replacement and more (Milestone 33)
 - [x] **v3.2.0 released** (2026-12-26): HEIC and AVIF photos (issue #363)
+- [x] **v3.3.0 released** (2026-12-26): several photos per equipment (issue #365)
 
 ## HEIC and AVIF photos (issue #363)
 
 - [x] HEIC and AVIF photos accepted on the three kinds of photo and converted to JPEG on upload, upright and in sRGB, within 300 MB of memory (ADR 0016)
 - [x] **Try again** in Log work compares upload keys, so a converted photo is not stored twice
+
+## Several photos per equipment (issue #365)
+
+- [x] Any number of photos of an equipment's own, in an order the user chooses (**Arrange**), with an optional main photo; schema 20
+- [x] The main photo chosen among all its photos, its tasks' and past work's included; the next one takes over when it is deleted
+- [x] CI splits the browser tests over several runners
 
 ## Future (post-V1)
 

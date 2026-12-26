@@ -22,16 +22,16 @@ A component of the maintained system (e.g. "Main Engine", "Family Car", "House H
 | `icon`            | string    | yes      | A single emoji used as the equipment's marker. Defaults to `🔧`; always has a value. |
 | `group_id`        | int       | no       | FK to [Group](#group). The group the equipment belongs to; absent (null) when it belongs to none. |
 | `space_id`        | int       | yes      | FK to the [space](./spaces.md) the equipment belongs to. Set at creation from the route's path; never changes. The API shows the space's slug instead, as `space`. |
-| `photo`           | object    | computed | The equipment's photo, a [`File`](./file-storage.md#file-object); absent when it has none. See [Visual identity](#visual-identity-icon). |
+| `photo`           | object    | computed | The equipment's main photo, a [`File`](./file-storage.md#file-object); absent when it has none, even if it has other photos. See [Visual identity](#visual-identity-icon). |
 | `missing`         | list      | computed | The values only the user can give that the equipment lacks: `hours_reading`; absent when it lacks nothing. Never stored. See [Incomplete](#incomplete). |
 | `created_at`      | timestamp | yes      | Auto                                                    |
 | `updated_at`      | timestamp | yes      | Auto                                                    |
 
 ### Visual identity (icon)
 
-An equipment is recognised by its **photo**, wherever it is shown. It has one at most, added, changed and removed on its own, never through the create or edit request ([file-storage.md](./file-storage.md#equipment-photo)).
+An equipment is recognised by its **main photo**, wherever it is shown. It is one of the equipment's own photos, or none: an equipment can have photos and no main photo. Photos are added, chosen, ordered and deleted on their own, never through the create or edit request ([file-storage.md](./file-storage.md#equipment-photos)).
 
-Without a photo, its **`icon`** stands in: a single emoji (default `🔧`), mandatory, so an equipment always has a picture. It is chosen in the create and edit forms, from a searchable, categorized picker of all emojis (no text field), with a Reset to 🔧. The picker's emoji data is bundled locally so it works offline.
+Without a main photo, its **`icon`** stands in: a single emoji (default `🔧`), mandatory, so an equipment always has a picture. It is chosen in the create and edit forms, from a searchable, categorized picker of all emojis (no text field), with a Reset to 🔧. The picker's emoji data is bundled locally so it works offline.
 
 ### Group membership
 
@@ -585,6 +585,10 @@ Like every migration, it runs once, after the startup backup, and an older binar
 
 Schema 19 (#363) adds `intervention_files.upload_key` (`TEXT`, null): a random key the browser makes when the photo is chosen in Log work, stored with the photo and answered in its `File`, so **Try again** tells a photo already sent from a new one by the key, not by downloading the stored bytes. Existing rows keep none. A copy to another intervention carries the same key.
 
+## Upgrade (schema 20): several photos per equipment
+
+Schema 20 (#365) rebuilds [`equipment_photos`](#equipment_photos) without its one-row-per-equipment limit and adds `position`, `is_main` and `copied_from`. Every existing photo becomes its equipment's main photo, at position 0, so nothing changes on screen. Its `copied_from` stays null: a photo copied from a job before the upgrade still shows beside its original.
+
 ## File attachment tables
 
 See [file-storage.md](./file-storage.md) for the full storage design.
@@ -602,14 +606,17 @@ Documents (manuals, invoices, warranties) attached to an equipment.
 
 ### `equipment_photos`
 
-The photo of an equipment, one at most. Added by schema 18.
+The photos of an equipment's own. Added by schema 18 with one at most, any number since schema 20.
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| `equipment_id` | int | yes | FK → equipment.id, unique |
+| `equipment_id` | int | yes | FK → equipment.id |
 | `file_path` | string | yes | PK. Relative path to the file (e.g. `files/equipments/12/photo/abc123.jpg`) |
 | `original_name` | string | yes | The name the file was uploaded under |
 | `uploaded_at` | timestamp | yes | |
+| `position` | int | yes | Its place in the order the user chose, from 0 |
+| `is_main` | bool | yes | Whether it is the main photo. One per equipment at most, kept by a partial unique index |
+| `copied_from` | string | no | The `file_path` of the task or intervention photo it was copied from; null for an upload |
 
 ### `task_files`
 

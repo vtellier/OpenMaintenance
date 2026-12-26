@@ -56,7 +56,7 @@ export function taskPhotos(taskId: number, api: TaskPhotoApi): PhotoOwner {
  */
 export async function uploadPhotos(
   files: Blob[],
-  owner: PhotoOwner,
+  owner: Pick<PhotoOwner, 'upload'>,
   onProgress?: (finished: number, total: number) => void,
 ): Promise<string[]> {
   const refusals: string[] = []
@@ -156,24 +156,25 @@ export function swipeStep(dx: number, dy: number, zoomed = false): number {
   return Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : 0
 }
 
-/** The answer of copying a photo as the equipment's photo. */
-export type CopyPhotoResult = { kind: 'ok' } | { kind: 'error', message: string }
+/** What making a photo the main one by its address came to: the main photo's stored name, or the reason. */
+export type SetMainPhotoResult = { kind: 'ok', name: string } | { kind: 'error', message: string }
 
 /**
- * Copies one of the equipment's task or intervention photos as the
- * equipment's photo, through the JSON `from` body of PUT /equipments/{id}/photo
- * (doc/file-storage.md, "Equipment photo"): the bytes never go through the
- * browser, and deleting the original later changes nothing. The generated
- * client only sends the multipart form, so the call goes through fetch.
- * Resolves to 'ok' once copied, to the server's reason (or "Could not use the
- * photo" when it gives none) on a refusal, and on a 401 to the signed-out
- * message, as any write.
+ * Makes a photo the equipment's main one, named by its address, through the
+ * JSON `from` body of PUT /equipments/{id}/photo (doc/file-storage.md,
+ * "Equipment photos"): one of the equipment's own is only marked, a task's or
+ * an intervention's is copied, once, so deleting the original later changes
+ * nothing. The bytes never go through the browser. The generated client only
+ * sends the multipart form, so the call goes through fetch. Resolves to 'ok'
+ * with the stored name of the main photo, to the server's reason (or "Could
+ * not use the photo" when it gives none) on a refusal, and on a 401 to the
+ * signed-out message, as any write.
  */
-export async function copyAsEquipmentPhoto(
+export async function setMainPhotoFrom(
   endpoint: string,
   photoUrl: string,
   fetchFn: typeof fetch = fetch,
-): Promise<CopyPhotoResult> {
+): Promise<SetMainPhotoResult> {
   let response: Response
   try {
     response = await fetchFn(endpoint, {
@@ -181,11 +182,11 @@ export async function copyAsEquipmentPhoto(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: photoUrl }),
     })
+    if (response.ok) return { kind: 'ok', name: (await response.json()).name }
   } catch {
     return { kind: 'error', message: 'Could not use the photo' }
   }
   if (response.status === 401) return { kind: 'error', message: signedOutMessage }
-  if (response.ok) return { kind: 'ok' }
   try {
     const json = await response.json()
     if (typeof json.error === 'string') return { kind: 'error', message: json.error }

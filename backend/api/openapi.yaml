@@ -454,16 +454,18 @@ paths:
   /equipments/{id}/photo:
     put:
       operationId: putEquipmentPhoto
-      summary: Set the equipment's photo
+      summary: Set the equipment's main photo
       description: >
-        Set the equipment's photo, replacing the one there is (doc/file-storage.md,
-        "Equipment photo"): upload it as the `file` part of a multipart form, or,
-        with a JSON body `{"from": "<url>"}`, copy a photo of one of this
-        equipment's tasks or interventions, `from` being its File.url. Answers
-        the File; its address changes with each new photo. Only image files are
-        accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF), up to 10 MB; a HEIC or AVIF photo is
-        converted to JPEG on upload and kept under its name with a `.jpg`
-        extension.
+        Set the equipment's main photo (doc/file-storage.md, "Equipment
+        photos"): upload it as the `file` part of a multipart form, which adds
+        it at the end of the equipment's own photos; or, with a JSON body
+        `{"from": "<url>"}`, name one of its own photos, or a photo of one of
+        its tasks or interventions, which is copied and added at the end,
+        `from` being its File.url; one already copied is not copied again, its
+        copy becoming the main one. The previous main photo is kept. Answers the
+        File. Only image files are accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF),
+        up to 10 MB; a HEIC or AVIF photo is converted to JPEG on upload and
+        kept under its name with a `.jpg` extension.
       tags:
         - Equipment
       parameters:
@@ -494,10 +496,10 @@ paths:
               properties:
                 from:
                   type: string
-                  description: The URL of one of this equipment's task or intervention photos to copy (a File.url value)
+                  description: The URL of one of this equipment's own photos, or of a photo of one of its tasks or interventions (a File.url value)
       responses:
         '200':
-          description: The photo, set
+          description: The main photo, set
           content:
             application/json:
               schema:
@@ -520,8 +522,10 @@ paths:
           description: Unsupported media type
     delete:
       operationId: deleteEquipmentPhoto
-      summary: Remove the equipment's photo
-      description: Remove the equipment's photo. Answers 204 also when it has none.
+      summary: Stop using the equipment's main photo
+      description: >
+        Stop using the main photo. The photo is kept among the equipment's own
+        photos. Answers 204 also when there is none.
       tags:
         - Equipment
       parameters:
@@ -533,7 +537,7 @@ paths:
           description: ID of the equipment
       responses:
         '204':
-          description: Photo removed, or there was none
+          description: The equipment has no main photo
         '404':
           description: Equipment not found
           content:
@@ -543,8 +547,8 @@ paths:
   /equipments/{id}/photo/{filename}:
     get:
       operationId: getEquipmentPhoto
-      summary: Serve the equipment's photo
-      description: Serve the raw bytes of the equipment's photo inline so it can be displayed. The `size` parameter answers a small copy of it rather than the original (doc/file-storage.md, "Small copies of photos").
+      summary: Serve a photo of the equipment's own
+      description: Serve the raw bytes of one of the equipment's own photos, main or not, inline so it can be displayed. The `size` parameter answers a small copy of it rather than the original (doc/file-storage.md, "Small copies of photos").
       tags:
         - Equipment
       parameters:
@@ -576,10 +580,12 @@ paths:
       operationId: listEquipmentPhotos
       summary: List all the photos of an equipment
       description: >
-        Answer the equipment's own photo, its tasks' and its interventions',
-        newest first (doc/file-storage.md, "All the photos of an equipment").
-        Each is a File with its `source`: where the photo comes from. A photo
-        whose file is gone stays in the list, flagged `missing`.
+        Answer the equipment's own photos in their order, then its tasks' and
+        its interventions', newest first (doc/file-storage.md, "All the photos
+        of an equipment"). Each is a File with its `source`, where the photo
+        comes from, `main`, and `copied_from` for a copy whose original is still
+        there; a photo that has such a copy is left out. A photo whose file is
+        gone stays in the list, flagged `missing`.
       tags:
         - Equipment
       parameters:
@@ -591,7 +597,7 @@ paths:
           description: ID of the equipment
       responses:
         '200':
-          description: The photos, newest first
+          description: The photos, the equipment's own first
           content:
             application/json:
               schema:
@@ -600,6 +606,137 @@ paths:
                   $ref: '#/components/schemas/EquipmentPhoto'
         '404':
           description: Equipment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: addEquipmentPhoto
+      summary: Add a photo to the equipment
+      description: >
+        Upload a photo of the equipment's own, added at the end of their order.
+        It becomes the main photo when the equipment had none of its own. Only
+        image files are accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF), up to
+        10 MB; a HEIC or AVIF photo is converted to JPEG on upload and kept
+        under its name with a `.jpg` extension.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The photo to upload
+      responses:
+        '201':
+          description: The photo, added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileInfo'
+        '400':
+          description: The form could not be read or has no `file` part (`missing file`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Equipment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: File exceeds the maximum allowed size
+        '415':
+          description: Unsupported media type
+  /equipments/{id}/photos/order:
+    put:
+      operationId: orderEquipmentPhotos
+      summary: Set the order of the equipment's own photos
+      description: >
+        Set the order of the equipment's own photos: `names` holds every one of
+        them exactly once (doc/file-storage.md, "Equipment photos"). It does not
+        change which one is the main photo.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - names
+              properties:
+                names:
+                  type: array
+                  items:
+                    type: string
+                  description: The stored names (FileInfo.name) of the equipment's own photos, in the order wanted
+      responses:
+        '204':
+          description: Order stored
+        '404':
+          description: Equipment not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The list names a photo twice, leaves one out or names one that is not there (`The photos have changed. Close and try again.`); nothing is stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /equipments/{id}/photos/{filename}:
+    delete:
+      operationId: deleteEquipmentPhotoFile
+      summary: Delete a photo of the equipment's own
+      description: >
+        Delete one of the equipment's own photos. When it was the main one, the
+        next in the order becomes it, or the first when it was the last.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+        - in: path
+          name: filename
+          schema:
+            type: string
+          required: true
+          description: Stored filename of the photo (the FileInfo.name value)
+      responses:
+        '204':
+          description: Photo deleted
+        '404':
+          description: Equipment not found, or no such photo
           content:
             application/json:
               schema:
@@ -3333,11 +3470,11 @@ components:
             - $ref: '#/components/schemas/FileInfo'
           readOnly: true
           description: >
-            Computed. The equipment's photo, a File; absent when it has none.
-            Set, changed and removed on its own routes (PUT, DELETE
-            /equipments/{id}/photo), never through the create or edit request.
-            Its address changes with each new photo, so a browser never shows
-            the old one. See doc/data-model.md, "Visual identity".
+            Computed. The equipment's main photo, a File; absent when it has
+            none, even if it has other photos. Chosen on its own routes (PUT,
+            DELETE /equipments/{id}/photo), never through the create or edit
+            request. Each photo has its own address, so a browser never shows
+            another one. See doc/data-model.md, "Visual identity".
         group_id:
           type: integer
           nullable: true
@@ -3843,8 +3980,14 @@ components:
         - type: object
           required:
             - source
+            - main
           properties:
             source:
+              $ref: '#/components/schemas/PhotoSource'
+            main:
+              type: boolean
+              description: True for the equipment's main photo.
+            copied_from:
               $ref: '#/components/schemas/PhotoSource'
     PhotoSource:
       type: object
@@ -3926,8 +4069,8 @@ components:
           type: string
           description: >
             The equipment's emoji, what the row shows when it has no picture
-            (doc/gui/photos.md, "Equipment photo"): an equipment's own row, a
-            task's or a document's whose equipment has no photo. Absent when
+            (doc/gui/photos.md, "Main photo"): an equipment's own row, a
+            task's or a document's whose equipment has no main photo. Absent when
             the row shows a photo, and on a past work's row, whose picture is
             a check mark.
         mime_type:

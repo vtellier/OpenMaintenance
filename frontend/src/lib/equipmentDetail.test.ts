@@ -148,7 +148,7 @@ describe('doneBeforeRows', () => {
 describe('the photo grid of the equipment page', () => {
   const photos = Array.from({ length: 8 }, (_, i) => ({ name: `p${i + 1}.png` }))
 
-  it('shows the 6 most recent, then the rest in place', () => {
+  it('shows the first 6, then the rest in place', () => {
     expect(photoGridVisible(photos, false).map(p => p.name)).toEqual(['p1.png', 'p2.png', 'p3.png', 'p4.png', 'p5.png', 'p6.png'])
     expect(photoGridVisible(photos, true)).toHaveLength(8)
     expect(photoGridVisible(photos.slice(0, 6), false)).toHaveLength(6)

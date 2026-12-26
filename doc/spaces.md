@@ -77,7 +77,7 @@ The routes that list or create rows take the space in their path:
 
 ### Rows by id
 
-The routes that name a row by id keep their path: `/api/equipments/{id}` with its hours, photo, documents and tasks; `/api/groups/{id}`; `/api/tasks/{id}` with its set-aside, its interventions and its photos; `/api/interventions/{id}` with its photos.
+The routes that name a row by id keep their path: `/api/equipments/{id}` with its hours, photos, documents and tasks; `/api/groups/{id}`; `/api/tasks/{id}` with its set-aside, its interventions and its photos; `/api/interventions/{id}` with its photos.
 
 - **A row outside the caller's spaces answers `404`**, with the same body as a row that does not exist ("Equipment not found", "Task not found"…), so nothing tells the two apart. Never `403`.
 - **The check is the row's space**:

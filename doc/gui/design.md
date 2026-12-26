@@ -79,7 +79,7 @@ Each color has a light and a dark value. A component names the token, never a va
 - **Sizes**: page title 30 px, section title 21 px, card title 16 px, text 16 px, secondary text 14 px. Nothing is smaller than 12 px. A page title keeps the prototype's tight leading (line-height 1.1), so it sits close to what it introduces. Page titles and section titles have weight 800 everywhere; not concerned: the "may be overdue" title (16 px, weight 700), the titles inside the search panel, and the printed report.
 - **Line height**: the app's base line height is 1.45. Texts with their own line height keep it.
 - **Rounded shapes**: cards 22 px, buttons fully round, pictures in a list 14 px.
-- **Pictures first**: an equipment shows its [photo](./photos.md#equipment-photo), or its emoji on a `mint` background.
+- **Pictures first**: an equipment shows its [main photo](./photos.md#main-photo), or its emoji on a `mint` background.
 - **Icons** are drawn as inline SVG lines in one file of the app. No icon library.
 
 ## Common parts

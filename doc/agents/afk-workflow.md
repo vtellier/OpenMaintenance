@@ -67,7 +67,7 @@ Slice: <the slice's text from the issue>.
 Spec: <the files the issue links>. Read what this slice needs.
 Already in place: <one line per earlier slice>.
 Commit each green step, with #<N> in the message (the maintainer approved commits on this branch by starting the run). Leave pushing to the orchestrator.
-Tests: your own, red then green; at the end, `go test -tags noasm ./...` for backend work (the noasm tag is on every go command of the project, #363), and one `pnpm test` for frontend work. CI runs the full suites.
+Tests: in each cycle only your own, by name or by file, red then green; once at the end, `go test -tags noasm ./...` for backend work (the noasm tag is on every go command of the project, #363), and one `pnpm test` for frontend work. CI runs the full suites.
 Where the spec is silent, take the most conservative choice, and list it.
 Report in 15 lines at most: commits, tests run and their result, choices made where the spec was silent, anything left undone.
 ```

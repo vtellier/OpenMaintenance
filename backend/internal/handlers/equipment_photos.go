@@ -9,11 +9,13 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-// ListEquipmentPhotos answers all the photos of an equipment — its own, its
-// tasks' and its interventions' — newest first, each a File with its source
-// (doc/file-storage.md, "All the photos of an equipment"). The photos are
-// read in one query per kind; a photo whose file is gone stays in the list,
-// flagged missing, as any list of Files does.
+// ListEquipmentPhotos answers all the photos of an equipment — its own in
+// their order, then its tasks' and its interventions' newest first — each a
+// File with its source and whether it is the main photo (doc/file-storage.md,
+// "All the photos of an equipment"). A photo copied to the equipment's own
+// shows once, as the copy. The photos are read in one query per kind; a photo
+// whose file is gone stays in the list, flagged missing, as any list of Files
+// does.
 func (h *Handler) ListEquipmentPhotos(ctx echo.Context, id int) error {
 	equipment, ok, err := h.loadEquipment(ctx, id)
 	if !ok {
@@ -62,29 +64,50 @@ func (h *Handler) ListEquipmentPhotos(ctx echo.Context, id int) error {
 		return err
 	}
 
-	photos := make([]models.SourcedFile, 0, len(own)+len(taskPhotos)+len(interventionPhotos))
-	for _, a := range own {
-		photos = append(photos, models.SourcedFile{
-			File:   modelFile(equipmentPhotoURL(id), a),
-			Source: models.PhotoSource{Type: "equipment", ID: id, Name: equipment.Name},
-		})
-	}
+	others := make([]models.SourcedFile, 0, len(taskPhotos)+len(interventionPhotos))
 	for _, a := range taskPhotos {
-		photos = append(photos, models.SourcedFile{
+		others = append(others, models.SourcedFile{
 			File:   modelFile(taskPhotosURL(a.OwnerID), a.Attachment),
 			Source: models.PhotoSource{Type: "task", ID: a.OwnerID, Name: taskName[a.OwnerID]},
 		})
 	}
 	for _, a := range interventionPhotos {
-		photos = append(photos, models.SourcedFile{
+		others = append(others, models.SourcedFile{
 			File:   modelFile(photosURL(a.OwnerID), a.Attachment),
 			Source: interventionSource[a.OwnerID],
 		})
 	}
+	sourceOf := make(map[string]models.PhotoSource, len(others))
+	for _, p := range others {
+		sourceOf[p.Name] = p.Source
+	}
 
-	// Newest first.
-	sort.SliceStable(photos, func(i, j int) bool {
-		return photos[i].UploadedAt.After(photos[j].UploadedAt)
+	// The equipment's own come first, in their order. A copy says where its
+	// original comes from as long as that one is among the equipment's photos,
+	// and stands for it: the original is left out below.
+	photos := make([]models.SourcedFile, 0, len(own)+len(others))
+	copied := make(map[string]bool)
+	for _, a := range own {
+		photo := models.SourcedFile{
+			File:   modelFile(equipmentPhotoURL(id), a),
+			Source: models.PhotoSource{Type: "equipment", ID: id, Name: equipment.Name},
+			Main:   a.Main,
+		}
+		if source, ok := sourceOf[a.CopiedFrom]; ok {
+			photo.CopiedFrom = &source
+			copied[a.CopiedFrom] = true
+		}
+		photos = append(photos, photo)
+	}
+
+	// The others are newest first.
+	sort.SliceStable(others, func(i, j int) bool {
+		return others[i].UploadedAt.After(others[j].UploadedAt)
 	})
+	for _, p := range others {
+		if !copied[p.Name] {
+			photos = append(photos, p)
+		}
+	}
 	return ctx.JSON(200, photos)
 }

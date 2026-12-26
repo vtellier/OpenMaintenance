@@ -3,27 +3,26 @@ import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { PhotoSource } from '@generated/api/models/PhotoSource'
 import { formatCalendarDate, fromApiDate } from '@/lib/calendar-date'
 import { extractErrorMessage } from '@/lib/format'
+import type { PhotoOwner } from '@/lib/photos'
 import { signedOutOr } from '@/lib/writeFailure'
 
-// The photo of an equipment (doc/gui/photos.md, "Equipment photo"): one photo
-// per equipment, used wherever the equipment is shown, with the emoji standing
-// in without one. It is set, changed and removed on its own routes, each saved
-// at once — Add its photo on the equipment page and in the edit form, Change
-// and Remove in the edit form — and the viewer of the page's Photos part copies
-// one of its task's or intervention's photos as it (copyAsEquipmentPhoto, in
-// photos.ts) and deletes a photo from where it comes from.
+// The photos of an equipment (doc/gui/photos.md, "Equipment photos"): any
+// number of its own, in an order, at most one of them its main photo, used
+// wherever the equipment is shown, with the emoji standing in without one.
+// Each choice is saved at once. A photo of one of its task's or intervention's
+// is made the main one by copying it (setMainPhotoFrom, in photos.ts).
 
-/** The part of the generated EquipmentApi the equipment's photo is set through. */
+/** The part of the generated EquipmentApi the main photo is uploaded through. */
 export interface EquipmentPhotoSetter {
   putEquipmentPhoto(req: { id: number, file: Blob }): Promise<FileInfo>
 }
 
-/** What setting the equipment's photo came to: the photo set, or the reason it was refused. */
+/** What setting the main photo came to: the photo set, or the reason it was refused. */
 export type EquipmentPhotoSet = { photo: FileInfo } | { error: string }
 
 /**
- * Sets the equipment's photo, replacing the one there is (PUT
- * /equipments/{id}/photo, doc/file-storage.md, "Equipment photo"). Resolves to
+ * Uploads a photo and makes it the main one; the others are kept (PUT
+ * /equipments/{id}/photo, doc/file-storage.md, "Equipment photos"). Resolves to
  * the photo set, or to the server's reason — "Could not add the photo" when it
  * gives none.
  */
@@ -35,38 +34,51 @@ export async function uploadEquipmentPhoto(file: Blob, equipmentId: number, api:
   }
 }
 
-/** The part of the generated EquipmentApi the equipment's photo is removed through. */
-export interface EquipmentPhotoRemover {
+/** The part of the generated EquipmentApi a photo of the equipment's own is added through. */
+export interface EquipmentPhotoAdder {
+  addEquipmentPhoto(req: { id: number, file: Blob }): Promise<unknown>
+}
+
+/**
+ * Where Add a photo sends the photos picked on the equipment page: the
+ * equipment's own, at the end of their order (POST /equipments/{id}/photos).
+ */
+export function equipmentPhotoUploads(equipmentId: number, api: EquipmentPhotoAdder): Pick<PhotoOwner, 'upload'> {
+  return { upload: file => api.addEquipmentPhoto({ id: equipmentId, file }) }
+}
+
+/** The part of the generated EquipmentApi the main photo is no longer used through. */
+export interface MainPhotoUnmarker {
   deleteEquipmentPhoto(req: { id: number }): Promise<unknown>
 }
 
 /**
- * Removes the equipment's photo (DELETE /equipments/{id}/photo). Resolves to
- * null on success, or to the message to show: "Failed to remove the photo"
- * whatever the backend says, or that the browser is signed out.
+ * Stops using the main photo, which is kept among the equipment's photos
+ * (DELETE /equipments/{id}/photo). Resolves to null on success, or to the
+ * message to show: "Failed to stop using the main photo" whatever the backend
+ * says, or that the browser is signed out.
  */
-export async function removeEquipmentPhoto(equipmentId: number, api: EquipmentPhotoRemover): Promise<string | null> {
+export async function stopUsingMainPhoto(equipmentId: number, api: MainPhotoUnmarker): Promise<string | null> {
   try {
     await api.deleteEquipmentPhoto({ id: equipmentId })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to remove the photo')
+    return signedOutOr(err, 'Failed to stop using the main photo')
   }
 }
 
 /**
- * Whether the viewer of the equipment page's Photos part offers Use as the
- * equipment's photo for this photo: only a task's or an intervention's photo
- * can be copied — the backend refuses anything else ("Photo not found on this
- * equipment") — and the equipment's own photo already is it.
+ * The first item of the viewer's ⋯ on the equipment page (doc/gui/photos.md,
+ * "Viewer"): every photo can be made the main one, and the main one can stop
+ * being it.
  */
-export function canUseAsEquipmentPhoto(photo: Pick<EquipmentPhoto, 'source'>): boolean {
-  return photo.source.type !== 'equipment'
+export function mainPhotoLabel(photo: Pick<EquipmentPhoto, 'main'>): string {
+  return photo.main ? 'Stop using as main photo' : 'Use as main photo'
 }
 
 /** The parts of the generated APIs a photo of the page's grid is deleted through, chosen by its source. */
 export interface SourcedPhotoDeleter {
-  equipments: EquipmentPhotoRemover
+  equipments: { deleteEquipmentPhotoFile(req: { id: number, filename: string }): Promise<unknown> }
   tasks: { deleteTaskFile(req: { id: number, filename: string }): Promise<unknown> }
   interventions: { deleteInterventionFile(req: { id: number, filename: string }): Promise<unknown> }
 }
@@ -82,7 +94,7 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
   try {
     switch (photo.source.type) {
       case 'equipment':
-        await apis.equipments.deleteEquipmentPhoto({ id: photo.source.id })
+        await apis.equipments.deleteEquipmentPhotoFile({ id: photo.source.id, filename: photo.name })
         break
       case 'task':
         await apis.tasks.deleteTaskFile({ id: photo.source.id, filename: photo.name })
@@ -95,6 +107,19 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
   } catch (err: unknown) {
     return signedOutOr(err, 'Failed to delete photo')
   }
+}
+
+/**
+ * The question before a photo of the page's grid is deleted
+ * (doc/gui/photos.md, "Viewer"). It says that the next one becomes the main
+ * photo only when that will happen: the main one goes, and the equipment has
+ * another photo of its own.
+ */
+export function deletePhotoQuestion(photo: EquipmentPhoto, photos: EquipmentPhoto[]): string {
+  const takenOver = photo.main && ownPhotos(photos).some(p => p.name !== photo.name)
+  return takenOver
+    ? 'Delete this photo? The next one becomes the main photo. This can\'t be undone.'
+    : 'Delete this photo? This can\'t be undone.'
 }
 
 /** What the viewer reads of where a photo comes from (doc/gui/photos.md, "Viewer"). */
@@ -127,5 +152,43 @@ export function photoSourceLine(source: PhotoSource, now: Date = new Date()): Ph
     }
     case 'equipment':
       return source.name ? { text: source.name } : null
+  }
+}
+
+/**
+ * The photos "Choose the main photo" offers (doc/gui/photos.md, "The
+ * chooser"): the equipment page's grid, in its order, a photo missing on the
+ * server left out. With none, "Add its photo" and "Change" open the file picker.
+ */
+export function choosablePhotos(photos: EquipmentPhoto[]): EquipmentPhoto[] {
+  return photos.filter(p => !p.missing)
+}
+
+/** The equipment's own photos among the grid's, in their order: the ones that can be arranged. */
+export function ownPhotos(photos: EquipmentPhoto[]): EquipmentPhoto[] {
+  return photos.filter(p => p.source.type === 'equipment')
+}
+
+/** Whether "Arrange" stands beside the title Photos: from 2 photos of its own (doc/gui/photos.md, "Order of the photos"). */
+export function showsArrange(photos: EquipmentPhoto[]): boolean {
+  return ownPhotos(photos).length >= 2
+}
+
+/** The part of the generated EquipmentApi the order of the photos is saved through. */
+export interface EquipmentPhotoOrderer {
+  orderEquipmentPhotos(req: { id: number, orderEquipmentPhotosRequest: { names: string[] } }): Promise<unknown>
+}
+
+/**
+ * Saves the order of the equipment's own photos, named by their stored names
+ * (PUT /equipments/{id}/photos/order). Resolves to null on success, or to the
+ * server's reason, as when the photos have changed meanwhile.
+ */
+export async function saveEquipmentPhotoOrder(equipmentId: number, names: string[], api: EquipmentPhotoOrderer): Promise<string | null> {
+  try {
+    await api.orderEquipmentPhotos({ id: equipmentId, orderEquipmentPhotosRequest: { names } })
+    return null
+  } catch (err: unknown) {
+    return extractErrorMessage(err, 'Failed to save the order')
   }
 }

@@ -10,8 +10,8 @@ This keeps the database lean, backup simple (archive the directory containing bo
 
 Every rule on this page lives in one module, `backend/internal/attachments` (#127, [ADR 0004](./adr/0004-attachments-below-db.md)). It owns the attachment tables (`equipment_files`, `equipment_photos`, `task_files`, `intervention_files`) and the bytes under `files/`: no other code reads or writes either. Their migrations stay with the others in `db`.
 
-- **Kinds.** A document, an equipment's photo, a task photo and an intervention photo are four kinds of attachment that differ only by data: their table and owner column, their directory, their cap, the types they allow, and whether they are served as a download or inline.
-- **Owners.** Callers name whose attachments they mean: the documents of an equipment, the photos of a task or the photos of an intervention, with the ids its directory needs. A task is the third owner kind (#26); its photos have the same cap, types and inline serving as an intervention's. The caller checks first that the owner exists; the module knows only its own tables, with one exception: counting a space's attachments reads `equipments`, `tasks` and `interventions` to find the owners in that space.
+- **Kinds.** A document, a photo of an equipment's own, a task photo and an intervention photo are four kinds of attachment that differ only by data: their table and owner column, their directory, their cap, the types they allow, and whether they are served as a download or inline.
+- **Owners.** Callers name whose attachments they mean: the documents or the photos of an equipment, the photos of a task or the photos of an intervention, with the ids its directory needs. A task is the third owner kind (#26); its photos have the same cap, types and inline serving as an intervention's. The caller checks first that the owner exists; the module knows only its own tables, with one exception: counting a space's attachments reads `equipments`, `tasks` and `interventions` to find the owners in that space.
 - **What it does.** Store an upload, list attachments (with `missing`), give what is needed to serve one, delete one, count photos, delete everything an owner has, move an intervention's photos to another equipment, and check the referenced files at startup and for the backup.
 - **What stays outside.** URLs and the API's `File` object belong to the handlers, so a photo's URL does not depend on where its bytes are. Where the data lives (the database path and the directory beside it) belongs to `filestore`.
 - **Refusals** carry their reason, built from the kind's cap and allowed types, so the message cannot drift from the rule. Handlers map them to `413`, `415` or `404`.
@@ -41,7 +41,7 @@ files/
       files/
         {uuid}.{ext}                        ← equipment documents
       photo/
-        {uuid}.{ext}                        ← the equipment's photo
+        {uuid}.{ext}                        ← the equipment's own photos
       tasks/
         {task_id}/
           {uuid}.{ext}                      ← task photos
@@ -63,9 +63,19 @@ Files are stored under a generated UUID to avoid collisions and path special-cha
 | `original_name` | TEXT | Filename as uploaded by the user (e.g. `manual.pdf`). Used for display and download. |
 | `uploaded_at` | TIMESTAMP | |
 
-### `equipment_photos` — the photo of an equipment
+### `equipment_photos` — photos of an equipment's own
 
-Added by the schema 18 migration: an empty table. One row per equipment at most (`equipment_id` is unique), with the columns of `task_files`. It is registered as a kind of the attachments module, so the startup check and the orphan cleanup cover it.
+Added by the schema 18 migration, and rebuilt by schema 20 (#365) to hold several photos per equipment. It has the columns of `task_files`, and three more. It is registered as a kind of the attachments module, so the startup check and the orphan cleanup cover it.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `equipment_id` | INTEGER | FK → equipments.id |
+| `file_path` | TEXT PK | Relative path (e.g. `files/equipments/12/photo/abc123.jpg`) |
+| `original_name` | TEXT | Filename as uploaded by the user. |
+| `uploaded_at` | TIMESTAMP | |
+| `position` | INTEGER | Its place in the order the user chose, from 0. |
+| `is_main` | INTEGER | `1` for the main photo, else `0`. A partial unique index allows one per equipment. |
+| `copied_from` | TEXT | The `file_path` of the task or intervention photo it was copied from; NULL for an upload. Not a foreign key: once the original is deleted or has moved to another equipment, it names nothing and is ignored. |
 
 ### `task_files` — photos attached to a task
 
@@ -99,21 +109,36 @@ Added by the schema 15 migration (#26): an empty table, so an upgrade changes no
 | `GET` | `/api/equipments/{id}/files/{filename}` | Serve a document. |
 | `DELETE` | `/api/equipments/{id}/files/{filename}` | Delete a document. |
 
-### Equipment photo
+### Equipment photos
+
+An equipment has any number of photos of its own, in an order, and at most one of them is its main photo (#365).
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `PUT` | `/api/equipments/{id}/photo` | Upload the photo, replacing the one there is. Or, with a JSON body `{"from": "<url of one of its photos>"}`, copy a photo of one of this equipment's tasks or interventions. Answers the `File`. |
-| `GET` | `/api/equipments/{id}/photo/{filename}` | Serve it. |
-| `DELETE` | `/api/equipments/{id}/photo` | Remove it: `204`, also when there is none. |
+| `GET` | `/api/equipments/{id}/photos` | List [all the photos of the equipment](#all-the-photos-of-an-equipment), its tasks' and interventions' included. |
+| `POST` | `/api/equipments/{id}/photos` | Upload a photo, added at the end. It becomes the main one when the equipment had none of its own. `201` with the `File`. |
+| `PUT` | `/api/equipments/{id}/photos/order` | Set the order: `{"names": ["b.jpg", "a.jpg"]}`, every photo of its own exactly once. `204`. |
+| `DELETE` | `/api/equipments/{id}/photos/{filename}` | Delete a photo of its own. When it was the main one, the next in the order becomes it, or the first when it was the last. `204`. |
+| `PUT` | `/api/equipments/{id}/photo` | Set the main photo. Upload it, added at the end; or, with a JSON body `{"from": "<url>"}`, name one of the equipment's own photos, or a photo of one of its tasks or interventions, which is copied and added at the end. Answers the `File`. |
+| `DELETE` | `/api/equipments/{id}/photo` | Stop using the main photo. **The photo is kept.** `204`, also when there is none. |
+| `GET` | `/api/equipments/{id}/photo/{filename}` | Serve one of its own photos, main or not. |
 
-- The equipment's responses carry it as `photo`. Its address changes with each new photo, so a browser never shows the old one.
-- The new row replaces the old one in one transaction; the old file is deleted after it.
+- The equipment's responses carry the main photo as `photo`.
+- **Setting the main photo deletes nothing**: the previous one stays among the photos. Until #365, `PUT` replaced it and `DELETE` deleted it.
+- A task's or an intervention's photo already copied to this equipment is not copied again: its copy becomes the main one.
 - `from` naming anything else than a photo of this equipment answers `400` "Photo not found on this equipment".
+- An order that names a photo twice, leaves one out or names one that is not there answers `409` "The photos have changed. Close and try again." and stores nothing.
+- Deleting a photo, and choosing which one takes over, is one transaction; the file is deleted after it.
 
 ### All the photos of an equipment
 
-`GET /api/equipments/{id}/photos` answers its own photo, its tasks' and its interventions', newest first. Each is a `File` with its `source`: `{type: "equipment" | "task" | "intervention", id, name, date}`, `name` being the task's name or the one-off repair's label, and `date` the intervention's. It is one query per kind.
+`GET /api/equipments/{id}/photos` answers its own photos in their order, then its tasks' and its interventions', newest first. Each is a `File` with:
+
+- its `source`: `{type: "equipment" | "task" | "intervention", id, name, date}`, `name` being the task's name or the one-off repair's label, and `date` the intervention's;
+- `main`: `true` for the main photo;
+- `copied_from`: for a copy whose original is still a photo of this equipment's tasks or interventions, the original's `source`. Absent otherwise.
+
+A photo that has such a copy is left out of this list, so it shows once. Its task or its intervention still lists it, and it is back in this list when the copy is deleted. It is one query per kind.
 
 ### Task photos (issue #26)
 
@@ -167,7 +192,7 @@ Rules:
 - **HEIC and AVIF are told from their `ftyp` box** (#363). Go's sniffing answers `application/octet-stream` for both, so the module reads the box itself: the major brand, and the compatible brands when the major one is generic (`mif1`, `msf1`), must name HEVC or AV1 coding. A HEIF file coded with neither is refused. A HEIC or AVIF file named `.jpg` is accepted all the same.
 - **A HEIC or AVIF photo is converted to JPEG on upload** (#363, [ADR 0016](./adr/0016-heic-photos-are-converted-to-jpeg.md)). Only the JPEG is kept, at quality 90; the uploaded file is not. The original name keeps its extension changed to `.jpg` (`IMG_0042.HEIC` is listed and downloaded as `IMG_0042.jpg`), and `mime_type` and `size` are the JPEG's. The main picture only, its geometry and colour converted as [HEIC and AVIF photos](#heic-and-avif-photos) describes; nothing else of the file is kept, neither the place nor the camera. Decoding runs on the request's goroutine, one thread, one decoding at a time under the lock of the small copies; a panic or a file that cannot be decoded is refused with `415` and the reason `this photo could not be read`. JPEG, PNG, WebP and GIF photos and all documents are stored byte for byte, as today.
 - **Size** is enforced from the request `Content-Length` and again while streaming, so a lying header cannot exceed the cap.
-- **Rejections** return `413 Payload Too Large` when over the size cap, `415 Unsupported Media Type` when the detected type is not allowed or the photo cannot be read. The body is `{"error": "<reason>"}`, and the reason states the limit that was broken: `file exceeds the 50 MB limit` for a document, `file exceeds the 10 MB limit` for a photo, `only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed` for a type that is not allowed, `this photo could not be read` for a photo that cannot be decoded. The number comes from the cap itself, so the message cannot drift from it. No file or DB row is created on rejection, and an equipment's previous photo is kept.
+- **Rejections** return `413 Payload Too Large` when over the size cap, `415 Unsupported Media Type` when the detected type is not allowed or the photo cannot be read. The body is `{"error": "<reason>"}`, and the reason states the limit that was broken: `file exceeds the 50 MB limit` for a document, `file exceeds the 10 MB limit` for a photo, `only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed` for a type that is not allowed, `this photo could not be read` for a photo that cannot be decoded. The number comes from the cap itself, so the message cannot drift from it. No file or DB row is created on rejection, and an equipment's main photo stays as it was.
 
 ### HEIC and AVIF photos
 
@@ -282,7 +307,7 @@ A photo whose file is already missing from disk does not block the move: there i
 
 Deleting an equipment, a task or an intervention deletes its attachments too. The `db` delete functions call the attachments module themselves, so no delete path can leave attachments behind:
 
-1. In one DB transaction, delete the owner, everything it owns and their attachment rows: for an equipment, its photo, its tasks, all its interventions (exceptional ones included), its documents and their photos; for a task, its photos, its interventions and their photos; for an intervention, its photos.
+1. In one DB transaction, delete the owner, everything it owns and their attachment rows: for an equipment, its photos, its tasks, all its interventions (exceptional ones included), its documents and their photos; for a task, its photos, its interventions and their photos; for an intervention, its photos.
 2. Once that transaction is committed, remove the directories from disk: `files/equipments/{id}/` for an equipment (its tasks' and interventions' photos are under it), `files/equipments/{eq}/interventions/{id}/` for an intervention, and for a task `files/equipments/{eq}/tasks/{id}/` and that of each of its interventions. Log on failure, do not abort: the delete has succeeded, and a leftover is an unreferenced file, which [startup orphan cleanup](#startup-orphan-cleanup) recovers.
 
 If any statement of step 1 fails, the transaction is rolled back and nothing is deleted: the owner, what it owns, the attachment rows and their files all stay as they were, and the API answers `500`.

@@ -145,6 +145,10 @@ var crossCases = map[string][]crossCase{
 	"GET /equipments/{equipment_id}/tasks": {{method: "GET", path: "/equipments/{eq}/tasks"}},
 	"PUT /equipments/{id}/photo": {
 		{method: "PUT", path: "/equipments/{eq}/photo", upload: "x.png"},
+		// Alice sets her own equipment's main photo to one of bob's own ones.
+		{method: "PUT", path: "/equipments/{my_eq}/photo", ref: true, wantError: "Photo not found on this equipment", body: func(t, mine target) any {
+			return map[string]any{"from": "/api/equipments/" + itoa(t.eq) + "/photo/" + t.eqPhoto}
+		}},
 		// Alice sets her own equipment's photo from one of bob's photos.
 		{method: "PUT", path: "/equipments/{my_eq}/photo", ref: true, wantError: "Photo not found on this equipment", body: func(t, mine target) any {
 			return map[string]any{"from": "/api/tasks/" + itoa(t.task) + "/files/" + t.taskPhoto}
@@ -155,6 +159,15 @@ var crossCases = map[string][]crossCase{
 	},
 	"DELETE /equipments/{id}/photo": {{method: "DELETE", path: "/equipments/{eq}/photo"}},
 	"GET /equipments/{id}/photos":   {{method: "GET", path: "/equipments/{eq}/photos"}},
+	"POST /equipments/{id}/photos":  {{method: "POST", path: "/equipments/{eq}/photos", upload: "x.png"}},
+	"PUT /equipments/{id}/photos/order": {
+		{method: "PUT", path: "/equipments/{eq}/photos/order", body: func(t, mine target) any {
+			return map[string]any{"names": []string{t.eqPhoto}}
+		}},
+	},
+	"DELETE /equipments/{id}/photos/{filename}": {
+		{method: "DELETE", path: "/equipments/{eq}/photos/{eq_photo}"},
+	},
 
 	"PUT /groups/{id}":    {{method: "PUT", path: "/groups/{group}", body: bodyOf(map[string]any{"name": "renamed"})}},
 	"DELETE /groups/{id}": {{method: "DELETE", path: "/groups/{group}"}},

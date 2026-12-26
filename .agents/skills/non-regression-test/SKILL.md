@@ -40,9 +40,9 @@ Unless `OM_TEST_BASE_URL` is set (see `frontend/tests/target.ts`), Playwright's 
 0. Confirm it really is a frontend bug: if `curl` against the backend already returns the wrong data, stop here and use the [go-test skill](../go-test/SKILL.md) instead.
 1. Reproduce the bug manually (chrome-devtools MCP is fine for exploration).
 2. **Before writing the fix**, check `frontend/tests/non-regression/` for an existing spec covering the bug. If one exists and currently passes, the bug isn't pinned — that's a gap; treat it as a new spec to add.
-3. Write a spec that **fails on the current (buggy) code** if at all possible. Run `pnpm test` to confirm it fails for the right reason.
+3. Write a spec that **fails on the current (buggy) code** if at all possible. Run it alone, `pnpm test <file>`, to confirm it fails for the right reason.
 4. Apply the fix.
-5. Run `pnpm test` again. The new spec must pass; all existing specs must still pass.
+5. Run `pnpm test <file>` again until the new spec passes, then `pnpm test` once: all existing specs must still pass.
 6. Add a row to the index table in `frontend/tests/non-regression/README.md`.
 
 ## Spec file template
@@ -256,6 +256,8 @@ pnpm test:sign-in    # the sign-in specs (tests/sign-in/) on their own instance,
 ```
 
 Exit code is 0 on pass, non-zero on fail — used as-is by the `test-frontend` and `test-frontend-prod` jobs in CI (`.github/workflows/pipeline.yml`).
+
+CI splits the spec files over several runners (`--shard`), each with its own empty database. So a spec never relies on data another file created.
 
 `OM_TEST_BASE_URL=http://127.0.0.1:<port> pnpm test` runs the suite against a server that is already running and serves the app and `/api` together (the binary, or another build of the app). Playwright then starts and reuses nothing. **It wipes that server's data**: the global setup deletes every equipment and group there. It refuses a server that already holds data unless `OM_TEST_ALLOW_WIPE=1` is set. To leave a server seeded with the demo data, run the suite first on an empty database, then reset its `maintenance.db` and `files/` and seed it (`OM_BASE_URL=http://127.0.0.1:<port> make seed`). See "Against any running server: `OM_TEST_BASE_URL`" in `frontend/tests/non-regression/README.md` for the steps.
 

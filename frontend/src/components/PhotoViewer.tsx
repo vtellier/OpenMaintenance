@@ -37,7 +37,7 @@ interface PhotoViewerProps {
   onClose: () => void
   /** The ⋯ menu's items, Delete photo last when there is one. */
   menuItems?: ReadonlyArray<MenuItem>
-  /** A refusal to show at the top, e.g. a failed copy as the equipment's photo. */
+  /** A refusal to show at the top, e.g. a failed choice of the main photo. */
   error?: string | null
   /** When true, a dialog of the page is over the viewer: its keys do nothing. */
   suspended?: boolean

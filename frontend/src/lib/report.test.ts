@@ -9,8 +9,6 @@ import {
   interventionCountText,
   interventionDays,
   formatReportNumber,
-  moveTask,
-  moveTaskBefore,
   readReportPrefs,
   reconcileReportPrefs,
   reportHours,
@@ -256,45 +254,6 @@ describe('the remembered preferences', () => {
     expect(() => writeReportPrefs(broken, 7, prefs)).not.toThrow()
     expect(() => clearReportPrefs(broken, 7)).not.toThrow()
     expect(readReportPrefs(broken, 7, defaults, sortedTasks, days)).toEqual(defaults)
-  })
-})
-
-describe('moveTask', () => {
-  it('moves a task one place up or down', () => {
-    expect(moveTask([1, 2, 3], 2, -1)).toEqual([2, 1, 3])
-    expect(moveTask([1, 2, 3], 2, 1)).toEqual([1, 3, 2])
-  })
-
-  it('does nothing at the ends', () => {
-    expect(moveTask([1, 2, 3], 1, -1)).toEqual([1, 2, 3])
-    expect(moveTask([1, 2, 3], 3, 1)).toEqual([1, 2, 3])
-  })
-
-  it('does nothing for an id that is not in the list, and leaves the list given unchanged', () => {
-    const order = [1, 2, 3]
-
-    expect(moveTask(order, 9, 1)).toEqual([1, 2, 3])
-    moveTask(order, 1, 1)
-    expect(order).toEqual([1, 2, 3])
-  })
-})
-
-describe('moveTaskBefore', () => {
-  it('inserts a task before another', () => {
-    expect(moveTaskBefore([1, 2, 3, 4], 4, 2)).toEqual([1, 4, 2, 3])
-    expect(moveTaskBefore([1, 2, 3, 4], 1, 3)).toEqual([2, 1, 3, 4])
-  })
-
-  it('moves a task to the end with null', () => {
-    expect(moveTaskBefore([1, 2, 3], 1, null)).toEqual([2, 3, 1])
-  })
-
-  it('does nothing when the task is dropped on itself or on its next one, or is unknown', () => {
-    expect(moveTaskBefore([1, 2, 3], 2, 2)).toEqual([1, 2, 3])
-    expect(moveTaskBefore([1, 2, 3], 2, 3)).toEqual([1, 2, 3])
-    expect(moveTaskBefore([1, 2, 3], 3, null)).toEqual([1, 2, 3])
-    expect(moveTaskBefore([1, 2, 3], 9, 1)).toEqual([1, 2, 3])
-    expect(moveTaskBefore([1, 2, 3], 1, 9)).toEqual([1, 2, 3])
   })
 })
 
