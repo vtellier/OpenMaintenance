@@ -32,7 +32,7 @@ Everything is prefilled, so one job on today's date takes one tap.
    - A value below the current reading shows a warning and is accepted: "Lower than the current 512 h. The equipment keeps its reading." Only for a date in the current counter period.
    - When the date is moved to the past and the prefilled reading was not touched, a hint asks to check it: "This is today's reading. What did it show that day?"
 4. **New expiry date**: one per expiry task among the jobs, required. Any date, past included; when several identical parts are replaced together, the earliest.
-5. **Photos**: **Add photos**, kept on the page until the save.
+5. **Photos**: **Add photos**, kept on the page until the save. A photo the browser cannot display (HEIC, in most browsers) shows, in place of its preview, a tile of the same size with an image icon and the file's name; it is sent like the others.
 6. **Comment** ("Comment for all jobs" with more than one), **Place** and **Done by** (all optional).
 7. "The date, photos, place, name and this comment go on every job above.", with more than one job.
 8. **Save 3 jobs**, always in view, disabled until the required fields are filled.
@@ -45,7 +45,7 @@ Everything is prefilled, so one job on today's date takes one tap.
 - **All the jobs are saved together, or none** ([data-model.md](../data-model.md#logging-several-jobs)). A refused save keeps everything as typed and shows the server's reason under the job concerned.
 - **When it is not known whether the jobs were saved** (no answer, or a 502, 503 or 504 without the server's reason, as a proxy gives), everything is kept as typed and the page says "No answer from the server. Check the history before saving again." It warns only: saving again can log the jobs twice.
 - **Then the photos are sent**: each once, and the server copies it to the other jobs. A photo that fails does not undo the jobs: the result says "1 photo could not be added", with the server's reason when it gives one, and **Try again**.
-- **Try again** first reads which photos each job already has, and sends or copies only what is missing: a photo stored while its answer was lost is not stored twice. A photo is told by its content, not its file name.
+- **Try again** first reads which photos each job already has, and sends or copies only what is missing: a photo stored while its answer was lost is not stored twice. A photo is told by the upload key the browser made when it was chosen (#363), answered in each `File`'s `upload_key` — the stored photos are not downloaded for this.
 - **Leaving with something filled in** asks first: "Leave without saving?"
 
 ### A reading that changed elsewhere

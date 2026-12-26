@@ -17,7 +17,7 @@ func TestTaskPhotos_RoundTripUnderTheEquipment(t *testing.T) {
 	s := newTestStore(t)
 	o := TaskPhotos(3, 7)
 
-	a, err := s.Add(o, "hull.png", int64(len(pngBytes)), bytes.NewReader(pngBytes))
+	a, err := s.Add(o, "hull.png", int64(len(pngBytes)), bytes.NewReader(pngBytes), nil)
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
@@ -63,10 +63,10 @@ func TestTaskPhotos_RefusesANonImageAndAnOversizedFile(t *testing.T) {
 	s := newTestStore(t)
 	o := TaskPhotos(3, 7)
 
-	if _, err := s.Add(o, "notes.txt", 5, strings.NewReader("hello")); !errors.Is(err, ErrNotAllowed) {
+	if _, err := s.Add(o, "notes.txt", 5, strings.NewReader("hello"), nil); !errors.Is(err, ErrNotAllowed) {
 		t.Errorf("a text file: err = %v, want ErrNotAllowed", err)
 	}
-	if _, err := s.Add(o, "big.png", maxPhotoSize+1, bytes.NewReader(pngBytes)); !errors.Is(err, ErrTooLarge) {
+	if _, err := s.Add(o, "big.png", maxPhotoSize+1, bytes.NewReader(pngBytes), nil); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("an oversized file: err = %v, want ErrTooLarge", err)
 	}
 	assertNothingStored(t, s, o)
@@ -77,7 +77,7 @@ func TestTaskPhotos_RefusesANonImageAndAnOversizedFile(t *testing.T) {
 func TestCleanOrphans_LeavesATaskPhotoItsRowReferences(t *testing.T) {
 	s := newTestStore(t)
 	o := TaskPhotos(3, 7)
-	a, err := s.Add(o, "hull.png", int64(len(pngBytes)), bytes.NewReader(pngBytes))
+	a, err := s.Add(o, "hull.png", int64(len(pngBytes)), bytes.NewReader(pngBytes), nil)
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestCleanOrphans_LeavesATaskPhotoItsRowReferences(t *testing.T) {
 
 func TestCheckFiles_CountsTaskPhotos(t *testing.T) {
 	s := newTestStore(t)
-	a, err := s.Add(TaskPhotos(3, 7), "hull.png", int64(len(pngBytes)), bytes.NewReader(pngBytes))
+	a, err := s.Add(TaskPhotos(3, 7), "hull.png", int64(len(pngBytes)), bytes.NewReader(pngBytes), nil)
 	if err != nil {
 		t.Fatalf("Add: %v", err)
 	}

@@ -66,7 +66,7 @@ test('a refused Add its photo shows the server\'s reason, and the emoji stands',
     .setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') })
 
   await expect(page.locator('.equipment-main').locator('.flash--error'))
-    .toHaveText('only JPEG, PNG, WebP and GIF images are allowed')
+    .toHaveText('only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed')
   await expect(page.locator('.equipment-picture')).toContainText('⛵')
   await expect(page.locator('.equipment-picture').getByRole('img')).toHaveCount(0)
 })

@@ -86,6 +86,7 @@ Added by the schema 15 migration (#26): an empty table, so an upgrade changes no
 | `file_path` | TEXT PK | Relative path (e.g. `files/equipments/12/interventions/42/abc123.jpg`) |
 | `original_name` | TEXT | Filename as uploaded by the user. |
 | `uploaded_at` | TIMESTAMP | |
+| `upload_key` | TEXT | The browser's random key (#363), added by schema 19; NULL for rows that predate it and for uploads without one. A copy carries the same key. |
 
 ## API endpoints
 
@@ -143,11 +144,11 @@ moves to another equipment (see [Move](#move-intervention-changes-equipment)).
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/interventions/{id}/files` | List all photos for this intervention. |
-| `POST` | `/api/interventions/{id}/files` | Upload a photo. |
+| `POST` | `/api/interventions/{id}/files` | Upload a photo. The multipart form takes an optional `upload_key` field (#363): a random key the browser made when the photo was chosen, stored with the photo and answered in its `File`; over 64 characters is refused with `400`. |
 | `GET` | `/api/interventions/{id}/files/{filename}` | Serve a photo. |
 | `DELETE` | `/api/interventions/{id}/files/{filename}` | Delete a photo. |
 
-**One photo on several interventions.** When several jobs are logged together, each photo is sent once: `POST /api/interventions/{id}/files/{filename}/copy` with `{"intervention_ids": [43, 44]}` copies it to the others and answers `201` with the created `File`s, in that order. Each intervention has its own file, so deleting one changes nothing for the others. All of them must be in the same space (`400` "intervention not found"), 50 at most. If one copy fails, none is kept.
+**One photo on several interventions.** When several jobs are logged together, each photo is sent once: `POST /api/interventions/{id}/files/{filename}/copy` with `{"intervention_ids": [43, 44]}` copies it to the others and answers `201` with the created `File`s, in that order. Each intervention has its own file, so deleting one changes nothing for the others. All of them must be in the same space (`400` "intervention not found"), 50 at most. If one copy fails, none is kept. A copy carries the source's `upload_key` (#363).
 
 The `{filename}` path segment in the serve/delete endpoints is always the **stored UUID filename** (e.g. `abc123.pdf`), not the user's original name. The original name is carried in the `File` object's `original_name` field (see below), never in the URL.
 
@@ -157,14 +158,48 @@ Uploads are validated server-side before anything is written to disk. Limits are
 
 | Kind | Allowed types | Max size |
 |------|---------------|----------|
-| Equipment, task and intervention photos (#25, #26) | `image/jpeg`, `image/png`, `image/webp`, `image/gif` | 10 MB |
+| Equipment, task and intervention photos (#25, #26, #363) | `image/jpeg`, `image/png`, `image/webp`, `image/gif`, HEIC/HEIF (HEVC-coded), AVIF | 10 MB, on the file as uploaded |
 | Equipment documents (#3, #119) | any type | 50 MB |
 
 Rules:
 
 - **Content sniffing, not extension trust.** The MIME type used for the allowlist check is detected from the file's leading bytes (Go's `http.DetectContentType`), not from the supplied filename. The stored extension is derived from the detected type for images, and from the original filename for documents.
+- **HEIC and AVIF are told from their `ftyp` box** (#363). Go's sniffing answers `application/octet-stream` for both, so the module reads the box itself: the major brand, and the compatible brands when the major one is generic (`mif1`, `msf1`), must name HEVC or AV1 coding. A HEIF file coded with neither is refused. A HEIC or AVIF file named `.jpg` is accepted all the same.
+- **A HEIC or AVIF photo is converted to JPEG on upload** (#363, [ADR 0016](./adr/0016-heic-photos-are-converted-to-jpeg.md)). Only the JPEG is kept, at quality 90; the uploaded file is not. The original name keeps its extension changed to `.jpg` (`IMG_0042.HEIC` is listed and downloaded as `IMG_0042.jpg`), and `mime_type` and `size` are the JPEG's. The main picture only, its geometry and colour converted as [HEIC and AVIF photos](#heic-and-avif-photos) describes; nothing else of the file is kept, neither the place nor the camera. Decoding runs on the request's goroutine, one thread, one decoding at a time under the lock of the small copies; a panic or a file that cannot be decoded is refused with `415` and the reason `this photo could not be read`. JPEG, PNG, WebP and GIF photos and all documents are stored byte for byte, as today.
 - **Size** is enforced from the request `Content-Length` and again while streaming, so a lying header cannot exceed the cap.
-- **Rejections** return `413 Payload Too Large` when over the size cap, `415 Unsupported Media Type` when the detected type is not allowed. The body is `{"error": "<reason>"}`, and the reason states the limit that was broken: `file exceeds the 50 MB limit` for a document, `file exceeds the 10 MB limit` for a photo. The number comes from the cap itself, so the message cannot drift from it. No file or DB row is created on rejection.
+- **Rejections** return `413 Payload Too Large` when over the size cap, `415 Unsupported Media Type` when the detected type is not allowed or the photo cannot be read. The body is `{"error": "<reason>"}`, and the reason states the limit that was broken: `file exceeds the 50 MB limit` for a document, `file exceeds the 10 MB limit` for a photo, `only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed` for a type that is not allowed, `this photo could not be read` for a photo that cannot be decoded. The number comes from the cap itself, so the message cannot drift from it. No file or DB row is created on rejection, and an equipment's previous photo is kept.
+
+### HEIC and AVIF photos
+
+What the conversion to JPEG applies (#363, [ADR 0016](./adr/0016-heic-photos-are-converted-to-jpeg.md)), on the colour planes themselves, never through a full RGB copy:
+
+- **Geometry, exactly once.** The `clap` (clean aperture), `irot` (rotation) and `imir` (mirror) boxes of the main item are the authority: the picture is cropped to its clean aperture and turned as they say. The decoder applies a clean aperture that falls on the chroma grid and leaves any other to the caller; recomputing the aperture against the decoded size answers the whole picture, or fails, for one already applied, so no aperture is applied twice. The EXIF orientation is only a fallback for a file that carries neither `irot` nor `imir`, and the JPEG carries no orientation of its own.
+- **Colour, converted to the JPEG's.** The declared matrix and range are applied — Go reads YCbCr planes as full-range BT.601 whatever the file signals. Display P3, declared by colour codes or by an ICC profile, is converted to sRGB; any other profile is read as sRGB. More than 8 bits per channel is reduced to 8, an HDR transfer code is not undone (the samples are read as they are), and transparency is composited on white. The JPEG is written full-range BT.601, 8 bits, 4:2:0, with no metadata: neither the ICC profile nor the EXIF survives.
+- **Grids of tiles** are stitched into one picture, and the grid item's own boxes apply to the stitched picture.
+- **Film grain** an AVIF declares is left out: it would be synthesised into a second picture as large as the first.
+
+### Limits of a conversion
+
+A conversion adds at most 300 MB of memory, whatever the file. The limits are read from the headers before anything is decoded, and the kind of the picture is read from the coded pictures themselves, not from what the boxes claim.
+
+| Picture | HEIC | AVIF |
+|---------|------|------|
+| 8 bits per channel | 50 megapixels | 50 megapixels |
+| 4:2:2 or 4:4:4 colour together with transparency, 8 bits | 30 megapixels | 30 megapixels |
+| more than 8 bits, 4:2:0 or grey, without transparency | 14 megapixels | 50 megapixels |
+| more than 8 bits, 4:2:2, 4:4:4 or with transparency | 14 megapixels | 14 megapixels |
+
+Above its limit, a photo is refused with `413` and the reason `the photo has more than N megapixels`, N being that limit.
+
+Refused with `415`, `this photo could not be read`, because a small file could otherwise ask for unbounded work or memory:
+
+- a grid with more tiles than its own output size accounts for, or whose tiles are coded, all together, at more than four times that size (at 4 megapixels, when the output is under 1);
+- items that name the same bytes over and over, or an item holding more than one picture;
+- a picture with more than one alpha picture, or a grid given as the alpha of a tile;
+- in a HEIC, a picture of more than 16 slices or one that is not intra-coded, and a picture the conversion would read that has an essential property the decoder does not know: the decoder would take another in its place;
+- in an AVIF, super-resolution, which no still photo encoder turns on.
+
+The video part of a file (`moov`) is never read.
 
 ## Response shapes
 
@@ -175,12 +210,13 @@ Every list and upload response returns one or more `File` objects:
 | Field | Type | Notes |
 |-------|------|-------|
 | `name` | string | Stored UUID filename, used as the `{filename}` URL segment (e.g. `abc123.pdf`). |
-| `original_name` | string | Filename as uploaded (e.g. `manual.pdf`). |
+| `original_name` | string | Filename as uploaded (e.g. `manual.pdf`); a HEIC or AVIF photo converted on upload keeps its name with the extension changed to `.jpg` (#363). |
 | `size` | integer | Size in bytes, read from disk; `0` when `missing`. |
-| `mime_type` | string | Detected MIME type. |
+| `mime_type` | string | Detected MIME type; the JPEG's for a photo converted on upload (#363). |
 | `uploaded_at` | string (date-time) | ISO 8601 timestamp. |
 | `url` | string | Relative serve URL for the file. |
 | `missing` | boolean | `true` when the file is absent from disk (its row exists, the file does not), `false` otherwise. The entry can still be deleted; serving it returns `404 Not Found`. |
+| `upload_key` | string or null | The random key the browser made when the photo was chosen (#363), sent as the `upload_key` form field of the upload. Only an intervention photo carries one; a copy keeps the same key. Null for every other file and for an intervention photo uploaded without a key. |
 
 ### List endpoints
 
@@ -192,9 +228,10 @@ Every list and upload response returns one or more `File` objects:
 
 1. Validate the parent entity exists.
 2. Validate type and size (see [Validation & limits](#validation--limits)); reject before writing on failure.
-3. Generate a random filename (32 hex characters). The extension comes from the detected MIME type for images, or the original filename for documents. If no random name can be drawn, the upload fails; there is no fixed fallback name.
-4. Write the file to its target path on disk, flush it (`fsync`) and check its close. If any of these fails, remove the file and stop: no row is inserted.
-5. Insert a row in the appropriate DB table, recording `original_name`.
+3. Convert a HEIC or AVIF photo to JPEG (see [Validation & limits](#validation--limits)); a photo that cannot be decoded is refused before anything is written.
+4. Generate a random filename (32 hex characters). The extension comes from the detected MIME type for images — `.jpg` for a converted one — or the original filename for documents. If no random name can be drawn, the upload fails; there is no fixed fallback name.
+5. Write the file to its target path on disk, flush it (`fsync`) and check its close. If any of these fails, remove the file and stop: no row is inserted.
+6. Insert a row in the appropriate DB table, recording `original_name`.
 
 ### Serve
 

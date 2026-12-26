@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
+	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
@@ -25,6 +27,7 @@ func fileInfo(urlPrefix string, a attachments.Attachment) generated.FileInfo {
 		UploadedAt:   a.UploadedAt,
 		Url:          urlPrefix + a.Name,
 		Missing:      a.Missing,
+		UploadKey:    a.UploadKey,
 	}
 }
 
@@ -39,18 +42,21 @@ func modelFile(urlPrefix string, a attachments.Attachment) models.File {
 		UploadedAt:   a.UploadedAt,
 		Url:          urlPrefix + a.Name,
 		Missing:      a.Missing,
+		UploadKey:    a.UploadKey,
 	}
 }
 
 // attachmentError answers an error from the attachments store: a refusal with
-// its reason (413 too large, 415 type not allowed), 404 for an unknown
-// attachment, and the error itself (a 500) otherwise.
+// its reason (413 too large, 415 type not allowed or photo not readable),
+// 404 for an unknown attachment, and the error itself (a 500) otherwise.
 func attachmentError(ctx echo.Context, err error) error {
 	status := 0
 	switch {
 	case errors.Is(err, attachments.ErrTooLarge):
 		status = 413
 	case errors.Is(err, attachments.ErrNotAllowed):
+		status = 415
+	case errors.Is(err, attachments.ErrUnreadable):
 		status = 415
 	case errors.Is(err, attachments.ErrNotFound):
 		status = 404
@@ -135,8 +141,13 @@ func (h *Handler) listAttachments(ctx echo.Context, o attachments.Owner, urlPref
 	return ctx.JSON(200, files)
 }
 
+// maxUploadKeyLength is the most characters of an upload_key (#363), which is
+// stored and answered back: the browser's is 32.
+const maxUploadKeyLength = 64
+
 // uploadAttachment stores the "file" part of the request as a new attachment
-// of o, of kind k, and answers it with a 201.
+// of o, of kind k, and answers it with a 201. The optional "upload_key" form
+// field (#363) is stored with the photo for a kind that has the column.
 func (h *Handler) uploadAttachment(ctx echo.Context, o attachments.Owner, k *attachments.Kind, urlPrefix string) error {
 	fileHeader, err := ctx.FormFile("file")
 	if err != nil {
@@ -148,7 +159,15 @@ func (h *Handler) uploadAttachment(ctx echo.Context, o attachments.Owner, k *att
 	}
 	defer src.Close()
 
-	a, err := h.attachments().Add(o, fileHeader.Filename, fileHeader.Size, src)
+	var uploadKey *string
+	if key := ctx.FormValue("upload_key"); key != "" {
+		if utf8.RuneCountInString(key) > maxUploadKeyLength {
+			return ctx.JSON(400, errorBody(fmt.Sprintf("upload_key exceeds %d characters", maxUploadKeyLength)))
+		}
+		uploadKey = &key
+	}
+
+	a, err := h.attachments().Add(o, fileHeader.Filename, fileHeader.Size, src, uploadKey)
 	if err != nil {
 		return attachmentError(ctx, err)
 	}

@@ -34,13 +34,13 @@ make static-placeholder   # a stand-in page in backend/static, which the binary 
 make dev        # starts backend (port 3001) and frontend dev server (port 5173)
 ```
 
-`make dev` and `go run .` run the backend from a temporary directory with a fresh `config.yaml`, which listens on `127.0.0.1`, so they start with no account. A built binary (`backend/bin/openmaintenance`) keeps its own `config.yaml`: if an older version wrote it, it has no `server.host` and the server refuses to start with no account. Add `host: 127.0.0.1` under `server:`, or `allow_open_access: true` to reach it from a phone ([doc/server.md](./doc/server.md#refuse-to-start-228)).
+`make dev` and `go run -tags noasm .` run the backend from a temporary directory with a fresh `config.yaml`, which listens on `127.0.0.1`, so they start with no account. A built binary (`backend/bin/openmaintenance`) keeps its own `config.yaml`: if an older version wrote it, it has no `server.host` and the server refuses to start with no account. Add `host: 127.0.0.1` under `server:`, or `allow_open_access: true` to reach it from a phone ([doc/server.md](./doc/server.md#refuse-to-start-228)).
 
 Or separately:
 
 ```bash
 # Backend
-cd backend && go run .
+cd backend && go run -tags noasm .
 
 # Frontend
 cd frontend && pnpm dev
@@ -77,7 +77,7 @@ Put each test next to the module it covers, named `<module>.test.ts` (e.g. `src/
 | Run frontend tests | `pnpm test` | `frontend/` |
 | Run frontend tests against the production build | `pnpm test:prod` | `frontend/` |
 | Run the sign-in specs on their own instance | `pnpm test:sign-in` | `frontend/` |
-| Run backend tests | `go test ./...` | `backend/` |
+| Run backend tests | `go test -tags noasm ./...` | `backend/` |
 | Seed demo data into a running, empty backend | `make seed` | repo root |
 | Check the backend dependencies for vulnerabilities | `make vulncheck` | repo root |
 | Check the frontend dependencies for vulnerabilities | `make audit-frontend` | repo root |
@@ -152,13 +152,13 @@ Every bug fix must be accompanied by a test that fails on the unfixed code. Pin 
 
 | Where the bug lives | Failing test goes in | Style | Run with |
 |---|---|---|---|
-| Business logic (`internal/logic/`, `internal/db/` query behaviour) | `backend/internal/<pkg>/*_test.go`, next to the code | table-driven, no HTTP | `cd backend && go test ./...` |
+| Business logic (`internal/logic/`, `internal/db/` query behaviour) | `backend/internal/<pkg>/*_test.go`, next to the code | table-driven, no HTTP | `cd backend && go test -tags noasm ./...` |
 | API contract / handler (status codes, validation, response shape, cascades) | `backend/tests/*_test.go` | `httptest` via the existing `newTestServer(t)` harness | `make test-backend` |
 | Frontend rendering / interaction / reactivity | `frontend/tests/non-regression/*.spec.ts` | Playwright | `pnpm test` from `frontend/` |
 
 Add a Playwright spec on top of a backend test only when the UI can regress independently of the backend.
 
-`backend/tests/` is a black-box `package tests`; the shared harness `newTestServer(t)` and the `seedEquipment` / `seedHourEquipment` helpers live there already — reuse them rather than writing a new one. `make test-backend` runs `go test ./...` from `backend/`, so it covers both kinds of backend test.
+`backend/tests/` is a black-box `package tests`; the shared harness `newTestServer(t)` and the `seedEquipment` / `seedHourEquipment` helpers live there already — reuse them rather than writing a new one. Every go command of the project carries `-tags noasm` (#363): the image decoders read members' files and are built without their assembly, so Go's bounds checks cover all of the decoding. `make test-backend` runs `go test -tags noasm ./...` from `backend/`, so it covers both kinds of backend test.
 
 All existing tests must still pass before you commit.
 

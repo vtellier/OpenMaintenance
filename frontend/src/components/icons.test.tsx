@@ -5,12 +5,13 @@ import { Icon, iconNames } from './icons'
 // doc/gui/design.md, "Type, shape and pictures": "Icons are drawn as inline
 // SVG lines in one file of the app. No icon library." The set and the
 // drawings are the ones of the approved prototype, plus `tick` and `info`,
-// added by #361 (answer 1) for Home's green and info Do next messages, which
-// the approved prototype has neither.
+// added by #361 (answer 1) for Home's green and info Do next messages, and
+// `image`, added by #363 for a chosen photo the browser cannot display, none
+// of which the approved prototype has.
 describe('the icon file', () => {
-  test('the set is the one of the approved prototype, plus tick and info (#361)', () => {
+  test('the set is the one of the approved prototype, plus tick, info (#361) and image (#363)', () => {
     expect([...iconNames].sort()).toEqual(
-      ['back', 'box', 'check', 'clock', 'down', 'edit', 'file', 'gear', 'home', 'info', 'more', 'pause', 'plus', 'print', 'right', 'search', 'tick', 'warn', 'x'].sort(),
+      ['back', 'box', 'check', 'clock', 'down', 'edit', 'file', 'gear', 'home', 'image', 'info', 'more', 'pause', 'plus', 'print', 'right', 'search', 'tick', 'warn', 'x'].sort(),
     )
   })
 

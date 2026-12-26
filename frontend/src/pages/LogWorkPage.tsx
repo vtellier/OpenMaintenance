@@ -24,7 +24,7 @@ import {
 import { canSaveDetails, expiryTasksOf, initialDetailsValues, step2Jobs } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues } from '@/lib/logWorkStep2'
 import {
-  batchInputOf, doneDestination, photoFailureReasons, photoFailureText, readingFieldsOf, resultTitle, saveBatch, sendPhotos,
+  batchInputOf, doneDestination, photoFailureReasons, photoFailureText, randomUploadKey, readingFieldsOf, resultTitle, saveBatch, sendPhotos,
 } from '@/lib/logWorkSave'
 import type { PendingPhoto, PickedPhoto } from '@/lib/logWorkSave'
 import { changedNotes, checkReadings, withReadings } from '@/lib/readingChanged'
@@ -267,7 +267,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
   const oneOffEquipment = oneOffEquipmentId ?? openedEquipmentId ?? choices[0]?.id ?? null
 
   function onPickPhotos(files: File[]) {
-    setPhotos(previous => [...previous, ...files.map(file => ({ file, url: URL.createObjectURL(file) }))])
+    setPhotos(previous => [...previous, ...files.map(file => ({ file, url: URL.createObjectURL(file), key: randomUploadKey() }))])
   }
 
   // The save (doc/gui/interventions.md, "Saving"): the readings read again,
@@ -300,7 +300,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
       return
     }
     const ids = saved.result.interventions.flatMap(i => (i.id == null ? [] : [i.id]))
-    const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file })), ids, stepInterventionApi)
+    const photoFailures = await sendPhotos(photos.map(photo => ({ file: photo.file, key: photo.key })), ids, stepInterventionApi)
     // The result's next dates are read from the tasks as the save left them.
     await refresh()
     setResult({ count: jobs.length, interventions: saved.result.interventions, undo: saved.result.undo, photoFailures })

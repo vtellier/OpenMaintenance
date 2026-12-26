@@ -36,25 +36,39 @@ func (s *Store) abs(relPath string) string {
 }
 
 // Add stores the file read from src as a new attachment of o, under the
-// original name it was uploaded with. declaredSize is the size the upload
+// original name it was uploaded with — a converted photo (#363) under that
+// name's extension changed to .jpg. declaredSize is the size the upload
 // announced; the cap is enforced on it first, then again while reading, so a
-// lying announcement cannot exceed it. A refused or failed upload leaves no
-// file and no row behind.
-func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Reader) (Attachment, error) {
+// lying announcement cannot exceed it. uploadKey is the browser's random key
+// (#363), stored only for a kind that has the column; nil stores none. A
+// refused or failed upload leaves no file and no row behind.
+func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Reader, uploadKey *string) (Attachment, error) {
 	st, err := s.stage(o, originalName, declaredSize, src)
 	if err != nil {
 		return Attachment{}, err
 	}
 	uploadedAt := time.Now()
-	if _, err := s.db.Exec(
-		`INSERT INTO `+o.kind.table+` (`+o.kind.ownerColumn+`, file_path, original_name, uploaded_at)
-		 VALUES (?, ?, ?, ?)`,
-		o.id, st.relPath, originalName, uploadedAt,
-	); err != nil {
-		os.Remove(st.absPath)
-		return Attachment{}, err
+	k := o.kind
+	if k.uploadKeyColumn != "" {
+		if _, err := s.db.Exec(
+			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at, `+k.uploadKeyColumn+`)
+			 VALUES (?, ?, ?, ?, ?)`,
+			o.id, st.relPath, st.originalName, uploadedAt, uploadKey,
+		); err != nil {
+			os.Remove(st.absPath)
+			return Attachment{}, err
+		}
+	} else {
+		if _, err := s.db.Exec(
+			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at)
+			 VALUES (?, ?, ?, ?)`,
+			o.id, st.relPath, st.originalName, uploadedAt,
+		); err != nil {
+			os.Remove(st.absPath)
+			return Attachment{}, err
+		}
 	}
-	return s.attachment(st.relPath, originalName, uploadedAt), nil
+	return s.attachment(st.relPath, st.originalName, uploadedAt, uploadKey), nil
 }
 
 // staged is an upload validated against its kind's rules and written to disk
@@ -63,6 +77,9 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 type staged struct {
 	relPath string // relative to the base directory
 	absPath string
+	// originalName is the name to record in the row: the uploaded name,
+	// or, for a converted photo (#363), its extension changed to .jpg.
+	originalName string
 }
 
 // stage validates the file read from src against the kind's cap and allowed
@@ -82,12 +99,25 @@ func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.R
 		// refuse it before anything is written.
 		head := make([]byte, 512)
 		n, _ := io.ReadFull(src, head)
-		allowed, ok := k.types[http.DetectContentType(head[:n])]
-		if !ok {
+		head = head[:n]
+		if allowed, ok := k.types[http.DetectContentType(head)]; ok {
+			ext = allowed
+			src = io.MultiReader(bytes.NewReader(head), src)
+		} else if k.convertsHEIF {
+			// Go's sniffing answers application/octet-stream for a HEIC or
+			// an AVIF, so the ftyp box is read itself (#363): each is
+			// converted to a JPEG, anything else is refused as today.
+			coding, consumed := readFTYP(src, head)
+			switch coding {
+			case heifHEVC:
+				return s.stageConverted(o, originalName, consumed, src, convertHEIC)
+			case heifAV1:
+				return s.stageConverted(o, originalName, consumed, src, convertAVIF)
+			}
+			return staged{}, refusal{ErrNotAllowed, k.typeRefusal}
+		} else {
 			return staged{}, refusal{ErrNotAllowed, k.typeRefusal}
 		}
-		ext = allowed
-		src = io.MultiReader(bytes.NewReader(head[:n]), src)
 	}
 
 	name, err := randomName()
@@ -123,7 +153,64 @@ func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.R
 		os.Remove(absPath)
 		return staged{}, k.TooLarge()
 	}
-	return staged{relPath: relPath, absPath: absPath}, nil
+	return staged{relPath: relPath, absPath: absPath, originalName: originalName}, nil
+}
+
+// converter is convertHEIC or convertAVIF.
+type converter func(data []byte, originalName string) ([]byte, string, error)
+
+// readAndConvert reads a whole upload under the kind's cap and converts it,
+// under the small copies' lock: one conversion at a time, and the uploads
+// waiting for theirs are not read into memory yet (#363). The lock is held
+// while src is read, so src must be an upload already received, as a parsed
+// form is, never a connection.
+func readAndConvert(k *Kind, originalName string, src io.Reader, convert converter) ([]byte, string, error) {
+	copyMu.Lock()
+	defer copyMu.Unlock()
+	data, err := io.ReadAll(io.LimitReader(src, k.maxSize+1))
+	if err != nil {
+		return nil, "", err
+	}
+	if int64(len(data)) > k.maxSize {
+		return nil, "", k.TooLarge()
+	}
+	return convert(data, originalName)
+}
+
+// stageConverted stores the JPEG a HEIC or AVIF upload converts to (#363): the
+// upload read and converted, and the JPEG written under a fresh random name with a .jpg extension, flushed and closed as stage
+// writes an upload. A refused or failed upload leaves no file behind.
+func (s *Store) stageConverted(o Owner, originalName string, consumed []byte, src io.Reader, convert converter) (staged, error) {
+	jpegBytes, name, err := readAndConvert(o.kind, originalName, io.MultiReader(bytes.NewReader(consumed), src), convert)
+	if err != nil {
+		return staged{}, err
+	}
+
+	storedName, err := randomName()
+	if err != nil {
+		return staged{}, err
+	}
+	relPath := o.path(storedName + ".jpg")
+	absPath := s.abs(relPath)
+	if err := os.MkdirAll(filepath.Dir(absPath), 0755); err != nil {
+		return staged{}, err
+	}
+	dst, err := createFile(absPath)
+	if err != nil {
+		return staged{}, err
+	}
+	_, err = dst.Write(jpegBytes)
+	if err == nil {
+		err = dst.Sync()
+	}
+	if cerr := dst.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(absPath)
+		return staged{}, err
+	}
+	return staged{relPath: relPath, absPath: absPath, originalName: name}, nil
 }
 
 // List returns the attachments of o, oldest upload first. An attachment whose
@@ -131,7 +218,7 @@ func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.R
 func (s *Store) List(o Owner) ([]Attachment, error) {
 	k := o.kind
 	rows, err := s.db.Query(
-		`SELECT file_path, original_name, uploaded_at FROM `+k.table+`
+		`SELECT file_path, original_name, uploaded_at`+k.keyColumn()+` FROM `+k.table+`
 		 WHERE `+k.ownerColumn+` = ? ORDER BY uploaded_at`,
 		o.id,
 	)
@@ -144,10 +231,17 @@ func (s *Store) List(o Owner) ([]Attachment, error) {
 	for rows.Next() {
 		var relPath, originalName string
 		var uploadedAt time.Time
-		if err := rows.Scan(&relPath, &originalName, &uploadedAt); err != nil {
-			return nil, err
+		var uploadKey *string
+		if k.uploadKeyColumn != "" {
+			if err := rows.Scan(&relPath, &originalName, &uploadedAt, &uploadKey); err != nil {
+				return nil, err
+			}
+		} else {
+			if err := rows.Scan(&relPath, &originalName, &uploadedAt); err != nil {
+				return nil, err
+			}
 		}
-		list = append(list, s.attachment(relPath, originalName, uploadedAt))
+		list = append(list, s.attachment(relPath, originalName, uploadedAt, uploadKey))
 	}
 	return list, rows.Err()
 }
@@ -307,7 +401,7 @@ func (s *Store) ListByOwners(k *Kind, ownerIDs []int) ([]OwnedAttachment, error)
 		return list, nil
 	}
 	rows, err := s.db.Query(
-		`SELECT `+k.ownerColumn+`, file_path, original_name, uploaded_at FROM `+k.table+
+		`SELECT `+k.ownerColumn+`, file_path, original_name, uploaded_at`+k.keyColumn()+` FROM `+k.table+
 			` WHERE `+k.ownerColumn+` IN (`+placeholders(len(ownerIDs))+`) ORDER BY uploaded_at`,
 		ownerArgs(ownerIDs)...,
 	)
@@ -320,10 +414,17 @@ func (s *Store) ListByOwners(k *Kind, ownerIDs []int) ([]OwnedAttachment, error)
 		var id int
 		var relPath, originalName string
 		var uploadedAt time.Time
-		if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt); err != nil {
-			return nil, err
+		var uploadKey *string
+		if k.uploadKeyColumn != "" {
+			if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt, &uploadKey); err != nil {
+				return nil, err
+			}
+		} else {
+			if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt); err != nil {
+				return nil, err
+			}
 		}
-		list = append(list, OwnedAttachment{OwnerID: id, Attachment: s.attachment(relPath, originalName, uploadedAt)})
+		list = append(list, OwnedAttachment{OwnerID: id, Attachment: s.attachment(relPath, originalName, uploadedAt, uploadKey)})
 	}
 	return list, rows.Err()
 }
@@ -355,13 +456,14 @@ func (s *Store) originalName(o Owner, relPath string) (string, error) {
 }
 
 // attachment builds the Attachment stored at relPath, reading its size and
-// type from disk.
+// type from disk. uploadKey is the browser's random key (#363), nil for a
+// kind without the column or a row that has none.
 //
 // Reading the type opens the file and reads 512 bytes, so List opens one file
 // per row and Open one per download. That cost is accepted (issue #138): an
 // owner has few attachments, and storing the type in the row would need a
 // migration and a backfill of the existing rows for no visible gain.
-func (s *Store) attachment(relPath, originalName string, uploadedAt time.Time) Attachment {
+func (s *Store) attachment(relPath, originalName string, uploadedAt time.Time, uploadKey *string) Attachment {
 	abs := s.abs(relPath)
 	size, missing := statFile(abs)
 	return Attachment{
@@ -371,6 +473,7 @@ func (s *Store) attachment(relPath, originalName string, uploadedAt time.Time) A
 		MimeType:     detectMime(abs),
 		UploadedAt:   uploadedAt,
 		Missing:      missing,
+		UploadKey:    uploadKey,
 	}
 }
 

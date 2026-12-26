@@ -380,3 +380,116 @@ func TestInterventionFile_DeleteEquipmentCascadesFiles(t *testing.T) {
 		t.Errorf("intervention_files rows should be gone after equipment cascade")
 	}
 }
+
+// uploadPhotoWithKey uploads a photo with an optional upload_key form field.
+func uploadPhotoWithKey(t *testing.T, e *echo.Echo, interventionID int, filename string, content []byte, uploadKey string) *httptest.ResponseRecorder {
+	t.Helper()
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	part, err := w.CreateFormFile("file", filename)
+	if err != nil {
+		t.Fatalf("CreateFormFile: %v", err)
+	}
+	part.Write(content)
+	if uploadKey != "" {
+		if err := w.WriteField("upload_key", uploadKey); err != nil {
+			t.Fatalf("WriteField: %v", err)
+		}
+	}
+	w.Close()
+
+	req := httptest.NewRequest(http.MethodPost,
+		"/api/interventions/"+itoa(interventionID)+"/files", &body)
+	req.Header.Set(echo.HeaderContentType, w.FormDataContentType())
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	return rec
+}
+
+// Issue #363: the upload of an intervention photo takes an optional
+// upload_key, stored with the photo, answered in its File, and carried by a
+// copy to another intervention. Try again in Log work compares keys instead
+// of bytes, so a converted photo is not stored twice.
+func TestInterventionFile_UploadKey(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	taskID := seedTask(t, h, eqID)
+	invID := seedIntervention(t, h, eqID, taskID)
+
+	// Upload with an upload_key: the answer carries it.
+	rec := uploadPhotoWithKey(t, e, invID, "before.png", pngBytes, "key-abc-123")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload: expected 201, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	var created generated.FileInfo
+	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil {
+		t.Fatalf("decode upload response: %v", err)
+	}
+	if created.UploadKey == nil || *created.UploadKey != "key-abc-123" {
+		t.Errorf("upload answer upload_key = %v, want key-abc-123", created.UploadKey)
+	}
+
+	// The list answers the key too.
+	listed := listPhotos(t, e, invID)
+	if len(listed) != 1 {
+		t.Fatalf("list: expected 1 file, got %d", len(listed))
+	}
+	if listed[0].UploadKey == nil || *listed[0].UploadKey != "key-abc-123" {
+		t.Errorf("listed upload_key = %v, want key-abc-123", listed[0].UploadKey)
+	}
+
+	// Upload without a key: the answer carries none.
+	rec = uploadPhoto(t, e, invID, "other.png", pngBytes)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload without key: expected 201, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	var noKey generated.FileInfo
+	if err := json.Unmarshal(rec.Body.Bytes(), &noKey); err != nil {
+		t.Fatalf("decode upload response: %v", err)
+	}
+	if noKey.UploadKey != nil {
+		t.Errorf("upload without key: upload_key = %v, want none", *noKey.UploadKey)
+	}
+
+	// A copy to another intervention carries the same key.
+	second := seedIntervention(t, h, eqID, taskID)
+	rec = copyPhoto(t, e, invID, created.Name, []int{second})
+	copies := decode[[]generated.FileInfo](t, rec, http.StatusCreated)
+	if len(copies) != 1 {
+		t.Fatalf("copy: expected 1 file, got %d", len(copies))
+	}
+	if copies[0].UploadKey == nil || *copies[0].UploadKey != "key-abc-123" {
+		t.Errorf("copy upload_key = %v, want key-abc-123", copies[0].UploadKey)
+	}
+
+	// The copy is listed on the target with the same key.
+	listedSecond := listPhotos(t, e, second)
+	if len(listedSecond) != 1 {
+		t.Fatalf("list target: expected 1 file, got %d", len(listedSecond))
+	}
+	if listedSecond[0].UploadKey == nil || *listedSecond[0].UploadKey != "key-abc-123" {
+		t.Errorf("target listed upload_key = %v, want key-abc-123", listedSecond[0].UploadKey)
+	}
+}
+
+// Issue #363: the upload_key is stored and answered back, so it is kept
+// short: 64 characters, well over the browser's random key.
+func TestInterventionFile_UploadKeyTooLong(t *testing.T) {
+	e, h, baseDir := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	invID := seedIntervention(t, h, eqID, seedTask(t, h, eqID))
+
+	rec := uploadPhotoWithKey(t, e, invID, "a.png", pngBytes, strings.Repeat("k", 65))
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("65 characters: expected 400, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if n := countFiles(t, interventionPhotoDir(baseDir, eqID, invID)); n != 0 {
+		t.Errorf("%d files remain after the refusal, want 0", n)
+	}
+
+	// Characters, not bytes: 64 of them pass whatever they are.
+	rec = uploadPhotoWithKey(t, e, invID, "a.png", pngBytes, strings.Repeat("é", 64))
+	if rec.Code != http.StatusCreated {
+		t.Errorf("64 characters: expected 201, got %d (%s)", rec.Code, rec.Body.String())
+	}
+}

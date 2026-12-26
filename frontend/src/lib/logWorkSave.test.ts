@@ -182,8 +182,9 @@ describe('saveBatch: the batch, all or nothing', () => {
 
 describe('sendPhotos: each photo once, copied to the other jobs', () => {
   const file = (name: string) => new Blob([name], { type: 'image/png' })
+  const key = (n: number) => `key-${n}`
 
-  interface Call { kind: 'upload' | 'copy', id: number, name?: string, targets?: number[] }
+  interface Call { kind: 'upload' | 'copy', id: number, name?: string, targets?: number[], uploadKey?: string }
 
   function recordingApi(fail: (call: Call, count: number) => boolean) {
     const calls: Call[] = []
@@ -191,7 +192,7 @@ describe('sendPhotos: each photo once, copied to the other jobs', () => {
     const api: LogWorkPhotoApi = {
       listInterventionFiles: async () => [],
       uploadInterventionFile: async req => {
-        const call: Call = { kind: 'upload', id: req.id }
+        const call: Call = { kind: 'upload', id: req.id, uploadKey: req.uploadKey }
         calls.push(call)
         if (fail(call, calls.length)) throw new Error('refused')
         uploads += 1
@@ -207,37 +208,41 @@ describe('sendPhotos: each photo once, copied to the other jobs', () => {
     return { api, calls }
   }
 
-  it('uploads each photo to the first job and copies it to the others', async () => {
+  it('uploads each photo to the first job with its key, and copies it to the others', async () => {
     const { api, calls } = recordingApi(() => false)
-    const failed = await sendPhotos([{ file: file('a.png') }, { file: file('b.png') }], [41, 42, 43], api)
+    const failed = await sendPhotos(
+      [{ file: file('a.png'), key: key(1) }, { file: file('b.png'), key: key(2) }],
+      [41, 42, 43], api,
+    )
     expect(failed).toEqual([])
     expect(calls).toEqual([
-      { kind: 'upload', id: 41 },
+      { kind: 'upload', id: 41, uploadKey: key(1) },
       { kind: 'copy', id: 41, name: 'stored-1.png', targets: [42, 43] },
-      { kind: 'upload', id: 41 },
+      { kind: 'upload', id: 41, uploadKey: key(2) },
       { kind: 'copy', id: 41, name: 'stored-2.png', targets: [42, 43] },
     ])
   })
 
   it('uploads only, with a single job', async () => {
     const { api, calls } = recordingApi(() => false)
-    expect(await sendPhotos([{ file: file('a.png') }], [41], api)).toEqual([])
-    expect(calls).toEqual([{ kind: 'upload', id: 41 }])
+    expect(await sendPhotos([{ file: file('a.png'), key: key(1) }], [41], api)).toEqual([])
+    expect(calls).toEqual([{ kind: 'upload', id: 41, uploadKey: key(1) }])
   })
 
   it('collects a failed photo and still sends the others', async () => {
     const { api, calls } = recordingApi(call => call.kind === 'upload' && calls.length === 1)
-    const photos: PendingPhoto[] = [{ file: file('a.png') }, { file: file('b.png') }]
+    const photos: PendingPhoto[] = [{ file: file('a.png'), key: key(1) }, { file: file('b.png'), key: key(2) }]
     const failed = await sendPhotos(photos, [41, 42], api)
     expect(failed).toHaveLength(1)
     expect(failed[0].file).toBe(photos[0].file)
+    expect(failed[0].key).toBe(key(1))
     expect(failed[0].uploadedName).toBeUndefined()
     expect(calls.map(c => c.kind)).toEqual(['upload', 'upload', 'copy'])
   })
 
   it('keeps the stored name of a photo whose copy failed, so Try again copies without uploading again', async () => {
     const { api, calls } = recordingApi(call => call.kind === 'copy')
-    const failed = await sendPhotos([{ file: file('a.png') }], [41, 42], api)
+    const failed = await sendPhotos([{ file: file('a.png'), key: key(1) }], [41, 42], api)
     expect(failed).toHaveLength(1)
     expect(failed[0].uploadedName).toBe('stored-1.png')
 
@@ -250,7 +255,7 @@ describe('sendPhotos: each photo once, copied to the other jobs', () => {
 
   it('uploads again on Try again when the upload itself failed', async () => {
     const first = recordingApi(() => true)
-    const failed = await sendPhotos([{ file: file('a.png') }], [41, 42], first.api)
+    const failed = await sendPhotos([{ file: file('a.png'), key: key(1) }], [41, 42], first.api)
     expect(failed).toHaveLength(1)
     expect(failed[0].uploadedName).toBeUndefined()
 
@@ -260,81 +265,98 @@ describe('sendPhotos: each photo once, copied to the other jobs', () => {
   })
 })
 
-describe('sendPhotos again: only what a job does not have yet (#343)', () => {
+describe('sendPhotos again: Try again compares keys, not bytes (#363)', () => {
   const photo = (content: string) => new Blob([content], { type: 'image/png' })
 
   /**
-   * A server that keeps the photos of each job. The calls `lose` picks are
-   * carried out, then their answer is lost; the ones `refuse` picks are not.
+   * A server that keeps the photos of each job, each with the upload key it
+   * was sent. The calls `lose` picks are carried out, then their answer is
+   * lost; the ones `refuse` picks are not.
    */
   function photoServer({ lose = () => false, refuse = () => false }: {
     lose?: (kind: 'upload' | 'copy') => boolean
     refuse?: (kind: 'upload' | 'copy') => boolean
   }) {
-    const jobs = new Map<number, { name: string, blob: Blob }[]>()
+    const jobs = new Map<number, { name: string, blob: Blob, uploadKey: string | null }[]>()
     let stored = 0
-    const store = (id: number, blob: Blob) => {
+    const store = (id: number, blob: Blob, uploadKey: string | null) => {
       const name = `stored-${++stored}.png`
-      jobs.set(id, [...jobs.get(id) ?? [], { name, blob }])
+      jobs.set(id, [...jobs.get(id) ?? [], { name, blob, uploadKey }])
       return name
     }
     const api: LogWorkPhotoApi = {
       listInterventionFiles: async ({ id }) => (jobs.get(id) ?? [])
-        .map(file => ({ name: file.name, size: file.blob.size, url: `/files/${file.name}` })),
-      uploadInterventionFile: async ({ id, file }) => {
+        .map(file => ({ name: file.name, size: file.blob.size, url: `/files/${file.name}`, uploadKey: file.uploadKey })),
+      uploadInterventionFile: async ({ id, file, uploadKey }) => {
         if (refuse('upload')) throw new Error('refused')
-        const name = store(id, file)
+        const name = store(id, file, uploadKey ?? null)
         if (lose('upload')) throw new Error('network')
         return { name }
       },
       copyInterventionFile: async ({ id, filename, interventionFileCopyInput }) => {
         if (refuse('copy')) throw new Error('refused')
         const source = jobs.get(id)!.find(file => file.name === filename)!
-        for (const target of interventionFileCopyInput.interventionIds) store(target, source.blob)
+        for (const target of interventionFileCopyInput.interventionIds) store(target, source.blob, source.uploadKey)
         if (lose('copy')) throw new Error('network')
         return []
       },
     }
-    const fetchFn = (async (url: string) => {
-      const file = [...jobs.values()].flat().find(f => url === `/files/${f.name}`)!
-      return new Response(file.blob)
-    }) as typeof fetch
     const contents = (id: number) => Promise.all((jobs.get(id) ?? []).map(file => file.blob.text()))
-    return { api, fetchFn, contents }
+    return { api, contents }
   }
 
   const once = () => { let done = false; return () => !done && (done = true) }
 
   /** The save, then Try again. */
-  async function sendTwice(photos: Blob[], ids: number[], server: ReturnType<typeof photoServer>) {
-    const failed = await sendPhotos(photos.map(file => ({ file })), ids, server.api, server.fetchFn)
+  async function sendTwice(photos: { file: Blob, key: string }[], ids: number[], server: ReturnType<typeof photoServer>) {
+    const failed = await sendPhotos(photos, ids, server.api)
     expect(failed.length).toBeGreaterThan(0)
-    return sendPhotos(failed, ids, server.api, server.fetchFn)
+    return sendPhotos(failed, ids, server.api)
   }
 
-  it('does not upload again a photo whose answer was lost', async () => {
+  it('does not upload again a photo whose answer was lost: the key matches', async () => {
     const lostOnce = once()
     const server = photoServer({ lose: kind => kind === 'upload' && lostOnce() })
-    expect(await sendTwice([photo('oil filter')], [41, 42], server)).toEqual([])
+    expect(await sendTwice([{ file: photo('oil filter'), key: 'k-oil' }], [41, 42], server)).toEqual([])
     expect(await server.contents(41)).toEqual(['oil filter'])
     expect(await server.contents(42)).toEqual(['oil filter'])
   })
 
-  it('does not copy again a photo whose copy answer was lost', async () => {
+  it('does not copy again a photo whose copy answer was lost: the key matches on every job', async () => {
     const lostOnce = once()
     const server = photoServer({ lose: kind => kind === 'copy' && lostOnce() })
-    expect(await sendTwice([photo('oil filter')], [41, 42, 43], server)).toEqual([])
+    expect(await sendTwice([{ file: photo('oil filter'), key: 'k-oil' }], [41, 42, 43], server)).toEqual([])
     for (const id of [41, 42, 43]) expect(await server.contents(id)).toEqual(['oil filter'])
   })
 
-  it('sends a second photo of the same size that no job has yet', async () => {
-    // Two photos of one size: what tells them apart is their content, as
-    // their name would not.
+  it('sends a second photo whose key no job has, even of the same size and content', async () => {
+    // Two photos of one size and content: what tells them apart is their
+    // key, as their name and bytes would not.
     let uploads = 0
     const server = photoServer({ refuse: kind => kind === 'upload' && ++uploads === 2 })
-    expect(await sendTwice([photo('photo A'), photo('photo B')], [41, 42], server)).toEqual([])
-    expect(await server.contents(41)).toEqual(['photo A', 'photo B'])
-    expect(await server.contents(42)).toEqual(['photo A', 'photo B'])
+    expect(await sendTwice([
+      { file: photo('same bytes'), key: 'k-a' },
+      { file: photo('same bytes'), key: 'k-b' },
+    ], [41, 42], server)).toEqual([])
+    expect(await server.contents(41)).toEqual(['same bytes', 'same bytes'])
+    expect(await server.contents(42)).toEqual(['same bytes', 'same bytes'])
+  })
+
+  it('does not download the stored photos to compare them', async () => {
+    // The old Try again downloaded every stored photo of a matching size and
+    // compared bytes. With keys, the list answer is enough: no fetch of a
+    // stored file happens. This test fails if sendPhotos ever fetches a URL.
+    const lostOnce = once()
+    const server = photoServer({ lose: kind => kind === 'upload' && lostOnce() })
+    let fetched = false
+    const origFetch = globalThis.fetch
+    globalThis.fetch = (() => { fetched = true; return Promise.reject(new Error('no fetch allowed')) }) as typeof fetch
+    try {
+      await sendTwice([{ file: photo('oil filter'), key: 'k-oil' }], [41, 42], server)
+    } finally {
+      globalThis.fetch = origFetch
+    }
+    expect(fetched).toBe(false)
   })
 })
 
@@ -347,7 +369,7 @@ describe('sendPhotos: why a photo was refused (#343)', () => {
     }
   }
   const reasonOf = async (failure: () => Error) => {
-    const [failed] = await sendPhotos([{ file: new Blob(['x']) }], [41], refusingWith(failure))
+    const [failed] = await sendPhotos([{ file: new Blob(['x']), key: 'k-x' }], [41], refusingWith(failure))
     return failed.reason
   }
   const answer = (status: number, body: string) => () => new ResponseError(new Response(body, { status }))
@@ -369,8 +391,12 @@ describe('sendPhotos: why a photo was refused (#343)', () => {
 describe('the words of the save', () => {
   it('says each reason of the refused photos once (#343)', () => {
     const file = new Blob(['x'])
-    expect(photoFailureReasons([{ file, reason: 'too big' }, { file }, { file, reason: 'too big' }, { file, reason: 'disk full' }]))
-      .toEqual(['too big', 'disk full'])
+    expect(photoFailureReasons([
+      { file, key: 'k-1', reason: 'too big' },
+      { file, key: 'k-2' },
+      { file, key: 'k-3', reason: 'too big' },
+      { file, key: 'k-4', reason: 'disk full' },
+    ])).toEqual(['too big', 'disk full'])
   })
 
   it('says how many photos could not be added', () => {

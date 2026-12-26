@@ -37,11 +37,11 @@ describe('uploadEquipmentPhoto', () => {
 
   it('resolves to the server\'s reason when the upload is refused', async () => {
     const api = {
-      putEquipmentPhoto: async () => { throw refused('only JPEG, PNG, WebP and GIF images are allowed', 415) },
+      putEquipmentPhoto: async () => { throw refused('only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed', 415) },
     }
 
     expect(await uploadEquipmentPhoto(new Blob(['x']), 7, api))
-      .toEqual({ error: 'only JPEG, PNG, WebP and GIF images are allowed' })
+      .toEqual({ error: 'only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed' })
   })
 
   it('falls back to "Could not add the photo" when the refusal gives no reason', async () => {

@@ -35,6 +35,17 @@ func (s *Store) Copy(source Owner, name string, targets []Owner) ([]Attachment, 
 	if err != nil {
 		return nil, ErrNotFound
 	}
+	// The upload key of the source (#363), carried by every copy; nil for a
+	// kind without the column.
+	var uploadKey *string
+	if k.uploadKeyColumn != "" {
+		if err := s.db.QueryRow(
+			`SELECT `+k.uploadKeyColumn+` FROM `+k.table+` WHERE `+k.ownerColumn+` = ? AND file_path = ?`,
+			source.id, relPath,
+		).Scan(&uploadKey); err != nil {
+			return nil, err
+		}
+	}
 	src := s.abs(relPath)
 	if _, err := os.Stat(src); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
@@ -82,13 +93,24 @@ func (s *Store) Copy(source Owner, name string, targets []Owner) ([]Attachment, 
 	}
 	defer tx.Rollback() // no-op once committed
 	for i, target := range targets {
-		if _, err := tx.Exec(
-			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at)
-			 VALUES (?, ?, ?, ?)`,
-			target.id, rels[i], originalName, uploadedAt,
-		); err != nil {
-			removeCopies()
-			return nil, err
+		if k.uploadKeyColumn != "" {
+			if _, err := tx.Exec(
+				`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at, `+k.uploadKeyColumn+`)
+				 VALUES (?, ?, ?, ?, ?)`,
+				target.id, rels[i], originalName, uploadedAt, uploadKey,
+			); err != nil {
+				removeCopies()
+				return nil, err
+			}
+		} else {
+			if _, err := tx.Exec(
+				`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at)
+				 VALUES (?, ?, ?, ?)`,
+				target.id, rels[i], originalName, uploadedAt,
+			); err != nil {
+				removeCopies()
+				return nil, err
+			}
 		}
 	}
 	if err := tx.Commit(); err != nil {
@@ -99,7 +121,7 @@ func (s *Store) Copy(source Owner, name string, targets []Owner) ([]Attachment, 
 	// 3. Answer the copies, in the targets' order.
 	out := make([]Attachment, 0, len(targets))
 	for i := range targets {
-		out = append(out, s.attachment(rels[i], originalName, uploadedAt))
+		out = append(out, s.attachment(rels[i], originalName, uploadedAt, uploadKey))
 	}
 	return out, nil
 }

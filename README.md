@@ -16,7 +16,7 @@ Define your own maintenance program, log interventions, and see at a glance what
 - **Set aside** — a task that waits for a part, a professional or the right moment moves to "Can't do yet" until you bring it back
 - **Log work** — log several jobs at once, with photos, and undo if you got it wrong
 - **Search** — find tasks, equipment, past work and documents
-- **Photos** — of an equipment, a task or a job
+- **Photos** — of an equipment, a task or a job; HEIC and AVIF are converted to JPEG
 - **Multiple equipments** — manage any number of devices in one place, each with a custom emoji icon
 - **Equipment groups** — gather equipments into collapsible groups (e.g. "Winches") to keep a long list readable; a collapsed group still shows its worst status, and History can filter by group; the inline "+ New group" form closes when a group is picked
 - **Decommissioned equipment** — mark gear that left service (sold, removed, replaced) with its date: its tasks are never due and it leaves Home, while its history stays and past work can still be logged

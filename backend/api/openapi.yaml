@@ -461,7 +461,9 @@ paths:
         with a JSON body `{"from": "<url>"}`, copy a photo of one of this
         equipment's tasks or interventions, `from` being its File.url. Answers
         the File; its address changes with each new photo. Only image files are
-        accepted (JPEG, PNG, WebP, GIF), up to 10 MB.
+        accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF), up to 10 MB; a HEIC or AVIF photo is
+        converted to JPEG on upload and kept under its name with a `.jpg`
+        extension.
       tags:
         - Equipment
       parameters:
@@ -1085,7 +1087,7 @@ paths:
     post:
       operationId: uploadTaskFile
       summary: Upload a photo to a task
-      description: Attach a new photo to a task. Only image files are accepted (JPEG, PNG, WebP, GIF), up to 10 MB.
+      description: Attach a new photo to a task. Only image files are accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF), up to 10 MB; a HEIC or AVIF photo is converted to JPEG on upload and kept under its name with a `.jpg` extension.
       tags:
         - Task
       parameters:
@@ -1477,7 +1479,7 @@ paths:
     post:
       operationId: uploadInterventionFile
       summary: Upload a photo to an intervention
-      description: Attach a new photo to an intervention. Only image files are accepted (JPEG, PNG, WebP, GIF), up to 10 MB.
+      description: Attach a new photo to an intervention. Only image files are accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF), up to 10 MB; a HEIC or AVIF photo is converted to JPEG on upload and kept under its name with a `.jpg` extension.
       tags:
         - Intervention
       parameters:
@@ -1500,6 +1502,17 @@ paths:
                   type: string
                   format: binary
                   description: The photo to upload
+                upload_key:
+                  type: string
+                  maxLength: 64
+                  description: >-
+                    A random key the browser made when the photo was chosen
+                    (issue #363). Stored with the photo and answered in its
+                    `File`, so Log work's Try again can tell a photo it
+                    already sent from a new one by the key, not by
+                    downloading the stored bytes. A copy to another
+                    intervention carries the same key. Optional: a photo
+                    uploaded without one keeps none. At most 64 characters.
       responses:
         '201':
           description: Photo uploaded
@@ -1508,7 +1521,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/FileInfo'
         '400':
-          description: The form could not be read or has no `file` part (`missing file`)
+          description: The form could not be read or has no `file` part (`missing file`), or `upload_key` exceeds 64 characters
           content:
             application/json:
               schema:
@@ -4055,6 +4068,16 @@ components:
             does not. Size is then 0, serving it returns 404, and it can still be
             deleted.
           example: false
+        upload_key:
+          type: string
+          nullable: true
+          description: >-
+            The random key the browser made when the photo was chosen, sent
+            as the `upload_key` form field of the upload (issue #363). Only
+            an intervention photo carries one; a copy to another intervention
+            keeps the same key. Null for every other file and for an
+            intervention photo uploaded without a key.
+          example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
     VersionInfo:
       type: object
       required:

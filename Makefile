@@ -8,6 +8,12 @@ VERSION := $(shell git describe --tags --match 'v[0-9]*' --always --dirty 2>/dev
 GOBIN := $(shell go env GOPATH)/bin
 OAPI_CODEGEN := $(GOBIN)/oapi-codegen
 
+# The image decoders read files members upload (#363): they are built with
+# the noasm tag everywhere — every target below, CI, the Playwright configs —
+# so their assembly is never compiled and Go's bounds checks cover all of the
+# decoding. Keep the tag on every go build, test, vet and run of this project.
+GOFLAGS_TAGS := -tags noasm
+
 install-oapi-codegen:
 	@if [ ! -f "$(OAPI_CODEGEN)" ]; then \
 		echo "Installing oapi-codegen v1.16.3..."; \
@@ -19,7 +25,7 @@ generate-openapi: install-oapi-codegen
 	$(OAPI_CODEGEN) -generate types,server -package generated backend/api/openapi.yaml > backend/internal/generated/openapi.gen.go
 
 build-backend-linux-amd64:
-	cd backend && GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go build -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION) .
+	cd backend && GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go build $(GOFLAGS_TAGS) -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION) .
 	cd backend/bin && ln -sf openmaintenance-$(VERSION) openmaintenance
 
 # The arm64 targets build natively, on an arm64 runner (ubuntu-24.04-arm,
@@ -27,15 +33,15 @@ build-backend-linux-amd64:
 # cross-compiler for each. Raspberry Pi needs a 64-bit OS (#20); macOS is
 # Apple Silicon only, and its binary is unsigned (#12).
 build-backend-linux-arm64:
-	cd backend && GOOS=linux GOARCH=arm64 CGO_ENABLED=1 go build -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION) .
+	cd backend && GOOS=linux GOARCH=arm64 CGO_ENABLED=1 go build $(GOFLAGS_TAGS) -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION) .
 	cd backend/bin && ln -sf openmaintenance-$(VERSION) openmaintenance
 
 build-backend-darwin-arm64:
-	cd backend && GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 go build -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION) .
+	cd backend && GOOS=darwin GOARCH=arm64 CGO_ENABLED=1 go build $(GOFLAGS_TAGS) -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION) .
 	cd backend/bin && ln -sf openmaintenance-$(VERSION) openmaintenance
 
 build-backend-windows-amd64:
-	cd backend && GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc go build -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION).exe .
+	cd backend && GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc go build $(GOFLAGS_TAGS) -ldflags "-X main.Version=$(VERSION)" -o bin/openmaintenance-$(VERSION).exe .
 	cp backend/bin/openmaintenance-$(VERSION).exe backend/bin/openmaintenance.exe
 
 build-backend: build-backend-linux-amd64
@@ -80,10 +86,10 @@ static-placeholder:
 # ./... rather than ./tests/... so in-package tests (e.g. internal/updater)
 # actually run.
 test-backend: static-placeholder
-	cd backend && go test ./...
+	cd backend && go test $(GOFLAGS_TAGS) ./...
 
 vet-backend: static-placeholder
-	cd backend && go vet ./...
+	cd backend && go vet $(GOFLAGS_TAGS) ./...
 
 fmt-check-backend:
 	@unformatted=$$(gofmt -l backend) || exit 1; \
@@ -97,17 +103,17 @@ fmt-check-backend:
 # incomplete / due-soon / OK statuses). Start the backend first. Override the target with
 # OM_BASE_URL=http://host:port for a remote instance.
 seed:
-	cd backend && go run ./cmd/seed
+	cd backend && go run $(GOFLAGS_TAGS) ./cmd/seed
 
 dev:
 	@echo "Starting backend on :3001 and frontend on :5173 ..."
-	cd backend && go run . &
+	cd backend && go run $(GOFLAGS_TAGS) . &
 	cd frontend && pnpm dev --host
 
 # Dependency checks (#232), the same commands as CI. A finding fails them
 # unless .github/vulnerability-waivers.txt waives its advisory.
 vulncheck:
-	cd backend && go run ./cmd/vulncheck
+	cd backend && go run $(GOFLAGS_TAGS) ./cmd/vulncheck
 
 audit-frontend:
 	cd frontend && node scripts/audit-check.mjs

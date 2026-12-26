@@ -69,7 +69,7 @@ test('several photos chosen at once are all added with their progress, and a ref
 
   // The refusal keeps the backend's reason under the grid.
   await expect(page.locator('.photo-section').locator('.flash--error'))
-    .toHaveText('only JPEG, PNG, WebP and GIF images are allowed')
+    .toHaveText('only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed')
 
   await expect(page.locator('.photo-add')).toHaveText('Add a photo')
 })

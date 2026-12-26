@@ -581,6 +581,10 @@ Schema 18 (v3.0.0) adds, with no change to any existing row:
 
 Like every migration, it runs once, after the startup backup, and an older binary refuses the upgraded database.
 
+## Upgrade (schema 19): the upload key of an intervention photo
+
+Schema 19 (#363) adds `intervention_files.upload_key` (`TEXT`, null): a random key the browser makes when the photo is chosen in Log work, stored with the photo and answered in its `File`, so **Try again** tells a photo already sent from a new one by the key, not by downloading the stored bytes. Existing rows keep none. A copy to another intervention carries the same key.
+
 ## File attachment tables
 
 See [file-storage.md](./file-storage.md) for the full storage design.
@@ -628,6 +632,7 @@ Photos attached to an intervention.
 | `file_path` | string | yes | PK. Relative path to the file (e.g. `files/equipments/12/interventions/42/abc123.jpg`) |
 | `original_name` | string | yes | The name the file was uploaded under |
 | `uploaded_at` | timestamp | yes | |
+| `upload_key` | string | no | The browser's random key (#363), added by schema 19; null for rows that predate it and for uploads without one |
 
 ## Calendar dates and timestamps
 

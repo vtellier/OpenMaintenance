@@ -275,3 +275,34 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Choices where the spec was silent:** the Can't do yet and search pages' section titles matched no rule at all — sized and weighted, their browser margins kept; the equipment group name, a span, takes weight 800 as a section title; modal titles left alone; Home's empty-variant titles are fixed by the same rules but only the variants with data are browser-tested.
 - **Left undone:** answer 12 (the React skill) was applied afterwards; answers 2 and 10 change nothing by decision.
 - **Next:** review, then the PR; #355, #357 and #361 ship as v3.1.0, #356 as v3.0.2 (ROADMAP milestones 36–39).
+
+## 2026-12-26 — Spec: HEIC and AVIF photos (issue #363)
+
+- **Asked:** a phone photo was refused ("only JPEG, PNG, WebP and GIF images are allowed"), almost certainly a HEIC file. Specify HEIC support and the other formats phones commonly give. No code in this session.
+- **Decided with the maintainer:** HEIC and AVIF, converted to JPEG on upload, only the JPEG kept; tests on the photo routes and Log work; one issue, #363, `ready-for-agent`.
+- **Found on the way:** decoding a 50 MP HEIC the simple way peaks at 521 MB, so the spec caps a conversion at 300 MB; **Try again** in Log work compares bytes, so it would store a converted photo twice, hence `upload_key`.
+- **Not a bug of the app:** Firefox for Android offers the camera and the files, not the gallery, whatever the page asks.
+- **Next:** weigh the HEVC patent note, try a photo straight from an iPhone and a Samsung phone, then implement #363.
+
+## 2026-12-26 — #363 slice 2: HEIC photos accepted and converted to JPEG
+
+- **Landed on `feat/issue-363-heic-avif-photos`**, test-first (red commit, then green): the `noasm` build tag on every go command of the project (Makefile, workflow, Playwright config, docs); HEIC/HEIF told from its `ftyp` box and converted to JPEG (quality 90) on the three photo routes, with `gen2brain/h265` v0.3.4; decoding on the request's goroutine, one thread, one at a time under the small copies' lock, a panic refused as "this photo could not be read"; orientation applied exactly once, main picture only, name kept with `.jpg`, `mime_type`/`size` of the JPEG; documents and JPEG/PNG/WebP/GIF untouched byte for byte.
+- **Docs**: ADR 0016 (amends ADR 0015), `doc/file-storage.md`, `doc/gui/photos.md`, OpenAPI descriptions; the frontend tests quoting the old refusal reason updated.
+- **Gates green**: `go test -tags noasm ./...`, the 17 new route tests, `pnpm test:unit` (312 tests), typecheck, lint, build, `make check-docs`. No Playwright run.
+- **Choices where the spec was silent**: AVIF still refused this slice though the new reason already names it (slice 3); rotation carried by irot/imir boxes not applied (EXIF orientation only); the go commands quoted in `.agents/skills/*/SKILL.md` left untagged (environment block).
+- **Next**: slice 3, AVIF with `gen2brain/gav1d`.
+
+## 2026-12-26 — #363 slice 3a: HEIC rotation and colours
+
+- **Landed on `feat/issue-363-heic-avif-photos`**, test-first (red tests from the previous run, then green): the `clap`/`irot`/`imir` boxes of the main item read out of the meta box and applied exactly once on the colour planes, the EXIF orientation only as a fallback; the declared matrix and range applied, Display P3 (colour codes or ICC profile) converted to sRGB, more than 8 bits reduced to 8, an HDR transfer code left as it is, transparency composited on white; grids stitched; the JPEG written without metadata. No RGBA copy anywhere on the path.
+- **Test fix, justified**: `samePixels` compares at 8 bits per channel — `color.YCbCr.RGBA()` and `color.NRGBA64.RGBA()` answer 16-bit precise values where the RGBA `oriented()` builds replicates 8 bits, so full 16-bit equality could never hold between identical colours.
+- **Gates green**: the in-package plane tests, the 17 in-scope route tests, all slice-2 route tests, `go build`; full `go test -tags noasm ./...` fails only the 50 MP and tile-count tests reserved for the limits slice. `make check-docs` green.
+- **Choices where the spec was silent**: unknown matrix codes read as BT.601; an ICC profile wins over the colour codes for Display P3; primaries 11 and 12 both read as P3; a clap never suppresses the EXIF fallback; the output is always 4:2:0 (Go's encoder); a crop at an odd offset shifts the chroma phase by half a sample.
+- **Next**: the limits slice (50 MP, 10 MB on the header, grid tile count, memory), then AVIF with `gen2brain/gav1d`.
+
+## 2026-12-26 — #363 finished: limits, AVIF, the Log work tile
+
+- **Landed on `feat/issue-363-heic-avif-photos`** (not pushed): HEIC and AVIF within 300 MB, hostile files bounded, AVIF with `gen2brain/gav1d` v0.4.1, the tile for a photo the browser cannot display.
+- **Limits**: 50 MP; 30 MP for full colour with transparency; above 8 bits 14 MP (every HEIC, AVIF only with full colour or transparency). Figures in ADR 0016.
+- **Decided**: only gav1d's AV1 decoder is used (its `avif` package starts goroutines); colour is converted before rotating; `moov` is hidden from h265.
+- **Next**: full Playwright suite, review and merge; try a photo straight from an iPhone and a Samsung before the release.

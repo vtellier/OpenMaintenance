@@ -47,9 +47,18 @@ type Kind struct {
 	// photo marks a photo kind: the server makes small copies of it
 	// (doc/file-storage.md, "Small copies of photos").
 	photo bool
+	// convertsHEIF marks a kind that accepts a HEIC or AVIF photo (#363): a
+	// HEVC-coded HEIF upload, told from its ftyp box, is converted to a
+	// JPEG on arrival and only the JPEG is kept (doc/file-storage.md,
+	// "HEIC and AVIF photos").
+	convertsHEIF bool
 	// dir is the directory, relative to the base directory, holding the
 	// attachments of one owner.
 	dir func(equipmentID, ownerID int) string
+	// uploadKeyColumn names the column holding the browser's random upload
+	// key (#363), empty for the kinds that carry none: only an intervention
+	// photo has one, so Log work's Try again can compare keys.
+	uploadKeyColumn string
 }
 
 // Document is a file attached to an equipment: any type, downloaded under its
@@ -73,19 +82,26 @@ var photoTypes = map[string]string{
 	"image/gif":  ".gif",
 }
 
-const photoTypeRefusal = "only JPEG, PNG, WebP and GIF images are allowed"
+const photoTypeRefusal = "only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed"
+
+// photoUnreadableReason is the refusal of a photo that cannot be decoded
+// (#363): a truncated file, random bytes behind a valid ftyp box, a panic
+// in the decoder.
+const photoUnreadableReason = "this photo could not be read"
 
 // Photo is an image attached to an intervention, served inline so it can be
 // displayed.
 var Photo = &Kind{
-	table:         "intervention_files",
-	ownerColumn:   "intervention_id",
-	ownersInSpace: `SELECT id FROM interventions WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)`,
-	maxSize:       maxPhotoSize,
-	types:         photoTypes,
-	typeRefusal:   photoTypeRefusal,
-	inline:        true,
-	photo:         true,
+	table:           "intervention_files",
+	ownerColumn:     "intervention_id",
+	ownersInSpace:   `SELECT id FROM interventions WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)`,
+	maxSize:         maxPhotoSize,
+	types:           photoTypes,
+	typeRefusal:     photoTypeRefusal,
+	inline:          true,
+	photo:           true,
+	convertsHEIF:    true,
+	uploadKeyColumn: "upload_key",
 	dir: func(equipmentID, interventionID int) string {
 		return equipmentDir(equipmentID) + "/interventions/" + strconv.Itoa(interventionID)
 	},
@@ -102,6 +118,7 @@ var TaskPhoto = &Kind{
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
 	photo:         true,
+	convertsHEIF:  true,
 	dir: func(equipmentID, taskID int) string {
 		return equipmentDir(equipmentID) + "/tasks/" + strconv.Itoa(taskID)
 	},
@@ -119,6 +136,7 @@ var EquipmentPhoto = &Kind{
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
 	photo:         true,
+	convertsHEIF:  true,
 	dir: func(equipmentID, _ int) string {
 		return equipmentDir(equipmentID) + "/photo"
 	},
@@ -133,6 +151,16 @@ func equipmentDir(equipmentID int) string {
 
 // MaxSize is the largest file of this kind accepted, in bytes.
 func (k *Kind) MaxSize() int64 { return k.maxSize }
+
+// keyColumn returns the SQL fragment naming the upload key column, preceded
+// by a comma and a space, or "" for a kind that carries none. Used to build
+// the SELECT and INSERT statements of the kinds that have the column.
+func (k *Kind) keyColumn() string {
+	if k.uploadKeyColumn == "" {
+		return ""
+	}
+	return ", " + k.uploadKeyColumn
+}
 
 // TooLarge is the refusal for a file over the kind's cap. It is built from the
 // cap, so the number in the message cannot drift from it.
@@ -237,7 +265,8 @@ type Attachment struct {
 	Size         int64  // in bytes, read from disk; 0 when missing
 	MimeType     string // sniffed from the file's leading bytes
 	UploadedAt   time.Time
-	Missing      bool // its row exists but its file is gone from disk
+	Missing      bool    // its row exists but its file is gone from disk
+	UploadKey    *string // the browser's random key (#363); nil for kinds without the column
 }
 
 // Download is what serving an attachment needs.
@@ -253,13 +282,16 @@ var (
 	ErrTooLarge = errors.New("attachment too large")
 	// ErrNotAllowed reports a file whose sniffed type its kind does not allow.
 	ErrNotAllowed = errors.New("attachment type not allowed")
+	// ErrUnreadable reports a photo that cannot be decoded (#363).
+	ErrUnreadable = errors.New("attachment could not be read")
 	// ErrNotFound reports an attachment with no row for its owner, or whose
 	// file is gone from disk when it is to be served.
 	ErrNotFound = errors.New("File not found")
 )
 
 // refusal is an upload refused for a reason the user can act on. Its message
-// is that reason; errors.Is matches it against ErrTooLarge or ErrNotAllowed.
+// is that reason; errors.Is matches it against ErrTooLarge, ErrNotAllowed or
+// ErrUnreadable.
 type refusal struct {
 	kind   error
 	reason string

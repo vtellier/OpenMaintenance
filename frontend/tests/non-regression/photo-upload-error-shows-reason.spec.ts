@@ -44,7 +44,7 @@ test("a file that is not an image shows the backend's reason", async ({ page, ex
   })
 
   await expect(page.locator('.photo-section').locator('.flash--error'))
-    .toHaveText('only JPEG, PNG, WebP and GIF images are allowed')
+    .toHaveText('only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed')
   await expect(page.getByText('No photos yet.')).toBeVisible()
 })
 
