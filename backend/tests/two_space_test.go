@@ -258,7 +258,9 @@ var (
 		"/account/second-factor/setup": true, "/account/second-factor/confirm": true,
 		"/account/second-factor/recovery-codes": true, "/account/second-factor/disable": true,
 		"/session/second-factor": true,
-		"/invites":               true, "/invites/{id}": true, "/invite/lookup": true, "/invite": true,
+		// The account's access tokens (#370).
+		"/account/tokens": true, "/account/tokens/{id}": true,
+		"/invites": true, "/invites/{id}": true, "/invite/lookup": true, "/invite": true,
 	}
 	// nonDataManagement manage spaces, their members and their invites: they
 	// carry no row of a space.

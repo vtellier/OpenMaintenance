@@ -97,6 +97,9 @@ func ResetPassword(db *sql.DB, username string, now time.Time) (Account, string,
 		if _, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ?`, acc.ID); err != nil {
 			return err
 		}
+		if err := deleteAccessTokens(tx, acc.ID); err != nil {
+			return err
+		}
 		token, expiresAt, err = replacePasswordLink(tx, acc.ID, now)
 		return err
 	})
@@ -251,6 +254,13 @@ func DeleteAccount(db *sql.DB, username string) error {
 		owned, err := queryIDs(tx, `SELECT space_id FROM memberships WHERE role = 'owner'
 			AND account_id = (SELECT id FROM accounts WHERE username = ?)`, name)
 		if err != nil {
+			return err
+		}
+		var accountID int64
+		if err := tx.QueryRow(`SELECT id FROM accounts WHERE username = ?`, name).Scan(&accountID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if err := deleteAccessTokens(tx, accountID); err != nil {
 			return err
 		}
 		for _, table := range []string{"password_links", "memberships", "second_factors", "recovery_codes"} {

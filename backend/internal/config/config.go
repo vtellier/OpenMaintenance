@@ -60,7 +60,14 @@ type Auth struct {
 	AllowInsecureSignIn bool `yaml:"allow_insecure_sign_in"`
 }
 
+// MCP is the server for AI agents at /mcp (doc/mcp.md).
+type MCP struct {
+	// Enabled false turns /mcp off. A missing key is true.
+	Enabled bool `yaml:"enabled"`
+}
+
 type Config struct {
+	MCP      MCP      `yaml:"mcp"`
 	Server   Server   `yaml:"server"`
 	Database Database `yaml:"database"`
 	Backup   Backup   `yaml:"backup"`
@@ -71,6 +78,7 @@ var defaults = Config{
 	Server:   Server{Port: 3001, CheckHost: true},
 	Database: Database{Path: "./maintenance.db"},
 	Backup:   Backup{Enabled: true, Path: "./backups", Keep: 7},
+	MCP:      MCP{Enabled: true},
 }
 
 const defaultYAML = `# OpenMaintenance configuration
@@ -96,6 +104,9 @@ backup:
 
 auth:
   allow_insecure_sign_in: false  # Allow passwords over plain HTTP from public addresses
+
+mcp:
+  enabled: true       # Let AI agents connect at /mcp with an access token
 `
 
 // Load reads config.yaml from the directory of the binary, creating it with

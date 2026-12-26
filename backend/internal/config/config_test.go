@@ -333,3 +333,30 @@ func TestDefaultYAML_TrustsTheClientipDefault(t *testing.T) {
 		t.Errorf("defaultYAML trusts %v, clientip.DefaultEntries is %v", cfg.Server.TrustedProxies, clientip.DefaultEntries)
 	}
 }
+
+// Issue #370: the MCP server is on unless config.yaml turns it off.
+func TestLoadFrom_MCPEnabled(t *testing.T) {
+	for name, tt := range map[string]struct {
+		yaml string
+		want bool
+	}{
+		"no section":    {"server:\n  port: 3001\n", true},
+		"empty section": {"mcp:\n", true},
+		"off":           {"mcp:\n  enabled: false\n", false},
+		"new file":      {"", true},
+	} {
+		dir := t.TempDir()
+		if tt.yaml != "" {
+			if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(tt.yaml), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		cfg, err := LoadFrom(dir)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if cfg.MCP.Enabled != tt.want {
+			t.Errorf("%s: enabled = %v, want %v", name, cfg.MCP.Enabled, tt.want)
+		}
+	}
+}

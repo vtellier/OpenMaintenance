@@ -22,6 +22,7 @@ func Register(e *echo.Echo, h *Handler, baseURL string) {
 	e.Use(crossOriginProtection())
 	e.Use(h.gate(baseURL))
 	generated.RegisterHandlersWithBaseURL(e, h, baseURL)
+	registerMCP(e, h, baseURL)
 }
 
 // crossOriginProtection refuses, with 403, a POST, PUT or DELETE that a

@@ -178,18 +178,21 @@ func requireAnOwnerRemains(tx *sql.Tx, spaceID int64) error {
 // owner, in one transaction. ErrNotMember when the write touched no row,
 // ErrLastOwner when the change would leave no owner: nothing changes.
 func memberChange(db *sql.DB, spaceID int64, query string, args ...any) error {
-	return InTx(db, func(tx *sql.Tx) error {
-		res, err := tx.Exec(query, args...)
-		if err != nil {
-			return err
-		}
-		if n, err := res.RowsAffected(); err != nil {
-			return err
-		} else if n == 0 {
-			return ErrNotMember
-		}
-		return requireAnOwnerRemains(tx, spaceID)
-	})
+	return InTx(db, func(tx *sql.Tx) error { return memberChangeTx(tx, spaceID, query, args...) })
+}
+
+// memberChangeTx is memberChange inside a transaction.
+func memberChangeTx(tx *sql.Tx, spaceID int64, query string, args ...any) error {
+	res, err := tx.Exec(query, args...)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return ErrNotMember
+	}
+	return requireAnOwnerRemains(tx, spaceID)
 }
 
 // SetMemberRole makes the account an owner or a member of the space.
@@ -201,9 +204,17 @@ func SetMemberRole(db *sql.DB, spaceID int64, username, role string) error {
 
 // RemoveMember removes the account from the space.
 func RemoveMember(db *sql.DB, spaceID int64, username string) error {
-	return memberChange(db, spaceID,
-		`DELETE FROM memberships WHERE space_id = ? AND account_id = (SELECT id FROM accounts WHERE username = ?)`,
-		spaceID, username)
+	return InTx(db, func(tx *sql.Tx) error {
+		// The space leaves the member's access tokens for good: joining again
+		// does not give it back.
+		if _, err := tx.Exec(`DELETE FROM access_token_spaces WHERE space_id = ? AND token_id IN
+			(SELECT t.id FROM access_tokens t JOIN accounts a ON a.id = t.account_id WHERE a.username = ?)`, spaceID, username); err != nil {
+			return err
+		}
+		return memberChangeTx(tx, spaceID,
+			`DELETE FROM memberships WHERE space_id = ? AND account_id = (SELECT id FROM accounts WHERE username = ?)`,
+			spaceID, username)
+	})
 }
 
 // IsMember reports whether the account is a member of the space.

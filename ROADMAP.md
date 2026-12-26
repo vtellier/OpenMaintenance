@@ -374,7 +374,7 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 
 ## MCP server for AI agents (issue #369)
 
-- [ ] Access tokens and the `/mcp` endpoint (#370)
+- [x] Access tokens and the `/mcp` endpoint (#370)
 - [ ] AI agents page in Settings (#371)
 - [ ] Read tools (#372)
 - [ ] From a manual to a maintenance program (#373)

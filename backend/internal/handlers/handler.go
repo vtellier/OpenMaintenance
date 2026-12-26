@@ -34,6 +34,11 @@ type Handler struct {
 	// factor's issuer, so two instances look different in an app.
 	Hostnames []string
 
+	// MCPDisabled turns /mcp off (config.yaml: mcp.enabled: false).
+	MCPDisabled bool
+
+	tokenRate tokenRate
+
 	guessOnce sync.Once
 	guesses   *accounts.GuessLimiter
 

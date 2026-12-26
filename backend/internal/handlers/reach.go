@@ -33,6 +33,9 @@ func (h *Handler) inCallerSpaces(ctx echo.Context, spaceID int64) (bool, error) 
 		}
 		return err == nil && space.ID == spaceID, err
 	}
+	if !tokenAllows(ctx, spaceID) {
+		return false, nil
+	}
 	return db.IsMember(h.DB, use.Account.ID, spaceID)
 }
 
