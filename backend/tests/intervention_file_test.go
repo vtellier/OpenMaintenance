@@ -471,3 +471,25 @@ func TestInterventionFile_UploadKey(t *testing.T) {
 		t.Errorf("target listed upload_key = %v, want key-abc-123", listedSecond[0].UploadKey)
 	}
 }
+
+// Issue #363: the upload_key is stored and answered back, so it is kept
+// short: 64 characters, well over the browser's random key.
+func TestInterventionFile_UploadKeyTooLong(t *testing.T) {
+	e, h, baseDir := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	invID := seedIntervention(t, h, eqID, seedTask(t, h, eqID))
+
+	rec := uploadPhotoWithKey(t, e, invID, "a.png", pngBytes, strings.Repeat("k", 65))
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("65 characters: expected 400, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if n := countFiles(t, interventionPhotoDir(baseDir, eqID, invID)); n != 0 {
+		t.Errorf("%d files remain after the refusal, want 0", n)
+	}
+
+	// Characters, not bytes: 64 of them pass whatever they are.
+	rec = uploadPhotoWithKey(t, e, invID, "a.png", pngBytes, strings.Repeat("é", 64))
+	if rec.Code != http.StatusCreated {
+		t.Errorf("64 characters: expected 201, got %d (%s)", rec.Code, rec.Body.String())
+	}
+}
