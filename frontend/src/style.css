@@ -4148,7 +4148,8 @@ div.doc-row__open {
   font-size: var(--text-section-title);
 }
 
-/* A part's head: its heading, and the action on the right when it has one. */
+/* A part's head: its heading at the section-title size, and the action on
+   the right when it has one (issue #357, review). */
 .equipment-part__head {
   display: flex;
   align-items: center;
@@ -4158,6 +4159,7 @@ div.doc-row__open {
 .equipment-part__head h2 {
   margin: 0;
   flex: 1;
+  font-size: var(--text-section-title);
 }
 
 .equipment-part__title {
@@ -4167,6 +4169,7 @@ div.doc-row__open {
 
 .equipment-part__title h2 {
   margin: 0;
+  font-size: var(--text-section-title);
 }
 
 .equipment-part__note {

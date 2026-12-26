@@ -3,11 +3,13 @@ import type { Locator } from '@playwright/test'
 
 /**
  * Bug: the section titles "What to do", "Documents" and "Done N times" of the
- * task page, "Photos" and "About" of the equipment page, and the past-work
- * page's "Photos" matched no h2 rule, so they kept the browser's ~24 px size
- * and ~20 px margins where design.md gives a section title 21 px and the
+ * task page, "Photos" and "About" of the equipment page, the past-work
+ * page's "Photos", and the equipment page's headed parts (Maintenance
+ * program, Documents, Done before) matched no h2 rule, so they kept the
+ * browser's ~24 px size where design.md gives a section title 21 px and the
  * approved prototype sits tight above what it introduces
- * (doc/gui/design.md, "Type, shape and pictures").
+ * (doc/gui/design.md, "Type, shape and pictures"). The headed parts keep
+ * their head's margins; only the size changes.
  * Issue: #357, review.
  */
 
@@ -71,4 +73,17 @@ test('the past-work page Photos title takes the 21 px of the spec', async ({ pag
   const title = page.locator('.photo-section > h2')
   await expect(title).toHaveText('Photos')
   await expectSectionTitle(title, 'the past-work page "Photos" title')
+})
+
+test('the equipment page heads take the 21 px of the spec too', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Section Titles Heads Boat' })
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  // Maintenance program, Documents and Done before hold their h2 inside
+  // .equipment-part__head, which no h2 rule reached: they kept the browser's
+  // 24 px. Only the size changes — the head's own layout keeps its margins.
+  for (const name of ['Maintenance program', 'Documents', 'Done before']) {
+    const h2 = page.getByRole('heading', { name, exact: true })
+    await expect(h2).toBeVisible()
+    await expect(h2, name).toHaveCSS('font-size', '21px')
+  }
 })
