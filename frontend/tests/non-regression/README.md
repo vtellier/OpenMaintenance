@@ -316,6 +316,7 @@ Requests to the app itself are not touched.
 | `page-top-bar.spec.ts` | Against the approved prototype, on the task and equipment pages the top bar sat about 16 px lower and Back was indented about 8 px past the page margin, on a phone and on a computer; the bar now sits at the prototype's net 8 px / 14 px from the top of main with Back 10 px left of the title, which stays put (issue #357, review) | — |
 | `mobile-group-header.spec.ts` | On a phone a group header of the Equipment list broke even for a short name — the status line forced onto a row of its own and the ⋯ floating between the two rows; a short name now keeps name, count, status and ⋯ on one row, and a long name still wraps its status line under it, with the ⋯ on the first row (issue #357, review) | — |
 | `form-fields-against-prototype.spec.ts` | Against the approved prototype, the fields of History and Log work were tinted, with 8 px corners and 13 px labels, where the prototype draws them white with 14 px corners, 15 px semibold labels and 16 px text, and on a phone Log work's "One-off repair" and "On" stacked instead of side by side; the fields take the prototype's look and the pair stays side by side on a phone (issue #357, review) | — |
+| `status-text-weight.spec.ts` | Against the approved prototype, the status texts ("32 h over", "1 overdue", "15 days late") were regular weight where the prototype sets them semibold (its .late rule); they take the 600 weight now (issue #357, review) | — |
 
 ## Flow map
 

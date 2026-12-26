@@ -3954,8 +3954,11 @@ div.doc-row__open {
   white-space: pre-line;
 }
 
+/* Semibold, as the approved prototype's .late rule sets every late text
+   (issue #357, review). */
 .text-late {
   color: var(--late);
+  font-weight: 600;
 }
 
 .text-warning {
