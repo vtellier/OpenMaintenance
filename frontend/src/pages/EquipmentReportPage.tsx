@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
+import { useReorder } from '@/hooks/useReorder'
 import { browserStorage } from '@/lib/browserStorage'
 import { apiToday, formatCalendarDate, today } from '@/lib/calendar-date'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { equipmentInterventions } from '@/lib/interventions'
-import { buildReport, clearReportPrefs, defaultReportPrefs, defaultReportTitle, interventionCountText, interventionDays, moveTask, moveTaskBefore, readReportPrefs, reportLoadError, reportSelectionText, reportShortcutDisabled, sortedOrder, storedTitle, writeReportPrefs } from '@/lib/report'
+import { buildReport, clearReportPrefs, defaultReportPrefs, defaultReportTitle, interventionCountText, interventionDays, readReportPrefs, reportLoadError, reportSelectionText, reportShortcutDisabled, sortedOrder, storedTitle, writeReportPrefs } from '@/lib/report'
 import type { CalendarDate } from '@/lib/calendar-date'
 import type { ReportColumn, ReportDocument, ReportPrefs, ReportRow, ReportSort } from '@/lib/report'
 import { REPORT_LANG_NAMES, REPORT_LANGS } from '@/lib/reportStrings'
@@ -81,30 +81,6 @@ interface ReportViewProps extends ReportData {
   equipmentId: number
 }
 
-/** The controls of a task row that a move can leave focused. */
-type MoveControl = 'handle' | 'up' | 'down'
-
-/** The id of the first listed task, other than the dragged one, whose vertical middle is below the pointer; null when none is. */
-function dropBefore(list: HTMLElement | null, draggedId: number, pointerY: number): number | null {
-  if (!list) return null
-  for (const row of list.querySelectorAll<HTMLElement>('[data-task-id]')) {
-    const id = Number(row.dataset.taskId)
-    if (id === draggedId) continue
-    const box = row.getBoundingClientRect()
-    if (pointerY < box.top + box.height / 2) return id
-  }
-  return null
-}
-
-const SCROLL_EDGE = 48
-const SCROLL_STEP = 16
-
-/** Scrolls the page while the pointer is near the top or the bottom of the viewport. */
-function autoScroll(pointerY: number) {
-  if (pointerY < SCROLL_EDGE) window.scrollBy(0, -SCROLL_STEP)
-  else if (pointerY > window.innerHeight - SCROLL_EDGE) window.scrollBy(0, SCROLL_STEP)
-}
-
 /** The loaded report: the toolbar, the controls and the document. */
 function ReportView({ slug, equipmentId, equipment, tasks, interventions }: ReportViewProps) {
   const days = useMemo(() => interventionDays(interventions, tasks), [interventions, tasks])
@@ -119,6 +95,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
   const defaultTitle = defaultReportTitle(equipment)
   const doc = buildReport({ equipment, tasks, interventions, prefs, today: today() })
   const listed = prefs.order.flatMap(id => tasks.filter(t => t.id === id))
+  const order = useReorder(listed.flatMap(t => t.id ?? []), change => update(p => ({ order: change(p.order) })))
 
   /** Applies a change to the preferences and remembers the result. */
   function update(changes: (p: ReportPrefs) => Partial<ReportPrefs>) {
@@ -134,73 +111,6 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
   function reset() {
     clearReportPrefs(browserStorage, equipmentId)
     setPrefs(defaultReportPrefs(equipment, tasks, navigator.language))
-  }
-
-  /** The control that takes focus once a move has re-rendered the list. */
-  const focusAfter = useRef<{ id: number; control: MoveControl } | null>(null)
-  /** The task being dragged and the task it would be dropped before (null: at the end). */
-  const [drag, setDrag] = useState<{ id: number; before: number | null } | null>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-  /** The pointer's last vertical position while dragging, which the scroll loop keeps reading. */
-  const pointerY = useRef(0)
-  const dragging = drag !== null
-  const draggedId = drag?.id
-
-  // While a drag lasts, the page scrolls on every frame the pointer is near an edge, held still or not.
-  useEffect(() => {
-    if (!dragging) return
-    let frame = requestAnimationFrame(function step() {
-      autoScroll(pointerY.current)
-      const before = dropBefore(listRef.current, draggedId ?? -1, pointerY.current)
-      setDrag(d => (d && d.before !== before ? { id: d.id, before } : d))
-      frame = requestAnimationFrame(step)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [dragging, draggedId])
-
-  useEffect(() => {
-    const target = focusAfter.current
-    if (!target) return
-    focusAfter.current = null
-    const row = listRef.current?.querySelector(`[data-task-id="${target.id}"]`)
-    const control = row?.querySelector<HTMLButtonElement>(`[data-control="${target.control}"]`)
-    const fallback = row?.querySelector<HTMLButtonElement>('[data-control="handle"]')
-    ;(control && !control.disabled ? control : fallback)?.focus()
-  })
-
-  function move(id: number, delta: number, control: MoveControl) {
-    focusAfter.current = { id, control }
-    update(p => ({ order: moveTask(p.order, id, delta) }))
-  }
-
-  function onHandleKeyDown(e: KeyboardEvent<HTMLButtonElement>, id: number) {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
-    e.preventDefault()
-    move(id, e.key === 'ArrowUp' ? -1 : 1, 'handle')
-  }
-
-  function onHandlePointerDown(e: PointerEvent<HTMLButtonElement>, id: number) {
-    if (e.button !== 0) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    pointerY.current = e.clientY
-    setDrag({ id, before: dropBefore(listRef.current, id, e.clientY) })
-  }
-
-  function onHandlePointerMove(e: PointerEvent<HTMLButtonElement>) {
-    if (!drag) return
-    pointerY.current = e.clientY
-    const before = dropBefore(listRef.current, drag.id, e.clientY)
-    if (before !== drag.before) setDrag({ id: drag.id, before })
-  }
-
-  function onHandlePointerEnd(e: PointerEvent<HTMLButtonElement>, drop: boolean) {
-    if (!drag) return
-    if (drop) {
-      focusAfter.current = { id: drag.id, control: 'handle' }
-      update(p => ({ order: moveTaskBefore(p.order, drag.id, drag.before) }))
-    }
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
-    setDrag(null)
   }
 
   function toggleDay(day: CalendarDate) {
@@ -272,15 +182,14 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
                 </button>
               ))}
             </div>
-            <div className="report-task-list" ref={listRef}>
-              {listed.map((t, i) => {
+            <div className="report-task-list" ref={order.listRef}>
+              {listed.map(t => {
                 const id = t.id
                 if (id == null) return null
                 const indicator = dueIndicator(t)
                 const name = t.name ?? ''
-                const dropClass = drag && drag.id !== id && drag.before === id ? ' report-task--drop-before' : ''
                 return (
-                  <div key={id} className={'report-task' + (drag?.id === id ? ' report-task--dragged' : '') + dropClass} data-task-id={id}>
+                  <div key={id} {...order.rowProps(id, 'report-task')}>
                     <label className="report-task__label">
                       <input
                         type="checkbox"
@@ -294,40 +203,31 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
                     <button
                       type="button"
                       className="report-task__handle"
-                      data-control="handle"
                       aria-label={`Move ${name}`}
-                      onKeyDown={e => onHandleKeyDown(e, id)}
-                      onPointerDown={e => onHandlePointerDown(e, id)}
-                      onPointerMove={onHandlePointerMove}
-                      onPointerUp={e => onHandlePointerEnd(e, true)}
-                      onPointerCancel={e => onHandlePointerEnd(e, false)}
+                      {...order.handleProps(id)}
                     >
                       &#8942;&#8942;
                     </button>
                     <button
                       type="button"
                       className="button button--text report-task__move"
-                      data-control="up"
                       aria-label={`Move ${name} up`}
-                      disabled={i === 0}
-                      onClick={() => move(id, -1, 'up')}
+                      {...order.moveProps(id, -1)}
                     >
                       &uarr;
                     </button>
                     <button
                       type="button"
                       className="button button--text report-task__move"
-                      data-control="down"
                       aria-label={`Move ${name} down`}
-                      disabled={i === listed.length - 1}
-                      onClick={() => move(id, 1, 'down')}
+                      {...order.moveProps(id, 1)}
                     >
                       &darr;
                     </button>
                   </div>
                 )
               })}
-              {drag && drag.before === null && <div className="report-task__drop-end" aria-hidden="true" />}
+              {order.dropsAtEnd && <div className="report-task__drop-end" aria-hidden="true" />}
             </div>
           </fieldset>
           <fieldset className="report-group">
