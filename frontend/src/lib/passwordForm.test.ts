@@ -208,9 +208,9 @@ describe('accountViewOf', () => {
   })
 
   it('names the account, and marks an admin', () => {
-    expect(accountViewOf({ open: false, account: { username: 'alice', admin: true, secondFactor: false, recoveryCodesLeft: null } }))
+    expect(accountViewOf({ open: false, account: { username: 'alice', admin: true, secondFactor: false, recoveryCodesLeft: null, mcpEnabled: true } }))
       .toEqual({ kind: 'signed-in', username: 'alice', admin: true, secondFactor: false, recoveryCodesLeft: null })
-    expect(accountViewOf({ open: false, account: { username: 'bob', admin: false, secondFactor: true, recoveryCodesLeft: 7 } }))
+    expect(accountViewOf({ open: false, account: { username: 'bob', admin: false, secondFactor: true, recoveryCodesLeft: 7, mcpEnabled: true } }))
       .toEqual({ kind: 'signed-in', username: 'bob', admin: false, secondFactor: true, recoveryCodesLeft: 7 })
   })
 

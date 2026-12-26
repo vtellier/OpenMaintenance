@@ -55,6 +55,7 @@ export function AccountSection({ view }: { view: AccountView | null }) {
           <div className="account-actions">
             <a href="/settings/password" className="button button--secondary">Change password</a>
             {factor && <a href="/settings/second-factor" className="button button--secondary">{view?.kind === 'signed-in' && view.secondFactor ? 'Recovery codes' : 'Turn on second factor'}</a>}
+            <a href="/settings/agents" className="button button--secondary">AI agents</a>
             <button type="button" className="button button--secondary" onClick={onSignOut} disabled={signingOut}>Sign out</button>
           </div>
           {error && <div className="flash flash--error" role="alert">{error}</div>}
