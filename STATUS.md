@@ -252,3 +252,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Blocked:** the write to `.agents/skills/react/SKILL.md` (its stale `HistoryList` references) was denied by a policy hook; left for the maintainer.
 - **Next:** the maintainer applies the skill fix, reads the branch and opens the PR for v3.0.2.
 
+## 2026-12-26 — #355 slice 4: the Coming up timeline holds dated tasks only
+
+- **Done on `feat/issue-355-hour-meters-block`**: the "By hour meter: …, N h left" links under Home's Coming up timeline are removed, with their code (`hoursLines` in `lib/comingUp.ts`), styles and specs; a task counted in hours shows under the Hour meters block instead (doc/gui/dashboard.md, "Coming up").
+- **The old reminder's specs updated** (the row stays in the block, the reminder line goes away): equipment-update-hours, reading-changed-elsewhere, home-may-be-overdue, incomplete-equipment, dashboard-no-same-hours-without-reading, freshness-reminder-dismiss-immediate; refused-values-still-ask needed no change.
+- **Choices where the spec was silent**: an equipment whose reading the Tasks that may be overdue block asks for keeps its row in the Hour meters block, only the reminder skips it; the incomplete-equipment phone test scopes the shared-DB lists, its row being folded away otherwise; no file needed `git rm`, the links' code lived inside the modified files.
+- **Gates green**: `pnpm test:unit`, lint, typecheck, build, `make check-docs`, and the 37 Playwright specs that mention Home (183 tests, two batches).
+- **Next**: review, then #357.
+
