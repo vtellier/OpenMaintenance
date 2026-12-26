@@ -47,6 +47,11 @@ type Kind struct {
 	// photo marks a photo kind: the server makes small copies of it
 	// (doc/file-storage.md, "Small copies of photos").
 	photo bool
+	// convertsHEIC marks a kind that accepts a HEIC photo (#363): a
+	// HEVC-coded HEIF upload, told from its ftyp box, is converted to a
+	// JPEG on arrival and only the JPEG is kept (doc/file-storage.md,
+	// "HEIC and AVIF photos").
+	convertsHEIC bool
 	// dir is the directory, relative to the base directory, holding the
 	// attachments of one owner.
 	dir func(equipmentID, ownerID int) string
@@ -77,7 +82,12 @@ var photoTypes = map[string]string{
 	"image/gif":  ".gif",
 }
 
-const photoTypeRefusal = "only JPEG, PNG, WebP and GIF images are allowed"
+const photoTypeRefusal = "only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed"
+
+// photoUnreadableReason is the refusal of a photo that cannot be decoded
+// (#363): a truncated file, random bytes behind a valid ftyp box, a panic
+// in the decoder.
+const photoUnreadableReason = "this photo could not be read"
 
 // Photo is an image attached to an intervention, served inline so it can be
 // displayed.
@@ -90,6 +100,7 @@ var Photo = &Kind{
 	typeRefusal:     photoTypeRefusal,
 	inline:          true,
 	photo:           true,
+	convertsHEIC:    true,
 	uploadKeyColumn: "upload_key",
 	dir: func(equipmentID, interventionID int) string {
 		return equipmentDir(equipmentID) + "/interventions/" + strconv.Itoa(interventionID)
@@ -107,6 +118,7 @@ var TaskPhoto = &Kind{
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
 	photo:         true,
+	convertsHEIC:  true,
 	dir: func(equipmentID, taskID int) string {
 		return equipmentDir(equipmentID) + "/tasks/" + strconv.Itoa(taskID)
 	},
@@ -124,6 +136,7 @@ var EquipmentPhoto = &Kind{
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
 	photo:         true,
+	convertsHEIC:  true,
 	dir: func(equipmentID, _ int) string {
 		return equipmentDir(equipmentID) + "/photo"
 	},
@@ -247,10 +260,10 @@ func (o Owner) path(name string) string {
 
 // Attachment is one attached file as callers see it.
 type Attachment struct {
-	Name         string  // stored name, unique, used to address it
-	OriginalName string  // the name it was uploaded under
-	Size         int64   // in bytes, read from disk; 0 when missing
-	MimeType     string  // sniffed from the file's leading bytes
+	Name         string // stored name, unique, used to address it
+	OriginalName string // the name it was uploaded under
+	Size         int64  // in bytes, read from disk; 0 when missing
+	MimeType     string // sniffed from the file's leading bytes
 	UploadedAt   time.Time
 	Missing      bool    // its row exists but its file is gone from disk
 	UploadKey    *string // the browser's random key (#363); nil for kinds without the column
@@ -269,13 +282,16 @@ var (
 	ErrTooLarge = errors.New("attachment too large")
 	// ErrNotAllowed reports a file whose sniffed type its kind does not allow.
 	ErrNotAllowed = errors.New("attachment type not allowed")
+	// ErrUnreadable reports a photo that cannot be decoded (#363).
+	ErrUnreadable = errors.New("attachment could not be read")
 	// ErrNotFound reports an attachment with no row for its owner, or whose
 	// file is gone from disk when it is to be served.
 	ErrNotFound = errors.New("File not found")
 )
 
 // refusal is an upload refused for a reason the user can act on. Its message
-// is that reason; errors.Is matches it against ErrTooLarge or ErrNotAllowed.
+// is that reason; errors.Is matches it against ErrTooLarge, ErrNotAllowed or
+// ErrUnreadable.
 type refusal struct {
 	kind   error
 	reason string

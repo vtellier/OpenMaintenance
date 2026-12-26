@@ -150,7 +150,7 @@ func TestTaskFile_RejectsANonImageAndStoresNothing(t *testing.T) {
 	if rec.Code != http.StatusUnsupportedMediaType {
 		t.Fatalf("expected 415 for a non-image, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "only JPEG, PNG, WebP and GIF images are allowed") {
+	if !strings.Contains(rec.Body.String(), "only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed") {
 		t.Errorf("the refusal does not give the reason: %s", rec.Body.String())
 	}
 	if stored := storedFiles(baseDir); len(stored) != 0 {

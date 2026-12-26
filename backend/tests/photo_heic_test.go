@@ -3,6 +3,7 @@ package tests
 import (
 	"bytes"
 	"encoding/binary"
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/gif"
@@ -15,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // Issue #363, slice 2: a HEIC photo is accepted on the three photo routes
@@ -172,6 +174,17 @@ func servePhoto(t *testing.T, e *echo.Echo, url string) []byte {
 	return rec.Body.Bytes()
 }
 
+// decodePutFile decodes the File a PUT answers (200, not the 201 of a POST
+// upload; the caller has checked the status already).
+func decodePutFile(t *testing.T, rec *httptest.ResponseRecorder) generated.FileInfo {
+	t.Helper()
+	var f generated.FileInfo
+	if err := json.Unmarshal(rec.Body.Bytes(), &f); err != nil {
+		t.Fatalf("decode PUT response: %v", err)
+	}
+	return f
+}
+
 // TestEquipmentPhoto_HEICConvertedToJPEG: a HEIC uploaded as an equipment's
 // photo is stored as a JPEG — the answer's original_name keeps the name with
 // its extension changed to .jpg, its mime_type and size are the JPEG's, and
@@ -185,7 +198,7 @@ func TestEquipmentPhoto_HEICConvertedToJPEG(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PUT photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	created := decodeFile(t, rec)
+	created := decodePutFile(t, rec)
 	if created.OriginalName != "IMG_0042.jpg" {
 		t.Errorf("original_name = %q, want IMG_0042.jpg", created.OriginalName)
 	}
@@ -235,7 +248,7 @@ func TestEquipmentPhoto_HEICNamedJPG(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PUT photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	created := decodeFile(t, rec)
+	created := decodePutFile(t, rec)
 	if created.MimeType != "image/jpeg" {
 		t.Errorf("mime_type = %q, want image/jpeg", created.MimeType)
 	}
@@ -253,7 +266,7 @@ func TestEquipmentPhoto_HEICGenericMajorBrand(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PUT photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	created := decodeFile(t, rec)
+	created := decodePutFile(t, rec)
 	assertJPEGQuadrants(t, servePhoto(t, e, created.Url), 64, 48, quadRed, quadGreen, quadBlue, quadWhite)
 }
 
@@ -268,7 +281,7 @@ func TestEquipmentPhoto_HEICRotated(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PUT photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	created := decodeFile(t, rec)
+	created := decodePutFile(t, rec)
 	served := servePhoto(t, e, created.Url)
 	// Orientation 6 turns the stored 64x48 picture 90° clockwise: 48x64,
 	// blue top left, red top right, white bottom left, green bottom right.
@@ -288,7 +301,7 @@ func TestEquipmentPhoto_HEICMirrored(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PUT photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	created := decodeFile(t, rec)
+	created := decodePutFile(t, rec)
 	// Mirrored horizontally: green top left, red top right, white bottom
 	// left, blue bottom right, the size unchanged.
 	assertJPEGQuadrants(t, servePhoto(t, e, created.Url), 64, 48, quadGreen, quadRed, quadWhite, quadBlue)

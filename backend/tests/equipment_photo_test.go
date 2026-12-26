@@ -152,7 +152,7 @@ func TestEquipmentPhoto_RefusesWhatOtherPhotosRefuse(t *testing.T) {
 	if rec.Code != http.StatusUnsupportedMediaType {
 		t.Fatalf("text upload: expected 415, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "only JPEG, PNG, WebP and GIF images are allowed") {
+	if !strings.Contains(rec.Body.String(), "only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed") {
 		t.Errorf("text upload: body %q does not state the allowed types", rec.Body.String())
 	}
 

@@ -36,7 +36,8 @@ func (s *Store) abs(relPath string) string {
 }
 
 // Add stores the file read from src as a new attachment of o, under the
-// original name it was uploaded with. declaredSize is the size the upload
+// original name it was uploaded with — a converted photo (#363) under that
+// name's extension changed to .jpg. declaredSize is the size the upload
 // announced; the cap is enforced on it first, then again while reading, so a
 // lying announcement cannot exceed it. uploadKey is the browser's random key
 // (#363), stored only for a kind that has the column; nil stores none. A
@@ -52,7 +53,7 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 		if _, err := s.db.Exec(
 			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at, `+k.uploadKeyColumn+`)
 			 VALUES (?, ?, ?, ?, ?)`,
-			o.id, st.relPath, originalName, uploadedAt, uploadKey,
+			o.id, st.relPath, st.originalName, uploadedAt, uploadKey,
 		); err != nil {
 			os.Remove(st.absPath)
 			return Attachment{}, err
@@ -61,13 +62,13 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 		if _, err := s.db.Exec(
 			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at)
 			 VALUES (?, ?, ?, ?)`,
-			o.id, st.relPath, originalName, uploadedAt,
+			o.id, st.relPath, st.originalName, uploadedAt,
 		); err != nil {
 			os.Remove(st.absPath)
 			return Attachment{}, err
 		}
 	}
-	return s.attachment(st.relPath, originalName, uploadedAt, uploadKey), nil
+	return s.attachment(st.relPath, st.originalName, uploadedAt, uploadKey), nil
 }
 
 // staged is an upload validated against its kind's rules and written to disk
@@ -76,6 +77,9 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 type staged struct {
 	relPath string // relative to the base directory
 	absPath string
+	// originalName is the name to record in the row: the uploaded name,
+	// or, for a converted photo (#363), its extension changed to .jpg.
+	originalName string
 }
 
 // stage validates the file read from src against the kind's cap and allowed
@@ -95,12 +99,22 @@ func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.R
 		// refuse it before anything is written.
 		head := make([]byte, 512)
 		n, _ := io.ReadFull(src, head)
-		allowed, ok := k.types[http.DetectContentType(head[:n])]
-		if !ok {
+		head = head[:n]
+		if allowed, ok := k.types[http.DetectContentType(head)]; ok {
+			ext = allowed
+			src = io.MultiReader(bytes.NewReader(head), src)
+		} else if k.convertsHEIC {
+			// Go's sniffing answers application/octet-stream for a HEIC,
+			// so the ftyp box is read itself (#363): a HEVC-coded HEIF is
+			// converted to a JPEG, anything else is refused as today.
+			coding, consumed := readFTYP(src, head)
+			if coding != heifHEVC {
+				return staged{}, refusal{ErrNotAllowed, k.typeRefusal}
+			}
+			return s.stageHEIC(o, originalName, consumed, src)
+		} else {
 			return staged{}, refusal{ErrNotAllowed, k.typeRefusal}
 		}
-		ext = allowed
-		src = io.MultiReader(bytes.NewReader(head[:n]), src)
 	}
 
 	name, err := randomName()
@@ -136,7 +150,51 @@ func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.R
 		os.Remove(absPath)
 		return staged{}, k.TooLarge()
 	}
-	return staged{relPath: relPath, absPath: absPath}, nil
+	return staged{relPath: relPath, absPath: absPath, originalName: originalName}, nil
+}
+
+// stageHEIC stores the JPEG a HEVC-coded HEIF upload converts to (#363): the
+// whole upload read under the kind's cap, converted, and written under a
+// fresh random name with a .jpg extension, flushed and closed as stage
+// writes an upload. A refused or failed upload leaves no file behind.
+func (s *Store) stageHEIC(o Owner, originalName string, consumed []byte, src io.Reader) (staged, error) {
+	k := o.kind
+	data, err := io.ReadAll(io.LimitReader(io.MultiReader(bytes.NewReader(consumed), src), k.maxSize+1))
+	if err != nil {
+		return staged{}, err
+	}
+	if int64(len(data)) > k.maxSize {
+		return staged{}, k.TooLarge()
+	}
+	jpegBytes, name, err := convertHEIC(data, originalName)
+	if err != nil {
+		return staged{}, err
+	}
+
+	storedName, err := randomName()
+	if err != nil {
+		return staged{}, err
+	}
+	relPath := o.path(storedName + ".jpg")
+	absPath := s.abs(relPath)
+	if err := os.MkdirAll(filepath.Dir(absPath), 0755); err != nil {
+		return staged{}, err
+	}
+	dst, err := createFile(absPath)
+	if err != nil {
+		return staged{}, err
+	}
+	if _, err := dst.Write(jpegBytes); err == nil {
+		err = dst.Sync()
+	}
+	if cerr := dst.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(absPath)
+		return staged{}, err
+	}
+	return staged{relPath: relPath, absPath: absPath, originalName: name}, nil
 }
 
 // List returns the attachments of o, oldest upload first. An attachment whose

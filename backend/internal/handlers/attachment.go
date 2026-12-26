@@ -45,14 +45,16 @@ func modelFile(urlPrefix string, a attachments.Attachment) models.File {
 }
 
 // attachmentError answers an error from the attachments store: a refusal with
-// its reason (413 too large, 415 type not allowed), 404 for an unknown
-// attachment, and the error itself (a 500) otherwise.
+// its reason (413 too large, 415 type not allowed or photo not readable),
+// 404 for an unknown attachment, and the error itself (a 500) otherwise.
 func attachmentError(ctx echo.Context, err error) error {
 	status := 0
 	switch {
 	case errors.Is(err, attachments.ErrTooLarge):
 		status = 413
 	case errors.Is(err, attachments.ErrNotAllowed):
+		status = 415
+	case errors.Is(err, attachments.ErrUnreadable):
 		status = 415
 	case errors.Is(err, attachments.ErrNotFound):
 		status = 404
