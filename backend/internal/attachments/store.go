@@ -322,18 +322,25 @@ func (s *Store) open(o Owner, name string, size Size) (Download, error) {
 // Delete removes the attachment of o named name: its row, then its file. It
 // answers ErrNotFound when o has no such attachment. A file already gone from
 // disk is not an error, and a file that cannot be removed is only logged: the
-// row is gone, so the attachment is.
+// row is gone, so the attachment is. When the one deleted is the main one of
+// an ordered kind, another takes over in the same transaction (deleteOrdered).
 func (s *Store) Delete(o Owner, name string) error {
 	k := o.kind
 	relPath := o.path(name)
-	if _, err := s.originalName(o, relPath); err != nil {
-		return ErrNotFound
-	}
-	if _, err := s.db.Exec(
-		`DELETE FROM `+k.table+` WHERE `+k.ownerColumn+` = ? AND file_path = ?`,
-		o.id, relPath,
-	); err != nil {
-		return err
+	if k.ordered {
+		if err := s.inTx(func(tx *sql.Tx) error { return deleteOrdered(tx, o, relPath) }); err != nil {
+			return err
+		}
+	} else {
+		if _, err := s.originalName(o, relPath); err != nil {
+			return ErrNotFound
+		}
+		if _, err := s.db.Exec(
+			`DELETE FROM `+k.table+` WHERE `+k.ownerColumn+` = ? AND file_path = ?`,
+			o.id, relPath,
+		); err != nil {
+			return err
+		}
 	}
 	abs := s.abs(relPath)
 	if err := os.Remove(abs); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -341,6 +348,34 @@ func (s *Store) Delete(o Owner, name string) error {
 	}
 	s.removeCopies(relPath)
 	return nil
+}
+
+// deleteOrdered deletes, in tx, the row of the attachment of o at relPath,
+// of an ordered kind, and answers ErrNotFound when o has none there. When it
+// was the main one, the next one in the order becomes it, or the first one
+// when it was the last. The delete comes first: it takes the write lock before
+// anything is read.
+func deleteOrdered(tx *sql.Tx, o Owner, relPath string) error {
+	k := o.kind
+	var main bool
+	var position int
+	err := tx.QueryRow(
+		`DELETE FROM `+k.table+` WHERE `+k.ownerColumn+` = ? AND file_path = ? RETURNING is_main, position`,
+		o.id, relPath,
+	).Scan(&main, &position)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil || !main {
+		return err
+	}
+	// The ones after it sort first (position < ? is false), then the others.
+	_, err = tx.Exec(
+		`UPDATE `+k.table+` SET is_main = 1 WHERE file_path = (
+			SELECT file_path FROM `+k.table+` WHERE `+k.ownerColumn+` = ? ORDER BY position < ?, position LIMIT 1)`,
+		o.id, position,
+	)
+	return err
 }
 
 // Count returns the number of attachments of kind k owned by ownerID.

@@ -353,3 +353,31 @@ func TestAddMain_KeepsThePreviousPhoto(t *testing.T) {
 		}
 	}
 }
+
+// Deleting a photo and choosing which one takes over is one transaction: when
+// the other one cannot be marked, nothing is deleted.
+func TestDelete_MainPhotoFailedPromotionDeletesNothing(t *testing.T) {
+	s := newEquipmentPhotoStore(t)
+	o := EquipmentPhotoOwner(1)
+	main := addPhoto(t, s, o)
+	next := addPhoto(t, s, o)
+	if _, err := s.db.Exec(`CREATE TRIGGER refuse_mark BEFORE UPDATE ON equipment_photos WHEN NEW.is_main = 1
+		BEGIN SELECT RAISE(FAIL, 'refused'); END`); err != nil {
+		t.Fatalf("create trigger: %v", err)
+	}
+
+	if err := s.Delete(o, main.Name); err == nil {
+		t.Fatal("Delete: err = nil, want the update's failure")
+	}
+
+	list, err := s.List(o)
+	if err != nil || len(list) != 2 || list[0].Name != main.Name || list[1].Name != next.Name {
+		t.Errorf("list = %+v, %v; want both photos", list, err)
+	}
+	assertMain(t, s, o, main.Name)
+	for _, name := range []string{main.Name, next.Name} {
+		if _, err := os.Stat(s.abs(o.path(name))); err != nil {
+			t.Errorf("file %s: %v, want it kept", name, err)
+		}
+	}
+}

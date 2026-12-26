@@ -178,12 +178,12 @@ func TestEquipmentPhoto_MissingFile(t *testing.T) {
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("serve a missing file: expected 404, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	rec = request(e, http.MethodDelete, "/api/equipments/"+itoa(id)+"/photo")
+	rec = deleteOwnPhoto(e, id, "a.jpg")
 	if rec.Code != http.StatusNoContent {
 		t.Errorf("delete a missing file: expected 204, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	if n := equipmentPhotoRows(t, h, id); n != 1 {
-		t.Errorf("equipment_photos has %d rows after the delete, want 1", n)
+	if n := equipmentPhotoRows(t, h, id); n != 0 {
+		t.Errorf("equipment_photos has %d rows after the delete, want 0", n)
 	}
 }
 

@@ -222,3 +222,93 @@ func TestDeleteEquipmentMainPhoto_KeepsThePhoto(t *testing.T) {
 	mustAddEquipmentPhoto(t, e, id, "later.png")
 	assertMainPhoto(t, e, id, "")
 }
+
+func deleteOwnPhoto(e *echo.Echo, equipmentID int, name string) *httptest.ResponseRecorder {
+	return request(e, http.MethodDelete, "/api/equipments/"+itoa(equipmentID)+"/photos/"+name)
+}
+
+// Deleting the main photo makes the next one, in the order, the main one, or
+// the first one when it was the last; deleting another changes nothing. The
+// row and the file go.
+func TestDeleteEquipmentPhotoFile_TheNextOneTakesOver(t *testing.T) {
+	tests := []struct {
+		name string
+		// Photos 0 to 2 are added in this order; main is the one chosen before
+		// the delete, -1 for none.
+		main, deleted, wantMain int
+	}{
+		{name: "the first, main: the next one", main: 0, deleted: 0, wantMain: 1},
+		{name: "a middle one, main: the next one", main: 1, deleted: 1, wantMain: 2},
+		{name: "the last, main: the first one", main: 2, deleted: 2, wantMain: 0},
+		{name: "not the main one: the main one stays", main: 2, deleted: 0, wantMain: 2},
+		{name: "no main one: still none", main: -1, deleted: 1, wantMain: -1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e, h, baseDir := newTestServer(t)
+			id := seedEquipment(t, h)
+			var photos []generated.FileInfo
+			for _, name := range []string{"0.png", "1.png", "2.png"} {
+				photos = append(photos, mustAddEquipmentPhoto(t, e, id, name))
+			}
+			if tt.main < 0 {
+				request(e, http.MethodDelete, "/api/equipments/"+itoa(id)+"/photo")
+			} else {
+				mustPutEquipmentPhotoFrom(t, e, id, photos[tt.main].Url)
+			}
+
+			rec := deleteOwnPhoto(e, id, photos[tt.deleted].Name)
+
+			if rec.Code != http.StatusNoContent {
+				t.Fatalf("expected 204, got %d (%s)", rec.Code, rec.Body.String())
+			}
+			want := ""
+			if tt.wantMain >= 0 {
+				want = photos[tt.wantMain].Name
+			}
+			assertMainPhoto(t, e, id, want)
+			if n := equipmentPhotoRows(t, h, id); n != 2 {
+				t.Errorf("equipment_photos has %d rows, want 2", n)
+			}
+			if n := countFiles(t, equipmentPhotoDir(baseDir, id)); n != 2 {
+				t.Errorf("%d files in the photo directory, want 2", n)
+			}
+			if rec := request(e, http.MethodGet, photos[tt.deleted].Url); rec.Code != http.StatusNotFound {
+				t.Errorf("serve the deleted photo: expected 404, got %d (%s)", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
+// When the last photo of its own is deleted, the icon stands in; the next one
+// added is the first again, so it becomes the main one.
+func TestDeleteEquipmentPhotoFile_TheLastOne(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	id := seedEquipment(t, h)
+	only := mustAddEquipmentPhoto(t, e, id, "plate.png")
+
+	if rec := deleteOwnPhoto(e, id, only.Name); rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	assertMainPhoto(t, e, id, "")
+
+	again := mustAddEquipmentPhoto(t, e, id, "again.png")
+	assertMainPhoto(t, e, id, again.Name)
+}
+
+// A name that is not one of this equipment's own photos deletes nothing.
+func TestDeleteEquipmentPhotoFile_NotFound(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	id := seedEquipment(t, h)
+	otherID := seedEquipment(t, h)
+	main := mustAddEquipmentPhoto(t, e, id, "plate.png")
+	other := mustAddEquipmentPhoto(t, e, otherID, "other.png")
+
+	for _, name := range []string{other.Name, "0123456789abcdef0123456789abcdef.png"} {
+		if rec := deleteOwnPhoto(e, id, name); rec.Code != http.StatusNotFound {
+			t.Errorf("delete %s: expected 404, got %d (%s)", name, rec.Code, rec.Body.String())
+		}
+	}
+	assertMainPhoto(t, e, id, main.Name)
+	assertMainPhoto(t, e, otherID, other.Name)
+}

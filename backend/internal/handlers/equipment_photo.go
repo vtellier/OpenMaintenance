@@ -209,10 +209,12 @@ func (h *Handler) OrderEquipmentPhotos(ctx echo.Context, id int) error {
 	return ctx.NoContent(501)
 }
 
-// DeleteEquipmentPhotoFile deletes one of the equipment's own photos.
+// DeleteEquipmentPhotoFile deletes one of the equipment's own photos, and
+// answers 204. When it was the main one, another takes over (doc/
+// file-storage.md, "Equipment photos").
 func (h *Handler) DeleteEquipmentPhotoFile(ctx echo.Context, id int, filename string) error {
 	if _, ok, err := h.loadEquipment(ctx, id); !ok {
 		return err
 	}
-	return ctx.NoContent(501)
+	return h.deleteAttachment(ctx, attachments.EquipmentPhotoOwner(id), filename)
 }

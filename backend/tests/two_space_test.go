@@ -169,7 +169,7 @@ var crossCases = map[string][]crossCase{
 		}},
 	},
 	"DELETE /equipments/{id}/photos/{filename}": {
-		{method: "DELETE", path: "/equipments/{eq}/photos/{eq_photo}", control: http.StatusNotImplemented},
+		{method: "DELETE", path: "/equipments/{eq}/photos/{eq_photo}"},
 	},
 
 	"PUT /groups/{id}":    {{method: "PUT", path: "/groups/{group}", body: bodyOf(map[string]any{"name": "renamed"})}},
