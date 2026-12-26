@@ -314,6 +314,7 @@ Requests to the app itself are not touched.
 | `section-titles.spec.ts` | The section titles "What to do", "Documents" and "Done N times" of the task page, "Photos" and "About" of the equipment page and the past-work page's "Photos" matched no h2 rule and kept the browser's 24 px and ~20 px margins; they take the 21 px of the spec, tight above their content (issue #357, review) | — |
 | `mobile-cant-do-yet-tiles.spec.ts` | At 360 px the three Can't do yet tiles on Home broke "professional" mid-word (13 px of side padding left 74 px of room for a 77 px word); on a phone the padding gives way to the label (issue #357, review) | — |
 | `page-top-bar.spec.ts` | Against the approved prototype, on the task and equipment pages the top bar sat about 16 px lower and Back was indented about 8 px past the page margin, on a phone and on a computer; the bar now sits at the prototype's net 8 px / 14 px from the top of main with Back 10 px left of the title, which stays put (issue #357, review) | — |
+| `mobile-group-header.spec.ts` | On a phone a group header of the Equipment list broke even for a short name — the status line forced onto a row of its own and the ⋯ floating between the two rows; a short name now keeps name, count, status and ⋯ on one row, and a long name still wraps its status line under it, with the ⋯ on the first row (issue #357, review) | — |
 
 ## Flow map
 

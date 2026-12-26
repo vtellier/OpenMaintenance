@@ -1543,16 +1543,19 @@ code {
   white-space: nowrap;
 }
 
-/* On a phone the header wraps, and the status line takes its own row under
-   the name, so a long group name is never cut to fit the status beside it
-   (review of #322). */
+/* On a phone the header wraps only when the name is long: a short name
+   keeps its count, its status line and the ⋯ on one row, as the approved
+   prototype keeps a group's title on one line, and a long name still wraps
+   its status line under it, so the name is never cut to fit the status
+   beside it (review of #322; #357, review). The ⋯ aligns with the first
+   row, not between two rows. */
 @media (max-width: 1023px) {
-  .equipment-group__toggle {
-    flex-wrap: wrap;
+  .equipment-group__header {
+    align-items: flex-start;
   }
 
-  .equipment-group__line {
-    flex-basis: 100%;
+  .equipment-group__toggle {
+    flex-wrap: wrap;
   }
 }
 
