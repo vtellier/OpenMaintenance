@@ -288,3 +288,50 @@ test('the task page lists its equipment\'s documents', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Download' }).click()
   expect((await download).suggestedFilename()).toBe('tp-docs-manual.pdf')
 })
+
+test('the facts tiles keep their texts on one line from 1024 px up, and the grid below (#361)', async ({ page }) => {
+  // Three tiles — the maintenance program, the next date and the next hours
+  // — so the row is narrow and the texts wrap today (#361, answer 6:
+  // doc/gui/tasks.md, "Task page", "Facts").
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'TP Tiles Boat', tracks_hours: true, hours: 500 })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'TP Tiles oil', months_interval: 12, hours_interval: 100 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-12-01', hours_at: 100 })
+
+  await page.setViewportSize({ width: 1360, height: 900 })
+  await page.goto(`/s/my-space/tasks/${task.id}`)
+
+  const tiles = page.locator('.task-side .facts__row')
+  await expect(tiles).toHaveCount(3)
+  await expect(tiles.filter({ hasText: 'Maintenance program' })).toContainText('Every 100 h or 12 months')
+
+  // Each tile's label and value on one line: one line box per child node.
+  // From 1024 px up each tile takes the width of its text and shares what is
+  // left, wrapping to a second row when there is no room; today the grid's
+  // equal columns wrap the texts for no reason.
+  for (const width of [1360, 1024]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const tile of await tiles.all()) {
+      const lines = await tile.evaluate(el => {
+        const counts: number[] = []
+        for (const node of el.childNodes) {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          counts.push(range.getClientRects().length)
+        }
+        return counts
+      })
+      expect(lines.filter(n => n > 1), `tile "${(await tile.textContent())?.trim()}" at ${width} px`).toEqual([])
+    }
+  }
+
+  // Below 1024 px nothing changes: the grid's equal columns, on one row.
+  await page.setViewportSize({ width: 1000, height: 900 })
+  const boxes = await Promise.all((await tiles.all()).map(tile => tile.boundingBox()))
+  for (const box of boxes) expect(box).not.toBeNull()
+  const widths = boxes.map(box => Math.round(box!.width))
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
+  expect(Math.max(...boxes.map(box => Math.round(box!.y))) - Math.min(...boxes.map(box => Math.round(box!.y)))).toBeLessThanOrEqual(1)
+
+  const res = await page.request.delete(`${API}/equipments/${eq.id}`)
+  expect(res.ok(), `DELETE /equipments/${eq.id}: ${await res.text()}`).toBeTruthy()
+})
