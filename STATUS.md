@@ -275,3 +275,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Choices where the spec was silent:** the Can't do yet and search pages' section titles matched no rule at all — sized and weighted, their browser margins kept; the equipment group name, a span, takes weight 800 as a section title; modal titles left alone; Home's empty-variant titles are fixed by the same rules but only the variants with data are browser-tested.
 - **Left undone:** answer 12 (the React skill) was applied afterwards; answers 2 and 10 change nothing by decision.
 - **Next:** review, then the PR; #355, #357 and #361 ship as v3.1.0, #356 as v3.0.2 (ROADMAP milestones 36–39).
+
+## 2026-12-26 — Spec: HEIC and AVIF photos (issue #363)
+
+- **Asked:** a phone photo was refused ("only JPEG, PNG, WebP and GIF images are allowed"), almost certainly a HEIC file. Specify HEIC support and the other formats phones commonly give. No code in this session.
+- **Decided with the maintainer:** HEIC and AVIF, converted to JPEG on upload, only the JPEG kept; tests on the photo routes and Log work; one issue, #363, `ready-for-agent`.
+- **Found on the way:** decoding a 50 MP HEIC the simple way peaks at 521 MB, so the spec caps a conversion at 300 MB; **Try again** in Log work compares bytes, so it would store a converted photo twice, hence `upload_key`.
+- **Not a bug of the app:** Firefox for Android offers the camera and the files, not the gallery, whatever the page asks.
+- **Next:** weigh the HEVC patent note, try a photo straight from an iPhone and a Samsung phone, then implement #363.
