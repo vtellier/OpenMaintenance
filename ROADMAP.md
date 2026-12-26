@@ -342,6 +342,10 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 
 - [x] **One Hour meters block on Home** (issue #355): every hour-tracked equipment in service with its reading and the hours left before its next work, the reminder line with Read it / Read them and one form for all the meters due, Update beside the title when nothing is due, and the Coming up timeline holding dated tasks only
 
+## Milestone 38 — the screens against the approved prototype (issue #357)
+
+- [x] **The screens closer to the approved v3.0.0 prototype** (issue #357): ungrouped equipment first, then each group as a plain section; document rows as the common list row, with Open and ⋯ Download; Home's dark Give dates, wide and full-width buttons, evenly thinned timeline months, up to three Can't do yet tiles on a phone row; the task page's set-aside note in its reason's color with visible buttons, full-width phone columns, Log work's timing on the right of the row; History's aligned filters, secondary + Log work, right-edged dates and centred check mark on a phone; 20 px side margins on every phone page, the page title's tight leading, 3:1 field outlines, muted equipment notes
+
 ## Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0
