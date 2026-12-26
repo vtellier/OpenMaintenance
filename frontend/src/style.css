@@ -510,8 +510,13 @@ a { color: var(--link); }
   gap: 8px 14px;
 }
 
+/* Home's section titles: the 21 px and weight 800 of the spec — no rule
+   sized them, so they kept the browser's 24 px (doc/gui/design.md, "Type,
+   shape and pictures"; #361, answer 8). */
 .do-next__header h2 {
   margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .do-next__subtitle {
@@ -687,7 +692,9 @@ a { color: var(--link); }
 .page h1 {
   margin: 0 0 8px;
   font-size: var(--text-page-title);
-  font-weight: 700;
+  /* Weight 800, as every page title (#361, answer 8; doc/gui/design.md,
+     "Type, shape and pictures"). */
+  font-weight: 800;
   /* The prototype's tight leading, so the title sits close to what it
      introduces (doc/gui/design.md, "Type, shape and pictures"; #357). */
   line-height: 1.1;
@@ -804,6 +811,7 @@ label.button:focus-within {
 .not-found h1 {
   margin: 0;
   font-size: var(--text-page-title);
+  font-weight: 800;
 }
 
 .not-found p {
@@ -1024,6 +1032,7 @@ code {
 .hour-meters__title {
   margin: 0;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .hour-meters__reminder {
@@ -1188,8 +1197,11 @@ code {
   gap: 8px 14px;
 }
 
-.coming-up__header h2 {
+.coming-up__header h2,
+.coming-up > h2 {
   margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .coming-up__choices {
@@ -1437,6 +1449,8 @@ code {
 .cant-do-yet__header h2,
 .cant-do-yet > h2 {
   margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .cant-do-yet__subtitle {
@@ -1523,6 +1537,8 @@ code {
 .home-equipment__header h2,
 .home-equipment > h2 {
   margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .home-equipment__all {
@@ -1598,7 +1614,7 @@ code {
 
 .equipment-group__name {
   font-size: var(--text-section-title);
-  font-weight: 600;
+  font-weight: 800;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2204,7 +2220,7 @@ code {
 .history-year h2 {
   margin: 16px 0 4px;
   font-size: var(--text-section-title);
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .history-item {
@@ -2502,6 +2518,7 @@ code {
 .photo-section > h2 {
   margin: 0 0 4px;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .photo-hint {
@@ -3966,6 +3983,7 @@ div.doc-row__open {
 .task-side > section > h2 {
   margin: 0 0 4px;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .task-actions {
@@ -4244,6 +4262,7 @@ div.doc-row__open {
 .equipment-part > h2 {
   margin: 0 0 4px;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 /* A part's head: its heading at the section-title size, and the action on
@@ -4261,6 +4280,7 @@ div.doc-row__open {
   margin: 0;
   flex: 1;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .equipment-part__title {
@@ -4271,6 +4291,7 @@ div.doc-row__open {
 .equipment-part__title h2 {
   margin: 0;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .equipment-part__note {
@@ -4471,6 +4492,18 @@ div.doc-row__open {
 
 .search-page__show-all {
   margin-top: 12px;
+}
+
+/* The section titles of the Can't do yet page and the Search page: their
+   per-reason and per-kind sections matched no h2 rule and kept the
+   browser's 24 px and bold. Every section title is the 21 px and weight
+   800 of the spec (doc/gui/design.md, "Type, shape and pictures"; #361,
+   answer 8). Their margins stay the browser's: the answer changes size
+   and weight only. */
+.set-aside-page > section > h2,
+.search-page > section > h2 {
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──

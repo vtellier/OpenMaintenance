@@ -86,7 +86,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
   const equipmentNameOf = (task: TaskRow) => equipments.find(e => e.id === task.equipmentId)?.name ?? ''
 
   return (
-    <section className="page">
+    <section className="page set-aside-page">
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
       <PageTopBar back={{ href: spacePath(slug), label: 'Home' }} />
       <h1>Can't do yet</h1>
