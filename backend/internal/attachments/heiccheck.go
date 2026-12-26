@@ -50,23 +50,28 @@ func checkHEIC(data []byte) (int, error) {
 	if f.overDeclared(maxPhotoPixels) {
 		return 0, refusal{ErrTooLarge, photoPixelsReason(maxPhotoPixels)}
 	}
-	items, ok := f.decodedItems(hevcKnownProps, "hvc1", "hvc2")
+	items, runs, ok := f.decodedItems(hevcKnownProps, "hvc1", "hvc2")
 	if !ok {
 		return 0, unreadable
 	}
 
 	var s hevcStream
 	needIDR := false
+	sizes := map[uint32]uint64{}
 	seen := map[codedItem]bool{}
 	for _, it := range items {
 		if seen[it] {
 			continue
 		}
 		seen[it] = true
+		largest := s.pixels
+		s.pixels = 0
 		nonIDR, ok := s.item(f, it.id, it.alpha)
 		if !ok {
 			return 0, unreadable
 		}
+		sizes[it.id] = uint64(s.pixels)
+		s.pixels = max(s.pixels, largest)
 		needIDR = needIDR || nonIDR
 	}
 	if needIDR && s.pixels > maxNonIDRPixels {
@@ -78,6 +83,9 @@ func checkHEIC(data []byte) (int, error) {
 	coded := limit + limit/codedPadding
 	if f.overDeclared(limit) || s.pixels > coded {
 		return 0, refusal{ErrTooLarge, photoPixelsReason(limit)}
+	}
+	if overWorked(items, runs, sizes) {
+		return 0, unreadable
 	}
 	return coded, nil
 }

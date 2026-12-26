@@ -28,6 +28,14 @@ const (
 	// this many pixels of its output, which keeps the per-tile setup a
 	// small fraction of the work the output itself is.
 	gridTilePixels = 256 * 256
+	// gridWorkFactor bounds the pixels the tiles of a grid are coded at,
+	// all together, as a multiple of its output: each is decoded whole,
+	// however little of it is kept. Tiles that just cover a picture, the
+	// last row and column overlapping it, stay under four times its size.
+	gridWorkFactor = 4
+	// gridWorkFloor is the output below which a grid is bounded as if it
+	// had this many pixels.
+	gridWorkFloor = 1 << 20
 )
 
 // The names of an alpha auxiliary picture.
@@ -534,14 +542,40 @@ type codedItem struct {
 	alpha bool
 }
 
+// tileRun is one set of tiles a decode stitches: the items of from to to,
+// excluded, onto output pixels.
+type tileRun struct {
+	from, to int
+	output   uint64
+}
+
+// gridWorkExceeds reports whether decoding this many tiles of this coded size
+// is out of proportion to the picture they make.
+func gridWorkExceeds(tiles, tilePixels, output uint64) bool {
+	return tiles*tilePixels > gridWorkFactor*max(output, gridWorkFloor)
+}
+
+// overWorked reports whether a run of tiles is coded at far more than it
+// shows, pixels being the coded size of each item. The largest of a run
+// counts for all of it: a tile may be decoded with the parameters of another.
+func overWorked(items []codedItem, runs []tileRun, pixels map[uint32]uint64) bool {
+	return slices.ContainsFunc(runs, func(r tileRun) bool {
+		var largest uint64
+		for _, it := range items[r.from:r.to] {
+			largest = max(largest, pixels[it.id])
+		}
+		return gridWorkExceeds(uint64(r.to-r.from), largest, r.output)
+	})
+}
+
 // decodedItems answers the coded items a decode of the primary picture reads —
 // the picture or its grid tiles, then their alpha — each of one of the codec's
-// item types. ok is false when the pictures cannot be made out, a picture has
+// item types, and the runs of them that are tiles. ok is false when the pictures cannot be made out, a picture has
 // more than one alpha, a grid has more tiles than its size accounts for, or
 // the data read adds up to far more than the file. known, when not nil, is
 // the properties the decoder implements: it would leave an item with another
 // marked essential, and read something else than what is checked here.
-func (f *heifFile) decodedItems(known map[string]bool, codecTypes ...string) (items []codedItem, ok bool) {
+func (f *heifFile) decodedItems(known map[string]bool, codecTypes ...string) (items []codedItem, runs []tileRun, ok bool) {
 	var work uint64
 	refused := func(id uint32) bool {
 		return known != nil && f.hasUnknownEssential(id, known)
@@ -555,16 +589,16 @@ func (f *heifFile) decodedItems(known map[string]bool, codecTypes ...string) (it
 			return false
 		}
 		tiles := []uint32{id}
+		var output uint64
 		if it.typ == "grid" {
 			g, ok := f.grid(id)
 			if !ok || !mayBeGrid {
 				return false
 			}
-			bound := uint64(maxGridTiles)
-			if w, h, ok := f.ispe(id); ok {
-				bound = max(bound, w*h/gridTilePixels)
-			}
-			if uint64(len(g.tiles)) > bound {
+			// The grid's own size is what is stitched, whatever its ispe
+			// box claims.
+			output = uint64(g.w) * uint64(g.h)
+			if uint64(len(g.tiles)) > max(maxGridTiles, output/gridTilePixels) {
 				return false
 			}
 			tiles = g.tiles
@@ -584,27 +618,35 @@ func (f *heifFile) decodedItems(known map[string]bool, codecTypes ...string) (it
 			}
 			items = append(items, codedItem{t, alpha})
 		}
+		if it.typ == "grid" {
+			runs = append(runs, tileRun{len(items) - len(tiles), len(items), output})
+		}
 		return true
 	}
 
 	primary := f.items[f.primary]
 	if primary == nil || !add(f.primary, false, true) {
-		return nil, false
+		return nil, nil, false
 	}
 	if a := f.alphasOf(f.primary); len(a) > 0 {
 		if len(a) > 1 || !add(a[0], true, true) {
-			return nil, false
+			return nil, nil, false
 		}
 	} else if primary.typ == "grid" {
 		// Else the alpha may sit on the tiles, each its own.
+		from := len(items)
 		for _, t := range f.refsFrom("dimg", f.primary) {
 			a := f.alphasOf(t)
 			if len(a) > 1 || len(a) == 1 && !add(a[0], true, false) {
-				return nil, false
+				return nil, nil, false
 			}
 		}
+		// The alpha tiles are stitched onto the primary picture's size.
+		if len(items) > from {
+			runs = append(runs, tileRun{from, len(items), runs[0].output})
+		}
 	}
-	return items, true
+	return items, runs, true
 }
 
 // geometry answers the clap, irot and imir boxes of the primary item.

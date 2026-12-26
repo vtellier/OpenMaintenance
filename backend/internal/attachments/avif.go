@@ -68,12 +68,13 @@ func checkAVIF(data []byte) (*heifFile, int, error) {
 	if f.overDeclared(maxPhotoPixels) {
 		return nil, 0, refusal{ErrTooLarge, photoPixelsReason(maxPhotoPixels)}
 	}
-	items, ok := f.decodedItems(nil, "av01")
+	items, runs, ok := f.decodedItems(nil, "av01")
 	if !ok {
 		return nil, 0, unreadable
 	}
 
 	var s av1Stream
+	sizes := map[uint32]uint64{}
 	seen := map[codedItem]bool{}
 	for _, it := range items {
 		if seen[it] {
@@ -81,15 +82,22 @@ func checkAVIF(data []byte) (*heifFile, int, error) {
 		}
 		seen[it] = true
 		s.kind.alpha = s.kind.alpha || it.alpha
+		largest := s.pixels
+		s.pixels = 0
 		if !s.item(f, it.id) {
 			return nil, 0, unreadable
 		}
+		sizes[it.id] = uint64(s.pixels)
+		s.pixels = max(s.pixels, largest)
 	}
 
 	limit := s.kind.avifLimit()
 	coded := limit + limit/codedPadding
 	if f.overDeclared(limit) || s.pixels > coded {
 		return nil, 0, refusal{ErrTooLarge, photoPixelsReason(limit)}
+	}
+	if overWorked(items, runs, sizes) {
+		return nil, 0, unreadable
 	}
 	return f, coded, nil
 }
@@ -398,7 +406,8 @@ func (d avifPicture) grid(g heifGrid, lumaOnly bool) (*planes, colourInfo, bool)
 		if out == nil {
 			tw, th, depth = pic.Width, pic.Height, pic.BitDepth
 			if tw*g.cols < g.w || th*g.rows < g.h || (g.cols-1)*tw >= g.w || (g.rows-1)*th >= g.h ||
-				g.w > d.limit/g.h {
+				g.w > d.limit/g.h ||
+				gridWorkExceeds(uint64(len(g.tiles)), uint64(tw)*uint64(th), uint64(g.w)*uint64(g.h)) {
 				return nil, colour, false
 			}
 			out = newPlanes(g.w, g.h, ratio, mono || lumaOnly)
