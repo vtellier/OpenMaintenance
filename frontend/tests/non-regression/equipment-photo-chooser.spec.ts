@@ -1,4 +1,4 @@
-import { API, apiPost, expect, test } from '../fixtures'
+import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 import type { Page } from '../fixtures'
 
 /**
@@ -61,4 +61,50 @@ test('Add its photo on the page offers the grid\'s photos, and one tap makes one
   await expect(picture.getByRole('img', { name: 'chooser-page Engine' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add its photo' })).toHaveCount(0)
   expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('chooser-page-own-2.png')
+})
+
+test('a job\'s photo chosen in the chooser is copied, and marked there as the main one', async ({ page }) => {
+  const { eq } = await equipmentWithPhotos(page, 'chooser-job')
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+
+  await page.getByRole('button', { name: 'Add its photo' }).click()
+  await choice(page, 'chooser-job-task.png').click()
+  await expect(chooserOf(page)).toHaveCount(0)
+  await expect(page.locator('.equipment-picture').getByRole('img', { name: 'chooser-job Engine' })).toBeVisible()
+  expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('chooser-job-task.png')
+})
+
+test('Upload a new one adds the photo at the end as the main one; a refusal shows its reason and keeps the chooser open', async ({ page, expectErrors }) => {
+  const { eq } = await equipmentWithPhotos(page, 'chooser-upload')
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByRole('button', { name: 'Add its photo' }).click()
+  const uploadNew = chooserOf(page).getByLabel('Upload a new one')
+  await uploadNew.focus()
+  await expect(uploadNew).toBeFocused()
+
+  expectErrors(failedRequest(`/api/equipments/${eq.id}/photo`, 415))
+  await uploadNew.setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') })
+  await expect(chooserOf(page).locator('.flash--error')).toHaveText('only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed')
+
+  // The same input takes another file: the upload is held, to see that the
+  // dialog cannot be closed meanwhile.
+  let release: () => void = () => {}
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route(`**/api/equipments/${eq.id}/photo`, async route => {
+    if (route.request().method() === 'PUT') await gate
+    return route.fallback()
+  })
+  await uploadNew.setInputFiles(png('chooser-upload-new.png'))
+  await expect(chooserOf(page).getByText('Adding...')).toBeVisible()
+  await expect(chooserOf(page).getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(chooserOf(page)).toBeVisible()
+  release()
+
+  await expect(chooserOf(page)).toHaveCount(0)
+  await expect(page.locator('.equipment-picture').getByRole('img', { name: 'chooser-upload Engine' })).toBeVisible()
+  expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('chooser-upload-new.png')
+  const photos = await (await page.request.get(`${API}/equipments/${eq.id}/photos`)).json()
+  expect(photos.map((p: { original_name: string }) => p.original_name))
+    .toEqual(['chooser-upload-own-1.png', 'chooser-upload-own-2.png', 'chooser-upload-new.png', 'chooser-upload-task.png'])
 })
