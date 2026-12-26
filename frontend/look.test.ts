@@ -134,6 +134,15 @@ describe('the color tokens of the look', () => {
       expect(ratio, `${fg} on ${bg}`).toBeGreaterThanOrEqual(3)
     }
   })
+
+  // Issue #357, slice 2: the dashed outline of "Add a photo" keeps the 3:1
+  // design.md asks of outlines, on the page's background, in both themes.
+  test('the dashed outline of Add a photo keeps 3:1 on the page in both themes', () => {
+    expect(blockOf('.photo-add {')).toContain('border: 2px dashed var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
 })
 
 // doc/gui/design.md, "Type, shape and pictures": the type scale and the

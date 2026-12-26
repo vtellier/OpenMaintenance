@@ -2431,7 +2431,9 @@ code {
   color: #fff;
 }
 
-/* Add a photo, under the grid: the dashed control of the prototype. */
+/* Add a photo, under the grid: the dashed control of the prototype. The
+   outline keeps the 3:1 contrast design.md asks of outlines (look.test.ts
+   pins it), so it uses --muted, not the fainter --border. */
 .photo-add {
   display: flex;
   align-items: center;
@@ -2439,7 +2441,7 @@ code {
   gap: 8px;
   min-height: 52px;
   margin-top: 10px;
-  border: 2px dashed var(--border);
+  border: 2px dashed var(--muted);
   border-radius: var(--radius-picture);
   font-weight: 700;
   color: var(--link);
@@ -2568,13 +2570,6 @@ a.photo-viewer__source {
 .photo-viewer__nav-button:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.photo-section__note {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
-  font-style: italic;
 }
 
 /* The photo delete confirmation (ConfirmDialog) stacks over the viewer, and

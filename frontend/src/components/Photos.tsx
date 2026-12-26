@@ -36,8 +36,9 @@ interface PhotosProps {
  * grid, and the full-screen viewer with its ⋯ menu (doc/gui/photos.md,
  * "Photo grid" and "Viewer"). The two owners differ only by the API the
  * photos go through. Each change is saved at once, whatever the form's Save
- * or Cancel, so the section says so. Its state is its own, dropped when the
- * form closes.
+ * or Cancel. Its state is its own, dropped when the form closes. The grid
+ * has no label of its own on the task page; on the past-work page it sits
+ * under the plain title "Photos" (doc/gui/photos.md, "Photo grid").
  */
 export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) {
   const photoOwner = useMemo(
@@ -197,15 +198,13 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
   }
 
   // On the task page, with no photo, the section shows only "Add a photo":
-  // neither its label nor its empty text (doc/gui/tasks.md, "Task page").
+  // neither a title nor its empty text (doc/gui/tasks.md, "Task page").
   const bareAdd = owner === 'task' && loaded && photos.length === 0
 
   return (
     <>
       <div className="photo-section">
-        {!bareAdd && (
-          <label className="form-field__label">Photos <span className="photo-section__note">saved immediately</span></label>
-        )}
+        {owner === 'intervention' && <h2>Photos</h2>}
         {error && <div className="flash flash--error">{error}</div>}
         {!bareAdd && content}
         {refusals.map((reason, i) => <div key={`${i}-${reason}`} className="flash flash--error">{reason}</div>)}
