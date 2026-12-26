@@ -32,7 +32,7 @@ Everything is prefilled, so one job on today's date takes one tap.
    - A value below the current reading shows a warning and is accepted: "Lower than the current 512 h. The equipment keeps its reading." Only for a date in the current counter period.
    - When the date is moved to the past and the prefilled reading was not touched, a hint asks to check it: "This is today's reading. What did it show that day?"
 4. **New expiry date**: one per expiry task among the jobs, required. Any date, past included; when several identical parts are replaced together, the earliest.
-5. **Photos**: **Add photos**, kept on the page until the save.
+5. **Photos**: **Add photos**, kept on the page until the save. A photo the browser cannot display (HEIC, in most browsers) shows, in place of its preview, a tile of the same size with an image icon and the file's name; it is sent like the others.
 6. **Comment** ("Comment for all jobs" with more than one), **Place** and **Done by** (all optional).
 7. "The date, photos, place, name and this comment go on every job above.", with more than one job.
 8. **Save 3 jobs**, always in view, disabled until the required fields are filled.

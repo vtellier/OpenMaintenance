@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Icon } from '@/components/icons'
 import { ReadingNote } from '@/components/ReadingNote'
 import { today } from '@/lib/calendar-date'
@@ -36,6 +36,27 @@ export interface LogWorkStep2Props {
   refusal: { index: number | null, reason: string } | null
   /** The notes under the fields whose reading changed elsewhere, by equipment: the save stopped there. */
   readingNotes: Record<number, string>
+}
+
+/**
+ * A chosen photo. One the browser cannot display (HEIC, in most) shows its
+ * name in place of the picture: it is sent all the same, and the server
+ * turns it into a JPEG.
+ */
+function ChosenPhoto({ url, name }: { url: string, name: string }) {
+  const [unshown, setUnshown] = useState(false)
+  return (
+    <div className="photo-thumb">
+      {unshown
+        ? (
+          <div className="photo-thumb__unshown">
+            <Icon name="image" size={32} />
+            <span>{name}</span>
+          </div>
+        )
+        : <img className="photo-thumb__img" style={{ cursor: 'default' }} src={url} alt={name} onError={() => setUnshown(true)} />}
+    </div>
+  )
 }
 
 /**
@@ -153,11 +174,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
       <section className="photo-section">
         {photos.length > 0 && (
           <div className="photo-grid">
-            {photos.map(photo => (
-              <div key={photo.url} className="photo-thumb">
-                <img className="photo-thumb__img" style={{ cursor: 'default' }} src={photo.url} alt={photo.file.name} />
-              </div>
-            ))}
+            {photos.map(photo => <ChosenPhoto key={photo.url} url={photo.url} name={photo.file.name} />)}
           </div>
         )}
         <label className="photo-add">

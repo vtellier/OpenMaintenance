@@ -15,6 +15,7 @@ const PATHS = {
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   right: 'M9 5l7 7-7 7',
   file: 'M6 3h8l4 4v14H6z M14 3v4h4',
+  image: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M9 9h.01',
   pause: 'M9 6v12 M15 6v12',
   check: 'M5 12l5 5 9-10',
   edit: 'M4 20l4-1L19 8l-3-3L5 16z',
