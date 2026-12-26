@@ -1431,6 +1431,15 @@ code {
   background: var(--mint);
 }
 
+/* On a phone the side padding gives way to the label: at 360 px, three tiles
+   to a row left 74 px of room for "professional" (77 px wide), and body's
+   overflow-wrap: anywhere broke the word mid-letter (#357). */
+@media (max-width: 640px) {
+  .tile {
+    padding: 12px 8px;
+  }
+}
+
 /* ── Equipment (doc/gui/dashboard.md, "Equipment"; DashboardPage.tsx) ── */
 
 .home-equipment {
@@ -2376,6 +2385,14 @@ code {
 .photo-section {
   margin-top: 8px;
   margin-bottom: 16px;
+}
+
+/* The past-work page's "Photos" title: the section title of the spec, tight
+   above the grid — it matched no h2 rule and kept the browser's size and
+   margins (doc/gui/design.md, "Type, shape and pictures"; #357). */
+.photo-section > h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-section-title);
 }
 
 .photo-hint {
@@ -3812,6 +3829,16 @@ div.doc-row__open {
   min-width: 0;
 }
 
+/* A section's title in the task page's columns: the 21 px of the spec and
+   the prototype's tight spacing above what it introduces. These h2s matched
+   no rule and kept the browser's 24 px and ~20 px margins
+   (doc/gui/design.md, "Type, shape and pictures"; #357). */
+.task-main > section > h2,
+.task-side > section > h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-section-title);
+}
+
 .task-actions {
   display: flex;
   flex-wrap: wrap;
@@ -4076,6 +4103,15 @@ div.doc-row__open {
   font-size: 24px;
   font-weight: 800;
   line-height: 1.1;
+}
+
+/* A part's own title, when it has no head (Photos, About): the section title
+   of the spec, tight above what it introduces — it matched no h2 rule and
+   kept the browser's size and margins
+   (doc/gui/design.md, "Type, shape and pictures"; #357). */
+.equipment-part > h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-section-title);
 }
 
 /* A part's head: its heading, and the action on the right when it has one. */

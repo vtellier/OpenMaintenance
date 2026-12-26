@@ -311,6 +311,8 @@ Requests to the app itself are not touched.
 | `history-against-prototype.spec.ts` | Against the approved prototype, on a computer the History page's equipment filter sat higher than From and To, and its own "+ Log work" was a second coral button beside the navigation's; the three fields sit aligned and the page's button is secondary (issue #357, slice 5) | — |
 | `mobile-history-row.spec.ts` | On a phone a History row's check mark sat off centre in its tile (the inline SVG's baseline gap); it is centred now, and the row's date ends at the right edge (issue #357, slice 5) | — |
 | `mobile-page-margins.spec.ts` | On a phone, pages other than Home had 32 px side margins where Home keeps the prototype's 20 px; every page keeps 20 px now (issue #357, slice 5) | — |
+| `section-titles.spec.ts` | The section titles "What to do", "Documents" and "Done N times" of the task page, "Photos" and "About" of the equipment page and the past-work page's "Photos" matched no h2 rule and kept the browser's 24 px and ~20 px margins; they take the 21 px of the spec, tight above their content (issue #357, review) | — |
+| `mobile-cant-do-yet-tiles.spec.ts` | At 360 px the three Can't do yet tiles on Home broke "professional" mid-word (13 px of side padding left 74 px of room for a 77 px word); on a phone the padding gives way to the label (issue #357, review) | — |
 
 ## Flow map
 
