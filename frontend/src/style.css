@@ -4152,11 +4152,14 @@ div.doc-row__open {
 }
 
 /* A part's head: its heading at the section-title size, and the action on
-   the right when it has one (issue #357, review). */
+   the right when it has one (issue #357, review). The 12 px under it are the
+   prototype's section gap between the head and what it introduces
+   (section { gap: 12px }; #357). */
 .equipment-part__head {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-bottom: 12px;
 }
 
 .equipment-part__head h2 {

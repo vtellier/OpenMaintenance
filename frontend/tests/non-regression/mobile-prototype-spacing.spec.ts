@@ -79,3 +79,29 @@ test("Home: the Do next and Can't do yet subtitles sit directly under their titl
     }).toPass()
   }
 })
+
+test("the equipment page: a part's first row clears its head by the prototype's 12 px section gap", async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Spacing Eq Engine' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Spacing Eq Oil', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: daysAgo(30) })
+  await uploadDocument(page, eq.id, 'spacing-eq-manual.pdf', 'application/pdf', Buffer.from('%PDF-1.4 manual'))
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+
+  // Each part's head (title, subtitle, button) and its first row: the
+  // prototype's section keeps a 12 px gap between them (section { gap: 12px }),
+  // on top of the row's own 8 px of padding, which the app already has.
+  for (const [part, row] of [
+    [page.locator('.equipment-part').filter({ hasText: 'Maintenance program' }), page.locator('.list-row').filter({ hasText: 'Spacing Eq Oil' })],
+    [page.locator('#documents'), page.locator('#documents .doc-row').filter({ hasText: 'spacing-eq-manual.pdf' })],
+    [page.locator('#done-before'), page.locator('#done-before .history-item').filter({ hasText: 'Spacing Eq Oil' })],
+  ] as const) {
+    const head = part.locator('.equipment-part__head')
+    await expect(head).toBeVisible()
+    await expect(row).toBeVisible()
+    await expect(async () => {
+      const gap = await verticalGap(head, row)
+      expect(Math.abs(gap - 12), 'the head and its first row keep a 12 px gap').toBeLessThanOrEqual(2)
+    }).toPass()
+  }
+})
