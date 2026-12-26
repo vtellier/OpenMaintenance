@@ -205,7 +205,10 @@ func (s *av1Stream) sequenceHeader(p []byte) bool {
 			b.read(3)
 		}
 	}
-	b.read(3) // super-resolution, CDEF, loop restoration
+	// Super-resolution decodes to one picture and upscales into another.
+	// No still photo encoder turns it on: a file that does is refused.
+	superRes := b.read(1) == 1
+	b.read(2) // CDEF, loop restoration
 
 	high := b.read(1) == 1
 	twelve := profile == 2 && high && b.read(1) == 1
@@ -231,7 +234,7 @@ func (s *av1Stream) sequenceHeader(p []byte) bool {
 			full = !x || b.read(1) == 0
 		}
 	}
-	if b.bad || profile > 2 {
+	if b.bad || profile > 2 || superRes {
 		return false
 	}
 	s.pixels = max(s.pixels, int(w*h))
@@ -365,7 +368,9 @@ func (d avifPicture) frame(id uint32) (*av1.Picture, bool) {
 	if !ok {
 		return nil, false
 	}
-	dec := av1.Decoder{Threads: 1, FrameThreads: 1, FrameSizeLimit: d.limit}
+	// Film grain is left out: it is synthesised into a second picture as
+	// large as the first.
+	dec := av1.Decoder{Threads: 1, FrameThreads: 1, FrameSizeLimit: d.limit, SkipFilmGrain: true}
 	if p, ok := d.f.prop(id, "a1op"); ok && len(p) >= 1 {
 		dec.OperatingPoint = int(p[0] & 0x1f)
 	}
