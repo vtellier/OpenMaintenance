@@ -66,7 +66,7 @@ export function canUseAsEquipmentPhoto(photo: Pick<EquipmentPhoto, 'source'>): b
 
 /** The parts of the generated APIs a photo of the page's grid is deleted through, chosen by its source. */
 export interface SourcedPhotoDeleter {
-  equipments: EquipmentPhotoRemover
+  equipments: { deleteEquipmentPhotoFile(req: { id: number, filename: string }): Promise<unknown> }
   tasks: { deleteTaskFile(req: { id: number, filename: string }): Promise<unknown> }
   interventions: { deleteInterventionFile(req: { id: number, filename: string }): Promise<unknown> }
 }
@@ -82,7 +82,7 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
   try {
     switch (photo.source.type) {
       case 'equipment':
-        await apis.equipments.deleteEquipmentPhoto({ id: photo.source.id })
+        await apis.equipments.deleteEquipmentPhotoFile({ id: photo.source.id, filename: photo.name })
         break
       case 'task':
         await apis.tasks.deleteTaskFile({ id: photo.source.id, filename: photo.name })

@@ -88,22 +88,24 @@ describe('deleteSourcedPhoto', () => {
     main: false,
   })
 
-  it('deletes the equipment\'s own photo through the equipment route', async () => {
-    const calls: { id: number }[] = []
+  // DELETE /equipments/{id}/photo only unmarks the main photo (#365): a photo
+  // of the equipment's own goes by its stored name.
+  it('deletes the equipment\'s own photo through the photos route, by its stored name', async () => {
+    const calls: { id: number, filename: string }[] = []
     const apis = {
-      equipments: { deleteEquipmentPhoto: async (req: { id: number }) => { calls.push(req) } },
+      equipments: { deleteEquipmentPhotoFile: async (req: { id: number, filename: string }) => { calls.push(req) } },
       tasks: { deleteTaskFile: async () => { throw new Error('wrong route') } },
       interventions: { deleteInterventionFile: async () => { throw new Error('wrong route') } },
     }
 
     expect(await deleteSourcedPhoto(photoOf('equipment', 7), apis)).toBeNull()
-    expect(calls).toEqual([{ id: 7 }])
+    expect(calls).toEqual([{ id: 7, filename: 'stored.png' }])
   })
 
   it('deletes a task\'s photo through the task route, by its stored name', async () => {
     const calls: { id: number, filename: string }[] = []
     const apis = {
-      equipments: { deleteEquipmentPhoto: async () => { throw new Error('wrong route') } },
+      equipments: { deleteEquipmentPhotoFile: async () => { throw new Error('wrong route') } },
       tasks: { deleteTaskFile: async (req: { id: number, filename: string }) => { calls.push(req) } },
       interventions: { deleteInterventionFile: async () => { throw new Error('wrong route') } },
     }
@@ -115,7 +117,7 @@ describe('deleteSourcedPhoto', () => {
   it('deletes an intervention\'s photo through the intervention route, by its stored name', async () => {
     const calls: { id: number, filename: string }[] = []
     const apis = {
-      equipments: { deleteEquipmentPhoto: async () => { throw new Error('wrong route') } },
+      equipments: { deleteEquipmentPhotoFile: async () => { throw new Error('wrong route') } },
       tasks: { deleteTaskFile: async () => { throw new Error('wrong route') } },
       interventions: { deleteInterventionFile: async (req: { id: number, filename: string }) => { calls.push(req) } },
     }
@@ -126,7 +128,7 @@ describe('deleteSourcedPhoto', () => {
 
   it('resolves to the message to show when the delete fails', async () => {
     const apis = {
-      equipments: { deleteEquipmentPhoto: async () => { throw new Error('network') } },
+      equipments: { deleteEquipmentPhotoFile: async () => { throw new Error('network') } },
       tasks: { deleteTaskFile: async () => undefined },
       interventions: { deleteInterventionFile: async () => undefined },
     }
