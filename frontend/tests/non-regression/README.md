@@ -94,7 +94,7 @@ unchanged.
   `doc/accounts.md`): after 4 failures from `127.0.0.1` it makes the next
   attempt wait. The specs type a wrong password for real only twice, and stub
   the 429 and 403 answers.
-- The CI job `test-frontend-prod` runs it after `pnpm test:prod`.
+- The CI job `test-frontend-prod` runs it on a runner of its own.
 
 ### Against any running server: `OM_TEST_BASE_URL`
 

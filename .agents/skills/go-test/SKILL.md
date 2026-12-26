@@ -37,11 +37,17 @@ Use this skill whenever the bug reproduces without a browser.
 
 ## Running
 
+In each red-green cycle, run only the tests of what you change. `backend/tests/` holds most of the running time, so always give it a `-run`:
+
 ```sh
-cd backend && go test ./...                      # everything, in-package tests included
-cd backend && go test ./internal/logic/... -v    # one package
-cd backend && go test ./... -run TestComputeDueStatus -v
-make test-backend                                # repo root: go test ./...
+cd backend && go test -tags noasm ./internal/logic/ -run TestComputeDueStatus -v
+cd backend && go test -tags noasm ./tests/ -run EquipmentPhoto    # every test with this in its name
+```
+
+Run everything once, when the work is finished, not after each step:
+
+```sh
+make test-backend                                # repo root: every package, in-package tests included
 ```
 
 ## Branch A — in-package, table-driven
