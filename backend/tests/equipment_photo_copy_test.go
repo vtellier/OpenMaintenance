@@ -4,6 +4,9 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // Issue #365: a task's or an intervention's photo made the main one is copied
@@ -99,5 +102,71 @@ func TestListEquipmentPhotos_ACopyStandsForItsOriginal(t *testing.T) {
 		if !strings.Contains(rec.Body.String(), name) {
 			t.Errorf("GET %s = %s, want the original %s still listed", url, rec.Body.String(), name)
 		}
+	}
+}
+
+// Deleting the copy brings the original back into the list.
+func TestListEquipmentPhotos_DeletingTheCopyBringsTheOriginalBack(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	taskID := seedTask(t, h, eqID)
+	original := mustUploadTaskPhoto(t, e, taskID, "t.png")
+	copied := mustPutEquipmentPhotoFrom(t, e, eqID, original.Url)
+
+	if rec := deleteOwnPhoto(e, eqID, copied.Name); rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	list := listEquipmentPhotos(t, e, eqID)
+	if len(list) != 1 || list[0].Name != original.Name || list[0].Source.Type != "task" {
+		t.Errorf("list = %+v, want the task's original alone", list)
+	}
+}
+
+// Once the original is deleted, or its intervention has moved to another
+// equipment, the copy is a photo like any other: no copied_from. A moved
+// original is listed on the equipment it is on.
+func TestListEquipmentPhotos_ACopyWhoseOriginalIsGone(t *testing.T) {
+	tests := []struct {
+		name string
+		// gone takes the original away from the equipment.
+		gone func(t *testing.T, e *echo.Echo, invID, otherTaskID int, original generated.FileInfo)
+		// otherHas says the other equipment lists the original afterwards.
+		otherHas bool
+	}{
+		{name: "the original is deleted", gone: func(t *testing.T, e *echo.Echo, invID, _ int, original generated.FileInfo) {
+			if rec := request(e, http.MethodDelete, original.Url); rec.Code != http.StatusNoContent {
+				t.Fatalf("delete the original: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+			}
+		}},
+		{name: "its intervention moves to another equipment", otherHas: true, gone: func(t *testing.T, e *echo.Echo, invID, otherTaskID int, _ generated.FileInfo) {
+			rec := putIntervention(t, e, invID, map[string]any{"task_id": otherTaskID, "date": today()})
+			if rec.Code != http.StatusOK {
+				t.Fatalf("move: expected 200, got %d (%s)", rec.Code, rec.Body.String())
+			}
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e, h, _ := newTestServer(t)
+			eqID := seedEquipment(t, h)
+			otherID := seedEquipment(t, h)
+			invID := seedIntervention(t, h, eqID, seedTask(t, h, eqID))
+			otherTaskID := seedTask(t, h, otherID)
+			original := decodeFile(t, uploadPhoto(t, e, invID, "i.png", pngBytes))
+			copied := mustPutEquipmentPhotoFrom(t, e, eqID, original.Url)
+
+			tt.gone(t, e, invID, otherTaskID, original)
+
+			list := listEquipmentPhotos(t, e, eqID)
+			if len(list) != 1 || list[0].Name != copied.Name {
+				t.Fatalf("list = %+v, want the copy alone", list)
+			}
+			sameSource(t, "the copy", list[0].CopiedFrom, nil)
+			other := listEquipmentPhotos(t, e, otherID)
+			if tt.otherHas != (len(other) == 1 && other[0].Name == original.Name) {
+				t.Errorf("the other equipment lists %+v, want the original there: %v", other, tt.otherHas)
+			}
+		})
 	}
 }
