@@ -270,17 +270,25 @@ test('on a computer the content column aligns with the header and the top bar', 
   await expect(page.locator('.do-next__header h2')).toBeVisible()
 
   // One column for the whole screen (the approved prototype's .wrap): the
-  // content starts where Home's header and the top bar start, at 72 px on a
-  // 1280 px viewport — not 32 px left of them.
+  // content starts where Home's header and the top bar's first item start,
+  // at 72 px on a 1280 px viewport — not 32 px left of them. Since #361
+  // (answer 9) the first item sits 14 px left of the margin, its own inner
+  // padding, so its TEXT starts where the content starts: the alignment is
+  // on the text, not on the item's box.
   const lefts = await page.evaluate(() => {
     const left = (selector: string) => Math.round(document.querySelector(selector)!.getBoundingClientRect().left)
+    const textLeft = (selector: string) => {
+      const range = document.createRange()
+      range.selectNodeContents(document.querySelector(selector)!)
+      return Math.round(range.getBoundingClientRect().left)
+    }
     return {
       content: left('.do-next__header h2'),
       header: left('.home-header__name'),
-      topBar: left('.navbar-desktop .navbar__link'),
+      topBarText: textLeft('.navbar-desktop .navbar__link'),
     }
   })
   expect(lefts.content).toBe(72)
   expect(lefts.content).toBe(lefts.header)
-  expect(lefts.content).toBe(lefts.topBar)
+  expect(lefts.content).toBe(lefts.topBarText)
 })
