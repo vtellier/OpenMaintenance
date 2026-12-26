@@ -19,7 +19,7 @@ Its other rules:
 Where groups appear:
 
 - **Equipments list.** Each group is a collapsible section. An equipment with no group is a card at the same level as the sections; there is no "No group" section.
-- **Order, for now.** Sections and ungrouped equipments are sorted together, alphabetically by name, and the equipments inside a section are sorted alphabetically too.
+- **Order, for now.** Sections and ungrouped equipments are sorted together, alphabetically by name, and the equipments inside a section are sorted alphabetically too. *Replaced since #357: the equipments with no group come first, then the groups, each of the two alphabetical by name, ignoring case ([equipments.md](../gui/equipments.md#equipments-list)).*
 - **Section header.** It shows the group's icon, its name, the number of its equipments, and the worst status among its equipments, derived the same way as the card badges, so a collapsed group never hides an overdue equipment.
 - **Collapsing.** Sections are expanded by default. Collapsed or expanded is remembered per browser.
 - **Managing groups.** The equipment form has a Group picker with "+ New group". A section header has Rename, Change icon and Delete.
