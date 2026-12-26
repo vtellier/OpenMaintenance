@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, readsTotalHours, taskBackLabel,
+  deleteTaskQuestion, descriptionParts, doneHeading, doneRowSubtitle, outOfServiceText, readsTotalHours, taskBackLabel,
   taskDeletedHash, taskPageTiming, wasTaskDeleted,
 } from '@/lib/taskPage'
 
@@ -138,5 +138,23 @@ describe('descriptionParts', () => {
       { text: 'https://example.com/a_(b)', href: 'https://example.com/a_(b)', start: 4 },
       { text: '.', href: null, start: 29 },
     ])
+  })
+})
+
+describe('doneRowSubtitle', () => {
+  it('is the comment when there is one (doc/gui/tasks.md, "Task page")', () => {
+    expect(doneRowSubtitle({ comments: 'Oil changed', location: 'Marina' })).toBe('Oil changed')
+  })
+
+  it('is the place when there is no comment', () => {
+    expect(doneRowSubtitle({ location: 'Marina' })).toBe('Marina')
+    expect(doneRowSubtitle({ comments: '', location: 'Marina' })).toBe('Marina')
+    expect(doneRowSubtitle({ comments: null, location: 'Marina' })).toBe('Marina')
+  })
+
+  it('is "No comment" when there is neither', () => {
+    expect(doneRowSubtitle({})).toBe('No comment')
+    expect(doneRowSubtitle({ comments: null, location: null })).toBe('No comment')
+    expect(doneRowSubtitle({ comments: '', location: '' })).toBe('No comment')
   })
 })

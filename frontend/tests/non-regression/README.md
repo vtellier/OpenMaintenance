@@ -322,6 +322,7 @@ Requests to the app itself are not touched.
 | `mobile-prototype-spacing.spec.ts` | `mobile` project only: against the approved prototype, Home's Do next and Can't do yet subtitles sat 4 px under their titles (the prototype gives them no margin), the equipment page's parts kept no gap between their head and first row (the prototype's section gap is 12 px) and Settings' first section sat 8 px under the page title (the prototype's column gap is 24 px); the three gaps now match the prototype (issue #357, review) | — |
 | `search-row-photo-small-copy.spec.ts` | A search result row loaded its photo at the original address, full size, instead of asking for the small copy the file storage spec gives rows (issue #361) | — |
 | `past-work-photo-count.spec.ts` | Flow, not a bug: the number of photos on a job's picture in the rows of past work — Done N times on the task page, Done before on the equipment page and History, which stay identical: a pill over the bottom right corner of the 52 px picture from 2 photos up, nothing at 1 photo or none, and the row's name says "N photos" for screen readers (issue #361, answer 4) | — |
+| `task-done-row-comment-or-place.spec.ts` | Flow, not a bug: the line under the date of a Done N times row on the task page — the comment, else the place, else "No comment"; only here, the past-work page keeping "No comment." and Done before and History not changing (issue #361, answer 5) | — |
 
 ## Flow map
 
@@ -419,6 +420,7 @@ is the bug.
 | Row: name, trigger summary, urgency, last intervention | `interval-display-deduplication.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Task page: what it shows, Back, Edit, ⋯ with Delete; a task gone, an address that names another space | `task-page.spec.ts`; the full width of the page on a phone: `mobile-task-and-log.spec.ts` |
 | Task page: a done row opens the past-work page | `past-work-page.spec.ts` |
+| Task page: a done row's line under the date — the comment, else the place, else "No comment"; the photo count on its picture from 2 photos up | `task-done-row-comment-or-place.spec.ts`, `past-work-photo-count.spec.ts` |
 | Set aside: the form, the note with Bring back and Change, Undo | `task-set-aside.spec.ts` |
 | Can't do yet page: the sections by reason, the rows and Bring back with Undo, Back to Home, the empty state | `task-set-aside.spec.ts` |
 | Give the missing dates: the Give a date / Give the reading button of an incomplete task, the form's fields per what it lacks, the Starting point intervention, a partial give, a refused value | `task-give-dates.spec.ts`; opened from Home with all of the space's tasks: the Home issue (#325), the rules for several tasks in `src/lib/giveDates.test.ts` |
