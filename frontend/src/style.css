@@ -1900,9 +1900,10 @@ code {
   margin-bottom: 16px;
 }
 
+/* The approved prototype's .f label: 15 px semibold (#357, review). */
 .form-field__label {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--fg);
   margin-bottom: 6px;
@@ -1910,18 +1911,20 @@ code {
 
 /* The outline is --muted, not --border (--line): design.md asks 3:1 of
    every outline, and --line against the field's card is far under it
-   (issue #357, slice 5). */
+   (issue #357, slice 5). The field itself takes the approved prototype's
+   .f look: white (--bg), 14 px corners, 10 px 14 px of padding and 16 px
+   text (#357, review). */
 .form-field input,
 .form-field select,
 .form-field textarea {
   width: 100%;
-  padding: 8px 12px;
+  padding: 10px 14px;
   border: 1px solid var(--muted);
-  border-radius: 8px;
-  background: var(--card);
+  border-radius: 14px;
+  background: var(--bg);
   color: var(--fg);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   transition: border-color 0.15s;
 }
 
@@ -4204,12 +4207,13 @@ div.doc-row__open {
   width: 100%;
   min-height: 48px;
   margin-bottom: 24px;
-  padding: 8px 12px;
+  padding: 10px 14px;
   /* --muted, not --border: the 3:1 design.md asks of outlines (issue #357,
-     slice 5). */
+     slice 5). White (--bg) with 14 px corners, as the approved prototype's
+     fields (#357, review). */
   border: 1px solid var(--muted);
-  border-radius: 8px;
-  background: var(--card);
+  border-radius: 14px;
+  background: var(--bg);
   color: var(--fg);
   font: inherit;
 }
@@ -4252,8 +4256,9 @@ div.doc-row__open {
 }
 
 /* The one-off repair, and the pairs of fields of step 2 (the date and the
-   hour meters, place and done by): side by side on a computer, one under
-   the other on a phone. */
+   hour meters, place and done by): side by side on a computer. The one-off
+   pair stays side by side on a phone too, as the approved prototype's .g2
+   does (#357, review); the pairs of step 2 take one under the other. */
 .log-work__one-off,
 .log-work__pair {
   display: grid;
@@ -4262,7 +4267,6 @@ div.doc-row__open {
 }
 
 @media (max-width: 640px) {
-  .log-work__one-off,
   .log-work__pair {
     grid-template-columns: minmax(0, 1fr);
   }

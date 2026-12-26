@@ -57,11 +57,17 @@ test('on a computer the equipment filter is as tall as From and To', async ({ pa
   await expect(from).toBeVisible()
   await expect(to).toBeVisible()
 
-  // The prototype's fields are 48 px high (its .f input/select min-height);
-  // the select was 37 px against the date fields' 43 px (issue #357, review).
+  // The prototype's fields are at least 48 px high (its .f input/select
+  // min-height); a date input grows a little past it with 16 px text, as
+  // the prototype's own would. The three sit within 2 px of each other —
+  // the select was 37 px against the date fields' 43 px (issue #357,
+  // review).
+  const heights: number[] = []
   for (const [what, field] of [['the equipment filter', select], ['From', from], ['To', to]] as const) {
     const box = await field.boundingBox()
     expect(box, what).not.toBeNull()
-    expect(Math.abs(box!.height - 48), what).toBeLessThanOrEqual(1)
+    expect(box!.height, what).toBeGreaterThanOrEqual(47)
+    heights.push(box!.height)
   }
+  expect(Math.max(...heights) - Math.min(...heights), 'the three fields within 2 px of each other').toBeLessThanOrEqual(2)
 })
