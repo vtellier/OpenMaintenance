@@ -595,7 +595,7 @@ function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps
       </a>
       <button
         type="button"
-        className="button button--secondary"
+        className="button button--text"
         data-tour={main ? TOUR_TARGET.setAsideButton : undefined}
         onClick={() => onSetAside(task)}
       >
