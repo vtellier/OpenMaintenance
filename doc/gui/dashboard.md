@@ -28,8 +28,8 @@ Title **Do next**, subtitle "To stay on your maintenance programs", and the coun
 
 - **What it holds**: the **overdue** tasks that are not [set aside](../data-model.md#set-aside), in [urgency order](../data-model.md#ranking-tasks-by-urgency).
 - **The first three are cards**: the equipment's picture, the task's name, the equipment's name and how late it is. The first card is the largest on a phone.
-- **A card opens the [task page](./tasks.md#task-page).** Its buttons are **Log work**, which opens [Log work](./interventions.md) with this task, and **Set aside**, which opens [its form](./tasks.md#set-aside). On a phone, only the first card has the buttons.
-- **"See 6 more overdue"** under the cards unfolds the others as rows, and becomes **"Show fewer"**.
+- **A card opens the [task page](./tasks.md#task-page).** Its buttons are **Log work**, which opens [Log work](./interventions.md) with this task and takes the free width beside **Set aside**, and **Set aside**, which opens [its form](./tasks.md#set-aside). On a phone, only the first card has the buttons.
+- **"See 6 more overdue"**, full width under the cards, unfolds the others as rows, and becomes **"Show fewer"**.
 - **Nothing overdue**: "Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below." When some tasks [may be overdue](#tasks-that-may-be-overdue), it says only "No task is known to be late.", as the app cannot promise more.
 
 A task that is due soon is not here: it is on the timeline when it has a date in the period, and under [Hour meters](#hour-meters) when its hours are running out.
@@ -38,7 +38,7 @@ A task that is due soon is not here: it is on the timeline when it has a date in
 
 An orange block with a warning sign, right under the cards, when at least one task is [incomplete](../data-model.md#incomplete). It matters as much as a late task: the app cannot warn about a date it does not have.
 
-- **Title**: "1 task may be overdue", "3 tasks may be overdue".
+- **Title**, at the card-title size ([design.md](./design.md#type-shape-and-pictures)): "1 task may be overdue", "3 tasks may be overdue".
 - **Text**: the first two tasks as links, with their equipment, then "and 1 more", then what is missing:
 
   | What is missing, over all these tasks | Text |
@@ -48,7 +48,7 @@ An orange block with a warning sign, right under the cards, when at least one ta
   | Only a reading (`hours_reading`) | "The app doesn't know the hour meter's reading." |
   | More than one of these | "The app needs a date or a reading to follow them." |
 
-- **One button**, "Give a date" or "Give dates" ("Give the reading" when only readings are missing). It opens [one form for all of them](./tasks.md#give-the-missing-dates).
+- **One button**, "Give a date" or "Give dates" ("Give the reading" when only readings are missing) — the dark button (`ink` background, `bg` text), not coral: Home's one coral button is the first card's **Log work** ([design.md](./design.md#colors)). It opens [one form for all of them](./tasks.md#give-the-missing-dates).
 - A task that is set aside stays in the block: what it lacks is a value, not the work.
 
 ### Hour meters
@@ -111,19 +111,19 @@ Life raft service         |       |                 ( ) 22 Feb, back on your lis
 ```
 
 - **Period**: 3 months, 6 months or 1 year from today. It starts on 3 months.
-- **Late tasks**: a checkbox beside the period, "Show late tasks" ("Late tasks" on a phone). Checked, the late tasks shown in Do next come first, each with a bar from its due date to today. A task overdue by its hours has no such date: it gets a dot on today, "32 h over". A set-aside task is not among them. It starts checked on a computer and unchecked on a phone.
+- **Late tasks**: a checkbox beside the period, "Show late tasks" ("Late tasks" on a phone) — on a phone the period switch sits left of the checkbox, as in the approved prototype. Checked, the late tasks shown in Do next come first, each with a bar from its due date to today. A task overdue by its hours has no such date: it gets a dot on today, "32 h over". A set-aside task is not among them. It starts checked on a computer and unchecked on a phone.
 - Both choices are remembered per browser.
 - **One line per task, by date**: its name, its equipment, a dot at its next due date (`next_due_date`) and the date. A due-soon task's date is in the `warning` color. The line opens the task page.
 - **A line stands for the next time only**: a monthly task has one dot, not three.
 - **A set-aside task with a return date** has a hollow dot at that date, "22 Feb, back on your list", and none at its due date. One without a return date is not on the timeline: it is under Can't do yet.
 - **Tasks counted only in hours are not on the timeline**, nor listed under it, even when due soon: they have no date, as nobody knows when the hours will be reached. They show under [Hour meters](#hour-meters) instead. A task counted in both months and hours has its dot when its date is in the period, with its hours on the same line: "15 Jan or 118 h".
 - **A task's text sits left of its dot** near the right edge, so it is never cut.
-- **The axis** names the months, every second or third one when they would touch. Today is a coral line. With late tasks shown, the axis starts at the oldest due date, 75 days ago at most; an older bar is cut at the edge.
+- **The axis** names the months: every one while they do not touch, and past that an even thinning — every second or third — so that no month is skipped between two named ones unless all are thinned out evenly. When the start's month would touch the next, the start's month is the one left out. Today is a coral line. With late tasks shown, the axis starts at the oldest due date, 75 days ago at most; an older bar is cut at the edge.
 - **Nothing in the period**: "Nothing in this period."
 
 ### Can't do yet
 
-Title **Can't do yet**, subtitle "Set aside until you have what they need." One tile per reason that has tasks: "3 need a professional", "1 needs a part", "1 needs the right moment", "1 needs something else". A tile opens the [Can't do yet page](./tasks.md#cant-do-yet-page).
+Title **Can't do yet**, subtitle "Set aside until you have what they need." One tile per reason that has tasks, up to three on one row on a phone as on a computer: "3 need a professional", "1 needs a part", "1 needs the right moment", "1 needs something else". A tile opens the [Can't do yet page](./tasks.md#cant-do-yet-page).
 
 ### Equipment
 

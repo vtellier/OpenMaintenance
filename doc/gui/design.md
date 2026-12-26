@@ -70,7 +70,7 @@ Each color has a light and a dark value. A component names the token, never a va
 
 - **Text has a contrast of 4.5:1 or more** on its background, in both themes; icons and outlines 3:1.
 - **A color never carries the meaning alone**: a text always says it too.
-- **A screen has one coral button at most in view**, its main action. On Home, it is the first card's **Log work**.
+- **A screen has one coral button at most in view**, its main action. On Home, it is the first card's **Log work**; the **Give dates** of the may-be-overdue block is the dark button.
 
 ### Type, shape and pictures
 
@@ -86,7 +86,7 @@ The app builds its own small set and adds no UI library.
 
 | Part | Rules |
 |---|---|
-| **Button** | Main (coral), secondary (`mint`), text only. 44 px high at least. |
+| **Button** | Main (coral), secondary (`mint`), dark (`ink` background, `bg` text), text only. 44 px high at least. |
 | **List row** | Picture or icon, title, one line under it, a value on the right. The whole row is the link. |
 | **Card** | Picture on top, title, one line. |
 | **Page top bar** | On a page below a section: **Back** with the name of where it leads, then **Edit** and **⋯**. |
