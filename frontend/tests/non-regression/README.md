@@ -308,6 +308,8 @@ Requests to the app itself are not touched.
 | `home-do-next-picture-height.spec.ts` | On a computer Home's Do next card pictures were 120 px high (the card frame's fallback), where the approved prototype draws them 150 px; they are 150 px now (issue #356) | — |
 | `home-hour-meters-rows.spec.ts` | Flow, not a bug: the rows of Home's Hour meters block (doc/gui/dashboard.md, "Hour meters") — every equipment in service that tracks hours, the fewest hours left first, its reading with its age, the bar of its next work with the hours used and left in text beside it, the task's name and "and N more within 10 h", the count overdue by hours, no bar where no task has hours left, the first three rows and See N more, and the rows' small photo copy (issue #355, slice 2) | — |
 | `mobile-task-and-log.spec.ts` | Flow, not a bug, `mobile` project only: the task page and Log work's step 1 on a phone against the approved prototype — a set-aside task page is the full width of the screen even with short texts, and a task's timing text sits on the right of its row in step 1 (issue #357, slice 4) | — |
+| `history-against-prototype.spec.ts` | Against the approved prototype, on a computer the History page's equipment filter sat higher than From and To, and its own "+ Log work" was a second coral button beside the navigation's; the three fields sit aligned and the page's button is secondary (issue #357, slice 5) | — |
+| `mobile-history-row.spec.ts` | On a phone a History row's check mark sat off centre in its tile (the inline SVG's baseline gap); it is centred now, and the row's date ends at the right edge (issue #357, slice 5) | — |
 
 ## Flow map
 

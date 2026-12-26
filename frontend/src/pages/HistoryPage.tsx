@@ -226,7 +226,7 @@ export function HistoryPage({ slug }: { slug: string }) {
     <section className="page">
       <div className="page__header">
         <h1>History</h1>
-        <a className="button button--main" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>+ Log work</a>
+        <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>+ Log work</a>
       </div>
 
       <div className="history-body">

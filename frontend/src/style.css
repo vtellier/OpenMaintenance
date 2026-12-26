@@ -2145,6 +2145,14 @@ code {
   color: var(--muted);
 }
 
+/* The check mark is centred on its tile (doc/gui/history.md, "History
+   page"): the span holds the icon as a grid item, so the inline SVG's
+   baseline gap cannot push it off centre (#357). */
+.history-item__check {
+  display: grid;
+  place-items: center;
+}
+
 .history-item__photo {
   display: block;
   width: 100%;
@@ -2280,6 +2288,16 @@ code {
   margin-bottom: 0;
   flex: 1;
   min-width: 140px;
+}
+
+/* On a computer the three fields — equipment, From, To — sit aligned on one
+   line (doc/gui/history.md, "Filters"): the date fields carry their labels
+   above, so the row bottom-aligns its items and the equipment filter, which
+   has no label, ends on the same line as the date inputs (#357). */
+@media (min-width: 1024px) {
+  .history-filters {
+    align-items: flex-end;
+  }
 }
 
 /* The date range: two inputs on a computer, behind a Dates button below
