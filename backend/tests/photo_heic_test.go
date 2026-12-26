@@ -291,12 +291,13 @@ func TestEquipmentPhoto_HEICRotated(t *testing.T) {
 	}
 }
 
-// A mirrored photo (EXIF orientation 2) comes out mirrored exactly once.
+// A mirrored photo (EXIF orientation 2, no irot or imir box to override it)
+// comes out mirrored exactly once.
 func TestEquipmentPhoto_HEICMirrored(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	id := seedEquipment(t, h)
 
-	mirrored := withExifOrientation(t, heicQuadRotated(t), 2)
+	mirrored := withExifOrientation(t, heicTestFile(t, "exif6-only.heic"), 2)
 	rec := uploadEquipmentPhoto(t, e, id, "mirrored.heic", mirrored)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("PUT photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
