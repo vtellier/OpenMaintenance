@@ -95,6 +95,15 @@ test('the block says what is missing, and its button reads Give a date, Give dat
   await expect(block.getByRole('button', { name: 'Give a date' })).toBeVisible()
   // The button system's fully round shape, not the old square .btn (doc/gui/design.md, "Common parts").
   expect(await block.getByRole('button', { name: 'Give a date' }).evaluate(el => getComputedStyle(el).borderRadius)).toBe('999px')
+  // Issue #357, slice 3: the dark button, not coral — Home's one coral button
+  // is the first card's Log work (doc/gui/design.md, "Colors") — and the
+  // title at the card-title size, as in the approved prototype.
+  const giveDate = block.getByRole('button', { name: 'Give a date' })
+  await expect(giveDate).toHaveClass(/button--dark/)
+  await expect(giveDate).not.toHaveClass(/button--main/)
+  expect(
+    await block.getByRole('heading', { name: '1 task may be overdue' }).evaluate(el => getComputedStyle(el).fontSize),
+  ).toBe('16px')
 
   // Only expiry dates missing.
   stubTasks = [incomplete(990_002, 'MBO Stub Oil', ['expiry_date'])]

@@ -122,6 +122,11 @@ test('Do next cards the overdue tasks in urgency order, and unfolds the rest as 
   const more = page.getByRole('button', { name: `See ${overdue.length - 3} more overdue` })
   await expect(more).toBeVisible()
   await expect(more).toHaveAttribute('aria-expanded', 'false')
+  // Issue #357, slice 3: "See N more overdue" is full width, as in the
+  // approved prototype.
+  const moreBox = await more.boundingBox()
+  const sectionBox = await page.locator('.do-next').boundingBox()
+  expect(moreBox!.width).toBeGreaterThan(sectionBox!.width - 2)
   await unfoldDoNext(page)
   const mine = (await doNextTitles(page)).filter(n => n.startsWith('Do Next '))
   expect(mine).toEqual([
@@ -147,6 +152,14 @@ test('Do next cards the overdue tasks in urgency order, and unfolds the rest as 
   await expect(first.getByRole('link', { name: 'Log work' })).toHaveClass(/button--main/)
   const second = page.locator('.do-next__grid .card').filter({ hasText: 'Do Next Beta' })
   await expect(second.getByRole('link', { name: 'Log work' })).toHaveClass(/button--secondary/)
+
+  // Issue #357, slice 3: Log work takes the free width beside Set aside, as
+  // in the approved prototype.
+  const logBox = await first.getByRole('link', { name: 'Log work' }).boundingBox()
+  const asideBox = await first.getByRole('button', { name: 'Set aside' }).boundingBox()
+  const actionsBox = await first.locator('.card__actions').boundingBox()
+  expect(logBox!.width).toBeGreaterThan(asideBox!.width)
+  expect(logBox!.width).toBeGreaterThan((actionsBox!.width - 28) / 2)
 
   // Folding back hides the rows again.
   const fewer = page.getByRole('button', { name: 'Show fewer' })

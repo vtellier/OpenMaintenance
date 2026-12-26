@@ -328,7 +328,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           <h2>{mayBeOverdueTitle(incomplete.length)}</h2>
           <p>{links}{'. ' + mayBeOverdueMissingText(incomplete)}</p>
         </div>
-        <button type="button" className="button button--main" onClick={() => setGivingDates(true)}>
+        <button type="button" className="button button--dark" onClick={() => setGivingDates(true)}>
           {giveDatesButtonLabel(incomplete)}
         </button>
       </section>
@@ -590,7 +590,7 @@ function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps
       title={task.name ?? ''}
       line={<>{equipment?.name ?? ''} · <span className={'text-' + (timing?.color ?? 'muted')}>{timing?.short ?? ''}</span></>}
     >
-      <a className={main ? 'button button--main' : 'button button--secondary'} href={logWorkHref(slug, { taskId: task.id, equipmentId: null })}>
+      <a className={(main ? 'button button--main' : 'button button--secondary') + ' do-next__log'} href={logWorkHref(slug, { taskId: task.id, equipmentId: null })}>
         Log work
       </a>
       <button

@@ -560,8 +560,15 @@ a { color: var(--link); }
   display: none;
 }
 
+/* Log work takes the free width beside Set aside (the approved prototype,
+   issue #357). */
+.do-next__log {
+  flex: 1;
+}
+
 .do-next__more {
   margin-top: 12px;
+  width: 100%;
 }
 
 .do-next__rows {
@@ -689,6 +696,13 @@ a { color: var(--link); }
 .button--secondary {
   background: var(--mint);
   color: var(--link);
+}
+
+/* The dark button (doc/gui/design.md, "Common parts"): ink background, bg
+   text — Home's Give dates, beside the screen's one coral button (#357). */
+.button--dark {
+  background: var(--ink);
+  color: var(--bg);
 }
 
 .button--text {
@@ -906,7 +920,7 @@ code {
 
 .may-be-overdue__text h2 {
   margin: 0;
-  font-size: var(--text-section-title);
+  font-size: var(--text-card-title);
 }
 
 .may-be-overdue__text p {
