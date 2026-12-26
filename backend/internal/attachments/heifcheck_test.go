@@ -1,8 +1,13 @@
 package attachments
 
 import (
+	"bytes"
+	"encoding/binary"
 	"errors"
+	"os"
 	"testing"
+
+	"github.com/gen2brain/gav1d/av1"
 )
 
 // Issue #363: what the check reads of a file must be what the decoder
@@ -106,4 +111,86 @@ func TestCheckAVIF_AlphaPictures(t *testing.T) {
 		wantUnreadable(t, check([]testItem{grid(), picture(), grid(alpha), picture()},
 			[]testRef{{"dimg", 1, []int{2}}, auxl(3, 2), {"dimg", 3, []int{4}}}))
 	})
+}
+
+// Film grain is added to a second picture as large as the first, and
+// super-resolution decodes to one picture and upscales into another: either
+// doubles what a conversion may take.
+
+// av-grain.avif is a 128x128 still encoded by libaom with film grain.
+func TestAVIFDecode_FilmGrainLeftOut(t *testing.T) {
+	b, err := os.ReadFile("../../tests/testdata/av-grain.avif")
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	f, limit, err := checkAVIF(b)
+	if err != nil {
+		t.Fatalf("check: %v", err)
+	}
+	luma := func(skip bool) []byte {
+		data, ok := f.itemData(f.primary)
+		if !ok {
+			t.Fatal("no data")
+		}
+		dec := av1.Decoder{Threads: 1, FrameThreads: 1, SkipFilmGrain: skip}
+		pics, err := dec.DecodeOBUs(data)
+		if err != nil || len(pics) != 1 {
+			t.Fatalf("decode: %v, %d pictures", err, len(pics))
+		}
+		return pics[0].Data[0]
+	}
+	if bytes.Equal(luma(false), luma(true)) {
+		t.Fatal("the file carries no film grain")
+	}
+	pic, ok := avifPicture{f: f, limit: limit}.frame(f.primary)
+	if !ok {
+		t.Fatal("the picture is not decoded")
+	}
+	if !bytes.Equal(pic.Data[0], luma(true)) {
+		t.Error("the film grain was synthesised, into a second picture")
+	}
+}
+
+// withSuperRes answers the coded data of a still picture with
+// enable_superres set in its reduced sequence header.
+func withSuperRes(t *testing.T, data []byte) []byte {
+	t.Helper()
+	out := append([]byte{}, data...)
+	for at := 0; at+2 <= len(out); {
+		typ, sized := out[at]>>3&0xf, out[at]&0x02 != 0
+		size, n := binary.Uvarint(out[at+1:])
+		if !sized || n <= 0 {
+			break
+		}
+		start := at + 1 + n
+		if typ != obuSequenceHeader {
+			at = start + int(size)
+			continue
+		}
+		b := &bits{b: out[start : start+int(size)]}
+		b.read(4)
+		if b.read(1) != 1 {
+			t.Fatal("not a reduced sequence header")
+		}
+		b.read(5)
+		widthBits, heightBits := int(b.read(4))+1, int(b.read(4))+1
+		b.skip(widthBits + heightBits + 3)
+		b.b[b.pos/8] |= 0x80 >> (b.pos % 8)
+		return out
+	}
+	t.Fatal("no sequence header")
+	return nil
+}
+
+func TestCheckAVIF_SuperResolution(t *testing.T) {
+	config, data := testPicture(t, "av-quad.avif", "av1C")
+	file := func(data []byte) []byte {
+		return buildTestHEIF("avif", 1, []testItem{{"av01", data, []byte{0x81, 2}}},
+			[][]byte{config, testIspe(64, 48)}, nil, 0)
+	}
+	if _, _, err := checkAVIF(file(data)); err != nil {
+		t.Fatalf("without super-resolution: %v", err)
+	}
+	_, _, err := checkAVIF(file(withSuperRes(t, data)))
+	wantUnreadable(t, err)
 }
