@@ -9,9 +9,10 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-// ListEquipmentPhotos answers all the photos of an equipment — its own, its
-// tasks' and its interventions' — newest first, each a File with its source
-// (doc/file-storage.md, "All the photos of an equipment"). The photos are
+// ListEquipmentPhotos answers all the photos of an equipment — its own in
+// their order, then its tasks' and its interventions' newest first — each a
+// File with its source and whether it is the main photo (doc/file-storage.md,
+// "All the photos of an equipment"). The photos are
 // read in one query per kind; a photo whose file is gone stays in the list,
 // flagged missing, as any list of Files does.
 func (h *Handler) ListEquipmentPhotos(ctx echo.Context, id int) error {
@@ -67,6 +68,7 @@ func (h *Handler) ListEquipmentPhotos(ctx echo.Context, id int) error {
 		photos = append(photos, models.SourcedFile{
 			File:   modelFile(equipmentPhotoURL(id), a),
 			Source: models.PhotoSource{Type: "equipment", ID: id, Name: equipment.Name},
+			Main:   a.Main,
 		})
 	}
 	for _, a := range taskPhotos {
@@ -82,9 +84,10 @@ func (h *Handler) ListEquipmentPhotos(ctx echo.Context, id int) error {
 		})
 	}
 
-	// Newest first.
-	sort.SliceStable(photos, func(i, j int) bool {
-		return photos[i].UploadedAt.After(photos[j].UploadedAt)
+	// The equipment's own keep their order; the others are newest first.
+	others := photos[len(own):]
+	sort.SliceStable(others, func(i, j int) bool {
+		return others[i].UploadedAt.After(others[j].UploadedAt)
 	})
 	return ctx.JSON(200, photos)
 }

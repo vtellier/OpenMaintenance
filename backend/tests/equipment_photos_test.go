@@ -11,9 +11,10 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
-// Issue #317, slice 3: GET /api/equipments/{id}/photos (doc/file-storage.md,
-// "All the photos of an equipment") — the equipment's own photo, its tasks'
-// and its interventions', newest first, each a File with its source.
+// Issue #317, slice 3, and #365: GET /api/equipments/{id}/photos
+// (doc/file-storage.md, "All the photos of an equipment") — the equipment's
+// own photos in their order, then its tasks' and its interventions', newest
+// first, each a File with its source and whether it is the main photo.
 
 // photoSourceAnswer is the source an item of the list carries.
 type photoSourceAnswer struct {
@@ -23,10 +24,12 @@ type photoSourceAnswer struct {
 	Date string `json:"date"`
 }
 
-// equipmentPhotoAnswer is one item of the list: a File with its source.
+// equipmentPhotoAnswer is one item of the list: a File with its source and
+// its main flag.
 type equipmentPhotoAnswer struct {
 	generated.FileInfo
 	Source photoSourceAnswer `json:"source"`
+	Main   bool              `json:"main"`
 }
 
 func listEquipmentPhotos(t *testing.T, e *echo.Echo, equipmentID int) []equipmentPhotoAnswer {
@@ -42,37 +45,41 @@ func listEquipmentPhotos(t *testing.T, e *echo.Echo, equipmentID int) []equipmen
 	return list
 }
 
-func TestListEquipmentPhotos_AllSourcesNewestFirst(t *testing.T) {
+func TestListEquipmentPhotos_OwnFirstThenTheOthersNewestFirst(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	eqID := seedEquipment(t, h)
 	taskID := seedTask(t, h, eqID)
 	invID := seedIntervention(t, h, eqID, taskID)
 	excID := seedExceptionalIntervention(t, h, eqID, "Repair", "2020-01-01")
 
-	own := mustPutEquipmentPhoto(t, e, eqID, "engine.png")
+	own := mustAddEquipmentPhoto(t, e, eqID, "engine.png")
+	plate := mustAddEquipmentPhoto(t, e, eqID, "plate.png")
 	taskPhoto1 := mustUploadTaskPhoto(t, e, taskID, "t1.png")
 	taskPhoto2 := mustUploadTaskPhoto(t, e, taskID, "t2.png")
 	invPhoto := decodeFile(t, uploadPhoto(t, e, invID, "i.png", pngBytes))
 	excPhoto := decodeFile(t, uploadPhoto(t, e, excID, "e.png", pngBytes))
 
-	// Pin the upload times, oldest to newest: taskPhoto1, invPhoto,
-	// taskPhoto2, excPhoto, own.
+	// Pin the upload times, oldest to newest: plate, taskPhoto1, invPhoto,
+	// taskPhoto2, excPhoto, own. The equipment's own ones keep their order,
+	// whatever their times.
 	base := time.Now()
 	setPhotoUploadedAt(t, h, "task_files", "task_id", taskID, taskPhoto1.Name, base.Add(-5*time.Hour))
 	setPhotoUploadedAt(t, h, "intervention_files", "intervention_id", invID, invPhoto.Name, base.Add(-4*time.Hour))
 	setPhotoUploadedAt(t, h, "task_files", "task_id", taskID, taskPhoto2.Name, base.Add(-3*time.Hour))
 	setPhotoUploadedAt(t, h, "intervention_files", "intervention_id", excID, excPhoto.Name, base.Add(-2*time.Hour))
 	setPhotoUploadedAt(t, h, "equipment_photos", "equipment_id", eqID, own.Name, base.Add(-time.Hour))
+	setPhotoUploadedAt(t, h, "equipment_photos", "equipment_id", eqID, plate.Name, base.Add(-6*time.Hour))
 
 	list := listEquipmentPhotos(t, e, eqID)
-	if len(list) != 5 {
-		t.Fatalf("got %d photos, want 5: %+v", len(list), list)
+	if len(list) != 6 {
+		t.Fatalf("got %d photos, want 6: %+v", len(list), list)
 	}
 
-	// Newest first, each with the File the upload answered and its source:
-	// the task's name, the one-off repair's label, the intervention's date.
-	wantFiles := []generated.FileInfo{own, excPhoto, taskPhoto2, invPhoto, taskPhoto1}
+	// Each with the File the upload answered and its source: the task's name,
+	// the one-off repair's label, the intervention's date.
+	wantFiles := []generated.FileInfo{own, plate, excPhoto, taskPhoto2, invPhoto, taskPhoto1}
 	wantSources := []photoSourceAnswer{
+		{Type: "equipment", ID: eqID, Name: "Engine"},
 		{Type: "equipment", ID: eqID, Name: "Engine"},
 		{Type: "intervention", ID: excID, Name: "Repair", Date: "2020-01-01"},
 		{Type: "task", ID: taskID, Name: "Oil change"},
@@ -88,6 +95,9 @@ func TestListEquipmentPhotos_AllSourcesNewestFirst(t *testing.T) {
 		}
 		if list[i].Missing {
 			t.Errorf("photo %d reported missing, want it there", i)
+		}
+		if list[i].Main != (i == 0) {
+			t.Errorf("photo %d main = %v, want the first one alone", i, list[i].Main)
 		}
 	}
 }
