@@ -6,6 +6,11 @@ import type { Locator, Page } from '../fixtures'
  * Done before row were 40 px square, where the approved prototype and the
  * app's other list rows (ListRow, doc/gui/design.md, "Common parts") are
  * 52 px. Issue: #356.
+ *
+ * The run shares one database, wiped once per run, and every test deletes
+ * its equipment when done: what it creates stays in the shared database
+ * otherwise, and its task holds one of Do next's three card slots for the
+ * files that run after this one once due.
  */
 
 // A 1×1 PNG.
@@ -20,6 +25,14 @@ async function uploadPhoto(page: Page, interventionId: number, name: string) {
     multipart: { file: { name, mimeType: 'image/png', buffer: PNG } },
   })
   expect(res.ok(), `POST photo: ${await res.text()}`).toBeTruthy()
+}
+
+/** Deletes the test's equipments, tasks and interventions with them. */
+async function deleteEquipments(page: Page, ids: number[]) {
+  for (const id of ids) {
+    const res = await page.request.delete(`${API}/equipments/${id}`)
+    expect(res.ok(), `DELETE /equipments/${id}: ${await res.text()}`).toBeTruthy()
+  }
 }
 
 /** The row's picture tile is 52 px square, like the app's other list rows. */
@@ -41,6 +54,8 @@ test('the check tile of a History row is 52 px square', async ({ page }) => {
   const row = page.locator('.history-item').filter({ hasText: 'Tile 52 Oil' })
   await expect(row.locator('.history-item__check')).toBeVisible()
   await expectTile52(row)
+
+  await deleteEquipments(page, [eq.id])
 })
 
 test('the photo tile of a History row is 52 px square, the photo covering it', async ({ page }) => {
@@ -58,6 +73,8 @@ test('the photo tile of a History row is 52 px square, the photo covering it', a
   expect(box).not.toBeNull()
   expect(Math.round(box!.width)).toBe(52)
   expect(Math.round(box!.height)).toBe(52)
+
+  await deleteEquipments(page, [eq.id])
 })
 
 test('the tile of a Done before row is 52 px square', async ({ page }) => {
@@ -68,4 +85,6 @@ test('the tile of a Done before row is 52 px square', async ({ page }) => {
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   const row = page.locator('.history-item').filter({ hasText: 'Tile 52 Grease' })
   await expectTile52(row)
+
+  await deleteEquipments(page, [eq.id])
 })

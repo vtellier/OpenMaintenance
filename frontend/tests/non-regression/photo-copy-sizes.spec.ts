@@ -9,6 +9,11 @@ import type { Page } from '../fixtures'
  * page, and the 200 px one to stay on rows and the edit form's thumbnail
  * (doc/gui/photos.md, "Photo grid"). The viewer and Download keep the
  * original. Issue: #356, slices 1 and 3.
+ *
+ * The run shares one database, wiped once per run, so the lists Home loads
+ * are scoped to this spec's equipment, and the test deletes its equipment
+ * when done: the overdue task it creates would otherwise hold one of Do
+ * next's three card slots for the files that run after this one.
  */
 
 // A 1×1 PNG.
@@ -22,6 +27,14 @@ async function uploadPhoto(page: Page, method: 'POST' | 'PUT', url: string, name
   const res = await page.request.fetch(url, { method, multipart: { file: { name, mimeType: 'image/png', buffer: PNG } } })
   expect(res.ok(), `${method} ${url}: ${await res.text()}`).toBeTruthy()
   return res.json()
+}
+
+/** Deletes the test's equipments, tasks and interventions with them. */
+async function deleteEquipments(page: Page, ids: number[]) {
+  for (const id of ids) {
+    const res = await page.request.delete(`${API}/equipments/${id}`)
+    expect(res.ok(), `DELETE /equipments/${id}: ${await res.text()}`).toBeTruthy()
+  }
 }
 
 test('cards, photo grids and the top of the equipment page load the medium copy, rows and the edit form the small one', async ({ page }) => {
@@ -93,4 +106,6 @@ test('cards, photo grids and the top of the equipment page load the medium copy,
   // The edit form: the thumbnail keeps the small copy.
   await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
   await expect(page.locator('.equipment-photo-field__thumb')).toHaveAttribute('src', `${eqPhoto.url}?size=small`)
+
+  await deleteEquipments(page, [eq.id])
 })

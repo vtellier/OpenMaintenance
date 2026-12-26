@@ -11,6 +11,11 @@ import type { Locator, Page } from '../fixtures'
  * its natural height and overflowed downwards. `grid-template-rows: 100%` on
  * the frame gives the image's box its frame's, and the emoji stays centred.
  * Issue: #356, slice 2.
+ *
+ * The run shares one database, wiped once per run, so the lists Home loads
+ * are scoped to each test's own equipments, and every test deletes its
+ * equipments when done: an overdue task left behind would hold one of Do
+ * next's three card slots for the files that run after this one.
  */
 
 // A 10×40 portrait PNG.
@@ -23,6 +28,14 @@ async function uploadPhoto(page: Page, equipmentId: number, name: string) {
     multipart: { file: { name, mimeType: 'image/png', buffer: PORTRAIT } },
   })
   expect(res.ok(), `PUT photo: ${await res.text()}`).toBeTruthy()
+}
+
+/** Deletes the test's equipments, tasks and interventions with them. */
+async function deleteEquipments(page: Page, ids: number[]) {
+  for (const id of ids) {
+    const res = await page.request.delete(`${API}/equipments/${id}`)
+    expect(res.ok(), `DELETE /equipments/${id}: ${await res.text()}`).toBeTruthy()
+  }
 }
 
 /** The image's box equals its frame's: the photo fills the frame, cropped to its centre. */
@@ -78,6 +91,8 @@ test('a portrait photo fills its frame on Do next cards, equipment cards and the
   // The equipment page: the picture at the top.
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   await expectPhotoFillsFrame(page.locator('.equipment-picture'))
+
+  await deleteEquipments(page, [eq.id])
 })
 
 test('the emoji stays centred in the frame of a card and of the top of the equipment page', async ({ page }) => {
@@ -91,4 +106,6 @@ test('the emoji stays centred in the frame of a card and of the top of the equip
   await page.goto('/s/my-space/equipments')
   const card = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'Crop Emoji Winch', exact: true }) })
   await expectCentred(card.locator('.card__picture'), card.locator('.card__emoji'))
+
+  await deleteEquipments(page, [eq.id])
 })
