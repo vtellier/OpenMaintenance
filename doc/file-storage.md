@@ -144,7 +144,7 @@ moves to another equipment (see [Move](#move-intervention-changes-equipment)).
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/interventions/{id}/files` | List all photos for this intervention. |
-| `POST` | `/api/interventions/{id}/files` | Upload a photo. The multipart form takes an optional `upload_key` field (#363): a random key the browser made when the photo was chosen, stored with the photo and answered in its `File`. |
+| `POST` | `/api/interventions/{id}/files` | Upload a photo. The multipart form takes an optional `upload_key` field (#363): a random key the browser made when the photo was chosen, stored with the photo and answered in its `File`; over 64 characters is refused with `400`. |
 | `GET` | `/api/interventions/{id}/files/{filename}` | Serve a photo. |
 | `DELETE` | `/api/interventions/{id}/files/{filename}` | Delete a photo. |
 

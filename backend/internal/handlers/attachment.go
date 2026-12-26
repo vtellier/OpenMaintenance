@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
+	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
@@ -139,6 +141,10 @@ func (h *Handler) listAttachments(ctx echo.Context, o attachments.Owner, urlPref
 	return ctx.JSON(200, files)
 }
 
+// maxUploadKeyLength is the most characters of an upload_key (#363), which is
+// stored and answered back: the browser's is 32.
+const maxUploadKeyLength = 64
+
 // uploadAttachment stores the "file" part of the request as a new attachment
 // of o, of kind k, and answers it with a 201. The optional "upload_key" form
 // field (#363) is stored with the photo for a kind that has the column.
@@ -155,6 +161,9 @@ func (h *Handler) uploadAttachment(ctx echo.Context, o attachments.Owner, k *att
 
 	var uploadKey *string
 	if key := ctx.FormValue("upload_key"); key != "" {
+		if utf8.RuneCountInString(key) > maxUploadKeyLength {
+			return ctx.JSON(400, errorBody(fmt.Sprintf("upload_key exceeds %d characters", maxUploadKeyLength)))
+		}
 		uploadKey = &key
 	}
 

@@ -1504,6 +1504,7 @@ paths:
                   description: The photo to upload
                 upload_key:
                   type: string
+                  maxLength: 64
                   description: >-
                     A random key the browser made when the photo was chosen
                     (issue #363). Stored with the photo and answered in its
@@ -1511,7 +1512,7 @@ paths:
                     already sent from a new one by the key, not by
                     downloading the stored bytes. A copy to another
                     intervention carries the same key. Optional: a photo
-                    uploaded without one keeps none.
+                    uploaded without one keeps none. At most 64 characters.
       responses:
         '201':
           description: Photo uploaded
@@ -1520,7 +1521,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/FileInfo'
         '400':
-          description: The form could not be read or has no `file` part (`missing file`)
+          description: The form could not be read or has no `file` part (`missing file`), or `upload_key` exceeds 64 characters
           content:
             application/json:
               schema:
