@@ -70,7 +70,7 @@ test('saving the same reading confirms it: the reading stays and is fresh again'
   expect(new Date(after.hours_updated_at).getTime()).toBeGreaterThan(new Date(before.hours_updated_at).getTime())
 })
 
-test('a stale meter on Home is read through the Hour meters block form, and the saved reading leaves the block', async ({ page }) => {
+test('a stale meter on Home is read through the Hour meters block form, and the saved reading leaves the reminder', async ({ page }) => {
   const name = 'Update Hours Banner Engine'
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name, tracks_hours: true, hours: 200 })
   // The lists answer with this equipment alone, its reading shown 10 days old
@@ -81,8 +81,9 @@ test('a stale meter on Home is read through the Hour meters block form, and the 
 
   await page.goto('/')
   const block = page.locator('.hour-meters')
-  await expect(block).toContainText('Update Hours Banner Engine 10 days ago')
-  await block.getByRole('button', { name: 'Read it' }).click()
+  await expect(block).toContainText('Update Hours Banner Engine')
+  await expect(block).toContainText('200 h, read 10 days ago')
+  await block.locator('.hour-meters__reminder').getByRole('button', { name: 'Read it' }).click()
 
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   const field = dialog.getByLabel('Update Hours Banner Engine, read 10 days ago')
@@ -92,7 +93,9 @@ test('a stale meter on Home is read through the Hour meters block form, and the 
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Hour meter updated.')).toBeVisible()
 
-  // The saved reading leaves the block, without a page reload.
-  await expect(page.locator('.hour-meters')).toHaveCount(0)
+  // The saved reading leaves the reminder, without a page reload; the row
+  // stays in the block with the fresh reading.
+  await expect(block.locator('.hour-meters__reminder')).toHaveCount(0)
+  await expect(block).toContainText('230 h, read today')
   expect((await reading(page, eq.id)).hours).toBe(230)
 })

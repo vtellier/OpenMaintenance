@@ -338,6 +338,10 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 
 - [x] Photos load the `medium` copy on cards, grids and the top of the equipment page and sit centred in their frame; Done before shows the History page's rows, each opening the past-work page with no button, and a long title wraps, never cut (#356)
 
+## Milestone 37 — the Hour meters block on Home (issue #355)
+
+- [x] **One Hour meters block on Home** (issue #355): every hour-tracked equipment in service with its reading and the hours left before its next work, the reminder line with Read it / Read them and one form for all the meters due, Update beside the title when nothing is due, and the Coming up timeline holding dated tasks only
+
 ## Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0

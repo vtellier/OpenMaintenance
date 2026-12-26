@@ -5,7 +5,6 @@ import { formatHours } from '@/lib/format'
 import type { TaskRow } from '@/lib/rows'
 import { timingText } from '@/lib/timingText'
 import type { TimingColor } from '@/lib/timingText'
-import { byUrgency } from '@/lib/urgency'
 
 // The Coming up timeline of Home (doc/gui/dashboard.md, "Coming up"): a pure
 // function from the tasks, the period and today to the lines, the late bars
@@ -52,13 +51,6 @@ export interface ComingUpLine {
   color: TimingColor
 }
 
-/** A task counted in hours with no date in the period, as a line under the timeline. */
-export interface ComingUpHoursLine {
-  id: number
-  text: string
-  color: TimingColor
-}
-
 /** The axis: its range, today's position on it, and the months it names. */
 export interface ComingUpAxis {
   start: CalendarDate
@@ -69,10 +61,9 @@ export interface ComingUpAxis {
   months: { label: string; position: number }[]
 }
 
-/** What the timeline gives: its lines in order, its hour-meter lines, and its axis. */
+/** What the timeline gives: its lines in order and its axis. */
 export interface ComingUp {
   lines: ComingUpLine[]
-  hoursLines: ComingUpHoursLine[]
   axis: ComingUpAxis
 }
 
@@ -84,8 +75,11 @@ export interface ComingUp {
  * due today, whose bar would have no width —
  * then one line per task by date, a dot at its next due date, or a hollow one
  * at a set-aside task's return date. A task counted in hours with no date in
- * the period — none, or one past it — is a line under the timeline. The axis runs from today to the period's end, or from
- * the oldest late due date, 75 days back at most.
+ * the period — none, or one past it — is neither on the timeline nor listed
+ * under it: nobody knows when the hours will be reached, and it shows under
+ * Home's Hour meters block instead (doc/gui/dashboard.md, "Coming up"). The
+ * axis runs from today to the period's end, or from the oldest late due date,
+ * 75 days back at most.
  */
 export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions): ComingUp {
   const { period, today, showLate, unfolded } = options
@@ -138,7 +132,6 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
   // task without a return date; a task of a decommissioned equipment has no
   // due status and is never on Home.
   const dated: { date: CalendarDate; line: ComingUpLine }[] = []
-  const metered: { task: ComingUpTask; line: ComingUpHoursLine }[] = []
   for (const task of tasks) {
     if (task.id == null || task.dueStatus == null) continue
     const base = { id: task.id, name: task.name ?? '', equipmentName: task.equipmentName ?? '' }
@@ -170,23 +163,17 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
           ? formatCalendarDate(date, now) + ' or ' + formatHours(hours)
           : (timingText(task, { now })?.short ?? formatCalendarDate(date, now))
       dated.push({ date, line: { ...base, kind: 'due', dot: position(date), textAt: position(date), text, color } })
-    } else if (hours != null) {
-      // Counted in hours with no date in the period — no date, or one past
-      // it: nobody knows when the hours will be reached, a line under the
-      // timeline.
-      metered.push({
-        task,
-        line: { id: task.id, text: `By hour meter: ${base.name} (${base.equipmentName}), ${formatHours(hours)} left`, color },
-      })
     }
+    // Counted in hours with no date in the period — no date, or one past it:
+    // nobody knows when the hours will be reached, so the task is neither on
+    // the timeline nor listed under it; it shows under Home's Hour meters
+    // block instead (doc/gui/dashboard.md, "Coming up").
   }
   dated.sort((a, b) => compareCalendarDates(a.date, b.date) || a.line.name.localeCompare(b.line.name) || a.line.id - b.line.id)
   lines.push(...dated.map(d => d.line))
-  metered.sort((a, b) => byUrgency(a.task, b.task))
 
   return {
     lines,
-    hoursLines: metered.map(m => m.line),
     axis: { start, end, today: todayAt, months: axisMonths(start, end, position) },
   }
 }

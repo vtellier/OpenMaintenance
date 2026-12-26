@@ -1,6 +1,7 @@
 import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
+import { doNextTasks } from '@/lib/doNext'
 import { extractErrorMessage } from '@/lib/format'
 import { asksMeterNow } from '@/lib/giveDates'
 import { readingFromInput } from '@/lib/hoursForm'
@@ -9,11 +10,10 @@ import type { ReadingField, ReadingNow } from '@/lib/readingChanged'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { isHoursStale } from '@/lib/timestamp'
 
-// The Hour meters block of Home and its form, Read the hour meters
-// (doc/gui/dashboard.md, "Hour meters"): one quiet block whatever the number
-// of hour meters due for a reading, and one form for all of them. Work
-// counted in hours is only as right as the last reading. Pages only render
-// what these rules give.
+// The meters Home's Hour meters block reminds about, and the block's form,
+// Read the hour meters (doc/gui/dashboard.md, "Hour meters"): the equipments
+// due for a reading, and one form for all of them. Work counted in hours is
+// only as right as the last reading. Pages only render what these rules give.
 
 type MeterEquipment = Pick<EquipmentRow, 'id' | 'name' | 'tracksHours' | 'hours' | 'hoursUpdatedAt'> & DecommissionableEquipment
 
@@ -47,19 +47,6 @@ export function readingAgeText(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 
   if (days === 1) return '1 day ago'
   if (days <= 60) return `${days} days ago`
   return `${Math.floor(days / 30)} months ago`
-}
-
-/** The block's title: the one meter named, then the count. */
-export function hourMetersTitle(list: readonly Pick<EquipmentRow, 'name'>[]): string {
-  return list.length === 1
-    ? `${list[0].name ?? ''}'s hour meter is due for a reading`
-    : `${list.length} hour meters are due for a reading`
-}
-
-/** The block's text: each equipment with the age of its reading, then why it matters. */
-export function hourMetersText(list: readonly MeterEquipment[], now: Date = new Date()): string {
-  const parts = list.map(eq => `${eq.name ?? ''} ${readingAgeText(eq, now)}`)
-  return `${parts.join(', ')}. Work counted in hours depends on it.`
 }
 
 /** The button that opens the form: "Read it", "Read them". */
@@ -190,9 +177,27 @@ export async function saveReadMeters(
   return { saved, failures }
 }
 
-/** What a save shows once the form closes (doc/gui/dashboard.md, "Hour meters"). */
-export function readMetersMessage(saved: number): string {
-  return saved === 1 ? 'Hour meter updated.' : 'Hour meters updated.'
+/**
+ * How many tasks the new readings made overdue (doc/gui/dashboard.md, "Hour
+ * meters"): the tasks in Do next after the save that were not in it when the
+ * form opened, compared by task id, and driven by their hours (`due_trigger`)
+ * — a reading moves the hours, not a date. A task that left Do next in
+ * between does not cancel one that entered it.
+ */
+export function newlyOverdueByHoursCount(before: readonly TaskRow[], after: readonly TaskRow[]): number {
+  const beforeIds = new Set(doNextTasks([...before]).map(t => t.id))
+  return doNextTasks([...after]).filter(t => t.dueTrigger === 'hours' && !beforeIds.has(t.id)).length
+}
+
+/**
+ * What a save shows once the form closes (doc/gui/dashboard.md, "Hour
+ * meters"): "Hour meter updated." or "Hour meters updated.", then "2 more
+ * overdue." when the new readings made that many tasks overdue — they are
+ * now in Do next, higher on the page.
+ */
+export function readMetersMessage(saved: number, moreOverdue: number): string {
+  const base = saved === 1 ? 'Hour meter updated.' : 'Hour meters updated.'
+  return moreOverdue > 0 ? `${base} ${moreOverdue} more overdue.` : base
 }
 
 function updatedTime(eq: MeterEquipment): number {

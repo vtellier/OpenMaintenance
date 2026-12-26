@@ -94,9 +94,8 @@ describe('comingUpTimeline, the dated lines', () => {
       { id: 6, name: 'Parked', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-04-05', setAside: { reason: 'part', since: '2026-03-01' } },
       { id: 7, name: 'No status', nextDueDate: '2026-04-05' },
     ]
-    const { lines, hoursLines } = comingUpTimeline(tasks, options())
+    const { lines } = comingUpTimeline(tasks, options())
     expect(lines.map(l => l.id)).toEqual([1, 2])
-    expect(hoursLines).toEqual([])
     const [first, second] = lines
     expect(first.kind).toBe('due')
     expect(first.dot).toBe(17 / 92)
@@ -152,30 +151,25 @@ describe('comingUpTimeline, the dated lines', () => {
     const tasks: ComingUpTask[] = [
       { id: 1, name: 'Raw-water pump impeller', equipmentName: 'Main engine', dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 17, dueInHours: 118, nextDueDate: '2026-04-01', urgency: 0.9 },
     ]
-    const { lines, hoursLines } = comingUpTimeline(tasks, options())
+    const { lines } = comingUpTimeline(tasks, options())
     expect(lines.map(l => l.id)).toEqual([1])
     expect(lines[0].kind).toBe('due')
     expect(lines[0].dot).toBe(17 / 92)
     expect(lines[0].text).toBe('1 Apr or 118 h')
     expect(lines[0].color).toBe('warning')
-    expect(hoursLines).toEqual([])
   })
 
-  it('shows a task counted in both whose date is past the period as a line under the timeline', () => {
+  it('leaves a task counted in both whose date is past the period off the timeline', () => {
     const tasks: ComingUpTask[] = [
       { id: 1, name: 'Far date', equipmentName: 'Main engine', dueStatus: 'ok', dueTrigger: 'months', dueInHours: 5, nextDueDate: '2026-09-01', urgency: 0.4 },
       { id: 2, name: 'Far date, soon by hours', equipmentName: 'Main engine', dueStatus: 'due_soon', dueTrigger: 'hours', dueInHours: 8, nextDueDate: '2026-09-01', urgency: 0.95 },
       { id: 3, name: 'Far date, no hours', equipmentName: 'Main engine', dueStatus: 'ok', dueTrigger: 'months', nextDueDate: '2026-09-01', urgency: 0.3 },
     ]
-    const { lines, hoursLines } = comingUpTimeline(tasks, options())
-    // No dot in the period, but the hours still say something: a line under
-    // the timeline. A task with no hours and a date past the period stays out.
+    const { lines } = comingUpTimeline(tasks, options())
+    // No dot in the period, and no line under the timeline either: a task
+    // counted in hours shows under Home's Hour meters block instead
+    // (doc/gui/dashboard.md, "Coming up").
     expect(lines).toEqual([])
-    expect(hoursLines.map(l => l.id)).toEqual([2, 1])
-    expect(hoursLines[0].text).toBe('By hour meter: Far date, soon by hours (Main engine), 8 h left')
-    expect(hoursLines[0].color).toBe('warning')
-    expect(hoursLines[1].text).toBe('By hour meter: Far date (Main engine), 5 h left')
-    expect(hoursLines[1].color).toBe('muted')
   })
 
   it('reads an expiry task as every screen does, with what the date is', () => {
@@ -274,8 +268,8 @@ describe('comingUpTimeline, the late lines', () => {
   })
 })
 
-describe('comingUpTimeline, the hour-meter lines', () => {
-  it('puts each task counted in hours only under the timeline, most urgent first', () => {
+describe('comingUpTimeline, the tasks counted in hours', () => {
+  it('leaves each task counted in hours only off the timeline, under Home\'s Hour meters block instead', () => {
     const tasks: ComingUpTask[] = [
       { id: 1, name: 'Raw-water pump impeller', equipmentName: 'Main engine', dueStatus: 'ok', dueTrigger: 'hours', dueInHours: 118, urgency: 0.4 },
       { id: 2, name: 'Oil change', equipmentName: 'Main engine', dueStatus: 'due_soon', dueTrigger: 'hours', dueInHours: 8, urgency: 0.95 },
@@ -283,25 +277,21 @@ describe('comingUpTimeline, the hour-meter lines', () => {
       { id: 4, name: 'Parked hours', dueStatus: 'ok', dueTrigger: 'hours', dueInHours: 50, setAside: { reason: 'part', since: '2026-03-01' } },
       { id: 5, name: 'No date yet', dueStatus: 'ok', urgency: 0.1 },
     ]
-    const { lines, hoursLines } = comingUpTimeline(tasks, options())
+    const { lines } = comingUpTimeline(tasks, options())
+    // Nobody knows when the hours will be reached: not on the timeline, nor
+    // listed under it — they show under Home's Hour meters block instead
+    // (doc/gui/dashboard.md, "Coming up").
     expect(lines).toEqual([])
-    expect(hoursLines.map(l => l.id)).toEqual([2, 1])
-    expect(hoursLines[0].text).toBe('By hour meter: Oil change (Main engine), 8 h left')
-    expect(hoursLines[0].color).toBe('warning')
-    expect(hoursLines[1].text).toBe('By hour meter: Raw-water pump impeller (Main engine), 118 h left')
-    expect(hoursLines[1].color).toBe('muted')
   })
 
-  it('shows an hours-overdue task as a dot on today when the late tasks are shown, not under the timeline', () => {
+  it('shows an hours-overdue task as a dot on today when the late tasks are shown', () => {
     const tasks: ComingUpTask[] = [
       { id: 1, name: 'Impeller', equipmentName: 'Main engine', dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32, urgency: 1.3 },
     ]
     const shown = comingUpTimeline(tasks, options({ showLate: true }))
     expect(shown.lines.map(l => l.kind)).toEqual(['late-dot'])
-    expect(shown.hoursLines).toEqual([])
     const hidden = comingUpTimeline(tasks, options())
     expect(hidden.lines).toEqual([])
-    expect(hidden.hoursLines).toEqual([])
   })
 })
 
@@ -309,7 +299,6 @@ describe('comingUpTimeline', () => {
   it('answers no lines but the axis when there is nothing in the period', () => {
     const result = comingUpTimeline([], options())
     expect(result.lines).toEqual([])
-    expect(result.hoursLines).toEqual([])
     expect(result.axis.start).toBe(TODAY)
     expect(result.axis.end).toBe('2026-06-15')
   })
