@@ -22,6 +22,10 @@ const PATHS = {
   print: 'M7 9V4h10v5 M7 17H4V9h16v8h-3 M7 14h10v6H7z',
   warn: 'M12 4L2.5 20h19z M12 10v4.5 M12 17.4h.01',
   x: 'M6 6l12 12 M18 6L6 18',
+  // Issue #361, answer 1: the tick of Home's green Do next message, and the
+  // "i" of its info message, each in a circle.
+  tick: 'M12 3a9 9 0 100 18 9 9 0 000-18z M8 12l2.5 2.5L16 9.5',
+  info: 'M12 3a9 9 0 100 18 9 9 0 000-18z M12 11v5 M12 7.5h.01',
 } as const
 
 export type IconName = keyof typeof PATHS

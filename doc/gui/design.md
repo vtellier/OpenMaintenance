@@ -56,7 +56,7 @@ Each color has a light and a dark value. A component names the token, never a va
 |---|---|---|---|
 | `bg` | `#ffffff` | `#0c1d24` | The page |
 | `soft` | `#f3f7f7` | `#152d36` | Cards, the timeline |
-| `mint` | `#e3f0f0` | `#1f3f4a` | Secondary buttons, notes, the emoji's background |
+| `mint` | `#e3f0f0` | `#1f3f4a` | Secondary buttons, notes, the emoji's background, Home's info [Do next message](./dashboard.md#do-next) |
 | `line` | `#dbe6e7` | `#274550` | Dividers |
 | `ink` | `#12303a` | `#eaf4f5` | Text |
 | `muted` | `#4d6670` | `#a3bcc3` | Secondary text |
@@ -65,8 +65,9 @@ Each color has a light and a dark value. A component names the token, never a va
 | `coral` | `#ff7a59` | `#ff7a59` | The main action of a screen, the focus outline, today on the timeline. Its text is `#2b0f07` |
 | `late` | `#a8330f` | `#ffab90` | Overdue |
 | `warning` | `#9a4a08` | `#ffb877` | Due soon, may be overdue, an old hour meter |
-| `peach`, `sky`, `leaf` | `#f9d9b8`, `#cfe3f3`, `#dcebd2` | `#573a20`, `#1d3f56`, `#2c4527` | Backgrounds: the warning block, the tiles of [Can't do yet](./dashboard.md#cant-do-yet), and the set-aside note of a [task page](./tasks.md#task-page) |
+| `peach`, `sky`, `leaf` | `#f9d9b8`, `#cfe3f3`, `#dcebd2` | `#573a20`, `#1d3f56`, `#2c4527` | Backgrounds: the warning block, the tiles of [Can't do yet](./dashboard.md#cant-do-yet), the set-aside note of a [task page](./tasks.md#task-page), and `leaf` also Home's green [Do next message](./dashboard.md#do-next) |
 | `dot` | `#1c7f93` | `#6cc7d6` | A coming task on the timeline |
+| `done` | `#2b7a3d` | `#8fd99a` | The tick of Home's green [Do next message](./dashboard.md#do-next), on `leaf`: contrast 4.26 light and 6.32 dark, for the 3:1 asked of icons |
 
 - **Text has a contrast of 4.5:1 or more** on its background, in both themes; icons and outlines 3:1.
 - **A color never carries the meaning alone**: a text always says it too.
@@ -75,7 +76,8 @@ Each color has a light and a dark value. A component names the token, never a va
 ### Type, shape and pictures
 
 - **Figtree**, served by the app like the present fonts (SIL Open Font License), replaces Inter. JetBrains Mono stays for codes and keys. No font comes from another site.
-- **Sizes**: page title 30 px, section title 21 px, card title 16 px, text 16 px, secondary text 14 px. Nothing is smaller than 12 px. A page title keeps the prototype's tight leading (line-height 1.1), so it sits close to what it introduces.
+- **Sizes**: page title 30 px, section title 21 px, card title 16 px, text 16 px, secondary text 14 px. Nothing is smaller than 12 px. A page title keeps the prototype's tight leading (line-height 1.1), so it sits close to what it introduces. Page titles and section titles have weight 800 everywhere; not concerned: the "may be overdue" title (16 px, weight 700), the titles inside the search panel, and the printed report.
+- **Line height**: the app's base line height is 1.45. Texts with their own line height keep it.
 - **Rounded shapes**: cards 22 px, buttons fully round, pictures in a list 14 px.
 - **Pictures first**: an equipment shows its [photo](./photos.md#equipment-photo), or its emoji on a `mint` background.
 - **Icons** are drawn as inline SVG lines in one file of the app. No icon library.

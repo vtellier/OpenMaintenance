@@ -204,38 +204,40 @@ function nowOf(today: CalendarDate): Date {
  * The months the axis names (doc/gui/dashboard.md, "Coming up"): every one
  * while they do not touch, and past that an even thinning — every second or
  * third — so that no month is skipped between two named ones unless all are
- * thinned out evenly. When the start's month would touch the next, the
- * start's month is the one left out. Among the even thinnings whose named
- * months sit far enough apart, the one naming the most months wins; a tie
- * goes — when the start's month would touch the next — to one that leaves
- * the start's month out, then to the smaller stride, then to the smaller
- * first index. The gap is a fraction of the axis: a label with its margin is
- * about 30 px wide, the track about 300 px on a phone (a 360 px screen) and
- * 560 px on a computer (from the 900 px breakpoint).
+ * thinned out evenly. When the start's month would touch the next, it is
+ * never named, thinned or not: the names start at the next month, and the
+ * even thinning applies from there. Among the even thinnings whose named
+ * months sit far enough apart, the one naming the most months wins, then the
+ * one starting at the earliest month; when the start's month does not touch
+ * the next, nothing changes — a tie still goes to one that keeps the start's
+ * month, then to the smaller stride, then to the smaller first index. The gap
+ * is a fraction of the axis: a label with its margin is about 30 px wide, the
+ * track about 300 px on a phone (a 360 px screen) and 560 px on a computer
+ * (from the 900 px breakpoint).
  */
 export function namedAxisMonths(months: ComingUpAxis['months'], isPhone: boolean): ComingUpAxis['months'] {
   const minGap = isPhone ? 30 / 300 : 30 / 560
   const count = months.length
   if (count === 0) return []
-  // The start's month would touch the next one: a thinning that leaves it out
-  // wins a tie (issue #357).
+  // The start's month would touch the next one: it is never named (issue #361).
   const startTouches = count > 1 && months[1].position - months[0].position < minGap
+  const firstMin = startTouches ? 1 : 0
   // Every even thinning of the list is considered: the named indices are an
   // arithmetic progression — a first index and a stride — so no month is
   // skipped between two named ones unless all are thinned out evenly. Among
   // the thinnings whose named months sit at least minGap apart, the best names
-  // the most months, then — when the start's month would touch the next — one
-  // that leaves the start's month out, then the smaller stride, then the
-  // smaller first index. The start's month alone always fits, so a best
-  // thinning is never missing.
+  // the most months, then starts at the earliest month; when the start's month
+  // does not touch the next, a tie still goes to one that keeps it, then to
+  // the smaller stride, then to the smaller first index. A single named month
+  // always fits, so a best thinning is never missing.
   const better = (key: number[], bestKey: number[]) =>
     key[0] !== bestKey[0] ? key[0] < bestKey[0]
     : key[1] !== bestKey[1] ? key[1] < bestKey[1]
     : key[2] !== bestKey[2] ? key[2] < bestKey[2]
     : key[3] < bestKey[3]
-  let best: number[] = [0]
-  let bestKey = [-1, startTouches ? 1 : 0, count, 0]
-  for (let first = 0; first < count; first++) {
+  let best: number[] = [firstMin]
+  let bestKey = [0, 0, 0, 0]
+  for (let first = firstMin; first < count; first++) {
     for (let stride = 1; stride <= count; stride++) {
       const indices: number[] = []
       for (let index = first; index < count; index += stride) indices.push(index)
@@ -244,12 +246,9 @@ export function namedAxisMonths(months: ComingUpAxis['months'], isPhone: boolean
       )
       if (!apart) continue
       const keepsStart = first === 0
-      const key = [
-        -indices.length,
-        startTouches === keepsStart ? 1 : 0,
-        indices.length > 1 ? stride : count,
-        first,
-      ]
+      const key = startTouches
+        ? [-indices.length, first, indices.length > 1 ? stride : count, first]
+        : [-indices.length, keepsStart ? 0 : 1, indices.length > 1 ? stride : count, first]
       if (better(key, bestKey)) {
         best = indices
         bestKey = key

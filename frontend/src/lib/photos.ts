@@ -86,6 +86,24 @@ export function photoThumbnailUrl(url: string, size: PhotoCopySize): string {
   return withQuery(url, 'size', size)
 }
 
+/**
+ * The number of photos a row of past work shows on the job's picture
+ * (doc/gui/photos.md, "Where they show"): the count from 2 photos up, in a
+ * pill over the picture's bottom right corner. One photo or none shows
+ * nothing. Null when the row shows no pill.
+ */
+export function photoCountOnPicture(count: number | null | undefined): number | null {
+  return count != null && count >= 2 ? count : null
+}
+
+/**
+ * What a screen reader hears for the pill's number (doc/gui/photos.md,
+ * "Where they show"): the row's name says "2 photos", not a bare "2".
+ */
+export function photoCountWords(count: number): string {
+  return count === 1 ? '1 photo' : `${count} photos`
+}
+
 /** What the Add a photo control says while the chosen photos upload: the photo in flight, among the several chosen. */
 export function addingText(adding: { finished: number; total: number }): string {
   return adding.total > 1

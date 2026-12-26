@@ -87,6 +87,7 @@
   --peach: #573a20;
   --sky: #1d3f56;
   --leaf: #2c4527;
+  --done: #8fd99a;
   --dot: #6cc7d6;
   /* The tabs' height, home indicator included, so the message and the
      floating button clear the bar (review of #319). */
@@ -119,6 +120,7 @@
   --peach: #f9d9b8;
   --sky: #cfe3f3;
   --leaf: #dcebd2;
+  --done: #2b7a3d;
   --dot: #1c7f93;
   /* The tabs' height, home indicator included, so the message and the
      floating button clear the bar (review of #319). */
@@ -129,7 +131,10 @@
 :root {
   color: var(--fg);
   background: var(--bg);
-  font: 16px/1.6 'Figtree', system-ui, sans-serif;
+  /* The base line height is 1.45, the prototype's, in place of 1.6
+     (doc/gui/design.md, "Type, shape and pictures"; #361 answer 7). Texts
+     with their own line height keep it. */
+  font: 16px/1.45 'Figtree', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   /* Type scale and shapes of the new look (doc/gui/design.md, "Type, shape
@@ -241,6 +246,17 @@ a { color: var(--link); }
 
 .navbar__link.active {
   background: rgba(255, 255, 255, 0.18);
+}
+
+/* The bar's first item moves 14 px to the left — its own inner padding — so
+   its text starts where the page's content starts, and its background when
+   active extends past the margin (doc/gui/navigation.md, "Top bar"; #361,
+   answer 9). The top bar shows from 1024 px up only. With the space
+   switcher first (two spaces or more) .navbar__links is not the inner's
+   first child, so nothing moves: the switcher's frame edge is already on
+   the page's margin. */
+.navbar-desktop__inner > .navbar__links:first-child > .navbar__link:first-child {
+  margin-left: -14px;
 }
 
 /* The search box of the top bar, between the section links and the Log work
@@ -505,8 +521,13 @@ a { color: var(--link); }
   gap: 8px 14px;
 }
 
+/* Home's section titles: the 21 px and weight 800 of the spec — no rule
+   sized them, so they kept the browser's 24 px (doc/gui/design.md, "Type,
+   shape and pictures"; #361, answer 8). */
 .do-next__header h2 {
   margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .do-next__subtitle {
@@ -538,6 +559,57 @@ a { color: var(--link); }
 
 .do-next__empty {
   margin: 14px 0 0;
+}
+
+/* Do next's two messages when it has no card (doc/gui/dashboard.md, "Do
+   next"): blocks as wide as the section, the card radius, a 28 px icon on
+   the left and the text beside it — 14 px above the first, 10 px between
+   the two. Not dismissible, no animation; the icons are decorative, the
+   text carries the meaning. */
+.do-next__done,
+.do-next__aside {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+}
+
+.do-next__done {
+  margin-top: 14px;
+  background: var(--leaf);
+  color: var(--ink);
+}
+
+.do-next__done-icon {
+  color: var(--done);
+}
+
+.do-next__aside {
+  margin-top: 10px;
+  background: var(--mint);
+  color: var(--ink);
+}
+
+.do-next__aside-icon {
+  color: var(--ink);
+}
+
+.do-next__done-title,
+.do-next__done-text,
+.do-next__aside-text {
+  margin: 0;
+}
+
+.do-next__done-title {
+  font-weight: 700;
+}
+
+/* The info message's link sits on the right, in the link color every plain
+   link takes. */
+.do-next__aside-link {
+  margin-left: auto;
+  flex: none;
 }
 
 .do-next__add {
@@ -631,7 +703,9 @@ a { color: var(--link); }
 .page h1 {
   margin: 0 0 8px;
   font-size: var(--text-page-title);
-  font-weight: 700;
+  /* Weight 800, as every page title (#361, answer 8; doc/gui/design.md,
+     "Type, shape and pictures"). */
+  font-weight: 800;
   /* The prototype's tight leading, so the title sits close to what it
      introduces (doc/gui/design.md, "Type, shape and pictures"; #357). */
   line-height: 1.1;
@@ -748,6 +822,7 @@ label.button:focus-within {
 .not-found h1 {
   margin: 0;
   font-size: var(--text-page-title);
+  font-weight: 800;
 }
 
 .not-found p {
@@ -968,6 +1043,7 @@ code {
 .hour-meters__title {
   margin: 0;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .hour-meters__reminder {
@@ -1132,8 +1208,11 @@ code {
   gap: 8px 14px;
 }
 
-.coming-up__header h2 {
+.coming-up__header h2,
+.coming-up > h2 {
   margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .coming-up__choices {
@@ -1381,6 +1460,8 @@ code {
 .cant-do-yet__header h2,
 .cant-do-yet > h2 {
   margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .cant-do-yet__subtitle {
@@ -1467,6 +1548,8 @@ code {
 .home-equipment__header h2,
 .home-equipment > h2 {
   margin: 0;
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .home-equipment__all {
@@ -1542,7 +1625,7 @@ code {
 
 .equipment-group__name {
   font-size: var(--text-section-title);
-  font-weight: 600;
+  font-weight: 800;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2148,7 +2231,7 @@ code {
 .history-year h2 {
   margin: 16px 0 4px;
   font-size: var(--text-section-title);
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .history-item {
@@ -2170,7 +2253,10 @@ code {
 
 .history-item__thumb {
   /* 52 px square, like the app's other list rows (ListRow) and the approved
-     prototype. */
+     prototype. Positioned so the photo count of a job with 2 photos or more
+     sits over its bottom right corner (doc/gui/photos.md, "Where they
+     show"). */
+  position: relative;
   flex: 0 0 52px;
   width: 52px;
   height: 52px;
@@ -2197,6 +2283,32 @@ code {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* The number of photos on a past-work row's picture (doc/gui/photos.md,
+   "Where they show"): a pill over the bottom right corner of the 52 px
+   picture, 3 px from its edges, from 2 photos up — the number alone in 12 px
+   text of weight 700, ink background, bg text. Shared by the History and
+   Done before rows (.history-item__thumb) and the task page's Done N times
+   rows (.list-row__thumb), which stay identical; both tiles are positioned.
+   The pill's own rounded corner stays inside the tile's 14 px radius, so the
+   tile's overflow: hidden does not clip it. */
+.photo-count {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .history-item__text {
@@ -2417,6 +2529,7 @@ code {
 .photo-section > h2 {
   margin: 0 0 4px;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .photo-hint {
@@ -3439,6 +3552,9 @@ a.space-row:hover {
 }
 
 .list-row__thumb {
+  /* Positioned so the photo count of a past-work row sits over its bottom
+     right corner (doc/gui/photos.md, "Where they show"). */
+  position: relative;
   width: 52px;
   height: 52px;
   flex: none;
@@ -3878,6 +3994,7 @@ div.doc-row__open {
 .task-side > section > h2 {
   margin: 0 0 4px;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .task-actions {
@@ -3998,6 +4115,24 @@ div.doc-row__open {
   font-size: var(--text-secondary);
   font-weight: 500;
   color: var(--muted);
+}
+
+@media (min-width: 1024px) {
+  /* The task page's facts tiles (doc/gui/tasks.md, "Task page", "Facts";
+     #361, answer 6): from 1024 px up each tile takes the width of its text
+     and shares what is left, and wraps to a second row when there is no
+     room, so "Maintenance program" and "Every 100 h or 12 months" each
+     stay on one line. Below 1024 px, and on the other pages that use
+     .facts (the equipment page, past work), the grid above is unchanged. */
+  .task-side .facts {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .task-side .facts__row {
+    /* Grow to share what is left, never shrink below the text's width. */
+    flex: 1 0 auto;
+  }
 }
 
 @media (max-width: 1023px) {
@@ -4156,6 +4291,7 @@ div.doc-row__open {
 .equipment-part > h2 {
   margin: 0 0 4px;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 /* A part's head: its heading at the section-title size, and the action on
@@ -4173,6 +4309,7 @@ div.doc-row__open {
   margin: 0;
   flex: 1;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .equipment-part__title {
@@ -4183,6 +4320,7 @@ div.doc-row__open {
 .equipment-part__title h2 {
   margin: 0;
   font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 .equipment-part__note {
@@ -4383,6 +4521,18 @@ div.doc-row__open {
 
 .search-page__show-all {
   margin-top: 12px;
+}
+
+/* The section titles of the Can't do yet page and the Search page: their
+   per-reason and per-kind sections matched no h2 rule and kept the
+   browser's 24 px and bold. Every section title is the 21 px and weight
+   800 of the spec (doc/gui/design.md, "Type, shape and pictures"; #361,
+   answer 8). Their margins stay the browser's: the answer changes size
+   and weight only. */
+.set-aside-page > section > h2,
+.search-page > section > h2 {
+  font-size: var(--text-section-title);
+  font-weight: 800;
 }
 
 /* ── Print the report: the document only (doc/gui/report.md, "Print layout") ──

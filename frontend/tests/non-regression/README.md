@@ -320,6 +320,10 @@ Requests to the app itself are not touched.
 | `home-set-aside-button.spec.ts` | Against the approved prototype, Home's Do next cards drew Set aside as a tinted button where the prototype draws it text-only (its .b.t rule); it is the app's text button now (issue #357, review) | — |
 | `equipment-report-icon.spec.ts` | Against the approved prototype, the equipment page's Report button lacked the printer icon the prototype draws before its label; it carries the icon now, aria-hidden so the link's name stays "Report" (issue #357, review) | — |
 | `mobile-prototype-spacing.spec.ts` | `mobile` project only: against the approved prototype, Home's Do next and Can't do yet subtitles sat 4 px under their titles (the prototype gives them no margin), the equipment page's parts kept no gap between their head and first row (the prototype's section gap is 12 px) and Settings' first section sat 8 px under the page title (the prototype's column gap is 24 px); the three gaps now match the prototype (issue #357, review) | — |
+| `search-row-photo-small-copy.spec.ts` | A search result row loaded its photo at the original address, full size, instead of asking for the small copy the file storage spec gives rows (issue #361) | — |
+| `past-work-photo-count.spec.ts` | Flow, not a bug: the number of photos on a job's picture in the rows of past work — Done N times on the task page, Done before on the equipment page and History, which stay identical: a pill over the bottom right corner of the 52 px picture from 2 photos up, nothing at 1 photo or none, and the row's name says "N photos" for screen readers (issue #361, answer 4) | — |
+| `task-done-row-comment-or-place.spec.ts` | Flow, not a bug: the line under the date of a Done N times row on the task page — the comment, else the place, else "No comment"; only here, the past-work page keeping "No comment." and Done before and History not changing (issue #361, answer 5) | — |
+| `top-bar-alignment.spec.ts` | On a computer the top bar's first item sat 14 px right of the page's margin, its own inner padding, so its text did not start where the page's content starts; it moves 14 px left now, its active background extending past the margin, and with two spaces or more the switcher comes first and nothing moves (issue #361, answer 9) | — |
 
 ## Flow map
 
@@ -339,6 +343,7 @@ is the bug.
 | Addresses from before v2.1.0 open their page under `/s/<slug>/` | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Space not found | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Desktop top navbar: the four sections, the active one highlighted, the app name goes to the Dashboard | `navigation.spec.ts` |
+| Top bar, on a computer: the first item's text starts where the page's content starts, its active background extending past the margin; with two spaces or more the switcher comes first and nothing moves | `top-bar-alignment.spec.ts` (issue #361, answer 9) |
 | Mobile bottom tab bar: five tabs with icon and label, active one highlighted, fixed to the bottom | `navigation.spec.ts` (`mobile` project), `mobile-tab-bar.spec.ts` |
 | Tablet portrait: the bottom tab bar; tablet landscape: the top navbar | `mobile-tab-bar.spec.ts` (issue #174) |
 | Theme follows the system by default | `settings.spec.ts` |
@@ -417,6 +422,7 @@ is the bug.
 | Row: name, trigger summary, urgency, last intervention | `interval-display-deduplication.spec.ts`, `task-last-date-updates-after-mark-done.spec.ts`, `expiry-task-happy-path.spec.ts` |
 | Task page: what it shows, Back, Edit, ⋯ with Delete; a task gone, an address that names another space | `task-page.spec.ts`; the full width of the page on a phone: `mobile-task-and-log.spec.ts` |
 | Task page: a done row opens the past-work page | `past-work-page.spec.ts` |
+| Task page: a done row's line under the date — the comment, else the place, else "No comment"; the photo count on its picture from 2 photos up | `task-done-row-comment-or-place.spec.ts`, `past-work-photo-count.spec.ts` |
 | Set aside: the form, the note with Bring back and Change, Undo | `task-set-aside.spec.ts` |
 | Can't do yet page: the sections by reason, the rows and Bring back with Undo, Back to Home, the empty state | `task-set-aside.spec.ts` |
 | Give the missing dates: the Give a date / Give the reading button of an incomplete task, the form's fields per what it lacks, the Starting point intervention, a partial give, a refused value | `task-give-dates.spec.ts`; opened from Home with all of the space's tasks: the Home issue (#325), the rules for several tasks in `src/lib/giveDates.test.ts` |
@@ -469,7 +475,7 @@ is the bug.
 
 | Flow | Spec |
 |---|---|
-| One section per year; a row's picture, what was done, its equipment and the start of its comment, its date on the right; on a computer the reading, the place and who did it in columns that stay aligned; a row carries no button | `history-page.spec.ts`, `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `past-work-edit-delete.spec.ts` |
+| One section per year; a row's picture, with the photo count from 2 photos up, what was done, its equipment and the start of its comment, its date on the right; on a computer the reading, the place and who did it in columns that stay aligned; a row carries no button | `history-page.spec.ts`, `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `past-work-edit-delete.spec.ts`, `past-work-photo-count.spec.ts` |
 | A row opens the past-work page | `past-work-page.spec.ts` |
 | The first 50 rows, then Show more; no title cut at 360 px | `history-page.spec.ts` |
 | Past-work page: what was done and its Done on line, the comment with its line breaks, the photos with Add a photo, the facts each only when it has a value, Open the task and Open the equipment, Back, a job that is gone | `past-work-page.spec.ts` |

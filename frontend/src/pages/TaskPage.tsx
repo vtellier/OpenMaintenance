@@ -10,6 +10,7 @@ import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
 import { PageLoading } from '@/components/PageLoading'
 import { PageTopBar } from '@/components/PageTopBar'
+import { PhotoCount } from '@/components/PhotoCount'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import { Photos } from '@/components/Photos'
 import { TaskFormModal } from '@/components/TaskFormModal'
@@ -41,7 +42,7 @@ import type { SetAsideFormValues } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
 import {
-  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, outOfServiceText, readsTotalHours, taskBackLabel,
+  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, doneRowSubtitle, outOfServiceText, readsTotalHours, taskBackLabel,
   taskDeletedHash, taskPageTiming,
 } from '@/lib/taskPage'
 import { triggerText } from '@/lib/taskRow'
@@ -569,12 +570,13 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                   {inv.photoUrl != null
                     ? <img src={photoThumbnailUrl(inv.photoUrl, 'small')} alt="" />
                     : <Icon name="check" />}
+                  <PhotoCount count={inv.photoCount} />
                 </span>
                 <span className="list-row__text">
                   <span className="list-row__title">
                     {formatCalendarDate(inv.date)}{inv.hoursAt != null ? ` at ${formatHours(inv.hoursAt)}` : ''}
                   </span>
-                  <span className="list-row__subtitle">{inv.comments || 'No comment'}</span>
+                  <span className="list-row__subtitle">{doneRowSubtitle(inv)}</span>
                 </span>
               </a>
             ))}

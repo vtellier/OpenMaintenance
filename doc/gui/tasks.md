@@ -41,9 +41,9 @@ Phone                               Computer
 3. **Buttons**: **Log work** ([Log work](./interventions.md), this task ticked) and **Set aside**. On a task that may be overdue, **Give a date** (or **Give the reading**) comes first and is the main one ([below](#give-the-missing-dates)).
 4. **What to do**: the description, with its line breaks and its web addresses as links. "No description yet." when empty.
 5. **Photos** of the task, with **Add a photo** ([photos.md](./photos.md)).
-6. **Facts**: "Maintenance program" with the interval text; "Next by date" and "Next by hours", or "Expires on", each only when known. On an equipment with an hour-meter replacement, the hours say "total".
+6. **Facts**: "Maintenance program" with the interval text; "Next by date" and "Next by hours", or "Expires on", each only when known. On an equipment with an hour-meter replacement, the hours say "total". From 1024 px up, each tile takes the width of its text and shares what is left, and wraps to a second row when there is no room: "Maintenance program" and "Every 100 h or 12 months" each stay on one line. Below 1024 px, nothing changes.
 7. **Documents** of the equipment, since the manual is what one looks for next.
-8. **Done 3 times** ("Done once", "Never logged"): the task's interventions, newest first, each with its date, its reading, its comment and its picture. A row opens the [past-work page](./history.md#past-work-page).
+8. **Done 3 times** ("Done once", "Never logged"): the task's interventions, newest first, each with its date, its reading, its picture and, under the date, its comment — else the place, else "No comment". Only here: the past-work page keeps "No comment.", as it shows the place among its facts, and Done before and History do not change. A job with 2 photos or more shows [their number on its picture](./photos.md#where-they-show). A row opens the [past-work page](./history.md#past-work-page).
 
 - **On a phone**, the main column and the side column stack, each the full width of the page.
 - **Edit** opens the [task form](#task-form). **⋯** holds **Edit** and **Delete task**.

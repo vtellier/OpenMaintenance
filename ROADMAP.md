@@ -338,13 +338,17 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 
 - [x] Photos load the `medium` copy on cards, grids and the top of the equipment page and sit centred in their frame; Done before shows the History page's rows, each opening the past-work page with no button, and a long title wraps, never cut (#356)
 
-## Milestone 37 — the Hour meters block on Home (issue #355)
+## Milestone 37 — v3.1.0: the Hour meters block on Home (issue #355)
 
 - [x] **One Hour meters block on Home** (issue #355): every hour-tracked equipment in service with its reading and the hours left before its next work, the reminder line with Read it / Read them and one form for all the meters due, Update beside the title when nothing is due, and the Coming up timeline holding dated tasks only
 
-## Milestone 38 — the screens against the approved prototype (issue #357)
+## Milestone 38 — v3.1.0: the screens against the approved prototype (issue #357)
 
 - [x] **The screens closer to the approved v3.0.0 prototype** (issue #357): ungrouped equipment first, then each group as a plain section; document rows as the common list row, with Open and ⋯ Download; Home's dark Give dates, wide and full-width buttons, evenly thinned timeline months, up to three Can't do yet tiles on a phone row; the task page's set-aside note in its reason's color with visible buttons, full-width phone columns, Log work's timing on the right of the row; History's aligned filters, secondary + Log work, right-edged dates and centred check mark on a phone; 20 px side margins on every phone page, the page title's tight leading, 3:1 field outlines, muted equipment notes
+
+## Milestone 39 — v3.1.0: the approved UI/UX answers (issue #361)
+
+- [x] **The approved UI/UX answers** (issue #361): Home congratulates with a green tick when nothing is late and counts the tasks set aside in an info message; the timeline names the months from the next one when the start's month would touch it; a past-work row's picture carries its photo count from 2 photos up; a Done N times row without a comment shows the place; the task page's facts tiles take the width of their text from 1024 px up; the base line height is 1.45; every section title is 21 px and page and section titles weight 800; the top bar's first item lines up with the page on a computer; a search result row asks for the small copy of its photo
 
 ## Released
 

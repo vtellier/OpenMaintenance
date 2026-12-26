@@ -17,7 +17,7 @@ A space's own page (name, address, members, invites) is not a section. It opens 
 
 The switch is on the viewport's width: **1024 px and wider** shows the top bar, narrower viewports (phones, tablets in portrait) the bottom tabs.
 
-- **Top bar**, on the header's color: Home, Equipment, History, Settings, then the search box, then the **Log work** button. With two spaces or more, the [switcher](#the-space-switcher) comes first.
+- **Top bar**, on the header's color: Home, Equipment, History, Settings, then the search box, then the **Log work** button. On a computer, the bar's first item moves 14 px to the left, its own inner padding, so that its text starts where the page's content starts; its background when active then extends past the margin. With two spaces or more, the [switcher](#the-space-switcher) comes first and nothing moves: it has a visible frame, whose edge is already on the page's margin.
 - **Bottom tabs**: Home, Equipment, **Log work** in the middle, highlighted, History, Search. Each has an icon and a label. They stay at the bottom of the screen, above the phone's own bar. **Settings** is the gear at the top right of Home.
 - **The current section is highlighted**: Equipment on an equipment, a task and a report; History on past work; Home on the Can't do yet page.
 - **Log work hides the tabs** while it is open, on a phone, so its own button has the place. Back leaves it.

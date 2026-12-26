@@ -30,7 +30,26 @@ Title **Do next**, subtitle "To stay on your maintenance programs", and the coun
 - **The first three are cards**: the equipment's picture, the task's name, the equipment's name and how late it is. The first card is the largest on a phone.
 - **A card opens the [task page](./tasks.md#task-page).** Its buttons are **Log work**, which opens [Log work](./interventions.md) with this task and takes the free width beside **Set aside**, and **Set aside**, which opens [its form](./tasks.md#set-aside). On a phone, only the first card has the buttons.
 - **"See 6 more overdue"**, full width under the cards, unfolds the others as rows, and becomes **"Show fewer"**.
-- **Nothing overdue**: "Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below." When some tasks [may be overdue](#tasks-that-may-be-overdue), it says only "No task is known to be late.", as the app cannot promise more.
+- **Nothing overdue**: Do next has no card when no task is overdue and not [set aside](../data-model.md#set-aside). An empty space keeps [its own text](#empty-space). Three counts decide, over the tasks Home already uses: **late aside** (set aside and overdue), **all aside** (set aside, whatever their due status), and **may be overdue** (at least one [incomplete](../data-model.md#incomplete) task, set aside or not, as in [the block below](#tasks-that-may-be-overdue)).
+- **The first message**:
+
+  | May be overdue | Late aside | What shows |
+  |---|---|---|
+  | no | 0 | Green message. Title **"Well done!"**, text "Nothing is late: you are up to date with every maintenance program." |
+  | no | 1 or more | Green message. Title **"Well done!"**, text "Every late task you can do now is done." |
+  | yes | 0 | Plain text, no tick, no congratulations: "No task is known to be late.", as the app cannot promise more. |
+  | yes | 1 or more | Plain text, no tick, no congratulations: "No other task is known to be late." |
+
+- **The second message, the info**, right under the first, when *all aside* is 1 or more, in all four cases:
+
+  | Case | Text |
+  |---|---|
+  | All of them late | "5 late tasks are set aside until you have what they need." / "1 late task is set aside until you have what it needs." |
+  | None late | "2 tasks are set aside until you have what they need." / "1 task is set aside until you have what it needs." |
+  | Some late | "6 tasks are set aside until you have what they need, 5 of them late." |
+
+  Its link **"See them"** ("See it" for one) opens the [Can't do yet page](./tasks.md#cant-do-yet-page). It shows only while Do next has no card: with cards, the [Can't do yet](#cant-do-yet) section is enough, and that section, lower on the page, stays as it is.
+- **Their look**: both are blocks as wide as the section, with the card radius (22 px), an icon of 28 px on the left and the text beside it — 14 px above the first, 10 px between the two. The green message has a `leaf` background, `ink` text and a tick in a circle in the `done` color ([design.md](./design.md#colors)); the info message a `mint` background, `ink` text, an "i" in a circle in `ink` and the link in `link`, on the right. Not dismissible, no animation; the icons are decorative, the text carries the meaning. The orange "may be overdue" block keeps its place under them.
 
 A task that is due soon is not here: it is on the timeline when it has a date in the period, and under [Hour meters](#hour-meters) when its hours are running out.
 
@@ -118,7 +137,7 @@ Life raft service         |       |                 ( ) 22 Feb, back on your lis
 - **A set-aside task with a return date** has a hollow dot at that date, "22 Feb, back on your list", and none at its due date. One without a return date is not on the timeline: it is under Can't do yet.
 - **Tasks counted only in hours are not on the timeline**, nor listed under it, even when due soon: they have no date, as nobody knows when the hours will be reached. They show under [Hour meters](#hour-meters) instead. A task counted in both months and hours has its dot when its date is in the period, with its hours on the same line: "15 Jan or 118 h".
 - **A task's text sits left of its dot** near the right edge, so it is never cut.
-- **The axis** names the months: every one while they do not touch, and past that an even thinning — every second or third — so that no month is skipped between two named ones unless all are thinned out evenly. When the start's month would touch the next, the start's month is the one left out. Today is a coral line. With late tasks shown, the axis starts at the oldest due date, 75 days ago at most; an older bar is cut at the edge.
+- **The axis** names the months: every one while they do not touch, and past that an even thinning — every second or third — so that no month is skipped between two named ones unless all are thinned out evenly. When the start's month would touch the next, the start's month is the one left out: the names then start at the next month, and the even thinning applies from there. Today is a coral line. With late tasks shown, the axis starts at the oldest due date, 75 days ago at most; an older bar is cut at the edge.
 - **Nothing in the period**: "Nothing in this period."
 
 ### Can't do yet

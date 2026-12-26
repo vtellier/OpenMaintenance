@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { addDays } from '@/lib/calendar-date'
 import { LATE_AXIS_MAX_DAYS, comingUpLineLabel, comingUpTimeline, namedAxisMonths, textSideOf } from '@/lib/comingUp'
 import type { ComingUpAxis, ComingUpLine, ComingUpOptions, ComingUpTask } from '@/lib/comingUp'
 
@@ -376,16 +377,85 @@ describe('namedAxisMonths', () => {
     }
   })
 
-  it('names every second month on a phone over a year, where the 1sts would touch', () => {
-    expect(namedAxisMonths(months(span(13)), true).map(m => m.label)).toEqual(['M0', 'M2', 'M4', 'M6', 'M8', 'M10', 'M12'])
+  it('names every second month from the next on a phone over a year, where the start would touch the next 1st', () => {
+    // Issue #361, answer 3: the start's month would touch the next 1st, so it
+    // is never named — the names start at the next month.
+    expect(namedAxisMonths(months(span(13)), true).map(m => m.label)).toEqual(['M1', 'M3', 'M5', 'M7', 'M9', 'M11'])
   })
 
-  it("keeps the positions, and names the start's month when the thinning that names the most months starts there", () => {
+  it("keeps the positions, and leaves the start's month out when it would touch the next", () => {
     const named = namedAxisMonths(months(span(13)), true)
-    expect(named[0].label).toBe('M0')
-    expect(named[0].position).toBe(0)
-    expect(named.map(m => m.position)).toEqual([0, 2 / 13, 4 / 13, 6 / 13, 8 / 13, 10 / 13, 12 / 13])
+    expect(named[0].label).toBe('M1')
+    expect(named[0].position).toBe(1 / 13)
+    expect(named.map(m => m.position)).toEqual([1 / 13, 3 / 13, 5 / 13, 7 / 13, 9 / 13, 11 / 13])
   })
+
+  it("on 26 December, a phone over a year names Jan Mar May Jul Sep Nov, never the start's December", () => {
+    // Issue #361, answer 3: December starts 5 days before the next 1st, so it
+    // would touch it and is never named; among the even thinnings naming the
+    // most months, the one starting at the earliest month wins — January, not
+    // February.
+    const { axis } = comingUpTimeline([], options({ period: 12, today: '2026-12-26' }))
+    expect(namedAxisMonths(axis.months, true).map(m => m.label)).toEqual(['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov'])
+  })
+
+  it('follows the rule over every day of a year, both widths, the three periods, with and without a late task', () => {
+    // Issue #361, answer 3 (doc/gui/dashboard.md, "Coming up", "The axis"):
+    // the named months sit far enough apart, form an even thinning, leave the
+    // start's month out when it would touch the next, and no other even
+    // thinning names more months, or as many from an earlier month.
+    for (let day = 0; day < 365; day++) {
+      const today = addDays('2026-01-01', day)
+      for (const isPhone of [true, false]) {
+        for (const period of [3, 6, 12] as const) {
+          for (const showLate of [false, true]) {
+            const tasks: ComingUpTask[] = showLate
+              ? [{ id: 1, name: 'Matrix Late', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -20, nextDueDate: addDays(today, -20), urgency: 1.5 }]
+              : []
+            const { axis } = comingUpTimeline(tasks, options({ period, today, showLate }))
+            const months = axis.months
+            const named = namedAxisMonths(months, isPhone)
+            const minGap = isPhone ? 30 / 300 : 30 / 560
+            const where = `today ${today}, phone ${isPhone}, period ${period}, late ${showLate}`
+            const indices = named.map(m => months.indexOf(m))
+            // An even thinning: the named indices form an arithmetic progression.
+            const step = indices.length > 1 ? indices[1] - indices[0] : 1
+            expect(indices.every((index, j) => j === 0 || index - indices[j - 1] === step), where).toBe(true)
+            // Far enough apart to read.
+            expect(
+              indices.every((index, j) => j === 0 || months[index].position - months[indices[j - 1]].position >= minGap),
+              where,
+            ).toBe(true)
+            // The start's month would touch the next: it is never named.
+            const startTouches = months.length > 1 && months[1].position - months[0].position < minGap
+            if (startTouches) expect(indices.includes(0), where).toBe(false)
+            // No other even thinning names more months, or as many from an earlier month.
+            const firstMin = startTouches ? 1 : 0
+            let most = 0
+            let earliest = months.length
+            for (let first = firstMin; first < months.length; first++) {
+              for (let stride = 1; stride <= months.length; stride++) {
+                const candidate: number[] = []
+                for (let index = first; index < months.length; index += stride) candidate.push(index)
+                const apart = candidate.every(
+                  (index, j) => j === 0 || months[index].position - months[candidate[j - 1]].position >= minGap,
+                )
+                if (!apart) continue
+                if (candidate.length > most) {
+                  most = candidate.length
+                  earliest = first
+                } else if (candidate.length === most && first < earliest) {
+                  earliest = first
+                }
+              }
+            }
+            expect(named.length, where).toBe(most)
+            if (startTouches) expect(indices[0], where).toBe(earliest)
+          }
+        }
+      }
+    }
+  }, 30000)
 })
 
 describe('textSideOf', () => {

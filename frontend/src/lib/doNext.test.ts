@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, someMayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
+import {
+  DO_NEXT_CARDS, doNextEmptyCounts, doNextEmptyMessages, doNextTasks, someMayBeOverdue, overdueCountText, seeMoreText,
+} from '@/lib/doNext'
 
 // Do next (doc/gui/dashboard.md, "Do next"): the overdue tasks not set
 // aside, most urgent first; the first three as cards, the rest unfolded.
@@ -58,15 +60,95 @@ describe('overdueCountText', () => {
   })
 })
 
-describe('doNextEmptyText', () => {
-  it('promises being up to date when no task may be overdue', () => {
-    expect(doNextEmptyText(false)).toBe(
-      'Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below.',
-    )
+describe('doNextEmptyCounts', () => {
+  it('counts the tasks set aside, the late ones among them, and whether some may be overdue', () => {
+    expect(doNextEmptyCounts([
+      { dueStatus: 'overdue' as const },
+      { dueStatus: 'overdue' as const, setAside: { reason: 'part', since: '2026-01-01' } },
+      { dueStatus: 'ok' as const, setAside: { reason: 'pro', since: '2026-01-01' } },
+      { dueStatus: 'incomplete' as const },
+    ])).toEqual({ mayBeOverdue: true, lateAside: 1, allAside: 2 })
+    expect(doNextEmptyCounts([])).toEqual({ mayBeOverdue: false, lateAside: 0, allAside: 0 })
+    expect(doNextEmptyCounts([{ dueStatus: 'ok' as const }])).toEqual({ mayBeOverdue: false, lateAside: 0, allAside: 0 })
+  })
+})
+
+describe('doNextEmptyMessages, the first message', () => {
+  it('congratulates when nothing may be overdue and no late task is set aside', () => {
+    expect(doNextEmptyMessages({ mayBeOverdue: false, lateAside: 0, allAside: 0 }).first).toEqual({
+      kind: 'green',
+      title: 'Well done!',
+      text: 'Nothing is late: you are up to date with every maintenance program.',
+    })
   })
 
-  it('promises nothing when some task may be overdue: the app cannot date it', () => {
-    expect(doNextEmptyText(true)).toBe('No task is known to be late.')
+  it('congratulates too when late tasks are set aside: every late task you can do now is done', () => {
+    expect(doNextEmptyMessages({ mayBeOverdue: false, lateAside: 2, allAside: 2 }).first).toEqual({
+      kind: 'green',
+      title: 'Well done!',
+      text: 'Every late task you can do now is done.',
+    })
+  })
+
+  it('promises nothing when some task may be overdue and none is set aside late', () => {
+    expect(doNextEmptyMessages({ mayBeOverdue: true, lateAside: 0, allAside: 0 }).first).toEqual({
+      kind: 'plain',
+      text: 'No task is known to be late.',
+    })
+  })
+
+  it('says no other task is known to be late when some may be overdue and late ones are set aside', () => {
+    expect(doNextEmptyMessages({ mayBeOverdue: true, lateAside: 1, allAside: 1 }).first).toEqual({
+      kind: 'plain',
+      text: 'No other task is known to be late.',
+    })
+  })
+})
+
+describe('doNextEmptyMessages, the info message', () => {
+  it('is absent when no task is set aside', () => {
+    expect(doNextEmptyMessages({ mayBeOverdue: false, lateAside: 0, allAside: 0 }).info).toBeNull()
+  })
+
+  it('counts the late tasks set aside, singular and plural', () => {
+    expect(doNextEmptyMessages({ mayBeOverdue: false, lateAside: 1, allAside: 1 }).info).toEqual({
+      text: '1 late task is set aside until you have what it needs.',
+      link: 'See it',
+    })
+    expect(doNextEmptyMessages({ mayBeOverdue: false, lateAside: 5, allAside: 5 }).info).toEqual({
+      text: '5 late tasks are set aside until you have what they need.',
+      link: 'See them',
+    })
+  })
+
+  it('counts the tasks set aside when none of them is late', () => {
+    expect(doNextEmptyMessages({ mayBeOverdue: false, lateAside: 0, allAside: 1 }).info).toEqual({
+      text: '1 task is set aside until you have what it needs.',
+      link: 'See it',
+    })
+    expect(doNextEmptyMessages({ mayBeOverdue: true, lateAside: 0, allAside: 2 }).info).toEqual({
+      text: '2 tasks are set aside until you have what they need.',
+      link: 'See them',
+    })
+  })
+
+  it('counts the late ones among the tasks set aside when only some are late', () => {
+    expect(doNextEmptyMessages({ mayBeOverdue: false, lateAside: 5, allAside: 6 }).info).toEqual({
+      text: '6 tasks are set aside until you have what they need, 5 of them late.',
+      link: 'See them',
+    })
+  })
+
+  it('shows in all four cases of the first message', () => {
+    const cases = [
+      { mayBeOverdue: false, lateAside: 0, allAside: 1 },
+      { mayBeOverdue: false, lateAside: 1, allAside: 1 },
+      { mayBeOverdue: true, lateAside: 0, allAside: 1 },
+      { mayBeOverdue: true, lateAside: 1, allAside: 1 },
+    ]
+    for (const counts of cases) {
+      expect(doNextEmptyMessages(counts).info, JSON.stringify(counts)).not.toBeNull()
+    }
   })
 })
 

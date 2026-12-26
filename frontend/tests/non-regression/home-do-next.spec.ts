@@ -214,7 +214,7 @@ test('Set aside on a card takes the task out of Do next, and Undo puts it back',
   expect(back.set_aside ?? null).toBeNull()
 })
 
-test('Do next says nothing is late, and promises nothing when a task may be overdue', async ({ page }) => {
+test('Do next congratulates when nothing is late, and promises nothing when a task may be overdue', async ({ page }) => {
   // The run shares one database, so the lists are stubbed.
   const equipment = {
     id: 990_001,
@@ -242,9 +242,8 @@ test('Do next says nothing is late, and promises nothing when a task may be over
 
   await page.goto('/')
   const section = page.locator('.do-next')
-  await expect(section).toContainText(
-    'Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below.',
-  )
+  await expect(section).toContainText('Well done!')
+  await expect(section).toContainText('Nothing is late: you are up to date with every maintenance program.')
 
   // A task that may be overdue: the app cannot promise more than that none is known to be late.
   stubTasks = [{
@@ -260,6 +259,96 @@ test('Do next says nothing is late, and promises nothing when a task may be over
   await page.reload()
   await expect(section).toContainText('No task is known to be late.')
   await expect(section).not.toContainText('Nothing is late')
+})
+
+test('Do next congratulates with a green tick and counts the tasks set aside, with a link to them', async ({ page }) => {
+  // The run shares one database, so the lists are stubbed.
+  const equipment = {
+    id: 990_011,
+    name: 'Do Next Messages Stub Boat',
+    tracks_hours: false,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  }
+  const aside = { reason: 'part', since: '2026-01-01' }
+  const task = (id: number, name: string, dueStatus: string, setAside?: unknown) => ({
+    id,
+    equipment_id: 990_011,
+    name,
+    due_status: dueStatus,
+    ...(setAside === undefined ? {} : { set_aside: setAside }),
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  })
+  // One OK task to start: since #325 slice 5 a space with no task yet is the
+  // empty space, whose Do next line is another text.
+  let stubTasks: unknown[] = [task(990_011, 'Do Next Messages OK', 'ok')]
+  await page.route(/\/api\/spaces\/[^/]+\/(equipments|tasks|interventions|groups)(\?.*)?$/, route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const path = new URL(route.request().url()).pathname
+    const list = path.endsWith('/equipments') ? [equipment] : path.endsWith('/tasks') ? stubTasks : []
+    return route.fulfill({ json: list })
+  })
+
+  await page.goto('/')
+  const section = page.locator('.do-next')
+  const done = section.locator('.do-next__done')
+  const info = section.locator('.do-next__aside')
+
+  // Nothing late and nothing set aside: the green message, with its tick, and no info.
+  await expect(done).toContainText('Well done!')
+  await expect(done).toContainText('Nothing is late: you are up to date with every maintenance program.')
+  await expect(done.locator('.do-next__done-icon')).toBeVisible()
+  await expect(info).toHaveCount(0)
+
+  // A late task set aside: still congratulated, and the info counts it, with its link.
+  stubTasks = [task(990_011, 'Do Next Messages OK', 'ok'), task(990_012, 'Do Next Messages Late', 'overdue', aside)]
+  await page.reload()
+  await expect(done).toContainText('Every late task you can do now is done.')
+  await expect(info).toContainText('1 late task is set aside until you have what it needs.')
+  await expect(info.locator('.do-next__aside-icon')).toBeVisible()
+  await expect(info.getByRole('link', { name: 'See it' })).toHaveAttribute('href', '/s/my-space/set-aside')
+
+  // None of the set-aside tasks is late: the info counts them without "late".
+  stubTasks = [
+    task(990_011, 'Do Next Messages OK', 'ok'),
+    task(990_012, 'Do Next Messages Aside OK', 'ok', aside),
+    task(990_013, 'Do Next Messages Aside Soon', 'due_soon', aside),
+  ]
+  await page.reload()
+  await expect(done).toContainText('Nothing is late: you are up to date with every maintenance program.')
+  await expect(info).toContainText('2 tasks are set aside until you have what they need.')
+  await expect(info.getByRole('link', { name: 'See them' })).toHaveAttribute('href', '/s/my-space/set-aside')
+
+  // Some late, some not: the info counts the late ones among them.
+  stubTasks = [
+    task(990_011, 'Do Next Messages OK', 'ok'),
+    task(990_012, 'Do Next Messages Aside OK', 'ok', aside),
+    task(990_013, 'Do Next Messages Aside Late', 'overdue', aside),
+  ]
+  await page.reload()
+  await expect(info).toContainText('2 tasks are set aside until you have what they need, 1 of them late.')
+
+  // A task that may be overdue: no congratulations and no tick, and the info stays.
+  stubTasks = [
+    task(990_011, 'Do Next Messages OK', 'ok'),
+    task(990_012, 'Do Next Messages Aside Late', 'overdue', aside),
+    { ...task(990_014, 'Do Next Messages Incomplete', 'incomplete'), kind: 'expiry', missing: ['expiry_date'] },
+  ]
+  await page.reload()
+  await expect(section).toContainText('No other task is known to be late.')
+  await expect(done).toHaveCount(0)
+  await expect(info).toContainText('1 late task is set aside until you have what it needs.')
+
+  // With a card in Do next the info message goes away: the Can't do yet section is enough.
+  stubTasks = [
+    task(990_011, 'Do Next Messages OK', 'ok'),
+    task(990_012, 'Do Next Messages Aside Late', 'overdue', aside),
+    task(990_015, 'Do Next Messages Overdue', 'overdue'),
+  ]
+  await page.reload()
+  await expect(section.locator('.do-next__grid .card')).toHaveCount(1)
+  await expect(info).toHaveCount(0)
 })
 
 test('on a phone, only the first card carries the buttons, and it is the largest', async ({ page }) => {

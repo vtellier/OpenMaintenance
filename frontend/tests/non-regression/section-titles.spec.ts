@@ -1,4 +1,5 @@
-import { apiPost, expect, test } from '../fixtures'
+import { API, apiPost, expect, test } from '../fixtures'
+import type { Page } from '../fixtures'
 import type { Locator } from '@playwright/test'
 
 /**
@@ -11,21 +12,47 @@ import type { Locator } from '@playwright/test'
  * (doc/gui/design.md, "Type, shape and pictures"). The headed parts keep
  * their head's margins; only the size changes.
  * Issue: #357, review.
+ *
+ * Issue #361, answer 8, extends this spec: every section title is 21 px and
+ * page and section titles take weight 800 everywhere (doc/gui/design.md,
+ * "Type, shape and pictures") — Home's "Do next", "Coming up", "Can't do
+ * yet", "Equipment" and "Hour meters" kept the browser's 24 px because no
+ * rule sized them, and the titles were 600, 700 or 800 depending on the
+ * page. Not concerned: the "may be overdue" title (16 px, weight 700), the
+ * titles inside the search panel, and the printed report.
  */
 
-/** The computed size and vertical margins of a heading. */
+/** The computed size, weight and vertical margins of a heading. */
 async function typeOf(h2: Locator) {
   return h2.evaluate(el => {
     const cs = getComputedStyle(el)
-    return { fontSize: cs.fontSize, marginTop: cs.marginTop, marginBottom: cs.marginBottom }
+    return { fontSize: cs.fontSize, fontWeight: cs.fontWeight, marginTop: cs.marginTop, marginBottom: cs.marginBottom }
   })
 }
 
-/** A section title takes the 21 px of the spec, tight above its content. */
+/** A section title takes the 21 px and weight 800 of the spec, tight above its content. */
 async function expectSectionTitle(h2: Locator, what: string) {
   await expect(h2).toBeVisible()
   const type = await typeOf(h2)
-  expect(type, what).toEqual({ fontSize: '21px', marginTop: '0px', marginBottom: '4px' })
+  expect(type, what).toEqual({ fontSize: '21px', fontWeight: '800', marginTop: '0px', marginBottom: '4px' })
+}
+
+/** The local today, as the app's today parameter reads it. */
+function today(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Sets a task aside through the API, as the form would. */
+async function setAsideViaApi(page: Page, taskId: number, reason: string) {
+  const res = await page.request.put(`${API}/tasks/${taskId}/set-aside?today=${today()}`, { data: { reason } })
+  expect(res.ok(), `PUT set-aside: ${await res.text()}`).toBeTruthy()
+}
+
+/** Deletes an equipment, its tasks and interventions with it. */
+async function deleteEquipment(page: Page, id: number) {
+  const res = await page.request.delete(`${API}/equipments/${id}`)
+  expect(res.ok(), `DELETE /equipments/${id}: ${await res.text()}`).toBeTruthy()
 }
 
 test('the task page section titles take the 21 px of the spec, tight above their content', async ({ page }) => {
@@ -85,5 +112,69 @@ test('the equipment page heads take the 21 px of the spec too', async ({ page })
     const h2 = page.getByRole('heading', { name, exact: true })
     await expect(h2).toBeVisible()
     await expect(h2, name).toHaveCSS('font-size', '21px')
+    await expect(h2, name).toHaveCSS('font-weight', '800')
   }
+})
+
+test('Home section titles take the 21 px and weight 800 of the spec', async ({ page }) => {
+  // An hour-tracked equipment with a task, and a task set aside, so every
+  // block of Home shows its title (#361, answer 8: they kept the browser's
+  // 24 px, no rule sizing them).
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Section Titles Home Boat', tracks_hours: true, hours: 50 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Section Titles Home Oil', months_interval: 12, hours_interval: 100 })
+  const aside = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Section Titles Home Filter', months_interval: 6 })
+  await setAsideViaApi(page, aside.id, 'professional')
+
+  await page.goto('/s/my-space/')
+  for (const name of ['Do next', 'Coming up', "Can't do yet", 'Equipment', 'Hour meters']) {
+    const h2 = page.getByRole('heading', { name, exact: true })
+    await expect(h2, name).toBeVisible()
+    await expect(h2, name).toHaveCSS('font-size', '21px')
+    await expect(h2, name).toHaveCSS('font-weight', '800')
+  }
+
+  await deleteEquipment(page, eq.id)
+})
+
+test('the page titles take the weight 800 of the spec', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Section Titles Weight Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Section Titles Weight Oil', months_interval: 12 })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
+  // The task page, the equipment page, History and the past-work page: their
+  // h1 all read the .page h1 rule, which held weight 700 (#361, answer 8).
+  for (const path of [`/s/my-space/tasks/${task.id}`, `/s/my-space/equipments/${eq.id}`, '/s/my-space/history', `/s/my-space/history/${inv.id}`]) {
+    await page.goto(path)
+    const h1 = page.locator('.page h1').first()
+    await expect(h1, path).toBeVisible()
+    await expect(h1, path).toHaveCSS('font-weight', '800')
+  }
+
+  await deleteEquipment(page, eq.id)
+})
+
+test('the Can\'t do yet page section titles take the 21 px and weight 800 of the spec', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Section Titles Aside Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Section Titles Aside Oil', months_interval: 12 })
+  await setAsideViaApi(page, task.id, 'professional')
+  await page.goto('/s/my-space/set-aside')
+  // The per-reason sections matched no h2 rule and kept the browser's 24 px
+  // and bold (#361, answer 8: every section title is 21 px, weight 800).
+  const h2 = page.getByRole('heading', { name: 'Needs a professional', exact: true })
+  await expect(h2).toBeVisible()
+  await expect(h2).toHaveCSS('font-size', '21px')
+  await expect(h2).toHaveCSS('font-weight', '800')
+
+  await deleteEquipment(page, eq.id)
+})
+
+test('the search page section titles take the 21 px and weight 800 of the spec', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Section Titles Search Boat' })
+  await page.goto('/s/my-space/search?q=Section+Titles+Search')
+  // The per-kind result sections matched no h2 rule either (#361, answer 8).
+  const h2 = page.getByRole('heading', { name: 'Equipment', exact: true })
+  await expect(h2).toBeVisible()
+  await expect(h2).toHaveCSS('font-size', '21px')
+  await expect(h2).toHaveCSS('font-weight', '800')
+
+  await deleteEquipment(page, eq.id)
 })

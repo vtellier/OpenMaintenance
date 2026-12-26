@@ -6,7 +6,7 @@ Everything that was done in the space, newest first, and the page of each past w
 
 Path `/s/:slug/history`.
 
-- **One section per year.** Each row: a picture (its first photo, or a check mark centred on its tile), what was done, its equipment and the start of its comment, and its date on the right, ending at the right edge of the row on a phone as on a computer. The title is never cut: it wraps.
+- **One section per year.** Each row: a picture (its first photo, or a check mark centred on its tile, with [the photo count](./photos.md#where-they-show) when the job has 2 or more), what was done, its equipment and the start of its comment, and its date on the right, ending at the right edge of the row on a phone as on a computer. The title is never cut: it wraps.
 - The page's own **+ Log work**, top right, is a [secondary button](./design.md#common-parts): the screen's one coral button is the navigation's **Log work** ([design.md](./design.md#colors)).
 - **A row opens the [past-work page](#past-work-page).** It has no button.
 - **On a computer** (1024 px and wider), the row also shows the reading, the place and who did it, in columns that stay aligned.

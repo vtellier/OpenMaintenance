@@ -63,7 +63,7 @@ test('with an equipment and a task, nothing due, Do next says nothing is late, w
 
   await page.goto('/')
   await expect(page.locator('.do-next')).toContainText(
-    'Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below.',
+    'Nothing is late: you are up to date with every maintenance program.',
   )
   await expect(page.getByText("You're all caught up. Nothing due right now.")).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Add your first equipment' })).toHaveCount(0)

@@ -31,14 +31,90 @@ export function someMayBeOverdue(tasks: ReadonlyArray<Pick<Task, 'dueStatus'>>):
 }
 
 /**
- * What Do next says when no task is late (doc/gui/dashboard.md, "Do next").
- * When some task may be overdue, the app cannot promise more than that no
- * task is known to be late.
+ * The three counts that decide what Do next says when it has no card
+ * (doc/gui/dashboard.md, "Do next"), over the tasks Home already uses.
  */
-export function doNextEmptyText(hasMayBeOverdue: boolean): string {
-  return hasMayBeOverdue
-    ? 'No task is known to be late.'
-    : 'Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below.'
+export interface DoNextEmptyCounts {
+  /** At least one incomplete task, set aside or not: the app cannot promise that nothing is late. */
+  mayBeOverdue: boolean
+  /** Set aside and overdue. */
+  lateAside: number
+  /** Set aside, whatever their due status. */
+  allAside: number
+}
+
+type CountedTask = Pick<Task, 'dueStatus'> & { setAside?: unknown }
+
+/** The counts of Do next's messages when it has no card. */
+export function doNextEmptyCounts(tasks: ReadonlyArray<CountedTask>): DoNextEmptyCounts {
+  return {
+    mayBeOverdue: someMayBeOverdue(tasks),
+    lateAside: tasks.filter(t => t.setAside != null && t.dueStatus === 'overdue').length,
+    allAside: tasks.filter(t => t.setAside != null).length,
+  }
+}
+
+/**
+ * The first message of Do next when it has no card: a congratulations with
+ * its title when nothing may be overdue, a plain line otherwise (the app
+ * cannot promise more than that no task is known to be late).
+ */
+export type DoNextFirstMessage =
+  | { kind: 'green'; title: string; text: string }
+  | { kind: 'plain'; text: string }
+
+/** The info message under the first: what is set aside, and the link to it. */
+export interface DoNextInfoMessage {
+  text: string
+  /** "See them", "See it" for one. */
+  link: string
+}
+
+/**
+ * What Do next says when it has no card (doc/gui/dashboard.md, "Do next"):
+ * the first message, then the info message when at least one task is set
+ * aside, in all four cases of the first.
+ */
+export function doNextEmptyMessages(counts: DoNextEmptyCounts): {
+  first: DoNextFirstMessage
+  info: DoNextInfoMessage | null
+} {
+  const { mayBeOverdue, lateAside, allAside } = counts
+  const first: DoNextFirstMessage = mayBeOverdue
+    ? { kind: 'plain', text: lateAside === 0 ? 'No task is known to be late.' : 'No other task is known to be late.' }
+    : {
+        kind: 'green',
+        title: 'Well done!',
+        text: lateAside === 0
+          ? 'Nothing is late: you are up to date with every maintenance program.'
+          : 'Every late task you can do now is done.',
+      }
+  return { first, info: allAside === 0 ? null : setAsideInfo(allAside, lateAside) }
+}
+
+/** The info message: the tasks set aside, the late ones among them, and the link to the Can't do yet page. */
+function setAsideInfo(allAside: number, lateAside: number): DoNextInfoMessage {
+  const link = allAside === 1 ? 'See it' : 'See them'
+  if (lateAside === 0) {
+    return {
+      link,
+      text: allAside === 1
+        ? '1 task is set aside until you have what it needs.'
+        : `${allAside} tasks are set aside until you have what they need.`,
+    }
+  }
+  if (lateAside === allAside) {
+    return {
+      link,
+      text: allAside === 1
+        ? '1 late task is set aside until you have what it needs.'
+        : `${allAside} late tasks are set aside until you have what they need.`,
+    }
+  }
+  return {
+    link,
+    text: `${allAside} tasks are set aside until you have what they need, ${lateAside} of them late.`,
+  }
 }
 
 /** The button under the cards that unfolds the other overdue tasks as rows, and folds them back. */
