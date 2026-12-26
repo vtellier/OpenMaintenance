@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"testing"
 
@@ -181,4 +182,43 @@ func TestPutEquipmentPhoto_FromRefusesWhatIsNotAnOwnPhoto(t *testing.T) {
 		})
 	}
 	assertMainPhoto(t, e, otherID, other.Name)
+}
+
+// "Stop using as main photo" keeps the photo and no other takes its place,
+// also not one added later: the equipment has photos and no main one.
+func TestDeleteEquipmentMainPhoto_KeepsThePhoto(t *testing.T) {
+	e, h, baseDir := newTestServer(t)
+	id := seedEquipment(t, h)
+	first := mustAddEquipmentPhoto(t, e, id, "plate.png")
+	mustAddEquipmentPhoto(t, e, id, "purchase.png")
+	stop := func() {
+		t.Helper()
+		rec := request(e, http.MethodDelete, "/api/equipments/"+itoa(id)+"/photo")
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("DELETE photo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+		}
+	}
+
+	stop()
+
+	assertMainPhoto(t, e, id, "")
+	got := search(t, e, nil, "my-space", url.Values{"q": {"Engine"}})
+	if len(got.Equipments.Items) != 1 || got.Equipments.Items[0].PhotoURL != "" {
+		t.Errorf("search = %+v, want the equipment with no photo", got.Equipments.Items)
+	}
+	if n := equipmentPhotoRows(t, h, id); n != 2 {
+		t.Errorf("equipment_photos has %d rows, want 2", n)
+	}
+	if n := countFiles(t, equipmentPhotoDir(baseDir, id)); n != 2 {
+		t.Errorf("%d files in the photo directory, want 2", n)
+	}
+	if rec := request(e, http.MethodGet, first.Url); rec.Code != http.StatusOK {
+		t.Errorf("serve the unmarked photo: expected 200, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	// Again, when there is none.
+	stop()
+
+	mustAddEquipmentPhoto(t, e, id, "later.png")
+	assertMainPhoto(t, e, id, "")
 }

@@ -178,13 +178,13 @@ func (h *Handler) GetEquipmentPhoto(ctx echo.Context, id int, filename string, p
 	return h.servePhoto(ctx, attachments.EquipmentPhotoOwner(id), filename, sizeParam(params.Size))
 }
 
-// DeleteEquipmentPhoto removes the equipment's photo and answers 204, also
-// when it has none.
+// DeleteEquipmentPhoto stops using the equipment's main photo, keeping the
+// photo, and answers 204, also when there is none.
 func (h *Handler) DeleteEquipmentPhoto(ctx echo.Context, id int) error {
 	if _, ok, err := h.loadEquipment(ctx, id); !ok {
 		return err
 	}
-	if err := h.attachments().DeleteOwner(attachments.EquipmentPhotoOwner(id)); err != nil {
+	if err := h.attachments().UnsetMain(attachments.EquipmentPhotoOwner(id)); err != nil {
 		return attachmentError(ctx, err)
 	}
 	return ctx.NoContent(204)

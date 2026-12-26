@@ -85,6 +85,12 @@ func (s *Store) SetMainFrom(source Owner, name string, o Owner) (Attachment, err
 	return a, err
 }
 
+// UnsetMain stops using o's main attachment, if it has one. Every attachment
+// is kept, and no other takes its place.
+func (s *Store) UnsetMain(o Owner) error {
+	return unsetMain(s.db, o)
+}
+
 // insertMain adds the row of the file at relPath at the end of o's and makes
 // it the main one, in one transaction.
 func (s *Store) insertMain(o Owner, relPath, originalName string) (Attachment, error) {

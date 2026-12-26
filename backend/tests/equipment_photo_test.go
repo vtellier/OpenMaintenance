@@ -99,17 +99,18 @@ func TestEquipmentPhoto_UploadServeDelete(t *testing.T) {
 		t.Errorf("served %d bytes, want the %d uploaded", rec.Body.Len(), len(pngBytes))
 	}
 
-	// DELETE removes the row and the file, and answers 204 again when there
-	// is none.
+	// DELETE stops using it as the main photo, keeping it (#365), and answers
+	// 204 again when there is none.
 	rec = request(e, http.MethodDelete, "/api/equipments/"+itoa(id)+"/photo")
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("delete: expected 204, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	if n := equipmentPhotoRows(t, h, id); n != 0 {
-		t.Errorf("equipment_photos has %d rows after the delete, want 0", n)
+	assertMainPhoto(t, e, id, "")
+	if n := equipmentPhotoRows(t, h, id); n != 1 {
+		t.Errorf("equipment_photos has %d rows after the delete, want 1", n)
 	}
-	if n := countFiles(t, equipmentPhotoDir(baseDir, id)); n != 0 {
-		t.Errorf("%d files remain in the photo directory after the delete, want 0", n)
+	if n := countFiles(t, equipmentPhotoDir(baseDir, id)); n != 1 {
+		t.Errorf("%d files in the photo directory after the delete, want 1", n)
 	}
 	rec = request(e, http.MethodDelete, "/api/equipments/"+itoa(id)+"/photo")
 	if rec.Code != http.StatusNoContent {
@@ -164,7 +165,7 @@ func TestEquipmentPhoto_UnknownEquipment(t *testing.T) {
 }
 
 // A photo whose row exists but whose file is gone is served as 404 and can
-// still be deleted.
+// still be deleted, by its name.
 func TestEquipmentPhoto_MissingFile(t *testing.T) {
 	e, h, baseDir := newTestServer(t)
 	id := seedEquipment(t, h)
@@ -181,8 +182,8 @@ func TestEquipmentPhoto_MissingFile(t *testing.T) {
 	if rec.Code != http.StatusNoContent {
 		t.Errorf("delete a missing file: expected 204, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	if n := equipmentPhotoRows(t, h, id); n != 0 {
-		t.Errorf("equipment_photos has %d rows after the delete, want 0", n)
+	if n := equipmentPhotoRows(t, h, id); n != 1 {
+		t.Errorf("equipment_photos has %d rows after the delete, want 1", n)
 	}
 }
 
@@ -394,8 +395,8 @@ func listEquipmentAnswers(t *testing.T, e *echo.Echo) []equipmentAnswer {
 	return list
 }
 
-// The equipment's answers carry its photo as `photo`, a File object, absent
-// when it has none (doc/data-model.md, "Visual identity"). Its address
+// The equipment's answers carry its main photo as `photo`, a File object,
+// absent when it has none (doc/data-model.md, "Visual identity"). Its address
 // changes with each new photo, so a browser never shows the old one.
 func TestEquipmentAnswer_CarriesItsPhoto(t *testing.T) {
 	e, h, _ := newTestServer(t)
@@ -443,7 +444,7 @@ func TestEquipmentAnswer_CarriesItsPhoto(t *testing.T) {
 	}
 	assertPhoto(getEquipmentAnswer(t, e, id), replaced)
 
-	// Removed, the answers carry no photo again.
+	// No longer used, the answers carry no photo again.
 	if rec := request(e, http.MethodDelete, "/api/equipments/"+itoa(id)+"/photo"); rec.Code != http.StatusNoContent {
 		t.Fatalf("delete photo: expected 204, got %d (%s)", rec.Code, rec.Body.String())
 	}
