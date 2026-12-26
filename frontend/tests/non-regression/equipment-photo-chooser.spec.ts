@@ -72,6 +72,12 @@ test('a job\'s photo chosen in the chooser is copied, and marked there as the ma
   await expect(chooserOf(page)).toHaveCount(0)
   await expect(page.locator('.equipment-picture').getByRole('img', { name: 'chooser-job Engine' })).toBeVisible()
   expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('chooser-job-task.png')
+
+  // The chooser now offers the copy in place of the job's photo, marked Main.
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
+  await page.getByRole('button', { name: 'Change' }).click()
+  await expect(choice(page, 'chooser-job-task.png')).toContainText('Main')
+  expect(await offered(page)).toEqual(['chooser-job-own-1.png', 'chooser-job-own-2.png', 'chooser-job-task.png'])
 })
 
 test('Upload a new one adds the photo at the end as the main one; a refusal shows its reason and keeps the chooser open', async ({ page, expectErrors }) => {
