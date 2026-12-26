@@ -765,6 +765,13 @@ code {
   margin-bottom: 32px;
 }
 
+/* The first section clears the page title by the prototype's column gap
+   (24 px, .col { gap: 24px }), not by the h1's 8 px alone (#357). The h1's
+   bottom margin and this top margin collapse to the larger one, 24 px. */
+.page > h1 + .settings-section {
+  margin-top: 24px;
+}
+
 .settings-section__title {
   margin: 0 0 16px;
   font-size: var(--text-section-title);

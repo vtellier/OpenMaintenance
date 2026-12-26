@@ -105,3 +105,18 @@ test("the equipment page: a part's first row clears its head by the prototype's 
     }).toPass()
   }
 })
+
+test("Settings: the first section clears the page title by the prototype's 24 px column gap", async ({ page }) => {
+  await page.goto('/settings')
+  // The h1 of the real page only (section.page), not a loading state's.
+  const h1 = page.locator('section.page').getByRole('heading', { name: 'Settings', level: 1 })
+  await expect(h1).toBeVisible()
+  // The first section's title: Spaces when signed in, Account on an open
+  // instance — the same rule clears whichever comes first.
+  const firstTitle = page.locator('.settings-section__title').first()
+  await expect(firstTitle).toBeVisible()
+  await expect(async () => {
+    const gap = await verticalGap(h1, firstTitle)
+    expect(Math.abs(gap - 24), 'the page title and the first section keep a 24 px gap').toBeLessThanOrEqual(2)
+  }).toPass()
+})
