@@ -103,7 +103,7 @@ backup:
   keep: 7               # Number of backups to retain (0 = unlimited)
 
 auth:
-  allow_insecure_sign_in: false  # Allow passwords over plain HTTP from public addresses
+  allow_insecure_sign_in: false  # Allow passwords and access tokens over plain HTTP from public addresses
 
 mcp:
   enabled: true       # Let AI agents connect at /mcp with an access token

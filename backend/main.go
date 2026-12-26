@@ -102,8 +102,9 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 	}))
 }
 
-// accessToken is what an access token looks like, anywhere in a line.
-var accessToken = regexp.MustCompile(db.TokenPrefix + `[A-Za-z0-9_-]{20,}`)
+// accessToken is what an access token looks like, anywhere in a line. An
+// address is logged as it was sent, so the percent-encoded forms count too.
+var accessToken = regexp.MustCompile(`(?i:omt(?:_|%5f))[A-Za-z0-9_%-]{20,}`)
 
 // redactTokens keeps a token that a client put where it does not belong (the
 // address, the user agent) out of the request log.

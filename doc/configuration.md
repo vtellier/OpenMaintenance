@@ -31,7 +31,7 @@ backup:
   keep: 7               # Number of backups to retain (0 = unlimited)
 
 auth:
-  allow_insecure_sign_in: false  # Allow passwords over plain HTTP from public addresses
+  allow_insecure_sign_in: false  # Allow passwords and access tokens over plain HTTP from public addresses
 
 mcp:
   enabled: true       # Let AI agents connect at /mcp with an access token
@@ -51,7 +51,7 @@ mcp:
 | `backup.enabled` | `true` | Take a backup on every startup (see [Backups](#backups)) |
 | `backup.path` | `./backups` | Directory where backups are written. Relative paths are resolved from the binary's directory |
 | `backup.keep` | `7` | Number of backups to retain; older ones are deleted. `0` keeps them all |
-| `auth.allow_insecure_sign_in` | `false` | Accept a password (signing in, a set-password link, Change password) sent over plain HTTP from a public address. Leave it `false` unless something else encrypts the traffic. See [accounts.md — Plain HTTP](./accounts.md#plain-http) |
+| `auth.allow_insecure_sign_in` | `false` | Accept a password (signing in, a set-password link, Change password, creating an access token) and, on every request to `/mcp`, an access token sent over plain HTTP from a public address. Leave it `false` unless something else encrypts the traffic. See [accounts.md — Plain HTTP](./accounts.md#plain-http) and [mcp.md](./mcp.md) |
 | `mcp.enabled` | `true` | The MCP server for AI agents at `/mcp`. It opens nothing until someone creates an access token. `false` answers `404` there. See [mcp.md](./mcp.md) |
 
 ## Behaviour

@@ -14,12 +14,13 @@ import (
 // two-space case to backend/mcp_test.go.
 var tools = []tool{listSpaces}
 
-// tool is one tool: its name, the level it takes, and how to add it to the
-// server of a caller.
+// tool is one tool: its name, the level it takes, the API routes it may call,
+// and how to add it to the server of a caller.
 type tool struct {
-	name  string
-	level Level
-	add   func(*mcp.Server, Caller)
+	name   string
+	level  Level
+	routes []string
+	add    func(*mcp.Server, Caller)
 }
 
 // call asks the API for one of the tool's routes, sending in as JSON (nil
@@ -38,7 +39,7 @@ func define[In, Out any](level Level, name, description string, routes []string,
 		Description: description,
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: level == Read, DestructiveHint: &destructive, OpenWorldHint: &closed},
 	}
-	return tool{name: name, level: level, add: func(s *mcp.Server, caller Caller) {
+	return tool{name: name, level: level, routes: routes, add: func(s *mcp.Server, caller Caller) {
 		api := func(ctx context.Context, method, path string, in, out any) error {
 			return ask(ctx, caller.API, routes, method, path, in, out)
 		}

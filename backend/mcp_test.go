@@ -687,10 +687,91 @@ func TestMCP_ATokenInAnAddressIsNotLogged(t *testing.T) {
 	token := w.token(t, w.alice, nil).Token
 	w.send(nil, http.MethodPost, "/mcp?token="+token, callListSpaces, func(r *http.Request) { r.Header.Set("User-Agent", token) })
 	w.send(nil, http.MethodGet, "/mcp/"+token, nil)
+	// The log holds the address as it was sent, percent-encoding included.
+	secret := strings.TrimPrefix(token, "omt_")
+	w.send(nil, http.MethodGet, "/mcp?token=omt%5F"+secret, nil)
+	w.send(nil, http.MethodGet, "/mcp/omt%5f"+secret, nil)
 
 	lines := w.access.String()
-	if strings.Contains(lines, strings.TrimPrefix(token, "omt_")) || !strings.Contains(lines, "omt_[redacted]") {
+	if strings.Contains(lines, secret) || !strings.Contains(lines, "omt_[redacted]") {
 		t.Errorf("request log:\n%s", lines)
+	}
+}
+
+// inProcess is the API as a tool of this token calls it, whatever routes the
+// real tools declare: the checks below are the ones every later tool relies on.
+func (w *mcpWorld) inProcess(t *testing.T, token string) func(routes []string, method, path, body string) (int, string) {
+	t.Helper()
+	use, ok, err := db.FindAccessToken(w.h.DB, token, time.Now())
+	if err != nil || !ok {
+		t.Fatalf("find the token: %v %v", ok, err)
+	}
+	api := w.h.NewTokenAPI("/api")(use)
+	return func(routes []string, method, path, body string) (int, string) {
+		var raw []byte
+		if body != "" {
+			raw = []byte(body)
+		}
+		status, answer := api(context.Background(), routes, method, path, raw)
+		return status, string(answer)
+	}
+}
+
+func TestMCP_ARouteTheToolDidNotDeclareIsRefused(t *testing.T) {
+	w := newMCPWorld(t)
+	// alice is an admin: only the list of routes keeps her token from these.
+	call := w.inProcess(t, w.token(t, w.alice, map[string]any{"level": "delete"}).Token)
+	declared := []string{"GET /spaces"}
+	if status, body := call(declared, http.MethodGet, "/spaces", ""); status != http.StatusOK {
+		t.Fatalf("a declared route: %d (%s)", status, body)
+	}
+	before := dump(t, w.h.DB)
+	for _, c := range []struct{ method, path, body string }{
+		{http.MethodGet, "/accounts", ""},
+		{http.MethodDelete, "/accounts/bob", ""},
+		{http.MethodGet, "/account/tokens", ""},
+		{http.MethodPost, "/spaces", `{"name":"Mine now"}`},
+		{http.MethodPost, "/spaces/my-space/invites", ""},
+		{http.MethodDelete, "/spaces/my-space", ""},
+	} {
+		if status, body := call(declared, c.method, c.path, c.body); status != http.StatusForbidden {
+			t.Errorf("%s %s: %d (%s), want 403", c.method, c.path, status, body)
+		}
+	}
+	if dump(t, w.h.DB) != before {
+		t.Error("a refused route changed the database")
+	}
+}
+
+func TestMCP_RowsAndSlugsOfAnUntickedSpaceAreNotThere(t *testing.T) {
+	w := newMCPWorld(t)
+	add := func(slug string) int {
+		var made struct{ ID int }
+		if err := json.Unmarshal(w.ok(t, w.alice, http.MethodPost, "/api/spaces/"+slug+"/equipments", map[string]any{"name": "Engine"}, http.StatusCreated), &made); err != nil {
+			t.Fatal(err)
+		}
+		return made.ID
+	}
+	ticked, unticked := add("my-space"), add("alices-house")
+	call := w.inProcess(t, w.token(t, w.alice, nil).Token)
+	declared := []string{"GET /equipments/:id", "GET /spaces/:slug/equipments"}
+	get := func(path string) (int, string) { return call(declared, http.MethodGet, path, "") }
+
+	for _, path := range []string{fmt.Sprintf("/equipments/%d", ticked), "/spaces/my-space/equipments"} {
+		if status, body := get(path); status != http.StatusOK || !strings.Contains(body, "Engine") {
+			t.Errorf("%s: %d (%s)", path, status, body)
+		}
+	}
+	// The same answer as for what does not exist.
+	for path, missing := range map[string]string{
+		fmt.Sprintf("/equipments/%d", unticked): "/equipments/999999",
+		"/spaces/alices-house/equipments":       "/spaces/nowhere/equipments",
+	} {
+		status, body := get(path)
+		wantStatus, want := get(missing)
+		if status != http.StatusNotFound || status != wantStatus || body != want {
+			t.Errorf("%s: %d (%s), want as %s: %d (%s)", path, status, body, missing, wantStatus, want)
+		}
 	}
 }
 
