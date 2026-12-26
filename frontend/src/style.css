@@ -3327,6 +3327,13 @@ a.space-row:hover {
   padding: 0;
 }
 
+/* The 32 px are the report's own exception (doc/gui/report.md). */
+.arrange-row__handle,
+.button.arrange-row__move {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .report-task__handle,
 .arrange-row__handle {
   border: 0;

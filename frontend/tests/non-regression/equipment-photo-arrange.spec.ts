@@ -182,3 +182,17 @@ test('dragging a photo to the edge of the screen in a form that does not scroll 
 
   expect(await page.evaluate(() => window.scrollY)).toBe(before)
 })
+
+test('the handle and the move buttons are at least 44 px, with no sideways scroll on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await equipmentPage(page, 'Arrange Size Engine', ['size-1.png', 'IMG_20261226_163012_a_long_name.png'])
+  await arrangeButton(page).click()
+  const controls = form(page).locator('.arrange-row button')
+  await expect(controls).toHaveCount(6)
+  for (const control of await controls.all()) {
+    const box = await control.boundingBox()
+    expect(box!.width).toBeGreaterThanOrEqual(44)
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})
