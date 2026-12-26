@@ -7,8 +7,9 @@ Two screens: the **list** of all equipment, and the **page** of a single one. (T
 Titled **Equipment**, with **Add** beside the title.
 
 - **Cards**, in a grid: two per row on a phone, as many as fit on a computer.
-- **Groups** are **collapsible sections** holding the cards of their equipments. An equipment with **no group** is a card at the same level as the sections. There is no "No group" section.
-- **Order**: sections and top-level cards **together, alphabetically by name**, ignoring case. When a group and an equipment have the same name, the group comes first. The cards inside a section are sorted alphabetically too. Equipments with the same name are ordered by creation (`id`). A manual order is out of scope.
+- **Groups** are **collapsible sections** holding the cards of their equipments. An equipment with **no group** is a card at the top level, before the sections. There is no "No group" section.
+- **Order**: the equipments with **no group first**, then the **groups**; each of the two **alphabetically by name**, ignoring case. The cards inside a section are sorted alphabetically too. Equipments with the same name are ordered by creation (`id`). A manual order is out of scope.
+- A group is a **plain section**: no box around it, and its cards are as wide as the top-level ones.
 
 ### Card
 
@@ -31,7 +32,7 @@ Titled **Equipment**, with **Add** beside the title.
 
 ### Section header
 
-- The group's **icon** (emoji, 🗂️ by default), its **name** and the **number of its equipments** the section shows: "🗂️ Winches · 4". Its decommissioned ones count only while **Show out of service** is checked.
+- The group's **icon** (emoji, 🗂️ by default), its **name** at section-title size ([design.md](./design.md)) and the **number of its equipments** the section shows: "🗂️ Winches · 4". Its decommissioned ones count only while **Show out of service** is checked.
 - The **worst line** among its cards, in the order of the card's table: "3 overdue" (the tasks of all its cards), "1 may be overdue", "No reading yet", or "Due soon". Nothing when all is well. A collapsed group therefore never hides an equipment that needs attention.
 - A **⋯** menu with **Rename**, **Change icon** and **Delete** ([Manage a group](#flow-manage-a-group)).
 - Clicking the header, outside its menu, collapses or expands the section. A chevron shows which. Sections are **expanded by default**; the choice is remembered **per browser**, for each group.
