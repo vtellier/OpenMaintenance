@@ -30,6 +30,8 @@ const SPEC: Record<string, { light: string; dark: string }> = {
   sky: { light: '#cfe3f3', dark: '#1d3f56' },
   leaf: { light: '#dcebd2', dark: '#2c4527' },
   dot: { light: '#1c7f93', dark: '#6cc7d6' },
+  // Issue #361, answer 1: the tick of Home's green Do next message, on leaf.
+  done: { light: '#2b7a3d', dark: '#8fd99a' },
 }
 
 describe('the color tokens of the look', () => {
@@ -122,10 +124,12 @@ describe('the color tokens of the look', () => {
   })
 
   // Icons and outlines: 3:1. The timeline's dot sits on the timeline (soft)
-  // and on the page (bg).
+  // and on the page (bg). Issue #361, answer 1: the tick of Home's green Do
+  // next message sits on leaf (contrast 4.26 light and 6.32 dark).
   const iconPairs: [string, string][] = [
     ['dot', 'soft'],
     ['dot', 'bg'],
+    ['done', 'leaf'],
   ]
 
   test.each(iconPairs)('icon %s on %s keeps 3:1 in both themes', (fg, bg) => {
