@@ -87,6 +87,7 @@
   --peach: #573a20;
   --sky: #1d3f56;
   --leaf: #2c4527;
+  --done: #8fd99a;
   --dot: #6cc7d6;
   /* The tabs' height, home indicator included, so the message and the
      floating button clear the bar (review of #319). */
@@ -119,6 +120,7 @@
   --peach: #f9d9b8;
   --sky: #cfe3f3;
   --leaf: #dcebd2;
+  --done: #2b7a3d;
   --dot: #1c7f93;
   /* The tabs' height, home indicator included, so the message and the
      floating button clear the bar (review of #319). */
@@ -538,6 +540,57 @@ a { color: var(--link); }
 
 .do-next__empty {
   margin: 14px 0 0;
+}
+
+/* Do next's two messages when it has no card (doc/gui/dashboard.md, "Do
+   next"): blocks as wide as the section, the card radius, a 28 px icon on
+   the left and the text beside it — 14 px above the first, 10 px between
+   the two. Not dismissible, no animation; the icons are decorative, the
+   text carries the meaning. */
+.do-next__done,
+.do-next__aside {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+}
+
+.do-next__done {
+  margin-top: 14px;
+  background: var(--leaf);
+  color: var(--ink);
+}
+
+.do-next__done-icon {
+  color: var(--done);
+}
+
+.do-next__aside {
+  margin-top: 10px;
+  background: var(--mint);
+  color: var(--ink);
+}
+
+.do-next__aside-icon {
+  color: var(--ink);
+}
+
+.do-next__done-title,
+.do-next__done-text,
+.do-next__aside-text {
+  margin: 0;
+}
+
+.do-next__done-title {
+  font-weight: 700;
+}
+
+/* The info message's link sits on the right, in the link color every plain
+   link takes. */
+.do-next__aside-link {
+  margin-left: auto;
+  flex: none;
 }
 
 .do-next__add {

@@ -214,7 +214,7 @@ test('Set aside on a card takes the task out of Do next, and Undo puts it back',
   expect(back.set_aside ?? null).toBeNull()
 })
 
-test('Do next says nothing is late, and promises nothing when a task may be overdue', async ({ page }) => {
+test('Do next congratulates when nothing is late, and promises nothing when a task may be overdue', async ({ page }) => {
   // The run shares one database, so the lists are stubbed.
   const equipment = {
     id: 990_001,
@@ -242,9 +242,8 @@ test('Do next says nothing is late, and promises nothing when a task may be over
 
   await page.goto('/')
   const section = page.locator('.do-next')
-  await expect(section).toContainText(
-    'Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below.',
-  )
+  await expect(section).toContainText('Well done!')
+  await expect(section).toContainText('Nothing is late: you are up to date with every maintenance program.')
 
   // A task that may be overdue: the app cannot promise more than that none is known to be late.
   stubTasks = [{

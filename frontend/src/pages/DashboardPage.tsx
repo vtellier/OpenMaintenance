@@ -22,7 +22,7 @@ import type { ComingUp, ComingUpAxis, ComingUpLine, ComingUpPeriod, ComingUpTask
 import {
   COMING_UP_PERIODS, readComingUpPeriod, readShowLate, showLateOrDefault, writeComingUpPeriod, writeShowLate,
 } from '@/lib/comingUpPrefs'
-import { DO_NEXT_CARDS, doNextEmptyText, doNextTasks, someMayBeOverdue, overdueCountText, seeMoreText } from '@/lib/doNext'
+import { DO_NEXT_CARDS, doNextEmptyCounts, doNextEmptyMessages, doNextTasks, overdueCountText, seeMoreText } from '@/lib/doNext'
 import {
   EMPTY_CANT_DO_YET_TEXT, EMPTY_COMING_UP_TEXT, EMPTY_DO_NEXT_TEXT, EMPTY_EQUIPMENT_TEXT, emptySpaceAdd, isEmptySpace,
 } from '@/lib/emptySpace'
@@ -268,7 +268,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           <span className="do-next__count">{overdueCountText(overdue.length)}</span>
         </div>
         {overdue.length === 0 ? (
-          <p className="do-next__empty">{doNextEmptyText(someMayBeOverdue(tasks))}</p>
+          <DoNextEmpty slug={slug} tasks={tasks} />
         ) : (
           <>
             <div className="do-next__grid">
@@ -555,6 +555,46 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
         </section>
       </main>
       {tourOpen && <Tour onClose={closeTour} />}
+    </>
+  )
+}
+
+interface DoNextEmptyProps {
+  slug: string
+  tasks: TaskRow[]
+}
+
+/**
+ * What Do next shows when it has no card (doc/gui/dashboard.md, "Do next"):
+ * the first message — a green congratulations with its tick when nothing may
+ * be overdue, a plain line otherwise —, then the info message that counts the
+ * tasks set aside, with the link to the Can't do yet page, when there are
+ * any. The icons are decorative: the text carries the meaning.
+ */
+function DoNextEmpty({ slug, tasks }: DoNextEmptyProps) {
+  const { first, info } = doNextEmptyMessages(doNextEmptyCounts(tasks))
+  return (
+    <>
+      {first.kind === 'green' ? (
+        <div className="do-next__done">
+          <Icon name="tick" size={28} className="do-next__done-icon" />
+          <div>
+            <p className="do-next__done-title">{first.title}</p>
+            <p className="do-next__done-text">{first.text}</p>
+          </div>
+        </div>
+      ) : (
+        <p className="do-next__empty">{first.text}</p>
+      )}
+      {info !== null && (
+        <div className="do-next__aside">
+          <Icon name="info" size={28} className="do-next__aside-icon" />
+          <p className="do-next__aside-text">{info.text}</p>
+          <a className="do-next__aside-link" href={spacePath(slug, '/set-aside')}>
+            {info.link}
+          </a>
+        </div>
+      )}
     </>
   )
 }

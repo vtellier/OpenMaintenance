@@ -248,7 +248,7 @@ test('with one task Home works: Do next says nothing is late, Equipment cards it
 
   await page.goto('/')
   await expect(page.locator('.do-next')).toContainText(
-    'Nothing is late: you are up to date with every maintenance program. The next work is in the timeline below.',
+    'Nothing is late: you are up to date with every maintenance program.',
   )
   const section = page.locator('.home-equipment')
   await expect(section.getByRole('link', { name: 'See all 1' })).toHaveAttribute('href', '/s/my-space/equipments')
