@@ -18,7 +18,8 @@ import (
 
 // convertAVIF decodes the AV1-coded HEIF in data — its main picture only —
 // and answers the JPEG to store for it and the original name to keep, its
-// extension changed to .jpg, as convertHEIC does for a HEIC.
+// extension changed to .jpg, as convertHEIC does for a HEIC, under the same
+// lock.
 func convertAVIF(data []byte, originalName string) (out []byte, name string, err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -27,8 +28,6 @@ func convertAVIF(data []byte, originalName string) (out []byte, name string, err
 		}
 	}()
 
-	copyMu.Lock()
-	defer copyMu.Unlock()
 	defer debug.FreeOSMemory()
 
 	// The limits are read from the headers before anything is decoded.

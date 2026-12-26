@@ -113,9 +113,10 @@ func classifyFTYP(b []byte) heifCoding {
 // convertHEIC decodes the HEVC-coded HEIF in data — its main picture only —
 // and answers the JPEG to store for it and the original name to keep, its
 // extension changed to .jpg. The picture is decoded to its own colour
-// planes, one thread on the caller's goroutine, one decoding at a time
-// under the small copies' lock; a panic in the decoder becomes the refusal
-// rather than a stopped server. data is changed: its video part is hidden.
+// planes, one thread on the caller's goroutine, one decoding at a time: the
+// caller holds the small copies' lock (readAndConvert). A panic in the
+// decoder becomes the refusal rather than a stopped server. data is changed:
+// its video part is hidden.
 //
 // The geometry the file declares is applied exactly once, on the planes:
 // the clean aperture — the decoder applies one that falls on the chroma
@@ -135,8 +136,6 @@ func convertHEIC(data []byte, originalName string) (out []byte, name string, err
 		}
 	}()
 
-	copyMu.Lock()
-	defer copyMu.Unlock()
 	// The memory of a conversion goes back to the system, and none of it is
 	// left for the next one to add to.
 	defer debug.FreeOSMemory()

@@ -156,21 +156,32 @@ func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.R
 	return staged{relPath: relPath, absPath: absPath, originalName: originalName}, nil
 }
 
-// stageConverted stores the JPEG a HEIC or AVIF upload converts to (#363): the
-// whole upload read under the kind's cap, converted, and written under a
-// fresh random name with a .jpg extension, flushed and closed as stage
-// writes an upload. A refused or failed upload leaves no file behind.
-func (s *Store) stageConverted(o Owner, originalName string, consumed []byte, src io.Reader,
-	convert func(data []byte, originalName string) ([]byte, string, error)) (staged, error) {
-	k := o.kind
-	data, err := io.ReadAll(io.LimitReader(io.MultiReader(bytes.NewReader(consumed), src), k.maxSize+1))
+// converter is convertHEIC or convertAVIF.
+type converter func(data []byte, originalName string) ([]byte, string, error)
+
+// readAndConvert reads a whole upload under the kind's cap and converts it,
+// under the small copies' lock: one conversion at a time, and the uploads
+// waiting for theirs are not read into memory yet (#363). The lock is held
+// while src is read, so src must be an upload already received, as a parsed
+// form is, never a connection.
+func readAndConvert(k *Kind, originalName string, src io.Reader, convert converter) ([]byte, string, error) {
+	copyMu.Lock()
+	defer copyMu.Unlock()
+	data, err := io.ReadAll(io.LimitReader(src, k.maxSize+1))
 	if err != nil {
-		return staged{}, err
+		return nil, "", err
 	}
 	if int64(len(data)) > k.maxSize {
-		return staged{}, k.TooLarge()
+		return nil, "", k.TooLarge()
 	}
-	jpegBytes, name, err := convert(data, originalName)
+	return convert(data, originalName)
+}
+
+// stageConverted stores the JPEG a HEIC or AVIF upload converts to (#363): the
+// upload read and converted, and the JPEG written under a fresh random name with a .jpg extension, flushed and closed as stage
+// writes an upload. A refused or failed upload leaves no file behind.
+func (s *Store) stageConverted(o Owner, originalName string, consumed []byte, src io.Reader, convert converter) (staged, error) {
+	jpegBytes, name, err := readAndConvert(o.kind, originalName, io.MultiReader(bytes.NewReader(consumed), src), convert)
 	if err != nil {
 		return staged{}, err
 	}
