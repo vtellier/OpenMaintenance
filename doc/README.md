@@ -25,7 +25,7 @@ This folder contains the **features, specifications and the security guide** of 
   - [interventions.md](./gui/interventions.md) — Log work: one job or several
   - [history.md](./gui/history.md) — History and past-work page
   - [search.md](./gui/search.md) — Search in a space
-  - [photos.md](./gui/photos.md) — Photos and documents: grids, viewer, equipment photo
+  - [photos.md](./gui/photos.md) — Photos and documents: grids, viewer, equipment photos
   - [report.md](./gui/report.md) — Printable equipment report
   - [spaces.md](./gui/spaces.md) — New space, space page (members, invites, leave, delete), Create your first space
   - [settings.md](./gui/settings.md) — App-wide settings (theme, etc.)

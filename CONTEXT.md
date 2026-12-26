@@ -94,8 +94,12 @@ A day on the calendar (`YYYY-MM-DD`) with no time of day and no timezone: an int
 _Avoid_: Timestamp (for these), datetime
 
 **Attachment**:
-A file the user adds to an equipment (a document, e.g. a manual or an invoice), its own photo, or a photo to a task or to an intervention.
+A file the user adds: a document (e.g. a manual or an invoice) or a photo to an equipment, or a photo to a task or to an intervention.
 _Avoid_: Upload, blob, file
+
+**Main photo**:
+The one of an equipment's own photos that stands for it wherever it is shown. Optional: an equipment can have photos and no main photo, and its icon then stands in.
+_Avoid_: Cover, avatar, primary picture, the equipment's photo
 
 ### Access
 

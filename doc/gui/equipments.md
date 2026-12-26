@@ -13,7 +13,7 @@ Titled **Equipment**, with **Add** beside the title.
 
 ### Card
 
-- **Picture**: the [photo](./photos.md#equipment-photo), or the emoji.
+- **Picture**: the [main photo](./photos.md#main-photo), or the emoji.
 - **Name**, on two lines at most.
 - **One line on how it stands**, the first of these that applies:
 
@@ -68,12 +68,12 @@ Computer
 +----------------------------------------------------------------+
 ```
 
-1. **Picture**, with **Add its photo** when there is none.
+1. **Picture**: the [main photo](./photos.md#main-photo), or the emoji with **Add its photo**.
 2. **Name**, then the **notes** (the description) as muted text at the body's size — 16 px ([design.md](./design.md#type-shape-and-pictures)) — right under it, with their line breaks and their web addresses as links. "Out of service since 3 Mar 2024" when it is.
 3. **Hour meter** (only when it tracks hours): "512 h, read 12 days ago", with **Update**. In the `warning` color after 7 days, on an equipment in service. "No reading yet" with **Enter the reading** when there is none. Once it has a [replacement](../data-model.md#hour-meter-replacement), the total follows: "1,491 h, 2,925 h in total".
 4. **Maintenance program**, "What the manufacturer asks for, and how often.", with **Add**: the [task rows](./tasks.md#task-row).
 5. **Report** and **Export** ([tasks.md](./tasks.md#export-tasks)).
-6. **Photos**: its own, its tasks' and its past work's, newest first ([photos.md](./photos.md#photo-grid)). "No photos yet. Those you add to tasks and past work appear here too."
+6. **Photos**, with **Arrange** and **Add a photo**: its own in [their order](./photos.md#order-of-the-photos), then its tasks' and its past work's, newest first ([photos.md](./photos.md#photo-grid)). "No photos yet. Those you add to tasks and past work appear here too."
 7. **Documents**, with **Add** ([photos.md](./photos.md#documents)). "No documents yet. Its manual is a good start."
 8. **Done before**: the 6 latest interventions, of any kind, with **Log work**, then **See all in the history**, which opens [History](./history.md#filters) for this equipment. "Nothing logged yet." Each row holds a picture (the job's first photo, or a check mark, with [the photo count](./photos.md#where-they-show) when the job has 2 or more), what was done, the start of its comment and the date on the right — no equipment name, the page being about it — and the whole row opens the [past-work page](./history.md#past-work-page), where editing and deleting live.
 9. **About**: in service since, out of service since, group, and the day it was added. A date that is not given is left out, except **In service since** while a task lacks its starting point: "Not given", with **Give the date**.
@@ -101,8 +101,8 @@ Filling the value clears it everywhere at once. A decommissioned equipment is ne
 
 - **Name** (required).
 - **Notes** (optional).
-- **Photo** (edit only, saved at once): **Add its photo**, or **Change** and **Remove**.
-- **Icon**: the emoji shown until there is a photo, 🔧 by default, from a searchable emoji picker with **Reset**.
+- **Main photo** (edit only, saved at once): **Add its photo**, or **Change** and **Show the icon instead** ([photos.md](./photos.md#main-photo)).
+- **Icon**: the emoji shown while there is no main photo, 🔧 by default, from a searchable emoji picker with **Reset**.
 - **Group** (optional, "No group" by default): [the Group picker](#the-group-picker).
 - **In service since** (optional): "The app counts from this date for work never done."
 - **Out of service since** (edit only, optional): see [below](#flow-decommission-an-equipment).
