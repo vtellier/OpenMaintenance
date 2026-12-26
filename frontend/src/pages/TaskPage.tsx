@@ -490,7 +490,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
               : timing !== null && <p className={`task-timing text-${timing.color}`}>{timing.long}</p>}
           </div>
           {task.setAside != null && (
-            <div className="set-aside-note">
+            <div className={'set-aside-note set-aside-note--' + task.setAside.reason}>
               <p className="set-aside-note__title">{setAsideNoteTitle(task.setAside.reason)}</p>
               {setAsideNoteDetail(task.setAside) !== '' && (
                 <p className="set-aside-note__detail">{setAsideNoteDetail(task.setAside)}</p>

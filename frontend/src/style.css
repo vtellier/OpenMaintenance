@@ -3821,14 +3821,36 @@ div.doc-row__open {
 
 /* The set-aside note of the task page (doc/gui/tasks.md, "Task page"): why
    the task is in "Can't do yet", who or what and the return date, and the
-   actions on it. */
+   actions on it. It takes its reason's color, as Home's Can't do yet tiles
+   do (doc/gui/dashboard.md, "Can't do yet"). */
 .set-aside-note {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 12px 16px;
   border-radius: var(--radius-card);
+}
+
+.set-aside-note--professional {
+  background: var(--sky);
+}
+
+.set-aside-note--part {
+  background: var(--peach);
+}
+
+.set-aside-note--moment {
+  background: var(--leaf);
+}
+
+.set-aside-note--other {
   background: var(--mint);
+}
+
+/* Its buttons sit on the page color, so they stay visible on the note's
+   color, as the hour-meter note's do (doc/gui/design.md, "Common parts"). */
+.set-aside-note .button {
+  background: var(--bg);
 }
 
 .set-aside-note__title {

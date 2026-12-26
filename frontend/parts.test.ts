@@ -125,6 +125,21 @@ describe('Home against the prototype', () => {
   })
 })
 
+// Issue #357, slice 4: the task page against the approved prototype
+describe('the task page against the prototype', () => {
+  test("the set-aside note takes its reason's color, as Home's tiles", () => {
+    expect(blockOf('.set-aside-note {')).not.toContain('background')
+    expect(blockOf('.set-aside-note--professional {')).toContain('background: var(--sky)')
+    expect(blockOf('.set-aside-note--part {')).toContain('background: var(--peach)')
+    expect(blockOf('.set-aside-note--moment {')).toContain('background: var(--leaf)')
+    expect(blockOf('.set-aside-note--other {')).toContain('background: var(--mint)')
+  })
+
+  test("the note's buttons sit on the page color, visible on the note", () => {
+    expect(blockOf('.set-aside-note .button {')).toContain('background: var(--bg)')
+  })
+})
+
 describe('the page top bar of the new look', () => {
   test('Back is a touch target of 44 px at least', () => {
     const block = blockOf('.topbar__back {')
