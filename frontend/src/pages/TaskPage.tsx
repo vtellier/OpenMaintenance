@@ -10,6 +10,7 @@ import { Message } from '@/components/Message'
 import { MoreMenu } from '@/components/MoreMenu'
 import { PageLoading } from '@/components/PageLoading'
 import { PageTopBar } from '@/components/PageTopBar'
+import { PhotoCount } from '@/components/PhotoCount'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import { Photos } from '@/components/Photos'
 import { TaskFormModal } from '@/components/TaskFormModal'
@@ -569,6 +570,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                   {inv.photoUrl != null
                     ? <img src={photoThumbnailUrl(inv.photoUrl, 'small')} alt="" />
                     : <Icon name="check" />}
+                  <PhotoCount count={inv.photoCount} />
                 </span>
                 <span className="list-row__text">
                   <span className="list-row__title">

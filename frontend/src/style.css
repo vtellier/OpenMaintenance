@@ -2223,7 +2223,10 @@ code {
 
 .history-item__thumb {
   /* 52 px square, like the app's other list rows (ListRow) and the approved
-     prototype. */
+     prototype. Positioned so the photo count of a job with 2 photos or more
+     sits over its bottom right corner (doc/gui/photos.md, "Where they
+     show"). */
+  position: relative;
   flex: 0 0 52px;
   width: 52px;
   height: 52px;
@@ -2250,6 +2253,32 @@ code {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* The number of photos on a past-work row's picture (doc/gui/photos.md,
+   "Where they show"): a pill over the bottom right corner of the 52 px
+   picture, 3 px from its edges, from 2 photos up — the number alone in 12 px
+   text of weight 700, ink background, bg text. Shared by the History and
+   Done before rows (.history-item__thumb) and the task page's Done N times
+   rows (.list-row__thumb), which stay identical; both tiles are positioned.
+   The pill's own rounded corner stays inside the tile's 14 px radius, so the
+   tile's overflow: hidden does not clip it. */
+.photo-count {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .history-item__text {
@@ -3492,6 +3521,9 @@ a.space-row:hover {
 }
 
 .list-row__thumb {
+  /* Positioned so the photo count of a past-work row sits over its bottom
+     right corner (doc/gui/photos.md, "Where they show"). */
+  position: relative;
   width: 52px;
   height: 52px;
   flex: none;
