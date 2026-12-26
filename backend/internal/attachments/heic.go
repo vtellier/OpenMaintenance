@@ -145,9 +145,16 @@ func convertHEIC(data []byte, originalName string) (out []byte, name string, err
 	copyMu.Lock()
 	defer copyMu.Unlock()
 
+	// The limits are read from the header before anything is decoded, and
+	// the decoder is held to the same pixel limit as a backstop.
+	limit, err := heicFrameLimit(data)
+	if err != nil {
+		return nil, "", err
+	}
+
 	geo := parseHEIFGeometry(data)
 
-	img, ci, err := heic.DecodeColor(bytes.NewReader(data), heic.Options{Threads: 1, ToYCbCr: true})
+	img, ci, err := heic.DecodeColor(bytes.NewReader(data), heic.Options{Threads: 1, ToYCbCr: true, FrameSizeLimit: limit})
 	if err != nil {
 		return nil, "", refusal{ErrUnreadable, photoUnreadableReason}
 	}
