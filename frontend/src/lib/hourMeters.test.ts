@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import {
-  READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, hourMetersText, hourMetersTitle,
+  READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue,
   meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, readingAgeText,
   saveReadMeters, withMeterReadings,
 } from '@/lib/hourMeters'
@@ -73,23 +73,6 @@ describe('readingAgeText', () => {
     expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(60) }), NOW)).toBe('60 days ago')
     expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(61) }), NOW)).toBe('2 months ago')
     expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(95) }), NOW)).toBe('3 months ago')
-  })
-})
-
-describe('hourMetersTitle', () => {
-  it('names the one meter, then counts them', () => {
-    expect(hourMetersTitle([equipment({ name: 'Main engine' })])).toBe("Main engine's hour meter is due for a reading")
-    expect(hourMetersTitle([equipment(), equipment({ id: 2 })])).toBe('2 hour meters are due for a reading')
-  })
-})
-
-describe('hourMetersText', () => {
-  it('gives each equipment with the age of its reading, then why it matters', () => {
-    const list = [
-      equipment({ id: 1, name: 'Tender outboard', hours: null, hoursUpdatedAt: undefined }),
-      equipment({ id: 2, name: 'Main engine', hoursUpdatedAt: daysAgo(12) }),
-    ]
-    expect(hourMetersText(list, NOW)).toBe('Tender outboard no reading yet, Main engine 12 days ago. Work counted in hours depends on it.')
   })
 })
 
@@ -176,8 +159,13 @@ describe('saveReadMeters', () => {
 
 describe('readMetersMessage', () => {
   it('reads Hour meter updated., then Hour meters updated.', () => {
-    expect(readMetersMessage(1)).toBe('Hour meter updated.')
-    expect(readMetersMessage(2)).toBe('Hour meters updated.')
+    expect(readMetersMessage(1, 0)).toBe('Hour meter updated.')
+    expect(readMetersMessage(2, 0)).toBe('Hour meters updated.')
+  })
+
+  it('adds how many more tasks are overdue when the new readings made them overdue', () => {
+    expect(readMetersMessage(1, 1)).toBe('Hour meter updated. 1 more overdue.')
+    expect(readMetersMessage(2, 2)).toBe('Hour meters updated. 2 more overdue.')
   })
 })
 

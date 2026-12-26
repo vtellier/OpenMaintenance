@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   HOUR_METER_ROWS_SHOWN, hourBarOf, hourMeterRows, hourMetersSeeMoreText, hoursLeftInDueSoonWindow, moreWithinText,
   nextHourTask, othersWithinTenHours, overdueByHoursCount, overdueByHoursText, readingAgeWarning, readingLineText,
+  reminderLineText, sectionMeterEquipments,
 } from '@/lib/hourMeterRows'
+import type { HourMeterRow } from '@/lib/hourMeterRows'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 
 // The rows of Home's Hour meters block (doc/gui/dashboard.md, "Hour
@@ -303,5 +305,78 @@ describe('hourMeterRows: as the spec draws the block', () => {
       moreText: '',
       warning: false,
     })
+  })
+})
+
+describe('reminderLineText: the reminder line at the top of the section', () => {
+  const bar = {
+    taskId: 11, name: 'Oil change', usedText: '59 of 100 h used', leftText: '41 h left',
+    fill: 0.59, warning: false, moreText: '',
+  }
+
+  function row(fields: Partial<HourMeterRow> = {}): HourMeterRow {
+    return {
+      equipmentId: 1,
+      name: 'Main engine',
+      readingText: '1,284 h, read 12 days ago',
+      readingWarning: true,
+      next: null,
+      overdueText: '',
+      ...fields,
+    }
+  }
+
+  it('names the one meter due, with the second sentence when it shows hours left', () => {
+    expect(reminderLineText([{ id: 1, name: 'Main engine' }], [row({ next: bar })])).toBe(
+      'Main engine is due for a reading. If it has run since, fewer hours are left than shown.',
+    )
+  })
+
+  it('counts the meters due, with the second sentence when one of them shows hours left', () => {
+    const due = [{ id: 1, name: 'Main engine' }, { id: 2, name: 'Tender outboard' }]
+    expect(reminderLineText(due, [row({ next: bar }), row({ equipmentId: 2, name: 'Tender outboard' })])).toBe(
+      '2 are due for a reading. If they have run since, fewer hours are left than shown.',
+    )
+  })
+
+  it('drops the second sentence when none of the due meters shows hours left', () => {
+    expect(reminderLineText([{ id: 1, name: 'Main engine' }], [row()])).toBe('Main engine is due for a reading.')
+    expect(reminderLineText([{ id: 1, name: 'Main engine' }, { id: 2, name: 'Tender' }], [row(), row({ equipmentId: 2 })])).toBe(
+      '2 are due for a reading.',
+    )
+    // A bar on a meter that is not due does not bring the second sentence back.
+    expect(reminderLineText([{ id: 1, name: 'Main engine' }], [row(), row({ equipmentId: 2, next: bar })])).toBe(
+      'Main engine is due for a reading.',
+    )
+  })
+})
+
+describe('sectionMeterEquipments: what Update opens the form for', () => {
+  function row(equipmentId: number): HourMeterRow {
+    return {
+      equipmentId,
+      name: 'Meter',
+      readingText: '100 h, read today',
+      readingWarning: false,
+      next: null,
+      overdueText: '',
+    }
+  }
+
+  it('holds every equipment of the section, in the rows order', () => {
+    const equipments = [
+      equipment({ id: 1, name: 'Main engine' }),
+      equipment({ id: 2, name: 'Watermaker' }),
+      equipment({ id: 3, name: 'Tender outboard' }),
+    ]
+    expect(sectionMeterEquipments(equipments, [row(2), row(1), row(3)]).map(eq => eq.name)).toEqual([
+      'Watermaker',
+      'Main engine',
+      'Tender outboard',
+    ])
+  })
+
+  it('drops a row whose equipment the list did not give', () => {
+    expect(sectionMeterEquipments([equipment({ id: 2 })], [row(2), row(9)]).map(eq => eq.id)).toEqual([2])
   })
 })

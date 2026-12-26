@@ -217,3 +217,34 @@ export function hourMeterRows(equipments: readonly MeterEquipment[], tasks: read
     }
   })
 }
+
+/**
+ * The reminder line at the top of the section (doc/gui/dashboard.md, "Hour
+ * meters"): "Main engine is due for a reading. If it has run since, fewer
+ * hours are left than shown.", or "2 are due for a reading. If they have run
+ * since, fewer hours are left than shown.". The second sentence only when one
+ * of the due equipments shows hours left — a bar; with none, the first
+ * sentence alone.
+ */
+export function reminderLineText(due: readonly Pick<EquipmentRow, 'id' | 'name'>[], rows: readonly HourMeterRow[]): string {
+  const dueIds = new Set(due.map(eq => eq.id))
+  const hoursLeftShown = rows.some(row => dueIds.has(row.equipmentId) && row.next != null)
+  const first = due.length === 1
+    ? `${due[0]?.name ?? ''} is due for a reading.`
+    : `${due.length} are due for a reading.`
+  if (!hoursLeftShown) return first
+  return due.length === 1
+    ? `${first} If it has run since, fewer hours are left than shown.`
+    : `${first} If they have run since, fewer hours are left than shown.`
+}
+
+/**
+ * Every equipment of the section, in the rows' order: what the Update button
+ * opens the form for when nothing is due (doc/gui/dashboard.md, "Hour
+ * meters"). A row whose equipment the list did not give is dropped.
+ */
+export function sectionMeterEquipments(equipments: readonly EquipmentRow[], rows: readonly HourMeterRow[]): EquipmentRow[] {
+  return rows
+    .map(row => equipments.find(eq => eq.id === row.equipmentId))
+    .filter((eq): eq is EquipmentRow => eq != null)
+}
