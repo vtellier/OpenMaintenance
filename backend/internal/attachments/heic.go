@@ -3,11 +3,9 @@ package attachments
 import (
 	"bytes"
 	"encoding/binary"
-	"image/jpeg"
 	"io"
 	"log"
-	"path/filepath"
-	"strings"
+	"runtime/debug"
 
 	"github.com/gen2brain/h265/heic"
 )
@@ -30,9 +28,6 @@ import (
 // name keeps its extension changed to .jpg.
 
 const (
-	// heicJPEGQuality is the quality the JPEG of a converted photo is
-	// encoded at.
-	heicJPEGQuality = 90
 	// maxFTYPBox caps how much of an ftyp box is read to classify an
 	// upload: the brands live in its first bytes, and a box larger than
 	// this is not a photo's.
@@ -121,7 +116,7 @@ func classifyFTYP(b []byte) heifCoding {
 // extension changed to .jpg. The picture is decoded to its own colour
 // planes, one thread on the caller's goroutine, one decoding at a time
 // under the small copies' lock; a panic in the decoder becomes the refusal
-// rather than a stopped server.
+// rather than a stopped server. data is changed: its video part is hidden.
 //
 // The geometry the file declares is applied exactly once, on the planes:
 // the clean aperture — the decoder applies one that falls on the chroma
@@ -131,9 +126,8 @@ func classifyFTYP(b []byte) heifCoding {
 // orientation; the EXIF orientation is the fallback for a file that
 // carries neither box. The colour the file declares is converted to what
 // the JPEG carries — full-range BT.601, 8 bits, sRGB, transparency on
-// white — and the JPEG is written at quality 90 with no metadata of its
-// own, so the small copies and a download stay upright. Any failure
-// becomes the "could not be read" refusal.
+// white — and the JPEG is written with no metadata of its own, so the small
+// copies and a download stay upright. Any failure becomes a refusal.
 func convertHEIC(data []byte, originalName string) (out []byte, name string, err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -144,53 +138,36 @@ func convertHEIC(data []byte, originalName string) (out []byte, name string, err
 
 	copyMu.Lock()
 	defer copyMu.Unlock()
+	// The memory of a conversion goes back to the system, and none of it is
+	// left for the next one to add to.
+	defer debug.FreeOSMemory()
 
-	// The limits are read from the header before anything is decoded, and
-	// the decoder is held to the same pixel limit as a backstop.
-	limit, err := heicFrameLimit(data)
+	hideMovie(data)
+	// The limits are read from the headers before anything is decoded.
+	limit, err := checkHEIC(data)
 	if err != nil {
 		return nil, "", err
 	}
+	return convertHEICAtLimit(data, originalName, limit)
+}
 
-	geo := parseHEIFGeometry(data)
-
+// convertHEICAtLimit is convertHEIC once the file is checked: the decode,
+// held to the pixel limit as a backstop, then the conversion. The memory
+// measurement test calls it directly, at a limit the check would refuse, to
+// measure what the limit protects against.
+func convertHEICAtLimit(data []byte, originalName string, limit int) ([]byte, string, error) {
+	f, ok := parseHEIF(data)
+	if !ok {
+		return nil, "", refusal{ErrUnreadable, photoUnreadableReason}
+	}
 	img, ci, err := heic.DecodeColor(bytes.NewReader(data), heic.Options{Threads: 1, ToYCbCr: true, FrameSizeLimit: limit})
 	if err != nil {
 		return nil, "", refusal{ErrUnreadable, photoUnreadableReason}
 	}
-
-	if geo.clap != nil {
-		b := img.Bounds()
-		if x, y, cw, ch, ok := cleanAperture(*geo.clap, b.Dx(), b.Dy()); ok &&
-			(x != 0 || y != 0 || cw != b.Dx() || ch != b.Dy()) {
-			img = cropPlanes(img, b.Min.X+x, b.Min.Y+y, cw, ch)
-		}
+	exif, err := heic.RawExif(bytes.NewReader(data))
+	if err != nil {
+		exif = nil
 	}
-
-	if geo.irot != nil || geo.imir != nil {
-		t := turn{}
-		if geo.irot != nil {
-			t.angle = *geo.irot
-		}
-		if geo.imir != nil {
-			switch *geo.imir {
-			case 0:
-				t.mirror = mirrorTopBottom
-			case 1:
-				t.mirror = mirrorLeftRight
-			}
-		}
-		img = rotatePlanes(img, t)
-	} else if raw, rerr := heic.RawExif(bytes.NewReader(data)); rerr == nil {
-		img = rotatePlanes(img, turnFromEXIF(exifOrientation(raw)))
-	}
-
-	img = jpegImage(img, ci)
-
-	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: heicJPEGQuality}); err != nil {
-		return nil, "", refusal{ErrUnreadable, photoUnreadableReason}
-	}
-	name = strings.TrimSuffix(originalName, filepath.Ext(originalName)) + ".jpg"
-	return buf.Bytes(), name, nil
+	colour := colourInfo{primaries: ci.Primaries, matrix: ci.Matrix, fullRange: ci.FullRange, icc: ci.ICCP}
+	return encodeConverted(img, colour, f.geometry(), exif, originalName)
 }

@@ -179,6 +179,20 @@ What a HEIC photo's conversion to JPEG applies (#363, [ADR 0016](./adr/0016-heic
 
 AVIF follows the same rules when a later slice of #363 accepts it.
 
+### Limits of a conversion
+
+A conversion adds at most 300 MB of memory, whatever the file. The limits are read from the headers before anything is decoded, and the kind of the picture is read from the coded pictures themselves, not from what the boxes claim.
+
+| Picture | Pixel limit |
+|---------|-------------|
+| 8 bits per channel | 50 megapixels |
+| 4:2:2 or 4:4:4 colour together with transparency | 30 megapixels |
+| more than 8 bits per channel | 14 megapixels |
+
+Above its limit, a photo is refused with `413` and the reason `the photo has more than N megapixels`, N being that limit.
+
+Refused with `415`, `this photo could not be read`, because a small file could otherwise ask for unbounded work: a grid with more tiles than its size accounts for, items that name the same bytes over and over, an item holding more than one picture or more than 16 slices, and a picture that is not intra-coded. The video part of a file (`moov`) is never read.
+
 ## Response shapes
 
 ### `File` object

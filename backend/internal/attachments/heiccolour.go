@@ -3,8 +3,6 @@ package attachments
 import (
 	"image"
 	"math"
-
-	"github.com/gen2brain/h265/heic"
 )
 
 // Issue #363, slice 3 (doc/file-storage.md, "HEIC and AVIF photos"; ADR
@@ -51,11 +49,11 @@ func matrixNeedsConversion(matrix uint16) bool {
 // and wins over the colour codes; without one, the CICP primaries codes
 // 11 and 12 — under which the files this converter meets declare P3 — do.
 // Any other profile reads as sRGB.
-func isDisplayP3(ci heic.ColorInfo) bool {
-	if len(ci.ICCP) > 0 {
-		return iccIsDisplayP3(ci.ICCP)
+func isDisplayP3(ci colourInfo) bool {
+	if len(ci.icc) > 0 {
+		return iccIsDisplayP3(ci.icc)
 	}
-	return ci.Primaries == 11 || ci.Primaries == 12
+	return ci.primaries == 11 || ci.primaries == 12
 }
 
 // p3ToSRGB is the linear-light matrix converting Display P3 to sRGB, both
@@ -168,19 +166,19 @@ func inv3x3(m [3][3]float64) [3][3]float64 {
 
 // jpegImage answers img ready for the JPEG encoder: the colour the file
 // declares applied — matrix and range, Display P3 to sRGB, more than 8 bits
-// reduced to 8 — and transparency composited on white. A picture already
-// full-range BT.601 in sRGB, 8 bits, without alpha is answered unchanged,
-// its planes going to the encoder untouched.
-func jpegImage(img image.Image, ci heic.ColorInfo) image.Image {
+// reduced to 8 — and transparency composited on white. A colour picture comes
+// out in 4:2:0 planes, which is what the encoder writes; one already so, in
+// full-range BT.601 and sRGB, is answered unchanged.
+func jpegImage(img image.Image, ci colourInfo) image.Image {
 	p3 := isDisplayP3(ci)
 	switch m := img.(type) {
 	case *image.Gray:
-		if ci.FullRange {
+		if ci.fullRange {
 			return img
 		}
 		return expandGrayRange(m)
 	case *image.YCbCr:
-		if !p3 && !matrixNeedsConversion(ci.Matrix) && ci.FullRange {
+		if !p3 && !matrixNeedsConversion(ci.matrix) && ci.fullRange && m.SubsampleRatio == image.YCbCrSubsampleRatio420 {
 			return img
 		}
 		return convertYCbCrPlanes(m, nil, ci, p3)
@@ -220,15 +218,15 @@ func expandGrayRange(m *image.Gray) *image.Gray {
 // convertYCbCrPlanes answers the YCbCr picture m — with its alpha plane
 // when alpha is not nil — converted to full-range BT.601 4:2:0 planes, a
 // few rows at a time.
-func convertYCbCrPlanes(m *image.YCbCr, alpha *image.NYCbCrA, ci heic.ColorInfo, p3 bool) *image.YCbCr {
+func convertYCbCrPlanes(m *image.YCbCr, alpha *image.NYCbCrA, ci colourInfo, p3 bool) *image.YCbCr {
 	b := m.Bounds()
 	w, h := b.Dx(), b.Dy()
-	kr, kg, kb := yuvCoeffs(ci.Matrix)
+	kr, kg, kb := yuvCoeffs(ci.matrix)
 	crCoef, cbCoef := 2*(1-kr), 2*(1-kb)
 
 	biasY, rangeY := 0.0, 255.0
 	biasUV, rangeUV := 128.0, 255.0
-	if !ci.FullRange {
+	if !ci.fullRange {
 		biasY, rangeY = 16, 219
 		biasUV, rangeUV = 128, 224
 	}
