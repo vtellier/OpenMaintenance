@@ -32,14 +32,22 @@ test('a set-aside task page is the full width of a phone, even with short texts'
   const note = page.locator('.set-aside-note')
   await expect(note).toBeVisible()
 
-  // Full width: the note spans the page's content, like the top bar above it,
-  // which no column rule narrows (doc/gui/tasks.md, "Task page").
+  // Full width: the note spans the page's content width — the content box of
+  // main.app-content, which no column rule narrows (doc/gui/tasks.md, "Task
+  // page"). The top bar is not the reference: since #357 it sits 10 px outside
+  // the page margin on each side (doc/gui/navigation.md, "Pages below a
+  // section"), so it is wider than the page's content by design.
   const noteBox = await note.boundingBox()
-  const barBox = await page.locator('.topbar').boundingBox()
+  const content = await page.locator('main.app-content').evaluate((el) => {
+    const style = getComputedStyle(el)
+    const box = el.getBoundingClientRect()
+    const left = parseFloat(style.paddingLeft)
+    const right = parseFloat(style.paddingRight)
+    return { x: box.x + left, width: box.width - left - right }
+  })
   expect(noteBox).not.toBeNull()
-  expect(barBox).not.toBeNull()
-  expect(Math.abs(noteBox!.x - barBox!.x)).toBeLessThanOrEqual(1)
-  expect(Math.abs(noteBox!.width - barBox!.width)).toBeLessThanOrEqual(1)
+  expect(Math.abs(noteBox!.x - content.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(noteBox!.width - content.width)).toBeLessThanOrEqual(1)
 })
 
 test("on a phone, a task's timing text sits on the right of its row in Log work's step 1", async ({ page }) => {
