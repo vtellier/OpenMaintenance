@@ -283,3 +283,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Found on the way:** decoding a 50 MP HEIC the simple way peaks at 521 MB, so the spec caps a conversion at 300 MB; **Try again** in Log work compares bytes, so it would store a converted photo twice, hence `upload_key`.
 - **Not a bug of the app:** Firefox for Android offers the camera and the files, not the gallery, whatever the page asks.
 - **Next:** weigh the HEVC patent note, try a photo straight from an iPhone and a Samsung phone, then implement #363.
+
+## 2026-12-26 — #363 slice 2: HEIC photos accepted and converted to JPEG
+
+- **Landed on `feat/issue-363-heic-avif-photos`**, test-first (red commit, then green): the `noasm` build tag on every go command of the project (Makefile, workflow, Playwright config, docs); HEIC/HEIF told from its `ftyp` box and converted to JPEG (quality 90) on the three photo routes, with `gen2brain/h265` v0.3.4; decoding on the request's goroutine, one thread, one at a time under the small copies' lock, a panic refused as "this photo could not be read"; orientation applied exactly once, main picture only, name kept with `.jpg`, `mime_type`/`size` of the JPEG; documents and JPEG/PNG/WebP/GIF untouched byte for byte.
+- **Docs**: ADR 0016 (amends ADR 0015), `doc/file-storage.md`, `doc/gui/photos.md`, OpenAPI descriptions; the frontend tests quoting the old refusal reason updated.
+- **Gates green**: `go test -tags noasm ./...`, the 17 new route tests, `pnpm test:unit` (312 tests), typecheck, lint, build, `make check-docs`. No Playwright run.
+- **Choices where the spec was silent**: AVIF still refused this slice though the new reason already names it (slice 3); rotation carried by irot/imir boxes not applied (EXIF orientation only); the go commands quoted in `.agents/skills/*/SKILL.md` left untagged (environment block).
+- **Next**: slice 3, AVIF with `gen2brain/gav1d`.
