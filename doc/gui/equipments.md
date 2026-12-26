@@ -69,7 +69,7 @@ Computer
 ```
 
 1. **Picture**, with **Add its photo** when there is none.
-2. **Name**, then the **notes** (the description) as secondary text — muted, 14 px ([design.md](./design.md#type-shape-and-pictures)) — right under it, with their line breaks and their web addresses as links. "Out of service since 3 Mar 2024" when it is.
+2. **Name**, then the **notes** (the description) as muted text at the body's size — 16 px ([design.md](./design.md#type-shape-and-pictures)) — right under it, with their line breaks and their web addresses as links. "Out of service since 3 Mar 2024" when it is.
 3. **Hour meter** (only when it tracks hours): "512 h, read 12 days ago", with **Update**. In the `warning` color after 7 days, on an equipment in service. "No reading yet" with **Enter the reading** when there is none. Once it has a [replacement](../data-model.md#hour-meter-replacement), the total follows: "1,491 h, 2,925 h in total".
 4. **Maintenance program**, "What the manufacturer asks for, and how often.", with **Add**: the [task rows](./tasks.md#task-row).
 5. **Report** and **Export** ([tasks.md](./tasks.md#export-tasks)).

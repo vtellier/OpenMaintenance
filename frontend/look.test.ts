@@ -248,12 +248,13 @@ describe('the focus, the sizes and the tabs of the look', () => {
     expect(blockOf('.page h1')).toContain('line-height: 1.1')
   })
 
-  // Issue #357, slice 5: an equipment's notes are the prototype's muted
-  // secondary text under its name, not dark body text (doc/gui/equipments.md).
-  test('an equipment\'s notes are muted secondary text', () => {
+  // Issue #357, review: an equipment's notes keep the muted color but take
+  // the body's 16 px, as the prototype draws them, not the secondary 14 px
+  // (doc/gui/equipments.md).
+  test('an equipment\'s notes are muted text at the body size', () => {
     const notes = blockOf('.equipment-notes {')
     expect(notes).toContain('color: var(--muted)')
-    expect(notes).toContain('font-size: var(--text-secondary)')
+    expect(notes).toContain('font-size: var(--text-body)')
   })
 
   test('a button is at least 44px high', () => {
