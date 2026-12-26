@@ -372,6 +372,16 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 - [x] The main photo chosen among all its photos, its tasks' and past work's included; the next one takes over when it is deleted
 - [x] CI splits the browser tests over several runners
 
+## MCP server for AI agents (issue #369)
+
+- [ ] Access tokens and the `/mcp` endpoint (#370)
+- [ ] AI agents page in Settings (#371)
+- [ ] Read tools (#372)
+- [ ] From a manual to a maintenance program (#373)
+- [ ] Change and log tools (#374)
+- [ ] Delete tools (#375)
+- [ ] Tried with the real Claude and Mistral (#376)
+
 ## Future (post-V1)
 
 - Configurable "due soon" window

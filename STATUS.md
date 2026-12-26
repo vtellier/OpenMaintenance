@@ -322,3 +322,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Review (Opus):** a job's photo copied twice by two requests at once, dialogs lost when a save and its reload both fail, the page scrolling behind Arrange, the focus lost after a choice; all fixed.
 - **Left as is:** a copy whose file is gone from the server still hides its intact original, and is still the one chosen.
 - **Next:** decide on that case; try Arrange by touch on a real phone.
+
+## 2026-12-26 — MCP server: spec and tickets (issue #369)
+
+- **Asked:** connect AI agents (Claude, Mistral) to an instance, securely; first use: turn the manual an agent has read into tasks. No code in this session.
+- **Decided with the maintainer:** access tokens created in Settings, no OAuth; a level per token (read; change, the default; delete), chosen spaces and a chosen end; the program is checked in the chat, then saved all or none; last use and a server log, no activity screen; the official Go library.
+- **Decided in the spec, to challenge if needed:** tokens end when the password changes; a task name the equipment already has is refused to agents; an agent never lowers a reading.
+- **Found:** unknown addresses under `/.well-known/` answer the web UI with `200`, which could pass for an OAuth offer; fixed in #370.
+- **Next:** #370 first, then #371 and #372 in parallel, #373, #374, #375. #376, the try with the real Claude and Mistral, is for the maintainer, after #371 and #373.
