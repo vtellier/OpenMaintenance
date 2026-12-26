@@ -24,10 +24,20 @@ test('every phone page keeps 20 px side margins, as Home does', async ({ page })
     ['/settings', 'Settings'],
   ] as const) {
     await page.goto(path)
-    const h1 = page.getByRole('heading', { name: heading, level: 1 })
+    // The h1 of the real page only: TaskPage's loading state (PageLoading)
+    // shows the task's name in an h1 of its own, which a bare getByRole would
+    // measure just before the loaded page replaces it — boundingBox() then
+    // returns null on the swapped node. Every page wraps its real content in
+    // section.page, PageLoading in section.page-loading.
+    const h1 = page.locator('section.page').getByRole('heading', { name: heading, level: 1 })
     await expect(h1).toBeVisible()
-    const box = await h1.boundingBox()
-    expect(box).not.toBeNull()
-    expect(Math.abs(box!.x - 20), `${path} starts 20 px from the left edge`).toBeLessThanOrEqual(1)
+    // Retry the measurement: a re-render can still swap the node between the
+    // visibility check and boundingBox(), which returns null on a detached
+    // node.
+    await expect(async () => {
+      const box = await h1.boundingBox()
+      expect(box).not.toBeNull()
+      expect(Math.abs(box!.x - 20), `${path} starts 20 px from the left edge`).toBeLessThanOrEqual(1)
+    }).toPass()
   }
 })
