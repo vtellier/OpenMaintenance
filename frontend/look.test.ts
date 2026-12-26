@@ -197,6 +197,13 @@ describe('the type scale and shapes of the look', () => {
     expect(blockOf(':root {')).toMatch(/font:\s*16px\/[\d.]+\s+'Figtree'/)
   })
 
+  // Issue #361, answer 7: the app's base line height is 1.45, the
+  // prototype's, in place of 1.6 (doc/gui/design.md, "Type, shape and
+  // pictures"). Texts with their own line height keep it.
+  test('the base line height is 1.45, the prototype\'s', () => {
+    expect(blockOf(':root {')).toMatch(/font:\s*16px\/1\.45\s+'Figtree'/)
+  })
+
   test('the type scale matches the spec', () => {
     expect(root['--text-page-title']).toBe('30px')
     expect(root['--text-section-title']).toBe('21px')
