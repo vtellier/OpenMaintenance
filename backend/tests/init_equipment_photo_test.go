@@ -98,3 +98,33 @@ func TestInitDB_StartsAndWarnsWhenAnEquipmentPhotoIsMissing(t *testing.T) {
 		t.Errorf("log %q does not name the missing equipment photo %s", logs.String(), gone)
 	}
 }
+
+// Issue #365: the startup check and the orphan cleanup cover every photo of an
+// equipment, the main one or not.
+func TestInitDB_KeepsEveryPhotoOfAnEquipment(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "maintenance.db")
+	main := "files/equipments/1/photo/main.jpg"
+	seedEquipmentPhotos(t, dbPath, attachedFile{main, true})
+	other := "files/equipments/1/photo/other.jpg"
+	conn, err := db.InitDB(dbPath, "test", db.BackupConfig{})
+	if err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	writeFile(t, filepath.Join(dir, filepath.FromSlash(other)), []byte("photo"))
+	if _, err := conn.Exec(
+		`INSERT INTO equipment_photos (equipment_id, file_path, original_name, position) VALUES (1, ?, 'other.jpg', 1)`, other,
+	); err != nil {
+		t.Fatalf("insert the second photo: %v", err)
+	}
+	conn.Close()
+
+	conn, err = db.InitDB(dbPath, "test", db.BackupConfig{})
+	if err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	conn.Close()
+
+	assertExists(t, filepath.Join(dir, filepath.FromSlash(main)), true)
+	assertExists(t, filepath.Join(dir, filepath.FromSlash(other)), true)
+}

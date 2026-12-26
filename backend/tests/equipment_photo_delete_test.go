@@ -70,3 +70,34 @@ func TestDeleteSpace_CascadesEquipmentPhotos(t *testing.T) {
 		t.Errorf("%d files of the deleted space remain on disk, want 0", n)
 	}
 }
+
+// Issue #365: every photo of an equipment goes with it, and with its space,
+// the main one or not.
+func TestDeleteEquipmentAndSpace_CascadeAllThePhotos(t *testing.T) {
+	for _, path := range []string{"/api/equipments/", "/api/spaces/my-space"} {
+		t.Run(path, func(t *testing.T) {
+			e, h, baseDir := newTestServer(t)
+			eq := seedEquipment(t, h)
+			mustAddEquipmentPhoto(t, e, eq, "plate.png")
+			mustAddEquipmentPhoto(t, e, eq, "purchase.png")
+			seedAccount(t, h, "alice", goodPassword, true) // owner of My space
+			session := signIn(t, e, "alice", goodPassword)
+			target := path
+			if path == "/api/equipments/" {
+				target += itoa(eq)
+			}
+
+			rec := as(e, session, http.MethodDelete, target, nil)
+
+			if rec.Code != http.StatusNoContent {
+				t.Fatalf("delete: got %d (%s), want 204", rec.Code, rec.Body.String())
+			}
+			if n := countRows(t, h, `SELECT COUNT(*) FROM equipment_photos`); n != 0 {
+				t.Errorf("equipment_photos has %d rows after the delete, want 0", n)
+			}
+			if n := countFiles(t, filepath.Join(baseDir, "files", "equipments", itoa(eq))); n != 0 {
+				t.Errorf("%d files remain on disk, want 0", n)
+			}
+		})
+	}
+}
