@@ -58,7 +58,7 @@ A set-password link is the only way to choose a password without knowing the cur
   - Only a hash of the token is stored.
 - **Using it**:
   - The page shows the account's username and asks for the password twice.
-  - On success, it ends every session of the account and signs this browser in.
+  - On success, it ends every session and [access token](./mcp.md#how-a-token-ends) of the account and signs this browser in.
 - **An expired, used or cancelled link** shows "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
 - **Guessing a token**: a lookup or a use with a token that is not valid counts as a failure on a link counter for the client IP. It follows the waits of the [guessing protection](#guessing-protection), but is kept apart from the sign-in counters, so reloading an expired link never makes sign-in wait. While that IP waits, the link routes answer `429`. Tokens are too long to guess; the count bounds the database work an anonymous caller can force.
 
@@ -82,6 +82,7 @@ A set-password link is the only way to choose a password without knowing the cur
   - a set-password link is used, or a password reset runs, from the server or by an admin (every session of the account);
   - an admin removes the account (every session of the account);
   - 90 days pass without use.
+- **[Access tokens](./mcp.md#access-tokens)** are apart from sessions: they work only on `/mcp`, and they end when the password is changed or reset, when a set-password link is used and when the account is removed.
 - **Expired sessions, set-password links and invites are deleted at startup.**
 
 ## Signing in
@@ -209,7 +210,7 @@ What it buys: someone who has the password gets 4 free codes, then about one eve
 
 ## Plain HTTP
 
-A request that carries a password or a second-factor code (signing in, a set-password link, an invite, Change password, the [second factor](#second-factor-236)'s code step, turn on, first code, turn off and new recovery codes) over plain HTTP is accepted only from a private address:
+A request that carries a password, a second-factor code or an [access token](./mcp.md#access-tokens) (signing in, a set-password link, an invite, Change password, the [second factor](#second-factor-236)'s code step, turn on, first code, turn off and new recovery codes, creating an access token, and every request to `/mcp`) over plain HTTP is accepted only from a private address:
 
 - loopback: `127.0.0.0/8`, `::1`;
 - private IPv4: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`;
@@ -240,7 +241,7 @@ openmaintenance account remove-second-factor <username>
 - **`account add`** creates the account, without a password, and prints its set-password link. `--admin` makes it an admin. The account is in no space, except the first one created, which becomes the owner of the open instance's space ([spaces.md](./spaces.md#open-instance)).
 - **`account reset-password`** prints a new set-password link for the account. At once, it also:
   - clears the account's password;
-  - ends all its sessions.
+  - ends all its sessions and [access tokens](./mcp.md#how-a-token-ends).
 
   The old password stops working even if the account was compromised. The [second factor](#second-factor-236) stays.
 - **`account remove-second-factor`** is for a lost phone with no recovery code left. At once, it:
@@ -298,8 +299,8 @@ With the owners' invites into a space ([spaces.md](./spaces.md#invites-into-a-sp
 The admin sees every account, by username: admin or not, created at, last seen, whether its password is chosen, and whether its [second factor](#second-factor-236) is on. An admin cannot turn someone's second factor off in the app: only the server command can. For each account other than their own, an admin can:
 
 - **Make admin, or remove admin.** Takes effect on the account's next request.
-- **Reset the password.** It does what `account reset-password` does: it clears the password, ends every session of the account and creates a set-password link (24 hours, once). The admin copies the link and sends it on. For one's own password, Change password is the way.
-- **Remove the account**. It ends its sessions and its memberships, and deletes its set-password link. The spaces and their data stay with their other members. It is refused with `409` while the account is the last owner of a space ([spaces.md](./spaces.md#removing-an-account)). The admin's invites the account created stay valid; its invites into a space stop working.
+- **Reset the password.** It does what `account reset-password` does: it clears the password, ends every session and access token of the account and creates a set-password link (24 hours, once). The admin copies the link and sends it on. For one's own password, Change password is the way.
+- **Remove the account**. It ends its sessions, its access tokens and its memberships, and deletes its set-password link. The spaces and their data stay with their other members. It is refused with `409` while the account is the last owner of a space ([spaces.md](./spaces.md#removing-an-account)). The admin's invites the account created stay valid; its invites into a space stop working.
 
 An admin acts on their own account only through Change password, the [second factor](#second-factor-236) and Sign out: never removing it or dropping the flag in the app.
 
@@ -323,7 +324,8 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 | `POST /api/account/second-factor/confirm` | no | `{code}`, a code from the app: turns the second factor on and ends the account's other sessions. `200 {"recovery_codes": [10 codes]}`. Errors: `400` with `"code": "wrong_code"`; `404` when no setup is open (none, already confirmed, or past 15 minutes); `429`; `403` for plain HTTP from a public address. |
 | `POST /api/account/second-factor/disable` | no | `{current_password, code}`, the code from the app or a recovery code: `204`. Errors: `400` with `"code": "wrong_current_password"` or `"wrong_code"`; `404` when it is off; `429`; `403` for plain HTTP from a public address. |
 | `POST /api/account/second-factor/recovery-codes` | no | `{current_password}`: `200 {"recovery_codes": [10 codes]}`, which replace the old ones. Errors: `400` with `"code": "wrong_current_password"`; `404` when the second factor is off; `429`; `403` for plain HTTP from a public address. |
-| `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions. Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which means the session has ended: the UI would say the user is signed out): that one carries `"code": "wrong_current_password"` beside `error`, and the UI checks the code, not the text; `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
+| `GET`, `POST /api/account/tokens`, `DELETE /api/account/tokens/{id}` | no | The account's access tokens ([mcp.md](./mcp.md#api)). |
+| `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions and all its [access tokens](./mcp.md#how-a-token-ends). Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which means the session has ended: the UI would say the user is signed out): that one carries `"code": "wrong_current_password"` beside `error`, and the UI checks the code, not the text; `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
 | `POST /api/set-password/lookup` | yes | `{token}`: `200 {"username": "alice"}`; `404` when the link is expired, used or cancelled; `429` while the client IP waits after invalid tokens (`Retry-After`). |
 | `POST /api/set-password` | yes | `{token, password}`: sets the password, ends the account's sessions and signs this browser in: `204`. For an account with a second factor, it does not sign in: `200 {"second_factor": true}`, no cookie. Errors: `400` with the reason when a rule fails; `404` when the link is not valid; `429` while the client IP waits after invalid tokens, or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
 | `GET /api/accounts` | admin | `200` with every account, by username: `username`, `admin`, `created_at`, `last_seen_at` (or null), `password_set`, `second_factor`. |

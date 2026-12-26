@@ -6,6 +6,7 @@ A guide for the person who runs the server: what the app protects, what it does 
 
 - **Accounts.** Once one account exists, every `/api` route needs a signed-in session, except the public ones: sign-in, set-password, invite and version ([accounts.md](./accounts.md#api)). Passwords are hashed with argon2id, and the session cookie is `HttpOnly` and `SameSite=Strict` ([accounts.md](./accounts.md#sessions)).
 - **An optional second factor.** Each account may add a 6-digit code from an authenticator app, asked after the password, with 10 recovery codes for a lost phone ([accounts.md](./accounts.md#second-factor-236)). A leaked or reused password is then not enough on its own.
+- **AI agents** get an access token, never the password: a level (read, change or delete), chosen spaces and an end, revocable at once, and working only on `/mcp` ([mcp.md](./mcp.md)). Only its hash is stored.
 - **Guessing.** Repeated wrong passwords and wrong codes make that address and that username wait, up to 15 minutes. Nobody is ever locked out ([accounts.md](./accounts.md#guessing-protection)).
 - **Passwords are not accepted in the clear from the internet.** Sign-in over plain HTTP from a public address is refused (unless `auth.allow_insecure_sign_in` is set, which you should not do). Behind a reverse proxy with HTTPS, the session cookie also gets `Secure` ([accounts.md](./accounts.md#plain-http)).
 - **Fail-safe defaults.** A new install listens on `127.0.0.1` only, and refuses to start on a reachable address while it has no account ([server.md](./server.md#refuse-to-start-228)). It answers only to the host names you list ([server.md](./server.md#host-names-227)).
@@ -23,6 +24,16 @@ A guide for the person who runs the server: what the app protects, what it does 
 - **The admin cannot see into spaces, but the operator can.** An account sees only the spaces it is a member of, admins included ([spaces.md](./spaces.md)). The database and the backups hold every space, so whoever runs the server can read them all.
 - **HTTPS is not built in.** The binary speaks plain HTTP. HTTPS comes from a reverse proxy in front of it, as below.
 - **No protection from the machine itself.** Someone with a shell on the server, or with the service's files, can read everything. Keep the server up to date and its accounts few.
+
+## AI agents
+
+The [MCP server](./mcp.md) is on by default and opens nothing until someone creates an access token. `mcp.enabled: false` turns it off.
+
+- **A token is a secret.** Whoever reads it has its access until it ends or is revoked. Give each agent its own, with the narrowest level and spaces, and an end.
+- **What an agent reads goes to its provider** (Anthropic, Mistral), under their terms.
+- **The check of a program in the chat is asked of the agent**: it is told to show what it will save and to wait for your agreement. The app cannot enforce it.
+- **A hostile document can try to steer an agent**, such as a manual with hidden instructions. That is why delete access is off by default.
+- **Restoring a backup brings back the tokens it holds**, revoked ones included. Change the passwords after restoring an old one, or revoke them again.
 
 ## Pick a setup
 

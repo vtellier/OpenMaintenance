@@ -122,13 +122,14 @@ Unique within a space, ignoring case ([data-model.md](./data-model.md#group)). T
 - **A member who is not an owner** gets `403 {"error": "owners only"}` on the owners' routes: they already know the space exists.
 - **A username that is unknown, or not in the space,** answers `404`.
 - **On an open instance**, every route here but `GET /api/spaces` answers `401`.
-- **A change takes effect on the next request.** A removed member loses access at once, on every device.
+- **A change takes effect on the next request.** A removed member loses access at once, on every device. The space also leaves their [access tokens](./mcp.md#what-a-token-reaches) for good.
 
 ### Deleting a space
 
 - **In one transaction**, it deletes:
   - the space's equipments, with their tasks, interventions, documents and photos, as deleting an equipment does ([file-storage.md](./file-storage.md#entity-deletion-cascade));
-  - its groups, its memberships and its pending invites.
+  - its groups, its memberships and its pending invites;
+  - its place in [access tokens](./mcp.md#what-a-token-reaches).
 
   The files are removed once the transaction is committed.
 - **No account is deleted**, even one left in no space.

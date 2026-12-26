@@ -135,6 +135,14 @@ _Avoid_: backup code (backups are the instance's archives), scratch code
 The state between a right password and a right code, for an account with a second factor: a session that opens nothing but the code step, for 5 minutes.
 _Avoid_: half session, partial sign-in
 
+**Access token**:
+What an agent presents to act for an account: a secret with a level of access (read; read and change; read, change and delete), a list of the account's spaces and an end. It works only on the MCP server, and is not a session.
+_Avoid_: API key, API token, password
+
+**Agent**:
+The AI assistant, such as Claude or Mistral, that uses an access token.
+_Avoid_: bot, assistant, client
+
 **Invite**:
 A one-time link, valid for a week: whoever opens it chooses a username and a password, and gets an account. An admin's invite gives an account in no space. An owner's invite is into their space, and someone who already has an account joins with it.
 _Avoid_: invitation code, sign-up link, referral
