@@ -41,3 +41,25 @@ test('a set-aside task page is the full width of a phone, even with short texts'
   expect(Math.abs(noteBox!.x - barBox!.x)).toBeLessThanOrEqual(1)
   expect(Math.abs(noteBox!.width - barBox!.width)).toBeLessThanOrEqual(1)
 })
+
+test("on a phone, a task's timing text sits on the right of its row in Log work's step 1", async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Mt Log Engine', commissioned_at: '2020-01-01' })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Mt Log Oil', months_interval: 1 })
+  await page.goto('/s/my-space/log')
+
+  const row = page.locator('.log-work__task').filter({ hasText: 'Mt Log Oil' })
+  await expect(row).toBeVisible()
+  const timing = row.locator('.list-row__value')
+  await expect(timing).toBeVisible()
+  await expect(timing).toContainText(/late/)
+
+  // On the right of the row, not on a third line under the equipment: its
+  // right edge is the row's, and the text block does not hold it
+  // (doc/gui/interventions.md, "Step 1: choose the jobs").
+  const rowBox = await row.boundingBox()
+  const timingBox = await timing.boundingBox()
+  expect(rowBox).not.toBeNull()
+  expect(timingBox).not.toBeNull()
+  expect(Math.abs(timingBox!.x + timingBox!.width - (rowBox!.x + rowBox!.width))).toBeLessThanOrEqual(1)
+  await expect(row.locator('.list-row__text')).not.toContainText(/late/)
+})

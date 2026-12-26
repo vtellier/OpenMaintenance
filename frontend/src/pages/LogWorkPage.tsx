@@ -542,7 +542,7 @@ function LogWorkResult({ title, lines, photoFailures, photoReasons, retrying, on
   )
 }
 
-/** A task to tick: its checkbox, its name, its equipment and its timing text. */
+/** A task to tick: its checkbox, its name, its equipment, and its timing text on the right of the row (doc/gui/interventions.md, "Step 1: choose the jobs"). */
 function TaskChoice({ task, equipmentName, checked, onToggle }: {
   task: TaskRow
   equipmentName: string
@@ -556,8 +556,8 @@ function TaskChoice({ task, equipmentName, checked, onToggle }: {
       <span className="list-row__text">
         <span className="list-row__title">{task.name}</span>
         <span className="list-row__subtitle">{equipmentName}</span>
-        {timing !== null && <span className={`list-row__subtitle text-${timing.color}`}>{timing.short}</span>}
       </span>
+      {timing !== null && <span className={`list-row__value text-${timing.color}`}>{timing.short}</span>}
     </label>
   )
 }
