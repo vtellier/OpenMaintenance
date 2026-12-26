@@ -64,6 +64,16 @@ export function doneHeading(count: number): string {
   return count === 1 ? 'Done once' : `Done ${count} times`
 }
 
+/**
+ * The line under the date of a "Done N times" row (doc/gui/tasks.md, "Task
+ * page"): the comment, else the place, else "No comment". Only here: the
+ * past-work page keeps "No comment.", as it shows the place among its facts,
+ * and Done before and History do not change.
+ */
+export function doneRowSubtitle(inv: { comments?: string | null; location?: string | null }): string {
+  return inv.comments || inv.location || 'No comment'
+}
+
 /** What a task page shows in place of the timing on an out-of-service equipment (doc/gui/tasks.md). */
 export function outOfServiceText(equipmentName: string): string {
   return `${equipmentName} is out of service: this task is no longer due.`
