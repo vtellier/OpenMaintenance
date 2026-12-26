@@ -4106,6 +4106,24 @@ div.doc-row__open {
   color: var(--muted);
 }
 
+@media (min-width: 1024px) {
+  /* The task page's facts tiles (doc/gui/tasks.md, "Task page", "Facts";
+     #361, answer 6): from 1024 px up each tile takes the width of its text
+     and shares what is left, and wraps to a second row when there is no
+     room, so "Maintenance program" and "Every 100 h or 12 months" each
+     stay on one line. Below 1024 px, and on the other pages that use
+     .facts (the equipment page, past work), the grid above is unchanged. */
+  .task-side .facts {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .task-side .facts__row {
+    /* Grow to share what is left, never shrink below the text's width. */
+    flex: 1 0 auto;
+  }
+}
+
 @media (max-width: 1023px) {
   .task-columns {
     display: flex;
