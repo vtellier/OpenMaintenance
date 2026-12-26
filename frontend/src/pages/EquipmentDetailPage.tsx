@@ -493,7 +493,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                     {rows.map(t => <ProgramTaskRow key={t.id} slug={slug} task={t} equipment={eq} totalHours={hasReplacement} />)}
                   </div>
                   <div className="equipment-program__actions">
-                    <a className="button button--secondary" href={reportHref}>Report</a>
+                    <a className="button button--secondary" href={reportHref}><Icon name="print" />Report</a>
                     <button type="button" className="button button--secondary" onClick={openExport}>Export</button>
                   </div>
                 </>

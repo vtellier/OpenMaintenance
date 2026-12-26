@@ -318,6 +318,7 @@ Requests to the app itself are not touched.
 | `form-fields-against-prototype.spec.ts` | Against the approved prototype, the fields of History and Log work were tinted, with 8 px corners and 13 px labels, where the prototype draws them white with 14 px corners, 15 px semibold labels and 16 px text, and on a phone Log work's "One-off repair" and "On" stacked instead of side by side; the fields take the prototype's look and the pair stays side by side on a phone (issue #357, review) | — |
 | `status-text-weight.spec.ts` | Against the approved prototype, the status texts ("32 h over", "1 overdue", "15 days late") were regular weight where the prototype sets them semibold (its .late rule); they take the 600 weight now (issue #357, review) | — |
 | `home-set-aside-button.spec.ts` | Against the approved prototype, Home's Do next cards drew Set aside as a tinted button where the prototype draws it text-only (its .b.t rule); it is the app's text button now (issue #357, review) | — |
+| `equipment-report-icon.spec.ts` | Against the approved prototype, the equipment page's Report button lacked the printer icon the prototype draws before its label; it carries the icon now, aria-hidden so the link's name stays "Report" (issue #357, review) | — |
 
 ## Flow map
 
