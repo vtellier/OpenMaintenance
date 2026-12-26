@@ -1922,6 +1922,14 @@ code {
   transition: border-color 0.15s;
 }
 
+/* The approved prototype's fields are 48 px high (its .f input/select
+   min-height): on History the equipment filter was 37 px against From and
+   To's 43 px. Checkboxes and radios keep their own size (#357, review). */
+.form-field input:not([type="checkbox"]):not([type="radio"]),
+.form-field select {
+  min-height: 48px;
+}
+
 .form-field input:focus,
 .form-field select:focus,
 .form-field textarea:focus {

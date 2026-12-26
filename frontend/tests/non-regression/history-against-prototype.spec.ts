@@ -43,3 +43,25 @@ test("the page's own + Log work is a secondary button, not a second coral one", 
   await expect(link).toHaveClass(/button--secondary/)
   await expect(link).not.toHaveClass(/button--main/)
 })
+
+test('on a computer the equipment filter is as tall as From and To', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'History Filter Height Boat' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'History Filter Height Service', months_interval: 12 })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
+
+  await page.goto(`/s/my-space/history?equipment=${eq.id}`)
+  const select = page.getByLabel('Equipment', { exact: true })
+  const from = page.getByLabel('From', { exact: true })
+  const to = page.getByLabel('To', { exact: true })
+  await expect(select).toBeVisible()
+  await expect(from).toBeVisible()
+  await expect(to).toBeVisible()
+
+  // The prototype's fields are 48 px high (its .f input/select min-height);
+  // the select was 37 px against the date fields' 43 px (issue #357, review).
+  for (const [what, field] of [['the equipment filter', select], ['From', from], ['To', to]] as const) {
+    const box = await field.boundingBox()
+    expect(box, what).not.toBeNull()
+    expect(Math.abs(box!.height - 48), what).toBeLessThanOrEqual(1)
+  }
+})
