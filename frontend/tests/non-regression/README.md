@@ -320,6 +320,7 @@ Requests to the app itself are not touched.
 | `home-set-aside-button.spec.ts` | Against the approved prototype, Home's Do next cards drew Set aside as a tinted button where the prototype draws it text-only (its .b.t rule); it is the app's text button now (issue #357, review) | — |
 | `equipment-report-icon.spec.ts` | Against the approved prototype, the equipment page's Report button lacked the printer icon the prototype draws before its label; it carries the icon now, aria-hidden so the link's name stays "Report" (issue #357, review) | — |
 | `mobile-prototype-spacing.spec.ts` | `mobile` project only: against the approved prototype, Home's Do next and Can't do yet subtitles sat 4 px under their titles (the prototype gives them no margin), the equipment page's parts kept no gap between their head and first row (the prototype's section gap is 12 px) and Settings' first section sat 8 px under the page title (the prototype's column gap is 24 px); the three gaps now match the prototype (issue #357, review) | — |
+| `search-row-photo-small-copy.spec.ts` | A search result row loaded its photo at the original address, full size, instead of asking for the small copy the file storage spec gives rows (issue #361) | — |
 
 ## Flow map
 
