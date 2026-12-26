@@ -42,9 +42,13 @@ const redesignSchemaVersion = 18
 // already sent from a new one by the key, not by downloading the bytes.
 const uploadKeySchemaVersion = 19
 
+// severalPhotosSchemaVersion is the schema version that let an equipment have
+// several photos of its own, one of them the main one or none (#365).
+const severalPhotosSchemaVersion = 20
+
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = uploadKeySchemaVersion
+const CurrentSchemaVersion = severalPhotosSchemaVersion
 
 type migration struct {
 	Version int
@@ -407,6 +411,30 @@ var migrations = []migration{
 		// answered in its File, so Log work's Try again compares keys
 		// instead of downloading the stored bytes. Existing rows keep none.
 		SQL: []string{`ALTER TABLE intervention_files ADD COLUMN upload_key TEXT`},
+	},
+	{
+		Version: severalPhotosSchemaVersion,
+		// Several photos per equipment (#365, doc/data-model.md "Upgrade
+		// (schema 20)"). SQLite cannot drop the old UNIQUE on equipment_id,
+		// so the table is rebuilt. Every existing photo is its equipment's
+		// main one, at position 0; its file is not touched.
+		SQL: []string{
+			`CREATE TABLE equipment_photos_new (
+				equipment_id INTEGER NOT NULL,
+				file_path TEXT PRIMARY KEY,
+				original_name TEXT NOT NULL,
+				uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+				position INTEGER NOT NULL DEFAULT 0,
+				is_main INTEGER NOT NULL DEFAULT 0,
+				copied_from TEXT,
+				FOREIGN KEY (equipment_id) REFERENCES equipments(id)
+			)`,
+			`INSERT INTO equipment_photos_new (equipment_id, file_path, original_name, uploaded_at, position, is_main)
+			 SELECT equipment_id, file_path, original_name, uploaded_at, 0, 1 FROM equipment_photos`,
+			`DROP TABLE equipment_photos`,
+			`ALTER TABLE equipment_photos_new RENAME TO equipment_photos`,
+			`CREATE UNIQUE INDEX idx_equipment_photos_main ON equipment_photos(equipment_id) WHERE is_main = 1`,
+		},
 	},
 }
 

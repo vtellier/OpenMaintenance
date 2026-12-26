@@ -25,8 +25,8 @@ func TestMigrateV18_AddsSetAsideDrawingAndEquipmentPhotos(t *testing.T) {
 
 	database := migrateFromV12(t, path)
 
-	if v, _, err := readSchemaVersion(database); err != nil || v != 19 {
-		t.Fatalf("schema_version = %d (%v), want 19", v, err)
+	if v, _, err := readSchemaVersion(database); err != nil || v != CurrentSchemaVersion {
+		t.Fatalf("schema_version = %d (%v), want %d", v, err, CurrentSchemaVersion)
 	}
 
 	// No task is set aside: the four columns are there and NULL.
@@ -47,7 +47,8 @@ func TestMigrateV18_AddsSetAsideDrawingAndEquipmentPhotos(t *testing.T) {
 		t.Errorf("drawing = %q, want %q", drawing, "none")
 	}
 
-	// The table is empty, and takes one photo per equipment at most.
+	// The table is empty. It took one photo per equipment until schema 20
+	// (#365, schema20_migration_test.go).
 	if n := countRows(t, database, `SELECT COUNT(*) FROM equipment_photos`); n != 0 {
 		t.Errorf("equipment_photos has %d rows after the upgrade, want 0", n)
 	}
@@ -55,9 +56,6 @@ func TestMigrateV18_AddsSetAsideDrawingAndEquipmentPhotos(t *testing.T) {
 	var uploadedAt time.Time
 	if err := database.QueryRow(`SELECT uploaded_at FROM equipment_photos`).Scan(&uploadedAt); err != nil || uploadedAt.IsZero() {
 		t.Errorf("uploaded_at = %v (%v), want a default timestamp", uploadedAt, err)
-	}
-	if _, err := database.Exec(`INSERT INTO equipment_photos (equipment_id, file_path, original_name) VALUES (1, 'files/equipments/1/photo/b.jpg', 'b.jpg')`); err == nil {
-		t.Error("a second photo for one equipment was accepted")
 	}
 	if _, err := database.Exec(`INSERT INTO equipment_photos (equipment_id, file_path, original_name) VALUES (2, 'files/equipments/1/photo/a.jpg', 'a.jpg')`); err == nil {
 		t.Error("a second row with the same file_path was accepted")
@@ -89,8 +87,8 @@ func TestMigrateV18_SecondOpenChangesNothing(t *testing.T) {
 	first.Close()
 
 	second := migrateFromV12(t, path)
-	if v, _, err := readSchemaVersion(second); err != nil || v != 19 {
-		t.Fatalf("schema_version = %d (%v), want 19", v, err)
+	if v, _, err := readSchemaVersion(second); err != nil || v != CurrentSchemaVersion {
+		t.Fatalf("schema_version = %d (%v), want %d", v, err, CurrentSchemaVersion)
 	}
 	var reason, note, until, since sql.NullString
 	if err := second.QueryRow(`SELECT aside_reason, aside_note, aside_until, aside_since FROM tasks WHERE id = 1`).Scan(&reason, &note, &until, &since); err != nil {
