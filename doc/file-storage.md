@@ -176,6 +176,7 @@ What the conversion to JPEG applies (#363, [ADR 0016](./adr/0016-heic-photos-are
 - **Geometry, exactly once.** The `clap` (clean aperture), `irot` (rotation) and `imir` (mirror) boxes of the main item are the authority: the picture is cropped to its clean aperture and turned as they say. The decoder applies a clean aperture that falls on the chroma grid and leaves any other to the caller; recomputing the aperture against the decoded size answers the whole picture, or fails, for one already applied, so no aperture is applied twice. The EXIF orientation is only a fallback for a file that carries neither `irot` nor `imir`, and the JPEG carries no orientation of its own.
 - **Colour, converted to the JPEG's.** The declared matrix and range are applied — Go reads YCbCr planes as full-range BT.601 whatever the file signals. Display P3, declared by colour codes or by an ICC profile, is converted to sRGB; any other profile is read as sRGB. More than 8 bits per channel is reduced to 8, an HDR transfer code is not undone (the samples are read as they are), and transparency is composited on white. The JPEG is written full-range BT.601, 8 bits, 4:2:0, with no metadata: neither the ICC profile nor the EXIF survives.
 - **Grids of tiles** are stitched into one picture, and the grid item's own boxes apply to the stitched picture.
+- **Film grain** an AVIF declares is left out: it would be synthesised into a second picture as large as the first.
 
 ### Limits of a conversion
 
@@ -190,7 +191,15 @@ A conversion adds at most 300 MB of memory, whatever the file. The limits are re
 
 Above its limit, a photo is refused with `413` and the reason `the photo has more than N megapixels`, N being that limit.
 
-Refused with `415`, `this photo could not be read`, because a small file could otherwise ask for unbounded work: a grid with more tiles than its size accounts for, items that name the same bytes over and over, an item holding more than one picture, and in a HEIC a picture of more than 16 slices or one that is not intra-coded. The video part of a file (`moov`) is never read.
+Refused with `415`, `this photo could not be read`, because a small file could otherwise ask for unbounded work or memory:
+
+- a grid with more tiles than its own output size accounts for, or whose tiles are coded, all together, at more than four times that size (at 4 megapixels, when the output is under 1);
+- items that name the same bytes over and over, or an item holding more than one picture;
+- a picture with more than one alpha picture, or a grid given as the alpha of a tile;
+- in a HEIC, a picture of more than 16 slices or one that is not intra-coded, and a picture the conversion would read that has an essential property the decoder does not know: the decoder would take another in its place;
+- in an AVIF, super-resolution, which no still photo encoder turns on.
+
+The video part of a file (`moov`) is never read.
 
 ## Response shapes
 
