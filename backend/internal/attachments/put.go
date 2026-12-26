@@ -56,11 +56,7 @@ func (s *Store) SetMainFrom(source Owner, name string, o Owner) (Attachment, err
 	if source != o {
 		var copyPath, copyName string
 		var copiedAt time.Time
-		err := s.db.QueryRow(
-			`SELECT file_path, original_name, uploaded_at FROM `+o.kind.table+
-				` WHERE `+o.kind.ownerColumn+` = ? AND copied_from = ?`,
-			o.id, relPath,
-		).Scan(&copyPath, &copyName, &copiedAt)
+		err := findCopy(s.db, o, relPath).Scan(&copyPath, &copyName, &copiedAt)
 		if err == nil {
 			return s.mark(o, copyPath, copyName, copiedAt)
 		}
@@ -165,10 +161,27 @@ func (s *Store) UnsetMain(o Owner) error {
 
 // insertMain adds the row of the file at relPath at the end of o's and makes
 // it the main one, in one transaction. copiedFrom is the path of the attachment
-// it is a copy of, nil for an upload.
+// it is a copy of, nil for an upload. When o has a copy of it already, stored
+// while this one was being written, that copy is made the main one instead and
+// the file at relPath is removed: nothing is copied twice.
 func (s *Store) insertMain(o Owner, relPath, originalName string, copiedFrom *string) (Attachment, error) {
 	uploadedAt := time.Now()
+	stored := relPath
 	if err := s.inTx(func(tx *sql.Tx) error {
+		// A write first: it takes the lock, so no other copy is stored between
+		// the look-up and the insert.
+		if err := unsetMain(tx, o); err != nil {
+			return err
+		}
+		if copiedFrom != nil {
+			err := findCopy(tx, o, *copiedFrom).Scan(&stored, &originalName, &uploadedAt)
+			if err == nil {
+				return setMain(tx, o, stored)
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+		}
 		if err := insertLast(tx, o, relPath, originalName, uploadedAt, copiedFrom); err != nil {
 			return err
 		}
@@ -176,9 +189,24 @@ func (s *Store) insertMain(o Owner, relPath, originalName string, copiedFrom *st
 	}); err != nil {
 		return Attachment{}, err
 	}
-	a := s.attachment(relPath, originalName, uploadedAt, nil)
+	if stored != relPath {
+		os.Remove(s.abs(relPath))
+	}
+	a := s.attachment(stored, originalName, uploadedAt, nil)
 	a.Main = true
 	return a, nil
+}
+
+// findCopy looks up, through q, the copy o has of the attachment at copiedFrom:
+// its path, original name and upload time.
+func findCopy(q interface {
+	QueryRow(query string, args ...any) *sql.Row
+}, o Owner, copiedFrom string) *sql.Row {
+	return q.QueryRow(
+		`SELECT file_path, original_name, uploaded_at FROM `+o.kind.table+
+			` WHERE `+o.kind.ownerColumn+` = ? AND copied_from = ?`,
+		o.id, copiedFrom,
+	)
 }
 
 // setMain makes, in tx, the attachment of o at relPath the only main one, and

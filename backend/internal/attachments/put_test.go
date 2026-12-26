@@ -304,6 +304,48 @@ func assertMain(t *testing.T, s *Store, o Owner, name string) {
 	}
 }
 
+// The same photo chosen again while its first copy is being written is not
+// copied twice: the copy stored meanwhile becomes the main one.
+func TestSetMainFrom_TheSamePhotoAtOnceIsCopiedOnce(t *testing.T) {
+	s := newEquipmentPhotoStore(t)
+	source := TaskPhotos(1, 7)
+	target := EquipmentPhotoOwner(1)
+	uploaded := addPhoto(t, s, source)
+
+	// The other request runs when this one names its file: after it has found
+	// no copy, before it has stored one.
+	var other Attachment
+	var otherErr error
+	orig := randSource
+	randSource = readerFunc(func(p []byte) (int, error) {
+		randSource = orig
+		other, otherErr = s.SetMainFrom(source, uploaded.Name, target)
+		return orig.Read(p)
+	})
+	t.Cleanup(func() { randSource = orig })
+
+	a, err := s.SetMainFrom(source, uploaded.Name, target)
+	if err != nil || otherErr != nil {
+		t.Fatalf("SetMainFrom: %v, the other one: %v", err, otherErr)
+	}
+	if a.Name != other.Name || !a.Main {
+		t.Errorf("answer = %+v, want the copy %s, as main", a, other.Name)
+	}
+	list, err := s.List(target)
+	if err != nil || len(list) != 1 {
+		t.Errorf("list target = %+v, %v; want one copy", list, err)
+	}
+	assertMain(t, s, target, other.Name)
+	if entries, err := os.ReadDir(s.abs(target.dir())); err != nil || len(entries) != 1 {
+		t.Errorf("%d files (%v), want the copy alone", len(entries), err)
+	}
+}
+
+// readerFunc is a function as an io.Reader.
+type readerFunc func([]byte) (int, error)
+
+func (f readerFunc) Read(p []byte) (int, error) { return f(p) }
+
 // A photo from another owner is copied at the end and becomes the main one;
 // the previous one and the source are kept.
 func TestSetMainFrom_CopiesAndKeepsThePreviousPhoto(t *testing.T) {
