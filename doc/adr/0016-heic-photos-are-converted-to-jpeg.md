@@ -13,12 +13,13 @@ Phones, iPhones above all, save photos as HEIC, which Chrome and Firefox cannot 
 - **The decoder is `github.com/gen2brain/h265`** (MIT), pinned. Pure Go, without cgo or dependencies of its own, so the release targets build as today.
 - **Built without its assembly** (the `noasm` build tag, in every build and test target): these files come from members, and Go's bounds checks then cover all of the decoding.
 - **Decoding stays on the request's goroutine**, one thread, and a panic there becomes the `415` refusal "this photo could not be read". One decoding at a time, under the lock of the small copies.
-- **The main picture only**, turned the right way up exactly once: the orientation the file carries is applied to the pixels, and the JPEG carries no orientation of its own. Nothing else of the file is kept, neither the place nor the camera.
+- **The main picture only**, its geometry applied exactly once: the `clap`, `irot` and `imir` boxes of the main item are the authority for the crop and the turn, and the EXIF orientation is only a fallback for a file that carries neither `irot` nor `imir`. The JPEG carries no orientation of its own. Nothing else of the file is kept, neither the place nor the camera.
+- **The colour the file declares is converted to the JPEG's** — full-range BT.601, 8 bits per channel, sRGB: the matrix and range codes applied, Display P3 (by colour codes or ICC profile) converted to sRGB and any other profile read as sRGB, more than 8 bits reduced to 8, an HDR transfer code not undone, transparency composited on white. The conversion runs on the colour planes, a few rows at a time, never through a full RGB copy, and the JPEG is written with no metadata.
 - **Decoding keeps the picture's own colour planes**, not RGB, so the memory a conversion needs stays bounded; the pixel and memory limits are a later step of #363.
 
 This amends [ADR 0015](./0015-the-server-makes-small-copies-of-photos.md): "the original is never changed" stays true of a stored photo, but not of a HEIC upload, whose original is the JPEG the server made.
 
-AVIF follows the same decision with `github.com/gen2brain/gav1d`, in the next step of #363. The colour codes (Display P3, more than 8 bits, transparency) and the limits are later steps of the same issue.
+AVIF follows the same decision with `github.com/gen2brain/gav1d`, in the next step of #363. The pixel, file-size and grid-tile limits are a later step of the same issue.
 
 ## Alternatives considered
 

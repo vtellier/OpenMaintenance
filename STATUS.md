@@ -291,3 +291,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Gates green**: `go test -tags noasm ./...`, the 17 new route tests, `pnpm test:unit` (312 tests), typecheck, lint, build, `make check-docs`. No Playwright run.
 - **Choices where the spec was silent**: AVIF still refused this slice though the new reason already names it (slice 3); rotation carried by irot/imir boxes not applied (EXIF orientation only); the go commands quoted in `.agents/skills/*/SKILL.md` left untagged (environment block).
 - **Next**: slice 3, AVIF with `gen2brain/gav1d`.
+
+## 2026-12-26 — #363 slice 3a: HEIC rotation and colours
+
+- **Landed on `feat/issue-363-heic-avif-photos`**, test-first (red tests from the previous run, then green): the `clap`/`irot`/`imir` boxes of the main item read out of the meta box and applied exactly once on the colour planes, the EXIF orientation only as a fallback; the declared matrix and range applied, Display P3 (colour codes or ICC profile) converted to sRGB, more than 8 bits reduced to 8, an HDR transfer code left as it is, transparency composited on white; grids stitched; the JPEG written without metadata. No RGBA copy anywhere on the path.
+- **Test fix, justified**: `samePixels` compares at 8 bits per channel — `color.YCbCr.RGBA()` and `color.NRGBA64.RGBA()` answer 16-bit precise values where the RGBA `oriented()` builds replicates 8 bits, so full 16-bit equality could never hold between identical colours.
+- **Gates green**: the in-package plane tests, the 17 in-scope route tests, all slice-2 route tests, `go build`; full `go test -tags noasm ./...` fails only the 50 MP and tile-count tests reserved for the limits slice. `make check-docs` green.
+- **Choices where the spec was silent**: unknown matrix codes read as BT.601; an ICC profile wins over the colour codes for Display P3; primaries 11 and 12 both read as P3; a clap never suppresses the EXIF fallback; the output is always 4:2:0 (Go's encoder); a crop at an odd offset shifts the chroma phase by half a sample.
+- **Next**: the limits slice (50 MP, 10 MB on the header, grid tile count, memory), then AVIF with `gen2brain/gav1d`.
