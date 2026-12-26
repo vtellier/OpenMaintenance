@@ -4,6 +4,7 @@ import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import { apiConfig, uploadConfig } from '@/api/config'
 import { AddPhotos, useAddPhotos } from '@/components/AddPhotos'
+import { ArrangePhotos } from '@/components/ArrangePhotos'
 import { downloadMarkdownFile } from '@/download'
 import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DocumentRow } from '@/components/DocumentRow'
@@ -34,7 +35,7 @@ import {
 } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
 import { addingDocumentText, deleteDocument, deleteDocumentQuestion, documentViewUrl, uploadDocument } from '@/lib/equipmentDocuments'
-import { choosablePhotos, deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, photoSourceLine, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { choosablePhotos, deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, ownPhotos, photoSourceLine, showsArrange, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { shownIcon } from '@/lib/equipmentForm'
 import { historyCommentStart } from '@/lib/history'
 import { COMMISSIONED_AT_HASH, hasNoReading, lacksCommissioningDate } from '@/lib/incomplete'
@@ -133,8 +134,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // changes, each saved at once.
   const [addingPhoto, setAddingPhoto] = useState(false)
   const [pictureError, setPictureError] = useState<string | null>(null)
-  // Whether "Choose the main photo" is open.
+  // Whether "Choose the main photo" is open, and "Arrange the photos".
   const [choosing, setChoosing] = useState(false)
+  const [arranging, setArranging] = useState(false)
   // The reason the last photo delete failed, shown in its confirmation.
   const [photoConfirmError, setPhotoConfirmError] = useState<string | null>(null)
   // A refusal in the viewer, e.g. a failed choice of the main photo.
@@ -527,7 +529,12 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
           <div className="equipment-side">
             {/* Part 6: Photos — its own, then its tasks' and its past work's. */}
             <section className="equipment-part" id="photos">
-              <h2>Photos</h2>
+              {showsArrange(photos) ? (
+                <div className="equipment-part__head">
+                  <h2>Photos</h2>
+                  <button type="button" className="button button--secondary" onClick={() => setArranging(true)}>Arrange</button>
+                </div>
+              ) : <h2>Photos</h2>}
               {photos.length === 0 ? (
                 <p className="page__empty">No photos yet. Those you add to tasks and past work appear here too.</p>
               ) : (
@@ -679,6 +686,15 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             photos={photos}
             reload={() => reload()}
             onClose={() => setChoosing(false)}
+          />
+        )}
+        {arranging && (
+          <ArrangePhotos
+            equipmentId={equipmentId}
+            equipmentName={eq.name ?? ''}
+            photos={ownPhotos(photos)}
+            reload={() => reload()}
+            onClose={() => setArranging(false)}
           />
         )}
         {viewedPhoto != null && (
