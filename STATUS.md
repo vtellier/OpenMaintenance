@@ -299,3 +299,10 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Gates green**: the in-package plane tests, the 17 in-scope route tests, all slice-2 route tests, `go build`; full `go test -tags noasm ./...` fails only the 50 MP and tile-count tests reserved for the limits slice. `make check-docs` green.
 - **Choices where the spec was silent**: unknown matrix codes read as BT.601; an ICC profile wins over the colour codes for Display P3; primaries 11 and 12 both read as P3; a clap never suppresses the EXIF fallback; the output is always 4:2:0 (Go's encoder); a crop at an odd offset shifts the chroma phase by half a sample.
 - **Next**: the limits slice (50 MP, 10 MB on the header, grid tile count, memory), then AVIF with `gen2brain/gav1d`.
+
+## 2026-12-26 — #363 finished: limits, AVIF, the Log work tile
+
+- **Landed on `feat/issue-363-heic-avif-photos`** (not pushed): HEIC and AVIF within 300 MB, hostile files bounded, AVIF with `gen2brain/gav1d` v0.4.1, the tile for a photo the browser cannot display.
+- **Limits**: 50 MP; 30 MP for full colour with transparency; above 8 bits 14 MP (every HEIC, AVIF only with full colour or transparency). Figures in ADR 0016.
+- **Decided**: only gav1d's AV1 decoder is used (its `avif` package starts goroutines); colour is converted before rotating; `moov` is hidden from h265.
+- **Next**: full Playwright suite, review and merge; try a photo straight from an iPhone and a Samsung before the release.
