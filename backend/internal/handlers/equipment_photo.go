@@ -200,13 +200,29 @@ func (h *Handler) AddEquipmentPhoto(ctx echo.Context, id int) error {
 	return h.uploadAttachment(ctx, attachments.EquipmentPhotoOwner(id), attachments.EquipmentPhoto, equipmentPhotoURL(id))
 }
 
-// OrderEquipmentPhotos sets the order of the equipment's own photos. Not
-// implemented yet (#365).
+// errPhotosChanged is the answer to an order drawn up before the photos
+// changed (doc/file-storage.md, "Equipment photos").
+const errPhotosChanged = "The photos have changed. Close and try again."
+
+// OrderEquipmentPhotos sets the order of the equipment's own photos, and
+// answers 204. An order that does not name each of them exactly once answers
+// 409 and stores nothing.
 func (h *Handler) OrderEquipmentPhotos(ctx echo.Context, id int) error {
 	if _, ok, err := h.loadEquipment(ctx, id); !ok {
 		return err
 	}
-	return ctx.NoContent(501)
+	var in generated.OrderEquipmentPhotosJSONRequestBody
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(400, errorBody("invalid request body"))
+	}
+	err := h.attachments().Reorder(attachments.EquipmentPhotoOwner(id), in.Names)
+	if errors.Is(err, attachments.ErrOrderOutdated) {
+		return ctx.JSON(409, errorBody(errPhotosChanged))
+	}
+	if err != nil {
+		return err
+	}
+	return ctx.NoContent(204)
 }
 
 // DeleteEquipmentPhotoFile deletes one of the equipment's own photos, and

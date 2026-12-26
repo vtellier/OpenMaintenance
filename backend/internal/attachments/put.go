@@ -96,6 +96,56 @@ func (s *Store) SetMainFrom(source Owner, name string, o Owner) (Attachment, err
 	return a, err
 }
 
+// ErrOrderOutdated reports an order that does not name every attachment of the
+// owner exactly once: they changed since it was drawn up.
+var ErrOrderOutdated = errors.New("the order does not name every attachment once")
+
+// Reorder puts o's attachments in the order of names, their stored names. The
+// main one stays the main one. It answers ErrOrderOutdated, storing nothing,
+// when names holds anything else than each of them exactly once.
+func (s *Store) Reorder(o Owner, names []string) error {
+	k := o.kind
+	return s.inTx(func(tx *sql.Tx) error {
+		// A write first: it takes the lock before anything is counted, so none
+		// is added or deleted before the order is stored.
+		res, err := tx.Exec(
+			`UPDATE `+k.table+` SET position = position WHERE `+k.ownerColumn+` = ?`, o.id,
+		)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n != int64(len(names)) {
+			return ErrOrderOutdated
+		}
+		named := make(map[string]bool, len(names))
+		for position, name := range names {
+			if named[name] {
+				return ErrOrderOutdated
+			}
+			named[name] = true
+			res, err := tx.Exec(
+				`UPDATE `+k.table+` SET position = ? WHERE `+k.ownerColumn+` = ? AND file_path = ?`,
+				position, o.id, o.path(name),
+			)
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return ErrOrderOutdated
+			}
+		}
+		return nil
+	})
+}
+
 // mark makes the attachment of o stored at relPath, which o already has, the
 // main one.
 func (s *Store) mark(o Owner, relPath, originalName string, uploadedAt time.Time) (Attachment, error) {

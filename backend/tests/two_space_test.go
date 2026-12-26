@@ -64,8 +64,6 @@ type crossCase struct {
 	// her own rows: it is refused with 400 and wantError instead of 404.
 	ref       bool
 	wantError string
-	// control is the status the control answers when it is not a success.
-	control int
 }
 
 var pastDate = func() string { return today() }
@@ -163,8 +161,7 @@ var crossCases = map[string][]crossCase{
 	"GET /equipments/{id}/photos":   {{method: "GET", path: "/equipments/{eq}/photos"}},
 	"POST /equipments/{id}/photos":  {{method: "POST", path: "/equipments/{eq}/photos", upload: "x.png"}},
 	"PUT /equipments/{id}/photos/order": {
-		// Not implemented yet (#365): 501 on the rows' own space.
-		{method: "PUT", path: "/equipments/{eq}/photos/order", control: http.StatusNotImplemented, body: func(t, mine target) any {
+		{method: "PUT", path: "/equipments/{eq}/photos/order", body: func(t, mine target) any {
 			return map[string]any{"names": []string{t.eqPhoto}}
 		}},
 	},
@@ -544,7 +541,7 @@ func TestTwoSpaceCases_AMemberOfOneSpaceCannotReachTheOther(t *testing.T) {
 				if c.ref {
 					who, tg = ctl.alice, ctl.a
 				}
-				if rec := ctl.send(c, who, tg, tg); (rec.Code < 200 || rec.Code > 299) && rec.Code != c.control {
+				if rec := ctl.send(c, who, tg, tg); rec.Code < 200 || rec.Code > 299 {
 					t.Fatalf("control: got %d (%s), want a success", rec.Code, rec.Body.String())
 				}
 
