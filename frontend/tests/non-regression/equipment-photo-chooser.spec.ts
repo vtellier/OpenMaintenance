@@ -108,3 +108,34 @@ test('Upload a new one adds the photo at the end as the main one; a refusal show
   expect(photos.map((p: { original_name: string }) => p.original_name))
     .toEqual(['chooser-upload-own-1.png', 'chooser-upload-own-2.png', 'chooser-upload-new.png', 'chooser-upload-task.png'])
 })
+
+test('Change and Add its photo in the edit form open the chooser, each choice saved at once', async ({ page }) => {
+  const { eq } = await equipmentWithPhotos(page, 'chooser-edit')
+  const put = await page.request.put(`${API}/equipments/${eq.id}/photo`, { multipart: { file: png('chooser-edit-main.png') } })
+  expect(put.ok(), await put.text()).toBeTruthy()
+  await page.goto(`/s/my-space/equipments/${eq.id}/edit`)
+  const field = page.locator('.form-field').filter({ has: page.getByText('Main photo', { exact: true }) })
+  await expect(field.getByRole('img', { name: 'chooser-edit-main.png' })).toBeVisible()
+
+  // Change: the current main one is marked, and only it.
+  await field.getByRole('button', { name: 'Change' }).click()
+  await expect(choice(page, 'chooser-edit-main.png')).toContainText('Main')
+  await expect(chooserOf(page).getByText('Main', { exact: true })).toHaveCount(1)
+  await choice(page, 'chooser-edit-own-1.png').click()
+  await expect(chooserOf(page)).toHaveCount(0)
+  await expect(field.getByRole('img', { name: 'chooser-edit-own-1.png' })).toBeVisible()
+  expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('chooser-edit-own-1.png')
+
+  // Without a main photo, Add its photo opens it too, and nothing is marked.
+  await field.getByRole('button', { name: 'Show the icon instead' }).click()
+  await field.getByRole('button', { name: 'Add its photo' }).click()
+  await expect(chooserOf(page).getByText('Main', { exact: true })).toHaveCount(0)
+  await choice(page, 'chooser-edit-task.png').click()
+  await expect(field.getByRole('img', { name: 'chooser-edit-task.png' })).toBeVisible()
+
+  // Cancel changes nothing.
+  await field.getByRole('button', { name: 'Change' }).click()
+  await chooserOf(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(chooserOf(page)).toHaveCount(0)
+  expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('chooser-edit-task.png')
+})

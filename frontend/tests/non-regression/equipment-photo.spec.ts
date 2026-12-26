@@ -120,12 +120,11 @@ test('the edit form adds and changes the main photo, and Show the icon instead d
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
   expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('edit-photo-1.png')
 
-  // Change sets another main photo, saved at once too.
+  // Change opens the chooser, the equipment having a photo to choose from
+  // (#365): a new one uploaded there is the main one, saved at once too.
   await page.goto(editUrl)
-  const changeInput = field.getByLabel('Change', { exact: true })
-  await changeInput.focus()
-  await expect(changeInput).toBeFocused()
-  await changeInput.setInputFiles(png('edit-photo-2.png'))
+  await field.getByRole('button', { name: 'Change' }).click()
+  await page.getByRole('dialog', { name: 'Choose the main photo' }).getByLabel('Upload a new one').setInputFiles(png('edit-photo-2.png'))
   await expect(field.getByRole('img', { name: 'edit-photo-2.png' })).toBeVisible()
   expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('edit-photo-2.png')
 

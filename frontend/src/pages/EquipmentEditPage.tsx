@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
+import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import { apiConfig, saveStepConfig } from '@/api/config'
 import { GroupPicker } from '@/components/GroupPicker'
 import { IconPicker } from '@/components/IconPicker'
 import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
+import { MainPhotoButton } from '@/components/MainPhotoButton'
+import { MainPhotoChooser } from '@/components/MainPhotoChooser'
 import { PageTopBar } from '@/components/PageTopBar'
 import { useEscapeToClose } from '@/hooks/useEscapeToClose'
 import { useLeaveGuard } from '@/hooks/useLeaveGuard'
@@ -15,7 +18,7 @@ import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { canSaveEdit, decommissioningInvalid, editFormOf, COMMISSIONED_AT_HINT, DECOMMISSIONED_AT_HINT, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
 import { isDirty } from '@/lib/formDialog'
-import { stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { choosablePhotos, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { readingFromInput } from '@/lib/hoursForm'
 import { COMMISSIONED_AT_HASH, DECOMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import { photoThumbnailUrl } from '@/lib/photos'
@@ -32,7 +35,8 @@ const groupApi = new GroupApi(apiConfig)
  * Edit equipment: its fields, its group, its decommissioning date and its
  * hour-meter, which asks for a reading only while turning it on
  * (doc/gui/equipments.md). Its main photo sits between the notes and the icon
- * — Add its photo, or Change and Show the icon instead — each saved at once on
+ * — Add its photo, or Change and Show the icon instead, both of the first two
+ * opening the chooser when there is a photo to choose — each saved at once on
  * its own route, whatever the form's Save or Cancel does (doc/gui/photos.md,
  * "Main photo"). While it saves, the form is locked. With something changed,
  * leaving the page asks first.
@@ -48,6 +52,10 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   const [photo, setPhoto] = useState<FileInfo | null>(null)
   const [photoBusy, setPhotoBusy] = useState<'add' | 'change' | 'stop' | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
+  // The equipment's photos, to choose the main one from, and whether the
+  // chooser is open.
+  const [photos, setPhotos] = useState<EquipmentPhoto[]>([])
+  const [choosing, setChoosing] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,8 +70,12 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           equipmentApi.getEquipment({ id: equipmentId }, { signal }),
           groupApi.listGroups({ slug }, { signal }),
         ])
+        // Only once the equipment is found. Unread, the file picker opens
+        // in place of the chooser.
+        const loadedPhotos = await equipmentApi.listEquipmentPhotos({ id: equipmentId }, { signal }).catch(() => [])
         if (signal.aborted) return
         const row = toEquipmentRow(equipment)
+        setPhotos(loadedPhotos)
         setGroups(loadedGroups.map(toGroupRow))
         const values = editFormOf(row)
         setOpened(values)
@@ -86,6 +98,18 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   const { pendingLeave, leave, keep, release } = useLeaveGuard(unsaved)
   useEscapeToClose(pendingLeave !== null, keep)
 
+  // After each change: the main photo, and those to choose it from.
+  async function reloadPhoto() {
+    try {
+      const [equipment, loadedPhotos] = await Promise.all([
+        equipmentApi.getEquipment({ id: equipmentId }),
+        equipmentApi.listEquipmentPhotos({ id: equipmentId }),
+      ])
+      setPhoto(toEquipmentRow(equipment).photo ?? null)
+      setPhotos(loadedPhotos)
+    } catch { /* what shows stays; a read answered 401 leaves the page */ }
+  }
+
   // The photo is saved at once, on its own route: the form's Save or Cancel
   // never carries it.
   async function onPhotoChange(e: ChangeEvent<HTMLInputElement>) {
@@ -98,7 +122,10 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     setPhotoError(null)
     const result = await uploadEquipmentPhoto(file, equipmentId, equipmentApi)
     if ('error' in result) setPhotoError(result.error)
-    else setPhoto(result.photo)
+    else {
+      setPhoto(result.photo)
+      await reloadPhoto()
+    }
     setPhotoBusy(null)
     input.value = ''
   }
@@ -109,7 +136,10 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     setPhotoError(null)
     const failure = await stopUsingMainPhoto(equipmentId, equipmentApi)
     if (failure !== null) setPhotoError(failure)
-    else setPhoto(null)
+    else {
+      setPhoto(null)
+      await reloadPhoto()
+    }
     setPhotoBusy(null)
   }
 
@@ -150,12 +180,24 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           photo={photo}
           photoBusy={photoBusy}
           photoError={photoError}
+          choosable={choosablePhotos(photos).length > 0}
+          onChoose={() => { setPhotoError(null); setChoosing(true) }}
           onChange={setForm}
           onPhotoChange={onPhotoChange}
           onShowIcon={onShowIcon}
           onGroupCreated={g => setGroups(gs => [...gs, g])}
           onSubmit={() => onSubmit(false)}
         />
+
+        {choosing && (
+          <MainPhotoChooser
+            equipmentId={equipmentId}
+            equipmentName={opened?.name ?? ''}
+            photos={photos}
+            reload={reloadPhoto}
+            onClose={() => setChoosing(false)}
+          />
+        )}
 
         {showConfirmTracks && (
           turningOn(form) ? (
@@ -195,6 +237,9 @@ interface EditFormProps {
   /** The photo change in flight, if any. */
   photoBusy: 'add' | 'change' | 'stop' | null
   photoError: string | null
+  /** There is a photo to choose the main one from. */
+  choosable: boolean
+  onChoose: () => void
   onChange: (form: EquipmentEditValues) => void
   onPhotoChange: (e: ChangeEvent<HTMLInputElement>) => void
   onShowIcon: () => void
@@ -203,7 +248,7 @@ interface EditFormProps {
 }
 
 /** The edit form's fields and its Cancel and Save buttons. */
-function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, onChange, onPhotoChange, onShowIcon, onGroupCreated, onSubmit }: EditFormProps) {
+function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, choosable, onChoose, onChange, onPhotoChange, onShowIcon, onGroupCreated, onSubmit }: EditFormProps) {
   const set = (fields: Partial<EquipmentEditValues>) => onChange({ ...form, ...fields })
   const hint = lastReadingHint(form)
 
@@ -225,19 +270,31 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         {photo != null && !photo.missing ? (
           <div className="equipment-photo-field">
             <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url, 'small')} alt={photo.originalName} />
-            <label className="button button--secondary">
-              {photoBusy === 'change' ? 'Changing...' : 'Change'}
-              <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />
-            </label>
+            <MainPhotoButton
+              className="button button--secondary"
+              label="Change"
+              busyLabel="Changing..."
+              busy={photoBusy === 'change'}
+              disabled={saving || photoBusy != null}
+              choosable={choosable}
+              onOpen={onChoose}
+              onFile={onPhotoChange}
+            />
             <button type="button" className="button button--secondary" onClick={onShowIcon} disabled={saving || photoBusy != null}>
               Show the icon instead
             </button>
           </div>
         ) : (
-          <label className="button button--secondary">
-            {photoBusy === 'add' ? 'Adding...' : 'Add its photo'}
-            <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />
-          </label>
+          <MainPhotoButton
+            className="button button--secondary"
+            label="Add its photo"
+            busyLabel="Adding..."
+            busy={photoBusy === 'add'}
+            disabled={saving || photoBusy != null}
+            choosable={choosable}
+            onOpen={onChoose}
+            onFile={onPhotoChange}
+          />
         )}
         {photoError && <div className="flash flash--error">{photoError}</div>}
       </div>
