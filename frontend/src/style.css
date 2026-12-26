@@ -131,7 +131,10 @@
 :root {
   color: var(--fg);
   background: var(--bg);
-  font: 16px/1.6 'Figtree', system-ui, sans-serif;
+  /* The base line height is 1.45, the prototype's, in place of 1.6
+     (doc/gui/design.md, "Type, shape and pictures"; #361 answer 7). Texts
+     with their own line height keep it. */
+  font: 16px/1.45 'Figtree', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   /* Type scale and shapes of the new look (doc/gui/design.md, "Type, shape
