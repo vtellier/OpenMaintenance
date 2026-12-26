@@ -461,7 +461,8 @@ paths:
         it at the end of the equipment's own photos; or, with a JSON body
         `{"from": "<url>"}`, name one of its own photos, or a photo of one of
         its tasks or interventions, which is copied and added at the end,
-        `from` being its File.url. The previous main photo is kept. Answers the
+        `from` being its File.url; one already copied is not copied again, its
+        copy becoming the main one. The previous main photo is kept. Answers the
         File. Only image files are accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF),
         up to 10 MB; a HEIC or AVIF photo is converted to JPEG on upload and
         kept under its name with a `.jpg` extension.
