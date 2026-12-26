@@ -3,6 +3,7 @@ import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import { apiConfig, uploadConfig } from '@/api/config'
+import { AddPhotos, useAddPhotos } from '@/components/AddPhotos'
 import { downloadMarkdownFile } from '@/download'
 import { CounterQuestionModal } from '@/components/CounterQuestionModal'
 import { DocumentRow } from '@/components/DocumentRow'
@@ -31,7 +32,7 @@ import {
 } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
 import { addingDocumentText, deleteDocument, deleteDocumentQuestion, documentViewUrl, uploadDocument } from '@/lib/equipmentDocuments'
-import { canUseAsEquipmentPhoto, deleteSourcedPhoto, photoSourceLine, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, photoSourceLine, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { shownIcon } from '@/lib/equipmentForm'
 import { historyCommentStart } from '@/lib/history'
 import { COMMISSIONED_AT_HASH, hasNoReading, lacksCommissioningDate } from '@/lib/incomplete'
@@ -42,7 +43,7 @@ import { isReplacement } from '@/lib/meterReplacement'
 import type { MenuItem } from '@/lib/menuItems'
 import { backHref } from '@/lib/navigation'
 import { pastWorkHref } from '@/lib/pastWork'
-import { copyAsEquipmentPhoto, photoAltText, photoThumbnailUrl } from '@/lib/photos'
+import { photoAltText, photoThumbnailUrl, setMainPhotoFrom } from '@/lib/photos'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } from '@/lib/rows'
@@ -64,7 +65,8 @@ const groupApi = new GroupApi(apiConfig)
  * to 5 on the left, 6 to 9 on the right). The maintenance program lists the
  * task rows, each opening its task page; Done before lists the 6 latest
  * jobs as the History page lists them, each row opening its past-work page;
- * Photos the equipment's own, its tasks' and its past work's; About
+ * Photos the equipment's own, in their order, then its tasks' and its past
+ * work's, the main one labelled, with Add a photo under them; About
  * its metadata. The old tab addresses (`…/history`, `…/documents`,
  * `…/info`) open the page at Done before, Documents and About, the address
  * unchanged. `tab` is the old tab the URL names: '' for the page itself.
@@ -73,9 +75,9 @@ const groupApi = new GroupApi(apiConfig)
  * task's own edit, delete and log-work live on its page. The top bar
  * holds Edit and the ⋯ menu of the rarer actions (Edit, Report, Export
  * tasks, Correct the reading, Hour meter replaced, Delete equipment), each
- * only when it applies. The equipment's photo is set from part 1
- * (Add its photo when there is none) and from the viewer of the Photos part
- * (Use as the equipment's photo, Delete photo), each saved at once.
+ * only when it applies. The main photo is set from part 1 (Add its photo
+ * when there is none) and from the viewer of the Photos part (Use as main
+ * photo, Stop using as main photo), each saved at once.
  */
 export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; equipmentId: number; tab: DetailTab }) {
   const [equipment, setEquipment] = useState<EquipmentRow | null>(null)
@@ -85,8 +87,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   const [allTasks, setAllTasks] = useState<TaskRow[]>([])
   // The equipment's interventions (equipmentInterventions).
   const [interventions, setInterventions] = useState<InterventionRow[]>([])
-  // Its photos (its own, its tasks', its past work's, newest first) and the
-  // space's groups, for the About part's group name.
+  // Its photos (its own in their order, then its tasks' and its past work's,
+  // newest first) and the space's groups, for the About part's group name.
   const [photos, setPhotos] = useState<EquipmentPhoto[]>([])
   const [groups, setGroups] = useState<GroupRow[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -118,28 +120,27 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   const [viewingDoc, setViewingDoc] = useState<FileRow | null>(null)
 
   // The photo grid: all the photos once "All N photos" has been asked for,
-  // and the stored name of the photo open in the viewer.
+  // and the stored name of the photo open in the viewer. A job's photo made
+  // the main one leaves the list for its copy, which the viewer then follows.
   const [showAllPhotos, setShowAllPhotos] = useState(false)
-  const [viewingPhotoName, setViewingPhotoName] = useState<string | null>(null)
+  const [viewing, setViewing] = useState<{ name: string, copy?: string } | null>(null)
+  // One choice of the main photo at a time: two could copy a photo twice.
+  const choosingMain = useRef(false)
 
-  // The equipment's own photo, set from part 1 (Add its photo) and from the
-  // viewer (Use as the equipment's photo, Delete photo), each saved at once.
+  // The main photo, set from part 1 (Add its photo), and the viewer's
+  // changes, each saved at once.
   const [addingPhoto, setAddingPhoto] = useState(false)
   const [pictureError, setPictureError] = useState<string | null>(null)
   // The reason the last photo delete failed, shown in its confirmation.
   const [photoConfirmError, setPhotoConfirmError] = useState<string | null>(null)
-  // A refusal in the viewer, e.g. a failed copy as the equipment's photo.
+  // A refusal in the viewer, e.g. a failed choice of the main photo.
   const [viewerError, setViewerError] = useState<string | null>(null)
-  // The message at the bottom, e.g. once a photo is copied as the equipment's.
+  // The message at the bottom, e.g. once a photo is used as the main one.
   const [photoMessage, setPhotoMessage] = useState<string | null>(null)
   // The photo of the grid whose delete is being confirmed, and the delete in
   // flight.
   const [deletePhotoTarget, setDeletePhotoTarget] = useState<EquipmentPhoto | null>(null)
   const [deletingPhoto, setDeletingPhoto] = useState(false)
-
-  // Leaving asks while a document or the equipment's photo uploads. The
-  // question shows over a viewer, whose keys do nothing meanwhile.
-  const { pendingLeave, leave, keep } = useLeaveGuard(uploading || addingPhoto)
 
   // Two reloads can overlap (a save, then a delete before the save's reload
   // has landed), and the older one's response can land last. Each reload
@@ -232,6 +233,13 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     document.getElementById(partId)?.scrollIntoView()
   }, [partId, loaded])
 
+  // Add a photo, under the grid.
+  const addPhotos = useAddPhotos(equipmentPhotoUploads(equipmentId, equipmentApi), () => reload())
+
+  // Leaving asks while a document or a photo uploads. The question shows over
+  // a viewer, whose keys do nothing meanwhile.
+  const { pendingLeave, leave, keep } = useLeaveGuard(uploading || addingPhoto || addPhotos.adding !== null)
+
   // ── Tasks ──
 
   async function onTaskSaved() {
@@ -297,7 +305,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     await reloadDocuments()
   }
 
-  // ── The equipment's photo ──
+  // ── The main photo ──
 
   // Part 1's Add its photo: saved at once on its own route, then the page
   // reloads, which shows the photo where the emoji stood.
@@ -316,17 +324,26 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     input.value = ''
   }
 
-  // The viewer's Use as the equipment's photo: a copy, so deleting the
-  // original later changes nothing (doc/gui/photos.md, "Equipment photo").
-  async function onUseAsEquipmentPhoto(photo: EquipmentPhoto) {
-    const result = await copyAsEquipmentPhoto(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, photo.url)
-    if (result.kind === 'error') {
-      setViewerError(result.message)
-      return
+  // The viewer's Use as main photo, or Stop using as main photo on the main
+  // one (doc/gui/photos.md, "Main photo"). A job's photo is copied, so
+  // deleting the original later changes nothing.
+  async function onMainPhotoChoice(photo: EquipmentPhoto) {
+    if (choosingMain.current) return
+    choosingMain.current = true
+    let failure: string | null = null
+    if (photo.main) {
+      failure = await stopUsingMainPhoto(equipmentId, equipmentApi)
+    } else {
+      const result = await setMainPhotoFrom(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, photo.url)
+      if (result.kind === 'error') failure = result.message
+      else {
+        setViewing(v => (v?.name === photo.name ? { name: photo.name, copy: result.name } : v))
+        setPhotoMessage('Used as main photo.')
+      }
     }
-    setViewerError(null)
-    setPhotoMessage('Used as the equipment\'s photo.')
-    await reload()
+    setViewerError(failure)
+    if (failure === null) await reload()
+    choosingMain.current = false
   }
 
   // The viewer's Delete photo: the photo goes from where it comes from — the
@@ -343,11 +360,11 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       setPhotoConfirmError(failure)
       return
     }
-    if (viewingPhotoName === target.name) {
-      // The viewer closes too: pop the history entry it pushed, as its own
-      // close ways do.
+    if (viewing != null) {
+      // The viewer, open on this photo, closes too: pop the history entry it
+      // pushed, as its own close ways do.
       history.back()
-      setViewingPhotoName(null)
+      setViewing(null)
       setViewerError(null)
     }
     setDeletePhotoTarget(null)
@@ -384,7 +401,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     const visiblePhotos = photoGridVisible(photos, showAllPhotos)
     const viewablePhotos = visiblePhotos.filter(p => !p.missing)
     const viewerImages: ViewerImage[] = viewablePhotos.map((p, i) => {
-      const line = photoSourceLine(p.source)
+      // A copy made from a job's photo says the job's.
+      const line = photoSourceLine(p.copiedFrom ?? p.source)
       return {
         name: p.name, url: p.url, originalName: p.originalName, alt: photoAltText(i, eq.name ?? ''),
         source: line == null ? undefined : {
@@ -395,15 +413,12 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         },
       }
     })
-    const viewerIndex = viewingPhotoName == null ? -1 : viewablePhotos.findIndex(p => p.name === viewingPhotoName)
+    const viewerIndex = viewing == null ? -1 : viewablePhotos.findIndex(p => p.name === viewing.name || p.name === viewing.copy)
     const viewedPhoto = viewerIndex >= 0 ? viewablePhotos[viewerIndex] : null
-    // The viewer's ⋯ menu: Use as the equipment's photo for a task's or an
-    // intervention's photo — the equipment's own already is it — Download,
-    // and Delete photo last.
+    // The viewer's ⋯ menu: Use as main photo, or Stop using it on the main
+    // one, Download, and Delete photo last.
     const viewerMenuItems: MenuItem[] = viewedPhoto == null ? [] : [
-      ...(canUseAsEquipmentPhoto(viewedPhoto)
-        ? [{ label: 'Use as the equipment\'s photo', onSelect: () => onUseAsEquipmentPhoto(viewedPhoto) }]
-        : []),
+      { label: mainPhotoLabel(viewedPhoto), onSelect: () => onMainPhotoChoice(viewedPhoto) },
       { label: 'Download', href: viewedPhoto.url, download: viewedPhoto.originalName },
       { label: 'Delete photo', danger: true, onSelect: () => setDeletePhotoTarget(viewedPhoto) },
     ]
@@ -501,7 +516,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             </section>
           </div>
           <div className="equipment-side">
-            {/* Part 6: Photos — its own, its tasks' and its past work's. */}
+            {/* Part 6: Photos — its own, then its tasks' and its past work's. */}
             <section className="equipment-part" id="photos">
               <h2>Photos</h2>
               {photos.length === 0 ? (
@@ -524,7 +539,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                             </>
                           )
                           : (
-                            <button type="button" className="photo-thumb__button" onClick={() => setViewingPhotoName(p.name)}>
+                            <button type="button" className="photo-thumb__button" onClick={() => setViewing({ name: p.name })}>
                               <img
                                 className="photo-thumb__img"
                                 src={photoThumbnailUrl(p.url, 'medium')}
@@ -533,6 +548,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                               />
                             </button>
                           )}
+                        {p.main && <span className="photo-thumb__main">Main</span>}
                       </div>
                     ))}
                   </div>
@@ -541,6 +557,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                   )}
                 </>
               )}
+              <AddPhotos {...addPhotos} />
             </section>
             {/* Part 7: Documents. */}
             <section className="equipment-part" id="documents">
@@ -650,8 +667,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
           <PhotoViewer
             images={viewerImages}
             index={viewerIndex}
-            onIndexChange={i => setViewingPhotoName(viewablePhotos[i]?.name ?? null)}
-            onClose={() => { setViewingPhotoName(null); setViewerError(null); setDeletePhotoTarget(null); setPhotoConfirmError(null) }}
+            onIndexChange={i => { const name = viewablePhotos[i]?.name; setViewing(name == null ? null : { name }) }}
+            onClose={() => { setViewing(null); setViewerError(null); setDeletePhotoTarget(null); setPhotoConfirmError(null) }}
             menuItems={viewerMenuItems}
             error={viewerError}
             suspended={deletePhotoTarget !== null || pendingLeave !== null}
@@ -660,7 +677,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         {deletePhotoTarget && (
           <ConfirmDialog
             title="Delete photo"
-            text="Delete this photo? This can't be undone."
+            text={deletePhotoQuestion(deletePhotoTarget, photos)}
             overlayClassName="photo-confirm"
             error={photoConfirmError}
             busy={deletingPhoto}

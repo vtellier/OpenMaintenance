@@ -161,6 +161,21 @@ test('leaving the equipment page while its photo uploads asks first', async ({ p
   await expect(page.locator('.equipment-picture img')).toBeVisible()
 })
 
+test('leaving the equipment page while a photo added under its grid uploads asks first (#365)', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'PNS8 Boat' })
+  const release = await holdUploads(page, /\/api\/equipments\/\d+\/photos$/)
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByLabel('Add a photo').setInputFiles(png('pns8.png'))
+  await expect(page.getByText('Adding...')).toBeVisible()
+  await page.getByRole('link', { name: 'Edit', exact: true }).click()
+
+  await expect(question(page)).toBeVisible()
+  await question(page).getByRole('button', { name: 'Keep editing' }).click()
+  release()
+  await expect(page.locator('.photo-grid img')).toBeVisible()
+})
+
 // The question is asked over the photo viewer too, whose photos link to
 // their pages.
 test('leaving the equipment page while a document uploads asks first', async ({ page }) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import { failureOf } from '@/lib/accountFailure'
-import { removeEquipmentPhoto, deleteSourcedPhoto } from '@/lib/equipmentPhoto'
+import { stopUsingMainPhoto, deleteSourcedPhoto } from '@/lib/equipmentPhoto'
 import { deleteDocument } from '@/lib/equipmentDocuments'
 import { deleteEquipment } from '@/lib/equipmentForm'
 import { extractErrorMessage } from '@/lib/format'
@@ -44,11 +44,11 @@ describe('a write answered 401', () => {
     expect(await deleteEquipment(1, { deleteEquipment: refuse })).toBe(SIGNED_OUT)
     expect(await deleteIntervention({ id: 1 }, { equipments: [], interventions: [], tasks: [] }, { deleteIntervention: refuse })).toEqual({ error: SIGNED_OUT })
     expect(await deleteDocument(1, 'manual.pdf', { deleteEquipmentFile: refuse })).toBe(SIGNED_OUT)
-    expect(await removeEquipmentPhoto(1, { deleteEquipmentPhoto: refuse })).toBe(SIGNED_OUT)
+    expect(await stopUsingMainPhoto(1, { deleteEquipmentPhoto: refuse })).toBe(SIGNED_OUT)
     expect(await deletePhoto('a.jpg', { list: async () => [], upload: refuse, remove: refuse })).toBe(SIGNED_OUT)
     expect(await deleteSourcedPhoto(
       { name: 'a.jpg', source: { type: 'equipment', id: 1 } } as Parameters<typeof deleteSourcedPhoto>[0],
-      { equipments: { deleteEquipmentPhoto: refuse }, tasks: { deleteTaskFile: refuse }, interventions: { deleteInterventionFile: refuse } },
+      { equipments: { deleteEquipmentPhotoFile: refuse }, tasks: { deleteTaskFile: refuse }, interventions: { deleteInterventionFile: refuse } },
     )).toBe(SIGNED_OUT)
     expect(await undoBatch('my-space', { interventions: [], equipments: [], tasks: [] }, { undoInterventionBatch: refuse })).toBe(SIGNED_OUT)
     expect((await checkForUpdates({ checkForUpdates: refuse })).message).toEqual({ text: SIGNED_OUT, failed: true })

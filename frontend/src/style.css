@@ -2622,6 +2622,22 @@ code {
   background: repeating-linear-gradient(45deg, transparent, transparent 6px, var(--border) 6px, var(--border) 7px);
 }
 
+/* The "Main" label on the equipment's main photo (doc/gui/photos.md, "Photo
+   grid"), over the thumbnail, which keeps the clicks. */
+.photo-thumb__main {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
 /* The ⋯ of a missing photo, in the corner the × of a present one held. */
 .photo-thumb .more-menu {
   position: absolute;
@@ -4247,9 +4263,10 @@ div.doc-row__open {
   line-height: 1;
 }
 
-/* The edit form's photo: the current one, with Change and Remove. */
+/* The edit form's main photo: the current one, with Change and Show the icon instead. */
 .equipment-photo-field {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }

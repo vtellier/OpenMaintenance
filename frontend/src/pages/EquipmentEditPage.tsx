@@ -15,7 +15,7 @@ import { equipmentLoadError } from '@/lib/equipmentDetail'
 import { canSaveEdit, decommissioningInvalid, editFormOf, COMMISSIONED_AT_HINT, DECOMMISSIONED_AT_HINT, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
 import { isDirty } from '@/lib/formDialog'
-import { removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { readingFromInput } from '@/lib/hoursForm'
 import { COMMISSIONED_AT_HASH, DECOMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import { photoThumbnailUrl } from '@/lib/photos'
@@ -31,10 +31,10 @@ const groupApi = new GroupApi(apiConfig)
 /**
  * Edit equipment: its fields, its group, its decommissioning date and its
  * hour-meter, which asks for a reading only while turning it on
- * (doc/gui/equipments.md). Its photo sits between the notes and the icon —
- * Add its photo, or Change and Remove — each saved at once on its own route,
- * whatever the form's Save or Cancel does (doc/gui/photos.md, "Equipment
- * photo"). While it saves, the form is locked. With something changed,
+ * (doc/gui/equipments.md). Its main photo sits between the notes and the icon
+ * — Add its photo, or Change and Show the icon instead — each saved at once on
+ * its own route, whatever the form's Save or Cancel does (doc/gui/photos.md,
+ * "Main photo"). While it saves, the form is locked. With something changed,
  * leaving the page asks first.
  */
 export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipmentId: number }) {
@@ -44,9 +44,9 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   // The form's values as it opened, to tell whether something changed.
   const [opened, setOpened] = useState<EquipmentEditValues | null>(null)
   const [groups, setGroups] = useState<GroupRow[]>([])
-  // The equipment's photo, and the change in flight, if any.
+  // The equipment's main photo, and the change in flight, if any.
   const [photo, setPhoto] = useState<FileInfo | null>(null)
-  const [photoBusy, setPhotoBusy] = useState<'add' | 'change' | 'remove' | null>(null)
+  const [photoBusy, setPhotoBusy] = useState<'add' | 'change' | 'stop' | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -103,11 +103,11 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
     input.value = ''
   }
 
-  async function onPhotoRemove() {
+  async function onShowIcon() {
     if (photoBusy != null) return
-    setPhotoBusy('remove')
+    setPhotoBusy('stop')
     setPhotoError(null)
-    const failure = await removeEquipmentPhoto(equipmentId, equipmentApi)
+    const failure = await stopUsingMainPhoto(equipmentId, equipmentApi)
     if (failure !== null) setPhotoError(failure)
     else setPhoto(null)
     setPhotoBusy(null)
@@ -152,7 +152,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
           photoError={photoError}
           onChange={setForm}
           onPhotoChange={onPhotoChange}
-          onPhotoRemove={onPhotoRemove}
+          onShowIcon={onShowIcon}
           onGroupCreated={g => setGroups(gs => [...gs, g])}
           onSubmit={() => onSubmit(false)}
         />
@@ -190,20 +190,20 @@ interface EditFormProps {
   today: CalendarDate
   backHref: string
   saving: boolean
-  /** The equipment's photo, null while there is none. */
+  /** The equipment's main photo, null while there is none. */
   photo: FileInfo | null
   /** The photo change in flight, if any. */
-  photoBusy: 'add' | 'change' | 'remove' | null
+  photoBusy: 'add' | 'change' | 'stop' | null
   photoError: string | null
   onChange: (form: EquipmentEditValues) => void
   onPhotoChange: (e: ChangeEvent<HTMLInputElement>) => void
-  onPhotoRemove: () => void
+  onShowIcon: () => void
   onGroupCreated: (group: GroupRow) => void
   onSubmit: () => void
 }
 
 /** The edit form's fields and its Cancel and Save buttons. */
-function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, onChange, onPhotoChange, onPhotoRemove, onGroupCreated, onSubmit }: EditFormProps) {
+function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBusy, photoError, onChange, onPhotoChange, onShowIcon, onGroupCreated, onSubmit }: EditFormProps) {
   const set = (fields: Partial<EquipmentEditValues>) => onChange({ ...form, ...fields })
   const hint = lastReadingHint(form)
 
@@ -219,9 +219,9 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         <label className="form-field__label">Notes</label>
         <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
       </div>
-      {/* The photo, saved at once on its own route, whatever Save or Cancel does. */}
+      {/* The main photo, saved at once on its own route, whatever Save or Cancel does. */}
       <div className="form-field">
-        <label className="form-field__label">Photo</label>
+        <label className="form-field__label">Main photo</label>
         {photo != null && !photo.missing ? (
           <div className="equipment-photo-field">
             <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url, 'small')} alt={photo.originalName} />
@@ -229,8 +229,8 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
               {photoBusy === 'change' ? 'Changing...' : 'Change'}
               <input type="file" accept="image/*" className="visually-hidden" onChange={onPhotoChange} disabled={saving || photoBusy != null} />
             </label>
-            <button type="button" className="button button--secondary" onClick={onPhotoRemove} disabled={saving || photoBusy != null}>
-              {photoBusy === 'remove' ? 'Removing...' : 'Remove'}
+            <button type="button" className="button button--secondary" onClick={onShowIcon} disabled={saving || photoBusy != null}>
+              Show the icon instead
             </button>
           </div>
         ) : (

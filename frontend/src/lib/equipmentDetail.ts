@@ -101,7 +101,7 @@ export type EquipmentThumbnail = { kind: 'equipment-photo'; url: string } | { ki
 
 /**
  * The picture of an equipment (doc/gui/photos.md, "Where they show"): its
- * photo, or its emoji without one. A photo missing on the server falls back
+ * main photo, or its emoji without one. A photo missing on the server falls back
  * to the emoji, as no photo would. The url is the copy at the size the
  * screen shows the picture at: small on rows, medium on cards and the top
  * of the equipment page.
@@ -145,12 +145,12 @@ export function doneBeforeRows<I extends { date?: CalendarDate | null }>(interve
 
 // ── The photo grid (part 6) ──
 
-/** How many photos the grid shows before "All N photos": the 6 most recent. */
+/** How many photos the grid shows before "All N photos". */
 export const PHOTO_GRID_LIMIT = 6
 
 /**
- * The photos the grid shows (doc/gui/photos.md, "Photo grid"): the 6 most
- * recent, or all of them once "All N photos" has been asked for.
+ * The photos the grid shows (doc/gui/photos.md, "Photo grid"): the first 6,
+ * or all of them once "All N photos" has been asked for.
  */
 export function photoGridVisible<P>(photos: P[], showAll: boolean): P[] {
   return showAll ? photos : photos.slice(0, PHOTO_GRID_LIMIT)

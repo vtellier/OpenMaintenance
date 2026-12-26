@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
-import { canUseAsEquipmentPhoto, deleteSourcedPhoto, photoSourceLine, removeEquipmentPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { uploadPhotos } from '@/lib/photos'
+import { deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, photoSourceLine, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 
-// The photo of an equipment (doc/gui/photos.md, "Equipment photo"): set,
-// changed and removed on its own routes, each saved at once, and copied from
-// one of its task's or intervention's photos in the viewer.
+// The photos of an equipment (doc/gui/photos.md, "Equipment photos"): the main
+// one, set and no longer used on its own routes, each saved at once, and the
+// photos of the equipment page's grid.
 
 const refused = (error: string, status: number) => new ResponseError(new Response(JSON.stringify({ error }), { status }))
 
@@ -21,7 +22,7 @@ const stored: FileInfo = {
 }
 
 describe('uploadEquipmentPhoto', () => {
-  it('sets the photo, replacing the one there is, and resolves to it', async () => {
+  it('sets the main photo, and resolves to it', async () => {
     const calls: { id: number, file: Blob }[] = []
     const api = {
       putEquipmentPhoto: async (req: { id: number, file: Blob }) => {
@@ -53,31 +54,50 @@ describe('uploadEquipmentPhoto', () => {
   })
 })
 
-describe('removeEquipmentPhoto', () => {
-  it('removes the photo and resolves to null', async () => {
+// Add a photo under the equipment page's grid: a photo of its own, which
+// becomes the main one only when it is the first (POST /equipments/{id}/photos).
+describe('equipmentPhotoUploads', () => {
+  it('adds each photo picked to the equipment\'s own, a refusal not stopping the others', async () => {
+    const calls: { id: number, file: Blob }[] = []
+    const api = {
+      addEquipmentPhoto: async (req: { id: number, file: Blob }) => {
+        calls.push(req)
+        if (calls.length === 1) throw refused('file exceeds the 10 MB limit', 413)
+        return stored
+      },
+    }
+    const a = new Blob(['a'])
+    const b = new Blob(['b'])
+
+    expect(await uploadPhotos([a, b], equipmentPhotoUploads(7, api))).toEqual(['file exceeds the 10 MB limit'])
+    expect(calls).toEqual([{ id: 7, file: a }, { id: 7, file: b }])
+  })
+})
+
+describe('stopUsingMainPhoto', () => {
+  it('stops using the main photo and resolves to null', async () => {
     const calls: { id: number }[] = []
     const api = {
       deleteEquipmentPhoto: async (req: { id: number }) => { calls.push(req) },
     }
 
-    expect(await removeEquipmentPhoto(7, api)).toBeNull()
+    expect(await stopUsingMainPhoto(7, api)).toBeNull()
     expect(calls).toEqual([{ id: 7 }])
   })
 
-  it('resolves to the message to show when the removal fails', async () => {
+  it('resolves to the message to show when it fails, which does not speak of removing', async () => {
     const api = {
       deleteEquipmentPhoto: async () => { throw new Error('network') },
     }
 
-    expect(await removeEquipmentPhoto(7, api)).toBe('Failed to remove the photo')
+    expect(await stopUsingMainPhoto(7, api)).toBe('Failed to stop using the main photo')
   })
 })
 
-describe('canUseAsEquipmentPhoto', () => {
-  it('offers the copy for a task\'s or an intervention\'s photo, not for the equipment\'s own', () => {
-    expect(canUseAsEquipmentPhoto({ source: { type: 'task', id: 3 } })).toBe(true)
-    expect(canUseAsEquipmentPhoto({ source: { type: 'intervention', id: 4 } })).toBe(true)
-    expect(canUseAsEquipmentPhoto({ source: { type: 'equipment', id: 7 } })).toBe(false)
+describe('mainPhotoLabel', () => {
+  it('offers to stop using the main one, and to use any other, its own or a job\'s', () => {
+    expect(mainPhotoLabel({ main: true })).toBe('Stop using as main photo')
+    expect(mainPhotoLabel({ main: false })).toBe('Use as main photo')
   })
 })
 
@@ -134,6 +154,30 @@ describe('deleteSourcedPhoto', () => {
     }
 
     expect(await deleteSourcedPhoto(photoOf('equipment', 7), apis)).toBe('Failed to delete photo')
+  })
+})
+
+describe('deletePhotoQuestion', () => {
+  const own = (name: string, main: boolean): EquipmentPhoto => ({ ...stored, name, main, source: { type: 'equipment', id: 7 } })
+  const job: EquipmentPhoto = { ...stored, name: 'job.png', main: false, source: { type: 'task', id: 3 } }
+  const plain = 'Delete this photo? This can\'t be undone.'
+
+  it('says the next one becomes the main photo when the main one goes and another of its own is left', () => {
+    const main = own('a.png', true)
+
+    expect(deletePhotoQuestion(main, [main, own('b.png', false)]))
+      .toBe('Delete this photo? The next one becomes the main photo. This can\'t be undone.')
+  })
+
+  it('asks plainly when no photo takes over', () => {
+    const main = own('a.png', true)
+    const other = own('b.png', false)
+
+    // The only one of its own: a job's photo never takes over.
+    expect(deletePhotoQuestion(main, [main, job])).toBe(plain)
+    // Not the main one.
+    expect(deletePhotoQuestion(other, [main, other])).toBe(plain)
+    expect(deletePhotoQuestion(job, [main, job])).toBe(plain)
   })
 })
 

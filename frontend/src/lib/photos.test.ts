@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
-import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoAltText, photoCountOnPicture, photoCountWords, photoThumbnailUrl, swipeStep, taskPhotos, uploadPhotos, viewerPositionText } from '@/lib/photos'
+import { addingText, setMainPhotoFrom, deletePhoto, interventionPhotos, photoAltText, photoCountOnPicture, photoCountWords, photoThumbnailUrl, swipeStep, taskPhotos, uploadPhotos, viewerPositionText } from '@/lib/photos'
 
 // The photos of an intervention (doc/gui/interventions.md, "Photos") and of a
 // task (doc/gui/tasks.md, "Photos"): one section, whose owner is the only
@@ -200,18 +200,20 @@ describe('swipeStep', () => {
   })
 })
 
-describe('copyAsEquipmentPhoto', () => {
+describe('setMainPhotoFrom', () => {
   const endpoint = '/api/equipments/7/photo'
   const photoUrl = '/api/interventions/3/files/abc.jpg'
 
-  it('copies the photo named by its url, as a JSON PUT (#320)', async () => {
+  // A job's photo is copied (#365): the File answered is the copy, under a name
+  // of its own, which the viewer follows.
+  it('names the photo by its url in a JSON PUT, and answers the stored name of the main photo (#320)', async () => {
     const calls: { url: string, init?: RequestInit }[] = []
     const fetchFn = (async (url: string, init?: RequestInit) => {
       calls.push({ url, init })
-      return new Response('{}', { status: 200 })
+      return new Response(JSON.stringify({ name: 'copy.jpg' }), { status: 200 })
     }) as typeof fetch
 
-    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'ok' })
+    expect(await setMainPhotoFrom(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'ok', name: 'copy.jpg' })
     expect(calls).toHaveLength(1)
     expect(calls[0].url).toBe(endpoint)
     expect(calls[0].init?.method).toBe('PUT')
@@ -222,25 +224,25 @@ describe('copyAsEquipmentPhoto', () => {
   it('answers the server\'s reason when it refuses the copy (#320)', async () => {
     const fetchFn = (async () => new Response(JSON.stringify({ error: 'Photo not found on this equipment' }), { status: 400 })) as typeof fetch
 
-    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Photo not found on this equipment' })
+    expect(await setMainPhotoFrom(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Photo not found on this equipment' })
   })
 
   it('falls back to a generic message when the refusal gives no reason (#320)', async () => {
     const fetchFn = (async () => new Response('Bad Gateway', { status: 502 })) as typeof fetch
 
-    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Could not use the photo' })
+    expect(await setMainPhotoFrom(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Could not use the photo' })
   })
 
   it('falls back to the generic message when the server cannot be reached (#320)', async () => {
     const fetchFn = (async () => { throw new Error('network') }) as typeof fetch
 
-    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Could not use the photo' })
+    expect(await setMainPhotoFrom(endpoint, photoUrl, fetchFn)).toEqual({ kind: 'error', message: 'Could not use the photo' })
   })
 
   it('says the browser is signed out on a 401: a write keeps the page (#349)', async () => {
     const fetchFn = (async () => new Response('', { status: 401 })) as typeof fetch
 
-    expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn))
+    expect(await setMainPhotoFrom(endpoint, photoUrl, fetchFn))
       .toEqual({ kind: 'error', message: 'You are signed out. Sign in in another tab, then save again.' })
   })
 })
