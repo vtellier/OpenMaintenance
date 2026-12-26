@@ -6,7 +6,8 @@ Everything that was done in the space, newest first, and the page of each past w
 
 Path `/s/:slug/history`.
 
-- **One section per year.** Each row: a picture (its first photo, or a check mark), what was done, its equipment and the start of its comment, and its date on the right. The title is never cut: it wraps.
+- **One section per year.** Each row: a picture (its first photo, or a check mark centred on its tile), what was done, its equipment and the start of its comment, and its date on the right, ending at the right edge of the row on a phone as on a computer. The title is never cut: it wraps.
+- The page's own **+ Log work**, top right, is a [secondary button](./design.md#common-parts): the screen's one coral button is the navigation's **Log work** ([design.md](./design.md#colors)).
 - **A row opens the [past-work page](#past-work-page).** It has no button.
 - **On a computer** (1024 px and wider), the row also shows the reading, the place and who did it, in columns that stay aligned.
 - **A one-off repair** looks like the others, with its own label as its title.
@@ -19,6 +20,7 @@ Path `/s/:slug/history`.
   - A **group** shows the past work of all its equipment **now**: membership is not recorded on interventions, so an equipment moved to another group takes its history with it.
   - A [decommissioned](../data-model.md#decommissioning) equipment stays in the list, in its alphabetical place, marked "Old dinghy (out of service)". Its past work is never hidden.
 - **Dates** (from, to). On a phone, behind a **Dates** button that says what it holds: "Since 1 Jan 2025".
+- On a computer, the three fields — equipment, From, To — sit aligned on one line.
 - The filters are in the address (`?equipment=4`, `?group=2`, `?from=…&to=…`), so Back returns to them, and the equipment page can link to its own history.
 - To find a word in the history, [search](./search.md).
 

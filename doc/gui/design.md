@@ -75,7 +75,7 @@ Each color has a light and a dark value. A component names the token, never a va
 ### Type, shape and pictures
 
 - **Figtree**, served by the app like the present fonts (SIL Open Font License), replaces Inter. JetBrains Mono stays for codes and keys. No font comes from another site.
-- **Sizes**: page title 30 px, section title 21 px, card title 16 px, text 16 px, secondary text 14 px. Nothing is smaller than 12 px.
+- **Sizes**: page title 30 px, section title 21 px, card title 16 px, text 16 px, secondary text 14 px. Nothing is smaller than 12 px. A page title keeps the prototype's tight leading (line-height 1.1), so it sits close to what it introduces.
 - **Rounded shapes**: cards 22 px, buttons fully round, pictures in a list 14 px.
 - **Pictures first**: an equipment shows its [photo](./photos.md#equipment-photo), or its emoji on a `mint` background.
 - **Icons** are drawn as inline SVG lines in one file of the app. No icon library.
@@ -91,7 +91,7 @@ The app builds its own small set and adds no UI library.
 | **Card** | Picture on top, title, one line. |
 | **Page top bar** | On a page below a section: **Back** with the name of where it leads, then **Edit** and **⋯**. |
 | **⋯ menu** | The rarer actions, **Delete** last. |
-| **Form** | A dialog on a computer, a full-screen sheet on a phone, with **Save** always in view. Closing it with changes asks first: "Leave without saving?". So does leaving the page: a link asks the same question, Back and reload get the browser's own asking. While it saves, its fields are locked and **Cancel**, Escape and a click outside do nothing; after a refused save, everything is usable again with what was typed, and what was not saved still counts as a change. Once saved, a form that opens another page closes, so a user who stays, because the page holds something else unsaved, finds the page usable. Back to a page left by a save or by **Leave** shows it loaded anew. |
+| **Form** | A dialog on a computer, a full-screen sheet on a phone, with **Save** always in view. Closing it with changes asks first: "Leave without saving?". So does leaving the page: a link asks the same question, Back and reload get the browser's own asking. While it saves, its fields are locked and **Cancel**, Escape and a click outside do nothing; after a refused save, everything is usable again with what was typed, and what was not saved still counts as a change. Once saved, a form that opens another page closes, so a user who stays, because the page holds something else unsaved, finds the page usable. Back to a page left by a save or by **Leave** shows it loaded anew. A field or select keeps a visible outline — the 3:1 every outline keeps ([Colors](#colors)). |
 | **Confirm** | Says what goes away and that it cannot be undone. **Delete** in red, **Keep it** focused. |
 | **Message** | At the bottom, for 7 seconds: "Set aside." with **Undo** when there is one. It waits while the pointer or the focus is on it, and is announced to screen readers. |
 | **Photo grid and viewer** | [photos.md](./photos.md). |
@@ -102,6 +102,7 @@ The app builds its own small set and adds no UI library.
 
 - **One breakpoint for the layout, 1024 px**, the one of the [navigation](./navigation.md#navigation-pattern-responsive). Below it, one column and the bottom tabs. From it up, the top bar, a 1200 px page at most, and two columns on the equipment and task pages.
 - **From 360 px wide, nothing scrolls sideways**, except the printed sheet of the report.
+- **On a phone (640 px and narrower), every page keeps 20 px side margins**, as Home does.
 - **While a page loads**, its title and grey shapes of its content show, never a blank page. **A load that fails** says so in place, with **Try again**.
 
 ## Accessibility
