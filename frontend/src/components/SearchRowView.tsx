@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import type { SearchPiece } from '@generated/api'
 import { Icon } from '@/components/icons'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
+import { photoThumbnailUrl } from '@/lib/photos'
 import { passageIsName, passagePiecesOf } from '@/lib/search'
 import type { SearchRow, SearchRowDocument } from '@/lib/search'
 
@@ -18,7 +19,9 @@ interface SearchRowViewProps {
  * the name itself matched, it shows once, highlighted in the title, without
  * the repeated passage line (passageIsName). The whole row opens what it
  * names; a document's row opens by its own rule
- * (doc/gui/photos.md, "Documents"). Shared by the Search page and the top bar
+ * (doc/gui/photos.md, "Documents"). Its picture asks for the small copy, as
+ * the file storage spec gives rows (doc/file-storage.md, "Small copies of
+ * photos"). Shared by the Search page and the top bar
  * search box's panel.
  */
 export function SearchRowView({ row, onOpenDocument }: SearchRowViewProps) {
@@ -26,7 +29,7 @@ export function SearchRowView({ row, onOpenDocument }: SearchRowViewProps) {
   // carries the highlight and the repeated line under it is dropped.
   const nameMatched = passageIsName(row)
   const thumbnail = row.photoUrl !== null
-    ? <img src={row.photoUrl} alt="" />
+    ? <img src={photoThumbnailUrl(row.photoUrl, 'small')} alt="" />
     : row.icon !== null && row.icon !== ''
       ? <span className="list-row__emoji" aria-hidden="true">{row.icon}</span>
       : row.checkMark
