@@ -154,3 +154,12 @@ export function photoSourceLine(source: PhotoSource, now: Date = new Date()): Ph
       return source.name ? { text: source.name } : null
   }
 }
+
+/**
+ * The photos "Choose the main photo" offers (doc/gui/photos.md, "The
+ * chooser"): the equipment page's grid, in its order, a photo missing on the
+ * server left out. With none, "Add its photo" and "Change" open the file picker.
+ */
+export function choosablePhotos(photos: EquipmentPhoto[]): EquipmentPhoto[] {
+  return photos.filter(p => !p.missing)
+}

@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from 'react'
+import { EquipmentApi } from '@generated/api'
+import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
+import { apiConfig } from '@/api/config'
+import { Icon } from '@/components/icons'
+import { useDialogFocus } from '@/hooks/useDialogFocus'
+import { useEscapeToClose } from '@/hooks/useEscapeToClose'
+import { choosablePhotos } from '@/lib/equipmentPhoto'
+import { signedOutMessage } from '@/lib/format'
+import { photoAltText, photoThumbnailUrl, setMainPhotoFrom } from '@/lib/photos'
+
+interface MainPhotoChooserProps {
+  equipmentId: number
+  equipmentName: string
+  /** The photos of the equipment page's grid, in its order. */
+  photos: EquipmentPhoto[]
+  /** Reloads what shows the photos, before the dialog closes. */
+  reload: () => Promise<unknown>
+  onClose: () => void
+}
+
+/**
+ * "Choose the main photo" (doc/gui/photos.md, "The chooser"): a dialog, a
+ * full-screen sheet on a phone. Upload a new one, then the photos of the
+ * equipment page's grid; one tap chooses and closes. Saved at once; while it
+ * saves, the dialog cannot be closed. A refusal shows its reason and keeps it
+ * open.
+ */
+export function MainPhotoChooser({ equipmentId, equipmentName, photos, reload, onClose }: MainPhotoChooserProps) {
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  useDialogFocus(overlayRef)
+  useEscapeToClose(!saving, onClose)
+  useEffect(() => panelRef.current?.focus(), [])
+
+  // `choose` resolves to null once the main photo is set, or to the reason.
+  async function save(choose: () => Promise<string | null>) {
+    if (saving) return
+    setSaving(true)
+    setError(null)
+    const failure = await choose()
+    // Reloaded after a failure too: an answer can be lost once stored (#343).
+    // Not when signed out: a read answered 401 leaves the page (#349).
+    if (failure !== signedOutMessage) await reload()
+    if (failure === null) return onClose()
+    setError(failure)
+    setSaving(false)
+  }
+
+  function choosePhoto(photo: EquipmentPhoto) {
+    save(async () => {
+      const result = await setMainPhotoFrom(`${apiConfig.basePath}/equipments/${equipmentId}/photo`, photo.url)
+      return result.kind === 'error' ? result.message : null
+    })
+  }
+
+  return (
+    <div
+      ref={overlayRef}
+      className="dialog-overlay dialog-overlay--sheet"
+      onClick={e => { if (e.target === e.currentTarget && !saving) onClose() }}
+    >
+      <div className="dialog dialog--sheet" role="dialog" aria-modal="true" aria-label="Choose the main photo" ref={panelRef} tabIndex={-1}>
+        <h2 className="dialog__title">Choose the main photo</h2>
+        <div className="dialog__body" inert={saving}>
+          <label className="photo-add">
+            <Icon name="plus" />
+            Upload a new one
+            <input type="file" accept="image/*" className="visually-hidden" />
+          </label>
+          <div className="photo-grid">
+            {choosablePhotos(photos).map(p => (
+              <div key={p.name} className="photo-thumb">
+                <button type="button" className="photo-thumb__button photo-thumb__button--choose" onClick={() => choosePhoto(p)}>
+                  <img
+                    className="photo-thumb__img"
+                    src={photoThumbnailUrl(p.url, 'medium')}
+                    alt={photoAltText(photos.indexOf(p), equipmentName)}
+                    data-original-name={p.originalName}
+                  />
+                  {p.main && <span className="photo-thumb__main">Main</span>}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+        {error && <div className="flash flash--error">{error}</div>}
+        <div className="dialog__actions">
+          <button type="button" className="button button--text" onClick={onClose} disabled={saving}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  )
+}

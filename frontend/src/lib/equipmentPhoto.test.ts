@@ -3,7 +3,7 @@ import { ResponseError } from '@generated/api/runtime'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import { uploadPhotos } from '@/lib/photos'
-import { deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, photoSourceLine, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { choosablePhotos, deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, photoSourceLine, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 
 // The photos of an equipment (doc/gui/photos.md, "Equipment photos"): the main
 // one, set and no longer used on its own routes, each saved at once, and the
@@ -178,6 +178,20 @@ describe('deletePhotoQuestion', () => {
     // Not the main one.
     expect(deletePhotoQuestion(other, [main, other])).toBe(plain)
     expect(deletePhotoQuestion(job, [main, job])).toBe(plain)
+  })
+})
+
+// The chooser "Choose the main photo" offers the photos of the equipment
+// page's grid; one missing on the server is left out.
+describe('choosablePhotos', () => {
+  const photo = (name: string, missing: boolean): EquipmentPhoto => ({ ...stored, name, missing, main: false, source: { type: 'equipment', id: 7 } })
+
+  it('offers every photo of the grid, in its order, but the missing ones', () => {
+    const a = photo('a.png', false)
+    const job: EquipmentPhoto = { ...photo('job.png', false), source: { type: 'task', id: 3 } }
+
+    expect(choosablePhotos([a, photo('gone.png', true), job])).toEqual([a, job])
+    expect(choosablePhotos([photo('gone.png', true)])).toEqual([])
   })
 })
 

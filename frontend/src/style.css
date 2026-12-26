@@ -2667,6 +2667,19 @@ code {
   cursor: pointer;
 }
 
+/* "Add its photo" opening the chooser is a button with the same look. */
+button.photo-add {
+  width: 100%;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+}
+
+/* A photo of the chooser is chosen, not zoomed; it holds its "Main" label. */
+.photo-thumb__button--choose {
+  cursor: pointer;
+}
+
 /* The file input is visually hidden but focusable: the label shows the focus. */
 .photo-add:focus-within {
   outline: 3px solid var(--coral);

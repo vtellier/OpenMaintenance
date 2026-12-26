@@ -1,0 +1,64 @@
+import { API, apiPost, expect, test } from '../fixtures'
+import type { Page } from '../fixtures'
+
+/**
+ * Flow, not a bug: the chooser "Choose the main photo" (doc/gui/photos.md,
+ * "The chooser"), opened by Add its photo on the equipment page and in the edit
+ * form, and by Change there. Without a photo to choose from, both open the file
+ * picker at once, which equipment-photo.spec.ts pins.
+ * Issue: #365
+ */
+
+// A 1×1 PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+const png = (name: string) => ({ name, mimeType: 'image/png', buffer: PNG })
+
+async function upload(page: Page, url: string, name: string) {
+  const up = await page.request.post(url, { multipart: { file: png(name) } })
+  expect(up.ok(), await up.text()).toBeTruthy()
+}
+
+/**
+ * An equipment with two photos of its own, neither of them its main one, and
+ * one of a task.
+ */
+async function equipmentWithPhotos(page: Page, prefix: string) {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: `${prefix} Engine`, icon: '⛵' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: `${prefix} Oil`, months_interval: 6 })
+  await upload(page, `${API}/tasks/${task.id}/files`, `${prefix}-task.png`)
+  await upload(page, `${API}/equipments/${eq.id}/photos`, `${prefix}-own-1.png`)
+  await upload(page, `${API}/equipments/${eq.id}/photos`, `${prefix}-own-2.png`)
+  const stop = await page.request.delete(`${API}/equipments/${eq.id}/photo`)
+  expect(stop.ok(), await stop.text()).toBeTruthy()
+  return { eq, task }
+}
+
+const equipmentOf = async (page: Page, id: number) => (await page.request.get(`${API}/equipments/${id}`)).json()
+
+const chooserOf = (page: Page) => page.getByRole('dialog', { name: 'Choose the main photo' })
+
+/** The names of the photos the chooser offers, in the order shown. */
+const offered = (page: Page) =>
+  chooserOf(page).locator('.photo-thumb__img').evaluateAll(imgs => imgs.map(i => i.getAttribute('data-original-name')))
+
+const choice = (page: Page, name: string) => chooserOf(page).locator(`.photo-thumb__button:has([data-original-name="${name}"])`)
+
+test('Add its photo on the page offers the grid\'s photos, and one tap makes one the main photo', async ({ page }) => {
+  const { eq } = await equipmentWithPhotos(page, 'chooser-page')
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const picture = page.locator('.equipment-picture')
+  await expect(picture).toContainText('⛵')
+
+  await page.getByRole('button', { name: 'Add its photo' }).click()
+  await expect(chooserOf(page).getByLabel('Upload a new one')).toBeAttached()
+  expect(await offered(page)).toEqual(['chooser-page-own-1.png', 'chooser-page-own-2.png', 'chooser-page-task.png'])
+
+  await choice(page, 'chooser-page-own-2.png').click()
+  await expect(chooserOf(page)).toHaveCount(0)
+  await expect(picture.getByRole('img', { name: 'chooser-page Engine' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add its photo' })).toHaveCount(0)
+  expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('chooser-page-own-2.png')
+})

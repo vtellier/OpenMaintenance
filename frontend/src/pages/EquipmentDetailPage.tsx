@@ -10,6 +10,8 @@ import { DocumentRow } from '@/components/DocumentRow'
 import { FullInterventionModal } from '@/components/FullInterventionModal'
 import { HistoryRow } from '@/components/HistoryRow'
 import { LoadFailed } from '@/components/LoadFailed'
+import { MainPhotoButton } from '@/components/MainPhotoButton'
+import { MainPhotoChooser } from '@/components/MainPhotoChooser'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormDialog } from '@/components/FormDialog'
 import { Icon } from '@/components/icons'
@@ -32,7 +34,7 @@ import {
 } from '@/lib/equipmentDetail'
 import type { DetailTab } from '@/lib/equipmentDetail'
 import { addingDocumentText, deleteDocument, deleteDocumentQuestion, documentViewUrl, uploadDocument } from '@/lib/equipmentDocuments'
-import { deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, photoSourceLine, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { choosablePhotos, deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, photoSourceLine, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 import { shownIcon } from '@/lib/equipmentForm'
 import { historyCommentStart } from '@/lib/history'
 import { COMMISSIONED_AT_HASH, hasNoReading, lacksCommissioningDate } from '@/lib/incomplete'
@@ -131,6 +133,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // changes, each saved at once.
   const [addingPhoto, setAddingPhoto] = useState(false)
   const [pictureError, setPictureError] = useState<string | null>(null)
+  // Whether "Choose the main photo" is open.
+  const [choosing, setChoosing] = useState(false)
   // The reason the last photo delete failed, shown in its confirmation.
   const [photoConfirmError, setPhotoConfirmError] = useState<string | null>(null)
   // A refusal in the viewer, e.g. a failed choice of the main photo.
@@ -457,10 +461,15 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             </div>
             {thumbnail.kind === 'emoji' && (
               <>
-                <label className="photo-add">
-                  {addingPhoto ? 'Adding...' : 'Add its photo'}
-                  <input type="file" accept="image/*" className="visually-hidden" onChange={onPictureChange} disabled={addingPhoto} />
-                </label>
+                <MainPhotoButton
+                  className="photo-add"
+                  label="Add its photo"
+                  busyLabel="Adding..."
+                  busy={addingPhoto}
+                  choosable={choosablePhotos(photos).length > 0}
+                  onOpen={() => setChoosing(true)}
+                  onFile={onPictureChange}
+                />
                 {pictureError && <div className="flash flash--error">{pictureError}</div>}
               </>
             )}
@@ -662,6 +671,15 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         )}
         {question && isCounterQuestion(question) && (
           <CounterQuestionModal question={question} onKeep={() => setQuestion(null)} onSet={onReadingSet} />
+        )}
+        {choosing && (
+          <MainPhotoChooser
+            equipmentId={equipmentId}
+            equipmentName={eq.name ?? ''}
+            photos={photos}
+            reload={() => reload()}
+            onClose={() => setChoosing(false)}
+          />
         )}
         {viewedPhoto != null && (
           <PhotoViewer
