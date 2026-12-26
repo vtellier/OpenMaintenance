@@ -33,10 +33,11 @@ import { giveDatesButtonLabel, giveDatesMessage } from '@/lib/giveDates'
 import {
   HOME_EQUIPMENT_CARDS_COMPUTER, HOME_EQUIPMENT_CARDS_PHONE, homeEquipmentCards, seeAllText,
 } from '@/lib/homeEquipment'
+import { HOUR_METER_ROWS_SHOWN, hourMeterRows, hourMetersSeeMoreText } from '@/lib/hourMeterRows'
+import type { HourMeterRow } from '@/lib/hourMeterRows'
 import {
-  READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, hourMetersText, hourMetersTitle,
-  meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, saveReadMeters,
-  withMeterReadings,
+  READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, meterFieldLabel, meterMin, newReadMetersForm,
+  readMetersFieldsOf, readMetersMessage, saveReadMeters, withMeterReadings,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersFailure, ReadMetersValues } from '@/lib/hourMeters'
 import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
@@ -86,6 +87,8 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [loadError, setLoadError] = useState<string | null>(null)
   // The rest of Do next unfolded as rows, past the cards.
   const [unfolded, setUnfolded] = useState(false)
+  // The rest of the Hour meters block unfolded, past the first three rows.
+  const [metersUnfolded, setMetersUnfolded] = useState(false)
   // The task the Set aside form is open on; null while it is closed.
   const [setAsideTarget, setSetAsideTarget] = useState<TaskRow | null>(null)
   // The Give the missing dates form, opened from the Tasks that may be overdue block.
@@ -323,18 +326,37 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       </section>
     )
 
-    // The Hour meters block: one quiet block whatever the number of meters
-    // due for a reading, each with the age of its reading, and one button
-    // that opens one form for all of them (doc/gui/dashboard.md, "Hour meters").
-    const hourMetersBlock = meters.length > 0 && (
+    // The Hour meters block: every equipment in service that tracks hours,
+    // the fewest hours left first, each with its reading and the bar of its
+    // next work (doc/gui/dashboard.md, "Hour meters"). The first three rows
+    // show, and "See N more" unfolds the others. It replaces the present
+    // reminder block; the reminder line and the form's buttons come with
+    // the next slice.
+    const meterRows = hourMeterRows(equipments, tasks)
+    const shownMeterRows = metersUnfolded ? meterRows : meterRows.slice(0, HOUR_METER_ROWS_SHOWN)
+    const hourMetersBlock = meterRows.length > 0 && (
       <section className="hour-meters">
-        <div className="hour-meters__text">
-          <h2>{hourMetersTitle(meters)}</h2>
-          <p>{hourMetersText(meters)}</p>
-        </div>
-        <button type="button" className="button button--secondary" onClick={() => setReadingMeters(true)}>
-          {readMetersButtonLabel(meters.length)}
-        </button>
+        <h2 className="hour-meters__title">Hour meters</h2>
+        <ul className="hour-meters__rows">
+          {shownMeterRows.map(row => (
+            <HourMeterRowView
+              key={row.equipmentId}
+              slug={slug}
+              row={row}
+              equipment={equipments.find(e => e.id === row.equipmentId)}
+            />
+          ))}
+        </ul>
+        {meterRows.length > HOUR_METER_ROWS_SHOWN && (
+          <button
+            type="button"
+            className="button button--secondary hour-meters__more"
+            aria-expanded={metersUnfolded}
+            onClick={() => setMetersUnfolded(v => !v)}
+          >
+            {hourMetersSeeMoreText(meterRows.length - HOUR_METER_ROWS_SHOWN, metersUnfolded)}
+          </button>
+        )}
       </section>
     )
 
@@ -570,6 +592,60 @@ function DoNextRow({ slug, task, equipment }: DoNextRowProps) {
       subtitle={equipment?.name ?? ''}
       value={<span className={'text-' + (timing?.color ?? 'muted')}>{timing?.short ?? ''}</span>}
     />
+  )
+}
+
+interface HourMeterRowViewProps {
+  slug: string
+  row: HourMeterRow
+  /** The row's equipment, for its picture; absent when the list did not give it. */
+  equipment: EquipmentRow | undefined
+}
+
+/**
+ * One equipment's line in Home's Hour meters block (doc/gui/dashboard.md,
+ * "Hour meters"): its picture — the rows' small copy (#356) —, its name and
+ * its reading with its age, the line opening the equipment's page; then the
+ * bar of its next work, with the hours used and left in text beside it (the
+ * bar itself is hidden from screen readers, which read the text), the task's
+ * name opening its page and "and N more within 10 h"; then the count of
+ * tasks overdue by hours, alone when no task has hours left to show. No bar
+ * where no task has hours left, and none with no reading yet.
+ */
+function HourMeterRowView({ slug, row, equipment }: HourMeterRowViewProps) {
+  // A row keeps the small copy (doc/file-storage.md, "Small copies of photos").
+  const thumbnail = equipmentThumbnail(equipment, 'small')
+  return (
+    <li className="hour-meters__row">
+      <a className="hour-meters__equipment" href={spacePath(slug, '/equipments/' + row.equipmentId)}>
+        <span className="hour-meters__thumb">
+          {thumbnail.kind === 'equipment-photo'
+            ? <img src={thumbnail.url} alt={row.name} />
+            : <span className="hour-meters__emoji" aria-hidden="true">{shownIcon(equipment?.icon)}</span>}
+        </span>
+        <span className="hour-meters__name">{row.name}</span>
+        <span className={'hour-meters__reading' + (row.readingWarning ? ' text-warning' : '')}>{row.readingText}</span>
+      </a>
+      {row.next != null && (
+        <div className="hour-meters__work">
+          <span className="hour-meters__bar" aria-hidden="true">
+            <span
+              className={'hour-meters__fill' + (row.next.warning ? ' hour-meters__fill--warning' : '')}
+              style={{ width: `${row.next.fill * 100}%` }}
+            />
+          </span>
+          <span className="hour-meters__amounts">
+            <span className="hour-meters__used">{row.next.usedText}</span>
+            <span className={'hour-meters__left' + (row.next.warning ? ' text-warning' : '')}>{row.next.leftText}</span>
+          </span>
+          <span className="hour-meters__taskline">
+            <a className="hour-meters__task" href={spacePath(slug, '/tasks/' + row.next.taskId)}>{row.next.name}</a>
+            {row.next.moreText !== '' && <span className="hour-meters__within">{' '}{row.next.moreText}</span>}
+          </span>
+        </div>
+      )}
+      {row.overdueText !== '' && <p className="hour-meters__overdue">{row.overdueText}</p>}
+    </li>
   )
 }
 

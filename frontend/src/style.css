@@ -919,43 +919,146 @@ code {
   font-weight: 600;
 }
 
-/* The Hour meters block: one quiet bordered block, its text left and its
-   button right on one line (doc/gui/dashboard.md, "Hour meters"; the
-   approved prototype, version C). */
+/* The Hour meters block: every equipment in service that tracks hours, the
+   fewest hours left first, each row with its picture, its reading and the
+   bar of its next work (doc/gui/dashboard.md, "Hour meters";
+   DashboardPage.tsx). The bar's track and fill sit in the column of the
+   row's text, past the picture. */
 .hour-meters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
   margin: 24px 0;
-  padding: 6px 8px 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
 }
 
-.hour-meters__text {
-  flex: 1 1 200px;
-}
-
-.hour-meters__text h2 {
-  margin: 0;
+.hour-meters__title {
+  margin: 0 0 12px;
   font-size: var(--text-section-title);
 }
 
-.hour-meters__text p {
-  margin: 4px 0 0;
+.hour-meters__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hour-meters__row {
+  min-width: 0;
+}
+
+.hour-meters__equipment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.hour-meters__thumb {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-picture);
+  overflow: hidden;
+  background: var(--mint);
+}
+
+.hour-meters__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hour-meters__emoji {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.hour-meters__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.hour-meters__reading {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  text-align: right;
+}
+
+.hour-meters__work,
+.hour-meters__overdue {
+  margin-left: 64px;
+}
+
+.hour-meters__bar {
+  display: block;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 5px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.hour-meters__fill {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--dot);
+}
+
+.hour-meters__fill--warning {
+  background: var(--warning);
+}
+
+.hour-meters__amounts {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: var(--text-secondary);
+}
+
+.hour-meters__used {
+  color: var(--muted);
+}
+
+.hour-meters__taskline {
+  display: block;
+  margin-top: 4px;
+}
+
+.hour-meters__task {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hour-meters__within {
   color: var(--muted);
   font-size: var(--text-secondary);
 }
 
-.hour-meters .button {
-  white-space: nowrap;
-  margin-left: auto;
+.hour-meters__overdue {
+  margin-top: 4px;
+  margin-bottom: 0;
+  color: var(--late);
+  font-size: var(--text-secondary);
+}
+
+.hour-meters__more {
+  margin-top: 12px;
 }
 
 @media (max-width: 1023px) {
-  .may-be-overdue .button,
-  .hour-meters .button {
+  .may-be-overdue .button {
     width: 100%;
     margin-left: 0;
   }

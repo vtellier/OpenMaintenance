@@ -306,6 +306,7 @@ Requests to the app itself are not touched.
 | `history-row-date-right-aligned.spec.ts` | On a computer the date of a History row and of a Done before row was left-aligned in its column, ending well before the row's right edge; it now ends at the right edge of the row, as the spec puts it (issue #356) | — |
 | `history-row-pictures-52px.spec.ts` | The picture and check tile of a History row and of a Done before row were 40 px square, where the approved prototype and the app's other list rows are 52 px; they are 52 px now (issue #356) | — |
 | `home-do-next-picture-height.spec.ts` | On a computer Home's Do next card pictures were 120 px high (the card frame's fallback), where the approved prototype draws them 150 px; they are 150 px now (issue #356) | — |
+| `home-hour-meters-rows.spec.ts` | Flow, not a bug: the rows of Home's Hour meters block (doc/gui/dashboard.md, "Hour meters") — every equipment in service that tracks hours, the fewest hours left first, its reading with its age, the bar of its next work with the hours used and left in text beside it, the task's name and "and N more within 10 h", the count overdue by hours, no bar where no task has hours left, the first three rows and See N more, and the rows' small photo copy (issue #355, slice 2) | — |
 
 ## Flow map
 
@@ -340,6 +341,7 @@ is the bug.
 | Tasks that may be overdue: the incomplete tasks, set aside included, the first two as links with their equipment, what is missing over all of them, and one form for all of them | `home-may-be-overdue.spec.ts`, `incomplete-equipment.spec.ts` |
 | Hour meters: the equipments due for a reading, oldest first, a no-reading one before them unless the block above covers it | `home-hour-meters.spec.ts`, `equipment-update-hours.spec.ts`, `decommissioned-equipment.spec.ts` |
 | Hour meters: the Read the hour meters form, each reading saved on its own, a refused one kept open with its reason, an emptied field not saved, a confirmed reading out of the block at once | `home-hour-meters.spec.ts`, `freshness-reminder-dismiss-immediate.spec.ts`, `dashboard-no-same-hours-without-reading.spec.ts` |
+| Hour meters: the rows of every equipment in service that tracks hours, the fewest hours left first, the reading with its age, the bar of the next work with the hours used and left in text beside it, the first three rows and See N more | `home-hour-meters-rows.spec.ts` |
 | Coming up: the lines by date with their dots, a set-aside task by its return date, the late tasks with their bars when shown, and the list of the same lines for screen readers | `home-coming-up.spec.ts` |
 | Coming up: the period and late choices remembered per browser, the late tasks checked on a computer and unchecked on a phone until chosen, and the tasks counted in hours as lines under the timeline | `home-coming-up.spec.ts` |
 | Flow: Update an hour-meter from Home's Hour meters block | `equipment-update-hours.spec.ts` |
