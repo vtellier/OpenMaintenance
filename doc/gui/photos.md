@@ -17,7 +17,8 @@ In a list, a task's picture is its first photo, or its equipment's picture. Past
 ## Photo grid
 
 - Thumbnails, each opening the viewer. The equipment page shows the 6 most recent, then "All 42 photos", which shows the rest in place.
-- **Add a photo** under the grid, on the task and past-work pages. Several can be chosen at once; a phone also offers its camera.
+- The grid has **no label of its own on the task page**; on the past-work page it sits under the plain title **Photos**.
+- **Add a photo** under the grid, on the task and past-work pages, its dashed outline keeping the 3:1 contrast [design.md](./design.md#colors) asks of outlines. Several can be chosen at once; a phone also offers its camera.
 - **A photo is saved as soon as it is chosen**, with its progress: no form has to be saved first. Only [Log work](./interventions.md#step-2-details) keeps its photos until the save, as the jobs do not exist yet.
 - A JPEG, PNG, WebP or GIF image of up to 10 MB. **A refused upload** shows the server's reason under the grid, e.g. "file exceeds the 10 MB limit"; "Could not add the photo" when there is none. The other photos of the same choice are still added. The grid is reloaded even when every photo failed: one stored while its answer was lost shows.
 - **A photo whose file is gone** shows "Photo missing on the server" in its place. It can still be deleted, from its **⋯**.
@@ -48,10 +49,10 @@ One photo per equipment, used wherever the equipment is shown: cards, lists, the
 
 ## Documents
 
-- **A row**: the file's name, its type and size, its date. **Tapping it opens it**:
+- **A row** is the common [list row](./design.md#common-parts): a file icon on a `sky` tile, the file's name, its type, size and date ("PDF · 4.7 MB · 24 Apr"), and **Open** on the right for what opens. **Tapping it opens it**:
   - a PDF opens in the browser, in a new tab, without downloading it first. A browser that cannot show PDFs downloads it, as before;
   - an image opens in the viewer;
   - any other file is downloaded.
-- **⋯** on the row holds **Download** and, on the equipment page only, **Delete** ("Delete Engine manual.pdf? This can't be undone.").
+- **⋯** on the row holds **Download** on the task and equipment pages, and **Delete** on the equipment page only ("Delete Engine manual.pdf? This can't be undone.").
 - **Add a document** on the equipment page: any type, up to 50 MB, with its progress. A refused upload shows the server's reason; "Could not add the document" when there is none. The list is reloaded after a failure too: a document stored while its answer was lost shows.
 - **A document whose file is gone** shows "File missing on the server" in place of its size. It does not open and can still be deleted.
