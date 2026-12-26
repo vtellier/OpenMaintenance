@@ -176,6 +176,26 @@ test('leaving the equipment page while a photo added under its grid uploads asks
   await expect(page.locator('.photo-grid img')).toBeVisible()
 })
 
+test('leaving while the chooser\'s new main photo uploads asks first (#365)', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'PNS9 Boat' })
+  const up = await page.request.post(`${API}/equipments/${eq.id}/photos`, { multipart: { file: png('pns9-own.png') } })
+  expect(up.ok(), await up.text()).toBeTruthy()
+  const stop = await page.request.delete(`${API}/equipments/${eq.id}/photo`)
+  expect(stop.ok(), await stop.text()).toBeTruthy()
+  const release = await holdUploads(page, /\/api\/equipments\/\d+\/photo$/)
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByRole('button', { name: 'Add its photo' }).click()
+  await page.getByLabel('Upload a new one').setInputFiles(png('pns9.png'))
+  await expect(page.getByText('Adding...')).toBeVisible()
+  const askings = browserAskings(page)
+  await page.evaluate(() => { window.location.reload() })
+  await expect.poll(() => askings.map(d => d.type())).toEqual(['beforeunload'])
+
+  release()
+  await expect(page.locator('.equipment-picture').getByRole('img')).toBeVisible()
+})
+
 // The question is asked over the photo viewer too, whose photos link to
 // their pages.
 test('leaving the equipment page while a document uploads asks first', async ({ page }) => {
