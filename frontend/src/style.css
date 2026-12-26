@@ -4038,9 +4038,14 @@ div.doc-row__open {
   display: block;
 }
 
+/* The notes sit right under the equipment's name, as the approved
+   prototype draws them: muted secondary text, not dark body text
+   (doc/gui/equipments.md; issue #357, slice 5). */
 .equipment-notes {
   margin: 0;
   white-space: pre-line;
+  color: var(--muted);
+  font-size: var(--text-secondary);
 }
 
 /* Part 3, the hour meter: the reading, when it was read, and Update.
