@@ -43,15 +43,14 @@ func box(typ string, payload ...[]byte) []byte {
 func be16(v int) []byte { return binary.BigEndian.AppendUint16(nil, uint16(v)) }
 func be32(v int) []byte { return binary.BigEndian.AppendUint32(nil, uint32(v)) }
 
-// onePictureHEIC takes x265-quad.heic apart: the codec configuration and the
-// coded data of its primary item.
-func onePictureHEIC(t *testing.T) (hvcC, data []byte) {
+// onePicture takes a single-picture file apart: the codec configuration (the
+// box named configType) and the coded data of its primary item.
+func onePicture(t *testing.T, file []byte, configType string) (config, data []byte) {
 	t.Helper()
-	file := heicQuad(t)
 	meta := boxOf(t, file, "meta")[4:]
-	hvcC = boxOf(t, boxOf(t, boxOf(t, meta, "iprp"), "ipco"), "hvcC")
+	config = boxOf(t, boxOf(t, boxOf(t, meta, "iprp"), "ipco"), configType)
 
-	// iloc version 0, the layout pillow-heif writes: one extent an item,
+	// iloc version 0, the layout both encoders write: one extent an item,
 	// the primary item first.
 	iloc := boxOf(t, meta, "iloc")
 	offSize, lenSize, baseSize := int(iloc[4]>>4), int(iloc[4]&0xf), int(iloc[5]>>4)
@@ -66,13 +65,27 @@ func onePictureHEIC(t *testing.T) (hvcC, data []byte) {
 	at := 4 + baseSize + 2 // past id, data reference, base offset, extent count
 	off := base + int(binary.BigEndian.Uint32(entry[at:]))
 	n := int(binary.BigEndian.Uint32(entry[at+4:]))
-	return hvcC, file[off : off+n]
+	return config, file[off : off+n]
+}
+
+func onePictureHEIC(t *testing.T) (hvcC, data []byte) {
+	t.Helper()
+	return onePicture(t, heicQuad(t), "hvcC")
 }
 
 // builtHEIC writes a HEIC of one 64x48 item holding data, listed as extents
 // times the whole of it, with trailer appended after the media data.
 func builtHEIC(hvcC, data []byte, extents int, trailer ...[]byte) []byte {
-	ftyp := box("ftyp", []byte("heic"), be32(0), []byte("mif1heic"))
+	return builtHEIF("heic", "hvc1", "hvcC", hvcC, data, extents, trailer...)
+}
+
+// avifOf writes an AVIF of one 64x48 item holding data.
+func avifOf(av1C, data []byte) []byte {
+	return builtHEIF("avif", "av01", "av1C", av1C, data, 1)
+}
+
+func builtHEIF(brand, itemType, configType string, config, data []byte, extents int, trailer ...[]byte) []byte {
+	ftyp := box("ftyp", []byte(brand), be32(0), []byte("mif1"+brand))
 	meta := func(dataAt int) []byte {
 		iloc := append(be32(0), 0x44, 0x00)
 		iloc = append(iloc, be16(1)...) // one item
@@ -88,10 +101,10 @@ func builtHEIC(hvcC, data []byte, extents int, trailer ...[]byte) []byte {
 			box("pitm", be32(0), be16(1)),
 			box("iloc", iloc),
 			box("iinf", be32(0), be16(1),
-				box("infe", be32(2<<24), be16(1), be16(0), []byte("hvc1\x00"))),
+				box("infe", be32(2<<24), be16(1), be16(0), []byte(itemType+"\x00"))),
 			box("iprp",
 				box("ipco",
-					box("hvcC", hvcC),
+					box(configType, config),
 					box("ispe", be32(0), be32(64), be32(48))),
 				box("ipma", be32(0), be32(1), be16(1), []byte{2, 0x81, 0x02})),
 		)

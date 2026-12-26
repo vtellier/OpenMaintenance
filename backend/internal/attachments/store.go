@@ -103,15 +103,18 @@ func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.R
 		if allowed, ok := k.types[http.DetectContentType(head)]; ok {
 			ext = allowed
 			src = io.MultiReader(bytes.NewReader(head), src)
-		} else if k.convertsHEIC {
-			// Go's sniffing answers application/octet-stream for a HEIC,
-			// so the ftyp box is read itself (#363): a HEVC-coded HEIF is
+		} else if k.convertsHEIF {
+			// Go's sniffing answers application/octet-stream for a HEIC or
+			// an AVIF, so the ftyp box is read itself (#363): each is
 			// converted to a JPEG, anything else is refused as today.
 			coding, consumed := readFTYP(src, head)
-			if coding != heifHEVC {
-				return staged{}, refusal{ErrNotAllowed, k.typeRefusal}
+			switch coding {
+			case heifHEVC:
+				return s.stageConverted(o, originalName, consumed, src, convertHEIC)
+			case heifAV1:
+				return s.stageConverted(o, originalName, consumed, src, convertAVIF)
 			}
-			return s.stageHEIC(o, originalName, consumed, src)
+			return staged{}, refusal{ErrNotAllowed, k.typeRefusal}
 		} else {
 			return staged{}, refusal{ErrNotAllowed, k.typeRefusal}
 		}
@@ -153,11 +156,12 @@ func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.R
 	return staged{relPath: relPath, absPath: absPath, originalName: originalName}, nil
 }
 
-// stageHEIC stores the JPEG a HEVC-coded HEIF upload converts to (#363): the
+// stageConverted stores the JPEG a HEIC or AVIF upload converts to (#363): the
 // whole upload read under the kind's cap, converted, and written under a
 // fresh random name with a .jpg extension, flushed and closed as stage
 // writes an upload. A refused or failed upload leaves no file behind.
-func (s *Store) stageHEIC(o Owner, originalName string, consumed []byte, src io.Reader) (staged, error) {
+func (s *Store) stageConverted(o Owner, originalName string, consumed []byte, src io.Reader,
+	convert func(data []byte, originalName string) ([]byte, string, error)) (staged, error) {
 	k := o.kind
 	data, err := io.ReadAll(io.LimitReader(io.MultiReader(bytes.NewReader(consumed), src), k.maxSize+1))
 	if err != nil {
@@ -166,7 +170,7 @@ func (s *Store) stageHEIC(o Owner, originalName string, consumed []byte, src io.
 	if int64(len(data)) > k.maxSize {
 		return staged{}, k.TooLarge()
 	}
-	jpegBytes, name, err := convertHEIC(data, originalName)
+	jpegBytes, name, err := convert(data, originalName)
 	if err != nil {
 		return staged{}, err
 	}

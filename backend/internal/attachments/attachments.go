@@ -47,11 +47,11 @@ type Kind struct {
 	// photo marks a photo kind: the server makes small copies of it
 	// (doc/file-storage.md, "Small copies of photos").
 	photo bool
-	// convertsHEIC marks a kind that accepts a HEIC photo (#363): a
+	// convertsHEIF marks a kind that accepts a HEIC or AVIF photo (#363): a
 	// HEVC-coded HEIF upload, told from its ftyp box, is converted to a
 	// JPEG on arrival and only the JPEG is kept (doc/file-storage.md,
 	// "HEIC and AVIF photos").
-	convertsHEIC bool
+	convertsHEIF bool
 	// dir is the directory, relative to the base directory, holding the
 	// attachments of one owner.
 	dir func(equipmentID, ownerID int) string
@@ -100,7 +100,7 @@ var Photo = &Kind{
 	typeRefusal:     photoTypeRefusal,
 	inline:          true,
 	photo:           true,
-	convertsHEIC:    true,
+	convertsHEIF:    true,
 	uploadKeyColumn: "upload_key",
 	dir: func(equipmentID, interventionID int) string {
 		return equipmentDir(equipmentID) + "/interventions/" + strconv.Itoa(interventionID)
@@ -118,7 +118,7 @@ var TaskPhoto = &Kind{
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
 	photo:         true,
-	convertsHEIC:  true,
+	convertsHEIF:  true,
 	dir: func(equipmentID, taskID int) string {
 		return equipmentDir(equipmentID) + "/tasks/" + strconv.Itoa(taskID)
 	},
@@ -136,7 +136,7 @@ var EquipmentPhoto = &Kind{
 	typeRefusal:   photoTypeRefusal,
 	inline:        true,
 	photo:         true,
-	convertsHEIC:  true,
+	convertsHEIF:  true,
 	dir: func(equipmentID, _ int) string {
 		return equipmentDir(equipmentID) + "/photo"
 	},

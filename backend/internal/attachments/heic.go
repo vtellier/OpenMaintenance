@@ -42,8 +42,7 @@ const (
 	notHEIF heifCoding = iota
 	// heifHEVC is a HEVC-coded HEIF: a HEIC photo, converted to a JPEG.
 	heifHEVC
-	// heifAV1 is an AV1-coded HEIF: an AVIF photo (accepted in the next
-	// slice; refused until then).
+	// heifAV1 is an AV1-coded HEIF: an AVIF photo, converted to a JPEG.
 	heifAV1
 	// heifOther is a HEIF file coded with neither HEVC nor AV1: refused.
 	heifOther

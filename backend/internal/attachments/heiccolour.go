@@ -16,6 +16,9 @@ import (
 // transfer code is not undone: HDR data is dropped, the samples read as
 // they are.
 
+// matrixIdentity is the matrix code of planes that hold G, B and R.
+const matrixIdentity = 0
+
 // yuvCoeffs answers the luma coefficients of a CICP matrix code. Code 2
 // (unspecified), the BT.601 codes and anything this converter does not know
 // read as BT.601, as the decoder library reads them.
@@ -38,7 +41,7 @@ func yuvCoeffs(matrix uint16) (kr, kg, kb float64) {
 // coefficients differ from BT.601's.
 func matrixNeedsConversion(matrix uint16) bool {
 	switch matrix {
-	case 1, 4, 7, 9:
+	case matrixIdentity, 1, 4, 7, 9:
 		return true
 	}
 	return false
@@ -240,7 +243,18 @@ func convertYCbCrPlanes(m *image.YCbCr, alpha *image.NYCbCrA, ci colourInfo, p3 
 		a0 = alpha.AOffset(ab.Min.X, ab.Min.Y)
 	}
 
+	identity := ci.matrix == matrixIdentity && m.SubsampleRatio == image.YCbCrSubsampleRatio444
+
 	return convertWalk(w, h, p3, func(x, y int) (r, g, bl, a float64) {
+		a = 1
+		if alpha != nil {
+			a = float64(alpha.A[a0+y*alpha.AStride+x]) / 255
+		}
+		if identity {
+			co := c0 + y*m.CStride + x
+			sample := func(v uint8) float64 { return (float64(v) - biasY) / rangeY }
+			return sample(m.Cr[co]), sample(m.Y[y0+y*m.YStride+x]), sample(m.Cb[co]), a
+		}
 		yv := (float64(m.Y[y0+y*m.YStride+x]) - biasY) / rangeY
 		co := c0 + (y/sy)*m.CStride + (x / sx)
 		u := (float64(m.Cb[co]) - biasUV) / rangeUV
@@ -248,10 +262,6 @@ func convertYCbCrPlanes(m *image.YCbCr, alpha *image.NYCbCrA, ci colourInfo, p3 
 		r = yv + crCoef*v
 		bl = yv + cbCoef*u
 		g = (yv - kr*r - kb*bl) / kg
-		a = 1
-		if alpha != nil {
-			a = float64(alpha.A[a0+y*alpha.AStride+x]) / 255
-		}
 		return r, g, bl, a
 	})
 }

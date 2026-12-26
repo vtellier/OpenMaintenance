@@ -17,7 +17,8 @@ const (
 	// (4:2:2, 4:4:4), which no phone writes.
 	maxPhotoPixelsFullColourAlpha = 30_000_000
 	// maxPhotoPixelsHighDepth is the limit of a picture of more than 8 bits
-	// per channel.
+	// per channel: every one in a HEIC, whose decoder answers them as eight
+	// bytes a pixel, and in an AVIF one with full colour or transparency.
 	maxPhotoPixelsHighDepth = 14_000_000
 )
 
@@ -35,9 +36,22 @@ type pictureKind struct {
 	alpha      bool
 }
 
-func (k pictureKind) limit() int {
+// heicLimit is the pixel limit of a HEIC of this kind.
+func (k pictureKind) heicLimit() int {
 	switch {
 	case k.highDepth:
+		return maxPhotoPixelsHighDepth
+	case k.fullColour && k.alpha:
+		return maxPhotoPixelsFullColourAlpha
+	}
+	return maxPhotoPixels
+}
+
+// avifLimit is the pixel limit of an AVIF of this kind: its decoder keeps
+// deeper pictures in their planes, at two bytes a sample.
+func (k pictureKind) avifLimit() int {
+	switch {
+	case k.highDepth && (k.fullColour || k.alpha):
 		return maxPhotoPixelsHighDepth
 	case k.fullColour && k.alpha:
 		return maxPhotoPixelsFullColourAlpha

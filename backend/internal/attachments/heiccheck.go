@@ -66,7 +66,7 @@ func checkHEIC(data []byte) (int, error) {
 		return 0, unreadable
 	}
 
-	limit := s.kind.limit()
+	limit := s.kind.heicLimit()
 	// A coded picture is padded to whole blocks beyond the size declared.
 	coded := limit + limit/codedPadding
 	if f.overDeclared(limit) || s.pixels > coded {

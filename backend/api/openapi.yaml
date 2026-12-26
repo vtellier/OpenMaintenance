@@ -461,7 +461,7 @@ paths:
         with a JSON body `{"from": "<url>"}`, copy a photo of one of this
         equipment's tasks or interventions, `from` being its File.url. Answers
         the File; its address changes with each new photo. Only image files are
-        accepted (JPEG, PNG, WebP, GIF, HEIC), up to 10 MB; a HEIC photo is
+        accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF), up to 10 MB; a HEIC or AVIF photo is
         converted to JPEG on upload and kept under its name with a `.jpg`
         extension.
       tags:
@@ -1087,7 +1087,7 @@ paths:
     post:
       operationId: uploadTaskFile
       summary: Upload a photo to a task
-      description: Attach a new photo to a task. Only image files are accepted (JPEG, PNG, WebP, GIF, HEIC), up to 10 MB; a HEIC photo is converted to JPEG on upload and kept under its name with a `.jpg` extension.
+      description: Attach a new photo to a task. Only image files are accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF), up to 10 MB; a HEIC or AVIF photo is converted to JPEG on upload and kept under its name with a `.jpg` extension.
       tags:
         - Task
       parameters:
@@ -1479,7 +1479,7 @@ paths:
     post:
       operationId: uploadInterventionFile
       summary: Upload a photo to an intervention
-      description: Attach a new photo to an intervention. Only image files are accepted (JPEG, PNG, WebP, GIF, HEIC), up to 10 MB; a HEIC photo is converted to JPEG on upload and kept under its name with a `.jpg` extension.
+      description: Attach a new photo to an intervention. Only image files are accepted (JPEG, PNG, WebP, GIF, HEIC, AVIF), up to 10 MB; a HEIC or AVIF photo is converted to JPEG on upload and kept under its name with a `.jpg` extension.
       tags:
         - Intervention
       parameters:

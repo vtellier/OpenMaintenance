@@ -3,6 +3,7 @@ module github.com/vtellier/OpenMaintenance
 go 1.26.12
 
 require (
+	github.com/gen2brain/gav1d v0.4.1
 	github.com/gen2brain/h265 v0.3.4
 	github.com/labstack/echo/v4 v4.16.6
 	github.com/mattn/go-sqlite3 v1.14.44

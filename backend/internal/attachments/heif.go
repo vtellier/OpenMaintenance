@@ -591,3 +591,23 @@ func (f *heifFile) geometry() heifGeometry {
 	}
 	return geo
 }
+
+// exif answers the TIFF payload of the file's Exif item, or nil: the item
+// starts with the offset of the TIFF header in what follows.
+func (f *heifFile) exif() []byte {
+	for _, id := range f.order {
+		if f.items[id].typ != "Exif" {
+			continue
+		}
+		data, ok := f.itemData(id)
+		if !ok || len(data) < 4 {
+			return nil
+		}
+		off := uint64(binary.BigEndian.Uint32(data))
+		if off > uint64(len(data)-4) {
+			return nil
+		}
+		return data[4+off:]
+	}
+	return nil
+}
