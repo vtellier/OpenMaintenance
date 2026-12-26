@@ -5,10 +5,6 @@ import (
 	"fmt"
 )
 
-// CurrentSchemaVersion is the schema version the running binary expects.
-// Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = redesignSchemaVersion
-
 // accountsSchemaVersion is the schema version that added the accounts table.
 const accountsSchemaVersion = 11
 
@@ -39,6 +35,16 @@ const meterStartSchemaVersion = 17
 // (#315, doc/data-model.md "Upgrade (schema 18)"): the set-aside columns of
 // a task, the drawing of a space and the photo of an equipment.
 const redesignSchemaVersion = 18
+
+// uploadKeySchemaVersion is the schema version that added the upload key of
+// an intervention photo (#363, doc/file-storage.md): a random key the browser
+// makes when the photo is chosen, so Log work's Try again tells a photo
+// already sent from a new one by the key, not by downloading the bytes.
+const uploadKeySchemaVersion = 19
+
+// CurrentSchemaVersion is the schema version the running binary expects.
+// Bump this and append to `migrations` whenever a schema change is added.
+const CurrentSchemaVersion = uploadKeySchemaVersion
 
 type migration struct {
 	Version int
@@ -393,6 +399,14 @@ var migrations = []migration{
 				FOREIGN KEY (equipment_id) REFERENCES equipments(id)
 			)`,
 		},
+	},
+	{
+		Version: uploadKeySchemaVersion,
+		// The upload key of an intervention photo (#363): a random key the
+		// browser makes when the photo is chosen, stored with the photo and
+		// answered in its File, so Log work's Try again compares keys
+		// instead of downloading the stored bytes. Existing rows keep none.
+		SQL: []string{`ALTER TABLE intervention_files ADD COLUMN upload_key TEXT`},
 	},
 }
 

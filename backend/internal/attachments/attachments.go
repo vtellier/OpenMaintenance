@@ -50,6 +50,10 @@ type Kind struct {
 	// dir is the directory, relative to the base directory, holding the
 	// attachments of one owner.
 	dir func(equipmentID, ownerID int) string
+	// uploadKeyColumn names the column holding the browser's random upload
+	// key (#363), empty for the kinds that carry none: only an intervention
+	// photo has one, so Log work's Try again can compare keys.
+	uploadKeyColumn string
 }
 
 // Document is a file attached to an equipment: any type, downloaded under its
@@ -78,14 +82,15 @@ const photoTypeRefusal = "only JPEG, PNG, WebP and GIF images are allowed"
 // Photo is an image attached to an intervention, served inline so it can be
 // displayed.
 var Photo = &Kind{
-	table:         "intervention_files",
-	ownerColumn:   "intervention_id",
-	ownersInSpace: `SELECT id FROM interventions WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)`,
-	maxSize:       maxPhotoSize,
-	types:         photoTypes,
-	typeRefusal:   photoTypeRefusal,
-	inline:        true,
-	photo:         true,
+	table:           "intervention_files",
+	ownerColumn:     "intervention_id",
+	ownersInSpace:   `SELECT id FROM interventions WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)`,
+	maxSize:         maxPhotoSize,
+	types:           photoTypes,
+	typeRefusal:     photoTypeRefusal,
+	inline:          true,
+	photo:           true,
+	uploadKeyColumn: "upload_key",
 	dir: func(equipmentID, interventionID int) string {
 		return equipmentDir(equipmentID) + "/interventions/" + strconv.Itoa(interventionID)
 	},
@@ -133,6 +138,16 @@ func equipmentDir(equipmentID int) string {
 
 // MaxSize is the largest file of this kind accepted, in bytes.
 func (k *Kind) MaxSize() int64 { return k.maxSize }
+
+// keyColumn returns the SQL fragment naming the upload key column, preceded
+// by a comma and a space, or "" for a kind that carries none. Used to build
+// the SELECT and INSERT statements of the kinds that have the column.
+func (k *Kind) keyColumn() string {
+	if k.uploadKeyColumn == "" {
+		return ""
+	}
+	return ", " + k.uploadKeyColumn
+}
 
 // TooLarge is the refusal for a file over the kind's cap. It is built from the
 // cap, so the number in the message cannot drift from it.
@@ -232,12 +247,13 @@ func (o Owner) path(name string) string {
 
 // Attachment is one attached file as callers see it.
 type Attachment struct {
-	Name         string // stored name, unique, used to address it
-	OriginalName string // the name it was uploaded under
-	Size         int64  // in bytes, read from disk; 0 when missing
-	MimeType     string // sniffed from the file's leading bytes
+	Name         string  // stored name, unique, used to address it
+	OriginalName string  // the name it was uploaded under
+	Size         int64   // in bytes, read from disk; 0 when missing
+	MimeType     string  // sniffed from the file's leading bytes
 	UploadedAt   time.Time
-	Missing      bool // its row exists but its file is gone from disk
+	Missing      bool    // its row exists but its file is gone from disk
+	UploadKey    *string // the browser's random key (#363); nil for kinds without the column
 }
 
 // Download is what serving an attachment needs.

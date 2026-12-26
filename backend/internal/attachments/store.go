@@ -38,23 +38,36 @@ func (s *Store) abs(relPath string) string {
 // Add stores the file read from src as a new attachment of o, under the
 // original name it was uploaded with. declaredSize is the size the upload
 // announced; the cap is enforced on it first, then again while reading, so a
-// lying announcement cannot exceed it. A refused or failed upload leaves no
-// file and no row behind.
-func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Reader) (Attachment, error) {
+// lying announcement cannot exceed it. uploadKey is the browser's random key
+// (#363), stored only for a kind that has the column; nil stores none. A
+// refused or failed upload leaves no file and no row behind.
+func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Reader, uploadKey *string) (Attachment, error) {
 	st, err := s.stage(o, originalName, declaredSize, src)
 	if err != nil {
 		return Attachment{}, err
 	}
 	uploadedAt := time.Now()
-	if _, err := s.db.Exec(
-		`INSERT INTO `+o.kind.table+` (`+o.kind.ownerColumn+`, file_path, original_name, uploaded_at)
-		 VALUES (?, ?, ?, ?)`,
-		o.id, st.relPath, originalName, uploadedAt,
-	); err != nil {
-		os.Remove(st.absPath)
-		return Attachment{}, err
+	k := o.kind
+	if k.uploadKeyColumn != "" {
+		if _, err := s.db.Exec(
+			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at, `+k.uploadKeyColumn+`)
+			 VALUES (?, ?, ?, ?, ?)`,
+			o.id, st.relPath, originalName, uploadedAt, uploadKey,
+		); err != nil {
+			os.Remove(st.absPath)
+			return Attachment{}, err
+		}
+	} else {
+		if _, err := s.db.Exec(
+			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at)
+			 VALUES (?, ?, ?, ?)`,
+			o.id, st.relPath, originalName, uploadedAt,
+		); err != nil {
+			os.Remove(st.absPath)
+			return Attachment{}, err
+		}
 	}
-	return s.attachment(st.relPath, originalName, uploadedAt), nil
+	return s.attachment(st.relPath, originalName, uploadedAt, uploadKey), nil
 }
 
 // staged is an upload validated against its kind's rules and written to disk
@@ -131,7 +144,7 @@ func (s *Store) stage(o Owner, originalName string, declaredSize int64, src io.R
 func (s *Store) List(o Owner) ([]Attachment, error) {
 	k := o.kind
 	rows, err := s.db.Query(
-		`SELECT file_path, original_name, uploaded_at FROM `+k.table+`
+		`SELECT file_path, original_name, uploaded_at`+k.keyColumn()+` FROM `+k.table+`
 		 WHERE `+k.ownerColumn+` = ? ORDER BY uploaded_at`,
 		o.id,
 	)
@@ -144,10 +157,17 @@ func (s *Store) List(o Owner) ([]Attachment, error) {
 	for rows.Next() {
 		var relPath, originalName string
 		var uploadedAt time.Time
-		if err := rows.Scan(&relPath, &originalName, &uploadedAt); err != nil {
-			return nil, err
+		var uploadKey *string
+		if k.uploadKeyColumn != "" {
+			if err := rows.Scan(&relPath, &originalName, &uploadedAt, &uploadKey); err != nil {
+				return nil, err
+			}
+		} else {
+			if err := rows.Scan(&relPath, &originalName, &uploadedAt); err != nil {
+				return nil, err
+			}
 		}
-		list = append(list, s.attachment(relPath, originalName, uploadedAt))
+		list = append(list, s.attachment(relPath, originalName, uploadedAt, uploadKey))
 	}
 	return list, rows.Err()
 }
@@ -307,7 +327,7 @@ func (s *Store) ListByOwners(k *Kind, ownerIDs []int) ([]OwnedAttachment, error)
 		return list, nil
 	}
 	rows, err := s.db.Query(
-		`SELECT `+k.ownerColumn+`, file_path, original_name, uploaded_at FROM `+k.table+
+		`SELECT `+k.ownerColumn+`, file_path, original_name, uploaded_at`+k.keyColumn()+` FROM `+k.table+
 			` WHERE `+k.ownerColumn+` IN (`+placeholders(len(ownerIDs))+`) ORDER BY uploaded_at`,
 		ownerArgs(ownerIDs)...,
 	)
@@ -320,10 +340,17 @@ func (s *Store) ListByOwners(k *Kind, ownerIDs []int) ([]OwnedAttachment, error)
 		var id int
 		var relPath, originalName string
 		var uploadedAt time.Time
-		if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt); err != nil {
-			return nil, err
+		var uploadKey *string
+		if k.uploadKeyColumn != "" {
+			if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt, &uploadKey); err != nil {
+				return nil, err
+			}
+		} else {
+			if err := rows.Scan(&id, &relPath, &originalName, &uploadedAt); err != nil {
+				return nil, err
+			}
 		}
-		list = append(list, OwnedAttachment{OwnerID: id, Attachment: s.attachment(relPath, originalName, uploadedAt)})
+		list = append(list, OwnedAttachment{OwnerID: id, Attachment: s.attachment(relPath, originalName, uploadedAt, uploadKey)})
 	}
 	return list, rows.Err()
 }
@@ -355,13 +382,14 @@ func (s *Store) originalName(o Owner, relPath string) (string, error) {
 }
 
 // attachment builds the Attachment stored at relPath, reading its size and
-// type from disk.
+// type from disk. uploadKey is the browser's random key (#363), nil for a
+// kind without the column or a row that has none.
 //
 // Reading the type opens the file and reads 512 bytes, so List opens one file
 // per row and Open one per download. That cost is accepted (issue #138): an
 // owner has few attachments, and storing the type in the row would need a
 // migration and a backfill of the existing rows for no visible gain.
-func (s *Store) attachment(relPath, originalName string, uploadedAt time.Time) Attachment {
+func (s *Store) attachment(relPath, originalName string, uploadedAt time.Time, uploadKey *string) Attachment {
 	abs := s.abs(relPath)
 	size, missing := statFile(abs)
 	return Attachment{
@@ -371,6 +399,7 @@ func (s *Store) attachment(relPath, originalName string, uploadedAt time.Time) A
 		MimeType:     detectMime(abs),
 		UploadedAt:   uploadedAt,
 		Missing:      missing,
+		UploadKey:    uploadKey,
 	}
 }
 

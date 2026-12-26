@@ -19,7 +19,8 @@ func newPhotoStore(t *testing.T) *Store {
 		intervention_id INTEGER NOT NULL,
 		file_path TEXT PRIMARY KEY,
 		original_name TEXT NOT NULL,
-		uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+		uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+		upload_key TEXT
 	)`); err != nil {
 		t.Fatalf("create table: %v", err)
 	}
@@ -32,7 +33,7 @@ var photoBlob = append([]byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}, [
 // addPhoto stores a photo of o and returns it.
 func addPhoto(t *testing.T, s *Store, o Owner) Attachment {
 	t.Helper()
-	a, err := s.Add(o, "before.png", int64(len(photoBlob)), bytes.NewReader(photoBlob))
+	a, err := s.Add(o, "before.png", int64(len(photoBlob)), bytes.NewReader(photoBlob), nil)
 	if err != nil {
 		t.Fatalf("add the source photo: %v", err)
 	}

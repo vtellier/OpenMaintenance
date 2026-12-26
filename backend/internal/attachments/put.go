@@ -29,7 +29,7 @@ func (s *Store) Put(o Owner, originalName string, declaredSize int64, src io.Rea
 		return Attachment{}, err
 	}
 	s.removeFiles(replaced)
-	return s.attachment(st.relPath, originalName, uploadedAt), nil
+	return s.attachment(st.relPath, originalName, uploadedAt, nil), nil
 }
 
 // PutFrom copies the attachment of source named name as the one attachment
@@ -70,7 +70,7 @@ func (s *Store) PutFrom(source Owner, name string, o Owner) (Attachment, error) 
 		return Attachment{}, err
 	}
 	s.removeFiles(replaced)
-	return s.attachment(rel, originalName, uploadedAt), nil
+	return s.attachment(rel, originalName, uploadedAt, nil), nil
 }
 
 // replaceRows swaps the rows of o for the single new row, in one transaction,

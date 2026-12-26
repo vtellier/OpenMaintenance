@@ -110,7 +110,7 @@ func TestAdd_FailedSyncOrCloseStoresNothing(t *testing.T) {
 			t.Cleanup(func() { createFile = orig })
 
 			o := EquipmentDocuments(1)
-			_, err := s.Add(o, "manual.pdf", 5, strings.NewReader("hello"))
+			_, err := s.Add(o, "manual.pdf", 5, strings.NewReader("hello"), nil)
 			if !errors.Is(err, errDisk) {
 				t.Fatalf("expected the disk error, got %v", err)
 			}
@@ -134,7 +134,7 @@ func TestAdd_NoRandomnessStoresNothing(t *testing.T) {
 	t.Cleanup(func() { randSource = orig })
 
 	o := EquipmentDocuments(1)
-	_, err := s.Add(o, "manual.pdf", 5, strings.NewReader("hello"))
+	_, err := s.Add(o, "manual.pdf", 5, strings.NewReader("hello"), nil)
 	if !errors.Is(err, errRand) {
 		t.Fatalf("expected the random source's error, got %v", err)
 	}

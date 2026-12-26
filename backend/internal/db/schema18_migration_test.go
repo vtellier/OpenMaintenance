@@ -25,8 +25,8 @@ func TestMigrateV18_AddsSetAsideDrawingAndEquipmentPhotos(t *testing.T) {
 
 	database := migrateFromV12(t, path)
 
-	if v, _, err := readSchemaVersion(database); err != nil || v != 18 {
-		t.Fatalf("schema_version = %d (%v), want 18", v, err)
+	if v, _, err := readSchemaVersion(database); err != nil || v != 19 {
+		t.Fatalf("schema_version = %d (%v), want 19", v, err)
 	}
 
 	// No task is set aside: the four columns are there and NULL.
@@ -89,8 +89,8 @@ func TestMigrateV18_SecondOpenChangesNothing(t *testing.T) {
 	first.Close()
 
 	second := migrateFromV12(t, path)
-	if v, _, err := readSchemaVersion(second); err != nil || v != 18 {
-		t.Fatalf("schema_version = %d (%v), want 18", v, err)
+	if v, _, err := readSchemaVersion(second); err != nil || v != 19 {
+		t.Fatalf("schema_version = %d (%v), want 19", v, err)
 	}
 	var reason, note, until, since sql.NullString
 	if err := second.QueryRow(`SELECT aside_reason, aside_note, aside_until, aside_since FROM tasks WHERE id = 1`).Scan(&reason, &note, &until, &since); err != nil {

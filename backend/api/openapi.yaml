@@ -1500,6 +1500,16 @@ paths:
                   type: string
                   format: binary
                   description: The photo to upload
+                upload_key:
+                  type: string
+                  description: >-
+                    A random key the browser made when the photo was chosen
+                    (issue #363). Stored with the photo and answered in its
+                    `File`, so Log work's Try again can tell a photo it
+                    already sent from a new one by the key, not by
+                    downloading the stored bytes. A copy to another
+                    intervention carries the same key. Optional: a photo
+                    uploaded without one keeps none.
       responses:
         '201':
           description: Photo uploaded
@@ -4055,6 +4065,16 @@ components:
             does not. Size is then 0, serving it returns 404, and it can still be
             deleted.
           example: false
+        upload_key:
+          type: string
+          nullable: true
+          description: >-
+            The random key the browser made when the photo was chosen, sent
+            as the `upload_key` form field of the upload (issue #363). Only
+            an intervention photo carries one; a copy to another intervention
+            keeps the same key. Null for every other file and for an
+            intervention photo uploaded without a key.
+          example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
     VersionInfo:
       type: object
       required:

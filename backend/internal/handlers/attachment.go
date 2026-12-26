@@ -25,6 +25,7 @@ func fileInfo(urlPrefix string, a attachments.Attachment) generated.FileInfo {
 		UploadedAt:   a.UploadedAt,
 		Url:          urlPrefix + a.Name,
 		Missing:      a.Missing,
+		UploadKey:    a.UploadKey,
 	}
 }
 
@@ -39,6 +40,7 @@ func modelFile(urlPrefix string, a attachments.Attachment) models.File {
 		UploadedAt:   a.UploadedAt,
 		Url:          urlPrefix + a.Name,
 		Missing:      a.Missing,
+		UploadKey:    a.UploadKey,
 	}
 }
 
@@ -136,7 +138,8 @@ func (h *Handler) listAttachments(ctx echo.Context, o attachments.Owner, urlPref
 }
 
 // uploadAttachment stores the "file" part of the request as a new attachment
-// of o, of kind k, and answers it with a 201.
+// of o, of kind k, and answers it with a 201. The optional "upload_key" form
+// field (#363) is stored with the photo for a kind that has the column.
 func (h *Handler) uploadAttachment(ctx echo.Context, o attachments.Owner, k *attachments.Kind, urlPrefix string) error {
 	fileHeader, err := ctx.FormFile("file")
 	if err != nil {
@@ -148,7 +151,12 @@ func (h *Handler) uploadAttachment(ctx echo.Context, o attachments.Owner, k *att
 	}
 	defer src.Close()
 
-	a, err := h.attachments().Add(o, fileHeader.Filename, fileHeader.Size, src)
+	var uploadKey *string
+	if key := ctx.FormValue("upload_key"); key != "" {
+		uploadKey = &key
+	}
+
+	a, err := h.attachments().Add(o, fileHeader.Filename, fileHeader.Size, src, uploadKey)
 	if err != nil {
 		return attachmentError(ctx, err)
 	}

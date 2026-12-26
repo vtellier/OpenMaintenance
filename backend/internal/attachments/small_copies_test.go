@@ -155,7 +155,7 @@ func headerJPEG(t *testing.T, w, h int) []byte {
 // addPhoto stores content as a new attachment of o and answers it.
 func addSizedPhoto(t *testing.T, s *Store, o Owner, name string, content []byte) Attachment {
 	t.Helper()
-	a, err := s.Add(o, name, int64(len(content)), bytes.NewReader(content))
+	a, err := s.Add(o, name, int64(len(content)), bytes.NewReader(content), nil)
 	if err != nil {
 		t.Fatalf("add %s: %v", name, err)
 	}

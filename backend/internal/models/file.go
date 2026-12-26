@@ -14,6 +14,7 @@ type File struct {
 	UploadedAt   time.Time `json:"uploaded_at"`
 	Url          string    `json:"url"`
 	Missing      bool      `json:"missing"`
+	UploadKey    *string   `json:"upload_key"`
 }
 
 // PhotoSource names where a photo of an equipment comes from, as its photos

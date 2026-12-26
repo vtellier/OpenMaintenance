@@ -47,7 +47,7 @@ func (h *Handler) UploadEquipmentFile(ctx echo.Context, equipmentId int) error {
 	defer src.Close()
 
 	a, err := h.attachments().Add(attachments.EquipmentDocuments(equipmentId),
-		fileHeader.Filename, fileHeader.Size, src)
+		fileHeader.Filename, fileHeader.Size, src, nil)
 	if err != nil {
 		return attachmentError(ctx, err)
 	}
