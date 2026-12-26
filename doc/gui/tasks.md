@@ -37,7 +37,7 @@ Phone                               Computer
 ```
 
 1. **Name**, then the task's timing, in its long form ([timing text](./dashboard.md#timing-text)).
-2. **Set-aside note**, when it is: "Can't do yet: needs a professional", then who or what and the return date, with **Bring back**.
+2. **Set-aside note**, when it is: "Can't do yet: needs a professional", then who or what and the return date, with **Bring back** and **Change**. The note has its reason's color, as Home's [Can't do yet](./dashboard.md#cant-do-yet) tiles — `sky` for a professional, `peach` for a part, `leaf` for the right moment, `mint` for something else — and its buttons sit on the `bg` color, visible on it.
 3. **Buttons**: **Log work** ([Log work](./interventions.md), this task ticked) and **Set aside**. On a task that may be overdue, **Give a date** (or **Give the reading**) comes first and is the main one ([below](#give-the-missing-dates)).
 4. **What to do**: the description, with its line breaks and its web addresses as links. "No description yet." when empty.
 5. **Photos** of the task, with **Add a photo** ([photos.md](./photos.md)).
@@ -45,6 +45,7 @@ Phone                               Computer
 7. **Documents** of the equipment, since the manual is what one looks for next.
 8. **Done 3 times** ("Done once", "Never logged"): the task's interventions, newest first, each with its date, its reading, its comment and its picture. A row opens the [past-work page](./history.md#past-work-page).
 
+- **On a phone**, the main column and the side column stack, each the full width of the page.
 - **Edit** opens the [task form](#task-form). **⋯** holds **Edit** and **Delete task**.
 - **Back** follows the [common rule](./navigation.md#pages-below-a-section). Opened from outside the app, it leads to the equipment.
 - **On a decommissioned equipment**: "Main engine is out of service: this task is no longer due." in place of the timing, no Set aside, no Give a date. **Log work** stays, for past work.

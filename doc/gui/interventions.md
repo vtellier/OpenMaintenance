@@ -15,7 +15,7 @@ Path `/s/:slug/log`, with `?task=12` or `?equipment=4`.
 "Tick everything you did. You give the date and place once."
 
 - **A filter** by task or equipment name, under the title.
-- **The tasks**, each with a checkbox, its name, its equipment and its timing text, in urgency order, in three sections: **Overdue**, **Can't do yet**, **Everything else**. A last section, **Out of service**, folded, holds the tasks of the [decommissioned](../data-model.md#decommissioning) equipment: past work can still be logged.
+- **The tasks**, each with a checkbox, its name, its equipment and its timing text on the right of the row, in urgency order, in three sections: **Overdue**, **Can't do yet**, **Everything else**. A last section, **Out of service**, folded, holds the tasks of the [decommissioned](../data-model.md#decommissioning) equipment: past work can still be logged.
 - **Something else?**: **One-off repair**, a text ("What did you fix?"), and the equipment it was on, those in service first. For work that is not part of a maintenance program: it goes to the history and changes no due date. It can be logged alone or with ticked tasks.
 - **Continue with 3 jobs**, always in view. The count is the ticked tasks, plus one when the one-off repair has a text. At 0 the button is disabled and reads "Tick at least one task".
 

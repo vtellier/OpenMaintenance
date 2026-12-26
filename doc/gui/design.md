@@ -65,7 +65,7 @@ Each color has a light and a dark value. A component names the token, never a va
 | `coral` | `#ff7a59` | `#ff7a59` | The main action of a screen, the focus outline, today on the timeline. Its text is `#2b0f07` |
 | `late` | `#a8330f` | `#ffab90` | Overdue |
 | `warning` | `#9a4a08` | `#ffb877` | Due soon, may be overdue, an old hour meter |
-| `peach`, `sky`, `leaf` | `#f9d9b8`, `#cfe3f3`, `#dcebd2` | `#573a20`, `#1d3f56`, `#2c4527` | Backgrounds: the warning block, and the tiles of [Can't do yet](./dashboard.md#cant-do-yet) |
+| `peach`, `sky`, `leaf` | `#f9d9b8`, `#cfe3f3`, `#dcebd2` | `#573a20`, `#1d3f56`, `#2c4527` | Backgrounds: the warning block, the tiles of [Can't do yet](./dashboard.md#cant-do-yet), and the set-aside note of a [task page](./tasks.md#task-page) |
 | `dot` | `#1c7f93` | `#6cc7d6` | A coming task on the timeline |
 
 - **Text has a contrast of 4.5:1 or more** on its background, in both themes; icons and outlines 3:1.
@@ -86,7 +86,7 @@ The app builds its own small set and adds no UI library.
 
 | Part | Rules |
 |---|---|
-| **Button** | Main (coral), secondary (`mint`), dark (`ink` background, `bg` text), text only. 44 px high at least. |
+| **Button** | Main (coral), secondary (`mint`), dark (`ink` background, `bg` text), text only. On a colored note, a button sits on the `bg` color. 44 px high at least. |
 | **List row** | Picture or icon, title, one line under it, a value on the right. The whole row is the link. |
 | **Card** | Picture on top, title, one line. |
 | **Page top bar** | On a page below a section: **Back** with the name of where it leads, then **Edit** and **⋯**. |
