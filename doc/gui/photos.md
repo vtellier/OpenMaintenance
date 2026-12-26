@@ -22,7 +22,7 @@ In a list, a task's picture is its first photo, or its equipment's picture. Past
 - The grid has **no label of its own on the task page**; on the past-work page it sits under the plain title **Photos**.
 - **Add a photo** under the grid, on the task and past-work pages, its dashed outline keeping the 3:1 contrast [design.md](./design.md#colors) asks of outlines. Several can be chosen at once; a phone also offers its camera.
 - **A photo is saved as soon as it is chosen**, with its progress: no form has to be saved first. Only [Log work](./interventions.md#step-2-details) keeps its photos until the save, as the jobs do not exist yet.
-- A JPEG, PNG, WebP or GIF image of up to 10 MB. **A refused upload** shows the server's reason under the grid, e.g. "file exceeds the 10 MB limit"; "Could not add the photo" when there is none. The other photos of the same choice are still added. The grid is reloaded even when every photo failed: one stored while its answer was lost shows.
+- A JPEG, PNG, WebP, GIF or HEIC image of up to 10 MB; a HEIC photo is turned into a JPEG on the server and kept under its name with a `.jpg` extension, so it shows in every browser. **A refused upload** shows the server's reason under the grid, e.g. "file exceeds the 10 MB limit" or "this photo could not be read"; "Could not add the photo" when there is none. The other photos of the same choice are still added. The grid is reloaded even when every photo failed: one stored while its answer was lost shows.
 - **A photo whose file is gone** shows "Photo missing on the server" in its place. It can still be deleted, from its **⋯**.
 
 ## Leaving before a photo is stored

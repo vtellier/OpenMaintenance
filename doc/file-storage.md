@@ -158,14 +158,16 @@ Uploads are validated server-side before anything is written to disk. Limits are
 
 | Kind | Allowed types | Max size |
 |------|---------------|----------|
-| Equipment, task and intervention photos (#25, #26) | `image/jpeg`, `image/png`, `image/webp`, `image/gif` | 10 MB |
+| Equipment, task and intervention photos (#25, #26, #363) | `image/jpeg`, `image/png`, `image/webp`, `image/gif`, HEIC/HEIF (HEVC-coded) | 10 MB, on the file as uploaded |
 | Equipment documents (#3, #119) | any type | 50 MB |
 
 Rules:
 
 - **Content sniffing, not extension trust.** The MIME type used for the allowlist check is detected from the file's leading bytes (Go's `http.DetectContentType`), not from the supplied filename. The stored extension is derived from the detected type for images, and from the original filename for documents.
+- **HEIC is told from its `ftyp` box** (#363). Go's sniffing answers `application/octet-stream` for a HEIC file, so the module reads the box itself: the major brand, and the compatible brands when the major one is generic (`mif1`, `msf1`), must name HEVC coding. A HEIF file coded with neither HEVC nor AV1 is refused. A HEIC file named `.jpg` is accepted all the same.
+- **A HEIC photo is converted to JPEG on upload** (#363, [ADR 0016](./adr/0016-heic-photos-are-converted-to-jpeg.md)). Only the JPEG is kept, at quality 90; the uploaded file is not. The original name keeps its extension changed to `.jpg` (`IMG_0042.HEIC` is listed and downloaded as `IMG_0042.jpg`), and `mime_type` and `size` are the JPEG's. The main picture only, turned the right way up exactly once; nothing else of the file is kept, neither the place nor the camera. Decoding runs on the request's goroutine, one thread, one decoding at a time under the lock of the small copies; a panic or a file that cannot be decoded is refused with `415` and the reason `this photo could not be read`. JPEG, PNG, WebP and GIF photos and all documents are stored byte for byte, as today.
 - **Size** is enforced from the request `Content-Length` and again while streaming, so a lying header cannot exceed the cap.
-- **Rejections** return `413 Payload Too Large` when over the size cap, `415 Unsupported Media Type` when the detected type is not allowed. The body is `{"error": "<reason>"}`, and the reason states the limit that was broken: `file exceeds the 50 MB limit` for a document, `file exceeds the 10 MB limit` for a photo. The number comes from the cap itself, so the message cannot drift from it. No file or DB row is created on rejection.
+- **Rejections** return `413 Payload Too Large` when over the size cap, `415 Unsupported Media Type` when the detected type is not allowed or the photo cannot be read. The body is `{"error": "<reason>"}`, and the reason states the limit that was broken: `file exceeds the 50 MB limit` for a document, `file exceeds the 10 MB limit` for a photo, `only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed` for a type that is not allowed, `this photo could not be read` for a photo that cannot be decoded. The number comes from the cap itself, so the message cannot drift from it. No file or DB row is created on rejection, and an equipment's previous photo is kept.
 
 ## Response shapes
 
@@ -176,9 +178,9 @@ Every list and upload response returns one or more `File` objects:
 | Field | Type | Notes |
 |-------|------|-------|
 | `name` | string | Stored UUID filename, used as the `{filename}` URL segment (e.g. `abc123.pdf`). |
-| `original_name` | string | Filename as uploaded (e.g. `manual.pdf`). |
+| `original_name` | string | Filename as uploaded (e.g. `manual.pdf`); a HEIC photo converted on upload keeps its name with the extension changed to `.jpg` (#363). |
 | `size` | integer | Size in bytes, read from disk; `0` when `missing`. |
-| `mime_type` | string | Detected MIME type. |
+| `mime_type` | string | Detected MIME type; the JPEG's for a photo converted on upload (#363). |
 | `uploaded_at` | string (date-time) | ISO 8601 timestamp. |
 | `url` | string | Relative serve URL for the file. |
 | `missing` | boolean | `true` when the file is absent from disk (its row exists, the file does not), `false` otherwise. The entry can still be deleted; serving it returns `404 Not Found`. |
@@ -194,9 +196,10 @@ Every list and upload response returns one or more `File` objects:
 
 1. Validate the parent entity exists.
 2. Validate type and size (see [Validation & limits](#validation--limits)); reject before writing on failure.
-3. Generate a random filename (32 hex characters). The extension comes from the detected MIME type for images, or the original filename for documents. If no random name can be drawn, the upload fails; there is no fixed fallback name.
-4. Write the file to its target path on disk, flush it (`fsync`) and check its close. If any of these fails, remove the file and stop: no row is inserted.
-5. Insert a row in the appropriate DB table, recording `original_name`.
+3. Convert a HEIC photo to JPEG (see [Validation & limits](#validation--limits)); a photo that cannot be decoded is refused before anything is written.
+4. Generate a random filename (32 hex characters). The extension comes from the detected MIME type for images — `.jpg` for a converted HEIC photo — or the original filename for documents. If no random name can be drawn, the upload fails; there is no fixed fallback name.
+5. Write the file to its target path on disk, flush it (`fsync`) and check its close. If any of these fails, remove the file and stop: no row is inserted.
+6. Insert a row in the appropriate DB table, recording `original_name`.
 
 ### Serve
 
