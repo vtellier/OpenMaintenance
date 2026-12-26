@@ -306,3 +306,10 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Limits**: 50 MP; 30 MP for full colour with transparency; above 8 bits 14 MP (every HEIC, AVIF only with full colour or transparency). Figures in ADR 0016.
 - **Decided**: only gav1d's AV1 decoder is used (its `avif` package starts goroutines); colour is converted before rotating; `moov` is hidden from h265.
 - **Next**: full Playwright suite, review and merge; try a photo straight from an iPhone and a Samsung before the release.
+
+## 2026-12-26 — v3.2.0 released and deployed (issue #363)
+
+- **Landed:** HEIC and AVIF photos (PR #364, `dfa6238`), tagged v3.2.0 and deployed to maintenance.tellier.me; rollback `openmaintenance.v3.1.0` on the server.
+- **Review:** found a lost JPEG write reported as saved, a small HEIC that exhausted memory, film grain over the memory limit and a grid that held the lock; all fixed before the merge.
+- **Left as is:** conversions share the lock of the small copies, and decoding has no timeout.
+- **Next:** try photos straight from an iPhone and a Samsung.
