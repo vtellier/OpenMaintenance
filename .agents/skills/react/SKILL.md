@@ -12,7 +12,7 @@ Where to look for working code:
 - **A page:** Settings is the reference page (`src/pages/SettingsPage.tsx`, with `src/App.tsx`, `src/components/NavBar.tsx` and `UpdateCheck.tsx`): the file layout, the routes and the shell, data loading, the loading states, the three lib call points and the event handlers. Dashboard, Equipments and History (`src/pages/DashboardPage.tsx`, `EquipmentsPage.tsx`, `HistoryPage.tsx`) show [the shared reload](#a-reload-shared-by-the-effect-and-the-handlers) and [Lists](#lists). Equipment detail (`src/pages/EquipmentDetailPage.tsx`) shows [tabs](#tabs), [a file upload and download](#files), an optimistic save, and a page that composes the shared modals with its own.
 - **A form:** the equipment pages (`src/pages/EquipmentHoursPage.tsx`, `EquipmentCorrectHoursPage.tsx`, `EquipmentEditPage.tsx`, `EquipmentDeletePage.tsx`) show [Forms](#forms) and the `flash--error` path.
 - **A modal:** the shared [Modals](#modals) (`src/components/FullInterventionModal.tsx`, `DeleteInterventionModal.tsx`, `ReadingDoubtModal.tsx`) and a page-only one (`ConfirmTracksModal` in `EquipmentEditPage.tsx`).
-- **A shared component:** [the pickers](#pickers) and [a custom element](#custom-elements) (`src/components/IconPicker.tsx`, `GroupPicker.tsx`), and `src/components/HistoryList.tsx` (History and Equipment detail).
+- **A shared component:** [the pickers](#pickers) and [a custom element](#custom-elements) (`src/components/IconPicker.tsx`, `GroupPicker.tsx`), and `src/components/HistoryRow.tsx` (History and Equipment detail).
 
 ## Quick workflow
 
@@ -204,7 +204,7 @@ A change that also lives outside React is made in the handler that sets the stat
 ## Lists
 
 - A list mixing two kinds of rows keys each by kind and id: the Equipments list keys a group's section `'group-' + id` and a run of ungrouped cards `'cards-' + <its first equipment's id>`. A layout step, such as grouping consecutive ungrouped cards into one grid, is a lib rule (`listBlocks` in `lib/equipmentGroups.ts`).
-- A row's markup that two screens share is a component with the row's variable parts as props: `HistoryList` takes the second column's heading and a `labelOf(intervention)` (`historyItemLabel` on History, `interventionTaskLabel` on an equipment's History tab).
+- A row's markup that two screens share is a component with the row's variable parts as props: `HistoryRow` takes the `title` and `subtitle` to show, and the optional `reading`, `place` and `by` that only History passes.
 - State kept per browser is read once, in `useState`'s initializer, and written by the handler that sets it, through the lib: `useState(readCollapsed)`, then `const next = toggleCollapsed(collapsed, id); setCollapsed(next); writeCollapsed(next)`. Filters (History's equipment and dates) are plain state: not in the URL, not in storage.
 
 ## Tabs
