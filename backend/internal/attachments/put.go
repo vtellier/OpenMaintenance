@@ -24,7 +24,7 @@ func (s *Store) AddMain(o Owner, originalName string, declaredSize int64, src io
 	if err != nil {
 		return Attachment{}, err
 	}
-	a, err := s.insertMain(o, st.relPath, st.originalName)
+	a, err := s.insertMain(o, st.relPath, st.originalName, nil)
 	if err != nil {
 		os.Remove(st.absPath)
 	}
@@ -32,12 +32,13 @@ func (s *Store) AddMain(o Owner, originalName string, declaredSize int64, src io
 }
 
 // SetMainFrom makes the attachment of source named name the main one of o. One
-// of o's own (source is o) is only marked; another is copied first, the copy
-// added at the end, keeping the source's original name and extension under a
-// fresh stored name: each owns its file, and the source is untouched. It
-// answers ErrNotFound, changing nothing, when the source has no such
-// attachment or its file is gone from disk. The caller has settled that the
-// source is one o may copy from.
+// of o's own (source is o) is only marked. So is the copy o already has of
+// another owner's: nothing is copied twice. Without one, it is copied first,
+// the copy added at the end, remembering the source's path, keeping its
+// original name and extension under a fresh stored name: each owns its file,
+// and the source is untouched. It answers ErrNotFound, changing nothing, when
+// the source has no such attachment or the file to copy or mark is gone from
+// disk. The caller has settled that the source is one o may copy from.
 func (s *Store) SetMainFrom(source Owner, name string, o Owner) (Attachment, error) {
 	relPath := source.path(name)
 	var originalName string
@@ -52,6 +53,21 @@ func (s *Store) SetMainFrom(source Owner, name string, o Owner) (Attachment, err
 		}
 		return Attachment{}, err
 	}
+	if source != o {
+		var copyPath, copyName string
+		var copiedAt time.Time
+		err := s.db.QueryRow(
+			`SELECT file_path, original_name, uploaded_at FROM `+o.kind.table+
+				` WHERE `+o.kind.ownerColumn+` = ? AND copied_from = ?`,
+			o.id, relPath,
+		).Scan(&copyPath, &copyName, &copiedAt)
+		if err == nil {
+			return s.mark(o, copyPath, copyName, copiedAt)
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return Attachment{}, err
+		}
+	}
 	src := s.abs(relPath)
 	if _, err := os.Stat(src); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
@@ -61,12 +77,7 @@ func (s *Store) SetMainFrom(source Owner, name string, o Owner) (Attachment, err
 	}
 
 	if source == o {
-		if err := s.inTx(func(tx *sql.Tx) error { return setMain(tx, o, relPath) }); err != nil {
-			return Attachment{}, err
-		}
-		a := s.attachment(relPath, originalName, uploadedAt, nil)
-		a.Main = true
-		return a, nil
+		return s.mark(o, relPath, originalName, uploadedAt)
 	}
 
 	newName, err := randomName()
@@ -78,11 +89,22 @@ func (s *Store) SetMainFrom(source Owner, name string, o Owner) (Attachment, err
 	if err := copyFile(src, abs); err != nil {
 		return Attachment{}, fmt.Errorf("copy the attachment: %w", err)
 	}
-	a, err := s.insertMain(o, rel, originalName)
+	a, err := s.insertMain(o, rel, originalName, &relPath)
 	if err != nil {
 		os.Remove(abs)
 	}
 	return a, err
+}
+
+// mark makes the attachment of o stored at relPath, which o already has, the
+// main one.
+func (s *Store) mark(o Owner, relPath, originalName string, uploadedAt time.Time) (Attachment, error) {
+	if err := s.inTx(func(tx *sql.Tx) error { return setMain(tx, o, relPath) }); err != nil {
+		return Attachment{}, err
+	}
+	a := s.attachment(relPath, originalName, uploadedAt, nil)
+	a.Main = true
+	return a, nil
 }
 
 // UnsetMain stops using o's main attachment, if it has one. Every attachment
@@ -92,11 +114,12 @@ func (s *Store) UnsetMain(o Owner) error {
 }
 
 // insertMain adds the row of the file at relPath at the end of o's and makes
-// it the main one, in one transaction.
-func (s *Store) insertMain(o Owner, relPath, originalName string) (Attachment, error) {
+// it the main one, in one transaction. copiedFrom is the path of the attachment
+// it is a copy of, nil for an upload.
+func (s *Store) insertMain(o Owner, relPath, originalName string, copiedFrom *string) (Attachment, error) {
 	uploadedAt := time.Now()
 	if err := s.inTx(func(tx *sql.Tx) error {
-		if err := insertLast(tx, o, relPath, originalName, uploadedAt); err != nil {
+		if err := insertLast(tx, o, relPath, originalName, uploadedAt, copiedFrom); err != nil {
 			return err
 		}
 		return setMain(tx, o, relPath)

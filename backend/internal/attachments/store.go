@@ -52,7 +52,7 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 	k := o.kind
 	switch {
 	case k.ordered:
-		err = insertLast(s.db, o, st.relPath, st.originalName, uploadedAt)
+		err = insertLast(s.db, o, st.relPath, st.originalName, uploadedAt, nil)
 	case k.uploadKeyColumn != "":
 		_, err = s.db.Exec(
 			`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at, `+k.uploadKeyColumn+`)
@@ -74,14 +74,15 @@ func (s *Store) Add(o Owner, originalName string, declaredSize int64, src io.Rea
 }
 
 // insertLast adds, through ex, the row of an attachment of an ordered kind at
-// the end of o's: it is the main one when o had none at all. It is one
+// the end of o's: it is the main one when o had none at all. copiedFrom is the
+// path of the attachment it is a copy of, nil for an upload. It is one
 // statement, so two uploads at once take two places.
-func insertLast(ex Execer, o Owner, relPath, originalName string, uploadedAt time.Time) error {
+func insertLast(ex Execer, o Owner, relPath, originalName string, uploadedAt time.Time, copiedFrom *string) error {
 	k := o.kind
 	_, err := ex.Exec(
-		`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at, position, is_main)
-		 SELECT ?, ?, ?, ?, COALESCE(MAX(position) + 1, 0), COUNT(*) = 0 FROM `+k.table+` WHERE `+k.ownerColumn+` = ?`,
-		o.id, relPath, originalName, uploadedAt, o.id,
+		`INSERT INTO `+k.table+` (`+k.ownerColumn+`, file_path, original_name, uploaded_at, position, is_main, copied_from)
+		 SELECT ?, ?, ?, ?, COALESCE(MAX(position) + 1, 0), COUNT(*) = 0, ? FROM `+k.table+` WHERE `+k.ownerColumn+` = ?`,
+		o.id, relPath, originalName, uploadedAt, copiedFrom, o.id,
 	)
 	return err
 }
