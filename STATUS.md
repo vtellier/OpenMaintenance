@@ -268,3 +268,10 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Choices where the spec was silent**: retry the measurement rather than wait a fixed time; README.md untouched, no feature, installation or configuration changed.
 - **Next**: review, then the PR.
 
+## 2026-12-26 — #361 answers 6–9: tiles, line height, titles, top bar
+
+- **Landed on `feat/issue-361-approved-ui-answers`**, test-first, one test commit and one fix commit per answer: the task page's facts tiles take the width of their text from 1024 px up (6); the base line height is 1.45 (7); every section title is 21 px and page and section titles weight 800 (8); the top bar's first item lines up with the page on a computer, the switcher case unmoved (9).
+- **Tests:** look.test.ts pins 1.45; section-titles.spec.ts extended (Home's five titles, the page titles, the Can't do yet and search pages); task-page.spec.ts gains the tiles test; new top-bar-alignment.spec.ts with its README index and flow-map rows. Each observed red, then green.
+- **Choices where the spec was silent:** the Can't do yet and search pages' section titles matched no rule at all — sized and weighted, their browser margins kept; the equipment group name, a span, takes weight 800 as a section title; modal titles left alone; Home's empty-variant titles are fixed by the same rules but only the variants with data are browser-tested.
+- **Left undone:** answer 12 (the React skill's stale `HistoryList` name) — the policy hook refuses the edit, as with #356; answers 2 and 10 change nothing by decision.
+- **Next:** review, then the PR; #355, #357 and #361 ship as v3.1.0, #356 as v3.0.2 (ROADMAP milestones 36–39).
