@@ -3596,6 +3596,21 @@ div.doc-row__open {
   display: flex;
   align-items: center;
   gap: 4px;
+  /* The approved prototype's .top takes margin -12px -10px against
+     main.wrap's padding-top (20 px on a phone, 26 px on a computer): a net
+     8 px / 14 px from the top of main, and 10 px outside the page margin on
+     each side, so Back begins left of the page title. .app-content keeps
+     24 px / 32 px of padding-top, so the bar takes -16 px / -18 px; the
+     equal positive bottom margin leaves the title below where it was
+     (doc/gui/navigation.md, "Pages below a section"; #357, review). */
+  margin: -16px -10px 16px;
+}
+
+@media screen and (min-width: 1024px) {
+  .topbar {
+    margin-top: -18px;
+    margin-bottom: 18px;
+  }
 }
 
 .topbar__back {
