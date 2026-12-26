@@ -188,7 +188,8 @@ func (s *Store) stageConverted(o Owner, originalName string, consumed []byte, sr
 	if err != nil {
 		return staged{}, err
 	}
-	if _, err := dst.Write(jpegBytes); err == nil {
+	_, err = dst.Write(jpegBytes)
+	if err == nil {
 		err = dst.Sync()
 	}
 	if cerr := dst.Close(); err == nil {
