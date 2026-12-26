@@ -319,6 +319,7 @@ Requests to the app itself are not touched.
 | `status-text-weight.spec.ts` | Against the approved prototype, the status texts ("32 h over", "1 overdue", "15 days late") were regular weight where the prototype sets them semibold (its .late rule); they take the 600 weight now (issue #357, review) | — |
 | `home-set-aside-button.spec.ts` | Against the approved prototype, Home's Do next cards drew Set aside as a tinted button where the prototype draws it text-only (its .b.t rule); it is the app's text button now (issue #357, review) | — |
 | `equipment-report-icon.spec.ts` | Against the approved prototype, the equipment page's Report button lacked the printer icon the prototype draws before its label; it carries the icon now, aria-hidden so the link's name stays "Report" (issue #357, review) | — |
+| `mobile-prototype-spacing.spec.ts` | `mobile` project only: against the approved prototype, Home's Do next and Can't do yet subtitles sat 4 px under their titles (the prototype gives them no margin), the equipment page's parts kept no gap between their head and first row (the prototype's section gap is 12 px) and Settings' first section sat 8 px under the page title (the prototype's column gap is 24 px); the three gaps now match the prototype (issue #357, review) | — |
 
 ## Flow map
 
