@@ -99,3 +99,37 @@ func TestOrderEquipmentPhotos_ThePhotosHaveChanged(t *testing.T) {
 		})
 	}
 }
+
+// A photo added after a delete goes after the last one, never into a position
+// another holds: it is listed last, and takes over from the main one only in
+// its turn.
+func TestAddEquipmentPhoto_AfterADelete(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	id := seedEquipment(t, h)
+	a := mustAddEquipmentPhoto(t, e, id, "a.png").Name
+	b := mustAddEquipmentPhoto(t, e, id, "b.png").Name
+	c := mustAddEquipmentPhoto(t, e, id, "c.png").Name
+	if rec := deleteOwnPhoto(e, id, a); rec.Code != http.StatusNoContent {
+		t.Fatalf("delete: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	d := mustAddEquipmentPhoto(t, e, id, "d.png").Name
+
+	if got, want := photoNames(t, e, id), []string{b, c, d}; !slices.Equal(got, want) {
+		t.Errorf("list = %v, want %v", got, want)
+	}
+	var positions int
+	if err := h.DB.QueryRow(
+		`SELECT COUNT(DISTINCT position) FROM equipment_photos WHERE equipment_id = ?`, id,
+	).Scan(&positions); err != nil {
+		t.Fatalf("read the positions: %v", err)
+	}
+	if positions != 3 {
+		t.Errorf("%d positions for 3 photos, want one each", positions)
+	}
+	// b took over from a; c is next.
+	if rec := deleteOwnPhoto(e, id, b); rec.Code != http.StatusNoContent {
+		t.Fatalf("delete the main one: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+	assertMainPhoto(t, e, id, c)
+}
