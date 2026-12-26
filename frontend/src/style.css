@@ -510,7 +510,9 @@ a { color: var(--link); }
 }
 
 .do-next__subtitle {
-  margin: 4px 0 0;
+  /* No margin under the title: the prototype gives title and subtitle none
+     (h1, h2, h3, p { margin: 0 }; #357). */
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-secondary);
 }
@@ -1375,7 +1377,8 @@ code {
 }
 
 .cant-do-yet__subtitle {
-  margin: 4px 0 0;
+  /* No margin under the title, as the prototype has it (#357). */
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-secondary);
 }
