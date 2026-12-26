@@ -323,6 +323,7 @@ Requests to the app itself are not touched.
 | `search-row-photo-small-copy.spec.ts` | A search result row loaded its photo at the original address, full size, instead of asking for the small copy the file storage spec gives rows (issue #361) | — |
 | `past-work-photo-count.spec.ts` | Flow, not a bug: the number of photos on a job's picture in the rows of past work — Done N times on the task page, Done before on the equipment page and History, which stay identical: a pill over the bottom right corner of the 52 px picture from 2 photos up, nothing at 1 photo or none, and the row's name says "N photos" for screen readers (issue #361, answer 4) | — |
 | `task-done-row-comment-or-place.spec.ts` | Flow, not a bug: the line under the date of a Done N times row on the task page — the comment, else the place, else "No comment"; only here, the past-work page keeping "No comment." and Done before and History not changing (issue #361, answer 5) | — |
+| `top-bar-alignment.spec.ts` | On a computer the top bar's first item sat 14 px right of the page's margin, its own inner padding, so its text did not start where the page's content starts; it moves 14 px left now, its active background extending past the margin, and with two spaces or more the switcher comes first and nothing moves (issue #361, answer 9) | — |
 
 ## Flow map
 
@@ -342,6 +343,7 @@ is the bug.
 | Addresses from before v2.1.0 open their page under `/s/<slug>/` | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Space not found | `space-addresses.spec.ts`, `tests/sign-in/space-addresses.spec.ts` |
 | Desktop top navbar: the four sections, the active one highlighted, the app name goes to the Dashboard | `navigation.spec.ts` |
+| Top bar, on a computer: the first item's text starts where the page's content starts, its active background extending past the margin; with two spaces or more the switcher comes first and nothing moves | `top-bar-alignment.spec.ts` (issue #361, answer 9) |
 | Mobile bottom tab bar: five tabs with icon and label, active one highlighted, fixed to the bottom | `navigation.spec.ts` (`mobile` project), `mobile-tab-bar.spec.ts` |
 | Tablet portrait: the bottom tab bar; tablet landscape: the top navbar | `mobile-tab-bar.spec.ts` (issue #174) |
 | Theme follows the system by default | `settings.spec.ts` |

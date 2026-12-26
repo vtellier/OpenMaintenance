@@ -248,6 +248,17 @@ a { color: var(--link); }
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* The bar's first item moves 14 px to the left — its own inner padding — so
+   its text starts where the page's content starts, and its background when
+   active extends past the margin (doc/gui/navigation.md, "Top bar"; #361,
+   answer 9). The top bar shows from 1024 px up only. With the space
+   switcher first (two spaces or more) .navbar__links is not the inner's
+   first child, so nothing moves: the switcher's frame edge is already on
+   the page's margin. */
+.navbar-desktop__inner > .navbar__links:first-child > .navbar__link:first-child {
+  margin-left: -14px;
+}
+
 /* The search box of the top bar, between the section links and the Log work
    button that closes the bar at its right end (doc/gui/navigation.md): it
    fills the free space, as the approved prototype draws the bar, with the
