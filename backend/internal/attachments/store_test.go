@@ -1,8 +1,10 @@
 package attachments
 
 import (
+	"bytes"
 	"database/sql"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -63,11 +65,25 @@ func assertNothingStored(t *testing.T, s *Store, o Owner) {
 	}
 }
 
-// failingFile is a real stored file whose Sync or Close reports an error.
+// failingFile is a real stored file whose Write, Sync or Close reports an
+// error. A failing Write leaves half the bytes behind, as a full disk does.
 // Close still closes the file, so Add can remove it.
 type failingFile struct {
 	*os.File
-	syncErr, closeErr error
+	writeErr, syncErr, closeErr error
+}
+
+func (f failingFile) Write(p []byte) (int, error) {
+	if f.writeErr != nil {
+		n, _ := f.File.Write(p[:len(p)/2])
+		return n, f.writeErr
+	}
+	return f.File.Write(p)
+}
+
+// ReadFrom keeps io.Copy on Write rather than on the file's own ReadFrom.
+func (f failingFile) ReadFrom(r io.Reader) (int64, error) {
+	return io.Copy(struct{ io.Writer }{f}, r)
 }
 
 func (f failingFile) Sync() error {
@@ -86,36 +102,59 @@ func (f failingFile) Close() error {
 }
 
 // Issue #138: a failed sync or close of the stored file left a row pointing at
-// a possibly truncated file.
+// a possibly truncated file. Issue #363: a converted photo is written on its
+// own path, which must report the same failures.
 func TestAdd_FailedSyncOrCloseStoresNothing(t *testing.T) {
 	errDisk := errors.New("no space left on device")
 	cases := []struct {
 		name string
 		file func(*os.File) storedFile
 	}{
+		{"write fails", func(f *os.File) storedFile { return failingFile{File: f, writeErr: errDisk} }},
 		{"sync fails", func(f *os.File) storedFile { return failingFile{File: f, syncErr: errDisk} }},
 		{"close fails", func(f *os.File) storedFile { return failingFile{File: f, closeErr: errDisk} }},
 	}
+	heic, err := os.ReadFile("../../tests/testdata/x265-quad.heic")
+	if err != nil {
+		t.Fatalf("read the HEIC: %v", err)
+	}
+	uploads := []struct {
+		path, name string
+		owner      Owner
+		data       []byte
+	}{
+		{"as uploaded", "manual.pdf", EquipmentDocuments(1), []byte("hello")},
+		{"converted", "photo.heic", EquipmentPhotoOwner(1), heic},
+	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			s := newTestStore(t)
-			orig := createFile
-			createFile = func(name string) (storedFile, error) {
-				f, err := os.Create(name)
-				if err != nil {
-					return nil, err
+		for _, up := range uploads {
+			t.Run(tc.name+", "+up.path, func(t *testing.T) {
+				s := newTestStore(t)
+				if _, err := s.db.Exec(`CREATE TABLE equipment_photos (
+				equipment_id INTEGER NOT NULL UNIQUE,
+				file_path TEXT PRIMARY KEY,
+				original_name TEXT NOT NULL,
+				uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+			)`); err != nil {
+					t.Fatalf("create table: %v", err)
 				}
-				return tc.file(f), nil
-			}
-			t.Cleanup(func() { createFile = orig })
+				orig := createFile
+				createFile = func(name string) (storedFile, error) {
+					f, err := os.Create(name)
+					if err != nil {
+						return nil, err
+					}
+					return tc.file(f), nil
+				}
+				t.Cleanup(func() { createFile = orig })
 
-			o := EquipmentDocuments(1)
-			_, err := s.Add(o, "manual.pdf", 5, strings.NewReader("hello"), nil)
-			if !errors.Is(err, errDisk) {
-				t.Fatalf("expected the disk error, got %v", err)
-			}
-			assertNothingStored(t, s, o)
-		})
+				_, err := s.Add(up.owner, up.name, int64(len(up.data)), bytes.NewReader(up.data), nil)
+				if !errors.Is(err, errDisk) {
+					t.Fatalf("expected the disk error, got %v", err)
+				}
+				assertNothingStored(t, s, up.owner)
+			})
+		}
 	}
 }
 
