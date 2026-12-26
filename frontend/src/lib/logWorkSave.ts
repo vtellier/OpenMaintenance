@@ -18,25 +18,41 @@ import { unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
 // step 2's values, the batch saved all or nothing with a refusal that names
 // the refused job, then the photos sent once each and copied to the other
 // jobs, a failed photo kept for Try again with the reason it was refused, Try
-// again sending only what a job does not have yet, and the words of the
-// result. Pages only render them.
+// again sending only what a job does not have yet — told by the upload key
+// the browser made when the photo was chosen (#363), not by downloading the
+// stored bytes —, and the words of the result. Pages only render them.
 
 /** A photo picked on step 2, kept on the page until the save. */
 export interface PickedPhoto {
   file: File
   /** The local address the page shows it at, made when it was picked. */
   url: string
+  /** The random key made when the photo was chosen (#363). */
+  key: string
 }
 
 /** A photo the save still owes the jobs: not sent, or sent to the first job only. */
 export interface PendingPhoto {
   file: Blob
+  /** The random key made when the photo was chosen (#363), sent as upload_key. */
+  key: string
   /** The stored name once the upload to the first job succeeded, so a retry copies without uploading again. */
   uploadedName?: string
   /** Set once sending it failed: an answer may have been lost, so it is sent again only where it is not. */
   tried?: boolean
   /** Why it was refused, when that is known. */
   reason?: string
+}
+
+/**
+ * A random key for a chosen photo (#363): 32 hex characters from
+ * crypto.getRandomValues, which works over plain HTTP unlike
+ * crypto.randomUUID and crypto.subtle, which need a secure context.
+ */
+export function randomUploadKey(): string {
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
 }
 
 /** The part of the generated InterventionApi the batch saves through. */
@@ -46,8 +62,8 @@ export interface LogWorkBatchApi {
 
 /** The part of the generated InterventionApi the photos go through. */
 export interface LogWorkPhotoApi {
-  listInterventionFiles(req: { id: number }): Promise<Pick<FileInfo, 'name' | 'size' | 'url'>[]>
-  uploadInterventionFile(req: { id: number, file: Blob }): Promise<{ name: string }>
+  listInterventionFiles(req: { id: number }): Promise<Pick<FileInfo, 'name' | 'size' | 'url' | 'uploadKey'>[]>
+  uploadInterventionFile(req: { id: number, file: Blob, uploadKey?: string }): Promise<{ name: string }>
   copyInterventionFile(req: { id: number, filename: string, interventionFileCopyInput: { interventionIds: number[] } }): Promise<unknown>
 }
 
@@ -132,19 +148,19 @@ async function batchRefusalOf(err: unknown): Promise<{ index: number | null, rea
 
 /**
  * Sends the photos once the jobs are saved (doc/gui/interventions.md,
- * "Saving"): each uploaded once to the first job, then copied to the other
- * jobs by the server, so every job ends with its own file. A photo that
- * fails does not undo the jobs: it is collected, with the stored name when
- * its upload succeeded and the reason when it was refused. Resolves to the
- * photos still not on every job. Sent again, as by Try again, a collected
- * photo goes only where it is not: its upload or its copy may have gone
- * through with the answer lost, so what each job has is read first.
+ * "Saving"): each uploaded once to the first job with its upload key, then
+ * copied to the other jobs by the server, so every job ends with its own
+ * file. A photo that fails does not undo the jobs: it is collected, with the
+ * stored name when its upload succeeded and the reason when it was refused.
+ * Resolves to the photos still not on every job. Sent again, as by Try
+ * again, a collected photo goes only where it is not: its upload or its copy
+ * may have gone through with the answer lost, so what each job has is read
+ * first — by the upload key (#363), never by downloading the stored bytes.
  */
 export async function sendPhotos(
   photos: PendingPhoto[],
   interventionIds: number[],
   api: LogWorkPhotoApi,
-  fetchFn: typeof fetch = fetch,
 ): Promise<PendingPhoto[]> {
   const [first, ...rest] = interventionIds
   if (first === undefined) return [...photos]
@@ -154,21 +170,21 @@ export async function sendPhotos(
     let missing = rest
     try {
       if (photo.tried) {
-        name ??= await storedNameOf(photo.file, first, api, fetchFn)
+        name ??= await storedNameOf(photo.key, first, api)
         missing = []
         for (const id of rest) {
-          if (await storedNameOf(photo.file, id, api, fetchFn) === undefined) missing.push(id)
+          if (await storedNameOf(photo.key, id, api) === undefined) missing.push(id)
         }
       }
       if (name === undefined) {
-        const uploaded = await api.uploadInterventionFile({ id: first, file: photo.file })
+        const uploaded = await api.uploadInterventionFile({ id: first, file: photo.file, uploadKey: photo.key })
         name = uploaded.name
       }
       if (missing.length > 0) {
         await api.copyInterventionFile({ id: first, filename: name, interventionFileCopyInput: { interventionIds: missing } })
       }
     } catch (err: unknown) {
-      failed.push({ file: photo.file, uploadedName: name, tried: true, reason: await photoRefusalOf(err) })
+      failed.push({ file: photo.file, key: photo.key, uploadedName: name, tried: true, reason: await photoRefusalOf(err) })
     }
   }
   return failed
@@ -176,23 +192,15 @@ export async function sendPhotos(
 
 /**
  * The stored name of the photo among a job's files, undefined when the job
- * does not have it. Told by its content, as two photos can share a name; only
- * a file of the same size is read.
+ * does not have it. Told by the upload key (#363): the list answer carries
+ * it, so no stored photo is downloaded.
  */
-async function storedNameOf(photo: Blob, interventionId: number, api: LogWorkPhotoApi, fetchFn: typeof fetch): Promise<string | undefined> {
+async function storedNameOf(key: string, interventionId: number, api: LogWorkPhotoApi): Promise<string | undefined> {
   const files = await api.listInterventionFiles({ id: interventionId })
   for (const file of files) {
-    if (file.size !== photo.size) continue
-    const response = await fetchFn(file.url)
-    if (!response.ok) throw new Error('could not read a stored photo')
-    if (await sameBytes(await response.blob(), photo)) return file.name
+    if (file.uploadKey === key) return file.name
   }
   return undefined
-}
-
-async function sameBytes(a: Blob, b: Blob): Promise<boolean> {
-  const [first, second] = await Promise.all([a, b].map(async blob => new Uint8Array(await blob.arrayBuffer())))
-  return first.length === second.length && first.every((byte, i) => byte === second[i])
 }
 
 /** Why a photo was not added: the server's reason, or that the browser is signed out; none when the server gives none or nothing answers. */

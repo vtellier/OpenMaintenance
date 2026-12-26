@@ -8,7 +8,7 @@ import { droppedPhotoUrls } from '@/lib/logWorkPhotos'
 // when the page unmounts, so a picked photo never leaks.
 
 function photo(url: string): PickedPhoto {
-  return { file: new File(['x'], `${url}.png`), url }
+  return { file: new File(['x'], `${url}.png`), url, key: `key-${url}` }
 }
 
 describe('droppedPhotoUrls: the addresses to revoke when the held photos change', () => {
