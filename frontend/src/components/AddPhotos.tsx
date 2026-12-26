@@ -11,7 +11,7 @@ import type { PhotoOwner } from '@/lib/photos'
  * their progress and each refusal's reason. `reload` reloads the grid. The
  * page asks before leaving while `adding` is not null.
  */
-export function useAddPhotos(owner: Pick<PhotoOwner, 'upload'>, reload: () => Promise<unknown>) {
+export function useAddPhotos(owner: Pick<PhotoOwner, 'upload'>, reload: (afterFailure: boolean) => Promise<unknown>) {
   // The uploads of the choice in flight: how many are finished, how many were picked.
   const [adding, setAdding] = useState<{ finished: number; total: number } | null>(null)
   // The reason of each photo the last choice refused.
@@ -33,7 +33,7 @@ export function useAddPhotos(owner: Pick<PhotoOwner, 'upload'>, reload: () => Pr
     // Reloaded even when every photo failed: an answer can be lost once the
     // photo is stored (#343). Not when signed out: a read answered 401 leaves
     // the page (#349).
-    if (!reasons.includes(signedOutMessage)) await reload()
+    if (!reasons.includes(signedOutMessage)) await reload(reasons.length > 0)
     input.value = ''
   }
 

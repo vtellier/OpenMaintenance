@@ -18,8 +18,9 @@ interface MainPhotoChooserProps {
   equipmentName: string
   /** The photos of the equipment page's grid, in its order. */
   photos: EquipmentPhoto[]
-  /** Reloads what shows the photos, before the dialog closes. */
-  reload: () => Promise<unknown>
+  /** Reloads what shows the photos, before the dialog closes; after a failed
+   * save, a reload that fails too leaves them as they are. */
+  reload: (afterFailure: boolean) => Promise<unknown>
   onClose: () => void
 }
 
@@ -47,7 +48,7 @@ export function MainPhotoChooser({ equipmentId, equipmentName, photos, reload, o
     const failure = await choose()
     // Reloaded after a failure too: an answer can be lost once stored (#343).
     // Not when signed out: a read answered 401 leaves the page (#349).
-    if (failure !== signedOutMessage) await reload()
+    if (failure !== signedOutMessage) await reload(failure !== null)
     if (failure === null) return onClose()
     setError(failure)
     setSaving(null)

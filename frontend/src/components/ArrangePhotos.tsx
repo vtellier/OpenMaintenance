@@ -15,8 +15,9 @@ interface ArrangePhotosProps {
   equipmentName: string
   /** The equipment's own photos, in their order. */
   photos: EquipmentPhoto[]
-  /** Reloads what shows the photos. */
-  reload: () => Promise<unknown>
+  /** Reloads what shows the photos; after a refused save, a reload that fails
+   * too leaves them as they are. */
+  reload: (afterFailure: boolean) => Promise<unknown>
   onClose: () => void
 }
 
@@ -43,7 +44,7 @@ export function ArrangePhotos({ equipmentId, equipmentName, photos, reload, onCl
     const failure = await saveEquipmentPhotoOrder(equipmentId, names, equipmentApi)
     // Reloaded after a refusal too: closing and opening again shows the photos
     // there are now. Not when signed out: a read answered 401 leaves the page (#349).
-    if (failure !== signedOutMessage) await reload()
+    if (failure !== signedOutMessage) await reload(failure !== null)
     if (failure === null) return onClose()
     setError(failure)
     setSaving(false)

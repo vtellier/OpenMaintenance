@@ -139,3 +139,27 @@ test('Change and Add its photo in the edit form open the chooser, each choice sa
   await expect(chooserOf(page)).toHaveCount(0)
   expect((await equipmentOf(page, eq.id)).photo?.original_name).toBe('chooser-edit-task.png')
 })
+
+test('with the connection lost, a failed choice and a failed upload show their reason and keep the page', async ({ page, expectErrors }) => {
+  const { eq } = await equipmentWithPhotos(page, 'chooser-offline')
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  await page.getByRole('button', { name: 'Add its photo' }).click()
+  await expect(choice(page, 'chooser-offline-own-1.png')).toBeVisible()
+
+  // The save fails, and so does the reload after it.
+  const equipmentRoutes = new RegExp(`/api/equipments/${eq.id}(/|$)`)
+  await page.route(equipmentRoutes, route => route.abort())
+  expectErrors(failedRequest(equipmentRoutes, 'net::ERR_FAILED'))
+  const reloadFailed = () => page.waitForEvent('requestfailed', r => r.url().endsWith(`/api/equipments/${eq.id}`))
+
+  let reloaded = reloadFailed()
+  await choice(page, 'chooser-offline-own-1.png').click()
+  await reloaded
+  await expect(chooserOf(page).locator('.flash--error')).toHaveText('Could not use the photo')
+  await chooserOf(page).getByRole('button', { name: 'Cancel' }).click()
+
+  reloaded = reloadFailed()
+  await page.locator('.equipment-part').getByLabel('Add a photo').setInputFiles(png('chooser-offline-new.png'))
+  await reloaded
+  await expect(page.locator('#photos .flash--error')).toHaveText('Could not add the photo')
+})

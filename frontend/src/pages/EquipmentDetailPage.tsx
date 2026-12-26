@@ -161,8 +161,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // Resolves to the equipment loaded, or null when the load failed or was
   // aborted. A reload a newer one has overtaken sets nothing, and resolves to
   // what it loaded all the same. A later success clears an earlier load
-  // error, so Try again can bring the page back.
-  const reload = useCallback(async (signal?: AbortSignal): Promise<EquipmentRow | null> => {
+  // error, so Try again can bring the page back. Quiet, after a failed write, a
+  // failed reload leaves the page, its dialogs and their reason as they are.
+  const reload = useCallback(async (signal?: AbortSignal, quiet = false): Promise<EquipmentRow | null> => {
     const call = ++reloads.current
     let fresh: EquipmentRow | null = null
     try {
@@ -192,7 +193,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       setGroups(grs.map(toGroupRow))
       setEquipment(fresh)
     } catch (err: unknown) {
-      if (signal?.aborted || call !== reloads.current) return null
+      if (signal?.aborted || call !== reloads.current || quiet) return null
       setLoadError(equipmentLoadError(err))
     }
     setLoaded(true)
@@ -242,7 +243,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   }, [partId, loaded])
 
   // Add a photo, under the grid.
-  const addPhotos = useAddPhotos(equipmentPhotoUploads(equipmentId, equipmentApi), () => reload())
+  const addPhotos = useAddPhotos(equipmentPhotoUploads(equipmentId, equipmentApi), failed => reload(undefined, failed))
 
   // Leaving asks while a document or a photo uploads. The question shows over
   // a viewer, whose keys do nothing meanwhile.
@@ -686,7 +687,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             equipmentId={equipmentId}
             equipmentName={eq.name ?? ''}
             photos={photos}
-            reload={() => reload()}
+            reload={failed => reload(undefined, failed)}
             onClose={() => setChoosing(false)}
           />
         )}
@@ -695,7 +696,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             equipmentId={equipmentId}
             equipmentName={eq.name ?? ''}
             photos={ownPhotos(photos)}
-            reload={() => reload()}
+            reload={failed => reload(undefined, failed)}
             onClose={() => setArranging(false)}
           />
         )}

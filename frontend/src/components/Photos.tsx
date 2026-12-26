@@ -87,7 +87,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
     }
   }, [reload])
 
-  const addPhotos = useAddPhotos(photoOwner, reload)
+  const addPhotos = useAddPhotos(photoOwner, () => reload())
 
   async function onConfirmDelete() {
     const f = confirmDelete

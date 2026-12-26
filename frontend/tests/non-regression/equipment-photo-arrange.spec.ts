@@ -139,3 +139,24 @@ test('Save is refused when the photos have changed, the form staying open; closi
   await page.keyboard.press('Escape')
   await expect(form(page)).toHaveCount(0)
 })
+
+// The connection is lost: the save fails, and so does the reload after it.
+async function loseConnection(page: Page, id: number) {
+  await page.route(new RegExp(`/api/equipments/${id}(/|$)`), route => route.abort())
+}
+
+test('Save that fails with the connection lost keeps the form, its reason and the arranged order', async ({ page, expectErrors }) => {
+  const eq = await equipmentPage(page, 'Arrange Offline Engine', ['offline-1.png', 'offline-2.png'])
+  await arrangeButton(page).click()
+  await form(page).getByRole('button', { name: 'Move offline-2.png up', exact: true }).click()
+
+  await loseConnection(page, eq.id)
+  expectErrors(failedRequest(new RegExp(`/api/equipments/${eq.id}(/|$)`), 'net::ERR_FAILED'))
+  const reloaded = page.waitForEvent('requestfailed', r => r.url().endsWith(`/api/equipments/${eq.id}`))
+  await form(page).getByRole('button', { name: 'Save', exact: true }).click()
+  await reloaded
+
+  await expect(form(page).locator('.flash--error')).toHaveText('Failed to save the order')
+  expect(await rows(page)).toEqual(['offline-2.png', 'offline-1.png'])
+  await expect(form(page).getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+})
