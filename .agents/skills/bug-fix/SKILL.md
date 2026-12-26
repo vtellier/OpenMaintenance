@@ -79,16 +79,16 @@ Load the Go test skill: [`.agents/skills/go-test/SKILL.md`](../go-test/SKILL.md)
 
 Add a test to `backend/tests/` (`package tests`) with the existing `newTestServer(t)` harness and its seed helpers (see the go-test skill); do not build a new one.
 
-Run it:
+Run it alone:
 ```sh
-make test-backend          # go test ./...
+cd backend && go test -tags noasm ./tests/ -run TestYourNewTest -v
 ```
 
 ### Branch C — frontend (Playwright)
 
 Load the non-regression-test skill: [`.agents/skills/non-regression-test/SKILL.md`](../non-regression-test/SKILL.md)
 
-Write a spec in `frontend/tests/non-regression/`, run `pnpm test` from `frontend/`, and add a row to `frontend/tests/non-regression/README.md`.
+Write a spec in `frontend/tests/non-regression/`, run it alone with `pnpm test <file>` from `frontend/`, and add a row to `frontend/tests/non-regression/README.md`.
 
 ### Branch D — cross-layer
 
@@ -100,7 +100,7 @@ Now implement the fix. Keep it scoped — do not refactor or clean up unrelated 
 
 ## Step 6 — Verify
 
-Run the suite for the layer you touched, plus the full build:
+Run the full suite for the layer you touched, once, plus the full build:
 
 | Layer | Verify with |
 |---|---|

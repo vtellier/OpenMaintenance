@@ -106,6 +106,7 @@ When the maintainer hands over an issue and leaves: `doc/agents/afk-workflow.md`
 - After every frontend change: `pnpm run build` in `frontend/`
 - After every backend change: `go build` in `backend/`
 - After every documentation change: `make check-docs`
+- **While you code, run only the tests of what you change**: `go test -tags noasm ./tests/ -run EquipmentPhoto`, `pnpm test:unit src/lib/photos.test.ts`, `pnpm test equipment-photo`. Run the full suite of the layer once, when the work is finished; CI runs all of them on the pull request
 - Before modifying React code: re-read the **Gotchas / Pitfalls** section of the React skill. Before writing Go tests: the one of the Go tests skill
 - Use `curl` to test backend changes; use Chrome DevTools MCP for frontend
 
