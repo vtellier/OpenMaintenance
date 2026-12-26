@@ -274,5 +274,17 @@ test('the task page lists its equipment\'s documents', async ({ page }) => {
 
   // The manual is what one looks for next (doc/gui/tasks.md, "Task page").
   await expect(page.getByRole('heading', { name: 'Documents' })).toBeVisible()
-  await expect(page.locator('.doc-row').filter({ hasText: 'tp-docs-manual.pdf' })).toBeVisible()
+  const row = page.locator('.doc-row').filter({ hasText: 'tp-docs-manual.pdf' })
+  await expect(row).toBeVisible()
+  // The common list row (doc/gui/photos.md, "Documents"; #357): the name, its
+  // type, size and date, and Open on the right for what opens.
+  await expect(row.locator('.doc-row__meta')).toContainText('PDF ·')
+  await expect(row.getByText('Open', { exact: true })).toBeVisible()
+  // The row's ⋯ holds Download on the task page too, and no Delete off the
+  // equipment page (doc/gui/photos.md, "Documents"; #357).
+  await row.getByRole('button', { name: 'More actions for tp-docs-manual.pdf' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toHaveCount(0)
+  const download = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: 'Download' }).click()
+  expect((await download).suggestedFilename()).toBe('tp-docs-manual.pdf')
 })

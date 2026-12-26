@@ -29,6 +29,8 @@ test('tapping a PDF row opens it in the browser, in a new tab, without downloadi
 
   await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
   const row = page.locator('.doc-row').filter({ hasText: 'doc-rows-manual.pdf' })
+  // Open on the right, for what opens (doc/gui/photos.md, "Documents"; #357).
+  await expect(row.getByText('Open', { exact: true })).toBeVisible()
   const open = row.getByRole('link', { name: /^doc-rows-manual\.pdf/ })
   // A new tab, on the address that serves the document inline (?view=1).
   await expect(open).toHaveAttribute('target', '_blank')
@@ -45,6 +47,8 @@ test('tapping an image row opens it in the viewer', async ({ page }) => {
 
   await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
   const row = page.locator('.doc-row').filter({ hasText: 'doc-rows-photo.png' })
+  // Open on the right, for what opens (#357).
+  await expect(row.getByText('Open', { exact: true })).toBeVisible()
   const open = row.getByRole('button', { name: /^doc-rows-photo\.png/ })
   await open.click()
 
@@ -68,6 +72,8 @@ test('tapping any other file downloads it', async ({ page }) => {
 
   await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
   const row = page.locator('.doc-row').filter({ hasText: 'doc-rows-notes.txt' })
+  // A file that downloads does not open: no Open on its row (#357).
+  await expect(row.getByText('Open', { exact: true })).toHaveCount(0)
   const open = row.getByRole('link', { name: /^doc-rows-notes\.txt/ })
   await expect(open).toHaveAttribute('download', 'doc-rows-notes.txt')
   const download = page.waitForEvent('download')

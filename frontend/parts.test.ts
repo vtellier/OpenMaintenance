@@ -77,6 +77,14 @@ describe('the list row and the card of the new look', () => {
     expect(block).toContain('border-radius: var(--radius-card)')
     expect(block).toContain('background: var(--soft)')
   })
+
+  // Issue #357, slice 2: a document's row is the common list row — its icon
+  // tile on sky, and Open on the right in the link color, for what opens
+  // (doc/gui/photos.md, "Documents").
+  test("a document row's icon tile sits on sky, and its Open takes the link color", () => {
+    expect(blockOf('.doc-row__thumb {')).toContain('background: var(--sky)')
+    expect(blockOf('.doc-row__value {')).toContain('color: var(--link)')
+  })
 })
 
 describe('the page top bar of the new look', () => {

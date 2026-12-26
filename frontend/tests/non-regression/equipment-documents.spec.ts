@@ -26,6 +26,8 @@ test('a document uploads into the list, downloads from its ⋯ menu, and is dele
   // The row names the file's type, its size and its date.
   await expect(row.locator('.doc-row__meta')).toContainText('PDF')
   await expect(row.locator('.doc-row__meta')).toContainText(`${content.length} B`)
+  // Open on the right, for what opens (doc/gui/photos.md, "Documents"; #357).
+  await expect(row.getByText('Open', { exact: true })).toBeVisible()
   await expect(page.getByText('No documents yet. Its manual is a good start.')).toHaveCount(0)
 
   // Download is in the row's ⋯ menu.
