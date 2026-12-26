@@ -321,6 +321,7 @@ Requests to the app itself are not touched.
 | `equipment-report-icon.spec.ts` | Against the approved prototype, the equipment page's Report button lacked the printer icon the prototype draws before its label; it carries the icon now, aria-hidden so the link's name stays "Report" (issue #357, review) | — |
 | `mobile-prototype-spacing.spec.ts` | `mobile` project only: against the approved prototype, Home's Do next and Can't do yet subtitles sat 4 px under their titles (the prototype gives them no margin), the equipment page's parts kept no gap between their head and first row (the prototype's section gap is 12 px) and Settings' first section sat 8 px under the page title (the prototype's column gap is 24 px); the three gaps now match the prototype (issue #357, review) | — |
 | `search-row-photo-small-copy.spec.ts` | A search result row loaded its photo at the original address, full size, instead of asking for the small copy the file storage spec gives rows (issue #361) | — |
+| `past-work-photo-count.spec.ts` | Flow, not a bug: the number of photos on a job's picture in the rows of past work — Done N times on the task page, Done before on the equipment page and History, which stay identical: a pill over the bottom right corner of the 52 px picture from 2 photos up, nothing at 1 photo or none, and the row's name says "N photos" for screen readers (issue #361, answer 4) | — |
 
 ## Flow map
 
@@ -470,7 +471,7 @@ is the bug.
 
 | Flow | Spec |
 |---|---|
-| One section per year; a row's picture, what was done, its equipment and the start of its comment, its date on the right; on a computer the reading, the place and who did it in columns that stay aligned; a row carries no button | `history-page.spec.ts`, `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `past-work-edit-delete.spec.ts` |
+| One section per year; a row's picture, with the photo count from 2 photos up, what was done, its equipment and the start of its comment, its date on the right; on a computer the reading, the place and who did it in columns that stay aligned; a row carries no button | `history-page.spec.ts`, `history-edit-keeps-equipment.spec.ts`, `history-intervention-delete-refresh.spec.ts`, `past-work-edit-delete.spec.ts`, `past-work-photo-count.spec.ts` |
 | A row opens the past-work page | `past-work-page.spec.ts` |
 | The first 50 rows, then Show more; no title cut at 360 px | `history-page.spec.ts` |
 | Past-work page: what was done and its Done on line, the comment with its line breaks, the photos with Add a photo, the facts each only when it has a value, Open the task and Open the equipment, Back, a job that is gone | `past-work-page.spec.ts` |

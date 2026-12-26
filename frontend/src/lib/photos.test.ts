@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
-import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoAltText, photoThumbnailUrl, swipeStep, taskPhotos, uploadPhotos, viewerPositionText } from '@/lib/photos'
+import { addingText, copyAsEquipmentPhoto, deletePhoto, interventionPhotos, photoAltText, photoCountOnPicture, photoCountWords, photoThumbnailUrl, swipeStep, taskPhotos, uploadPhotos, viewerPositionText } from '@/lib/photos'
 
 // The photos of an intervention (doc/gui/interventions.md, "Photos") and of a
 // task (doc/gui/tasks.md, "Photos"): one section, whose owner is the only
@@ -242,5 +242,27 @@ describe('copyAsEquipmentPhoto', () => {
 
     expect(await copyAsEquipmentPhoto(endpoint, photoUrl, fetchFn))
       .toEqual({ kind: 'error', message: 'You are signed out. Sign in in another tab, then save again.' })
+  })
+})
+
+describe('photoCountOnPicture', () => {
+  it('shows the count from 2 photos up (doc/gui/photos.md, "Where they show")', () => {
+    expect(photoCountOnPicture(2)).toBe(2)
+    expect(photoCountOnPicture(12)).toBe(12)
+  })
+
+  it('shows nothing at 1 photo or none', () => {
+    expect(photoCountOnPicture(1)).toBeNull()
+    expect(photoCountOnPicture(0)).toBeNull()
+    expect(photoCountOnPicture(undefined)).toBeNull()
+    expect(photoCountOnPicture(null)).toBeNull()
+  })
+})
+
+describe('photoCountWords', () => {
+  it('says the count in words for screen readers, not a bare number', () => {
+    expect(photoCountWords(2)).toBe('2 photos')
+    expect(photoCountWords(12)).toBe('12 photos')
+    expect(photoCountWords(1)).toBe('1 photo')
   })
 })
