@@ -23,11 +23,13 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 - "Signed in as **alice**", followed by " · admin" for an admin.
 - **Change password**: opens the [Change password page](#change-password-page).
 - **Second factor**: "Off", or "On · N recovery codes left" ("On · no recovery codes left" in the warning style, and the count in the warning style from 3 down). A button opens the [Second factor page](#second-factor-page): **Turn on second factor** when it is off, **Recovery codes** when it is on.
+- **AI agents**: opens the [AI agents page](#ai-agents-page).
 - **Sign out**: ends this session (`DELETE /api/session`) and loads the sign-in page. No confirmation.
 
 **Open instance:**
 
 - A note: "Anyone who can reach this app can use it. To require sign-in, create an account on the server: `openmaintenance account add <name> --admin`."
+- A second one: "AI agents, such as Claude or Mistral, need an account to connect."
 
 ### Appearance
 - **Theme**: Auto (follow system) / Light / Dark. Default: Auto.
@@ -127,6 +129,7 @@ Path `/settings/password`. Shown only when signed in. Without a session, the sig
 - **Fields**:
   - **Current password**: `autocomplete="current-password"`.
   - **New password** and **Repeat**: `autocomplete="new-password"`, with a hint: "At least 12 characters."
+- **Before Save**, under the fields: "Changing your password also ends the access of your connected AI agents." It removes every [access token](../mcp.md#how-a-token-ends) of the account.
 - **Save** sends `PUT /api/account/password`.
 
   | Outcome | What happens |
@@ -214,6 +217,91 @@ The page opens on the first of three steps, all on the same page.
 - **New recovery codes**: asks for the current password (`POST /api/account/second-factor/recovery-codes`), then shows the codes as in step 3 of the setup, with "Your old recovery codes no longer work."
 - **Turn off**, in the danger style: asks for the current password and a code ("Code from your app, or a recovery code", `autocomplete="one-time-code"`), and **Turn off** (`POST /api/account/second-factor/disable`). On success, back to Settings with "Second factor turned off." Wrong password and wrong code give the messages above; `429` as above.
 
+## AI agents page
+
+Path `/settings/agents`. Shown only when signed in, like the Change password page; on an open instance, the page goes back to Settings. The rules are in [mcp.md](../mcp.md). On screen, an access token is a "token".
+
+- **← Back** returns to Settings.
+- **A short explanation** at the top: "An AI agent such as Claude or Mistral can read and change your data, within what you choose here. It uses a token, never your password."
+- **Turned off**: when the operator set `mcp.enabled: false` (`mcp_enabled` of `GET /api/session`), a warning says "The person who runs this OpenMaintenance turned the connection of AI agents off." **Connect an agent** is not shown. The tokens stay listed and can be revoked.
+- **Not reachable from outside**: when the page is open without HTTPS, or at a private address, a warning says "Claude's and Mistral's online apps cannot reach this address: they need a public HTTPS address. An agent that runs on your computer may still reach it." A private address is `localhost`, a name with no dot or ending in `.localhost`, `.local`, `.lan`, `.internal` or `.home.arpa`, or an IP address of a private range ([accounts.md](../accounts.md#plain-http)).
+- **Connect an agent**, the main button, opens the [dialog](#connect-an-agent).
+
+```
++--------------------------------------+
+|  ← Back                              |
+|  AI agents                           |
+|  An AI agent such as Claude or …     |
+|  [ Connect an agent ]                |
+|                                      |
+|  Claude                  [ Revoke ]  |
+|  Read and change                     |
+|  Our boat, House                     |
+|  Ends 24 Mar 2027 · Last used 2 Jan  |
+|  ----------------------------------  |
+|  Mistral  Ended          [ Revoke ]  |
+|  Read                                |
+|  Our boat                            |
+|  Ended 1 Dec · Never used            |
++--------------------------------------+
+```
+
+### The tokens
+
+`GET /api/account/tokens`, oldest first. With none: "No token yet." Each row shows:
+
+- **Name**, with **Ended** beside it once its end date has passed;
+- **Access**: "Read", "Read and change", or "Read, change and delete";
+- **Spaces**, by name; "No space left" for a token that reaches none;
+- **End**: "Ends 24 Mar 2027", "Ended 1 Dec" or "No end date", in the [date format](./design.md#dates-and-numbers);
+- **Last use**: "Last used 2 Jan", or "Never used";
+- **Revoke**, which asks first: "Revoke Claude?", "The agent that uses this token loses its access at once. This cannot be undone.", with **Revoke** in the danger style and **Keep it** focused. It sends `DELETE /api/account/tokens/{id}`, and the token leaves the list. A token already gone (`404`) counts as revoked.
+
+A list that cannot be loaded says "Could not load your tokens." with **Try again**.
+
+### Connect an agent
+
+A [form](./design.md#common-parts) with:
+
+- **Name**, 100 characters at most;
+- **Access**: **Read**, **Read and change** (preselected), **Read, change and delete**;
+- **Spaces**: a checkbox for each of the account's spaces, none ticked;
+- **Ends after**: 30 days, **90 days** (preselected), 1 year, Never;
+- **Current password** (`autocomplete="current-password"`).
+
+**Create token** waits for a name, one space at least and the password, then sends `POST /api/account/tokens`. An account in no space reads "An agent needs a space: you are not in any yet." and cannot create one.
+
+A refusal keeps the dialog open with what was typed and shows the server's reason. A wrong current password also clears that field. `429` reads "Too many attempts. Try again in N minutes."
+
+### After a token is created
+
+The page shows, above the list, until the page is left:
+
+- "The token is shown only once. Copy it now: leaving this page loses it.";
+- **Server address** (the address the page is open at, then `/mcp`) and **Token**, each with a **Copy** button. Where the browser gives no clipboard (plain HTTP), "Could not copy. Select it and copy it.";
+- **the steps for Claude** and **for Mistral**, below.
+
+Revoking that token removes this part.
+
+The steps, checked on 2026-12-27 against [Claude's documentation](https://claude.com/docs/connectors/custom/remote-mcp) and [Mistral's](https://docs.mistral.ai/vibe/work/web/connectors/mcp-connectors). Check them again when a provider changes its screens.
+
+**Claude**
+
+1. In Claude, open [Connectors](https://claude.ai/customize/connectors), select **Add**, then **Add custom connector**.
+2. Paste the server address, then select **Continue**.
+3. For the sign-in, choose **API key**, paste the token and send it as **Authorization: Bearer**. With no **API key** choice, choose **No sign-in** and add, under **Request headers**, `authorization` with the value `Bearer `, a space, then the token.
+4. Select **Add**, then **Connect** if it shows.
+
+Under the steps: "On a Team or Enterprise plan, an Owner adds the connector for the whole organization, and everyone there then acts with your token."
+
+**Mistral**
+
+1. In Mistral, open **Connectors**, select **+ Add Connector**, then the **Custom MCP Connector** tab.
+2. Enter a name without spaces, such as `OpenMaintenance`, and paste the server address as the **Server URL**.
+3. Select **Connect**. When Mistral asks how to sign in, choose **HTTP Bearer Token** and paste the token.
+
+Under the steps: "Only an administrator can add a connector. On the Free, Pro and Max plans, that is the account's owner."
+
 ## Future settings (out of scope for v1)
 
 - "Due soon" window (currently fixed: the last 20% of the interval, 30 days or 10 h at most).
@@ -236,7 +324,8 @@ The page opens on the first of three steps, all on the same page.
 |  Account                                             |
 |    Signed in as alice · admin                        |
 |    Second factor   On · 8 recovery codes left        |
-|    [ Change password ] [ Recovery codes ] [ Sign out]|
+|    [ Change password ] [ Recovery codes ]            |
+|    [ AI agents ] [ Sign out ]                        |
 |                                                      |
 |  Appearance                                          |
 |    Theme   ( ) Auto   ( ) Light   ( ) Dark           |

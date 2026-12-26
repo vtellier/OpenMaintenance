@@ -316,7 +316,7 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 
 | Route | Public | What it does |
 |---|---|---|
-| `GET /api/session` | yes | Open instance: `200 {"open": true}`. Signed in: `200 {"open": false, "account": {"username": "alice", "admin": true, "second_factor": true, "recovery_codes_left": 7}}` (`recovery_codes_left` is null without a second factor). Otherwise `401`, a pending session included. |
+| `GET /api/session` | yes | Open instance: `200 {"open": true}`. Signed in: `200 {"open": false, "account": {"username": "alice", "admin": true, "second_factor": true, "recovery_codes_left": 7, "mcp_enabled": true}}` (`recovery_codes_left` is null without a second factor; `mcp_enabled` is false when the operator turned the [MCP server](./mcp.md) off). Otherwise `401`, a pending session included. |
 | `POST /api/session` | yes | Sign in with `{username, password}`. `204` and the cookie on success; `200 {"second_factor": true}` and a pending session's cookie when the account has a second factor. Errors: `401` for wrong credentials, `429` while waiting or when too many password checks are queued (`Retry-After`), `403` for plain HTTP from a public address. |
 | `DELETE /api/session` | yes | Sign out: ends this session, if any, and clears the cookie. Always `204`. |
 | `POST /api/session/second-factor` | pending session | The code step: `{code}`, a code from the app or a recovery code. `204` and a new session's cookie. Errors: `400` "Wrong code." with `"code": "wrong_code"`; `401` without a pending session, or when it expired or reached 5 wrong codes; `429` while waiting (`Retry-After`); `403` for plain HTTP from a public address. |
