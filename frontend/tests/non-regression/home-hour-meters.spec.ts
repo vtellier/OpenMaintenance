@@ -2,11 +2,15 @@ import { API, apiPost, expect, failedRequest, test } from '../fixtures'
 import { scopeLists, type StaleReading } from '../home-helpers'
 
 /**
- * Flow, not a bug: Home's Hour meters block and its one form for all the
- * meters (doc/gui/dashboard.md, "Hour meters") — the equipments due for a
- * reading, oldest first, a no-reading one before them unless the block above
- * covers it, and the Read the hour meters form, each reading saved on its own.
- * Issue: #325, slice 2.
+ * Flow, not a bug: the reminder of Home's Hour meters block and its one form
+ * for all the meters (doc/gui/dashboard.md, "Hour meters") — the line at the
+ * top of the section with Read it / Read them, a secondary button, Update
+ * beside the title when nothing is due, the Read the hour meters form (one
+ * field per meter prefilled with the current reading, each reading saved on
+ * its own, a refused one kept open with its reason, an emptied field not
+ * saved), and the message with "N more overdue." when the new readings made
+ * tasks overdue. Issue: #355, slice 3. Replaces the #325 slice-2 spec of
+ * this file, whose reminder block the rows of #355 slice 2 replaced.
  *
  * The run shares one database, wiped once per run, so the lists the page
  * loads are scoped to each test's own equipments. A reading is shown older
@@ -19,58 +23,140 @@ function staleReading(eq: { id: number; hours_updated_at: string }, days: number
   return { id: eq.id, updatedAt: eq.hours_updated_at, shownAs: new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString() }
 }
 
-test('the block names the meters due for a reading, a no-reading one first, and opens one form for all', async ({ page }) => {
-  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Block Engine', tracks_hours: true, hours: 100 })
-  const tender = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Block Tender', tracks_hours: true })
-  await scopeLists(page, [engine.id, tender.id], [staleReading(engine, 12)])
+test('the reminder line counts the meters due, and Read them opens one form for all of them, the rows not unfolded included', async ({ page }) => {
+  // Five meters due: one with no reading yet, then the oldest readings. Only
+  // the engine has a task with hours left, so only its row shows a bar.
+  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Rem Engine', tracks_hours: true, hours: 40 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'HM Rem Oil', hours_interval: 100 })
+  const tender = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Rem Tender', tracks_hours: true })
+  const winch = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Rem Winch', tracks_hours: true, hours: 10 })
+  const pump = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Rem Pump', tracks_hours: true, hours: 5 })
+  const anchor = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Rem Anchor', tracks_hours: true, hours: 7 })
+  await scopeLists(page, [engine.id, tender.id, winch.id, pump.id, anchor.id], [
+    staleReading(engine, 12), staleReading(winch, 30), staleReading(pump, 20), staleReading(anchor, 10),
+  ])
 
   await page.goto('/')
   const block = page.locator('.hour-meters')
-  await expect(block.getByRole('heading', { name: '2 hour meters are due for a reading' })).toBeVisible()
-  // The no-reading one before the stale one, each with the age of its reading.
-  await expect(block).toContainText('HM Block Tender no reading yet, HM Block Engine 12 days ago. Work counted in hours depends on it.')
-  // No task may be overdue: that block is left out.
-  await expect(page.locator('.may-be-overdue')).toHaveCount(0)
+  const reminder = block.locator('.hour-meters__reminder')
+  // One of them shows hours left (the engine's bar): the second sentence stays.
+  await expect(reminder).toContainText('5 are due for a reading. If they have run since, fewer hours are left than shown.')
+  // The first three rows show, the rest folded: the form still holds all five.
+  await expect(block.locator('.hour-meters__row')).toHaveCount(3)
+  await expect(block.getByRole('button', { name: 'See 2 more' })).toBeVisible()
 
   // The button system's fully round shape, not the old square .btn (doc/gui/design.md, "Common parts").
-  expect(await block.getByRole('button', { name: 'Read them' }).evaluate(el => getComputedStyle(el).borderRadius)).toBe('999px')
+  const readThem = reminder.getByRole('button', { name: 'Read them' })
+  expect(await readThem.evaluate(el => getComputedStyle(el).borderRadius)).toBe('999px')
+  await readThem.click()
 
-  await block.getByRole('button', { name: 'Read them' }).click()
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   await expect(dialog).toContainText('Leave the number as it is when it has not run since.')
-  // One field per meter, prefilled with the current reading, empty where there is none yet.
-  const engineField = dialog.getByLabel('HM Block Engine, read 12 days ago')
-  await expect(engineField).toHaveValue('100')
-  await expect(engineField).toHaveAttribute('min', '100')
-  await expect(dialog.getByLabel('HM Block Tender, no reading yet')).toHaveValue('')
+  // Every meter due, the folded ones included: no reading yet first, then the oldest reading.
+  expect(await dialog.locator('.form-field__label').allTextContents()).toEqual([
+    'HM Rem Tender, no reading yet',
+    'HM Rem Winch, read 30 days ago',
+    'HM Rem Pump, read 20 days ago',
+    'HM Rem Engine, read 12 days ago',
+    'HM Rem Anchor, read 10 days ago',
+  ])
+  // Prefilled with the current reading, never the total hours; empty where there is none yet.
+  const engineField = dialog.getByLabel('HM Rem Engine, read 12 days ago')
+  await expect(engineField).toHaveValue('40')
+  await expect(engineField).toHaveAttribute('min', '40')
+  await expect(dialog.getByLabel('HM Rem Tender, no reading yet')).toHaveValue('')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
 })
 
-test('one meter reads in the singular, and saving the same reading leaves the block at once', async ({ page }) => {
-  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Solo Engine', tracks_hours: true, hours: 200 })
+test('one meter due reads in the singular, drops the second sentence without hours left shown, and saving leaves the line', async ({ page }) => {
+  // No task: the row has no bar, so no hours left are shown.
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Solo Engine', tracks_hours: true, hours: 100 })
   await scopeLists(page, [eq.id], [staleReading(eq, 10)])
 
   await page.goto('/')
   const block = page.locator('.hour-meters')
-  await expect(block.getByRole('heading', { name: "HM Solo Engine's hour meter is due for a reading" })).toBeVisible()
-  await expect(block).toContainText('HM Solo Engine 10 days ago. Work counted in hours depends on it.')
-  await block.getByRole('button', { name: 'Read it' }).click()
+  const reminder = block.locator('.hour-meters__reminder')
+  await expect(reminder).toContainText('HM Solo Engine is due for a reading.')
+  await expect(reminder).not.toContainText('If it has run since')
 
+  await reminder.getByRole('button', { name: 'Read it' }).click()
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
-  await expect(dialog.getByLabel('HM Solo Engine, read 10 days ago')).toHaveValue('200')
+  await expect(dialog.getByLabel('HM Solo Engine, read 10 days ago')).toHaveValue('100')
   // Saving the same number confirms it: the reminder goes away for a week.
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Hour meter updated.')).toBeVisible()
-  await expect(page.locator('.hour-meters')).toHaveCount(0)
+  // The block stays with its rows; the line goes away and Update takes its place.
+  await expect(block.locator('.hour-meters__reminder')).toHaveCount(0)
+  await expect(block.getByRole('button', { name: 'Update' })).toBeVisible()
+  await expect(block.locator('.hour-meters__row')).toHaveCount(1)
 
   const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
-  expect(after.hours).toBe(200)
+  expect(after.hours).toBe(100)
   expect(new Date(after.hours_updated_at).getTime()).toBeGreaterThan(new Date(eq.hours_updated_at).getTime())
 })
 
-test('a no-reading equipment whose task needs the reading is covered by the block above, not this one', async ({ page }) => {
+test('nothing due: no reminder line, and Update beside the title opens the form for every equipment of the section', async ({ page }) => {
+  const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Upd Engine', tracks_hours: true, hours: 40 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'HM Upd Oil', hours_interval: 100 })
+  const pump = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Upd Pump', tracks_hours: true, hours: 90 })
+  await scopeLists(page, [engine.id, pump.id])
+
+  await page.goto('/')
+  const block = page.locator('.hour-meters')
+  await expect(block.getByRole('heading', { name: 'Hour meters' })).toBeVisible()
+  await expect(block.locator('.hour-meters__reminder')).toHaveCount(0)
+
+  await block.getByRole('button', { name: 'Update' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
+  // Every equipment of the section, in the rows' order: the fewest hours left first.
+  expect(await dialog.locator('.form-field__label').allTextContents()).toEqual([
+    'HM Upd Engine, read today',
+    'HM Upd Pump, read today',
+  ])
+  await expect(dialog.getByLabel('HM Upd Engine, read today')).toHaveValue('40')
+  await dialog.getByLabel('HM Upd Pump, read today').fill('95')
+  // Save confirms every field that holds a number, changed or not.
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByText('Hour meters updated.')).toBeVisible()
+
+  const afterEngine = await (await page.request.get(`${API}/equipments/${engine.id}`)).json()
+  const afterPump = await (await page.request.get(`${API}/equipments/${pump.id}`)).json()
+  expect(afterPump.hours).toBe(95)
+  expect(new Date(afterEngine.hours_updated_at).getTime()).toBeGreaterThan(new Date(engine.hours_updated_at).getTime())
+  expect(new Date(afterPump.hours_updated_at).getTime()).toBeGreaterThan(new Date(pump.hours_updated_at).getTime())
+})
+
+test('the message says how many more tasks are overdue when the new readings made them overdue', async ({ page }) => {
+  // 60, 80 and 160 h left: raising the reading to 150 h makes the first two overdue.
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Over Engine', tracks_hours: true, hours: 40 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'HM Over Oil', hours_interval: 100 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'HM Over Filter', hours_interval: 120 })
+  await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'HM Over Belts', hours_interval: 200 })
+  await scopeLists(page, [eq.id], [staleReading(eq, 12)])
+
+  await page.goto('/')
+  await page.locator('.hour-meters__reminder').getByRole('button', { name: 'Read it' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
+  await dialog.getByLabel('HM Over Engine, read 12 days ago').fill('150')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // They are now in Do next, higher on the page.
+  await expect(page.getByText('Hour meter updated. 2 more overdue.')).toBeVisible()
+  const doNext = page.locator('.do-next')
+  await expect(doNext).toContainText('HM Over Oil')
+  await expect(doNext).toContainText('HM Over Filter')
+  await expect(doNext).not.toContainText('HM Over Belts')
+  // The row counts them too, under the bar of the task still to come.
+  const row = page.locator('.hour-meters__row').filter({ hasText: 'HM Over Engine' })
+  await expect(row).toContainText('2 overdue by hours, in Do next')
+  await expect(row).toContainText('HM Over Belts')
+})
+
+test('a no-reading equipment whose task needs the reading is covered by the block above, not the reminder', async ({ page }) => {
   const engine = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Covered Engine', tracks_hours: true })
   await apiPost(page, '/spaces/my-space/tasks', { equipment_id: engine.id, name: 'HM Covered Impeller', hours_interval: 100 })
   const tender = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Free Tender', tracks_hours: true })
@@ -81,15 +167,15 @@ test('a no-reading equipment whose task needs the reading is covered by the bloc
   const above = page.locator('.may-be-overdue')
   await expect(above.getByRole('link', { name: 'HM Covered Impeller' })).toBeVisible()
   await expect(above.getByRole('button', { name: 'Give the reading' })).toBeVisible()
-  // This block holds only the equipment no task needs the reading for.
-  const block = page.locator('.hour-meters')
-  await expect(block.getByRole('heading', { name: "HM Free Tender's hour meter is due for a reading" })).toBeVisible()
-  await expect(block).toContainText('HM Free Tender no reading yet. Work counted in hours depends on it.')
-  await expect(block).not.toContainText('HM Covered Engine')
+  // The reminder holds only the equipment no task needs the reading for.
+  const reminder = page.locator('.hour-meters__reminder')
+  await expect(reminder).toContainText('HM Free Tender is due for a reading.')
+  await expect(reminder).not.toContainText('HM Covered Engine')
 
   // Its form leaves the no-reading field empty, and it may stay empty.
-  await block.getByRole('button', { name: 'Read it' }).click()
+  await reminder.getByRole('button', { name: 'Read it' }).click()
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
+  expect(await dialog.locator('.form-field__label').allTextContents()).toEqual(['HM Free Tender, no reading yet'])
   const field = dialog.getByLabel('HM Free Tender, no reading yet')
   await expect(field).toHaveValue('')
   await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
@@ -97,7 +183,7 @@ test('a no-reading equipment whose task needs the reading is covered by the bloc
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Hour meter updated.')).toBeVisible()
-  await expect(page.locator('.hour-meters')).toHaveCount(0)
+  await expect(page.locator('.hour-meters__reminder')).toHaveCount(0)
   expect((await (await page.request.get(`${API}/equipments/${tender.id}`)).json()).hours).toBe(40)
 })
 
@@ -107,9 +193,7 @@ test('one form saves every meter on its own: a refused reading keeps the form op
   await scopeLists(page, [alpha.id, beta.id], [staleReading(alpha, 12), staleReading(beta, 12)])
 
   await page.goto('/')
-  const block = page.locator('.hour-meters')
-  await expect(block.getByRole('heading', { name: '2 hour meters are due for a reading' })).toBeVisible()
-  await block.getByRole('button', { name: 'Read them' }).click()
+  await page.locator('.hour-meters__reminder').getByRole('button', { name: 'Read them' }).click()
 
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   const alphaField = dialog.getByLabel('HM Multi Alpha, read 12 days ago')
@@ -141,19 +225,18 @@ test('one form saves every meter on its own: a refused reading keeps the form op
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Hour meters updated.')).toBeVisible()
-  await expect(page.locator('.hour-meters')).toHaveCount(0)
+  await expect(page.locator('.hour-meters__reminder')).toHaveCount(0)
   expect((await (await page.request.get(`${API}/equipments/${alpha.id}`)).json()).hours).toBe(210)
   expect((await (await page.request.get(`${API}/equipments/${beta.id}`)).json()).hours).toBe(60)
 })
 
-test('an emptied field is not saved, and its equipment stays in the block', async ({ page }) => {
+test('an emptied field is not saved, and its equipment stays due', async ({ page }) => {
   const alpha = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Keep Alpha', tracks_hours: true, hours: 100 })
   const beta = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Keep Beta', tracks_hours: true, hours: 50 })
   await scopeLists(page, [alpha.id, beta.id], [staleReading(alpha, 12), staleReading(beta, 12)])
 
   await page.goto('/')
-  const block = page.locator('.hour-meters')
-  await block.getByRole('button', { name: 'Read them' }).click()
+  await page.locator('.hour-meters__reminder').getByRole('button', { name: 'Read them' }).click()
 
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   await dialog.getByLabel('HM Keep Beta, read 12 days ago').fill('')
@@ -161,10 +244,11 @@ test('an emptied field is not saved, and its equipment stays in the block', asyn
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Hour meter updated.')).toBeVisible()
 
-  // Alpha's confirmed reading leaves the block; Beta's emptied field saved
-  // nothing, so its equipment stays.
-  await expect(block.getByRole('heading', { name: "HM Keep Beta's hour meter is due for a reading" })).toBeVisible()
-  await expect(block).not.toContainText('HM Keep Alpha')
+  // Alpha's confirmed reading leaves the reminder; Beta's emptied field saved
+  // nothing, so its equipment stays due.
+  const reminder = page.locator('.hour-meters__reminder')
+  await expect(reminder).toContainText('HM Keep Beta is due for a reading.')
+  await expect(reminder).not.toContainText('HM Keep Alpha')
   const after = await (await page.request.get(`${API}/equipments/${beta.id}`)).json()
   expect(after.hours).toBe(50)
   expect(after.hours_updated_at).toBe(beta.hours_updated_at)
@@ -175,22 +259,21 @@ test('Escape after typing asks Leave without saving?, and Leave closes without s
   await scopeLists(page, [eq.id], [staleReading(eq, 12)])
 
   await page.goto('/')
-  await page.locator('.hour-meters').getByRole('button', { name: 'Read it' }).click()
+  await page.locator('.hour-meters__reminder').getByRole('button', { name: 'Read it' }).click()
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   await dialog.getByLabel('HM Escape Engine, read 12 days ago').fill('150')
 
-  // Escape asks first, as the app's other forms do (doc/gui/design.md,
-  // "Common parts").
+  // Escape asks first, as the app's other forms do (doc/gui/design.md, "Common parts").
   await page.keyboard.press('Escape')
   const question = page.getByRole('alertdialog', { name: 'Leave without saving?' })
   await expect(question).toBeVisible()
   await question.getByRole('button', { name: 'Leave' }).click()
   await expect(dialog).toHaveCount(0)
 
-  // Nothing was saved: the reading is untouched and the meter stays in the block.
+  // Nothing was saved: the reading is untouched and the meter stays due.
   const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(after.hours).toBe(100)
-  await expect(page.locator('.hour-meters')).toContainText('HM Escape Engine')
+  await expect(page.locator('.hour-meters__reminder')).toContainText('HM Escape Engine')
 })
 
 test('Cancel after a partly refused save says what was saved and reloads Home', async ({ page, expectErrors }) => {
@@ -206,9 +289,7 @@ test('Cancel after a partly refused save says what was saved and reloads Home', 
       : route.continue())
 
   await page.goto('/')
-  const block = page.locator('.hour-meters')
-  await expect(block.getByRole('heading', { name: '2 hour meters are due for a reading' })).toBeVisible()
-  await block.getByRole('button', { name: 'Read them' }).click()
+  await page.locator('.hour-meters__reminder').getByRole('button', { name: 'Read them' }).click()
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   await dialog.getByLabel('HM Cancel Beta, read 12 days ago').fill('60')
   await dialog.getByRole('button', { name: 'Save' }).click()
@@ -220,13 +301,14 @@ test('Cancel after a partly refused save says what was saved and reloads Home', 
 
   // The refused reading is not saved: closing asks first (#347). Leave closes
   // the form, says what was saved, and reloads Home: the saved reading left
-  // the block, the refused one keeps its equipment there.
+  // the reminder, the refused one keeps its equipment there.
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('alertdialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Hour meter updated.')).toBeVisible()
-  await expect(block.getByRole('heading', { name: "HM Cancel Alpha's hour meter is due for a reading" })).toBeVisible()
-  await expect(block).not.toContainText('HM Cancel Beta')
+  const reminder = page.locator('.hour-meters__reminder')
+  await expect(reminder).toContainText('HM Cancel Alpha is due for a reading.')
+  await expect(reminder).not.toContainText('HM Cancel Beta')
   expect((await (await page.request.get(`${API}/equipments/${beta.id}`)).json()).hours).toBe(60)
   expect((await (await page.request.get(`${API}/equipments/${alpha.id}`)).json()).hours).toBe(100)
 })
@@ -237,7 +319,7 @@ test('a second Save clears the previous refusal while the save runs, not when it
   await scopeLists(page, [alpha.id, beta.id], [staleReading(alpha, 12), staleReading(beta, 12)])
 
   await page.goto('/')
-  await page.locator('.hour-meters').getByRole('button', { name: 'Read them' }).click()
+  await page.locator('.hour-meters__reminder').getByRole('button', { name: 'Read them' }).click()
   const dialog = page.getByRole('dialog', { name: 'Read the hour meters' })
   const alphaField = dialog.getByLabel('HM Clear Alpha, read 12 days ago')
 
@@ -265,6 +347,7 @@ test('a second Save clears the previous refusal while the save runs, not when it
   release()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText('Hour meters updated.')).toBeVisible()
-  // Both meters are read now: the block is left out, on the reloaded data.
-  await expect(page.locator('.hour-meters')).toHaveCount(0)
+  // Both meters are read now: the line goes away, on the reloaded data.
+  await expect(page.locator('.hour-meters__reminder')).toHaveCount(0)
+  await expect(page.locator('.hour-meters').getByRole('button', { name: 'Update' })).toBeVisible()
 })

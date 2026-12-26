@@ -33,11 +33,11 @@ import { giveDatesButtonLabel, giveDatesMessage } from '@/lib/giveDates'
 import {
   HOME_EQUIPMENT_CARDS_COMPUTER, HOME_EQUIPMENT_CARDS_PHONE, homeEquipmentCards, seeAllText,
 } from '@/lib/homeEquipment'
-import { HOUR_METER_ROWS_SHOWN, hourMeterRows, hourMetersSeeMoreText } from '@/lib/hourMeterRows'
+import { HOUR_METER_ROWS_SHOWN, hourMeterRows, hourMetersSeeMoreText, reminderLineText, sectionMeterEquipments } from '@/lib/hourMeterRows'
 import type { HourMeterRow } from '@/lib/hourMeterRows'
 import {
   READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, meterFieldLabel, meterMin, newReadMetersForm,
-  readMetersFieldsOf, readMetersMessage, saveReadMeters, withMeterReadings,
+  readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, saveReadMeters, withMeterReadings,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersFailure, ReadMetersValues } from '@/lib/hourMeters'
 import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
@@ -93,8 +93,10 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const [setAsideTarget, setSetAsideTarget] = useState<TaskRow | null>(null)
   // The Give the missing dates form, opened from the Tasks that may be overdue block.
   const [givingDates, setGivingDates] = useState(false)
-  // The Read the hour meters form, opened from the Hour meters block.
-  const [readingMeters, setReadingMeters] = useState(false)
+  // The Read the hour meters form, opened from the Hour meters block, with
+  // the equipments it holds: those due for a reading, or every equipment of
+  // the section from Update; null while it is closed.
+  const [readingMeters, setReadingMeters] = useState<EquipmentRow[] | null>(null)
   // Coming up's choices, remembered per browser (doc/gui/dashboard.md, "Coming up").
   const [comingUpPeriod, setComingUpPeriod] = useState<ComingUpPeriod>(() => readComingUpPeriod())
   const [showLateKept, setShowLateKept] = useState<boolean | null>(() => readShowLate())
@@ -119,23 +121,29 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   const reloads = useRef(0)
 
   // A later success clears the load error, as on the past-work page (#324):
-  // Try again reloads, and what it loads replaces the error.
-  const reload = useCallback(async (signal?: AbortSignal) => {
+  // Try again reloads, and what it loads replaces the error. The reload
+  // resolves to the tasks it loaded (null on failure), for the handlers that
+  // need the fresh data; an overtaken one still resolves to what it loaded.
+  const reload = useCallback(async (signal?: AbortSignal): Promise<TaskRow[] | null> => {
     const call = ++reloads.current
     try {
       const [eqs, ts] = await Promise.all([
         equipmentApi.listEquipments({ slug }, { signal }),
         taskApi.listTasks({ slug, today: apiToday() }, { signal }),
       ])
-      if (signal?.aborted || call !== reloads.current) return
+      const rows = ts.map(toTaskRow)
+      if (signal?.aborted || call !== reloads.current) return rows
       setEquipments(eqs.map(toEquipmentRow))
-      setTasks(ts.map(toTaskRow))
+      setTasks(rows)
       setLoadError(null)
+      setLoaded(true)
+      return rows
     } catch {
-      if (signal?.aborted || call !== reloads.current) return
+      if (signal?.aborted || call !== reloads.current) return null
       setLoadError('Failed to load data')
+      setLoaded(true)
+      return null
     }
-    setLoaded(true)
   }, [slug])
 
   useEffect(() => {
@@ -161,7 +169,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       window.history.replaceState(null, '', window.location.pathname + (rest === '' ? '' : `?${rest}`) + window.location.hash)
     }
     if (!tourAsked.current && tourSeen()) return
-    if (setAsideTarget !== null || givingDates || readingMeters) return
+    if (setAsideTarget !== null || givingDates || readingMeters !== null) return
     // Nor over any other dialog — the switcher's New space one, which the
     // page's own state does not know about (doc/gui/dashboard.md, "Tour").
     // A tour held back this way plays on the next Home visit: nothing marks
@@ -329,14 +337,38 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     // The Hour meters block: every equipment in service that tracks hours,
     // the fewest hours left first, each with its reading and the bar of its
     // next work (doc/gui/dashboard.md, "Hour meters"). The first three rows
-    // show, and "See N more" unfolds the others. It replaces the present
-    // reminder block; the reminder line and the form's buttons come with
-    // the next slice.
+    // show, and "See N more" unfolds the others. The reminder line at the
+    // top names the meters due for a reading, with the button that opens the
+    // form for all of them; when none is due, the line goes away and Update
+    // beside the title opens the same form for every equipment of the section.
     const meterRows = hourMeterRows(equipments, tasks)
     const shownMeterRows = metersUnfolded ? meterRows : meterRows.slice(0, HOUR_METER_ROWS_SHOWN)
     const hourMetersBlock = meterRows.length > 0 && (
       <section className="hour-meters">
-        <h2 className="hour-meters__title">Hour meters</h2>
+        <div className="hour-meters__header">
+          <h2 className="hour-meters__title">Hour meters</h2>
+          {meters.length === 0 && (
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => setReadingMeters(sectionMeterEquipments(equipments, meterRows))}
+            >
+              Update
+            </button>
+          )}
+        </div>
+        {meters.length > 0 && (
+          <div className="hour-meters__reminder">
+            <p className="hour-meters__reminder-text">{reminderLineText(meters, meterRows)}</p>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => setReadingMeters(meters)}
+            >
+              {readMetersButtonLabel(meters.length)}
+            </button>
+          </div>
+        )}
         <ul className="hour-meters__rows">
           {shownMeterRows.map(row => (
             <HourMeterRowView
@@ -504,14 +536,19 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
               }}
             />
           )}
-          {readingMeters && (
+          {readingMeters !== null && (
             <ReadMetersModal
-              equipments={meters}
-              onClose={() => setReadingMeters(false)}
+              equipments={readingMeters}
+              onClose={() => setReadingMeters(null)}
               onSaved={async saved => {
-                setReadingMeters(false)
-                setMessage({ text: readMetersMessage(saved) })
-                await reload()
+                setReadingMeters(null)
+                // How many more tasks are in Do next than when the form was
+                // opened: the new readings made them overdue (doc/gui/
+                // dashboard.md, "Hour meters").
+                const before = doNextTasks(tasks).length
+                const fresh = await reload()
+                const more = fresh == null ? 0 : Math.max(0, doNextTasks(fresh).length - before)
+                setMessage({ text: readMetersMessage(saved, more) })
               }}
             />
           )}

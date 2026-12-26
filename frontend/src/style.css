@@ -923,14 +923,40 @@ code {
    fewest hours left first, each row with its picture, its reading and the
    bar of its next work (doc/gui/dashboard.md, "Hour meters";
    DashboardPage.tsx). The bar's track and fill sit in the column of the
-   row's text, past the picture. */
+   row's text, past the picture. The reminder line at the top names the
+   meters due for a reading, with the button that opens their form; Update
+   beside the title opens it for every equipment of the section. */
 .hour-meters {
   margin: 24px 0;
 }
 
+.hour-meters__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
 .hour-meters__title {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: var(--text-section-title);
+}
+
+.hour-meters__reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.hour-meters__reminder-text {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .hour-meters__rows {
