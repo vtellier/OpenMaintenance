@@ -98,17 +98,23 @@ func testPicture(t *testing.T, name, configType string) (config, data []byte) {
 	if err != nil {
 		t.Fatalf("read %s: %v", name, err)
 	}
+	return pictureOf(t, b, configType)
+}
+
+// pictureOf is testPicture for a file already in memory.
+func pictureOf(t *testing.T, b []byte, configType string) (config, data []byte) {
+	t.Helper()
 	f, ok := parseHEIF(b)
 	if !ok {
-		t.Fatalf("parse %s", name)
+		t.Fatal("parse the picture's file")
 	}
 	prop, ok := f.prop(f.primary, configType)
 	if !ok {
-		t.Fatalf("%s has no %s", name, configType)
+		t.Fatalf("the picture has no %s", configType)
 	}
 	data, ok = f.itemData(f.primary)
 	if !ok {
-		t.Fatalf("%s has no data", name)
+		t.Fatal("the picture has no data")
 	}
 	return testBox(configType, prop), data
 }
