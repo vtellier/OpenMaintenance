@@ -13,10 +13,10 @@ cd frontend && pnpm test
 ```
 
 Playwright's `webServer` (see `frontend/playwright.config.ts`) starts the
-backend (`go run .`, :3001) and the Vite dev server (`pnpm dev`, :5173) itself.
+backend (`go run -tags noasm .`, :3001) and the Vite dev server (`pnpm dev`, :5173) itself.
 If both are already running (e.g. `make dev`), they are reused as-is.
 
-`go run .` and `make dev` keep `config.yaml` and the database in a throwaway
+`go run -tags noasm .` and `make dev` keep `config.yaml` and the database in a throwaway
 directory of the Go toolchain, not in `backend/`: count on an empty database
 at each start. A built binary uses `backend/bin/maintenance.db`.
 

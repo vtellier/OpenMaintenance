@@ -48,7 +48,7 @@ The backend serves the frontend as embedded static files. The frontend TypeScrip
 | Task | Command | Working dir |
 |------|---------|-------------|
 | Start both servers | `make dev` | repo root |
-| Start backend | `go run .` | `backend/` |
+| Start backend | `go run -tags noasm .` | `backend/` |
 | Start frontend (dev) | `pnpm dev` | `frontend/` |
 | Build everything | `make build` | repo root |
 | Build backend only | `make build-backend` | repo root |
@@ -61,7 +61,7 @@ The backend serves the frontend as embedded static files. The frontend TypeScrip
 | Run frontend tests. **Deletes every equipment and group of the backend on :3001**, one you started included | `pnpm test` | `frontend/` |
 | Run the same tests on the production build (its own binary, port 3201 and database) | `pnpm test:prod` | `frontend/` |
 | Run the sign-in specs (`tests/sign-in/`, their own instance and database) | `pnpm test:sign-in` | `frontend/` |
-| Run backend tests | `go test ./...` | `backend/` |
+| Run backend tests | `go test -tags noasm ./...` | `backend/` |
 | Check the backend dependencies for vulnerabilities (waivers in `.github/vulnerability-waivers.txt`) | `make vulncheck` | repo root |
 | Check the frontend dependencies for vulnerabilities | `make audit-frontend` | repo root |
 | Check the links, anchors and commands named in the Markdown files | `make check-docs` | repo root |

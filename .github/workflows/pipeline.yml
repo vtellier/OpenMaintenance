@@ -179,9 +179,10 @@ jobs:
 
       # Warm the Go build cache so Playwright's `go run .` starts promptly, and
       # so a compile error is reported here rather than as a webServer timeout.
+      # Built with the noasm tag, as every build of the project (#363).
       - name: Build backend
         working-directory: backend
-        run: go build ./...
+        run: go build -tags noasm ./...
 
       - name: Install frontend dependencies
         working-directory: frontend

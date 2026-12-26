@@ -7,7 +7,7 @@ import { APP_URL, EXTERNAL_SERVER } from './tests/target'
  * Servers: by default the `webServer` entries below start the backend (:3001)
  * and the Vite dev server (:5173) when they are not already up — that is how
  * the `test-frontend` CI job runs the suite. `reuseExistingServer: true` means
- * an already-running pair (`make dev`, or `go run .` in `backend/` plus
+ * an already-running pair (`make dev`, or `go run -tags noasm .` in `backend/` plus
  * `pnpm dev` in `frontend/`) is used as-is, so the local workflow is unchanged.
  *
  * With `OM_TEST_BASE_URL` set (see `tests/target.ts`), Playwright starts no
@@ -39,7 +39,8 @@ export default defineConfig({
       // starts with a fresh config.yaml that listens on 127.0.0.1 and an empty
       // database: it starts with no account (#228). `/api/version` is the readiness probe — there is no
       // `/api/health` endpoint. `cwd` is resolved against this config file.
-      command: 'go run .',
+      // The noasm tag (#363) is on every build of the project, this one included.
+      command: 'go run -tags noasm .',
       cwd: '../backend',
       url: 'http://127.0.0.1:3001/api/version',
       reuseExistingServer: true,
