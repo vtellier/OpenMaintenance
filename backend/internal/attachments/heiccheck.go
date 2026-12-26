@@ -25,6 +25,13 @@ const (
 	codedPadding = 16
 )
 
+// hevcKnownProps are the item properties the HEVC decoder implements: it
+// leaves an item with any other marked essential.
+var hevcKnownProps = map[string]bool{
+	"ispe": true, "hvcC": true, "pixi": true, "auxC": true,
+	"irot": true, "imir": true, "clap": true, "colr": true,
+}
+
 // hevcStream is what the NAL units of one file declare.
 type hevcStream struct {
 	kind   pictureKind
@@ -43,7 +50,7 @@ func checkHEIC(data []byte) (int, error) {
 	if f.overDeclared(maxPhotoPixels) {
 		return 0, refusal{ErrTooLarge, photoPixelsReason(maxPhotoPixels)}
 	}
-	items, ok := f.decodedItems("hvc1", "hvc2")
+	items, ok := f.decodedItems(hevcKnownProps, "hvc1", "hvc2")
 	if !ok {
 		return 0, unreadable
 	}

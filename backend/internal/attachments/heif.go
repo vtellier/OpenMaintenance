@@ -52,6 +52,9 @@ type heifItem struct {
 	base    uint64
 	extents []heifExtent
 	props   []int // 0-based indices into props, in association order
+	// essential holds the indices of the associations marked essential:
+	// a reader that does not know such a property must leave the item.
+	essential []int
 }
 
 type heifExtent struct{ off, len uint64 }
@@ -326,15 +329,18 @@ func (f *heifFile) parseIpma(c *cursor) {
 		id := uint32(c.uint(idSize))
 		count := c.uint(1)
 		for ; count > 0 && !c.bad; count-- {
-			var idx int
+			size, mark := 1, uint64(0x80)
 			if large {
-				idx = int(c.uint(2) & 0x7fff)
-			} else {
-				idx = int(c.uint(1) & 0x7f)
+				size, mark = 2, 0x8000
 			}
+			v := c.uint(size)
+			idx := int(v &^ mark)
 			if idx > 0 && !c.bad {
 				it := f.item(id)
 				it.props = append(it.props, idx-1)
+				if v&mark != 0 {
+					it.essential = append(it.essential, idx-1)
+				}
 			}
 		}
 	}
@@ -415,8 +421,31 @@ func (f *heifFile) refsFrom(typ string, from uint32) []uint32 {
 	return out
 }
 
+// hasUnknownEssential reports whether the item has an essential association
+// to a property that is not one of known, or to none at all.
+func (f *heifFile) hasUnknownEssential(id uint32, known map[string]bool) bool {
+	it := f.items[id]
+	if it == nil {
+		return false
+	}
+	return slices.ContainsFunc(it.essential, func(idx int) bool {
+		return idx >= len(f.props) || !known[f.props[idx].typ]
+	})
+}
+
 // alphaOf answers the auxiliary item carrying the alpha of an item.
 func (f *heifFile) alphaOf(id uint32) (uint32, bool) {
+	if all := f.alphasOf(id); len(all) > 0 {
+		return all[0], true
+	}
+	return 0, false
+}
+
+// alphasOf answers every auxiliary item that names itself the alpha of an
+// item. A picture has one at most: with more, which one is decoded depends on
+// the reader, and the check refuses the file.
+func (f *heifFile) alphasOf(id uint32) []uint32 {
+	var out []uint32
 	for _, r := range f.refs {
 		if r.typ != "auxl" || len(r.to) == 0 || r.to[0] != id {
 			continue
@@ -426,11 +455,11 @@ func (f *heifFile) alphaOf(id uint32) (uint32, bool) {
 			continue
 		}
 		urn, _, _ := cutNUL(p[4:])
-		if urn == alphaURNMPEGB || urn == alphaURNHEVC {
-			return r.from, true
+		if (urn == alphaURNMPEGB || urn == alphaURNHEVC) && !slices.Contains(out, r.from) {
+			out = append(out, r.from)
 		}
 	}
-	return 0, false
+	return out
 }
 
 func cutNUL(b []byte) (string, []byte, bool) {
@@ -507,21 +536,28 @@ type codedItem struct {
 
 // decodedItems answers the coded items a decode of the primary picture reads —
 // the picture or its grid tiles, then their alpha — each of one of the codec's
-// item types. ok is false when the pictures cannot be made out, a grid has
-// more tiles than its size accounts for, or the data read adds up to far more
-// than the file.
-func (f *heifFile) decodedItems(codecTypes ...string) (items []codedItem, ok bool) {
+// item types. ok is false when the pictures cannot be made out, a picture has
+// more than one alpha, a grid has more tiles than its size accounts for, or
+// the data read adds up to far more than the file. known, when not nil, is
+// the properties the decoder implements: it would leave an item with another
+// marked essential, and read something else than what is checked here.
+func (f *heifFile) decodedItems(known map[string]bool, codecTypes ...string) (items []codedItem, ok bool) {
 	var work uint64
+	refused := func(id uint32) bool {
+		return known != nil && f.hasUnknownEssential(id, known)
+	}
 	// add takes one picture item, grid or coded, and everything it reads.
-	add := func(id uint32, alpha bool) bool {
+	// The alpha of a grid's tile is decoded as a coded picture, never as a
+	// grid of its own.
+	add := func(id uint32, alpha, mayBeGrid bool) bool {
 		it := f.items[id]
-		if it == nil {
+		if it == nil || refused(id) {
 			return false
 		}
 		tiles := []uint32{id}
 		if it.typ == "grid" {
 			g, ok := f.grid(id)
-			if !ok {
+			if !ok || !mayBeGrid {
 				return false
 			}
 			bound := uint64(maxGridTiles)
@@ -535,7 +571,7 @@ func (f *heifFile) decodedItems(codecTypes ...string) (items []codedItem, ok boo
 		}
 		for _, t := range tiles {
 			it := f.items[t]
-			if it == nil || !slices.Contains(codecTypes, it.typ) {
+			if it == nil || !slices.Contains(codecTypes, it.typ) || refused(t) {
 				return false
 			}
 			_, _, n, ok := f.spans(t)
@@ -552,18 +588,18 @@ func (f *heifFile) decodedItems(codecTypes ...string) (items []codedItem, ok boo
 	}
 
 	primary := f.items[f.primary]
-	if primary == nil || !add(f.primary, false) {
+	if primary == nil || !add(f.primary, false, true) {
 		return nil, false
 	}
-	if a, has := f.alphaOf(f.primary); has {
-		if !add(a, true) {
+	if a := f.alphasOf(f.primary); len(a) > 0 {
+		if len(a) > 1 || !add(a[0], true, true) {
 			return nil, false
 		}
 	} else if primary.typ == "grid" {
 		// Else the alpha may sit on the tiles, each its own.
 		for _, t := range f.refsFrom("dimg", f.primary) {
-			a, has := f.alphaOf(t)
-			if has && !add(a, true) {
+			a := f.alphasOf(t)
+			if len(a) > 1 || len(a) == 1 && !add(a[0], true, false) {
 				return nil, false
 			}
 		}

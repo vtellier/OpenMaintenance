@@ -68,7 +68,7 @@ func checkAVIF(data []byte) (*heifFile, int, error) {
 	if f.overDeclared(maxPhotoPixels) {
 		return nil, 0, refusal{ErrTooLarge, photoPixelsReason(maxPhotoPixels)}
 	}
-	items, ok := f.decodedItems("av01")
+	items, ok := f.decodedItems(nil, "av01")
 	if !ok {
 		return nil, 0, unreadable
 	}
