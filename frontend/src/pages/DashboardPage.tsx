@@ -37,7 +37,7 @@ import { HOUR_METER_ROWS_SHOWN, hourMeterRows, hourMetersSeeMoreText, reminderLi
 import type { HourMeterRow } from '@/lib/hourMeterRows'
 import {
   READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, meterFieldLabel, meterMin, newReadMetersForm,
-  readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, saveReadMeters, withMeterReadings,
+  newlyOverdueByHoursCount, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, saveReadMeters, withMeterReadings,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersFailure, ReadMetersValues } from '@/lib/hourMeters'
 import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
@@ -542,12 +542,11 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
               onClose={() => setReadingMeters(null)}
               onSaved={async saved => {
                 setReadingMeters(null)
-                // How many more tasks are in Do next than when the form was
-                // opened: the new readings made them overdue (doc/gui/
+                // How many tasks the new readings made overdue — in Do next
+                // since the form opened, compared by task id (doc/gui/
                 // dashboard.md, "Hour meters").
-                const before = doNextTasks(tasks).length
                 const fresh = await reload()
-                const more = fresh == null ? 0 : Math.max(0, doNextTasks(fresh).length - before)
+                const more = fresh == null ? 0 : newlyOverdueByHoursCount(tasks, fresh)
                 setMessage({ text: readMetersMessage(saved, more) })
               }}
             />
@@ -642,7 +641,8 @@ interface HourMeterRowViewProps {
 /**
  * One equipment's line in Home's Hour meters block (doc/gui/dashboard.md,
  * "Hour meters"): its picture — the rows' small copy (#356) —, its name and
- * its reading with its age, the line opening the equipment's page; then the
+ * its reading with its age (the age alone in the warning color after 7
+ * days), the line opening the equipment's page; then the
  * bar of its next work, with the hours used and left in text beside it (the
  * bar itself is hidden from screen readers, which read the text), the task's
  * name opening its page and "and N more within 10 h"; then the count of
@@ -661,7 +661,12 @@ function HourMeterRowView({ slug, row, equipment }: HourMeterRowViewProps) {
             : <span className="hour-meters__emoji" aria-hidden="true">{shownIcon(equipment?.icon)}</span>}
         </span>
         <span className="hour-meters__name">{row.name}</span>
-        <span className={'hour-meters__reading' + (row.readingWarning ? ' text-warning' : '')}>{row.readingText}</span>
+        <span className="hour-meters__reading">
+          {row.readingText}
+          {row.readingAge !== '' && (
+            <span className={row.readingWarning ? 'text-warning' : undefined}>{row.readingAge}</span>
+          )}
+        </span>
       </a>
       {row.next != null && (
         <div className="hour-meters__work">

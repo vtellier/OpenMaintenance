@@ -3,16 +3,15 @@ import { ResponseError } from '@generated/api/runtime'
 import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import {
   READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue,
-  meterFieldLabel, meterMin, newReadMetersForm, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, readingAgeText,
+  meterFieldLabel, meterMin, newReadMetersForm, newlyOverdueByHoursCount, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, readingAgeText,
   saveReadMeters, withMeterReadings,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersValues } from '@/lib/hourMeters'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 
-// The Hour meters block of Home and its form, Read the hour meters
-// (doc/gui/dashboard.md, "Hour meters"): one quiet block whatever the number
-// of hour meters due for a reading, one form for all of them. Pages only
-// render what these rules give.
+// The meters Home's Hour meters block reminds about, and its form, Read the
+// hour meters (doc/gui/dashboard.md, "Hour meters"): the equipments due for a
+// reading, one form for all of them. Pages only render what these rules give.
 
 const NOW = new Date('2026-12-25T12:00:00.000Z')
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000).toISOString()
@@ -154,6 +153,36 @@ describe('saveReadMeters', () => {
     expect(fake.calls).toEqual([[1, 120], [2, 60]])
     expect(result.saved).toBe(1)
     expect(result.failures).toEqual([{ equipmentId: 1, reason: 'hours cannot be lower than the current reading (200 h)' }])
+  })
+})
+
+describe('newlyOverdueByHoursCount: what the new readings made overdue', () => {
+  const setAside = { reason: 'part', since: '2026-12-01' } as TaskRow['setAside']
+  const overdueHours = (id: number) => task({ id, dueStatus: 'overdue', dueTrigger: 'hours', urgency: 1 })
+  const okHours = (id: number) => task({ id, dueStatus: 'ok', dueTrigger: 'hours', urgency: 1 })
+
+  it('counts the tasks newly in Do next, driven by their hours, compared by task id', () => {
+    const before = [overdueHours(1), okHours(2), task({ id: 3, dueStatus: 'ok', dueTrigger: 'months', urgency: 1 })]
+    const after = [
+      overdueHours(1), // already in Do next: not new
+      overdueHours(2), // newly overdue by hours: counted
+      // Newly overdue, but by a date — a reading moves no date: not counted.
+      task({ id: 3, dueStatus: 'overdue', dueTrigger: 'months', urgency: 1 }),
+      // Set aside: not in Do next.
+      task({ id: 4, dueStatus: 'overdue', dueTrigger: 'hours', urgency: 1, setAside }),
+    ]
+    expect(newlyOverdueByHoursCount(before, after)).toBe(1)
+  })
+
+  it('does not let a task that left Do next cancel one that entered it', () => {
+    // The net count of Do next is zero, but one task entered it.
+    expect(newlyOverdueByHoursCount([overdueHours(1), okHours(2)], [overdueHours(2)])).toBe(1)
+  })
+
+  it('is 0 when the readings made nothing overdue', () => {
+    expect(newlyOverdueByHoursCount([overdueHours(1)], [overdueHours(1)])).toBe(0)
+    expect(newlyOverdueByHoursCount([okHours(1)], [okHours(1)])).toBe(0)
+    expect(newlyOverdueByHoursCount([], [])).toBe(0)
   })
 })
 

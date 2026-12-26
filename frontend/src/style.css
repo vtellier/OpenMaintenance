@@ -1005,7 +1005,9 @@ code {
 }
 
 .hour-meters__name {
-  flex: 1 1 auto;
+  /* A zero basis keeps the name on the picture's line at any width, so a
+     long name wraps beside the picture instead of dropping under it. */
+  flex: 1 1 0px;
   min-width: 0;
   font-weight: 700;
   line-height: 1.25;

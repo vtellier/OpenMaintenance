@@ -9,6 +9,12 @@ import { API, expect, test, type Page } from '../fixtures'
  * rows; the order is pinned there and on the equipment page.
  * Issue: https://github.com/vtellier/OpenMaintenance/issues/68
  * Fixed in: open
+ *
+ * The run shares one database, wiped once per run: the test unfolds Home's
+ * Hour meters block, whose rows fold past the first three behind "See N
+ * more", and deletes its equipments when done — what the specs around it
+ * leave cannot fold its row away, and what it leaves holds no Do next card
+ * slot for them.
  */
 
 // Months before today, as a YYYY-MM-DD commissioning date.
@@ -45,6 +51,25 @@ async function doNextTitles(page: Page): Promise<string[]> {
   return [...cards, ...rows]
 }
 
+/**
+ * Unfolds the Hour meters block past its first three rows, when it folds
+ * them: the run shares one database, and the specs before this one leave
+ * meters of their own, which can fold this test's row away.
+ */
+async function unfoldHourMeters(page: Page) {
+  await expect(page.locator('.hour-meters').getByRole('heading', { name: 'Hour meters' })).toBeVisible()
+  const more = page.locator('.hour-meters').getByRole('button', { name: /See \d+ more/ })
+  if (await more.count() > 0) await more.click()
+}
+
+/** Deletes the test's equipments, tasks and interventions with them. */
+async function deleteEquipments(page: Page, ids: number[]) {
+  for (const id of ids) {
+    const res = await page.request.delete(`${API}/equipments/${id}`)
+    expect(res.ok(), `DELETE /equipments/${id}: ${await res.text()}`).toBeTruthy()
+  }
+}
+
 test('Dashboard and Equipment detail list tasks in urgency order', async ({ page }) => {
   // Created first, so creation order would put its block first. Its only task
   // is two months past a 12-month interval (14 months commissioned), so its
@@ -78,7 +103,9 @@ test('Dashboard and Equipment detail list tasks in urgency order', async ({ page
   await page.goto('/')
   // The overdue tasks moved to Do next (#325), and since #355 the due-soon
   // task counted in hours stands in Home's Hour meters block: the Coming up
-  // timeline holds dated tasks only, with nothing listed under it.
+  // timeline holds dated tasks only, with nothing listed under it. The block
+  // folds its rows past the first three, so unfold it first.
+  await unfoldHourMeters(page)
   await expect(page.locator('.hour-meters').getByRole('link', { name: 'Order Due Soon' })).toBeVisible()
   await expect(page.locator('.coming-up').getByRole('link', { name: /Order Due Soon/ })).toHaveCount(0)
 
@@ -88,4 +115,8 @@ test('Dashboard and Equipment detail list tasks in urgency order', async ({ page
   const mine = new Set(['Order Hours Overdue', 'Order Calm Overdue', 'Order Months Overdue'])
   const titles = (await doNextTitles(page)).filter(n => mine.has(n))
   expect(titles).toEqual(['Order Hours Overdue', 'Order Calm Overdue', 'Order Months Overdue'])
+
+  // The run shares one database: delete the equipments, so their overdue
+  // tasks hold no Do next card slot for the specs that run after this one.
+  await deleteEquipments(page, [calmId, id])
 })

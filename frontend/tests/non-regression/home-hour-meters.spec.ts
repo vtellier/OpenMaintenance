@@ -1,4 +1,5 @@
 import { API, apiPost, expect, failedRequest, test } from '../fixtures'
+import type { Page } from '../fixtures'
 import { scopeLists, type StaleReading } from '../home-helpers'
 
 /**
@@ -13,14 +14,25 @@ import { scopeLists, type StaleReading } from '../home-helpers'
  * this file, whose reminder block the rows of #355 slice 2 replaced.
  *
  * The run shares one database, wiped once per run, so the lists the page
- * loads are scoped to each test's own equipments. A reading is shown older
- * than it is by rewriting hours_updated_at in the list answer, as long as it
- * is the stored one: a reading saved through the form passes through.
+ * loads are scoped to each test's own equipments, and each test deletes its
+ * equipments when done: what it leaves would otherwise fold another spec's
+ * row away behind See N more, or hold one of Do next's three card slots. A
+ * reading is shown older than it is by rewriting hours_updated_at in the
+ * list answer, as long as it is the stored one: a reading saved through the
+ * form passes through.
  */
 
 /** A reading shown `days` old, as long as it is still the stored one. */
 function staleReading(eq: { id: number; hours_updated_at: string }, days: number): StaleReading {
   return { id: eq.id, updatedAt: eq.hours_updated_at, shownAs: new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString() }
+}
+
+/** Deletes the test's equipments, tasks and interventions with them. */
+async function deleteEquipments(page: Page, ids: number[]) {
+  for (const id of ids) {
+    const res = await page.request.delete(`${API}/equipments/${id}`)
+    expect(res.ok(), `DELETE /equipments/${id}: ${await res.text()}`).toBeTruthy()
+  }
 }
 
 test('the reminder line counts the meters due, and Read them opens one form for all of them, the rows not unfolded included', async ({ page }) => {
@@ -67,6 +79,8 @@ test('the reminder line counts the meters due, and Read them opens one form for 
   await expect(dialog.getByLabel('HM Rem Tender, no reading yet')).toHaveValue('')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
+
+  await deleteEquipments(page, [engine.id, tender.id, winch.id, pump.id, anchor.id])
 })
 
 test('one meter due reads in the singular, drops the second sentence without hours left shown, and saving leaves the line', async ({ page }) => {
@@ -95,6 +109,8 @@ test('one meter due reads in the singular, drops the second sentence without hou
   const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(after.hours).toBe(100)
   expect(new Date(after.hours_updated_at).getTime()).toBeGreaterThan(new Date(eq.hours_updated_at).getTime())
+
+  await deleteEquipments(page, [eq.id])
 })
 
 test('nothing due: no reminder line, and Update beside the title opens the form for every equipment of the section', async ({ page }) => {
@@ -127,6 +143,22 @@ test('nothing due: no reminder line, and Update beside the title opens the form 
   expect(afterPump.hours).toBe(95)
   expect(new Date(afterEngine.hours_updated_at).getTime()).toBeGreaterThan(new Date(engine.hours_updated_at).getTime())
   expect(new Date(afterPump.hours_updated_at).getTime()).toBeGreaterThan(new Date(pump.hours_updated_at).getTime())
+
+  await deleteEquipments(page, [engine.id, pump.id])
+})
+
+test('a meter due for a reading shows the reminder line and no Update beside the title', async ({ page }) => {
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'HM Due Engine', tracks_hours: true, hours: 100 })
+  await scopeLists(page, [eq.id], [staleReading(eq, 12)])
+
+  await page.goto('/')
+  const block = page.locator('.hour-meters')
+  await expect(block.locator('.hour-meters__reminder')).toContainText('HM Due Engine is due for a reading.')
+  await expect(block.getByRole('button', { name: 'Read it' })).toBeVisible()
+  // Update belongs to the nothing-due state only: while a reading is due, it is absent.
+  await expect(block.getByRole('button', { name: 'Update' })).toHaveCount(0)
+
+  await deleteEquipments(page, [eq.id])
 })
 
 test('the message says how many more tasks are overdue when the new readings made them overdue', async ({ page }) => {
@@ -154,6 +186,8 @@ test('the message says how many more tasks are overdue when the new readings mad
   const row = page.locator('.hour-meters__row').filter({ hasText: 'HM Over Engine' })
   await expect(row).toContainText('2 overdue by hours, in Do next')
   await expect(row).toContainText('HM Over Belts')
+
+  await deleteEquipments(page, [eq.id])
 })
 
 test('a no-reading equipment whose task needs the reading is covered by the block above, not the reminder', async ({ page }) => {
@@ -185,6 +219,8 @@ test('a no-reading equipment whose task needs the reading is covered by the bloc
   await expect(page.getByText('Hour meter updated.')).toBeVisible()
   await expect(page.locator('.hour-meters__reminder')).toHaveCount(0)
   expect((await (await page.request.get(`${API}/equipments/${tender.id}`)).json()).hours).toBe(40)
+
+  await deleteEquipments(page, [engine.id, tender.id])
 })
 
 test('one form saves every meter on its own: a refused reading keeps the form open with its reason, the others are saved', async ({ page, expectErrors }) => {
@@ -228,6 +264,8 @@ test('one form saves every meter on its own: a refused reading keeps the form op
   await expect(page.locator('.hour-meters__reminder')).toHaveCount(0)
   expect((await (await page.request.get(`${API}/equipments/${alpha.id}`)).json()).hours).toBe(210)
   expect((await (await page.request.get(`${API}/equipments/${beta.id}`)).json()).hours).toBe(60)
+
+  await deleteEquipments(page, [alpha.id, beta.id])
 })
 
 test('an emptied field is not saved, and its equipment stays due', async ({ page }) => {
@@ -252,6 +290,8 @@ test('an emptied field is not saved, and its equipment stays due', async ({ page
   const after = await (await page.request.get(`${API}/equipments/${beta.id}`)).json()
   expect(after.hours).toBe(50)
   expect(after.hours_updated_at).toBe(beta.hours_updated_at)
+
+  await deleteEquipments(page, [alpha.id, beta.id])
 })
 
 test('Escape after typing asks Leave without saving?, and Leave closes without saving', async ({ page }) => {
@@ -274,6 +314,8 @@ test('Escape after typing asks Leave without saving?, and Leave closes without s
   const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(after.hours).toBe(100)
   await expect(page.locator('.hour-meters__reminder')).toContainText('HM Escape Engine')
+
+  await deleteEquipments(page, [eq.id])
 })
 
 test('Cancel after a partly refused save says what was saved and reloads Home', async ({ page, expectErrors }) => {
@@ -311,6 +353,8 @@ test('Cancel after a partly refused save says what was saved and reloads Home', 
   await expect(reminder).not.toContainText('HM Cancel Beta')
   expect((await (await page.request.get(`${API}/equipments/${beta.id}`)).json()).hours).toBe(60)
   expect((await (await page.request.get(`${API}/equipments/${alpha.id}`)).json()).hours).toBe(100)
+
+  await deleteEquipments(page, [alpha.id, beta.id])
 })
 
 test('a second Save clears the previous refusal while the save runs, not when it answers', async ({ page, expectErrors }) => {
@@ -350,4 +394,6 @@ test('a second Save clears the previous refusal while the save runs, not when it
   // Both meters are read now: the line goes away, on the reloaded data.
   await expect(page.locator('.hour-meters__reminder')).toHaveCount(0)
   await expect(page.locator('.hour-meters').getByRole('button', { name: 'Update' })).toBeVisible()
+
+  await deleteEquipments(page, [alpha.id, beta.id])
 })

@@ -32,13 +32,15 @@ export function hourMetersSeeMoreText(rest: number, unfolded: boolean): string {
 }
 
 /**
- * An equipment's reading with its age (doc/gui/dashboard.md, "Hour
- * meters"): "1,284 h, read 12 days ago", or "No reading yet" in place of
- * the reading while there is none.
+ * An equipment's reading and the age of it, as the two parts of its line
+ * (doc/gui/dashboard.md, "Hour meters"): the reading — "1,284 h", or "No
+ * reading yet" in place of it while there is none —, and the age that
+ * follows it — ", read 12 days ago", '' with no reading yet. The age alone
+ * takes the warning color after 7 days, never the reading.
  */
-export function readingLineText(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): string {
-  if (eq.hours == null) return NO_READING_TEXT
-  return `${formatHours(eq.hours)}, read ${readingAgeText(eq, now)}`
+export function readingLineParts(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): { text: string; age: string } {
+  if (eq.hours == null) return { text: NO_READING_TEXT, age: '' }
+  return { text: formatHours(eq.hours), age: `, read ${readingAgeText(eq, now)}` }
 }
 
 /** Whether the reading's age takes the warning color: older than 7 days (`hours_updated_at`). No reading, no age. */
@@ -78,7 +80,10 @@ export interface HourBar {
 export function hourBarOf(task: Pick<TaskRow, 'hoursInterval' | 'dueInHours'>, readingStale: boolean): HourBar | null {
   if (task.hoursInterval == null || task.dueInHours == null) return null
   const left = Math.round(task.dueInHours)
-  const used = task.hoursInterval - left
+  // A reading corrected below the task's hours baseline puts the due point
+  // past the interval, so the hours left exceed it: the hours used never
+  // go negative.
+  const used = Math.max(0, task.hoursInterval - left)
   const fill = (task.hoursInterval - task.dueInHours) / task.hoursInterval
   return {
     usedText: `${used.toLocaleString()} of ${formatHours(task.hoursInterval)} used`,
@@ -167,8 +172,10 @@ export interface HourMeterRow {
   /** The equipment's id, to open its page. */
   equipmentId: number
   name: string
-  /** "1,284 h, read 12 days ago", or "No reading yet". */
+  /** The reading: "1,284 h", or "No reading yet". */
   readingText: string
+  /** The age that follows the reading: ", read 12 days ago", '' with no reading yet. It alone takes the warning color. */
+  readingAge: string
   /** The reading's age takes the warning color after 7 days. */
   readingWarning: boolean
   /** The next work and its bar; null when no task has hours left to show: no bar. */
@@ -204,10 +211,12 @@ export function hourMeterRows(equipments: readonly MeterEquipment[], tasks: read
   return withNext.map(({ eq, own, next }) => {
     const stale = eq.hours != null && isHoursStale(eq.hoursUpdatedAt, now)
     const bar = next == null ? null : hourBarOf(next, stale)
+    const reading = readingLineParts(eq, now)
     return {
       equipmentId: eq.id,
       name: eq.name ?? '',
-      readingText: readingLineText(eq, now),
+      readingText: reading.text,
+      readingAge: reading.age,
       readingWarning: readingAgeWarning(eq, now),
       next:
         next == null || bar == null

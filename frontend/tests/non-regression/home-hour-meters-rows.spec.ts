@@ -13,14 +13,25 @@ import type { StaleReading } from '../home-helpers'
  * and "See N more", and the rows' small photo copy (#356). Issue: #355, slice 2.
  *
  * The run shares one database, wiped once per run, so the lists the page
- * loads are scoped to each test's own equipments (tests/home-helpers.ts). A
- * reading is shown older than it is by rewriting hours_updated_at in the
- * list answer, as long as it is the stored one.
+ * loads are scoped to each test's own equipments (tests/home-helpers.ts),
+ * and each test deletes its equipments when done: what it leaves would
+ * otherwise fold another spec's row away behind See N more, or hold one of
+ * Do next's three card slots. A reading is shown older than it is by
+ * rewriting hours_updated_at in the list answer, as long as it is the
+ * stored one.
  */
 
 /** A reading shown `days` old, as long as it is still the stored one. */
 function staleReading(eq: { id: number; hours_updated_at: string }, days: number): StaleReading {
   return { id: eq.id, updatedAt: eq.hours_updated_at, shownAs: new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString() }
+}
+
+/** Deletes the test's equipments, tasks and interventions with them. */
+async function deleteEquipments(page: Page, ids: number[]) {
+  for (const id of ids) {
+    const res = await page.request.delete(`${API}/equipments/${id}`)
+    expect(res.ok(), `DELETE /equipments/${id}: ${await res.text()}`).toBeTruthy()
+  }
 }
 
 /**
@@ -96,6 +107,8 @@ test('the block rows every hour meter in service, fewest hours left first, with 
   // The bar itself is hidden from screen readers: the text beside it says
   // the same thing, and they read it.
   await expect(pumpRow.locator('.hour-meters__bar')).toHaveAttribute('aria-hidden', 'true')
+
+  await deleteEquipments(page, [engine.eq.id, pump.eq.id])
 })
 
 test('an old reading says at most, and the warning color marks it and the hours left in the due-soon window, in light and dark', async ({ page }) => {
@@ -116,6 +129,8 @@ test('an old reading says at most, and the warning color marks it and the hours 
   // in the due-soon window take it too, with the bar. Light values first.
   const warning = 'rgb(154, 74, 8)'
   await expect(staleRow.getByText(/read 12 days ago/)).toHaveCSS('color', warning)
+  // The warning color covers the age only, never the reading itself.
+  await expect(staleRow.locator('.hour-meters__reading')).not.toHaveCSS('color', warning)
   const soonRow = page.locator('.hour-meters__row').filter({ hasText: 'HM Rows Soon Pump' })
   await expect(soonRow.getByText('5 h left')).toHaveCSS('color', warning)
   await expect(soonRow.locator('.hour-meters__fill')).toHaveCSS('background-color', warning)
@@ -131,6 +146,8 @@ test('an old reading says at most, and the warning color marks it and the hours 
     .toHaveCSS('color', darkWarning)
   await expect(page.locator('.hour-meters__row').filter({ hasText: 'HM Rows Soon Pump' }).getByText('5 h left'))
     .toHaveCSS('color', darkWarning)
+
+  await deleteEquipments(page, [stale.eq.id, soon.eq.id])
 })
 
 test('the first three rows show, and See 2 more unfolds the others and Show fewer folds them back', async ({ page }) => {
@@ -160,6 +177,8 @@ test('the first three rows show, and See 2 more unfolds the others and Show fewe
   await expect(fewer).toHaveAttribute('aria-expanded', 'true')
   await fewer.click()
   await expect(block.locator('.hour-meters__row')).toHaveCount(3)
+
+  await deleteEquipments(page, ids)
 })
 
 test('no reading yet and no hours left show no bar, and tasks overdue by hours are counted', async ({ page }) => {
@@ -189,6 +208,8 @@ test('no reading yet and no hours left show no bar, and tasks overdue by hours a
   const overdueRow = block.locator('.hour-meters__row').filter({ hasText: 'HM Rows C Overdue' })
   await expect(overdueRow).toContainText('1 overdue by hours, in Do next')
   await expect(overdueRow.locator('.hour-meters__bar')).toHaveCount(0)
+
+  await deleteEquipments(page, [bare.id, noReading.id, overdue.eq.id])
 })
 
 test('the next work is named, with the others within 10 h counted', async ({ page }) => {
@@ -205,6 +226,8 @@ test('the next work is named, with the others within 10 h counted', async ({ pag
   await expect(row.getByRole('link', { name: /HM Rows More Oil/ })).toHaveAttribute('href', `/s/my-space/tasks/${task.id}`)
   await expect(row).toContainText('and 1 more within 10 h')
   await expect(row).not.toContainText('HM Rows More Belts')
+
+  await deleteEquipments(page, [eq.id])
 })
 
 test('the block fits a phone and a computer, in light and dark, and nothing scrolls sideways at 360 px', async ({ page }) => {
@@ -236,4 +259,29 @@ test('the block fits a phone and a computer, in light and dark, and nothing scro
   await page.reload()
   await expect(page.locator('.hour-meters__row')).toHaveCount(2)
   await noSidewaysScroll()
+
+  await deleteEquipments(page, [one.eq.id, two.eq.id])
+})
+
+test('a long equipment name wraps beside its picture at 360 px, not under it', async ({ page }) => {
+  // A name long enough to need several lines at 360 px.
+  const { eq } = await meterWithTask(page, 'HM Wrap Engine With A Very Long Name That Must Wrap', 'HM Wrap Oil', 40, 100)
+  await scopeLists(page, [eq.id])
+
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/s/my-space/')
+
+  const row = page.locator('.hour-meters__row').filter({ hasText: 'HM Wrap Engine' })
+  await expect(row).toBeVisible()
+  const thumb = await row.locator('.hour-meters__thumb').boundingBox()
+  const name = await row.locator('.hour-meters__name').boundingBox()
+  if (thumb == null || name == null) throw new Error('the row has no laid-out picture and name')
+  // Beside the picture: to its right, on the same line — not dropped under it.
+  expect(name.x).toBeGreaterThanOrEqual(thumb.x + thumb.width)
+  expect(name.y).toBeLessThan(thumb.y + thumb.height)
+  expect(name.y + name.height).toBeGreaterThan(thumb.y)
+  // And nothing scrolls sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+
+  await deleteEquipments(page, [eq.id])
 })

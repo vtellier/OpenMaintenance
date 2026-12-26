@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   HOUR_METER_ROWS_SHOWN, hourBarOf, hourMeterRows, hourMetersSeeMoreText, hoursLeftInDueSoonWindow, moreWithinText,
-  nextHourTask, othersWithinTenHours, overdueByHoursCount, overdueByHoursText, readingAgeWarning, readingLineText,
+  nextHourTask, othersWithinTenHours, overdueByHoursCount, overdueByHoursText, readingAgeWarning, readingLineParts,
   reminderLineText, sectionMeterEquipments,
 } from '@/lib/hourMeterRows'
 import type { HourMeterRow } from '@/lib/hourMeterRows'
@@ -98,10 +98,10 @@ describe('the first three and See more', () => {
 })
 
 describe('the reading line', () => {
-  it('reads the reading with its age, or No reading yet', () => {
-    expect(readingLineText(equipment({ hours: 1284, hoursUpdatedAt: daysAgo(12) }), NOW)).toBe('1,284 h, read 12 days ago')
-    expect(readingLineText(equipment({ hours: 537, hoursUpdatedAt: daysAgo(2) }), NOW)).toBe('537 h, read 2 days ago')
-    expect(readingLineText(equipment({ hours: null, hoursUpdatedAt: undefined }), NOW)).toBe('No reading yet')
+  it('reads the reading and its age as two parts, or No reading yet', () => {
+    expect(readingLineParts(equipment({ hours: 1284, hoursUpdatedAt: daysAgo(12) }), NOW)).toEqual({ text: '1,284 h', age: ', read 12 days ago' })
+    expect(readingLineParts(equipment({ hours: 537, hoursUpdatedAt: daysAgo(2) }), NOW)).toEqual({ text: '537 h', age: ', read 2 days ago' })
+    expect(readingLineParts(equipment({ hours: null, hoursUpdatedAt: undefined }), NOW)).toEqual({ text: 'No reading yet', age: '' })
   })
 
   it('takes the warning color after 7 days, not before', () => {
@@ -165,6 +165,14 @@ describe('hourBarOf: the bar', () => {
     const bar = hourBarOf({ hoursInterval: 100, dueInHours: 41.5 }, false)
     expect(bar?.leftText).toBe('42 h left')
     expect(bar?.usedText).toBe('58 of 100 h used')
+  })
+
+  it('never reads a negative hours used: a reading corrected below the baseline leaves more hours left than the interval', () => {
+    // The due point moves past the interval, so the hours left exceed it:
+    // the hours used clamp at 0, and the bar stays empty.
+    const bar = hourBarOf({ hoursInterval: 100, dueInHours: 120 }, false)
+    expect(bar?.usedText).toBe('0 of 100 h used')
+    expect(bar?.fill).toBe(0)
   })
 
   it('takes the warning color when the hours left are in the due-soon window', () => {
@@ -256,7 +264,8 @@ describe('no bar, no reading yet', () => {
       task({ id: 1, equipmentId: 1, hoursInterval: undefined, monthsInterval: 6, dueInHours: undefined, dueTrigger: 'months' }),
     ], NOW)
     expect(rows[0].next).toBeNull()
-    expect(rows[0].readingText).toBe('1,284 h, read 2 days ago')
+    expect(rows[0].readingText).toBe('1,284 h')
+    expect(rows[0].readingAge).toBe(', read 2 days ago')
     expect(rows[0].overdueText).toBe('')
   })
 
@@ -265,6 +274,7 @@ describe('no bar, no reading yet', () => {
       task({ id: 1, equipmentId: 1, dueInHours: undefined, dueStatus: 'incomplete', missing: ['hours_reading'] }),
     ], NOW)
     expect(rows[0].readingText).toBe('No reading yet')
+    expect(rows[0].readingAge).toBe('')
     expect(rows[0].readingWarning).toBe(false)
     expect(rows[0].next).toBeNull()
   })
@@ -283,7 +293,8 @@ describe('hourMeterRows: as the spec draws the block', () => {
     ], NOW)
     expect(rows.map(r => r.name)).toEqual(['Main engine', 'Watermaker'])
     const [engine, watermaker] = rows
-    expect(engine.readingText).toBe('1,284 h, read 12 days ago')
+    expect(engine.readingText).toBe('1,284 h')
+    expect(engine.readingAge).toBe(', read 12 days ago')
     expect(engine.readingWarning).toBe(true)
     expect(engine.next).toMatchObject({
       taskId: 11,
@@ -295,7 +306,8 @@ describe('hourMeterRows: as the spec draws the block', () => {
     })
     expect(engine.next?.fill).toBeCloseTo(0.59, 10)
     expect(engine.overdueText).toBe('')
-    expect(watermaker.readingText).toBe('537 h, read 2 days ago')
+    expect(watermaker.readingText).toBe('537 h')
+    expect(watermaker.readingAge).toBe(', read 2 days ago')
     expect(watermaker.readingWarning).toBe(false)
     expect(watermaker.next).toMatchObject({
       taskId: 21,
@@ -318,7 +330,8 @@ describe('reminderLineText: the reminder line at the top of the section', () => 
     return {
       equipmentId: 1,
       name: 'Main engine',
-      readingText: '1,284 h, read 12 days ago',
+      readingText: '1,284 h',
+      readingAge: ', read 12 days ago',
       readingWarning: true,
       next: null,
       overdueText: '',
@@ -356,7 +369,8 @@ describe('sectionMeterEquipments: what Update opens the form for', () => {
     return {
       equipmentId,
       name: 'Meter',
-      readingText: '100 h, read today',
+      readingText: '100 h',
+      readingAge: ', read today',
       readingWarning: false,
       next: null,
       overdueText: '',
