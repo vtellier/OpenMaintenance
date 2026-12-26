@@ -54,13 +54,13 @@ describe.each(owners)('uploadPhotos, for a %s', which => {
     // Response's body reads once.
     const owner = {
       list: async () => [],
-      upload: async () => { throw refused('only JPEG, PNG, WebP and GIF images are allowed', 415) },
+      upload: async () => { throw refused('only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed', 415) },
       remove: async () => undefined,
     }
 
     expect(await uploadPhotos([a, b], owner)).toEqual([
-      'only JPEG, PNG, WebP and GIF images are allowed',
-      'only JPEG, PNG, WebP and GIF images are allowed',
+      'only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed',
+      'only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed',
     ])
   })
 
