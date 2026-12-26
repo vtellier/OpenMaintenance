@@ -2,6 +2,7 @@ package tests
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -45,5 +46,58 @@ func TestPutEquipmentPhoto_FromAPhotoAlreadyCopiedUsesTheCopy(t *testing.T) {
 				t.Errorf("serve the original: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 			}
 		})
+	}
+}
+
+// sameSource fails unless got is the source want, nil being none.
+func sameSource(t *testing.T, what string, got, want *photoSourceAnswer) {
+	t.Helper()
+	if (got == nil) != (want == nil) || (got != nil && *got != *want) {
+		t.Errorf("%s: copied_from = %+v, want %+v", what, got, want)
+	}
+}
+
+// A copied photo shows once: the list leaves the original out and says where
+// the copy comes from, while the task and the past work keep their own.
+func TestListEquipmentPhotos_ACopyStandsForItsOriginal(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	taskID := seedTask(t, h, eqID)
+	invID := seedIntervention(t, h, eqID, taskID)
+	plate := mustAddEquipmentPhoto(t, e, eqID, "plate.png")
+	taskPhoto := mustUploadTaskPhoto(t, e, taskID, "t.png")
+	invPhoto := decodeFile(t, uploadPhoto(t, e, invID, "i.png", pngBytes))
+	other := mustUploadTaskPhoto(t, e, taskID, "other.png")
+
+	taskCopy := mustPutEquipmentPhotoFrom(t, e, eqID, taskPhoto.Url)
+	invCopy := mustPutEquipmentPhotoFrom(t, e, eqID, invPhoto.Url)
+
+	list := listEquipmentPhotos(t, e, eqID)
+	want := []struct {
+		name string
+		from *photoSourceAnswer
+	}{
+		{name: plate.Name},
+		{name: taskCopy.Name, from: &photoSourceAnswer{Type: "task", ID: taskID, Name: "Oil change"}},
+		{name: invCopy.Name, from: &photoSourceAnswer{Type: "intervention", ID: invID, Name: "Oil change", Date: today()}},
+		{name: other.Name},
+	}
+	if len(list) != len(want) {
+		t.Fatalf("got %d photos, want %d: %+v", len(list), len(want), list)
+	}
+	for i, w := range want {
+		if list[i].Name != w.name {
+			t.Errorf("photo %d = %q, want %q", i, list[i].Name, w.name)
+		}
+		sameSource(t, "photo "+itoa(i), list[i].CopiedFrom, w.from)
+	}
+	for url, name := range map[string]string{
+		"/api/tasks/" + itoa(taskID) + "/files":        taskPhoto.Name,
+		"/api/interventions/" + itoa(invID) + "/files": invPhoto.Name,
+	} {
+		rec := request(e, http.MethodGet, url)
+		if !strings.Contains(rec.Body.String(), name) {
+			t.Errorf("GET %s = %s, want the original %s still listed", url, rec.Body.String(), name)
+		}
 	}
 }

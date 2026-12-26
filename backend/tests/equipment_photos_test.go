@@ -28,8 +28,9 @@ type photoSourceAnswer struct {
 // its main flag.
 type equipmentPhotoAnswer struct {
 	generated.FileInfo
-	Source photoSourceAnswer `json:"source"`
-	Main   bool              `json:"main"`
+	Source     photoSourceAnswer  `json:"source"`
+	Main       bool               `json:"main"`
+	CopiedFrom *photoSourceAnswer `json:"copied_from"`
 }
 
 func listEquipmentPhotos(t *testing.T, e *echo.Echo, equipmentID int) []equipmentPhotoAnswer {

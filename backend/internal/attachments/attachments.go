@@ -164,7 +164,7 @@ func (k *Kind) columns() string {
 		columns += ", " + k.uploadKeyColumn
 	}
 	if k.ordered {
-		columns += ", is_main"
+		columns += ", is_main, copied_from"
 	}
 	return columns
 }
@@ -283,6 +283,10 @@ type Attachment struct {
 	Missing      bool    // its row exists but its file is gone from disk
 	UploadKey    *string // the browser's random key (#363); nil for kinds without the column
 	Main         bool    // the main one of its owner (#365); read by the listings of an ordered kind
+	// CopiedFrom is the stored name of the attachment this one is a copy of
+	// (#365), empty for an upload; read by the listings of an ordered kind. The
+	// original may be gone since.
+	CopiedFrom string
 }
 
 // Download is what serving an attachment needs.

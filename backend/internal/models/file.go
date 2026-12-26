@@ -32,11 +32,14 @@ type PhotoSource struct {
 	Date string `json:"date,omitempty"`
 }
 
-// SourcedFile is a File with the source it comes from and whether it is the
-// equipment's main photo: one item of an equipment's photos list. It mirrors generated.EquipmentPhoto field for
-// field, the openapi schema being the contract between the two.
+// SourcedFile is a File with the source it comes from, whether it is the
+// equipment's main photo and, for a copy whose original is still there, the
+// original's source: one item of an equipment's photos list. It mirrors
+// generated.EquipmentPhoto field for field, the openapi schema being the
+// contract between the two.
 type SourcedFile struct {
 	File
-	Source PhotoSource `json:"source"`
-	Main   bool        `json:"main"`
+	Source     PhotoSource  `json:"source"`
+	Main       bool         `json:"main"`
+	CopiedFrom *PhotoSource `json:"copied_from,omitempty"`
 }

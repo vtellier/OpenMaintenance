@@ -12,6 +12,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -262,18 +263,22 @@ func (s *Store) scan(rows *sql.Rows, k *Kind, before ...any) (Attachment, error)
 	var uploadedAt time.Time
 	var uploadKey *string
 	var main bool
+	var copiedFrom *string
 	dest := append(before, &relPath, &originalName, &uploadedAt)
 	if k.uploadKeyColumn != "" {
 		dest = append(dest, &uploadKey)
 	}
 	if k.ordered {
-		dest = append(dest, &main)
+		dest = append(dest, &main, &copiedFrom)
 	}
 	if err := rows.Scan(dest...); err != nil {
 		return Attachment{}, err
 	}
 	a := s.attachment(relPath, originalName, uploadedAt, uploadKey)
 	a.Main = main
+	if copiedFrom != nil {
+		a.CopiedFrom = path.Base(*copiedFrom)
+	}
 	return a, nil
 }
 
