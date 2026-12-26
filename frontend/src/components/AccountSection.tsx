@@ -62,9 +62,12 @@ export function AccountSection({ view }: { view: AccountView | null }) {
         </>
       )}
       {view?.kind === 'open' && (
-        <p className="settings-about__line">
-          Anyone who can reach this app can use it. To require sign-in, create an account on the server: <code>openmaintenance account add &lt;name&gt; --admin</code>.
-        </p>
+        <>
+          <p className="settings-about__line">
+            Anyone who can reach this app can use it. To require sign-in, create an account on the server: <code>openmaintenance account add &lt;name&gt; --admin</code>.
+          </p>
+          <p className="settings-about__line">AI agents, such as Claude or Mistral, need an account to connect.</p>
+        </>
       )}
     </section>
   )

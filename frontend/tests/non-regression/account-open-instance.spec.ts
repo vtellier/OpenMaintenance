@@ -7,7 +7,7 @@ import { expect, test } from '../fixtures'
  * (doc/gui/settings.md, "Account" and "Second factor page"; doc/gui/sign-in.md,
  * "Not needed"). The signed-in side runs against its own
  * instance: tests/sign-in/.
- * Issue: #45 (the Instance section: #226; the Second factor page: #306)
+ * Issue: #45 (the Instance section: #226; the Second factor page: #306; AI agents: #371)
  */
 
 test('Settings tells an open instance how to require sign-in', async ({ page }) => {
@@ -50,4 +50,14 @@ test('on an open instance the Instance section holds only Backup, and About keep
   await expect(page.getByRole('button', { name: 'Check for updates' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Accounts' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Invites' })).toHaveCount(0)
+})
+
+test('Settings tells an open instance that AI agents need an account, and their page goes back', async ({ page }) => {
+  await page.goto('/settings')
+  await expect(page.getByText('AI agents, such as Claude or Mistral, need an account to connect.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'AI agents' })).toHaveCount(0)
+
+  await page.goto('/settings/agents')
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
 })

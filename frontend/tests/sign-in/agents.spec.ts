@@ -244,3 +244,27 @@ test('when the operator turned MCP off, the page says so and still revokes', asy
   await expect(row(page, 'Claude').getByRole('button', { name: 'Revoke' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Connect an agent' })).toHaveCount(0)
 })
+
+test('Change password says, before saving, that it ends the access of connected agents', async ({ page, expectErrors }) => {
+  const username = uniqueUsername('agentspass')
+  await createAccount(username)
+  expectErrors(failedRequest('/api/session', 401))
+  await signedIn(page, username)
+
+  await page.goto('/settings/password')
+  await expect(page.getByText('Changing your password also ends the access of your connected AI agents.')).toBeVisible()
+})
+
+test('on an open instance, Settings says that agents need an account', async ({ page }) => {
+  // This instance has accounts, and one that has them never goes back to open:
+  // only the session's answer is changed. account-open-instance.spec.ts checks
+  // the same on a real open instance.
+  await page.route('**/api/session', route => route.fulfill({ json: { open: true } }))
+  await page.route('**/api/spaces', route => route.fulfill({ json: [{ slug: 'my-space', name: 'My space', role: 'owner', drawing: 'none' }] }))
+  await page.route('**/api/backups', route => route.fulfill({ json: { enabled: false, path: '', keep: 0, files: [] } }))
+  await page.route('**/api/update-status', route => route.fulfill({ json: { current_version: 'v0.0.0', latest_version: '', update_available: false } }))
+
+  await page.goto('/settings')
+  await expect(page.getByText('AI agents, such as Claude or Mistral, need an account to connect.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'AI agents' })).toHaveCount(0)
+})
