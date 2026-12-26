@@ -79,8 +79,10 @@ const groupApi = new GroupApi(apiConfig)
  * holds Edit and the ⋯ menu of the rarer actions (Edit, Report, Export
  * tasks, Correct the reading, Hour meter replaced, Delete equipment), each
  * only when it applies. The main photo is set from part 1 (Add its photo
- * when there is none) and from the viewer of the Photos part (Use as main
- * photo, Stop using as main photo), each saved at once.
+ * when there is none, which opens the chooser when there is a photo to
+ * choose) and from the viewer of the Photos part (Use as main photo, Stop
+ * using as main photo), each saved at once. Arrange, beside the title Photos,
+ * orders the equipment's own.
  */
 export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; equipmentId: number; tab: DetailTab }) {
   const [equipment, setEquipment] = useState<EquipmentRow | null>(null)

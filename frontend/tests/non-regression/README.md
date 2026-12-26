@@ -326,6 +326,8 @@ Requests to the app itself are not touched.
 | `past-work-photo-count.spec.ts` | Flow, not a bug: the number of photos on a job's picture in the rows of past work — Done N times on the task page, Done before on the equipment page and History, which stay identical: a pill over the bottom right corner of the 52 px picture from 2 photos up, nothing at 1 photo or none, and the row's name says "N photos" for screen readers (issue #361, answer 4) | — |
 | `task-done-row-comment-or-place.spec.ts` | Flow, not a bug: the line under the date of a Done N times row on the task page — the comment, else the place, else "No comment"; only here, the past-work page keeping "No comment." and Done before and History not changing (issue #361, answer 5) | — |
 | `top-bar-alignment.spec.ts` | On a computer the top bar's first item sat 14 px right of the page's margin, its own inner padding, so its text did not start where the page's content starts; it moves 14 px left now, its active background extending past the margin, and with two spaces or more the switcher comes first and nothing moves (issue #361, answer 9) | — |
+| `equipment-photo-chooser.spec.ts` | Flow, not a bug: the chooser "Choose the main photo" (doc/gui/photos.md, "The chooser"), opened by Add its photo on the equipment page and in the edit form and by Change there — the grid's photos, one tap choosing (a job's photo is copied), Upload a new one, a refusal kept in the dialog (issue #365) | — |
+| `equipment-photo-arrange.spec.ts` | Flow, not a bug: Arrange beside the title Photos (doc/gui/photos.md, "Order of the photos") — offered from 2 photos of its own, Move up, Move down, the arrow keys and dragging, Save, the refusal when the photos have changed, closing with changes (issue #365) | — |
 
 ## Flow map
 
@@ -397,7 +399,7 @@ is the bug.
 | Documents part: list, upload, download, delete | `equipment-documents.spec.ts` |
 | Documents part: refused upload, missing file | `equipment-upload-error-shows-reason.spec.ts`, `missing-file-says-so.spec.ts` |
 | Documents: tapping a row opens a PDF in the browser, an image in the viewer, any other file downloaded | `document-rows.spec.ts` |
-| Equipment photos: the emoji without a main photo; Add its photo on the page and in the edit form; Change and Show the icon instead there, each saved at once; the grid's Main label, order and Add a photo; Use as main photo, Stop using as main photo and Delete photo in the viewer of the Photos part | `equipment-photo.spec.ts` |
+| Equipment photos: the emoji without a main photo; Add its photo on the page and in the edit form; Change and Show the icon instead there, each saved at once; the grid's Main label, order and Add a photo; Use as main photo, Stop using as main photo and Delete photo in the viewer of the Photos part; the chooser of the main photo; Arrange | `equipment-photo.spec.ts`, `equipment-photo-chooser.spec.ts`, `equipment-photo-arrange.spec.ts` |
 | Flow: Add an equipment (with an hour-meter) | `equipment-create-and-decommission.spec.ts`, `equipment-hours-error-shows-reason.spec.ts` |
 | Picking an emoji in the icon picker | `csp-holds-in-the-app.spec.ts` (binary only); Reset is also covered by `equipment-groups.spec.ts` and `group-rename.spec.ts` |
 | The Group picker: No group, the groups by name, + New group last | `group-picker.spec.ts` |
