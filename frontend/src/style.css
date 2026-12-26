@@ -2812,7 +2812,9 @@ a.photo-viewer__source {
   flex: 1;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid var(--border);
+  /* --muted, not --border: the 3:1 design.md asks of every field's outline
+     (issue #357, review). */
+  border: 1px solid var(--muted);
   border-radius: 8px;
   background: var(--card);
   color: var(--fg);
@@ -4304,7 +4306,9 @@ div.doc-row__open {
   min-height: 48px;
   margin-bottom: 24px;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  /* --muted, not --border: the 3:1 design.md asks of every field's outline
+     (issue #357, review). */
+  border: 1px solid var(--muted);
   border-radius: 14px;
   background: var(--bg);
   color: var(--fg);

@@ -163,6 +163,24 @@ describe('the color tokens of the look', () => {
       expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
     }
   })
+
+  // Issue #357, review: the Search page's field and a dialog's link field
+  // kept the faint --border (--line) outline although design.md asks 3:1 of
+  // every field's outline; they are --muted now, like the form fields.
+  test('the Search page field keeps a visible outline — 3:1 on the page, in both themes', () => {
+    expect(blockOf('.search-page__field {')).toContain('border: 1px solid var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  test("a dialog's link field keeps a visible outline — 3:1 on its background and the page, in both themes", () => {
+    expect(blockOf('.link-field input {')).toContain('border: 1px solid var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--soft'])).toBeGreaterThanOrEqual(3)
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
 })
 
 // doc/gui/design.md, "Type, shape and pictures": the type scale and the
