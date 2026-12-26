@@ -313,3 +313,12 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Review:** found a lost JPEG write reported as saved, a small HEIC that exhausted memory, film grain over the memory limit and a grid that held the lock; all fixed before the merge.
 - **Left as is:** conversions share the lock of the small copies, and decoding has no timeout.
 - **Next:** try photos straight from an iPhone and a Samsung.
+
+## 2026-12-26 — Several photos per equipment (issue #365), v3.3.0
+
+- **Landed:** any number of photos per equipment, Arrange, an optional main photo and its chooser; schema 20. Setting or removing the main photo deletes nothing any more.
+- **Decided with the maintainer:** deleting the main photo promotes the next of the equipment's own; the user can have photos and no main one; only its own photos are ordered.
+- **CI:** the browser tests are split over 3 runners, the production ones over 2 and the sign-in specs apart: 8 minutes instead of 12.5. Agents run only the relevant tests while they code.
+- **Review (Opus):** a job's photo copied twice by two requests at once, dialogs lost when a save and its reload both fail, the page scrolling behind Arrange, the focus lost after a choice; all fixed.
+- **Left as is:** a copy whose file is gone from the server still hides its intact original, and is still the one chosen.
+- **Next:** decide on that case; try Arrange by touch on a real phone.
