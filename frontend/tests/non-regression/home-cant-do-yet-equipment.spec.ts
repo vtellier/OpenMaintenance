@@ -81,6 +81,14 @@ test("Can't do yet shows one tile per reason that has tasks, each opening the Ca
     await expect(tiles.nth(index)).toHaveAttribute('href', '/s/my-space/set-aside')
   }
 
+  // Issue #357, slice 3: on a phone too, up to three tiles on one row (the
+  // approved prototype keeps its three columns).
+  await page.setViewportSize({ width: 360, height: 740 })
+  const tops = await tiles.evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)))
+  expect(tops[0]).toBe(tops[1])
+  expect(tops[1]).toBe(tops[2])
+  expect(tops[3]).toBeGreaterThan(tops[0])
+
   // A tile opens the Can't do yet page.
   await tiles.nth(1).click()
   await page.waitForURL('/s/my-space/set-aside')

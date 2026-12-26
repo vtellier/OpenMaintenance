@@ -112,6 +112,17 @@ describe('Home against the prototype', () => {
   test('"See N more overdue" is full width', () => {
     expect(blockOf('.do-next__more {')).toContain('width: 100%')
   })
+
+  test("Can't do yet tiles sit up to three on one row on a phone too", () => {
+    expect(blockOf('.tiles {')).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))')
+    const phone = mediaBlocks('@media (max-width: 1023px)')
+    expect(phone.some(b => /\.tiles\s*\{[^}]*repeat\(2/.test(b))).toBe(false)
+  })
+
+  test('on a phone the period switch sits left of the Late tasks checkbox', () => {
+    const phone = mediaBlocks('@media (max-width: 1023px)')
+    expect(phone.some(b => /\.coming-up__choices\s*\{[^}]*flex-direction:\s*row-reverse/.test(b))).toBe(true)
+  })
 })
 
 describe('the page top bar of the new look', () => {

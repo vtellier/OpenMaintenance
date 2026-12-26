@@ -1295,8 +1295,10 @@ code {
   .coming-up__choices {
     width: 100%;
     justify-content: space-between;
-    /* The prototype's phone gap: at 360 px the checkbox and the period
-       picker share the line, not two lines of their own (review of #325). */
+    /* The prototype's phone order and gap: the period switch sits left of
+       the checkbox, and at 360 px the two share the line, not two lines of
+       their own (review of #325, issue #357). */
+    flex-direction: row-reverse;
     gap: 4px 8px;
   }
 
@@ -1382,7 +1384,8 @@ code {
 }
 
 /* One tile per reason that has tasks, each a link to the Can't do yet page
-   (the approved prototype): the count large above what the tasks need. */
+   (the approved prototype): the count large above what the tasks need, up to
+   three on one row on a phone as on a computer (#357). */
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1423,12 +1426,6 @@ code {
 
 .tile--other {
   background: var(--mint);
-}
-
-@media (max-width: 1023px) {
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* ── Equipment (doc/gui/dashboard.md, "Equipment"; DashboardPage.tsx) ── */
