@@ -1896,12 +1896,15 @@ code {
   margin-bottom: 6px;
 }
 
+/* The outline is --muted, not --border (--line): design.md asks 3:1 of
+   every outline, and --line against the field's card is far under it
+   (issue #357, slice 5). */
 .form-field input,
 .form-field select,
 .form-field textarea {
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--muted);
   border-radius: 8px;
   background: var(--card);
   color: var(--fg);
@@ -4133,7 +4136,9 @@ div.doc-row__open {
   min-height: 48px;
   margin-bottom: 24px;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  /* --muted, not --border: the 3:1 design.md asks of outlines (issue #357,
+     slice 5). */
+  border: 1px solid var(--muted);
   border-radius: 8px;
   background: var(--card);
   color: var(--fg);

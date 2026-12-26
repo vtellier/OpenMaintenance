@@ -143,6 +143,26 @@ describe('the color tokens of the look', () => {
       expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
     }
   })
+
+  // Issue #357, slice 5: a field's or select's outline was var(--border)
+  // (--line), far under the 3:1 design.md asks of every outline; it is
+  // --muted now. The outline sits against the field's background (--card,
+  // which is --soft) and the page (--bg), in both themes.
+  test('a form field keeps a visible outline — 3:1 on its background and the page, in both themes', () => {
+    expect(blockOf('.form-field input')).toContain('border: 1px solid var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--soft'])).toBeGreaterThanOrEqual(3)
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  test('the Log work filter keeps a visible outline — 3:1 on its background and the page, in both themes', () => {
+    expect(blockOf('.log-work__filter {')).toContain('border: 1px solid var(--muted)')
+    for (const theme of [light, dark]) {
+      expect(contrast(theme['--muted'], theme['--soft'])).toBeGreaterThanOrEqual(3)
+      expect(contrast(theme['--muted'], theme['--bg'])).toBeGreaterThanOrEqual(3)
+    }
+  })
 })
 
 // doc/gui/design.md, "Type, shape and pictures": the type scale and the
