@@ -12,8 +12,8 @@ import (
 	"github.com/gen2brain/h265/heic"
 )
 
-// Issue #363, slice 2 (doc/file-storage.md, "HEIC and AVIF photos"; ADR
-// 0016): a HEIC photo is accepted on the photo routes and converted to a
+// Issue #363, slices 2 and 3 (doc/file-storage.md, "HEIC and AVIF photos";
+// ADR 0016): a HEIC photo is accepted on the photo routes and converted to a
 // JPEG on upload, in this module where the other rules of attachments live
 // (ADR 0004). Go's own sniffing answers application/octet-stream for a
 // HEIC, so the ftyp box is read itself: its major brand, and its compatible
@@ -22,8 +22,12 @@ import (
 // RGB — the memory a conversion may take is bounded in the next slice — on
 // the request's goroutine, one thread, under the small copies' lock, and a
 // panic in the decoder becomes the refusal rather than a stopped server.
-// The JPEG is written at quality 90, the rotation the file carries applied
-// exactly once, and the original name keeps its extension changed to .jpg.
+// The geometry boxes (clap, irot, imir) are the authority for how the
+// picture is cropped and turned, the EXIF orientation only a fallback; the
+// colour the file declares — matrix, range, Display P3, bit depth, alpha —
+// is converted to the JPEG's full-range BT.601 8-bit sRGB, transparency
+// composited on white. The JPEG is written at quality 90, and the original
+// name keeps its extension changed to .jpg.
 
 const (
 	// heicJPEGQuality is the quality the JPEG of a converted photo is
@@ -116,11 +120,20 @@ func classifyFTYP(b []byte) heifCoding {
 // and answers the JPEG to store for it and the original name to keep, its
 // extension changed to .jpg. The picture is decoded to its own colour
 // planes, one thread on the caller's goroutine, one decoding at a time
-// under the small copies' lock; the rotation the file carries in its Exif
-// item is applied here, exactly once — the decoder never applies it, and
-// the JPEG written out carries no orientation of its own, so the small
-// copies and a download stay upright. Any failure, and a panic in the
-// decoder, becomes the "could not be read" refusal.
+// under the small copies' lock; a panic in the decoder becomes the refusal
+// rather than a stopped server.
+//
+// The geometry the file declares is applied exactly once, on the planes:
+// the clean aperture — the decoder applies one that falls on the chroma
+// grid, so recomputing it against the decoded size answers the whole
+// picture or fails for those, and the rectangle itself for one it left to
+// the caller — then the irot and imir boxes, which win over the EXIF
+// orientation; the EXIF orientation is the fallback for a file that
+// carries neither box. The colour the file declares is converted to what
+// the JPEG carries — full-range BT.601, 8 bits, sRGB, transparency on
+// white — and the JPEG is written at quality 90 with no metadata of its
+// own, so the small copies and a download stay upright. Any failure
+// becomes the "could not be read" refusal.
 func convertHEIC(data []byte, originalName string) (out []byte, name string, err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -132,13 +145,41 @@ func convertHEIC(data []byte, originalName string) (out []byte, name string, err
 	copyMu.Lock()
 	defer copyMu.Unlock()
 
-	img, _, err := heic.DecodeColor(bytes.NewReader(data), heic.Options{Threads: 1, ToYCbCr: true})
+	geo := parseHEIFGeometry(data)
+
+	img, ci, err := heic.DecodeColor(bytes.NewReader(data), heic.Options{Threads: 1, ToYCbCr: true})
 	if err != nil {
 		return nil, "", refusal{ErrUnreadable, photoUnreadableReason}
 	}
-	if raw, rerr := heic.RawExif(bytes.NewReader(data)); rerr == nil {
-		img = oriented(img, exifOrientation(raw))
+
+	if geo.clap != nil {
+		b := img.Bounds()
+		if x, y, cw, ch, ok := cleanAperture(*geo.clap, b.Dx(), b.Dy()); ok &&
+			(x != 0 || y != 0 || cw != b.Dx() || ch != b.Dy()) {
+			img = cropPlanes(img, b.Min.X+x, b.Min.Y+y, cw, ch)
+		}
 	}
+
+	if geo.irot != nil || geo.imir != nil {
+		t := turn{}
+		if geo.irot != nil {
+			t.angle = *geo.irot
+		}
+		if geo.imir != nil {
+			switch *geo.imir {
+			case 0:
+				t.mirror = mirrorTopBottom
+			case 1:
+				t.mirror = mirrorLeftRight
+			}
+		}
+		img = rotatePlanes(img, t)
+	} else if raw, rerr := heic.RawExif(bytes.NewReader(data)); rerr == nil {
+		img = rotatePlanes(img, turnFromEXIF(exifOrientation(raw)))
+	}
+
+	img = jpegImage(img, ci)
+
 	var buf bytes.Buffer
 	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: heicJPEGQuality}); err != nil {
 		return nil, "", refusal{ErrUnreadable, photoUnreadableReason}
