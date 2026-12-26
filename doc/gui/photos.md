@@ -14,6 +14,8 @@ A photo is never only a count: wherever photos exist, they are there to see.
 
 In a list, a task's picture is its first photo, or its equipment's picture. Past work's is its first photo, or a check mark.
 
+**A job with 2 photos or more** shows their number on its picture, in the rows of past work — [Done N times](./tasks.md#task-page) on the task page, [Done before](./equipments.md#equipment-page) on the equipment page and [History](./history.md#history-page), which stay identical: a pill over the bottom right corner of the 52 px picture, 3 px from its edges, at least 20 px wide and 20 px high, the number alone in 12 px text of weight 700, `ink` background, `bg` text. One photo or none shows nothing. For screen readers, the row's name says "2 photos", not "2". Not on the pictures of tasks, equipment, cards or search results.
+
 ## Photo grid
 
 - Thumbnails, each opening the viewer. The equipment page shows the 6 most recent, then "All 42 photos", which shows the rest in place.
