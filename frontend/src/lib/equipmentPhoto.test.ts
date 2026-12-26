@@ -85,6 +85,7 @@ describe('deleteSourcedPhoto', () => {
   const photoOf = (type: 'equipment' | 'task' | 'intervention', id: number): EquipmentPhoto => ({
     ...stored,
     source: { type, id },
+    main: false,
   })
 
   it('deletes the equipment\'s own photo through the equipment route', async () => {
