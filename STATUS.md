@@ -330,3 +330,10 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Decided in the spec, to challenge if needed:** tokens end when the password changes; a task name the equipment already has is refused to agents; an agent never lowers a reading.
 - **Found:** unknown addresses under `/.well-known/` answer the web UI with `200`, which could pass for an OAuth offer; fixed in #370.
 - **Next:** #370 first, then #371 and #372 in parallel, #373, #374, #375. #376, the try with the real Claude and Mistral, is for the maintainer, after #371 and #373.
+
+## 2026-12-27 — MCP: access tokens and /mcp (issue #370)
+
+- **Landed (PR):** token routes on the API, `/mcp` with the official Go library, one tool (`list_spaces`), `mcp.enabled`, schema 21, `doc/mcp.md`, ADR 0017.
+- **How tools work:** they call the API's handlers in process, as the token's account; a tool declares its level and its routes; its cases go in `backend/mcp_test.go`.
+- **Decided:** JSON-RPC batches and `subscriptions/listen` refused; `remove-second-factor` leaves tokens; name 1 to 100 characters.
+- **Next:** review and merge; #371 and #372 in parallel. The log line per change and the instructions to agents come with the first tool that changes something.

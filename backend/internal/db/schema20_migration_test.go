@@ -28,8 +28,8 @@ func TestMigrateV20_ExistingPhotosBecomeTheMainOnes(t *testing.T) {
 
 	database := migrateFromV12(t, path)
 
-	if v, _, err := readSchemaVersion(database); err != nil || v != 20 {
-		t.Fatalf("schema_version = %d (%v), want 20", v, err)
+	if v, _, err := readSchemaVersion(database); err != nil || v != CurrentSchemaVersion {
+		t.Fatalf("schema_version = %d (%v), want %d", v, err, CurrentSchemaVersion)
 	}
 	if n := countRows(t, database, `SELECT COUNT(*) FROM equipment_photos`); n != 2 {
 		t.Fatalf("equipment_photos has %d rows after the upgrade, want 2", n)

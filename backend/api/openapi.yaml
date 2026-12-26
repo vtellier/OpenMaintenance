@@ -1977,6 +1977,113 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /account/tokens:
+    get:
+      operationId: listAccessTokens
+      summary: List the signed-in account's access tokens
+      description: >
+        Oldest first, ended ones included. Never holds a token. See
+        doc/mcp.md.
+      tags:
+        - Accounts
+      responses:
+        '200':
+          description: The account's access tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccessToken'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createAccessToken
+      summary: Create an access token for an AI agent
+      description: >
+        Asks for the current password, counted like Change password. The
+        answer is the only one that holds the token. See doc/mcp.md.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccessTokenRequest'
+      responses:
+        '201':
+          description: The token, shown once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedAccessToken'
+        '400':
+          description: The name, the level, the lifetime, the spaces or the current password (`code` is `wrong_current_password`) is wrong; the reason is in `error`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The account already has 20 access tokens, or its password changed during the request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts, or too many password checks waiting for a slot. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/tokens/{id}:
+    delete:
+      operationId: deleteAccessToken
+      summary: Revoke an access token
+      tags:
+        - Accounts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Revoked
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such token of this account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /account/second-factor/setup:
     post:
       operationId: setupSecondFactor
@@ -4630,3 +4737,87 @@ components:
       properties:
         role:
           $ref: '#/components/schemas/SpaceRole'
+    AccessTokenLevel:
+      type: string
+      enum: [read, change, delete]
+      description: Read; read and change; read, change and delete
+    AccessTokenSpace:
+      type: object
+      required:
+        - slug
+        - name
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+    AccessToken:
+      type: object
+      required:
+        - id
+        - name
+        - level
+        - spaces
+        - created_at
+        - expires_at
+        - ended
+        - last_used_on
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        level:
+          $ref: '#/components/schemas/AccessTokenLevel'
+        spaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessTokenSpace'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended:
+          type: boolean
+          description: Its end date has passed
+        last_used_on:
+          type: string
+          nullable: true
+          description: The day (UTC, YYYY-MM-DD) the token was last accepted
+    CreatedAccessToken:
+      allOf:
+        - $ref: '#/components/schemas/AccessToken'
+        - type: object
+          required:
+            - token
+          properties:
+            token:
+              type: string
+    CreateAccessTokenRequest:
+      type: object
+      required:
+        - name
+        - spaces
+        - current_password
+      properties:
+        name:
+          type: string
+          description: Trimmed, 1 to 100 characters, no control character
+        level:
+          allOf:
+            - $ref: '#/components/schemas/AccessTokenLevel'
+          description: Optional, `change` by default
+        spaces:
+          type: array
+          items:
+            type: string
+          description: Slugs of the account's spaces, at least one
+        lifetime:
+          type: string
+          enum: [30d, 90d, 1y, none]
+          description: Optional, `90d` by default
+        current_password:
+          type: string

@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -80,7 +81,7 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 	e.IPExtractor = srv.TrustedProxySet.ClientIP
 
 	logger := middleware.DefaultLoggerConfig
-	logger.Output = logOut
+	logger.Output = redactTokens{logOut}
 	e.Use(middleware.LoggerWithConfig(logger))
 	// Before everything that can answer (Recover, the host check's 421, the
 	// body limit, the sign-in gate, the API, the web UI's files), so every
@@ -99,6 +100,21 @@ func useMiddleware(e *echo.Echo, srv config.Server, logOut io.Writer) {
 		AllowOrigins: []string{"http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5174", "http://localhost:5174"},
 		AllowMethods: []string{echo.GET, echo.POST, echo.PUT, echo.DELETE},
 	}))
+}
+
+// accessToken is what an access token looks like, anywhere in a line. An
+// address is logged as it was sent, so the percent-encoded forms count too.
+var accessToken = regexp.MustCompile(`(?i:omt(?:_|%5f))[A-Za-z0-9_%-]{20,}`)
+
+// redactTokens keeps a token that a client put where it does not belong (the
+// address, the user agent) out of the request log.
+type redactTokens struct{ out io.Writer }
+
+func (r redactTokens) Write(line []byte) (int, error) {
+	if _, err := r.out.Write(accessToken.ReplaceAll(line, []byte(db.TokenPrefix+"[redacted]"))); err != nil {
+		return 0, err
+	}
+	return len(line), nil
 }
 
 // securityHeaders is the table of doc/server.md, "Security headers" (#230).
@@ -205,6 +221,7 @@ func main() {
 		AllowInsecureSignIn: cfg.Auth.AllowInsecureSignIn,
 		TrustedProxies:      cfg.Server.TrustedProxySet,
 		Hostnames:           cfg.Server.Hostnames,
+		MCPDisabled:         !cfg.MCP.Enabled,
 	}
 	handlers.Register(e, h, apiBaseURL)
 
