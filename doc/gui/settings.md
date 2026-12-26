@@ -289,7 +289,7 @@ The steps, checked on 2026-12-27 against [Claude's documentation](https://claude
 
 1. In Claude, open [Connectors](https://claude.ai/customize/connectors), select **Add**, then **Add custom connector**.
 2. Paste the server address, then select **Continue**.
-3. For the sign-in, choose **API key**, paste the token and send it as **Authorization: Bearer**. With no **API key** choice, choose **No sign-in** and add, under **Request headers**, `authorization` with the value `Bearer `, a space, then the token.
+3. For the sign-in, choose **API key**, paste the token and send it as **Authorization: Bearer**. With no **API key** choice, choose **No sign-in** and add, under **Request headers**, `authorization` with the value `Bearer`, a space, then the token.
 4. Select **Add**, then **Connect** if it shows.
 
 Under the steps: "On a Team or Enterprise plan, an Owner adds the connector for the whole organization, and everyone there then acts with your token."

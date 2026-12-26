@@ -3015,7 +3015,8 @@ a.photo-viewer__source {
 
 /* ── Settings → AI agents ── */
 
-.agents__warning {
+/* Over .flash--warning's own margins, set further down for a form's field. */
+.flash.agents__warning {
   margin: 0 0 16px;
 }
 
@@ -3034,6 +3035,11 @@ a.photo-viewer__source {
   margin: 0;
 }
 
+/* The browser indents a legend; the other labels are not. */
+.agents__choices legend {
+  padding: 0;
+}
+
 /* The token just made, set apart from the list under it. */
 .agents__created {
   margin: 0 0 24px;
@@ -3041,6 +3047,12 @@ a.photo-viewer__source {
   border-radius: var(--radius-card);
   background: var(--soft);
   overflow-wrap: anywhere;
+}
+
+/* Each field's status line already keeps room under it. */
+.agents__created .form-field,
+.agents__created .link-field {
+  margin-bottom: 4px;
 }
 
 .agents__once {

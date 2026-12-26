@@ -202,6 +202,8 @@ test('a wrong password keeps the form, with the server\'s reason', async ({ page
   const dialog = await fillConnect(page, 'Claude', 'Our boat', 'definitely not it')
   await dialog.getByRole('button', { name: 'Create token' }).click()
   await expect(dialog.getByRole('alert')).toHaveText('The current password is wrong.')
+  // The dialog's body scrolls: the reason must not stay below the fold.
+  await expect(dialog.getByRole('alert')).toBeInViewport()
   await expect(dialog.getByLabel('Current password')).toHaveValue('')
   await expect(dialog.getByLabel('Name')).toHaveValue('Claude')
   await expect(dialog.getByRole('checkbox', { name: 'Our boat' })).toBeChecked()

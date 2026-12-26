@@ -150,6 +150,8 @@ function ConnectDialog({ username, spaces, onCreated, onClose }: ConnectDialogPr
   const nameId = useId()
   const lifetimeId = useId()
   const set = (fields: Partial<AgentForm>) => setForm(f => ({ ...f, ...fields }))
+  // The dialog's body scrolls, and the reason is at its end.
+  const showError = useCallback((el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' }), [])
 
   async function onSave() {
     if (saving || !canCreateToken(form)) return
@@ -207,7 +209,7 @@ function ConnectDialog({ username, spaces, onCreated, onClose }: ConnectDialogPr
       {/* For the password manager: the field below is this account's, and the name above is not its username. */}
       <input type="text" className="visually-hidden" value={username} autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" />
       <PasswordField label="Current password" value={form.password} onChange={password => set({ password })} autoComplete="current-password" />
-      {error && <div className="flash flash--error" role="alert">{error}</div>}
+      {error && <div ref={showError} className="flash flash--error" role="alert">{error}</div>}
     </FormDialog>
   )
 }
@@ -264,7 +266,7 @@ function AgentSteps() {
       <ol className="agents__steps">
         <li>In Claude, open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noreferrer">Connectors</a>, select <strong>Add</strong>, then <strong>Add custom connector</strong>.</li>
         <li>Paste the server address, then select <strong>Continue</strong>.</li>
-        <li>For the sign-in, choose <strong>API key</strong>, paste the token and send it as <strong>Authorization: Bearer</strong>. With no <strong>API key</strong> choice, choose <strong>No sign-in</strong> and add, under <strong>Request headers</strong>, <code>authorization</code> with the value <code>Bearer </code>, a space, then the token.</li>
+        <li>For the sign-in, choose <strong>API key</strong>, paste the token and send it as <strong>Authorization: Bearer</strong>. With no <strong>API key</strong> choice, choose <strong>No sign-in</strong> and add, under <strong>Request headers</strong>, <code>authorization</code> with the value <code>Bearer</code>, a space, then the token.</li>
         <li>Select <strong>Add</strong>, then <strong>Connect</strong> if it shows.</li>
       </ol>
       <p className="form-field__hint">On a Team or Enterprise plan, an Owner adds the connector for the whole organization, and everyone there then acts with your token.</p>
