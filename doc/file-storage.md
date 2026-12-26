@@ -86,6 +86,7 @@ Added by the schema 15 migration (#26): an empty table, so an upgrade changes no
 | `file_path` | TEXT PK | Relative path (e.g. `files/equipments/12/interventions/42/abc123.jpg`) |
 | `original_name` | TEXT | Filename as uploaded by the user. |
 | `uploaded_at` | TIMESTAMP | |
+| `upload_key` | TEXT | The browser's random key (#363), added by schema 19; NULL for rows that predate it and for uploads without one. A copy carries the same key. |
 
 ## API endpoints
 
@@ -143,11 +144,11 @@ moves to another equipment (see [Move](#move-intervention-changes-equipment)).
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/interventions/{id}/files` | List all photos for this intervention. |
-| `POST` | `/api/interventions/{id}/files` | Upload a photo. |
+| `POST` | `/api/interventions/{id}/files` | Upload a photo. The multipart form takes an optional `upload_key` field (#363): a random key the browser made when the photo was chosen, stored with the photo and answered in its `File`. |
 | `GET` | `/api/interventions/{id}/files/{filename}` | Serve a photo. |
 | `DELETE` | `/api/interventions/{id}/files/{filename}` | Delete a photo. |
 
-**One photo on several interventions.** When several jobs are logged together, each photo is sent once: `POST /api/interventions/{id}/files/{filename}/copy` with `{"intervention_ids": [43, 44]}` copies it to the others and answers `201` with the created `File`s, in that order. Each intervention has its own file, so deleting one changes nothing for the others. All of them must be in the same space (`400` "intervention not found"), 50 at most. If one copy fails, none is kept.
+**One photo on several interventions.** When several jobs are logged together, each photo is sent once: `POST /api/interventions/{id}/files/{filename}/copy` with `{"intervention_ids": [43, 44]}` copies it to the others and answers `201` with the created `File`s, in that order. Each intervention has its own file, so deleting one changes nothing for the others. All of them must be in the same space (`400` "intervention not found"), 50 at most. If one copy fails, none is kept. A copy carries the source's `upload_key` (#363).
 
 The `{filename}` path segment in the serve/delete endpoints is always the **stored UUID filename** (e.g. `abc123.pdf`), not the user's original name. The original name is carried in the `File` object's `original_name` field (see below), never in the URL.
 
@@ -181,6 +182,7 @@ Every list and upload response returns one or more `File` objects:
 | `uploaded_at` | string (date-time) | ISO 8601 timestamp. |
 | `url` | string | Relative serve URL for the file. |
 | `missing` | boolean | `true` when the file is absent from disk (its row exists, the file does not), `false` otherwise. The entry can still be deleted; serving it returns `404 Not Found`. |
+| `upload_key` | string or null | The random key the browser made when the photo was chosen (#363), sent as the `upload_key` form field of the upload. Only an intervention photo carries one; a copy keeps the same key. Null for every other file and for an intervention photo uploaded without a key. |
 
 ### List endpoints
 
