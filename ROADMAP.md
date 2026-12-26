@@ -334,6 +334,10 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 - [x] Data loss and double saves found before the release (#342–#349), into `release/v3.0.0`
 - [x] A form left open no longer puts back an hour-meter reading corrected elsewhere (#352)
 
+## Milestone 36 — v3.0.2: sharp, centred photos and the new Done before (issue #356)
+
+- [x] Photos load the `medium` copy on cards, grids and the top of the equipment page and sit centred in their frame; Done before shows the History page's rows, each opening the past-work page with no button, and a long title wraps, never cut (#356)
+
 ## Released
 
 - [x] **v1.0.0 released and deployed** (2026-11-29): the first release with the React web UI (epic #146) and the Milestone 26 fixes; no schema change since v0.9.0

@@ -62,13 +62,18 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   const hourMeter = page.locator('.hour-meter')
   await expect(hourMeter).toContainText('1,491 h, 2,925 h in total')
   await expect(hourMeter).toContainText(/read /)
+  expect(await reading(page, id)).toBe(1491)
+
+  // The totals show in the History rows; Done before's rows no longer carry
+  // the reading since #356 slice 3.
+  await page.goto(`/s/my-space/history?equipment=${id}`)
   await expect(page.locator('.history-item').filter({ hasText: '1,434 h → 0 h (total 1,434 h)' })).toBeVisible()
   await expect(page.locator('.history-item').filter({ hasText: '1,380 h (total 1,380 h)' })).toBeVisible()
-  expect(await reading(page, id)).toBe(1491)
 
   // Logging before the replacement says which counter the reading is on.
   // The equipment has no task: the one-off repair carries the job, on the
   // Log work screen Log work opens from Done before.
+  await page.goto(`/s/my-space/equipments/${id}`)
   await page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
     .getByRole('link', { name: 'Log work' }).click()
   await page.waitForURL(`/s/my-space/log?equipment=${id}`)

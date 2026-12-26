@@ -34,7 +34,7 @@ test('the page shows everything about the equipment on one page, with no tabs', 
     group_id: group.id, tracks_hours: true, hours: 512, commissioned_at: '2009-05-03',
   })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Parts Oil change', months_interval: 6 })
-  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24', hours_at: 480 })
+  const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24', hours_at: 480, comments: 'Oil changed at the yard' })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
 
@@ -66,15 +66,21 @@ test('the page shows everything about the equipment on one page, with no tabs', 
     await expect(page.getByRole('heading', { name: heading, level: 2 })).toBeVisible()
   }
 
-  // Done before lists the job: its title opens the past-work page (#324), and
-  // the row keeps its Edit and Del buttons. About the metadata.
+  // Done before lists the job as History lists it (#356, slice 3): a picture
+  // (a check mark, there being no photo), what was done, the start of its
+  // comment and the date on the right. The whole row opens the past-work page
+  // and carries no button — editing and deleting live there —, and the
+  // equipment's name is left out, the page being about it.
   const doneBefore = part(page, 'Done before')
   await expect(doneBefore).toContainText('Parts Oil change')
   const doneRow = doneBefore.locator('.history-item').filter({ hasText: 'Parts Oil change' })
-  await expect(doneRow.getByRole('link', { name: 'Parts Oil change', exact: true }))
-    .toHaveAttribute('href', `/s/my-space/history/${inv.id}`)
-  await expect(doneRow.getByRole('button', { name: 'Edit' })).toBeVisible()
-  await expect(doneRow.getByRole('button', { name: 'Del' })).toBeVisible()
+  await expect(doneRow).toHaveAttribute('href', `/s/my-space/history/${inv.id}`)
+  await expect(doneRow.getByRole('button')).toHaveCount(0)
+  await expect(doneRow.locator('.history-item__check')).toBeVisible()
+  await expect(doneRow.locator('.history-item__title')).toHaveText('Parts Oil change')
+  await expect(doneRow.locator('.history-item__subtitle')).toHaveText('Oil changed at the yard')
+  await expect(doneRow.locator('.history-item__date')).toHaveText('24 Apr')
+  await expect(doneRow).not.toContainText('Parts Main Engine')
   const about = part(page, 'About')
   await expect(about).toContainText('In service since')
   await expect(about).toContainText('3 May 2009')
@@ -86,6 +92,11 @@ test('the page shows everything about the equipment on one page, with no tabs', 
   const facts = about.locator('.facts__row')
   await expect(facts).toHaveCount(3)
   await expect(facts.first().locator('span').first()).toHaveCSS('display', 'block')
+
+  // The whole row opens the past-work page, where Edit and Delete live.
+  await doneRow.click()
+  await page.waitForURL(`/s/my-space/history/${inv.id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Parts Oil change')
 })
 
 test('a task row opens the task page and carries no button', async ({ page }) => {
@@ -248,6 +259,33 @@ test('Done before lists the 6 latest jobs, with Log work and the link to its his
     .toHaveAttribute('href', `/s/my-space/log?equipment=${eq.id}`)
   await expect(done.getByRole('link', { name: 'See all in the history' }))
     .toHaveAttribute('href', `/s/my-space/history?equipment=${eq.id}`)
+})
+
+test('a long title wraps in Done before, never cut', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Wrap Done Engine' })
+  const task = await apiPost(page, '/spaces/my-space/tasks', {
+    equipment_id: eq.id,
+    name: 'Wrap Done Check the port winch drum, the falls, the blocks and the shackles before every season',
+    months_interval: 12,
+  })
+  await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-02-03' })
+
+  await page.goto(`/s/my-space/equipments/${eq.id}`)
+  const title = part(page, 'Done before').locator('.history-item__title').filter({ hasText: 'Wrap Done Check' })
+  await expect(title).toBeVisible()
+  const metrics = await title.evaluate(el => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    height: el.getBoundingClientRect().height,
+    fontSize: parseFloat(getComputedStyle(el).fontSize),
+  }))
+  // Not cut: no hidden overflow, and the title wraps onto several lines
+  // (doc/gui/history.md, "History page": the title is never cut, it wraps).
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1)
+  expect(metrics.height).toBeGreaterThan(metrics.fontSize * 1.5)
+  // Nothing scrolls sideways from 360 px wide (doc/gui/design.md, "Layout").
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= 360)).toBe(true)
 })
 
 test('Done before and Documents say so when they are empty', async ({ page }) => {

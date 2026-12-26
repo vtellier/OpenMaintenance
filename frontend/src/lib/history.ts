@@ -194,6 +194,17 @@ export function historyYearSections<I extends { date?: CalendarDate | null }>(li
 const COMMENT_START_LENGTH = 46
 
 /**
+ * The start of a comment a row shows under its title: the first 46
+ * characters, with an ellipsis when the comment is longer; '' without one.
+ */
+export function historyCommentStart(comments: string | null | undefined): string {
+  if (!comments) return ''
+  return comments.length > COMMENT_START_LENGTH
+    ? comments.slice(0, COMMENT_START_LENGTH) + '…'
+    : comments
+}
+
+/**
  * The line under the title: the equipment's name (a standard intervention's
  * is its task's), then the start of its comment after " · " — the first 46
  * characters, with an ellipsis when the comment is longer. What is unknown or
@@ -213,11 +224,8 @@ export function historyItemSubtitle(
   }
   const parts: string[] = []
   if (equipmentName) parts.push(equipmentName)
-  if (inv.comments) {
-    parts.push(inv.comments.length > COMMENT_START_LENGTH
-      ? inv.comments.slice(0, COMMENT_START_LENGTH) + '…'
-      : inv.comments)
-  }
+  const commentStart = historyCommentStart(inv.comments)
+  if (commentStart !== '') parts.push(commentStart)
   return parts.join(' · ')
 }
 

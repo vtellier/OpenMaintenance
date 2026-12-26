@@ -17,26 +17,6 @@ export function interventionReadingsText(
   return withTotal && inv.hoursTotal != null ? `${readings} (total ${formatHours(inv.hoursTotal)})` : readings
 }
 
-/**
- * A row's details: hours, location, who, comments and photos. The hours of an
- * hour-meter replacement are its two readings, "1 434 h → 0 h". `withTotal`
- * adds the total hours, for an equipment with a replacement
- * (doc/gui/history.md).
- */
-export function buildInterventionMeta(
-  inv: Pick<Intervention, 'hoursAt' | 'meterStart' | 'hoursTotal' | 'location' | 'performedBy' | 'comments' | 'photoCount'>,
-  withTotal = false,
-): string {
-  const parts: string[] = []
-  const readings = interventionReadingsText(inv, withTotal)
-  if (readings !== '') parts.push(readings)
-  if (inv.location) parts.push(inv.location)
-  if (inv.performedBy) parts.push(inv.performedBy)
-  if (inv.comments) parts.push(inv.comments)
-  if (inv.photoCount) parts.push(`📷 ${inv.photoCount} photo${inv.photoCount === 1 ? '' : 's'}`)
-  return parts.join(' · ')
-}
-
 export function formatFileSize(bytes: number | undefined): string {
   if (bytes == null) return ''
   if (bytes < 1024) return bytes + ' B'

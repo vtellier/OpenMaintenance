@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  datesButtonText, filterValue, hasFilter, HISTORY_PAGE_SIZE, historyEmptyState, historyFiltersOf, historyHref,
+  datesButtonText, filterValue, hasFilter, HISTORY_PAGE_SIZE, historyCommentStart, historyEmptyState, historyFiltersOf, historyHref,
   historyItemSubtitle, historyList, type HistoryFilters, historyYearSections, inDateRange,
   parseFilterValue, sameFilters, stashHistoryView, stashedHistoryView, clearStashedHistoryView, visibleHistoryRows,
 } from '@/lib/history'
@@ -274,6 +274,24 @@ describe('historyItemSubtitle: its equipment and the start of its comment', () =
     expect(historyItemSubtitle({ equipmentId: 3, exceptionalLabel: 'Dent' }, equipments, tasks)).toBe('')
     expect(historyItemSubtitle({ equipmentId: 99 }, equipments, tasks)).toBe('')
     expect(historyItemSubtitle({ equipmentId: 99, comments: 'Note' }, equipments, tasks)).toBe('Note')
+  })
+})
+
+describe('historyCommentStart: the start of a comment a row shows', () => {
+  it('is empty without a comment', () => {
+    expect(historyCommentStart(undefined)).toBe('')
+    expect(historyCommentStart(null)).toBe('')
+    expect(historyCommentStart('')).toBe('')
+  })
+
+  it('is the whole comment when it is short enough', () => {
+    expect(historyCommentStart('All greased')).toBe('All greased')
+    expect(historyCommentStart('a'.repeat(46))).toBe('a'.repeat(46))
+  })
+
+  it('cuts a long comment at 46 characters, with an ellipsis', () => {
+    expect(historyCommentStart('a'.repeat(47))).toBe('a'.repeat(46) + '…')
+    expect(historyCommentStart('a'.repeat(60))).toBe('a'.repeat(46) + '…')
   })
 })
 

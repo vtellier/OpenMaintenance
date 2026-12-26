@@ -73,13 +73,17 @@ export async function uploadPhotos(
   return refusals
 }
 
+/** The sizes of the copies the server makes of a photo (doc/file-storage.md, "Small copies of photos"). */
+export type PhotoCopySize = 'small' | 'medium'
+
 /**
- * The address of the small copy of a photo, the thumbnail a grid shows
- * (doc/file-storage.md, "Small copies of photos"). The viewer and the
- * download keep the original address.
+ * The address of a copy of a photo, at the size the screen asks for
+ * (doc/file-storage.md, "Small copies of photos"): `small` on rows and the
+ * edit form's thumbnail, `medium` on cards, photo grids and the top of the
+ * equipment page. The viewer and the download keep the original address.
  */
-export function photoThumbnailUrl(url: string): string {
-  return withQuery(url, 'size', 'small')
+export function photoThumbnailUrl(url: string, size: PhotoCopySize): string {
+  return withQuery(url, 'size', size)
 }
 
 /** What the Add a photo control says while the chosen photos upload: the photo in flight, among the several chosen. */

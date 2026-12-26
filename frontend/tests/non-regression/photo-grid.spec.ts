@@ -2,7 +2,7 @@ import { apiPost, expect, failedRequest, test } from '../fixtures'
 
 /**
  * Flow, not a bug: the photo grid of an intervention (doc/gui/photos.md,
- * "Photo grid") — thumbnails from the server's small copies, several photos
+ * "Photo grid") — thumbnails from the server's medium copies, several photos
  * chosen at once with their progress, and each refusal with its reason under
  * the grid while the others of the same choice are still added. Since #324
  * slice 3 the grid lives on the past-work page, not in the edit form. The
@@ -63,9 +63,9 @@ test('several photos chosen at once are all added with their progress, and a ref
   await expect(deck1).toHaveAttribute('alt', /^Photo \d+ of Photo Grid Winch service$/)
   await expect(deck2).toHaveAttribute('alt', /^Photo \d+ of Photo Grid Winch service$/)
 
-  // The thumbnails come from the small copies, not the originals.
-  await expect(deck1).toHaveAttribute('src', /\?size=small$/)
-  await expect(deck2).toHaveAttribute('src', /\?size=small$/)
+  // The thumbnails come from the medium copies, not the originals.
+  await expect(deck1).toHaveAttribute('src', /\?size=medium$/)
+  await expect(deck2).toHaveAttribute('src', /\?size=medium$/)
 
   // The refusal keeps the backend's reason under the grid.
   await expect(page.locator('.photo-section').locator('.flash--error'))

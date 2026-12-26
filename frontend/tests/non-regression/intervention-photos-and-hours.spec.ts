@@ -98,8 +98,13 @@ test('a reading lower than the equipment\'s is saved with the intervention, and 
   await dialog.getByRole('button', { name: 'Done' }).click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
 
-  await expect(doneBefore(page).locator('.history-item').filter({ hasText: 'Lower Hours Oil service' })).toContainText('150 h')
+  // The equipment keeps its reading, and Done before lists the job.
   await expect(page.locator('.hour-meter')).toContainText('200 h')
+  await expect(doneBefore(page).locator('.history-item').filter({ hasText: 'Lower Hours Oil service' })).toBeVisible()
+  // The reading the job saved shows in its History row, Done before's rows
+  // no longer carrying it since #356 slice 3.
+  await page.goto(`/s/my-space/history?equipment=${eq.id}`)
+  await expect(page.locator('.history-item').filter({ hasText: 'Lower Hours Oil service' })).toContainText('150 h')
   const after = await (await page.request.get(`${API}/equipments/${eq.id}`)).json()
   expect(after).toMatchObject({ hours: 200, hours_updated_at: before.hours_updated_at })
   const interventions: { hours_at?: number }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()

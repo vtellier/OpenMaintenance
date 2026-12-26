@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { buildInterventionMeta } from '@/lib/format'
 import { canSave, formTitle, hoursWarning, prefill, questionAfterSave, showsHours, toRequest } from '@/lib/interventionForm'
 import { counterHint, replacedEquipmentIds, replacementsOf } from '@/lib/meterReplacement'
 import { readingDoubt, stillAsked } from '@/lib/readingDoubt'
@@ -136,15 +135,7 @@ describe('the reading in doubt with replacements', () => {
   })
 })
 
-describe('what the lists say', () => {
-  it('gives a replacement\'s two readings, and the total hours once asked', () => {
-    expect(buildInterventionMeta(replaced)).toBe('1,434 h → 0 h')
-    expect(buildInterventionMeta({ ...replaced, hoursTotal: 1434, location: 'Yard' }, true)).toBe('1,434 h → 0 h (total 1,434 h) · Yard')
-    expect(buildInterventionMeta({ ...newOil, hoursTotal: 1436 }, true)).toBe('2 h (total 1,436 h)')
-    expect(buildInterventionMeta({ ...newOil, hoursTotal: 1436 })).toBe('2 h')
-    expect(buildInterventionMeta({ location: 'Yard' }, true)).toBe('Yard')
-  })
-
+describe('the task export', () => {
   it('labels the next due hours of the export as a total', () => {
     const tasks = [{ id: 10, name: 'Oil', nextDueHours: 3000 }]
     const markdown = (interventions: typeof ctx.interventions) => buildTasksMarkdown({ equipment: engine, tasks, interventions, exportedOn: '2026-12-23' })

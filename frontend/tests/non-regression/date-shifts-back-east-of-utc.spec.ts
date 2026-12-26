@@ -40,16 +40,21 @@ test.describe('in Europe/Paris (UTC+2 in May)', () => {
     const historyRow = page.locator('.history-item').filter({ hasText: task })
     await expect(historyRow.locator('.history-item__date')).toHaveText('13 May')
 
-    // Edit it from Done before — the old History address opens the page there — and save without changes.
+    // Edit it from Done before — the old History address opens the page there
+    // — by opening the row's past-work page, where Edit lives since #356
+    // slice 3, and save without changes.
     await page.goto(`/s/my-space/equipments/${eq.id}/history`)
-    const form = page.locator('.dialog')
     const detailRow = page.locator('.history-item').filter({ hasText: task })
     await expect(detailRow.locator('.history-item__date')).toHaveText('13 May')
-    await detailRow.getByRole('button', { name: 'Edit' }).click()
+    await detailRow.click()
+    await page.waitForURL(/\/s\/my-space\/history\/\d+$/)
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    const form = page.locator('.dialog')
     await expect(form.getByLabel('Date', { exact: true })).toHaveValue('2026-05-13')
     await form.getByRole('button', { name: 'Save' }).click()
     await expect(form).toBeHidden()
-    await expect(detailRow.locator('.history-item__date')).toHaveText('13 May')
+    // The past-work page reloads on the saved job, its Done on line unchanged.
+    await expect(page.locator('.past-work__done')).toContainText('13 May')
 
     // The other pages that show it agree. The Equipments list no longer does:
     // its card carries one line on how the equipment stands (#322).

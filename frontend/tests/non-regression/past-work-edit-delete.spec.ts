@@ -8,8 +8,9 @@ import { API, apiPost, expect, test } from '../fixtures'
  * page, the form's What was done as text with Change to pick again, the
  * reading field labelled Hour meter, the New expiry date, an hour-meter
  * replacement's fixed equipment, the delete and the questions on the reading
- * it leaves. A History row carries no button since this slice; the equipment
- * page's Done before rows still edit and delete in place.
+ * it leaves. A History row and an equipment page's Done before row carry no
+ * button since #324 and #356 slice 3: they open this page, where editing and
+ * deleting live.
  * Issue: #324
  */
 
