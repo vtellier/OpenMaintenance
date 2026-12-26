@@ -3,7 +3,7 @@ import { ResponseError } from '@generated/api/runtime'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import { uploadPhotos } from '@/lib/photos'
-import { choosablePhotos, deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, photoSourceLine, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
+import { choosablePhotos, deletePhotoQuestion, deleteSourcedPhoto, equipmentPhotoUploads, mainPhotoLabel, ownPhotos, photoSourceLine, saveEquipmentPhotoOrder, showsArrange, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
 
 // The photos of an equipment (doc/gui/photos.md, "Equipment photos"): the main
 // one, set and no longer used on its own routes, each saved at once, and the
@@ -192,6 +192,49 @@ describe('choosablePhotos', () => {
 
     expect(choosablePhotos([a, photo('gone.png', true), job])).toEqual([a, job])
     expect(choosablePhotos([photo('gone.png', true)])).toEqual([])
+  })
+})
+
+// "Arrange the photos" holds one row per photo of the equipment's own, and is
+// offered from 2 of them (doc/gui/photos.md, "Order of the photos").
+describe('ownPhotos and showsArrange', () => {
+  const own = (name: string, missing = false): EquipmentPhoto => ({ ...stored, name, missing, main: false, source: { type: 'equipment', id: 7 } })
+  const job: EquipmentPhoto = { ...stored, name: 'job.png', main: false, source: { type: 'task', id: 3 } }
+
+  it('takes the equipment\'s own photos, a missing one included, in their order', () => {
+    const b = own('b.png')
+    const a = own('a.png', true)
+
+    expect(ownPhotos([b, a, job])).toEqual([b, a])
+  })
+
+  it('offers Arrange from 2 photos of its own, jobs\' not counting', () => {
+    expect(showsArrange([own('a.png'), own('b.png')])).toBe(true)
+    expect(showsArrange([own('a.png'), job, { ...job, name: 'job2.png' }])).toBe(false)
+  })
+})
+
+// The order is saved by the stored names, every photo of its own once (PUT
+// /equipments/{id}/photos/order).
+describe('saveEquipmentPhotoOrder', () => {
+  it('sends the names in their order and resolves to null', async () => {
+    const calls: unknown[] = []
+    const api = { orderEquipmentPhotos: async (req: unknown) => { calls.push(req) } }
+
+    expect(await saveEquipmentPhotoOrder(7, ['b.png', 'a.png'], api)).toBeNull()
+    expect(calls).toEqual([{ id: 7, orderEquipmentPhotosRequest: { names: ['b.png', 'a.png'] } }])
+  })
+
+  it('resolves to the server\'s reason when the photos have changed', async () => {
+    const api = { orderEquipmentPhotos: async () => { throw refused('The photos have changed. Close and try again.', 409) } }
+
+    expect(await saveEquipmentPhotoOrder(7, ['a.png'], api)).toBe('The photos have changed. Close and try again.')
+  })
+
+  it('falls back to "Failed to save the order" without a reason', async () => {
+    const api = { orderEquipmentPhotos: async () => { throw new Error('network') } }
+
+    expect(await saveEquipmentPhotoOrder(7, ['a.png'], api)).toBe('Failed to save the order')
   })
 })
 

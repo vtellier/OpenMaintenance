@@ -116,7 +116,7 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
  * another photo of its own.
  */
 export function deletePhotoQuestion(photo: EquipmentPhoto, photos: EquipmentPhoto[]): string {
-  const takenOver = photo.main && photos.some(p => p.source.type === 'equipment' && p.name !== photo.name)
+  const takenOver = photo.main && ownPhotos(photos).some(p => p.name !== photo.name)
   return takenOver
     ? 'Delete this photo? The next one becomes the main photo. This can\'t be undone.'
     : 'Delete this photo? This can\'t be undone.'
@@ -162,4 +162,33 @@ export function photoSourceLine(source: PhotoSource, now: Date = new Date()): Ph
  */
 export function choosablePhotos(photos: EquipmentPhoto[]): EquipmentPhoto[] {
   return photos.filter(p => !p.missing)
+}
+
+/** The equipment's own photos among the grid's, in their order: the ones that can be arranged. */
+export function ownPhotos(photos: EquipmentPhoto[]): EquipmentPhoto[] {
+  return photos.filter(p => p.source.type === 'equipment')
+}
+
+/** Whether "Arrange" stands beside the title Photos: from 2 photos of its own (doc/gui/photos.md, "Order of the photos"). */
+export function showsArrange(photos: EquipmentPhoto[]): boolean {
+  return ownPhotos(photos).length >= 2
+}
+
+/** The part of the generated EquipmentApi the order of the photos is saved through. */
+export interface EquipmentPhotoOrderer {
+  orderEquipmentPhotos(req: { id: number, orderEquipmentPhotosRequest: { names: string[] } }): Promise<unknown>
+}
+
+/**
+ * Saves the order of the equipment's own photos, named by their stored names
+ * (PUT /equipments/{id}/photos/order). Resolves to null on success, or to the
+ * server's reason, as when the photos have changed meanwhile.
+ */
+export async function saveEquipmentPhotoOrder(equipmentId: number, names: string[], api: EquipmentPhotoOrderer): Promise<string | null> {
+  try {
+    await api.orderEquipmentPhotos({ id: equipmentId, orderEquipmentPhotosRequest: { names } })
+    return null
+  } catch (err: unknown) {
+    return extractErrorMessage(err, 'Failed to save the order')
+  }
 }
