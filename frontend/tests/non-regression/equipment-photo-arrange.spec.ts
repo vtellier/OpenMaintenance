@@ -160,3 +160,25 @@ test('Save that fails with the connection lost keeps the form, its reason and th
   expect(await rows(page)).toEqual(['offline-2.png', 'offline-1.png'])
   await expect(form(page).getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
 })
+
+test('dragging a photo to the edge of the screen in a form that does not scroll leaves the page behind where it was', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 })
+  await equipmentPage(page, 'Arrange Scroll Engine', ['scroll-1.png', 'scroll-2.png'])
+  await arrangeButton(page).click()
+  const handle = form(page).getByRole('button', { name: 'Move scroll-2.png', exact: true })
+  const from = (await handle.boundingBox())!
+  const before = await page.evaluate(() => window.scrollY)
+  expect(before).toBeGreaterThan(0)
+
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, 5, { steps: 5 })
+  // The list scrolls on each frame the pointer is near an edge.
+  await page.evaluate(() => new Promise<void>(done => {
+    let frames = 0
+    requestAnimationFrame(function next() { if (++frames < 10) requestAnimationFrame(next); else done() })
+  }))
+  await page.mouse.up()
+
+  expect(await page.evaluate(() => window.scrollY)).toBe(before)
+})

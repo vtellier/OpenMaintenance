@@ -31,6 +31,8 @@ function scrollerOf(list: HTMLElement | null): HTMLElement | null {
 /** Scrolls while the pointer is near the top or the bottom of what scrolls the list. */
 function autoScroll(list: HTMLElement | null, pointerY: number) {
   const scroller = scrollerOf(list)
+  // In a dialog, the page behind stays where it is.
+  if (!scroller && list?.closest('[role="dialog"]')) return
   const box = scroller?.getBoundingClientRect()
   const scrolled = scroller ?? window
   if (pointerY < (box?.top ?? 0) + SCROLL_EDGE) scrolled.scrollBy(0, -SCROLL_STEP)
