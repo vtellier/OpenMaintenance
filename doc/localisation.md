@@ -149,6 +149,85 @@ The glossary records every term the app shows, in English, and maps each one to 
 - Overdue: avoid for Incomplete. On screen, Incomplete reads "May be overdue".
 - Set aside: avoid Snoozed, postponed, waiting, blocked, on hold.
 
+#### French glossary
+
+> **Slice 2 of 3 for #388**: French terms, words to avoid, and tone.
+
+Each English term from the inventory above has exactly one French term for the app. Words to avoid are listed where confusion is possible. Report wording is preserved; differences are noted.
+
+**Tone**: French uses "vous" (formal second person) throughout.
+
+| English term | French term | Words to avoid | Report difference |
+|---|---|---|---|
+| **Equipment** | Équipement | Matériel, appareil | — |
+| **Decommissioned equipment** | Équipement hors service | Équipement retiré, archivé | — |
+| **Group** | Groupe | Catégorie, dossier, système, étiquette | — |
+| **Maintenance program** | Programme de maintenance | Plan de service, planning, liste de contrôle | — |
+| **Task** | Tâche | Travail, job | report: Tâche |
+| **Interval task** | Tâche périodique | Tâche récurrente | Not in report |
+| **Expiry task** | Tâche à échéance | Tâche de péremption, pièce | Not in report |
+| **Expiry date** | Date d'expiration | Date de péremption, date limite | Not in report; report uses pas de date d'expiration |
+| **Current expiry date** | Date d'expiration actuelle | — | Not in report |
+| **Intervention** | Intervention | Travail, job | report: Travaux (contextual) |
+| **Job** | Intervention | Tâche, travail | on screen = Intervention; report uses Travaux |
+| **Hour-meter replacement** | Remplacement du compteur | Réinitialisation du compteur, échange | Not in report |
+| **Counter period** | Période du compteur | Ère du compteur, segment | Not in report |
+| **Total hours** | Heures totales | Heures réelles, heures moteur | report: Heures totales |
+| **Reading** | Relevé | Lecture | report: relevé |
+| **Reading in doubt** | Relevé incertain | — | Not in report |
+| **Report** | Rapport | Export, bon de travail | — |
+| **Due status** | État d'échéance | — | Not in report |
+| **Incomplete** | Incomplet | En retard, inconnu, invalide | on screen: Peut être en retard; report uses Date inconnue etc. |
+| **Set aside** | Mis de côté | Reporté, en attente, bloqué, en pause | Not in report |
+| **Date baseline** | Date de référence | Date de départ, ancrage | Not in report |
+| **Hours baseline** | Heures de référence | — | Not in report |
+| **Calendar date** | Date civile | Horodatage, date-heure | Not in report |
+| **Attachment** | Pièce jointe | Fichier, téléchargement | Not in report |
+| **Main photo** | Photo principale | Photo de couverture, avatar | Not in report |
+| **Instance** | Instance | Serveur, site, déploiement | Not in report |
+| **Open instance** | Instance ouverte | Mode invité, anonyme | Not in report |
+| **Account** | Compte | Utilisateur, profil, connexion | Not in report |
+| **Admin** | Administrateur | Superutilisateur, racine, propriétaire | Not in report |
+| **Set-password link** | Lien de définition du mot de passe | Lien de réinitialisation, lien d'activation | Not in report |
+| **Second factor** | Deuxième facteur | 2FA, MFA, OTP, code à usage unique | Not in report |
+| **Recovery code** | Code de récupération | Code de secours, code de sauvegarde | Not in report |
+| **Pending session** | Session en attente | Session partielle, demi-session | Not in report |
+| **Access token** | Jeton d'accès | Clé API, mot de passe API | Not in report |
+| **Agent** | Agent | Robot, assistant | Not in report |
+| **Invite** | Invitation | Code d'invitation, lien d'inscription | Not in report |
+| **Space** | Espace | Espace de travail, foyer, équipe, organisation | Not in report |
+| **Member** | Membre | Utilisateur, collaborateur, participant | Not in report |
+| **Owner** | Propriétaire | Administrateur, créateur | Not in report |
+| **Current space** | Espace courant | Espace actif, espace sélectionné | Not in report |
+| **Dashboard** | Tableau de bord | Accueil | on screen: Accueil |
+| **the tasks of an equipment** | le programme de maintenance | les tâches | on screen: Programme de maintenance |
+| **a task's description** | la description de la tâche | ce qu'il faut faire | on screen: Que faire |
+| **an equipment's description** | la description de l'équipement | Notes | on screen: Notes |
+| **to log an intervention** | enregistrer une intervention | faire un travail, compléter | on screen: Enregistrer un travail |
+| **exceptional intervention** | intervention exceptionnelle | réparation ponctuelle | on screen: Réparation ponctuelle |
+| **`location`** | Lieu | Emplacement | on screen: Lieu |
+| **`comments`** | Commentaire | Commentaires | on screen: Commentaire |
+| **`commissioned_at`** | Mis en service le | Date de mise en service | on screen: En service depuis |
+| **`decommissioned_at`** | Hors service le | Date de mise hors service | on screen: Hors service depuis |
+| **`decommissioned`** | Hors service | Retiré, archivé | on screen: Hors service |
+| **Due status: Overdue** | En retard | — | report: Retard |
+| **Due status: Incomplete** | Incomplet | En retard | on screen: Peut être en retard |
+| **Due status: Due soon** | Bientôt dû | — | Not in report |
+| **Due status: OK** | OK | À jour | Not in report |
+| **due_in_days = 0** | À faire aujourd'hui | aujourd'hui | report: aujourd'hui |
+| **due_in_hours rounds to 0** | À faire maintenant | maintenant | report: maintenant |
+| **due_in_days < 0** | {n} jours en retard | {n} j | report: {n} j |
+| **due_in_hours < 0** | {n} h en retard | {n} h | report: {n} h |
+| **due_in_days > 0** | dans {n} jours | dans {n} j | report: dans {n} j |
+| **due_in_hours > 0** | dans {n} heures | dans {n} h | report: dans {n} h |
+| **Set aside** | Mis de côté | Reporté, en attente, bloqué, en pause, suspendu | Not in report |
+| **Can't do yet** | Pas encore réalisable | — | Not in report |
+
+**French words to avoid:**
+- **Tâche/Job**: in domain, avoid Travail or Job for Task; on screen Job = Intervention. In report, Task = Tâche.
+- **Overdue/Incomplete**: avoid En retard for Incomplete; on screen Incomplete reads Peut être en retard.
+- **Set aside**: avoid Reporté, en attente, bloqué, en pause, suspendu.
+
 ### What the server refuses
 
 A refusal that a person can see carries a stable `code`, and `params` when its sentence holds values. The app words it in the reader's language, with their formats. `error` stays, in English: for other clients, for the MCP server, and for a code the app does not know.
