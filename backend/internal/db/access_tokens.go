@@ -194,6 +194,7 @@ func deleteAccessTokens(tx *sql.Tx, accountID int64) error {
 // TokenUse is a live token found for a request.
 type TokenUse struct {
 	ID      int64
+	Name    string
 	Account Account
 	Level   string
 	// SpaceIDs are the token's spaces that the account is still in.
@@ -212,10 +213,10 @@ func FindAccessToken(db *sql.DB, token string, now time.Time) (use TokenUse, ok 
 	var expires sql.NullTime
 	var used sql.NullString
 	err = db.QueryRow(`
-		SELECT t.id, t.level, t.expires_at, t.last_used_on, a.id, a.username, a.admin, a.created_at
+		SELECT t.id, t.name, t.level, t.expires_at, t.last_used_on, a.id, a.username, a.admin, a.created_at
 		FROM access_tokens t JOIN accounts a ON a.id = t.account_id
 		WHERE t.token_hash = ?`, hash).
-		Scan(append([]any{&use.ID, &use.Level, &expires, &used}, accountDest(&use.Account)...)...)
+		Scan(append([]any{&use.ID, &use.Name, &use.Level, &expires, &used}, accountDest(&use.Account)...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return TokenUse{}, false, nil
 	}

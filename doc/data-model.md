@@ -292,6 +292,16 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 - An expiry task has **no** `hours_interval` and **no** `months_interval`. Its `current_expiry_date` is optional. The task form shows it only while the task has no intervention; once one exists the date comes from the interventions.
 - Saving an intervention with an `expiry_date` on an expiry task (a new one, or an edit that moves it onto that task) **clears** the task's `current_expiry_date`: that date belonged to a part that has since been replaced. Deleting every intervention later leaves the task with no expiry date, so the task form asks for it again. A task with no expiry date is [incomplete](#incomplete).
 
+### Several tasks at once
+
+A maintenance program is often copied from a manual in one go. One request does it: `POST /api/spaces/{slug}/tasks/batch`, with `tasks`, a list of 1 to 100 of what `POST /tasks` takes (#373). The [MCP server](./mcp.md#changing) uses it; the web UI does not.
+
+- **All or nothing.** Every task is checked by the rules above, then all are stored in one transaction, or none.
+- **A refusal lists every task at fault**, not only the first: `400 {error, refusals: [{index, error}]}`, `index` being the task's place in the list, from 0, and `error` the reason the single route would give. A value of the wrong type is at fault like any other.
+- **A list that is not 1 to 100 tasks** is refused with "tasks must list 1 to 100 tasks", without `refusals`.
+- **Names can repeat**, as with the single route. With `refuse_duplicate_names: true`, a task is at fault when another task of its equipment has its name, ignoring case and the spaces around it ("This equipment already has a task with this name"), or an earlier task of the list for the same equipment has it ("This name is twice in the list, first at place 0"). The check and the create are one transaction, so the same request sent twice, even at the same time, stores the tasks once.
+- **`201`** answers `tasks`, in the same order, with their computed fields. `today` works as on every task route ([Driving trigger and amount](#driving-trigger-and-amount)).
+
 ### Set aside
 
 A task that cannot be done yet can be **set aside**: it needs a professional, a part, the right moment or something else first. It leaves "Do next" for "Can't do yet" on [Home](./gui/dashboard.md), so the first list holds only what can be done. See [ADR 0014](./adr/0014-set-aside-is-not-a-due-status.md).

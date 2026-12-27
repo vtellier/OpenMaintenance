@@ -25,6 +25,7 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
+	"github.com/vtellier/OpenMaintenance/internal/mcpserver"
 )
 
 const mcpPassword = "correct horse battery staple"
@@ -41,6 +42,10 @@ var toolLevels = map[string]string{
 
 	"list_interventions": "read",
 	"search":             "read",
+
+	"create_equipment": "change",
+	"update_equipment": "change",
+	"create_tasks":     "change",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -95,6 +100,63 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 		reachesOnlyItsSpace(t, session, "search", args{"space": "my-space", "query": "of"}, args{"space": "nowhere", "query": "of"},
 			args{"space": "alices-house", "query": "of"}, args{"space": "bobs-boat", "query": "of"})
 	},
+	"create_equipment": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(slug string) args { return args{"space": slug, "name": "Boat of my-space"} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "create_equipment", in("my-space"), in("nowhere"), in("alices-house"), in("bobs-boat"))
+			for _, other := range []string{"alices-house", "bobs-boat"} {
+				call := args{"space": "my-space", "name": "Winch", "group_id": rows[other].group}
+				if reason := refusalOf(t, session, "create_equipment", call); reason != "Group not found" {
+					t.Errorf("a group of %s: %q", other, reason)
+				}
+			}
+		})
+	},
+	"update_equipment": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(id int) args { return args{"id": id, "description": "Changed"} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "update_equipment", in(rows["my-space"].equipment), in(999999),
+				in(rows["alices-house"].equipment), in(rows["bobs-boat"].equipment))
+			for _, other := range []string{"alices-house", "bobs-boat"} {
+				call := args{"id": rows["my-space"].equipment, "group_id": rows[other].group}
+				if reason := refusalOf(t, session, "update_equipment", call); reason != "Group not found" {
+					t.Errorf("a group of %s: %q", other, reason)
+				}
+			}
+		})
+	},
+	"create_tasks": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		tasks := []any{args{"name": "Filter of my-space", "months_interval": 6}}
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "create_tasks", args{"equipment_id": rows["my-space"].equipment, "tasks": tasks}, args{"equipment_id": 999999, "tasks": tasks},
+				args{"equipment_id": rows["alices-house"].equipment, "tasks": tasks}, args{"equipment_id": rows["bobs-boat"].equipment, "tasks": tasks})
+		})
+	},
+}
+
+// leavesTheOtherSpaces runs calls and checks that no row of the spaces the
+// token does not reach was added, changed or removed.
+func (w *mcpWorld) leavesTheOtherSpaces(t *testing.T, calls func()) {
+	t.Helper()
+	others := func() string {
+		var all strings.Builder
+		for slug, who := range map[string]*http.Cookie{"alices-house": w.alice, "bobs-boat": w.bob} {
+			for _, kind := range []string{"equipments", "groups", "tasks", "interventions"} {
+				all.Write(w.ok(t, who, http.MethodGet, "/api/spaces/"+slug+"/"+kind, nil, http.StatusOK))
+			}
+		}
+		parts := strings.Split(all.String(), "\n")
+		slices.Sort(parts)
+		return strings.Join(parts, "\n")
+	}
+	before := others()
+	calls()
+	if after := others(); after != before {
+		t.Errorf("another space changed:\nbefore: %s\nafter:  %s", before, after)
+	}
 }
 
 var levels = []string{"read", "change", "delete"}
@@ -518,7 +580,7 @@ func TestMCP_TheClientConnectsAndListsTheTokensSpaces(t *testing.T) {
 	}
 	for _, tool := range res.Tools {
 		a := tool.Annotations
-		if a == nil || a.ReadOnlyHint != (toolLevels[tool.Name] == "read") || a.DestructiveHint == nil || *a.DestructiveHint != (toolLevels[tool.Name] == "delete") {
+		if a == nil || a.ReadOnlyHint != (toolLevels[tool.Name] == "read") || a.DestructiveHint == nil || *a.DestructiveHint != (toolLevels[tool.Name] == "delete" || strings.HasPrefix(tool.Name, "update_")) {
 			t.Errorf("%s annotations = %+v", tool.Name, a)
 		}
 		if tool.Description == "" {
@@ -554,6 +616,14 @@ func TestMCPTools_EveryToolHasItsCases(t *testing.T) {
 		}
 		if toolSpaceCases[name] == nil {
 			t.Errorf("tool %s has no two-space case: add it to toolSpaceCases", name)
+		}
+		if toolLevels[name] != "read" && toolChangeCases[name] == nil {
+			t.Errorf("tool %s changes and has no log case: add it to toolChangeCases", name)
+		}
+	}
+	for name := range toolChangeCases {
+		if !slices.Contains(all, name) || toolLevels[name] == "read" {
+			t.Errorf("toolChangeCases has %s, which is not a tool that changes", name)
 		}
 	}
 	for name := range toolLevels {
@@ -778,7 +848,7 @@ func (w *mcpWorld) inProcess(t *testing.T, token string) func(routes []string, m
 		if body != "" {
 			raw = []byte(body)
 		}
-		status, answer := api(context.Background(), routes, method, path, raw)
+		status, answer := api(context.Background(), mcpserver.From{Tool: "test", Routes: routes}, method, path, raw)
 		return status, string(answer)
 	}
 }

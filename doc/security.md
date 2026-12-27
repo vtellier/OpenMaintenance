@@ -19,7 +19,7 @@ A guide for the person who runs the server: what the app protects, what it does 
 - **The second factor is optional**, and an admin cannot require it. An account without one has its password as the only proof of identity.
 - **The second factor's secrets are in clear** in the database and the backups: the server needs them to compute the codes. Whoever reads a backup can make the codes of every account. Treat backups like the server (below).
 - **No protection from a fake site or a live relay.** A page that imitates your instance can ask for the password and the code and use them at once. Check the address before you sign in. Passkeys would cover this; they are not in the app.
-- **No audit log.** Failed sign-ins are logged, one line each. Nothing records who changed what.
+- **No audit log.** Failed sign-ins are logged, one line each, and so is each change an AI agent made ([mcp.md](./mcp.md#log)). Nothing records who changed what in the app.
 - **Data is not encrypted on disk.** The database, the attached files and the backups are plain files. Anyone who can read the server's disk can read them: the passwords are hashes, the rest is not hidden. Use an encrypted disk if that matters to you.
 - **The admin cannot see into spaces, but the operator can.** An account sees only the spaces it is a member of, admins included ([spaces.md](./spaces.md)). The database and the backups hold every space, so whoever runs the server can read them all.
 - **HTTPS is not built in.** The binary speaks plain HTTP. HTTPS comes from a reverse proxy in front of it, as below.
@@ -31,7 +31,13 @@ The [MCP server](./mcp.md) is on by default and opens nothing until someone crea
 
 - **A token is a secret.** Whoever reads it has its access until it ends or is revoked. Give each agent its own, with the narrowest level and spaces, and an end.
 - **What an agent reads goes to its provider** (Anthropic, Mistral), under their terms.
-- **The check of a program in the chat is asked of the agent**: it is told to show what it will save and to wait for your agreement. The app cannot enforce it.
+- **The check of a program in the chat is asked of the agent**: it is told to show what it will save and to wait for your agreement. The app cannot enforce it, and guarantees none of it:
+  - an agent with change access can create and change equipments and tasks without showing you anything first;
+  - what it saves can differ from what it showed: a misread interval, a wrong page, a date it should have asked for;
+  - the app's rules refuse what you could not type yourself, not what is wrong: the only extra check is that a task name is not used twice on an equipment, which the agent can override;
+  - nothing in the app marks what an agent added. Read the equipment's program after it saved, against the manual.
+- **The server's log keeps one line per change** an agent made: account, token name, tool, kind and ids, no contents ([mcp.md](./mcp.md#log)). It tells which rows to check, not what they held before. Undoing is by hand, or by restoring a backup.
+- **To let an agent only look**, give its token read access: it then has no tool that changes anything.
 - **A hostile document can try to steer an agent**, such as a manual with hidden instructions. That is why delete access is off by default.
 - **Restoring a backup brings back the tokens it holds**, revoked ones included. Change the passwords after restoring an old one, or revoke them again.
 

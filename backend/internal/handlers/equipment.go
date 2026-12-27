@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"maps"
 	"strings"
 	"time"
 
@@ -87,11 +89,73 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
+	h.equipmentEdits.Lock()
+	defer h.equipmentEdits.Unlock()
 	existing, ok, err := h.loadEquipment(ctx, id)
 	if !ok {
 		return err
 	}
+	return h.editEquipment(ctx, existing, input)
+}
 
+// PatchEquipment changes the fields the request sends and keeps the others,
+// by the rules of UpdateEquipment. The row is read, completed and written
+// under the lock that every edit takes, so that no edit is lost to another.
+func (h *Handler) PatchEquipment(ctx echo.Context, id int) error {
+	changes := map[string]any{}
+	if err := json.NewDecoder(ctx.Request().Body).Decode(&changes); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	// An empty reading or switch is no value: it changes nothing.
+	for _, field := range []string{"hours", "tracks_hours"} {
+		if changes[field] == nil {
+			delete(changes, field)
+		}
+	}
+
+	h.equipmentEdits.Lock()
+	defer h.equipmentEdits.Unlock()
+	existing, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
+	}
+	if _, reading := changes["hours"]; reading && (existing.TracksHours || changes["tracks_hours"] != true) {
+		return ctx.JSON(400, map[string]string{"error": "hours is only the first reading of an hour-meter being turned on: nothing was changed. The user updates or corrects a reading in the app."})
+	}
+
+	current := *existing
+	// The reading kept from an earlier tracking is not sent back: it would be
+	// taken as a new one, and dated today.
+	current.Hours = nil
+	input := new(models.Equipment)
+	if err := overlay(current, changes, input); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	return h.editEquipment(ctx, existing, input)
+}
+
+// overlay decodes into out the row with the changed fields over its own.
+func overlay(row any, changes map[string]any, out any) error {
+	stored, err := json.Marshal(row)
+	if err != nil {
+		return err
+	}
+	whole := map[string]any{}
+	if err := json.Unmarshal(stored, &whole); err != nil {
+		return err
+	}
+	maps.Copy(whole, changes)
+	merged, err := json.Marshal(whole)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(merged, out)
+}
+
+// editEquipment checks and stores the metadata of an equipment that exists.
+// The caller holds h.equipmentEdits.
+func (h *Handler) editEquipment(ctx echo.Context, existing *models.Equipment, input *models.Equipment) error {
+	id := existing.ID
 	if err := requireName(&input.Name); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}

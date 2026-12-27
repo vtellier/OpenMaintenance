@@ -41,37 +41,35 @@ func scanTask(s interface {
 // CreateTask inserts a task. Its equipment must be in the space spaceID, or it
 // is refused with ErrEquipmentNotInSpace, storing nothing.
 func CreateTask(db *sql.DB, spaceID int64, task *models.Task) error {
+	return InTx(db, func(tx *sql.Tx) error { return CreateTaskTx(tx, spaceID, task) })
+}
+
+// CreateTaskTx is CreateTask within the caller's transaction, which a refusal
+// must abort: a batch stores all its tasks or none.
+func CreateTaskTx(tx *sql.Tx, spaceID int64, task *models.Task) error {
 	task.CreatedAt = time.Now()
 	task.UpdatedAt = time.Now()
 	if task.Kind == "" {
 		task.Kind = models.KindInterval
 	}
-
-	var id int64
-	err := InTx(db, func(tx *sql.Tx) error {
-		result, err := tx.Exec(
-			"INSERT INTO tasks (equipment_id, name, description, kind, hours_interval, months_interval, current_expiry_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-			task.EquipmentID,
-			task.Name,
-			task.Description,
-			task.Kind,
-			task.HoursInterval,
-			task.MonthsInterval,
-			task.CurrentExpiryDate,
-			task.CreatedAt,
-			task.UpdatedAt,
-		)
-		if err != nil {
-			return err
-		}
-		id, _ = result.LastInsertId()
-		return requireEquipmentInSpace(tx, spaceID, task.EquipmentID)
-	})
+	result, err := tx.Exec(
+		"INSERT INTO tasks (equipment_id, name, description, kind, hours_interval, months_interval, current_expiry_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		task.EquipmentID,
+		task.Name,
+		task.Description,
+		task.Kind,
+		task.HoursInterval,
+		task.MonthsInterval,
+		task.CurrentExpiryDate,
+		task.CreatedAt,
+		task.UpdatedAt,
+	)
 	if err != nil {
 		return err
 	}
+	id, _ := result.LastInsertId()
 	task.ID = int(id)
-	return nil
+	return requireEquipmentInSpace(tx, spaceID, task.EquipmentID)
 }
 
 // GetTask reads a task, on its own or inside the caller's transaction.
@@ -114,7 +112,8 @@ func ListTasks(db *sql.DB, spaceID int64) ([]models.Task, error) {
 	return listTasks(db, "SELECT "+taskColumns+" FROM tasks WHERE equipment_id IN (SELECT id FROM equipments WHERE space_id = ?)", spaceID)
 }
 
-func ListTasksByEquipment(db *sql.DB, equipmentID int) ([]models.Task, error) {
+// ListTasksByEquipment reads on its own or inside the caller's transaction.
+func ListTasksByEquipment(db querier, equipmentID int) ([]models.Task, error) {
 	return listTasks(db, "SELECT "+taskColumns+" FROM tasks WHERE equipment_id = ?", equipmentID)
 }
 
@@ -148,7 +147,7 @@ func RestoreTaskStateTx(tx *sql.Tx, id int, reason, note, until, since, currentE
 	return err
 }
 
-func listTasks(db *sql.DB, query string, args ...any) ([]models.Task, error) {
+func listTasks(db querier, query string, args ...any) ([]models.Task, error) {
 	rows, err := db.Query(query, args...)
 	if err != nil {
 		return nil, err
