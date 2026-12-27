@@ -306,7 +306,7 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	if !ok {
 		return err
 	}
-	if ok, err := h.editIntervention(ctx, spaceID, before, intervention); !ok {
+	if ok, err := h.editIntervention(ctx, spaceID, before, intervention, false); !ok {
 		return err
 	}
 	return ctx.JSON(200, intervention)
@@ -317,7 +317,6 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 type patchedIntervention struct {
 	*models.Intervention
 	ReadingInDoubt *equipmentReading `json:"reading_in_doubt,omitempty"`
-	ReadingRaised  *equipmentReading `json:"reading_raised,omitempty"`
 }
 
 type equipmentReading struct {
@@ -329,8 +328,8 @@ const errTaskEquipmentChanged = "equipment_id of an intervention on a task is th
 
 // PatchIntervention changes the fields the request sends and keeps the others,
 // by the rules of UpdateIntervention, and says when the change leaves the
-// equipment's reading in doubt, or raises it though the request sends nothing
-// of the reading.
+// equipment's reading in doubt. A request that sends nothing of the reading
+// leaves it alone.
 func (h *Handler) PatchIntervention(ctx echo.Context, id int) error {
 	changes, ok, err := readChanges(ctx)
 	if !ok {
@@ -358,30 +357,13 @@ func (h *Handler) PatchIntervention(ctx echo.Context, id int) error {
 		}
 	}
 
-	// As in the app, an edit raises the reading from the hours_at it keeps. A
-	// request that sends none of what says which reading, or whose, is told.
-	var readingBefore *float64
-	unrelated := before.EquipmentID != nil && !sendsAny(changes, "hours_at", "date", "task_id", "equipment_id")
-	if unrelated {
-		equipment, err := dbpackage.GetEquipment(h.DB, *before.EquipmentID)
-		if err != nil {
-			return err
-		}
-		readingBefore = equipment.Hours
-	}
-
-	if ok, err := h.editIntervention(ctx, spaceID, before, intervention); !ok {
+	// The hours_at the row keeps may be one the user has corrected since: a
+	// request that says neither which reading nor whose does not apply it.
+	keepReading := !sendsAny(changes, "hours_at", "date", "task_id", "equipment_id")
+	if ok, err := h.editIntervention(ctx, spaceID, before, intervention, keepReading); !ok {
 		return err
 	}
 	answer := patchedIntervention{Intervention: intervention}
-	if unrelated {
-		// The change is stored: as below, a failure must not say it is not.
-		if equipment, err := dbpackage.GetEquipment(h.DB, *before.EquipmentID); err != nil {
-			log.Printf("read the reading left by intervention %d: %v", id, err)
-		} else if equipment.Hours != nil && (readingBefore == nil || *equipment.Hours > *readingBefore) {
-			answer.ReadingRaised = &equipmentReading{EquipmentID: equipment.ID, Hours: *equipment.Hours}
-		}
-	}
 	answer.ReadingInDoubt = h.readingInDoubtAfter(before)
 	return ctx.JSON(200, answer)
 }
@@ -396,8 +378,9 @@ func sendsAny(changes map[string]any, fields ...string) bool {
 
 // editIntervention checks and stores the edit of before, in the space spaceID,
 // and fills what the edit does not set. When it refuses, it has answered and ok
-// is false. The caller holds h.rowEdits.
-func (h *Handler) editIntervention(ctx echo.Context, spaceID int64, before, intervention *models.Intervention) (ok bool, err error) {
+// is false. With keepReading, the equipment's reading is not touched. The caller
+// holds h.rowEdits.
+func (h *Handler) editIntervention(ctx echo.Context, spaceID int64, before, intervention *models.Intervention, keepReading bool) (ok bool, err error) {
 	if err := validateIntervention(intervention, h.now()); err != nil {
 		return false, ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
@@ -414,7 +397,7 @@ func (h *Handler) editIntervention(ctx echo.Context, spaceID int64, before, inte
 		return false, answerInvalidTask(ctx, err)
 	}
 
-	if err := h.saveIntervention(spaceID, before, intervention); err != nil {
+	if err := h.saveIntervention(spaceID, before, intervention, keepReading); err != nil {
 		if errors.Is(err, hourmeter.ErrEquipmentNotFound) {
 			// Deleted since the check above.
 			return false, ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
@@ -434,9 +417,9 @@ func (h *Handler) editIntervention(ctx echo.Context, spaceID int64, before, inte
 	return true, nil
 }
 
-// deletedIntervention is what DELETE answers when asked to report: the reading
+// deletedRecord is what a DELETE answers when asked to report: the reading
 // the deletion leaves in doubt.
-type deletedIntervention struct {
+type deletedRecord struct {
 	ReadingInDoubt *equipmentReading `json:"reading_in_doubt,omitempty"`
 }
 
@@ -457,7 +440,7 @@ func (h *Handler) DeleteIntervention(ctx echo.Context, id int, params generated.
 	if params.ReportReadingInDoubt == nil || !*params.ReportReadingInDoubt {
 		return ctx.NoContent(204)
 	}
-	return ctx.JSON(200, deletedIntervention{ReadingInDoubt: h.readingInDoubtAfter(before)})
+	return ctx.JSON(200, deletedRecord{ReadingInDoubt: h.readingInDoubtAfter(before)})
 }
 
 // readingInDoubtAfter is the reading that the change of before leaves in doubt,
@@ -477,13 +460,16 @@ func (h *Handler) readingInDoubtAfter(before *models.Intervention) *equipmentRea
 // it raises, in one transaction. When the edit moves it to another equipment,
 // its photos move with it, in that same transaction. before is the stored
 // intervention, as read by the caller.
-func (h *Handler) saveIntervention(spaceID int64, before, inv *models.Intervention) error {
+func (h *Handler) saveIntervention(spaceID int64, before, inv *models.Intervention, keepReading bool) error {
 	save := func(tx *sql.Tx) error {
 		if err := dbpackage.UpdateInterventionTx(tx, spaceID, inv); err != nil {
 			return err
 		}
 		if err := hourmeter.CheckCounterPeriods(tx, before, inv); err != nil {
 			return err
+		}
+		if keepReading {
+			return nil
 		}
 		return hourmeter.RecordIntervention(tx, inv)
 	}

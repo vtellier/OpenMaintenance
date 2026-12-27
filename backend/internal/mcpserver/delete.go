@@ -67,12 +67,13 @@ type deleteTaskIn struct {
 }
 
 type deletedTask struct {
-	Task                 row `json:"task" jsonschema:"the task as it was"`
-	InterventionsDeleted int `json:"interventions_deleted" jsonschema:"how many interventions logged for it went with it, with their photos"`
+	Task                 row    `json:"task" jsonschema:"the task as it was"`
+	InterventionsDeleted int    `json:"interventions_deleted" jsonschema:"how many interventions logged for it went with it, with their photos"`
+	Warning              string `json:"warning,omitempty" jsonschema:"something to tell the user"`
 }
 
 var deleteTask = define(Delete, "delete_task",
-	"Delete a task for good. Its photos go with it, and every intervention logged for it, with their photos: the history of this work is lost. It cannot be undone. First tell the user the task and how many interventions go (list_interventions with task_id), and wait for their agreement.",
+	"Delete a task for good. Its photos go with it, and every intervention logged for it, with their photos: the history of this work is lost. It cannot be undone. First tell the user the task and how many interventions go (list_interventions with task_id), and wait for their agreement. When the answer has a warning, tell the user.",
 	[]string{"GET /tasks/:id", "GET /tasks/:task_id/interventions", "DELETE /tasks/:id"},
 	func(ctx context.Context, api call, in deleteTaskIn) (out deletedTask, err error) {
 		if out.Task, err = getRow(ctx, api, idPath("tasks", in.ID, "")); err != nil {
@@ -83,7 +84,12 @@ var deleteTask = define(Delete, "delete_task",
 			return out, err
 		}
 		out.InterventionsDeleted = len(interventions)
-		return out, api(ctx, http.MethodDelete, idPath("tasks", in.ID, ""), nil, nil)
+		answer := row{}
+		if err := api(ctx, http.MethodDelete, idPath("tasks", in.ID, "?report_reading_in_doubt=true"), nil, &answer); err != nil {
+			return out, err
+		}
+		out.Warning = readingWarning(answer, "reading_in_doubt", readingInDoubt)
+		return out, nil
 	})
 
 type deleteEquipmentIn struct {

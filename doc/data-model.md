@@ -118,9 +118,9 @@ The frontend detects the doubt and computes the prefill (`frontend/src/lib/readi
 
 `PATCH /interventions/{id}`, which the [MCP server](./mcp.md#hour-readings) uses, has no page to detect it: its answer carries `reading_in_doubt` (`equipment_id` and `hours`) when, after the change, the equipment tracks hours, the intervention had carried its current reading on the counter in use now, and no intervention of that counter carries it any more. A replacement's own reading never counts, and a change to a replacement answers none (#374).
 
-`DELETE /interventions/{id}?report_reading_in_doubt=true`, which the MCP server uses too, answers `200` with the same `reading_in_doubt` when the deletion leaves the reading in doubt, and without it otherwise (#375). Without the parameter it answers `204`, as before.
+`DELETE /interventions/{id}?report_reading_in_doubt=true`, which the MCP server uses too, answers `200` with the same `reading_in_doubt` when the deletion leaves the reading in doubt, and without it otherwise (#375). `DELETE /tasks/{id}` takes the same parameter, for the interventions that go with the task. Without the parameter it answers `204`, as before.
 
-A `PATCH` applies the intervention's stored `hours_at` as any edit does, so it can raise a reading that the user corrected since. When a request that sends none of `hours_at`, `date`, `task_id` and `equipment_id` raises the reading, the answer carries `reading_raised` (`equipment_id` and `hours`) (#374).
+A `PATCH` that sends none of `hours_at`, `date`, `task_id` and `equipment_id` does not apply the stored `hours_at`: it may be a reading the user has since corrected.
 
 #### Correct reading
 

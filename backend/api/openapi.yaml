@@ -1257,7 +1257,21 @@ paths:
             type: integer
           required: true
           description: ID of the task
+        - in: query
+          name: report_reading_in_doubt
+          schema:
+            type: boolean
+          required: false
+          description: Answer 200 with the reading left in doubt, instead of 204
       responses:
+        '200':
+          description: >-
+            Task deleted, and report_reading_in_doubt was true. Without
+            reading_in_doubt when there is no doubt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingDoubtReport'
         '204':
           description: Task deleted
         '404':
@@ -1729,9 +1743,9 @@ paths:
         the reading or the task. An equipment_id other than its task's is
         refused on an intervention for a task. The answer carries
         reading_in_doubt when the change leaves the equipment's reading in
-        doubt (doc/data-model.md, "Reading in doubt"), and reading_raised when
-        it raises the reading though it sends none of hours_at, date, task_id
-        and equipment_id.
+        doubt (doc/data-model.md, "Reading in doubt"). A request that sends
+        none of hours_at, date, task_id and equipment_id leaves the reading
+        as it is.
       tags:
         - Intervention
       parameters:
@@ -1790,7 +1804,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DeletedIntervention'
+                $ref: '#/components/schemas/ReadingDoubtReport'
         '204':
           description: Intervention deleted
         '404':
@@ -4451,21 +4465,7 @@ components:
                   type: integer
                 hours:
                   type: number
-            reading_raised:
-              type: object
-              description: >-
-                Present when the change raises the equipment's reading to the
-                hours_at the intervention already had, the request sending
-                none of hours_at, date, task_id and equipment_id.
-              required:
-                - equipment_id
-                - hours
-              properties:
-                equipment_id:
-                  type: integer
-                hours:
-                  type: number
-    DeletedIntervention:
+    ReadingDoubtReport:
       type: object
       properties:
         reading_in_doubt:

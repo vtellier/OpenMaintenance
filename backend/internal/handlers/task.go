@@ -423,9 +423,20 @@ func validateTaskIntervals(task *models.Task) error {
 	return nil
 }
 
-func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
+func (h *Handler) DeleteTask(ctx echo.Context, id int, params generated.DeleteTaskParams) error {
+	// As DeleteIntervention does, so that the jobs compared are those deleted.
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
 	if _, _, ok, err := h.loadTask(ctx, id); !ok {
 		return err
+	}
+	report := params.ReportReadingInDoubt != nil && *params.ReportReadingInDoubt
+	var jobs []models.Intervention
+	if report {
+		var err error
+		if jobs, err = dbpackage.ListInterventionsByTask(h.DB, id); err != nil {
+			return err
+		}
 	}
 	if err := dbpackage.DeleteTask(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -433,7 +444,16 @@ func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
 		}
 		return err
 	}
-	return ctx.NoContent(204)
+	if !report {
+		return ctx.NoContent(204)
+	}
+	answer := deletedRecord{}
+	for i := range jobs {
+		if answer.ReadingInDoubt = h.readingInDoubtAfter(&jobs[i]); answer.ReadingInDoubt != nil {
+			break
+		}
+	}
+	return ctx.JSON(200, answer)
 }
 
 // setAsideInput is the body of PUT /api/tasks/{id}/set-aside. The fields are

@@ -211,16 +211,7 @@ var updateIntervention = define(Change, "update_intervention",
 		if err := api(ctx, http.MethodPatch, idPath("interventions", in.ID, ""), changes, &answer); err != nil {
 			return out, err
 		}
-		// At most one of the two: a reading raised from this intervention is
-		// one that it carries, so not one in doubt.
-		for field, warning := range map[string]func(float64) string{
-			"reading_in_doubt": readingInDoubt,
-			"reading_raised":   readingRaised,
-		} {
-			if told := readingWarning(answer, field, warning); told != "" {
-				out.Warning = told
-			}
-		}
+		out.Warning = readingWarning(answer, "reading_in_doubt", readingInDoubt)
 		withoutFiles(answer)
 		out.Intervention = answer
 		return out, nil
@@ -250,13 +241,6 @@ func readingWarning(answer row, field string, words func(float64) string) string
 	delete(answer, field)
 	hours, _ := reading["hours"].(float64)
 	return words(hours)
-}
-
-// readingRaised is what an agent tells the user when a change that sent nothing
-// of the reading raises it.
-func readingRaised(hours float64) string {
-	return "This change raised the equipment's hour-meter reading to " + hoursText(hours) +
-		" h, the hours_at already recorded on this intervention. Tell the user to check it in the app, where a wrong reading is corrected."
 }
 
 // hoursText is a reading as a person writes it.

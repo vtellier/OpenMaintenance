@@ -123,7 +123,7 @@ A tool goes through the API's own handlers, inside the server, as the token's ac
 | `create_tasks` | `equipment_id`, `tasks`; `allow_duplicate_names`, `today` | Creates 1 to 100 [tasks](./data-model.md#task) on the equipment, all or none: `tasks` |
 | `update_task` | `id`, and the fields to change: `name`, `description`, `months_interval`, `hours_interval`, `current_expiry_date`; `today` | Changes them: `task` |
 | `log_interventions` | `space`, `interventions` | Logs 1 to 50 [interventions](./data-model.md#intervention), all or none: `interventions` |
-| `update_intervention` | `id`, and the fields to change | Changes them: `intervention`, and a `warning` when the reading needs checking |
+| `update_intervention` | `id`, and the fields to change | Changes them: `intervention`, and a `warning` when the reading is in doubt |
 | `update_equipment_hours` | `id`, `hours` | Raises or confirms the hour-meter reading: `equipment` |
 | `create_group` | `space`, `name`; `icon` | Creates a [group](./data-model.md#group): `group` |
 | `update_group` | `id`, and `name`, `icon` | Changes them: `group` |
@@ -170,7 +170,7 @@ The example behind the spec: the agent has read a manual in the chat, the person
 - **An agent never lowers a reading**, by any tool: `update_equipment_hours` raises it, or confirms it unchanged, which refreshes its date ("Same hours"). A lower one is refused and the refusal points to the app, where the person corrects a reading ([data-model.md](./data-model.md#correct-reading)). So does turning an hour-meter on again with a reading below the one kept.
 - **Recording, changing or deleting an [hour-meter replacement](./data-model.md#hour-meter-replacement) is for the app.** `log_interventions` and `update_intervention` refuse a `meter_start`, and `update_intervention` refuses any change to a replacement; the refusal points to the app.
 - **Reading in doubt.** When a change leaves no intervention behind the equipment's current reading ([data-model.md](./data-model.md#reading-in-doubt)), for example a job whose `hours_at` was lowered, the answer of `update_intervention` carries a `warning`: the reading is unchanged, and the person checks it in the app.
-- **A reading raised by an unrelated change.** As in the app, editing a job raises the reading to its `hours_at`, even one the person has since corrected. When a call that sends none of `hours_at`, `date`, `task_id` and `equipment_id` does so, the answer carries a `warning` too.
+- **A change that says nothing of the reading leaves it alone.** A call that sends none of `hours_at`, `date`, `task_id` and `equipment_id` never raises it, unlike an edit in the app: the job may keep an `hours_at` that the person has since corrected.
 
 ### Groups
 
@@ -184,13 +184,13 @@ The four delete tools need the `delete` level and are marked destructive. What t
 |---|---|---|---|
 | `delete_equipment` | `id`, `name` | The equipment, its tasks and interventions, its documents and photos, theirs included. Its group stays | `equipment` as it was, whose documents and photos went with it; `tasks_deleted`, `interventions_deleted` |
 | `delete_group` | `id` | The group only: its equipments are kept, in no group | `group`, `equipments_ungrouped` (`id` and `name`) |
-| `delete_task` | `id` | The task, its photos, its interventions and their photos | `task` as it was, `interventions_deleted` |
+| `delete_task` | `id` | The task, its photos, its interventions and their photos | `task` as it was, `interventions_deleted`, and a `warning` when the reading is in doubt |
 | `delete_intervention` | `id` | The intervention and its photos | `intervention` as it was, whose photos went with it, and a `warning` when the reading is in doubt |
 
 - **Rows and files go as when the app deletes them** ([data-model.md](./data-model.md)): each tool asks the API's delete route.
 - **`name` is the equipment's exact name**, capitals and spaces included. Another one is refused and nothing is deleted, so that a wrong `id` does not destroy another equipment's history. The refusal does not give the name: the agent reads the equipment again and checks with the person. The app asks for no name: this check is the tool's. An id is never used twice, so the equipment checked is the one deleted.
 - **An hour-meter replacement is refused**, and the refusal points to the app. It does go with its equipment.
-- **[Reading in doubt](./data-model.md#reading-in-doubt).** When the deleted intervention was the one behind the equipment's current reading, the answer carries a `warning`: the reading is unchanged, and the person checks it in the app. As in the app, deleting a task or an equipment says nothing about readings.
+- **[Reading in doubt](./data-model.md#reading-in-doubt).** When a deleted intervention, alone or with its task, was the one behind the equipment's current reading, the answer carries a `warning`: the reading is unchanged, and the person checks it in the app. Deleting an equipment says nothing about readings: the reading goes with it.
 - The answer counts what was there when the tool read it, just before deleting.
 
 ## Log
