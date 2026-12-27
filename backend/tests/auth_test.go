@@ -831,3 +831,18 @@ func TestSession_LanguageAndRegionAreReturnedWhenSet(t *testing.T) {
 		t.Errorf("region = %v, want *\"FR\"", resp.Account.Region)
 	}
 }
+
+// Issue #390 slice 1: FindPasswordLink query includes language and region columns
+func TestPasswordLink_QueryIncludesLocaleColumns(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	token := newAccountWithLink(t, h, "regtest", time.Now())
+
+	// The bug: FindPasswordLink query doesn't select language/region, causing scan error
+	rec := do(e, http.MethodPost, "/api/set-password/lookup", map[string]string{"token": token})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("lookup: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+	if strings.TrimSpace(rec.Body.String()) != `{"username":"regtest"}` {
+		t.Errorf("body = %s, want {\"username\":\"regtest\"}", rec.Body.String())
+	}
+}
