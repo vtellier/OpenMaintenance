@@ -217,10 +217,8 @@ var updateIntervention = define(Change, "update_intervention",
 			"reading_in_doubt": readingInDoubt,
 			"reading_raised":   readingRaised,
 		} {
-			if reading, ok := answer[field].(map[string]any); ok {
-				hours, _ := reading["hours"].(float64)
-				out.Warning = warning(hours)
-				delete(answer, field)
+			if told := readingWarning(answer, field, warning); told != "" {
+				out.Warning = told
 			}
 		}
 		withoutFiles(answer)
@@ -240,6 +238,18 @@ func notReplacement(ctx context.Context, api call, id int) error {
 		return errors.New(replacementRefused + ". Nothing was changed.")
 	}
 	return nil
+}
+
+// readingWarning takes a reading the API reports out of its answer, and says
+// it in words; "" when the answer has none.
+func readingWarning(answer row, field string, words func(float64) string) string {
+	reading, ok := answer[field].(map[string]any)
+	if !ok {
+		return ""
+	}
+	delete(answer, field)
+	hours, _ := reading["hours"].(float64)
+	return words(hours)
 }
 
 // readingRaised is what an agent tells the user when a change that sent nothing

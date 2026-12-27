@@ -48,7 +48,7 @@ func idsOf(t *testing.T, out map[string]any, key string) []int {
 	return ids
 }
 
-// toolChangeCases is a successful call of every tool that changes something,
+// toolChangeCases is a successful call of every tool that changes or deletes,
 // on rows of "my-space": the kind and the ids its log line names. A tool added
 // without a case fails TestMCPTools_EveryToolHasItsCases.
 var toolChangeCases = map[string]func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (kind string, ids []int){
@@ -94,6 +94,22 @@ var toolChangeCases = map[string]func(t *testing.T, session *mcp.ClientSession, 
 		answer(t, session, "update_group", args{"id": rows.group, "name": "Secret group"})
 		return "group", []int{rows.group}
 	},
+	"delete_group": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		answer(t, session, "delete_group", args{"id": rows.group})
+		return "group", []int{rows.group}
+	},
+	"delete_task": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		answer(t, session, "delete_task", args{"id": rows.task})
+		return "task", []int{rows.task}
+	},
+	"delete_equipment": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		answer(t, session, "delete_equipment", args{"id": rows.equipment, "name": "Engine of my-space"})
+		return "equipment", []int{rows.equipment}
+	},
+	"delete_intervention": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		answer(t, session, "delete_intervention", args{"id": rows.job})
+		return "intervention", []int{rows.job}
+	},
 }
 
 func TestMCPChange_EachSuccessfulChangeWritesOneLogLine(t *testing.T) {
@@ -105,7 +121,7 @@ func TestMCPChange_EachSuccessfulChangeWritesOneLogLine(t *testing.T) {
 			rows := w.fillSpaces(t)["my-space"]
 			// An hour-meter, for the tool that records a reading.
 			w.ok(t, w.alice, http.MethodPatch, fmt.Sprintf("/api/equipments/%d", rows.equipment), args{"tracks_hours": true}, http.StatusOK)
-			token := w.token(t, w.alice, args{"name": name}).Token
+			token := w.token(t, w.alice, args{"name": name, "level": "delete"}).Token
 			session := w.connect(t, token)
 			logged := captureLog(t)
 

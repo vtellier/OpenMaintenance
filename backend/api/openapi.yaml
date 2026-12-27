@@ -1764,7 +1764,9 @@ paths:
       description: >
         Remove an intervention from the system. Task due dates are recomputed
         from the remaining history; the equipment's hour-meter reading is never
-        lowered (see PUT /equipments/{id}/hours/correction).
+        lowered (see PUT /equipments/{id}/hours/correction). Answers 204, or,
+        with report_reading_in_doubt, 200 with the reading the deletion leaves
+        in doubt (doc/data-model.md, "Reading in doubt").
       tags:
         - Intervention
       parameters:
@@ -1774,7 +1776,21 @@ paths:
             type: integer
           required: true
           description: ID of the intervention
+        - in: query
+          name: report_reading_in_doubt
+          schema:
+            type: boolean
+          required: false
+          description: Answer 200 with the reading left in doubt, instead of 204
       responses:
+        '200':
+          description: >-
+            Intervention deleted, and report_reading_in_doubt was true. Without
+            reading_in_doubt when there is no doubt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedIntervention'
         '204':
           description: Intervention deleted
         '404':
@@ -4449,6 +4465,23 @@ components:
                   type: integer
                 hours:
                   type: number
+    DeletedIntervention:
+      type: object
+      properties:
+        reading_in_doubt:
+          type: object
+          description: >-
+            Present when the deletion leaves the equipment's current reading
+            backed by no intervention, though this one carried it. The reading
+            is unchanged.
+          required:
+            - equipment_id
+            - hours
+          properties:
+            equipment_id:
+              type: integer
+            hours:
+              type: number
     EquipmentPhoto:
       type: object
       description: >-
