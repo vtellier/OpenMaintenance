@@ -71,6 +71,7 @@ Everything goes through the browser's `Intl`, with the locale above.
 - **Tone**: "vous" in French, "tú" in Spanish. Spanish is neutral, based on Spain's usage.
 - **Terms** follow a glossary in the three languages, made from [CONTEXT.md](../CONTEXT.md) and the [words on screen](./gui/design.md#words-on-screen). It is written before the translations, and lives here.
 - **`<html lang>`** holds the language in use from the first paint.
+- **Browser document titles** are translated for every page, with user-created names (equipment, task, intervention labels) passed as values inside the message. The app name "OpenMaintenance" remains unchanged in all languages.
 
 ### What the server refuses
 
