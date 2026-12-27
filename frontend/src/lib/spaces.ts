@@ -5,6 +5,7 @@ import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import { extractErrorMessage } from '@/lib/format'
 import type { AccountView } from '@/lib/passwordForm'
 import { parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
+import { i18n } from '@lingui/core'
 
 /**
  * What deleting or leaving a space resolves to when the server answers 404: the
@@ -54,8 +55,8 @@ export function switcherEntries(spaces: ReadonlyArray<Space>, currentSlug: strin
 
 /** What Space not found says (doc/gui/spaces.md, "Space not found"): the route's page, and a space page that finds its space gone. */
 export const spaceNotFoundText = {
-  heading: 'Space not found.',
-  body: 'This space does not exist, or you are not a member of it.',
+  heading: (): string => i18n._('Space not found.'),
+  body: (): string => i18n._('This space does not exist, or you are not a member of it.'),
 }
 
 /**

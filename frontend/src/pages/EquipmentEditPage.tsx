@@ -25,6 +25,7 @@ import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toGroupRow } from '@/lib/rows'
 import type { GroupRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
+import { Trans } from '@lingui/react/macro'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 // The tasks are only read as a step of Save.
@@ -178,7 +179,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   else {
     content = (
       <>
-        <h1>Edit equipment</h1>
+        <h1><Trans>Edit equipment</Trans></h1>
 
         {error && <div className="flash flash--error">{error}</div>}
 

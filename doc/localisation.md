@@ -1,8 +1,33 @@
 # Localisation
 
-> **Status: planned, not built** (#385, ROADMAP Milestone 11). Only the [report's language](#the-report) exists. Today the app is in English, dates read "24 Apr" ([gui/design.md](./gui/design.md#dates-and-numbers)), and numbers follow the browser. What follows describes the app once #385 is done.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. The remainder (#385) is planned, not built. Only the [report's language](#the-report) existed before. Today the app speaks English by default; with a saved choice it speaks French or Spanish. Dates still read "24 Apr" ([gui/design.md](./gui/design.md#dates-and-numbers)), and numbers follow the browser.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
+
+### What shipped in #387
+
+| Feature | Status | Notes |
+|---|---|---|
+| **Lingui 6 foundation** | ✅ Built | Vite native macro transform, English source, PO catalogs for fr/es |
+| **Locale module** | ✅ Built | Detection rules written and tested; saved browser choice; detection **not switched on** for account settings |
+| **Catalog freshness** | ✅ Built | CI fails when catalogs are out of sync with code |
+| **Navigation** | ✅ Built | All navigation labels show in chosen language |
+| **Page titles** | ✅ Built | Browser document titles and visible h1 headings translated |
+| **`<html lang>`** | ✅ Built | Language in use set from first paint |
+| **Live language change** | ✅ Built | Changing language works without page reload |
+| **Playwright locale** | ✅ Built | Fixed to English, independent of machine locale |
+| **Bundle licenses** | ✅ Built | Frontend bundle license texts generated and linked from About |
+| **Detection order** | ✅ Built & tested | Unit tests cover: browser saved choice, `fr-CA`, German then French, unknown language |
+
+### What remains planned (#385)
+
+The following parts of the spec are **not yet built**:
+- Account-based language and region settings
+- Region-based date/number formatting
+- Server refusal codes and translated messages
+- Full translation of all screens, modals, messages
+- Settings UI for language and region
+- Detection switched on (account settings override browser)
 
 ## Two settings
 
@@ -71,6 +96,8 @@ Everything goes through the browser's `Intl`, with the locale above.
 - **Tone**: "vous" in French, "tú" in Spanish. Spanish is neutral, based on Spain's usage.
 - **Terms** follow a glossary in the three languages, made from [CONTEXT.md](../CONTEXT.md) and the [words on screen](./gui/design.md#words-on-screen). It is written before the translations, and lives here.
 - **`<html lang>`** holds the language in use from the first paint.
+- **Browser document titles** are translated for every page, with user-created names (equipment, task, intervention labels) passed as values inside the message. The app name "OpenMaintenance" remains unchanged in all languages.
+- **Visible page titles and headings** are translated for every page. Static headings use the `<Trans>` macro. Dynamic headings with user-created names use ICU MessageFormat with the name passed as a value, translating the surrounding words but never the name itself.
 
 ### What the server refuses
 

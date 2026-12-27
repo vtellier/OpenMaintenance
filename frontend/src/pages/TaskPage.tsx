@@ -47,6 +47,7 @@ import {
 } from '@/lib/taskPage'
 import { triggerText } from '@/lib/taskRow'
 import { atHours } from '@/lib/timingText'
+import { Trans } from '@lingui/react/macro'
 
 const taskApi = new TaskApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -439,7 +440,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   if (gone) {
     return (
       <section className="page">
-        <h1>Not here any more</h1>
+        <h1><Trans>Not here any more</Trans></h1>
         <p><a className="button button--main" href={spacePath(slug)}>Go to Home</a></p>
       </section>
     )

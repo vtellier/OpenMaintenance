@@ -335,3 +335,127 @@ A number on the left of `&&` renders when it is `0`. Write a boolean: `{items.le
 - React docs: https://react.dev/learn ("Synchronizing with Effects", "You Might Not Need an Effect", "Keeping Components Pure")
 - The hooks rules: https://react.dev/reference/eslint-plugin-react-hooks
 - The Playwright skill, for the suite and its fixture: [`.agents/skills/non-regression-test/SKILL.md`](../non-regression-test/SKILL.md)
+
+## Internationalization (i18n) with Lingui
+
+OpenMaintenance uses [Lingui 6](https://lingui.dev) with Vite's native macro transform for translations. English is the source language; French and Spanish are in PO catalogs. **All user-facing text must be translatable.**
+
+### Adding translatable text
+
+#### In JSX (components and pages)
+
+Use the `<Trans>` macro from `@lingui/react/macro` for JSX content:
+
+```tsx
+import { Trans } from '@lingui/react/macro'
+
+// Simple text
+<h1><Trans>Dashboard</Trans></h1>
+
+// With placeholders (ICU MessageFormat)
+<p><Trans>Hello, {name}!</Trans></p>
+
+// With explicit plural forms
+<p>
+  <Trans>{count, plural, one {# item} other {# items}}</Trans>
+</p>
+```
+
+#### In plain TypeScript/JavaScript
+
+Use `i18n._()` from `@lingui/core` for non-JSX strings:
+
+```ts
+import { i18n } from '@lingui/core'
+
+// Simple message
+const title = i18n._('Delete equipment')
+
+// With placeholders
+const message = i18n._('Delete {0}?', { 0: equipmentName })
+```
+
+#### In lib modules
+
+For rules in `src/lib/`, use `i18n._()`:
+
+```ts
+import { i18n } from '@lingui/core'
+
+export function equipmentLoadError(err: unknown): string {
+  return i18n._('Failed to load equipment: {0}', { 0: String(err) })
+}
+```
+
+### Extracting and updating translations
+
+After adding or changing messages:
+
+```bash
+cd frontend
+pnpm lingui:extract   # Extract messages from source to src/locales/{locale}/messages.po
+pnpm lingui:compile   # Compile PO catalogs to TypeScript for runtime
+pnpm lingui:check     # Verify catalogs are in sync with code (runs in CI)
+```
+
+The extractor writes English source messages to `src/locales/en/messages.po` and preserves translations in `fr/messages.po` and `es/messages.po`.
+
+### Catalog structure
+
+```
+frontend/src/locales/
+├── en/
+│   └── messages.po    # Source language (English), auto-updated
+├── fr/
+│   └── messages.po    # French translations
+└── es/
+    └── messages.po    # Spanish translations
+```
+
+### ICU MessageFormat
+
+Lingui uses [ICU MessageFormat](https://formatjs.io/docs/core-concepts/icu-syntax/) for plurals and selectors:
+
+- **Plurals:** `{count, plural, one {# item} other {# items}}`
+- **Select:** `{gender, select, male {He} female {She} other {They}}`
+
+French and Spanish require a third plural form "many" for millions.
+
+### Adding context for translators
+
+Use `/* lingui-set */` directives:
+
+```tsx
+// lingui-set context="equipment" comment="Equipment detail page headings"
+import { Trans } from '@lingui/react/macro'
+
+<h1><Trans>Equipment details</Trans></h1>
+```
+
+### Important rules
+
+1. **Never concatenate strings** — each sentence must be one translatable unit:
+   ```tsx
+   // ❌ Bad: "Save " + name
+   // ✅ Good: <Trans>Save {name}</Trans>
+   ```
+
+2. **Never embed HTML in messages** — use React components:
+   ```tsx
+   // ❌ Bad: i18n._('Click <strong>here</strong>')
+   // ✅ Good: <Trans>Click <strong>here</strong></Trans>
+   ```
+
+3. **Use explicit IDs for messages referenced by tests**
+
+4. **Run `pnpm lingui:check` before committing** — CI fails if catalogs are out of sync
+
+### Testing i18n
+
+Unit tests test i18n-aware functions through their public API. Playwright specs fix the locale to English via `tests/fixtures.ts`.
+
+### References
+
+- [Lingui installation guide](https://lingui.dev/installation)
+- [ICU MessageFormat guide](https://lingui.dev/guides/message-format)
+- [Message extraction](https://lingui.dev/guides/message-extraction)

@@ -33,6 +33,7 @@ import type { ResultLine } from '@/lib/logWorkResult'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { timingText } from '@/lib/timingText'
+import { Trans } from '@lingui/react/macro'
 
 const taskApi = new TaskApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -381,7 +382,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
 
   return (
     <section className="page log-work">
-      <h1 ref={stepTitle} tabIndex={-1}>Log work</h1>
+      <h1 ref={stepTitle} tabIndex={-1}><Trans>Log work</Trans></h1>
       <p className="log-work__lead">Tick everything you did. You give the date and place once.</p>
       <input
         type="search"

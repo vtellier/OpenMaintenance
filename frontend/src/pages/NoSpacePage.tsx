@@ -7,6 +7,7 @@ import { Icon } from '@/components/icons'
 import { useNewSpace } from '@/hooks/useNewSpace'
 import { accountViewOf } from '@/lib/passwordForm'
 import { MAX_SPACE_NAME } from '@/lib/spaces'
+import { i18n } from '@lingui/core'
 
 const accountsApi = new AccountsApi(apiConfig)
 
@@ -50,7 +51,7 @@ export function NoSpacePage() {
       <a className="icon-button first-space__gear" href="/settings" aria-label="Settings">
         <Icon name="gear" />
       </a>
-      <h1>{username === null ? 'Welcome.' : 'Welcome, ' + username + '.'}</h1>
+      <h1>{username === null ? i18n._('Welcome.') : i18n._('Welcome, {0}.', { 0: username })}</h1>
       <p>You are not in any space yet. A space holds equipment and their maintenance, shared with the people you invite.</p>
       <form className="first-space__form" onSubmit={onSubmit}>
         <div className="form-field first-space__field">

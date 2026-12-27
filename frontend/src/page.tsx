@@ -10,6 +10,7 @@ import { landingOf, landingSpace, legacySpacePage, parseSpaceAddress, spacePage,
 import type { SpacePageKind } from '@/lib/spaceAddress'
 import { readLastSpace, writeLastSpace } from '@/lib/lastSpace'
 import { toEquipmentRow } from '@/lib/rows'
+import { i18n } from '@lingui/core'
 import { AgentsPage } from '@/pages/AgentsPage'
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
 import { DashboardPage } from '@/pages/DashboardPage'
@@ -128,7 +129,7 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
       // shell's <main>.
       return {
         description: 'Home — upcoming and overdue maintenance tasks',
-        title: 'Home | OpenMaintenance',
+        title: i18n._('Home | OpenMaintenance'),
         view: (
           <AppShell currentPath={currentPath} slug={slug} spaces={spaces}>
             <DashboardPage slug={slug} spaceName={spaceName} spaces={spaces} />
@@ -137,46 +138,46 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
       }
     }
     case 'equipments':
-      return { description: 'All equipment', title: 'Equipment | OpenMaintenance', view: shell(<EquipmentsPage slug={slug} />) }
+      return { description: 'All equipment', title: i18n._('Equipment | OpenMaintenance'), view: shell(<EquipmentsPage slug={slug} />) }
     case 'history':
-      return { description: 'History of all jobs', title: 'History | OpenMaintenance', view: shell(<HistoryPage slug={slug} />) }
+      return { description: 'History of all jobs', title: i18n._('History | OpenMaintenance'), view: shell(<HistoryPage slug={slug} />) }
     case 'past-work': {
       const label = name ?? `Job #${page.id}`
-      return { description: `${label} — past work`, title: `${label} | OpenMaintenance`, view: shell(<PastWorkPage slug={slug} interventionId={page.id} nameHint={name} />) }
+      return { description: `${label} — past work`, title: i18n._("{0} | OpenMaintenance", { 0: label }), view: shell(<PastWorkPage slug={slug} interventionId={page.id} nameHint={name} />) }
     }
     case 'space':
-      return { description: 'Space settings', title: 'Space settings | OpenMaintenance', view: shell(<SpacePage slug={slug} />) }
+      return { description: 'Space settings', title: i18n._('Space settings | OpenMaintenance'), view: shell(<SpacePage slug={slug} />) }
     case 'space-delete':
-      return { description: 'Delete the space', title: 'Delete space | OpenMaintenance', view: shell(<SpaceDeletePage slug={slug} />) }
+      return { description: 'Delete the space', title: i18n._('Delete space | OpenMaintenance'), view: shell(<SpaceDeletePage slug={slug} />) }
     case 'task': {
       const label = name ?? `Task #${page.id}`
-      return { description: `${label} details`, title: `${label} | OpenMaintenance`, view: shell(<TaskPage slug={slug} taskId={page.id} nameHint={name} />) }
+      return { description: `${label} details`, title: i18n._("{0} | OpenMaintenance", { 0: label }), view: shell(<TaskPage slug={slug} taskId={page.id} nameHint={name} />) }
     }
     case 'set-aside':
-      return { description: 'Tasks set aside', title: "Can't do yet | OpenMaintenance", view: shell(<SetAsidePage slug={slug} />) }
+      return { description: 'Tasks set aside', title: i18n._("Can't do yet | OpenMaintenance"), view: shell(<SetAsidePage slug={slug} />) }
     case 'log':
-      return { description: 'Log work — choose the jobs', title: 'Log work | OpenMaintenance', view: shell(<LogWorkPage slug={slug} />) }
+      return { description: 'Log work — choose the jobs', title: i18n._('Log work | OpenMaintenance'), view: shell(<LogWorkPage slug={slug} />) }
     case 'search': {
       const spaceName = spaces?.find(s => s.slug === slug)?.name ?? null
-      return { description: 'Search everything written in the space', title: 'Search | OpenMaintenance', view: shell(<SearchPage slug={slug} spaceName={spaceName} />) }
+      return { description: 'Search everything written in the space', title: i18n._('Search | OpenMaintenance'), view: shell(<SearchPage slug={slug} spaceName={spaceName} />) }
     }
     case 'equipment':
       switch (page.view) {
         case 'detail': {
           const label = name ?? `Equipment #${page.id}`
-          return { description: `${label} details`, title: `${label} | OpenMaintenance`, view: shell(<EquipmentDetailPage slug={slug} equipmentId={page.id} tab={page.tab} />) }
+          return { description: `${label} details`, title: i18n._("{0} | OpenMaintenance", { 0: label }), view: shell(<EquipmentDetailPage slug={slug} equipmentId={page.id} tab={page.tab} />) }
         }
         case 'edit':
-          return { description: 'Edit equipment', title: 'Edit equipment | OpenMaintenance', view: shell(<EquipmentEditPage slug={slug} equipmentId={page.id} />) }
+          return { description: 'Edit equipment', title: i18n._('Edit equipment | OpenMaintenance'), view: shell(<EquipmentEditPage slug={slug} equipmentId={page.id} />) }
         case 'hours':
-          return { description: 'Update hour meter reading', title: 'Update hours | OpenMaintenance', view: shell(<EquipmentHoursPage slug={slug} equipmentId={page.id} />) }
+          return { description: 'Update hour meter reading', title: i18n._('Update hours | OpenMaintenance'), view: shell(<EquipmentHoursPage slug={slug} equipmentId={page.id} />) }
         case 'correct-hours':
-          return { description: 'Correct hour meter reading', title: 'Correct reading | OpenMaintenance', view: shell(<EquipmentCorrectHoursPage slug={slug} equipmentId={page.id} />) }
+          return { description: 'Correct hour meter reading', title: i18n._('Correct reading | OpenMaintenance'), view: shell(<EquipmentCorrectHoursPage slug={slug} equipmentId={page.id} />) }
         case 'delete':
-          return { description: 'Delete equipment', title: 'Delete equipment | OpenMaintenance', view: shell(<EquipmentDeletePage slug={slug} equipmentId={page.id} />) }
+          return { description: 'Delete equipment', title: i18n._('Delete equipment | OpenMaintenance'), view: shell(<EquipmentDeletePage slug={slug} equipmentId={page.id} />) }
         case 'report': {
           const label = name ?? `Equipment #${page.id}`
-          return { description: `${label} report`, title: `${label} report | OpenMaintenance`, view: shell(<EquipmentReportPage slug={slug} equipmentId={page.id} />) }
+          return { description: `${label} report`, title: i18n._("{0} report | OpenMaintenance", { 0: label }), view: shell(<EquipmentReportPage slug={slug} equipmentId={page.id} />) }
         }
       }
   }
@@ -186,7 +187,7 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
 function noSpacePage(pathname: string, spaces: Space[] | null): Page {
   return {
     description: 'Home — upcoming and overdue maintenance tasks',
-    title: 'Home | OpenMaintenance',
+    title: i18n._('Home | OpenMaintenance'),
     view: <App currentPath={pathname} slug={null} spaces={spaces}><NoSpacePage /></App>,
   }
 }
@@ -195,7 +196,7 @@ function noSpacePage(pathname: string, spaces: Space[] | null): Page {
 function spacesUnreadablePage(pathname: string): Page {
   return {
     description: 'Home — upcoming and overdue maintenance tasks',
-    title: 'Home | OpenMaintenance',
+    title: i18n._('Home | OpenMaintenance'),
     view: (
       <App currentPath={pathname} slug={null} spaces={null}>
         <section className="page">
@@ -215,7 +216,7 @@ function isForeignSpace(spaces: Space[] | null, slug: string): spaces is Space[]
 function spaceNotFoundPage(pathname: string, spaces: Space[]): Page {
   return {
     description: 'Space not found',
-    title: 'Space not found | OpenMaintenance',
+    title: i18n._('Space not found | OpenMaintenance'),
     view: <AppShell currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SpaceNotFound /></AppShell>,
   }
 }
@@ -245,7 +246,7 @@ function spaceOwnPage(slug: string, page: 'space' | 'space-delete', rest: string
   if (screen === 'not-found') {
     return {
       description: `There is no route for ${pathname}.`,
-      title: 'Not Found | OpenMaintenance',
+      title: i18n._('Not Found | OpenMaintenance'),
       view: <AppShell currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><NotFound path={pathname} /></AppShell>,
     }
   }
@@ -369,7 +370,7 @@ export async function routeToPage(url: string): Promise<Page> {
     const slug = chooseSpace(spaces)
     return {
       description: 'App settings',
-      title: 'Settings | OpenMaintenance',
+      title: i18n._('Settings | OpenMaintenance'),
       view: <App currentPath={pathname} slug={slug} spaces={spaces}><SettingsPage slug={slug} /></App>,
     }
   }
@@ -378,7 +379,7 @@ export async function routeToPage(url: string): Promise<Page> {
     const spaces = await loadSpaces()
     return {
       description: 'Change your password',
-      title: 'Change password | OpenMaintenance',
+      title: i18n._('Change password | OpenMaintenance'),
       view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><ChangePasswordPage /></App>,
     }
   }
@@ -387,7 +388,7 @@ export async function routeToPage(url: string): Promise<Page> {
     const spaces = await loadSpaces()
     return {
       description: 'Turn the second factor on, or make new recovery codes',
-      title: 'Second factor | OpenMaintenance',
+      title: i18n._('Second factor | OpenMaintenance'),
       view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SecondFactorPage /></App>,
     }
   }
@@ -396,7 +397,7 @@ export async function routeToPage(url: string): Promise<Page> {
     const spaces = await loadSpaces()
     return {
       description: 'Connect AI agents and revoke their access',
-      title: 'AI agents | OpenMaintenance',
+      title: i18n._('AI agents | OpenMaintenance'),
       view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><AgentsPage /></App>,
     }
   }
@@ -406,7 +407,7 @@ export async function routeToPage(url: string): Promise<Page> {
   if (pathname === '/sign-in') {
     return {
       description: 'Sign in to OpenMaintenance',
-      title: 'Sign in | OpenMaintenance',
+      title: i18n._('Sign in | OpenMaintenance'),
       view: <SignInPage />,
     }
   }
@@ -414,7 +415,7 @@ export async function routeToPage(url: string): Promise<Page> {
   if (pathname === '/set-password') {
     return {
       description: 'Choose a password',
-      title: 'Set password | OpenMaintenance',
+      title: i18n._('Set password | OpenMaintenance'),
       view: <SetPasswordPage />,
     }
   }
@@ -422,7 +423,7 @@ export async function routeToPage(url: string): Promise<Page> {
   if (pathname === '/invite') {
     return {
       description: 'Join this OpenMaintenance',
-      title: 'Invite | OpenMaintenance',
+      title: i18n._('Invite | OpenMaintenance'),
       view: <InvitePage />,
     }
   }
@@ -432,7 +433,7 @@ export async function routeToPage(url: string): Promise<Page> {
   const spaces = await loadSpaces()
   return {
     description: `There is no route for ${pathname}.`,
-    title: 'Not Found | OpenMaintenance',
+    title: i18n._('Not Found | OpenMaintenance'),
     view: <AppShell currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><NotFound path={pathname} /></AppShell>,
   }
 }

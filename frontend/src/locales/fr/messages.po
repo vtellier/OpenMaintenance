@@ -1,0 +1,223 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr\n"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Home | OpenMaintenance"
+msgstr "Accueil | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Equipment | OpenMaintenance"
+msgstr "Équipement | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "History | OpenMaintenance"
+msgstr "Historique | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: label
+#: src/page.tsx
+msgid "{0} | OpenMaintenance"
+msgstr "{0} | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Space settings | OpenMaintenance"
+msgstr "Paramètres de l'espace | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Delete space | OpenMaintenance"
+msgstr "Supprimer l'espace | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Can't do yet | OpenMaintenance"
+msgstr "Pas encore faisable | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Log work | OpenMaintenance"
+msgstr "Saisir une intervention | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Search | OpenMaintenance"
+msgstr "Rechercher | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Edit equipment | OpenMaintenance"
+msgstr "Modifier l'équipement | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Update hours | OpenMaintenance"
+msgstr "Mettre à jour les heures | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Correct reading | OpenMaintenance"
+msgstr "Corriger la lecture | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Delete equipment | OpenMaintenance"
+msgstr "Supprimer l'équipement | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: label
+#: src/page.tsx
+msgid "{0} report | OpenMaintenance"
+msgstr "Rapport {0} | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Space not found | OpenMaintenance"
+msgstr "Espace non trouvé | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Not Found | OpenMaintenance"
+msgstr "Non trouvé | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Settings | OpenMaintenance"
+msgstr "Paramètres | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Change password | OpenMaintenance"
+msgstr "Changer le mot de passe | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Second factor | OpenMaintenance"
+msgstr "Deuxième facteur | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "AI agents | OpenMaintenance"
+msgstr "Agents IA | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Sign in | OpenMaintenance"
+msgstr "Connexion | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Set password | OpenMaintenance"
+msgstr "Définir le mot de passe | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Invite | OpenMaintenance"
+msgstr "Invitation | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/pages/NoSpacePage.tsx
+msgid "Welcome."
+msgstr "Bienvenue."
+
+#. js-lingui-explicit-id
+#. placeholder {0}: username
+#: src/pages/NoSpacePage.tsx
+msgid "Welcome, {0}."
+msgstr "Bienvenue, {0}."
+
+#. js-lingui-explicit-id
+#. placeholder {0}: space.name
+#: src/pages/SpaceDeletePage.tsx
+msgid "Delete {0}?"
+msgstr "Supprimer {0} ?"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Space not found."
+msgstr "Espace introuvable."
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "This space does not exist, or you are not a member of it."
+msgstr "Cet espace n'existe pas ou vous n'en faites pas partie."
+
+#. js-lingui-explicit-id
+#. placeholder {0}: path
+#: src/components/NotFound.tsx
+msgid "Nothing lives at {0}"
+msgstr "Rien ne se trouve à {0}"
+
+#: src/pages/AgentsPage.tsx
+msgid "AI agents"
+msgstr "Agents IA"
+
+#: src/pages/SetAsidePage.tsx
+msgid "Can't do yet"
+msgstr "Pas encore faisable"
+
+#: src/pages/ChangePasswordPage.tsx
+msgid "Change password"
+msgstr "Changer le mot de passe"
+
+#: src/pages/EquipmentCorrectHoursPage.tsx
+msgid "Correct reading"
+msgstr "Corriger la lecture"
+
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Delete equipment"
+msgstr "Supprimer l'équipement"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Edit equipment"
+msgstr "Modifier l'équipement"
+
+#: src/components/NavBar.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Equipment"
+msgstr "Équipement"
+
+#: src/components/NavBar.tsx
+#: src/pages/HistoryPage.tsx
+msgid "History"
+msgstr "Historique"
+
+#: src/components/NavBar.tsx
+msgid "Home"
+msgstr "Accueil"
+
+#: src/components/LogWorkStep2.tsx
+#: src/components/NavBar.tsx
+#: src/pages/LogWorkPage.tsx
+msgid "Log work"
+msgstr "Saisir une intervention"
+
+#: src/pages/PastWorkPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Not here any more"
+msgstr "Plus ici"
+
+#: src/components/NavBar.tsx
+#: src/pages/SearchPage.tsx
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Second factor"
+msgstr "Double facteur"
+
+#: src/components/NavBar.tsx
+#: src/pages/SettingsPage.tsx
+msgid "Settings"
+msgstr "Paramètres"
+
+#: src/pages/EquipmentHoursPage.tsx
+msgid "Update hours"
+msgstr "Mettre à jour les heures"

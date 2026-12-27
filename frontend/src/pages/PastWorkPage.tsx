@@ -25,6 +25,7 @@ import type { ReadingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
+import { Trans } from '@lingui/react/macro'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
@@ -196,7 +197,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
   if (gone) {
     return (
       <section className="page">
-        <h1>Not here any more</h1>
+        <h1><Trans>Not here any more</Trans></h1>
         <p><a className="button button--main" href={spacePath(slug)}>Go to Home</a></p>
       </section>
     )

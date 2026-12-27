@@ -9,6 +9,7 @@ import { deleteEquipment, deleteEquipmentQuestion } from '@/lib/equipmentForm'
 import { DECOMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import { toEquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
+import { Trans } from '@lingui/react/macro'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const taskApi = new TaskApi(apiConfig)
@@ -77,7 +78,7 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
   else {
     content = (
       <>
-        <h1>Delete equipment</h1>
+        <h1><Trans>Delete equipment</Trans></h1>
 
         {error && <div className="flash flash--error">{error}</div>}
 
