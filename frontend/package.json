@@ -15,15 +15,23 @@
     "test:ui": "playwright test --ui",
     "test:prod": "scripts/test-prod.sh",
     "test:sign-in": "scripts/test-prod.sh --config=playwright.sign-in.config.ts",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "lingui:extract": "lingui extract",
+    "lingui:compile": "lingui compile",
+    "lingui:check": "lingui check sync"
   },
   "dependencies": {
+    "@lingui/core": "^6.0.0",
+    "@lingui/react": "^6.0.0",
     "emoji-picker-element": "^1.30.2",
     "emoji-picker-element-data": "^1.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@lingui/cli": "^6.0.0",
+    "@lingui/format-po": "^6.0.0",
+    "@lingui/vite-plugin": "^6.0.0",
     "@openapitools/openapi-generator-cli": "^2.44.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.8",

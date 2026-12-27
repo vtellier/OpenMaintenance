@@ -3,6 +3,11 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { lingui } from '@lingui/vite-plugin'
+
+// Only apply Lingui plugin during build/dev, not during tests
+// Vitest uses Vite internally and we don't want Lingui to process test files
+const isTest = process.env.NODE_ENV === 'test' || process.argv.some(arg => arg.includes('vitest'))
 
 // Timezones the unit tests run under: UTC, two east of it (UTC+1/+2 and
 // UTC+14) and two west (UTC−5/−4 and UTC−11).
@@ -19,7 +24,10 @@ function getVersion(): string {
 }
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    ...(isTest ? [] : [lingui({ macroTransform: true })]),
+  ],
   server: {
     host: '127.0.0.1',
     port: 5173,
