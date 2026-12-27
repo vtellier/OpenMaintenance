@@ -21,6 +21,7 @@ msgid "History | OpenMaintenance"
 msgstr "Historique | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#. placeholder {0}: label
 #: src/page.tsx
 msgid "{0} | OpenMaintenance"
 msgstr "{0} | OpenMaintenance"
@@ -71,6 +72,7 @@ msgid "Delete equipment | OpenMaintenance"
 msgstr "Supprimer l'équipement | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#. placeholder {0}: label
 #: src/page.tsx
 msgid "{0} report | OpenMaintenance"
 msgstr "Rapport {0} | OpenMaintenance"
