@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -113,5 +114,71 @@ func TestMCPRead_EquipmentsAreTheAppsOwn(t *testing.T) {
 	}
 	if reason := refusalOf(t, session, "list_equipments", args{"space": ""}); !strings.Contains(reason, "slug") {
 		t.Errorf("an empty space: %q", reason)
+	}
+}
+
+// names is the name of each row of a list in an answer.
+func names(t *testing.T, out map[string]any, key string) []string {
+	t.Helper()
+	rows, ok := out[key].([]any)
+	if !ok {
+		t.Fatalf("no %s in %v", key, out)
+	}
+	found := []string{}
+	for _, r := range rows {
+		found = append(found, fmt.Sprint(r.(map[string]any)["name"]))
+	}
+	slices.Sort(found)
+	return found
+}
+
+func TestMCPRead_GroupsAndTasksAreTheAppsOwn(t *testing.T) {
+	w := newMCPWorld(t)
+	group := w.add(t, w.alice, "/api/spaces/my-space/groups", args{"name": "Winches"})
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "group_id": group})
+	old := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Old engine", "commissioned_at": "2010-01-01", "decommissioned_at": "2011-01-01"})
+	w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Late", "equipment_id": engine, "kind": "expiry", "current_expiry_date": day(-10)})
+	w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Soon", "equipment_id": engine, "kind": "expiry", "current_expiry_date": day(1)})
+	unknown := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Unknown", "equipment_id": engine, "months_interval": 6})
+	w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Gone", "equipment_id": old, "months_interval": 6})
+	session := w.reader(t)
+
+	groups := answer(t, session, "list_groups", args{"space": "my-space"})
+	same(t, "list_groups", groups["groups"], w.fromAPI(t, "/api/spaces/my-space/groups"))
+
+	all := answer(t, session, "list_tasks", args{"space": "my-space"})
+	same(t, "tasks of the space", all["tasks"], w.fromAPI(t, "/api/spaces/my-space/tasks"))
+	ofOne := answer(t, session, "list_tasks", args{"equipment_id": old})
+	same(t, "tasks of an equipment", ofOne["tasks"], w.fromAPI(t, fmt.Sprintf("/api/equipments/%d/tasks", old)))
+
+	for status, want := range map[string][]string{"overdue": {"Late"}, "due_soon": {"Soon"}, "incomplete": {"Unknown"}, "ok": {}} {
+		got := answer(t, session, "list_tasks", args{"space": "my-space", "due_status": status})
+		if found := names(t, got, "tasks"); !slices.Equal(found, want) {
+			t.Errorf("%s: %v, want %v", status, found, want)
+		}
+	}
+	// The filter follows the user's today.
+	later := answer(t, session, "list_tasks", args{"equipment_id": engine, "due_status": "overdue", "today": day(1)})
+	if found := names(t, later, "tasks"); !slices.Equal(found, []string{"Late", "Soon"}) {
+		t.Errorf("overdue tomorrow: %v", found)
+	}
+
+	one := answer(t, session, "get_task", args{"id": unknown})
+	same(t, "get_task", one["task"], w.fromAPI(t, fmt.Sprintf("/api/tasks/%d", unknown)))
+	if text := fmt.Sprint(one); !strings.Contains(text, "missing:[") {
+		t.Errorf("the missing value: %s", text)
+	}
+
+	for _, tt := range []struct {
+		arguments args
+		want      string
+	}{
+		{args{}, "Give either space or equipment_id."},
+		{args{"space": "my-space", "equipment_id": engine}, "Give either space or equipment_id."},
+		{args{"space": "my-space", "due_status": "late"}, "due_status must be overdue, incomplete, due_soon or ok."},
+	} {
+		if got := refusalOf(t, session, "list_tasks", tt.arguments); got != tt.want {
+			t.Errorf("%v: %q, want %q", tt.arguments, got, tt.want)
+		}
 	}
 }

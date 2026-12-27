@@ -13,7 +13,7 @@ import (
 
 // tools are every tool there is. Add one with define, and its level case and
 // two-space case to backend/mcp_test.go.
-var tools = []tool{listSpaces, listEquipments, getEquipment}
+var tools = []tool{listSpaces, listEquipments, getEquipment, listGroups, listTasks, getTask}
 
 // tool is one tool: its name, the level it takes, the API routes it may call,
 // and how to add it to the server of a caller.
