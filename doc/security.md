@@ -37,6 +37,7 @@ The [MCP server](./mcp.md) is on by default and opens nothing until someone crea
   - what it saves can differ from what it showed: a misread interval, a wrong page, a date it should have asked for;
   - the app's rules refuse what you could not type yourself, not what is wrong: the only extra check is that a task name is not used twice on an equipment, which the agent can override;
   - nothing in the app marks what an agent added. Read the equipment's program after it saved, against the manual.
+- **Delete access lets an agent destroy data.** It can delete equipments with their whole history, documents and photos, groups, tasks and interventions. It is told to get your agreement first, and the app cannot enforce it. Deleting an equipment needs its exact name beside its id, which catches a wrong id, not an agent set on deleting: it can read the name. There is no undo: only a backup brings the data back. Give it to a token only for the time you need it.
 - **The server's log keeps one line per change** an agent made: account, token name, tool, kind and ids, no contents ([mcp.md](./mcp.md#log)). It tells which rows to check, not what they held before. Undoing is by hand, or by restoring a backup.
 - **To let an agent only look**, give its token read access: it then has no tool that changes anything.
 - **A hostile document can try to steer an agent**, such as a manual with hidden instructions. That is why delete access is off by default.
