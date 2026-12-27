@@ -82,6 +82,10 @@ jobs:
         working-directory: frontend
         run: pnpm run build
 
+      - name: Check translation catalogs are up to date
+        working-directory: frontend
+        run: pnpm lingui:check
+
       - name: Typecheck frontend
         working-directory: frontend
         run: pnpm run typecheck
