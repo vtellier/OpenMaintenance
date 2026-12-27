@@ -326,6 +326,33 @@ func TestMCPDelete_AnInterventionSaysWhenTheReadingIsInDoubt(t *testing.T) {
 	}
 }
 
+func TestMCPDelete_ATaskSaysWhenTheReadingIsInDoubt(t *testing.T) {
+	w := newMCPWorld(t)
+	engine, _ := w.jobsAt(t)
+	task := func(name string, hours ...float64) int {
+		id := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": name, "equipment_id": engine, "hours_interval": 100})
+		for _, h := range hours {
+			w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"task_id": id, "date": day(0), "hours_at": h})
+		}
+		return id
+	}
+	oil, filter, belt := task("Oil", 110), task("Filter", 130, 130), task("Belt", 130)
+	session := w.deleter(t)
+
+	// Not behind the reading, then behind it with another job left that is.
+	for _, id := range []int{oil, filter} {
+		if out := answer(t, session, "delete_task", args{"id": id}); out["warning"] != nil {
+			t.Errorf("answer = %v", out)
+		}
+	}
+	if out := answer(t, session, "delete_task", args{"id": belt}); out["warning"] != inDoubt {
+		t.Errorf("warning = %v", out["warning"])
+	}
+	if got := w.equipment(t, engine); got["hours"] != 130.0 {
+		t.Errorf("the reading moved: %v", got["hours"])
+	}
+}
+
 func TestMCPDelete_AnHourMeterReplacementIsRefused(t *testing.T) {
 	w := newMCPWorld(t)
 	engine, _ := w.jobsAt(t)

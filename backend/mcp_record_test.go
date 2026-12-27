@@ -156,9 +156,9 @@ func TestMCPRecord_AJobWithAnotherEquipmentThanItsTasksIsRefused(t *testing.T) {
 		args{"interventions": []any{args{"task_id": oil, "equipment_id": other, "date": day(0)}}}, http.StatusCreated)
 }
 
-// Editing a job raises the reading from its hours_at, as in the app. When the
-// call sent nothing of the reading, the answer says so.
-func TestMCPRecord_AnUnrelatedChangeThatRaisesTheReadingSaysSo(t *testing.T) {
+// A call that sends nothing of the reading leaves it alone: the hours_at the
+// job keeps may be one the user has corrected since.
+func TestMCPRecord_AnUnrelatedChangeLeavesTheReadingAlone(t *testing.T) {
 	w := newMCPWorld(t)
 	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "tracks_hours": true, "hours": 100})
 	id := w.add(t, w.alice, "/api/spaces/my-space/interventions", args{
@@ -170,19 +170,16 @@ func TestMCPRecord_AnUnrelatedChangeThatRaisesTheReadingSaysSo(t *testing.T) {
 
 	out := answer(t, session, "update_intervention", args{"id": id, "comments": "x"})
 
-	want := "This change raised the equipment's hour-meter reading to 5000 h, the hours_at already recorded on this intervention. Tell the user to check it in the app, where a wrong reading is corrected."
-	if out["warning"] != want {
-		t.Errorf("warning = %v", out["warning"])
+	if got := w.equipment(t, engine); got["hours"] != 500.0 {
+		t.Errorf("hours = %v, want 500", got["hours"])
 	}
-	if _, ok := out["intervention"].(map[string]any)["reading_raised"]; ok {
-		t.Errorf("the warning stays in the intervention: %v", out)
+	if got := out["intervention"].(map[string]any); got["comments"] != "x" || got["hours_at"] != 5000.0 || out["warning"] != nil {
+		t.Errorf("answer = %v", out)
 	}
-	// Nothing raised, nothing to say; nor when the call sends the reading.
-	if out := answer(t, session, "update_intervention", args{"id": id, "comments": "y"}); out["warning"] != nil {
-		t.Errorf("not raised: %v", out["warning"])
-	}
-	if out := answer(t, session, "update_intervention", args{"id": id, "hours_at": 6000}); out["warning"] != nil {
-		t.Errorf("sent: %v", out["warning"])
+	// Sending the reading raises it, as before.
+	answer(t, session, "update_intervention", args{"id": id, "hours_at": 6000})
+	if got := w.equipment(t, engine); got["hours"] != 6000.0 {
+		t.Errorf("hours = %v, want 6000", got["hours"])
 	}
 }
 
