@@ -69,6 +69,8 @@ test('Account leads to AI agents, which lists the tokens and revokes one after a
   await expect(row(page, 'Claude')).toHaveCount(0)
   await expect(row(page, 'Mistral')).toBeVisible()
   expect(await mcpStatus(claude)).toBe(401)
+  // The button that had the focus is gone with its row.
+  await expect(page.getByRole('heading', { level: 1, name: 'AI agents' })).toBeFocused()
 
   await page.getByRole('link', { name: '← Back' }).click()
   await expect(page).toHaveURL(/\/settings$/)
@@ -138,7 +140,9 @@ test('Connect an agent shows the address and the token once, with the steps', as
   await create.click()
   await expect(dialog).toHaveCount(0)
 
-  await expect(page.getByText('The token is shown only once.')).toBeVisible()
+  // The focus goes to what is shown only once, so that it is read out.
+  await expect(page.getByRole('region', { name: 'Your new token' })).toBeFocused()
+  await expect(page.getByText('leaving this page, or connecting another agent, loses it.')).toBeVisible()
   const address = new URL('/mcp', page.url()).href
   await expect(page.getByLabel('Server address', { exact: true })).toHaveValue(address)
   const token = await page.getByLabel('Token', { exact: true }).inputValue()
@@ -154,10 +158,25 @@ test('Connect an agent shows the address and the token once, with the steps', as
   await expect(page.getByRole('heading', { name: 'Mistral', exact: true })).toBeVisible()
   await expect(page.getByText('Add custom connector')).toBeVisible()
   await expect(page.getByText('Custom MCP Connector')).toBeVisible()
+  await expect(page.getByText('Claude needs the address to be public, on port 443.')).toBeVisible()
+  await expect(page.getByText('Organization settings > Connectors')).toBeVisible()
 
   await expect(row(page, 'Claude')).toContainText('Read and change')
   await expect(row(page, 'Claude')).toContainText('Our boat')
   expect(await mcpStatus(token)).toBe(200)
+
+  // A second token takes the first one's place, as the notice says.
+  const second = await fillConnect(page, 'Mistral', 'Our boat')
+  await second.getByRole('button', { name: 'Create token' }).click()
+  await expect(second).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Your new token' })).toBeFocused()
+  await expect(page.getByLabel('Token', { exact: true })).toHaveCount(1)
+  await expect(page.getByLabel('Token', { exact: true })).not.toHaveValue(token)
+
+  // A browser may keep the page it leaves and show it again on Back. Playwright's
+  // Chromium does not, so the event it would get is sent here.
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })))
+  await expect(page.getByLabel('Token', { exact: true })).toHaveCount(0)
 
   // Leaving the page loses the token: Back does not bring it again.
   await page.getByRole('link', { name: '← Back' }).click()

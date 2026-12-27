@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { AccountsApi, SpacesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -32,6 +32,8 @@ export function AgentsPage() {
   const [busy, setBusy] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [created, setCreated] = useState<Created | null>(null)
+  // Where the focus goes when the Revoke button that had it leaves with its row.
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
   // A browser can keep a page it left and show it again on Back: the token
   // must not be in it.
@@ -109,7 +111,7 @@ export function AgentsPage() {
   return (
     <section className="page">
       <a href="/settings" className="back-link">&larr; Back</a>
-      <h1>AI agents</h1>
+      <h1 ref={headingRef} tabIndex={-1}>AI agents</h1>
       <p className="page__hint">An AI agent such as Claude or Mistral can read and change your data, within what you choose here. It uses a token, never your password.</p>
       {unreachableOnline(window.location) && (
         <div className="flash flash--warning agents__warning">
@@ -127,6 +129,7 @@ export function AgentsPage() {
           confirmLabel="Revoke"
           error={revokeError}
           busy={busy}
+          replacementRef={headingRef}
           onKeep={() => setRevoking(null)}
           onDelete={onRevoke}
         />
@@ -233,6 +236,12 @@ function CopyField({ label, value, status, onCopy }: { label: string, value: str
 function CreatedToken({ token }: { token: string }) {
   // The clipboard holds one of the two: only the last Copy says anything.
   const [copy, setCopy] = useState<{ label: string, status: string }>({ label: '', status: '' })
+  const onceId = useId()
+
+  // The token shows only once: the focus goes to it, so that it is read out.
+  // After the dialog's close, which gives the focus back to its button.
+  const sectionRef = useRef<HTMLElement>(null)
+  useEffect(() => sectionRef.current?.focus(), [])
 
   async function onCopy(label: string, value: string) {
     try {
@@ -249,8 +258,8 @@ function CreatedToken({ token }: { token: string }) {
   )
 
   return (
-    <section className="agents__created" aria-label="Your new token">
-      <p className="agents__once">The token is shown only once. Copy it now: leaving this page loses it.</p>
+    <section className="agents__created" ref={sectionRef} tabIndex={-1} aria-label="Your new token" aria-describedby={onceId}>
+      <p id={onceId} className="agents__once">The token is shown only once. Copy it now: leaving this page, or connecting another agent, loses it.</p>
       {field('Server address', serverAddressOf(window.location.origin))}
       {field('Token', token)}
       <AgentSteps />
@@ -269,7 +278,8 @@ function AgentSteps() {
         <li>For the sign-in, choose <strong>API key</strong>, paste the token and send it as <strong>Authorization: Bearer</strong>. With no <strong>API key</strong> choice, choose <strong>No sign-in</strong> and add, under <strong>Request headers</strong>, <code>authorization</code> with the value <code>Bearer</code>, a space, then the token.</li>
         <li>Select <strong>Add</strong>, then <strong>Connect</strong> if it shows.</li>
       </ol>
-      <p className="form-field__hint">On a Team or Enterprise plan, an Owner adds the connector for the whole organization, and everyone there then acts with your token.</p>
+      <p className="form-field__hint">Claude needs the address to be public, on port 443.</p>
+      <p className="form-field__hint">On a Team or Enterprise plan, an Owner adds the connector in <a href="https://claude.ai/admin-settings/connectors" target="_blank" rel="noreferrer">Organization settings &gt; Connectors</a>, for the whole organization, and everyone there then acts with your token.</p>
       <h2 className="agents__provider">Mistral</h2>
       <ol className="agents__steps">
         <li>In Mistral, open <strong>Connectors</strong>, select <strong>+ Add Connector</strong>, then the <strong>Custom MCP Connector</strong> tab.</li>

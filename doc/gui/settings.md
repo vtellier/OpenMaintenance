@@ -255,7 +255,7 @@ Path `/settings/agents`. Shown only when signed in, like the Change password pag
 - **Spaces**, by name; "No space left" for a token that reaches none;
 - **End**: "Ends 24 Mar 2027", "Ended 1 Dec" or "No end date", in the [date format](./design.md#dates-and-numbers);
 - **Last use**: "Last used 2 Jan", or "Never used";
-- **Revoke**, which asks first: "Revoke Claude?", "The agent that uses this token loses its access at once. This cannot be undone.", with **Revoke** in the danger style and **Keep it** focused. It sends `DELETE /api/account/tokens/{id}`, and the token leaves the list. A token already gone (`404`) counts as revoked.
+- **Revoke**, which asks first: "Revoke Claude?", "The agent that uses this token loses its access at once. This cannot be undone.", with **Revoke** in the danger style and **Keep it** focused. It sends `DELETE /api/account/tokens/{id}`, and the token leaves the list; the focus goes to the page's heading. A token already gone (`404`) counts as revoked.
 
 A list that cannot be loaded says "Could not load your tokens." with **Try again**.
 
@@ -275,9 +275,9 @@ A refusal keeps the dialog open with what was typed and shows the server's reaso
 
 ### After a token is created
 
-The page shows, above the list, until the page is left:
+The page shows, above the list, until the page is left or another token is created. It takes the focus.
 
-- "The token is shown only once. Copy it now: leaving this page loses it.";
+- "The token is shown only once. Copy it now: leaving this page, or connecting another agent, loses it.";
 - **Server address** (the address the page is open at, then `/mcp`) and **Token**, each with a **Copy** button. Where the browser gives no clipboard (plain HTTP), "Could not copy. Select it and copy it.";
 - **the steps for Claude** and **for Mistral**, below.
 
@@ -292,7 +292,7 @@ The steps, checked on 2026-12-27 against [Claude's documentation](https://claude
 3. For the sign-in, choose **API key**, paste the token and send it as **Authorization: Bearer**. With no **API key** choice, choose **No sign-in** and add, under **Request headers**, `authorization` with the value `Bearer`, a space, then the token.
 4. Select **Add**, then **Connect** if it shows.
 
-Under the steps: "On a Team or Enterprise plan, an Owner adds the connector for the whole organization, and everyone there then acts with your token."
+Under the steps: "Claude needs the address to be public, on port 443." and "On a Team or Enterprise plan, an Owner adds the connector in [Organization settings > Connectors](https://claude.ai/admin-settings/connectors), for the whole organization, and everyone there then acts with your token."
 
 **Mistral**
 
