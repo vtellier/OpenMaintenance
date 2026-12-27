@@ -182,3 +182,107 @@ func TestMCPRead_GroupsAndTasksAreTheAppsOwn(t *testing.T) {
 		}
 	}
 }
+
+// page is one answer of list_interventions.
+type page struct {
+	Interventions []struct {
+		ID   int    `json:"id"`
+		Date string `json:"date"`
+	} `json:"interventions"`
+	Total      int    `json:"total"`
+	More       bool   `json:"more"`
+	NextCursor string `json:"next_cursor"`
+}
+
+func interventionPage(t *testing.T, session *mcp.ClientSession, arguments args) page {
+	t.Helper()
+	raw, _ := json.Marshal(answer(t, session, "list_interventions", arguments))
+	var out page
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestMCPRead_InterventionsComeInPagesNewestFirst(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "tracks_hours": true, "hours": 500})
+	winch := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Winch"})
+	// 230 jobs on the engine, two a day so that dates tie, and one on the winch.
+	for start := 0; start < 230; start += 50 {
+		jobs := []args{}
+		for i := start; i < min(start+50, 230); i++ {
+			jobs = append(jobs, args{"equipment_id": engine, "exceptional_label": fmt.Sprintf("Job %d", i), "date": day(-1 - i/2)})
+		}
+		w.ok(t, w.alice, http.MethodPost, "/api/spaces/my-space/interventions/batch", args{"interventions": jobs}, http.StatusCreated)
+	}
+	w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"equipment_id": winch, "exceptional_label": "Grease", "date": day(-1)})
+	session := w.reader(t)
+
+	first := interventionPage(t, session, args{"space": "my-space"})
+	if len(first.Interventions) != 50 || first.Total != 231 || !first.More || first.NextCursor == "" {
+		t.Fatalf("first page: %d rows, total %d, more %v, cursor %q", len(first.Interventions), first.Total, first.More, first.NextCursor)
+	}
+	if large := interventionPage(t, session, args{"space": "my-space", "limit": 200}); len(large.Interventions) != 200 || !large.More {
+		t.Errorf("limit 200: %d rows, more %v", len(large.Interventions), large.More)
+	}
+
+	// Walk the engine's history, a job being logged on the way.
+	seen := map[int]bool{}
+	last := page{}
+	arguments := args{"equipment_id": engine, "limit": 100}
+	for pages := 1; ; pages++ {
+		got := interventionPage(t, session, arguments)
+		for i, inv := range got.Interventions {
+			if seen[inv.ID] {
+				t.Errorf("intervention %d twice", inv.ID)
+			}
+			seen[inv.ID] = true
+			if i > 0 {
+				before := got.Interventions[i-1]
+				if inv.Date > before.Date || inv.Date == before.Date && inv.ID > before.ID {
+					t.Errorf("not newest first: %v after %v", inv, before)
+				}
+			}
+		}
+		last = got
+		if !got.More {
+			if pages != 3 || got.NextCursor != "" {
+				t.Errorf("%d pages, last cursor %q", pages, got.NextCursor)
+			}
+			break
+		}
+		if pages == 1 {
+			w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"equipment_id": engine, "exceptional_label": "New", "date": day(0)})
+		}
+		arguments["cursor"] = got.NextCursor
+	}
+	if len(seen) != 230 || last.Total != 231 {
+		t.Errorf("%d of the 230 rows seen, total %d", len(seen), last.Total)
+	}
+
+	// The rows are the API's own.
+	task := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Oil", "equipment_id": winch, "months_interval": 6})
+	w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"task_id": task, "equipment_id": winch, "date": day(-3), "comments": "done"})
+	ofTask := answer(t, session, "list_interventions", args{"task_id": task})
+	same(t, "of a task", ofTask["interventions"], w.fromAPI(t, fmt.Sprintf("/api/tasks/%d/interventions", task)))
+	if ofTask["more"] != false || ofTask["total"] != 1.0 {
+		t.Errorf("of a task: %v", ofTask)
+	}
+
+	for _, tt := range []struct {
+		arguments args
+		want      string
+	}{
+		{args{}, "Give one of space, equipment_id or task_id."},
+		{args{"space": "my-space", "task_id": task}, "Give one of space, equipment_id or task_id."},
+		{args{"equipment_id": engine, "task_id": task}, "Give one of space, equipment_id or task_id."},
+		{args{"space": "my-space", "limit": 0}, "limit must be from 1 to 200."},
+		{args{"space": "my-space", "limit": 201}, "limit must be from 1 to 200."},
+		{args{"space": "my-space", "cursor": "later"}, "cursor must be a next_cursor that list_interventions gave."},
+	} {
+		if got := refusalOf(t, session, "list_interventions", tt.arguments); got != tt.want {
+			t.Errorf("%v: %q, want %q", tt.arguments, got, tt.want)
+		}
+	}
+}

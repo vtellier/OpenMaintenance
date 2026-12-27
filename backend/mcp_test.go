@@ -38,6 +38,8 @@ var toolLevels = map[string]string{
 	"list_groups":     "read",
 	"list_tasks":      "read",
 	"get_task":        "read",
+
+	"list_interventions": "read",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -76,6 +78,15 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 		rows := w.fillSpaces(t)
 		reachesOnlyItsSpace(t, session, "get_task", args{"id": rows["my-space"].task}, args{"id": 999999},
 			args{"id": rows["alices-house"].task}, args{"id": rows["bobs-boat"].task})
+	},
+	"list_interventions": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		reachesOnlyItsSpace(t, session, "list_interventions", args{"space": "my-space"}, args{"space": "nowhere"},
+			args{"space": "alices-house"}, args{"space": "bobs-boat"})
+		reachesOnlyItsSpace(t, session, "list_interventions", args{"equipment_id": rows["my-space"].equipment}, args{"equipment_id": 999999},
+			args{"equipment_id": rows["alices-house"].equipment}, args{"equipment_id": rows["bobs-boat"].equipment})
+		reachesOnlyItsSpace(t, session, "list_interventions", args{"task_id": rows["my-space"].task}, args{"task_id": 999999},
+			args{"task_id": rows["alices-house"].task}, args{"task_id": rows["bobs-boat"].task})
 	},
 }
 
