@@ -2,6 +2,15 @@
  * Locale detection and management for OpenMaintenance.
  *
  * See doc/localisation.md for the specification.
+ * 
+ * Slice 3 of #390: Account/browser locale precedence.
+ * - Account language/region wins over browser saved choice
+ * - Account choice is copied to browser storage once session is read
+ * - First paint uses browser copy
+ * - If account differs, switch at most once using dynamic catalog activation
+ * - Sign out keeps browser copy
+ * - An account with no choice follows the browser's existing saved choice
+ * - No browser detection is saved (browser detection inactive until #397)
  */
 
 // The languages the app supports.
@@ -22,6 +31,15 @@ export const LANGUAGE_REGION: Record<Language, Region> = {
 // Storage keys for the browser's saved choices.
 const LANGUAGE_STORAGE_KEY = 'openmaintenance:locale:language'
 const REGION_STORAGE_KEY = 'openmaintenance:locale:region'
+
+/**
+ * Account locale from the session.
+ * Both are nullable when not chosen (Automatic).
+ */
+export interface AccountLocale {
+  language: Language | null
+  region: Region | null
+}
 
 /**
  * A locale: language and region together, as a BCP 47 tag.
@@ -222,6 +240,153 @@ export function prepareLanguageChange(language: Language): void {
   // Save the language choice
   setStoredLanguage(language)
   
-  // Update the html lang attribute immediately
-  document.documentElement.lang = language
+  // Update the html lang attribute immediately (only in browser environment)
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = language
+  }
+}
+
+/**
+ * Slice 3 of #390: Account/browser locale precedence functions.
+ * 
+ * These functions implement the precedence rules where account locale wins
+ * over browser saved choice, and account choices are copied to browser storage.
+ */
+
+/**
+ * Get the effective locale, applying account/browser precedence.
+ * 
+ * Precedence (from doc/localisation.md "Where the choice is kept"):
+ * 1. Account's choice (when signed in and available)
+ * 2. Browser's saved choice (from localStorage)
+ * 3. Default to English with US region
+ * 
+ * Note: Browser detection from navigator.languages is NOT used (inactive until #397).
+ * Only saved choices from localStorage are used for the browser fallback.
+ * 
+ * @param accountLocale - The account's language and region from the session, or null if not signed in
+ * @returns The effective locale to use
+ */
+export function getEffectiveLocale(accountLocale: AccountLocale | null): DetectedLocale {
+  let language: Language
+  let region: Region
+
+  // If signed in and account has choices, they win
+  if (accountLocale !== null) {
+    if (accountLocale.language !== null) {
+      language = accountLocale.language
+    } else {
+      // Account has no language choice - follow browser saved choice
+      const storedLang = getStoredLanguage()
+      language = storedLang ?? 'en'
+    }
+    
+    if (accountLocale.region !== null) {
+      region = accountLocale.region
+    } else {
+      // Account has no region choice - follow browser saved choice
+      const storedRegion = getStoredRegion()
+      region = storedRegion ?? LANGUAGE_REGION[language]
+    }
+  } else {
+    // Not signed in - use browser saved choice
+    const storedLang = getStoredLanguage()
+    language = storedLang ?? 'en'
+    
+    const storedRegion = getStoredRegion()
+    region = storedRegion ?? LANGUAGE_REGION[language]
+  }
+
+  return {
+    language,
+    region,
+    bcp47: `${language}-${region}`,
+  }
+}
+
+/**
+ * Check if the account locale differs from what's stored in the browser.
+ * Used to determine if we need to copy account choices to browser storage.
+ * 
+ * @param accountLocale - The account's language and region from the session
+ * @returns true if account locale differs from browser storage
+ */
+export function accountDiffersFromBrowser(accountLocale: AccountLocale): boolean {
+  const storedLang = getStoredLanguage()
+  const storedRegion = getStoredRegion()
+  
+  // Check if language differs (null means Automatic, which means use browser)
+  const langDiffers = accountLocale.language !== null && accountLocale.language !== storedLang
+  
+  // Check if region differs (null means Automatic, which means use browser)
+  const regionDiffers = accountLocale.region !== null && accountLocale.region !== storedRegion
+  
+  return langDiffers || regionDiffers
+}
+
+/**
+ * Copy account locale choices to browser storage.
+ * Only copies non-null values (explicit choices).
+ * Null values in account mean "Automatic" which means follow browser.
+ * 
+ * This implements: "The account's choice is copied to the browser when the session is read"
+ * from doc/localisation.md.
+ * 
+ * @param accountLocale - The account's language and region from the session
+ */
+export function copyAccountToBrowser(accountLocale: AccountLocale): void {
+  // Copy language choice if explicitly set (not null/Automatic)
+  if (accountLocale.language !== null) {
+    setStoredLanguage(accountLocale.language)
+  }
+  
+  // Copy region choice if explicitly set (not null/Automatic)
+  if (accountLocale.region !== null) {
+    setStoredRegion(accountLocale.region)
+  }
+}
+
+/**
+ * Get the effective locale for the initial paint (before session is read).
+ * This uses only the browser's saved choices, not the account.
+ * 
+ * @returns The locale for first paint
+ */
+export function getFirstPaintLocale(): DetectedLocale {
+  const storedLang = getStoredLanguage()
+  const language: Language = storedLang ?? 'en'
+  
+  const storedRegion = getStoredRegion()
+  const region: Region = storedRegion ?? LANGUAGE_REGION[language]
+  
+  return {
+    language,
+    region,
+    bcp47: `${language}-${region}`,
+  }
+}
+
+/**
+ * Prepare a language change from account locale.
+ * This is called when account locale differs from browser and we need to switch.
+ * 
+ * It updates the html lang attribute and returns the locale to activate.
+ * 
+ * @param accountLocale - The account's language and region
+ * @returns The DetectedLocale to activate
+ */
+export function prepareAccountLanguageChange(accountLocale: AccountLocale): DetectedLocale {
+  const language = accountLocale.language ?? getStoredLanguage() ?? 'en'
+  const region = accountLocale.region ?? getStoredRegion() ?? LANGUAGE_REGION[language]
+  
+  // Update html lang attribute (only in browser environment)
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = language
+  }
+  
+  return {
+    language,
+    region,
+    bcp47: `${language}-${region}`,
+  }
 }
