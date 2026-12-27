@@ -176,6 +176,23 @@ func TestMCPRecord_AnHourMeterReplacementIsForTheApp(t *testing.T) {
 	}
 
 	same(t, "the replacement", w.intervention(t, replacement), before)
+
+	// The API reads a field whatever its case: the tools' schemas do not.
+	job := w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"equipment_id": engine, "exceptional_label": "x", "date": day(0)})
+	for tool, arguments := range map[string]args{
+		"update_intervention": {"id": job, "Meter_Start": 0},
+		"log_interventions": {"space": "my-space", "interventions": []any{
+			args{"equipment_id": engine, "exceptional_label": "x", "date": day(0), "hours_at": 100, "METER_START": 0},
+		}},
+		"update_equipment": {"id": engine, "Hours": 1},
+	} {
+		if got := refusalOf(t, session, tool, arguments); !strings.Contains(got, "unexpected additional properties") {
+			t.Errorf("%s %v: %q", tool, arguments, got)
+		}
+	}
+	if got := w.intervention(t, job); got["meter_start"] != nil || len(w.interventionsOfMySpace(t)) != 2 {
+		t.Errorf("stored: %v", w.interventionsOfMySpace(t))
+	}
 }
 
 func TestMCPRecord_AChangeThatLeavesTheReadingInDoubtSaysSo(t *testing.T) {
