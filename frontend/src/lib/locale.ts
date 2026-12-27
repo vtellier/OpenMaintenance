@@ -145,45 +145,36 @@ export function detectBrowserRegion(browserLanguages?: string[]): Region | null 
 }
 
 /**
- * Detect the locale based on saved choices and browser settings.
+ * Detect the locale based on saved choices only.
+ * For slice 1 of #387, browser detection is not active (see #397).
  * 
  * Order of detection for language:
  * 1. Saved choice in browser (if not Automatic)
- * 2. Browser's Accept-Language header
- * 3. English (fallback)
+ * 2. English (fallback)
  * 
  * Order of detection for region:
  * 1. Saved choice in browser (if not Automatic)
- * 2. Browser's Accept-Language header
- * 3. Usual region for the detected language
+ * 2. Usual region for the detected language
  * 
- * @param browserLanguages - Optional browser languages for testing.
+ * @param browserLanguages - Optional browser languages for testing (unused in slice 1).
  *   If not provided, uses navigator.languages when available.
  */
 export function detectLocale(browserLanguages?: string[]): DetectedLocale {
-  // Detect language
+  // Detect language: saved choice or English only (no browser fallback until #397)
   let language: Language = 'en'
   const storedLanguage = getStoredLanguage()
   if (storedLanguage !== null) {
     language = storedLanguage
-  } else {
-    const browserLanguage = detectBrowserLanguage(browserLanguages)
-    if (browserLanguage !== null) {
-      language = browserLanguage
-    }
   }
+  // No browser language detection for slice 1 - falls back to English
 
-  // Detect region
+  // Detect region: saved choice or default for language (no browser fallback until #397)
   let region: Region = LANGUAGE_REGION[language]
   const storedRegion = getStoredRegion()
   if (storedRegion !== null) {
     region = storedRegion
-  } else {
-    const browserRegion = detectBrowserRegion(browserLanguages)
-    if (browserRegion !== null) {
-      region = browserRegion
-    }
   }
+  // No browser region detection for slice 1 - falls back to language's usual region
 
   return {
     language,

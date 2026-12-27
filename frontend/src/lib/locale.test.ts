@@ -209,56 +209,56 @@ describe('locale', () => {
       expect(locale.bcp47).toBe('en-US')
     })
 
-    it('uses saved language over browser detection', () => {
+    it('uses saved language over browser detection (browser detection disabled in slice 1)', () => {
       // Browser has French, but saved language is Spanish
       vi.stubGlobal('navigator', { languages: ['fr-FR'] })
       setStoredLanguage('es')
       const locale = detectLocale(['fr-FR'])
       expect(locale.language).toBe('es') // Saved language takes priority
-      expect(locale.region).toBe('FR') // Region still comes from browser
+      expect(locale.region).toBe('ES') // Default region for Spanish (no browser detection)
     })
 
-    it('uses browser language when no saved choice', () => {
+    it('uses English when no saved choice (browser detection disabled in slice 1)', () => {
       vi.stubGlobal('navigator', { languages: ['fr-FR'] })
       const locale = detectLocale(['fr-FR'])
-      expect(locale.language).toBe('fr')
-      expect(locale.region).toBe('FR')
+      expect(locale.language).toBe('en')
+      expect(locale.region).toBe('US')
     })
 
-    it('uses saved region over browser detection', () => {
+    it('uses saved region with English when no saved language', () => {
       vi.stubGlobal('navigator', { languages: ['fr-CA'] })
       setStoredRegion('FR')
       const locale = detectLocale(['fr-CA'])
-      expect(locale.language).toBe('fr')
+      expect(locale.language).toBe('en')
       expect(locale.region).toBe('FR')
     })
 
-    it('uses browser region when no saved choice', () => {
+    it('uses English with default region when no saved choice (browser detection disabled in slice 1)', () => {
       vi.stubGlobal('navigator', { languages: ['fr-CA'] })
       const locale = detectLocale(['fr-CA'])
-      expect(locale.language).toBe('fr')
-      expect(locale.region).toBe('CA')
+      expect(locale.language).toBe('en')
+      expect(locale.region).toBe('US')
     })
 
-    it('uses usual region for language when no browser region', () => {
+    it('uses English with default region when browser language has no region', () => {
       vi.stubGlobal('navigator', { languages: ['fr'] })
       const locale = detectLocale(['fr'])
-      expect(locale.language).toBe('fr')
-      expect(locale.region).toBe('FR') // Usual region for French
+      expect(locale.language).toBe('en')
+      expect(locale.region).toBe('US')
     })
 
-    it('handles German then French browser languages', () => {
+    it('uses English when browser languages are German then French (browser detection disabled in slice 1)', () => {
       vi.stubGlobal('navigator', { languages: ['de-DE', 'fr-FR'] })
       const locale = detectLocale(['de-DE', 'fr-FR'])
-      expect(locale.language).toBe('fr')
-      expect(locale.region).toBe('FR')
+      expect(locale.language).toBe('en')
+      expect(locale.region).toBe('US')
     })
 
-    it('handles fr-CA browser language', () => {
+    it('uses English when browser language is fr-CA (browser detection disabled in slice 1)', () => {
       vi.stubGlobal('navigator', { languages: ['fr-CA'] })
       const locale = detectLocale(['fr-CA'])
-      expect(locale.language).toBe('fr')
-      expect(locale.region).toBe('CA')
+      expect(locale.language).toBe('en')
+      expect(locale.region).toBe('US')
     })
 
     it('handles unknown language by falling back to English', () => {
@@ -268,19 +268,19 @@ describe('locale', () => {
       expect(locale.region).toBe('US')
     })
 
-    it('combines saved language with detected region', () => {
+    it('combines saved language with default region (browser detection disabled in slice 1)', () => {
       vi.stubGlobal('navigator', { languages: ['fr-CA'] })
       setStoredLanguage('fr')
       const locale = detectLocale(['fr-CA'])
       expect(locale.language).toBe('fr')
-      expect(locale.region).toBe('CA')
+      expect(locale.region).toBe('FR') // Default region for French
     })
 
-    it('combines detected language with saved region', () => {
+    it('combines English with saved region when no saved language', () => {
       vi.stubGlobal('navigator', { languages: ['fr-FR'] })
       setStoredRegion('CA')
       const locale = detectLocale(['fr-FR'])
-      expect(locale.language).toBe('fr')
+      expect(locale.language).toBe('en')
       expect(locale.region).toBe('CA')
     })
   })
