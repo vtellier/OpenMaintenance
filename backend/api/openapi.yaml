@@ -874,6 +874,41 @@ paths:
           description: Group not found
         '409':
           description: Another group already has this name, ignoring case
+    patch:
+      operationId: patchGroup
+      summary: Change some fields of a group
+      description: >
+        Change the fields sent, and keep the others. The group is read and
+        written as one step. The rules are those of PUT on the same path, and
+        "" sets the icon back to 🗂️.
+      tags:
+        - Group
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupPatch'
+      responses:
+        '200':
+          description: Group updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          description: Invalid input (empty name)
+        '404':
+          description: Group not found
+        '409':
+          description: Another group already has this name, ignoring case
     delete:
       operationId: deleteGroup
       summary: Delete a group
@@ -3899,6 +3934,14 @@ components:
         icon:
           type: string
           description: Emoji marker for the group. Defaults to 🗂️ when omitted.
+    GroupPatch:
+      type: object
+      description: The fields to change, each as in GroupInput; those left out are kept.
+      properties:
+        name:
+          type: string
+        icon:
+          type: string
     EquipmentHoursInput:
       type: object
       required:

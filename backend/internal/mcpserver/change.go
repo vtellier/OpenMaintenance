@@ -278,3 +278,45 @@ var updateEquipmentHours = define(Change, "update_equipment_hours",
 	func(ctx context.Context, api call, in equipmentHoursIn) (oneEquipment, error) {
 		return writeEquipment(ctx, api, http.MethodPut, idPath("equipments", in.ID, "/hours"), row{"hours": in.Hours})
 	})
+
+type createGroupIn struct {
+	Space string  `json:"space" jsonschema:"the space's slug, as list_spaces gives it"`
+	Name  string  `json:"name"`
+	Icon  *string `json:"icon,omitempty" jsonschema:"one emoji"`
+}
+
+type updateGroupIn struct {
+	ID   int     `json:"id" jsonschema:"the group's id, as list_groups gives it"`
+	Name *string `json:"name,omitempty"`
+	Icon *string `json:"icon,omitempty" jsonschema:"one emoji"`
+}
+
+type oneGroup struct {
+	Group row `json:"group"`
+}
+
+var createGroup = define(Change, "create_group",
+	"Create a group in a space: a named set of equipments that organises them, such as Winches. Put equipments in it with update_equipment and group_id. First check with list_groups that it is not there already.",
+	[]string{"POST /spaces/:slug/groups"},
+	func(ctx context.Context, api call, in createGroupIn) (out oneGroup, err error) {
+		fields, err := sent(ctx)
+		if err != nil {
+			return out, err
+		}
+		delete(fields, "space")
+		err = api(ctx, http.MethodPost, spacePath(in.Space, "/groups"), fields, &out.Group)
+		return out, err
+	})
+
+var updateGroup = define(Change, "update_group",
+	"Rename a group or change its icon; what you do not send is kept. Send \"\" as icon for the default one. Equipments join or leave it with update_equipment and group_id.",
+	[]string{"PATCH /groups/:id"},
+	func(ctx context.Context, api call, in updateGroupIn) (out oneGroup, err error) {
+		changes, err := sent(ctx)
+		if err != nil {
+			return out, err
+		}
+		delete(changes, "id")
+		err = api(ctx, http.MethodPatch, idPath("groups", in.ID, ""), changes, &out.Group)
+		return out, err
+	})

@@ -298,3 +298,50 @@ func TestMCPRecord_AReadingIsRaisedOrConfirmedNeverLowered(t *testing.T) {
 		t.Errorf("hours = %v", got["hours"])
 	}
 }
+
+func TestMCPRecord_GroupsAreCreatedRenamedAndFilled(t *testing.T) {
+	w := newMCPWorld(t)
+	winch := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Winch"})
+	session := w.writer(t)
+
+	out := answer(t, session, "create_group", args{"space": "my-space", "name": " Winches ", "icon": "⚓"})
+	id := idOf(t, out["group"])
+	answer(t, session, "update_equipment", args{"id": winch, "group_id": id})
+	out = answer(t, session, "update_group", args{"id": id, "name": "Deck winches"})
+
+	groups := w.fromAPI(t, "/api/spaces/my-space/groups").([]any)
+	if len(groups) != 1 {
+		t.Fatalf("groups = %v", groups)
+	}
+	same(t, "the answer", out["group"], groups[0])
+	if got := groups[0].(map[string]any); got["name"] != "Deck winches" || got["icon"] != "⚓" {
+		t.Errorf("stored: %v", got)
+	}
+	if got := w.equipment(t, winch); got["group_id"] != float64(id) {
+		t.Errorf("not in the group: %v", got)
+	}
+	answer(t, session, "update_group", args{"id": id, "icon": ""})
+	out = answer(t, session, "create_group", args{"space": "my-space", "name": "Sails"})
+	if got := out["group"].(map[string]any); got["icon"] != "🗂️" {
+		t.Errorf("default icon: %v", got)
+	}
+
+	const taken = "A group with this name already exists"
+	for _, tt := range []struct {
+		tool      string
+		arguments args
+		want      string
+	}{
+		{"create_group", args{"space": "my-space", "name": "sails"}, taken},
+		{"create_group", args{"space": "my-space", "name": " "}, "Name is required"},
+		{"update_group", args{"id": id, "name": "SAILS"}, taken},
+		{"update_group", args{"id": id, "name": ""}, "Name is required"},
+	} {
+		if got := refusalOf(t, session, tt.tool, tt.arguments); got != tt.want {
+			t.Errorf("%s %v: %q, want %q", tt.tool, tt.arguments, got, tt.want)
+		}
+	}
+	if groups := w.fromAPI(t, "/api/spaces/my-space/groups").([]any); len(groups) != 2 {
+		t.Errorf("groups = %v", groups)
+	}
+}

@@ -86,6 +86,14 @@ var toolChangeCases = map[string]func(t *testing.T, session *mcp.ClientSession, 
 		answer(t, session, "update_equipment_hours", args{"id": rows.equipment, "hours": 12})
 		return "equipment", []int{rows.equipment}
 	},
+	"create_group": func(t *testing.T, session *mcp.ClientSession, _ spaceRows) (string, []int) {
+		out := answer(t, session, "create_group", args{"space": "my-space", "name": "Secret group"})
+		return "group", []int{idOf(t, out["group"])}
+	},
+	"update_group": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		answer(t, session, "update_group", args{"id": rows.group, "name": "Secret group"})
+		return "group", []int{rows.group}
+	},
 }
 
 func TestMCPChange_EachSuccessfulChangeWritesOneLogLine(t *testing.T) {
