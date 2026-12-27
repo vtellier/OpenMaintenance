@@ -5,6 +5,121 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: es\n"
 
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Home | OpenMaintenance"
+msgstr "Inicio | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Equipment | OpenMaintenance"
+msgstr "Equipo | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "History | OpenMaintenance"
+msgstr "Historial | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "{0} | OpenMaintenance"
+msgstr "{0} | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Space settings | OpenMaintenance"
+msgstr "Configuración del espacio | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Delete space | OpenMaintenance"
+msgstr "Eliminar espacio | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Can't do yet | OpenMaintenance"
+msgstr "No se puede hacer aún | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Log work | OpenMaintenance"
+msgstr "Registrar trabajo | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Search | OpenMaintenance"
+msgstr "Buscar | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Edit equipment | OpenMaintenance"
+msgstr "Editar equipo | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Update hours | OpenMaintenance"
+msgstr "Actualizar horas | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Correct reading | OpenMaintenance"
+msgstr "Corregir lectura | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Delete equipment | OpenMaintenance"
+msgstr "Eliminar equipo | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "{0} report | OpenMaintenance"
+msgstr "Informe {0} | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Space not found | OpenMaintenance"
+msgstr "Espacio no encontrado | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Not Found | OpenMaintenance"
+msgstr "No encontrado | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Settings | OpenMaintenance"
+msgstr "Configuración | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Change password | OpenMaintenance"
+msgstr "Cambiar contraseña | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Second factor | OpenMaintenance"
+msgstr "Segundo factor | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "AI agents | OpenMaintenance"
+msgstr "Agentes de IA | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Sign in | OpenMaintenance"
+msgstr "Iniciar sesión | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Set password | OpenMaintenance"
+msgstr "Establecer contraseña | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Invite | OpenMaintenance"
+msgstr "Invitación | OpenMaintenance"
+
 #: src/pages/SetAsidePage.tsx
 msgid "Can't do yet"
 msgstr "No se puede hacer aún"
