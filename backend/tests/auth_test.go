@@ -752,3 +752,82 @@ func TestSignIn_CookieIsSecureOverHTTPSOnly(t *testing.T) {
 		}
 	}
 }
+
+// Issue #390 slice 1: GET /api/session carries the account's language and
+// region through as null when unset.
+func TestSession_LanguageAndRegionAreNullWhenUnset(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+
+	// Sign in
+	cookie := signIn(t, e, "alice", goodPassword)
+
+	// GET /api/session returns the account with language and region null
+	rec := do(e, http.MethodGet, "/api/session", nil, cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/session: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Open    bool   `json:"open"`
+		Account struct {
+			Username string  `json:"username"`
+			Admin    bool    `json:"admin"`
+			Language *string `json:"language"`
+			Region   *string `json:"region"`
+		} `json:"account"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("body is not JSON: %q", rec.Body.String())
+	}
+	if resp.Open || !resp.Account.Admin || resp.Account.Username != "alice" {
+		t.Errorf("resp = %+v, want open=false, admin=true, username=alice", resp)
+	}
+	if resp.Account.Language != nil {
+		t.Errorf("language = %v, want nil (Automatic)", resp.Account.Language)
+	}
+	if resp.Account.Region != nil {
+		t.Errorf("region = %v, want nil (Automatic)", resp.Account.Region)
+	}
+}
+
+// Issue #390 slice 1: GET /api/session carries the account's language and
+// region through when they are set.
+func TestSession_LanguageAndRegionAreReturnedWhenSet(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+
+	// Set language and region
+	if _, err := h.DB.Exec(`UPDATE accounts SET language = 'fr', region = 'FR' WHERE username = 'alice'`); err != nil {
+		t.Fatalf("set language/region: %v", err)
+	}
+
+	// Sign in
+	cookie := signIn(t, e, "alice", goodPassword)
+
+	// GET /api/session returns the account with language and region set
+	rec := do(e, http.MethodGet, "/api/session", nil, cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/session: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Open    bool   `json:"open"`
+		Account struct {
+			Username string  `json:"username"`
+			Admin    bool    `json:"admin"`
+			Language *string `json:"language"`
+			Region   *string `json:"region"`
+		} `json:"account"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("body is not JSON: %q", rec.Body.String())
+	}
+	if resp.Open || !resp.Account.Admin || resp.Account.Username != "alice" {
+		t.Errorf("resp = %+v, want open=false, admin=true, username=alice", resp)
+	}
+	if resp.Account.Language == nil || *resp.Account.Language != "fr" {
+		t.Errorf("language = %v, want *\"fr\"", resp.Account.Language)
+	}
+	if resp.Account.Region == nil || *resp.Account.Region != "FR" {
+		t.Errorf("region = %v, want *\"FR\"", resp.Account.Region)
+	}
+}

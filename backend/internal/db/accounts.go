@@ -11,12 +11,13 @@ import (
 
 // accountColumns are the columns of an accounts row that make an Account, in
 // the order accountDest fills them.
-const accountColumns = `id, username, admin, created_at`
+const accountColumns = `id, username, admin, created_at, COALESCE(language, ''), COALESCE(region, '')`
 
 // accountDest lists what to scan accountColumns into. With a table alias a,
-// the columns are a.id, a.username, a.admin, a.created_at.
+// the columns are a.id, a.username, a.admin, a.created_at, a.language, a.region
+// (with COALESCE to convert NULL to empty string).
 func accountDest(acc *Account) []any {
-	return []any{&acc.ID, &acc.Username, &acc.Admin, &acc.CreatedAt}
+	return []any{&acc.ID, &acc.Username, &acc.Admin, &acc.CreatedAt, &acc.Language, &acc.Region}
 }
 
 // PasswordLinkValidity is how long a set-password link works.
@@ -33,6 +34,10 @@ type Account struct {
 	Username  string
 	Admin     bool
 	CreatedAt time.Time
+	// Language and region are the account's locale choices, or empty for Automatic.
+	// Stored as BCP 47 tags (e.g. "fr", "es" for language; "FR", "ES" for region).
+	Language string
+	Region   string
 }
 
 // AddAccount creates an account without a password, and a set-password link
@@ -58,7 +63,7 @@ func AddAccount(db *sql.DB, username string, admin bool, now time.Time) (Account
 		if err != nil {
 			return err
 		}
-		acc = Account{ID: id, Username: name, Admin: admin, CreatedAt: now}
+		acc = Account{ID: id, Username: name, Admin: admin, CreatedAt: now, Language: "", Region: ""}
 		token, _, err = replacePasswordLink(tx, id, now)
 		return err
 	})
@@ -131,9 +136,10 @@ func replacePasswordLink(tx *sql.Tx, accountID int64, now time.Time) (string, ti
 
 // insertAccount stores a new account and returns its id, or ErrUsernameTaken
 // when the username (already normalized) is in use. passwordHash is empty for
-// an account that has not chosen a password.
+// an account that has not chosen a password. language and region default to
+// empty strings (NULL in the DB, meaning Automatic).
 func insertAccount(tx *sql.Tx, name, passwordHash string, admin bool, now time.Time) (int64, error) {
-	res, err := tx.Exec(`INSERT INTO accounts (username, password_hash, admin, created_at) VALUES (?, ?, ?, ?)`, name, passwordHash, admin, now)
+	res, err := tx.Exec(`INSERT INTO accounts (username, password_hash, admin, created_at, language, region) VALUES (?, ?, ?, ?, NULL, NULL)`, name, passwordHash, admin, now)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return 0, ErrUsernameTaken

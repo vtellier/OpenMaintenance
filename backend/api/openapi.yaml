@@ -3505,6 +3505,16 @@ components:
         mcp_enabled:
           type: boolean
           description: False when the operator turned the MCP server for AI agents off (`mcp.enabled`)
+        language:
+          type: string
+          nullable: true
+          description: The account's language choice as a BCP 47 tag (e.g. "fr", "es", "en"), or null for Automatic
+          example: fr
+        region:
+          type: string
+          nullable: true
+          description: The account's region choice as a BCP 47 region subtag (e.g. "FR", "ES", "US"), or null for Automatic
+          example: FR
     SecondFactorSetupRequest:
       type: object
       required:

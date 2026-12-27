@@ -203,8 +203,17 @@ func (h *Handler) GetSession(ctx echo.Context) error {
 		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 	}
 	info := generated.AccountInfo{
-		Username: use.Account.Username, Admin: use.Account.Admin, SecondFactor: false,
+		Username: use.Account.Username,
+		Admin:    use.Account.Admin,
+		SecondFactor: false,
 		McpEnabled: !h.MCPDisabled,
+	}
+	// Language and region are carried through as null when unset (empty string).
+	if use.Account.Language != "" {
+		info.Language = &use.Account.Language
+	}
+	if use.Account.Region != "" {
+		info.Region = &use.Account.Region
 	}
 	// The account's second factor, and how many recovery codes it has left,
 	// read on every session answer so Settings and the sign-in UI know.
