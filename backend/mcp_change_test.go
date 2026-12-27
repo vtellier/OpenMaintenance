@@ -256,6 +256,7 @@ func TestMCPChange_TheInstructionsSayHowToSaveAProgram(t *testing.T) {
 		"whole months and whole hours", "instead of rounding",
 		"Never invent a date or an hour-meter reading",
 		"Ask before turning an hour-meter on or off", "stop counting",
+		"only raised or confirmed", "replacement", "in the app", "warning",
 	} {
 		if !strings.Contains(told, want) {
 			raw, _ := json.Marshal(told)
