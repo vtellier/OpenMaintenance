@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
+import { Trans } from '@lingui/react/macro'
 import { apiConfig } from '@/api/config'
 import { HistoryRow } from '@/components/HistoryRow'
 import { apiToday } from '@/lib/calendar-date'
@@ -225,7 +226,7 @@ export function HistoryPage({ slug }: { slug: string }) {
   return (
     <section className="page">
       <div className="page__header">
-        <h1>History</h1>
+        <h1><Trans>History</Trans></h1>
         <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>+ Log work</a>
       </div>
 

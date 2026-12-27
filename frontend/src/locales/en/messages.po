@@ -3,3 +3,40 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#. placeholder {0}: e.label
+#: src/components/NavBar.tsx
+#~ msgid "{0}"
+#~ msgstr "{0}"
+
+#: src/pages/SetAsidePage.tsx
+msgid "Can't do yet"
+msgstr "Can't do yet"
+
+#: src/components/NavBar.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Equipment"
+msgstr "Equipment"
+
+#: src/components/NavBar.tsx
+#: src/pages/HistoryPage.tsx
+msgid "History"
+msgstr "History"
+
+#: src/components/NavBar.tsx
+msgid "Home"
+msgstr "Home"
+
+#: src/components/NavBar.tsx
+msgid "Log work"
+msgstr "Log work"
+
+#: src/components/NavBar.tsx
+#: src/pages/SearchPage.tsx
+msgid "Search"
+msgstr "Search"
+
+#: src/components/NavBar.tsx
+#: src/pages/SettingsPage.tsx
+msgid "Settings"
+msgstr "Settings"

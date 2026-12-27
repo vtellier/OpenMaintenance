@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SearchApi } from '@generated/api'
+import { Trans } from '@lingui/react/macro'
 import type { SearchItem, SearchResults } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -110,7 +111,7 @@ export function SearchPage({ slug, spaceName }: { slug: string, spaceName: strin
 
   return (
     <section className="page search-page">
-      <h1>Search</h1>
+      <h1><Trans>Search</Trans></h1>
       <input
         type="search"
         className="search-page__field"

@@ -4,3 +4,35 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Language: fr\n"
+
+#: src/pages/SetAsidePage.tsx
+msgid "Can't do yet"
+msgstr "Pas encore faisable"
+
+#: src/components/NavBar.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Equipment"
+msgstr "Équipement"
+
+#: src/components/NavBar.tsx
+#: src/pages/HistoryPage.tsx
+msgid "History"
+msgstr "Historique"
+
+#: src/components/NavBar.tsx
+msgid "Home"
+msgstr "Accueil"
+
+#: src/components/NavBar.tsx
+msgid "Log work"
+msgstr "Saisir une intervention"
+
+#: src/components/NavBar.tsx
+#: src/pages/SearchPage.tsx
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/components/NavBar.tsx
+#: src/pages/SettingsPage.tsx
+msgid "Settings"
+msgstr "Paramètres"

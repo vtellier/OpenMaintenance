@@ -5,6 +5,7 @@ import { AccountSection } from '@/components/AccountSection'
 import { InstanceSection } from '@/components/InstanceSection'
 import { SpacesSection } from '@/components/SpacesSection'
 import { UpdateCheck } from '@/components/UpdateCheck'
+import { Trans } from '@lingui/react/macro'
 import { instanceAccess } from '@/lib/instance'
 import { accountViewOf } from '@/lib/passwordForm'
 import type { AccountView } from '@/lib/passwordForm'
@@ -59,7 +60,7 @@ export function SettingsPage({ slug }: SettingsPageProps) {
 
   return (
     <section className="page">
-      <h1>Settings</h1>
+      <h1><Trans>Settings</Trans></h1>
 
       {showSpacesSection(view) && <SpacesSection />}
 

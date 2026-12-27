@@ -5,6 +5,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { Message } from '@/components/Message'
 import { PageLoading } from '@/components/PageLoading'
 import { PageTopBar } from '@/components/PageTopBar'
+import { Trans } from '@lingui/react/macro'
 import { useSetAsideActions } from '@/hooks/useSetAsideActions'
 import { apiToday } from '@/lib/calendar-date'
 import { toEquipmentRow, toTaskRow } from '@/lib/rows'
@@ -89,7 +90,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
     <section className="page set-aside-page">
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
       <PageTopBar back={{ href: spacePath(slug), label: 'Home' }} />
-      <h1>Can't do yet</h1>
+      <h1><Trans>Can't do yet</Trans></h1>
       <p className="text-muted">{SET_ASIDE_PAGE_INTRO}</p>
       {sections.length === 0
         ? <p>{NOTHING_SET_ASIDE_TEXT}</p>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
+import { Trans } from '@lingui/react/macro'
 import { apiConfig } from '@/api/config'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
@@ -155,7 +156,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   return (
     <section className="page">
       <div className="page__header">
-        <h1>Equipment</h1>
+        <h1><Trans>Equipment</Trans></h1>
         <div className="page__header-actions">
           {decommissioned > 0 && (
             <label className="form-field__checkbox-label page__header-check">
