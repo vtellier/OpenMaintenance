@@ -92,7 +92,7 @@ type deleteEquipmentIn struct {
 }
 
 type deletedEquipment struct {
-	Equipment            row `json:"equipment" jsonschema:"the equipment as it was"`
+	Equipment            row `json:"equipment" jsonschema:"the equipment as it was; its documents and photos went with it, and those of its tasks and interventions"`
 	TasksDeleted         int `json:"tasks_deleted" jsonschema:"how many of its tasks went with it"`
 	InterventionsDeleted int `json:"interventions_deleted" jsonschema:"how many of its interventions went with it"`
 }
@@ -127,7 +127,7 @@ type deleteInterventionIn struct {
 }
 
 type deletedIntervention struct {
-	Intervention row    `json:"intervention" jsonschema:"the intervention as it was"`
+	Intervention row    `json:"intervention" jsonschema:"the intervention as it was; its photos went with it"`
 	Warning      string `json:"warning,omitempty" jsonschema:"something to tell the user"`
 }
 

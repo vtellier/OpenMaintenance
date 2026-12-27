@@ -182,10 +182,10 @@ The four delete tools need the `delete` level and are marked destructive. What t
 
 | Tool | Arguments | What goes | What it answers |
 |---|---|---|---|
-| `delete_equipment` | `id`, `name` | The equipment, its tasks and interventions, its documents and photos, theirs included. Its group stays | `equipment` as it was, `tasks_deleted`, `interventions_deleted` |
+| `delete_equipment` | `id`, `name` | The equipment, its tasks and interventions, its documents and photos, theirs included. Its group stays | `equipment` as it was, whose documents and photos went with it; `tasks_deleted`, `interventions_deleted` |
 | `delete_group` | `id` | The group only: its equipments are kept, in no group | `group`, `equipments_ungrouped` (`id` and `name`) |
 | `delete_task` | `id` | The task, its photos, its interventions and their photos | `task` as it was, `interventions_deleted` |
-| `delete_intervention` | `id` | The intervention and its photos | `intervention` as it was, and a `warning` when the reading is in doubt |
+| `delete_intervention` | `id` | The intervention and its photos | `intervention` as it was, whose photos went with it, and a `warning` when the reading is in doubt |
 
 - **Rows and files go as when the app deletes them** ([data-model.md](./data-model.md)): each tool asks the API's delete route.
 - **`name` is the equipment's exact name**, capitals and spaces included. Another one is refused and nothing is deleted, so that a wrong `id` does not destroy another equipment's history. The refusal does not give the name: the agent reads the equipment again and checks with the person. The app asks for no name: this check is the tool's. An id is never used twice, so the equipment checked is the one deleted.
