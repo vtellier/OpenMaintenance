@@ -874,6 +874,41 @@ paths:
           description: Group not found
         '409':
           description: Another group already has this name, ignoring case
+    patch:
+      operationId: patchGroup
+      summary: Change some fields of a group
+      description: >
+        Change the fields sent, and keep the others. The group is read and
+        written as one step. The rules are those of PUT on the same path, and
+        "" sets the icon back to 🗂️.
+      tags:
+        - Group
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupPatch'
+      responses:
+        '200':
+          description: Group updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          description: Invalid input (empty name)
+        '404':
+          description: Group not found
+        '409':
+          description: Another group already has this name, ignoring case
     delete:
       operationId: deleteGroup
       summary: Delete a group
@@ -1170,6 +1205,43 @@ paths:
                 $ref: '#/components/schemas/Task'
         '400':
           description: Invalid input
+        '404':
+          description: Task not found
+    patch:
+      operationId: patchTask
+      summary: Change some fields of a task
+      description: >-
+        Change the fields sent, and keep the others. The task is read and
+        written as one step, so that two requests changing different fields at
+        the same time both apply. The rules are those of PUT on the same path.
+        "" clears the description or current_expiry_date, and null an
+        interval. While the task's equipment does not track hours, sending
+        hours_interval is refused and the stored one is kept.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+        - $ref: '#/components/parameters/Today'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskPatch'
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid input, as PUT refuses it
         '404':
           description: Task not found
     delete:
@@ -1644,6 +1716,46 @@ paths:
                 $ref: '#/components/schemas/Intervention'
         '400':
           description: Invalid input
+        '404':
+          description: Intervention not found
+    patch:
+      operationId: patchIntervention
+      summary: Change some fields of an intervention
+      description: >
+        Change the fields sent, and keep the others. The intervention is read
+        and written as one step, so that two requests changing different fields
+        at the same time both apply. The rules and side effects are those of
+        PUT on the same path. "" clears a text, and null hours_at or task_id
+        the reading or the task. An equipment_id other than its task's is
+        refused on an intervention for a task. The answer carries
+        reading_in_doubt when the change leaves the equipment's reading in
+        doubt (doc/data-model.md, "Reading in doubt"), and reading_raised when
+        it raises the reading though it sends none of hours_at, date, task_id
+        and equipment_id.
+      tags:
+        - Intervention
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the intervention
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterventionPatch'
+      responses:
+        '200':
+          description: Intervention updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatchedIntervention'
+        '400':
+          description: Invalid input, as PUT refuses it
         '404':
           description: Intervention not found
     delete:
@@ -3338,7 +3450,8 @@ components:
           description: >
             A machine-readable reason, for the few errors a client acts on.
             Absent otherwise. Known codes: `wrong_current_password`, `wrong_code`, `username_taken`,
-            `already_member`.
+            `already_member`, `reading_lower` (an hour-meter reading below the current one),
+            `reading_not_first` (a reading sent with the other fields of an equipment whose hour-meter is on).
     AccountInfo:
       type: object
       required:
@@ -3824,6 +3937,14 @@ components:
         icon:
           type: string
           description: Emoji marker for the group. Defaults to 🗂️ when omitted.
+    GroupPatch:
+      type: object
+      description: The fields to change, each as in GroupInput; those left out are kept.
+      properties:
+        name:
+          type: string
+        icon:
+          type: string
     EquipmentHoursInput:
       type: object
       required:
@@ -4027,6 +4148,32 @@ components:
           description: >-
             Expiry tasks only, rejected on an interval task: the expiry date of the part already fitted when
             the task is created. Used only while the task has no intervention.
+    TaskPatch:
+      type: object
+      description: The fields to change, each as in TaskInput; those left out are kept.
+      properties:
+        equipment_id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        kind:
+          type: string
+          enum:
+            - interval
+            - expiry
+        hours_interval:
+          type: integer
+          minimum: 1
+          nullable: true
+        months_interval:
+          type: integer
+          minimum: 1
+          nullable: true
+        current_expiry_date:
+          type: string
+          nullable: true
     TaskBatchInput:
       type: object
       required:
@@ -4237,6 +4384,71 @@ components:
             Computed. The address of the intervention's first photo, as on a
             task (the oldest one whose file is there). Absent when there is
             none. See doc/data-model.md.
+    InterventionPatch:
+      type: object
+      description: The fields to change, each as in InterventionInput; those left out are kept.
+      properties:
+        task_id:
+          type: integer
+          nullable: true
+        equipment_id:
+          type: integer
+          nullable: true
+        exceptional_label:
+          type: string
+        date:
+          type: string
+          format: date
+        location:
+          type: string
+        performed_by:
+          type: string
+        comments:
+          type: string
+        hours_at:
+          type: number
+          minimum: 0
+          nullable: true
+        meter_start:
+          type: number
+          minimum: 0
+          nullable: true
+        expiry_date:
+          type: string
+          nullable: true
+    PatchedIntervention:
+      allOf:
+        - $ref: '#/components/schemas/Intervention'
+        - type: object
+          properties:
+            reading_in_doubt:
+              type: object
+              description: >-
+                Present when the change leaves the equipment's current reading
+                backed by no intervention, though this one carried it. The
+                reading is unchanged.
+              required:
+                - equipment_id
+                - hours
+              properties:
+                equipment_id:
+                  type: integer
+                hours:
+                  type: number
+            reading_raised:
+              type: object
+              description: >-
+                Present when the change raises the equipment's reading to the
+                hours_at the intervention already had, the request sending
+                none of hours_at, date, task_id and equipment_id.
+              required:
+                - equipment_id
+                - hours
+              properties:
+                equipment_id:
+                  type: integer
+                hours:
+                  type: number
     EquipmentPhoto:
       type: object
       description: >-
@@ -4661,6 +4873,12 @@ components:
           maxItems: 50
           items:
             $ref: '#/components/schemas/InterventionInput'
+        refuse_other_equipment:
+          type: boolean
+          default: false
+          description: >-
+            Refuse a job for a task whose equipment_id is not the task's,
+            instead of overwriting it.
     InterventionBatchResult:
       type: object
       required:

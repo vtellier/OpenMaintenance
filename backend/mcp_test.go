@@ -46,6 +46,14 @@ var toolLevels = map[string]string{
 	"create_equipment": "change",
 	"update_equipment": "change",
 	"create_tasks":     "change",
+
+	"log_interventions":   "change",
+	"update_intervention": "change",
+	"update_task":         "change",
+
+	"update_equipment_hours": "change",
+	"create_group":           "change",
+	"update_group":           "change",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -133,6 +141,81 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 		w.leavesTheOtherSpaces(t, func() {
 			reachesOnlyItsSpace(t, session, "create_tasks", args{"equipment_id": rows["my-space"].equipment, "tasks": tasks}, args{"equipment_id": 999999, "tasks": tasks},
 				args{"equipment_id": rows["alices-house"].equipment, "tasks": tasks}, args{"equipment_id": rows["bobs-boat"].equipment, "tasks": tasks})
+		})
+	},
+	"log_interventions": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(slug string, task int) args {
+			return args{"space": slug, "interventions": []any{args{"task_id": task, "date": "2021-01-01", "comments": "Log of my-space"}}}
+		}
+		mine := rows["my-space"].task
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "log_interventions", in("my-space", mine), in("nowhere", mine),
+				in("alices-house", rows["alices-house"].task), in("bobs-boat", rows["bobs-boat"].task))
+			// A row of another space, named from the token's own.
+			for _, other := range []string{"alices-house", "bobs-boat"} {
+				for want, job := range map[string]args{
+					"interventions[0]: task not found. Nothing was stored.":      {"task_id": rows[other].task, "date": "2021-01-01"},
+					"interventions[0]: equipment not found. Nothing was stored.": {"equipment_id": rows[other].equipment, "exceptional_label": "x", "date": "2021-01-01"},
+				} {
+					if got := refusalOf(t, session, "log_interventions", args{"space": "my-space", "interventions": []any{job}}); got != want {
+						t.Errorf("%v of %s: %q", job, other, got)
+					}
+				}
+			}
+		})
+	},
+	"update_intervention": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(id int) args { return args{"id": id, "location": "Marina"} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "update_intervention", in(rows["my-space"].job), in(999999),
+				in(rows["alices-house"].job), in(rows["bobs-boat"].job))
+			for _, other := range []string{"alices-house", "bobs-boat"} {
+				for want, changes := range map[string]args{
+					"task not found":      {"task_id": rows[other].task},
+					"equipment not found": {"task_id": nil, "equipment_id": rows[other].equipment, "exceptional_label": "x"},
+				} {
+					changes["id"] = rows["my-space"].job
+					if got := refusalOf(t, session, "update_intervention", changes); got != want {
+						t.Errorf("%v of %s: %q", changes, other, got)
+					}
+				}
+			}
+		})
+	},
+	"update_task": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(id int) args { return args{"id": id, "description": "Changed"} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "update_task", in(rows["my-space"].task), in(999999),
+				in(rows["alices-house"].task), in(rows["bobs-boat"].task))
+		})
+	},
+	"update_equipment_hours": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		for slug, who := range map[string]*http.Cookie{"my-space": w.alice, "alices-house": w.alice, "bobs-boat": w.bob} {
+			w.ok(t, who, http.MethodPatch, fmt.Sprintf("/api/equipments/%d", rows[slug].equipment), args{"tracks_hours": true, "hours": 10}, http.StatusOK)
+		}
+		in := func(id int) args { return args{"id": id, "hours": 20} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "update_equipment_hours", in(rows["my-space"].equipment), in(999999),
+				in(rows["alices-house"].equipment), in(rows["bobs-boat"].equipment))
+		})
+	},
+	"create_group": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		w.fillSpaces(t)
+		in := func(slug string) args { return args{"space": slug, "name": "New group of my-space"} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "create_group", in("my-space"), in("nowhere"), in("alices-house"), in("bobs-boat"))
+		})
+	},
+	"update_group": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(id int) args { return args{"id": id, "icon": "⚓"} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "update_group", in(rows["my-space"].group), in(999999),
+				in(rows["alices-house"].group), in(rows["bobs-boat"].group))
 		})
 	},
 }

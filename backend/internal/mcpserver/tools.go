@@ -17,7 +17,8 @@ import (
 // two-space case to backend/mcp_test.go; one that changes also needs its log
 // case, in backend/mcp_change_test.go.
 var tools = []tool{listSpaces, listEquipments, getEquipment, listGroups, listTasks, getTask, listInterventions, search,
-	createEquipment, updateEquipment, createTasks}
+	createEquipment, updateEquipment, createTasks, logInterventions, updateIntervention, updateTask,
+	updateEquipmentHours, createGroup, updateGroup}
 
 // tool is one tool: its name, the level it takes, the API routes it may call,
 // and how to add it to the server of a caller.
@@ -94,14 +95,26 @@ func ask(ctx context.Context, api API, from From, method, path string, in, out a
 		var refusal struct {
 			Error   string `json:"error"`
 			Message string `json:"message"`
+			Code    string `json:"code"`
 			// The tasks at fault of a list that is refused.
 			Refusals []struct {
 				Index int    `json:"index"`
 				Error string `json:"error"`
 			} `json:"refusals"`
+			// The place of the job at fault of a batch that is refused.
+			Index *int `json:"index"`
 		}
 		if json.Unmarshal(answer, &refusal) == nil {
 			if reason := cmp.Or(refusal.Error, refusal.Message); reason != "" {
+				switch refusal.Code {
+				case "reading_lower":
+					reason += ". An agent only raises or confirms a reading: a wrong one is corrected in the app."
+				case "reading_not_first":
+					reason += " Use update_equipment_hours to raise or confirm it."
+				}
+				if refusal.Index != nil {
+					return refusedJob(*refusal.Index, reason)
+				}
 				for _, r := range refusal.Refusals {
 					reason += fmt.Sprintf("\ntasks[%d]: %s", r.Index, r.Error)
 				}

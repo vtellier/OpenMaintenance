@@ -2,7 +2,7 @@
 
 An AI agent such as Claude or Mistral reaches an instance through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), at `/mcp`, in the same binary as the app. It acts for one account, with an [access token](../CONTEXT.md#access). The decisions are [ADR 0017](./adr/0017-agents-use-access-tokens.md) and the spec is #369.
 
-In this version an agent can [read](#tools) what its token reaches and, with the `change` level, [create and change equipments and save a maintenance program](#changing) on them. The other changes and the deletions come in later tickets (#374, #375).
+In this version an agent can [read](#tools) what its token reaches and, with the `change` level, [change it](#changing): create and change equipments and groups, save a maintenance program, change tasks and interventions, log work and update hour readings. The deletions come in a later ticket (#375).
 
 ## Connecting an agent
 
@@ -121,14 +121,27 @@ A tool goes through the API's own handlers, inside the server, as the token's ac
 | `create_equipment` | `space`, `name`; `description`, `commissioned_at`, `decommissioned_at`, `icon`, `group_id`, `tracks_hours`, `hours` | Creates an [equipment](./data-model.md#equipment): `equipment` |
 | `update_equipment` | `id`, and the fields to change, among those of `create_equipment` | Changes them: `equipment` |
 | `create_tasks` | `equipment_id`, `tasks`; `allow_duplicate_names`, `today` | Creates 1 to 100 [tasks](./data-model.md#task) on the equipment, all or none: `tasks` |
+| `update_task` | `id`, and the fields to change: `name`, `description`, `months_interval`, `hours_interval`, `current_expiry_date`; `today` | Changes them: `task` |
+| `log_interventions` | `space`, `interventions` | Logs 1 to 50 [interventions](./data-model.md#intervention), all or none: `interventions` |
+| `update_intervention` | `id`, and the fields to change | Changes them: `intervention`, and a `warning` when the reading needs checking |
+| `update_equipment_hours` | `id`, `hours` | Raises or confirms the hour-meter reading: `equipment` |
+| `create_group` | `space`, `name`; `icon` | Creates a [group](./data-model.md#group): `group` |
+| `update_group` | `id`, and `name`, `icon` | Changes them: `group` |
 
 The example behind the spec: the agent has read a manual in the chat, the person has agreed on the tasks, and the agent saves the whole maintenance program in one call. It can create the equipment first, or turn its hour-meter on.
 
+### Updates
+
+`update_equipment`, `update_task`, `update_intervention` and `update_group` follow the same rule:
+
+- **An update changes only the fields it sends.** Each tool uses the `PATCH` route of its row, which reads and writes the row as one step: two calls at once that change different fields both apply, and so does a change made in the app meanwhile, a logged job included.
+- **An explicit empty value clears a field**: `""` for a text or a date, `null` for a number or a reference to another row. A name cannot be cleared.
+- **The rules and side effects are the app's**: what the app's forms would refuse is refused, with the same reason, and nothing is changed.
+
 ### Equipments
 
-- **An update changes only the fields it sends.** The tool uses `PATCH /api/equipments/{id}`, which reads and writes the row as one step: two calls at once that change different fields both apply, and so does a change made in the app meanwhile.
-- **An explicit empty value clears a field**: `""` for the description and the dates (no `decommissioned_at` puts the equipment back in service), `""` for the icon (back to 🔧), `null` for `group_id`. A name cannot be cleared. `null` for `tracks_hours` or `hours` changes nothing.
-- **`hours` is only the first reading of an hour-meter**: at creation with `tracks_hours`, or on the update that turns it on. It is refused anywhere else, and nothing is stored, rather than dropped silently. Without it, the hour-meter is on with no reading ([incomplete](./data-model.md#incomplete)).
+- **Clearing**: `""` for the description and the dates (no `decommissioned_at` puts the equipment back in service), `""` for the icon (back to 🔧), `null` for `group_id`. `null` for `tracks_hours` or `hours` changes nothing.
+- **`hours` is only the first reading of an hour-meter**: at creation with `tracks_hours`, or on the update that turns it on. It is refused anywhere else, and nothing is stored, rather than dropped silently: a later reading is for `update_equipment_hours`. Without it, the hour-meter is on with no reading ([incomplete](./data-model.md#incomplete)).
 - **Turning the hour-meter off** keeps the reading, but the hours intervals of the equipment's tasks stop counting until it is turned on again. The app warns first ([gui/equipments.md](./gui/equipments.md)); the tool's description and the instructions ask the agent to read the tasks, say which are affected and wait for the user's agreement.
 - **A rename or any other change leaves the reading and its date as they are.** Turning the hour-meter on again keeps the reading it had, which `hours` can raise but not lower ([data-model.md](./data-model.md#what-changes-the-reading)).
 - **The rules are the app's**: the name, the dates, the group of the same space.
@@ -140,6 +153,28 @@ The example behind the spec: the agent has read a manual in the chat, the person
 - **All or none.** A refusal lists every task at fault, with its place in the list from 0 (`tasks[2]`) and the reason, so that the agent corrects them all at once ([data-model.md](./data-model.md#several-tasks-at-once)). A value of the wrong JSON type, such as `1.5` months, is listed the same way. For that, the tool's schema gives the fields of a task no type: their descriptions say which to send. A field there is not is refused before that, by the protocol's library, which names the first one only.
 - **A name already used is refused**: by another task of the equipment, ignoring case, or twice in the list. So the same call sent twice creates the tasks once. `allow_duplicate_names` says it is intended; the app and the API keep accepting such names.
 - **An hours interval on an equipment without an hour-meter** is refused with "hours_interval requires the equipment to have hour-meter tracking enabled": the agent can propose to turn it on.
+- **`update_task`** cannot change the kind of a task, nor move it to another equipment. `null` clears `months_interval` or `hours_interval`, and `""` the description or `current_expiry_date`; an interval task keeps at least one interval. While the equipment does not track hours, its hidden hours interval is kept, and a call that sends `hours_interval` is refused.
+
+### Logging work
+
+- **`log_interventions` always takes a list**, of 1 to 50 jobs of one space, and logs them all or none through the [batch](./data-model.md#logging-several-jobs). A refusal names the first job at fault with its place from 0 (`interventions[2]: task not found`) and its reason.
+- **A job** has `date`, and either `task_id`, or `equipment_id` and `exceptional_label` (a one-off); then `location`, `performed_by`, `comments`, `hours_at` and, on an expiry task, `expiry_date`.
+- **A job on a task takes the task's equipment**: a job that names another one is refused, with its place, rather than recorded on the task's.
+- **The side effects are the app's** ([data-model.md](./data-model.md#side-effects)): a higher `hours_at` raises the equipment's reading, the expiry date of the part replaced is taken, and a set-aside the job ends is cleared.
+- **The answer holds no undo.** An agent cannot undo a log: a mistake is corrected with `update_intervention`, or deleted in the app.
+- **A repeated call logs the jobs twice**: the agent reads the history before logging again after a lost answer.
+- **`update_intervention`** changes any field a job has. `""` clears a text, `null` clears `hours_at` or `task_id`. Moving a job to a task of another kind follows the app: send `expiry_date`, or `null` to drop it. The `equipment_id` of a job on a task is the task's: another one is refused.
+
+### Hour readings
+
+- **An agent never lowers a reading**, by any tool: `update_equipment_hours` raises it, or confirms it unchanged, which refreshes its date ("Same hours"). A lower one is refused and the refusal points to the app, where the person corrects a reading ([data-model.md](./data-model.md#correct-reading)). So does turning an hour-meter on again with a reading below the one kept.
+- **Recording, changing or deleting an [hour-meter replacement](./data-model.md#hour-meter-replacement) is for the app.** `log_interventions` and `update_intervention` refuse a `meter_start`, and `update_intervention` refuses any change to a replacement; the refusal points to the app.
+- **Reading in doubt.** When a change leaves no intervention behind the equipment's current reading ([data-model.md](./data-model.md#reading-in-doubt)), for example a job whose `hours_at` was lowered, the answer of `update_intervention` carries a `warning`: the reading is unchanged, and the person checks it in the app.
+- **A reading raised by an unrelated change.** As in the app, editing a job raises the reading to its `hours_at`, even one the person has since corrected. When a call that sends none of `hours_at`, `date`, `task_id` and `equipment_id` does so, the answer carries a `warning` too.
+
+### Groups
+
+`create_group` and `update_group` name a group and give it an icon (🗂️ by default, or cleared with `""`). Equipments join or leave a group with `update_equipment` (`group_id`). The [group rules](./data-model.md#rules) are the app's: a name is used once in a space.
 
 ## Log
 
@@ -162,6 +197,8 @@ The server sends every agent, at connection:
 - a list that says there is more is not all of it;
 - read the equipment's existing tasks before proposing any;
 - show the proposed changes and wait for the user's agreement before saving them;
+- an hour-meter reading is only raised or confirmed: a wrong one, and an hour-meter replacement, are for the person to handle in the app;
+- tell the user when an answer carries a warning;
 - put the manual's page in a task's description;
 - intervals are whole months and whole hours: say what does not fit (every week, once after the first 50 hours) instead of rounding or dropping it;
 - never invent a date or an hour-meter reading: ask for it;

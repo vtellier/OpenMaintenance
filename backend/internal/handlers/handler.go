@@ -39,9 +39,9 @@ type Handler struct {
 
 	tokenRate tokenRate
 
-	// equipmentEdits is held while the metadata of an equipment is read,
-	// completed and written, so that two edits at once both apply.
-	equipmentEdits sync.Mutex
+	// rowEdits is held while a row is read, completed and written by an edit,
+	// so that two edits at once both apply.
+	rowEdits sync.Mutex
 
 	guessOnce sync.Once
 	guesses   *accounts.GuessLimiter

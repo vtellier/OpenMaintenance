@@ -32,7 +32,8 @@ The [MCP server](./mcp.md) is on by default and opens nothing until someone crea
 - **A token is a secret.** Whoever reads it has its access until it ends or is revoked. Give each agent its own, with the narrowest level and spaces, and an end.
 - **What an agent reads goes to its provider** (Anthropic, Mistral), under their terms.
 - **The check of a program in the chat is asked of the agent**: it is told to show what it will save and to wait for your agreement. The app cannot enforce it, and guarantees none of it:
-  - an agent with change access can create and change equipments and tasks without showing you anything first;
+  - an agent with change access can create and change equipments, groups, tasks and interventions, log work and raise hour readings without showing you anything first;
+  - it cannot lower a reading or touch an hour-meter replacement, but a reading it raised by mistake stays until you correct it in the app;
   - what it saves can differ from what it showed: a misread interval, a wrong page, a date it should have asked for;
   - the app's rules refuse what you could not type yourself, not what is wrong: the only extra check is that a task name is not used twice on an equipment, which the agent can override;
   - nothing in the app marks what an agent added. Read the equipment's program after it saved, against the manual.

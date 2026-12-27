@@ -185,6 +185,7 @@ var crossCases = map[string][]crossCase{
 	},
 
 	"PUT /groups/{id}":    {{method: "PUT", path: "/groups/{group}", body: bodyOf(map[string]any{"name": "renamed"})}},
+	"PATCH /groups/{id}":  {{method: "PATCH", path: "/groups/{group}", body: bodyOf(map[string]any{"name": "renamed"})}},
 	"DELETE /groups/{id}": {{method: "DELETE", path: "/groups/{group}"}},
 
 	"GET /tasks/{id}":    {{method: "GET", path: "/tasks/{task}"}},
@@ -195,6 +196,12 @@ var crossCases = map[string][]crossCase{
 		}},
 		{method: "PUT", path: "/tasks/{my_task}", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
 			return map[string]any{"equipment_id": t.eq, "name": "x", "months_interval": 1}
+		}},
+	},
+	"PATCH /tasks/{id}": {
+		{method: "PATCH", path: "/tasks/{task}", body: bodyOf(map[string]any{"name": "x"})},
+		{method: "PATCH", path: "/tasks/{my_task}", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
+			return map[string]any{"equipment_id": t.eq}
 		}},
 	},
 	"GET /tasks/{id}/files":  {{method: "GET", path: "/tasks/{task}/files"}},
@@ -226,6 +233,15 @@ var crossCases = map[string][]crossCase{
 			return map[string]any{"equipment_id": t.eq, "exceptional_label": "x", "date": pastDate()}
 		}},
 	},
+	"PATCH /interventions/{id}": {
+		{method: "PATCH", path: "/interventions/{inv}", body: bodyOf(map[string]any{"comments": "x"})},
+		{method: "PATCH", path: "/interventions/{my_inv}", ref: true, wantError: "task not found", body: func(t, mine target) any {
+			return map[string]any{"task_id": t.task}
+		}},
+		{method: "PATCH", path: "/interventions/{my_inv}", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
+			return map[string]any{"task_id": nil, "equipment_id": t.eq, "exceptional_label": "x"}
+		}},
+	},
 	"GET /interventions/{id}/files":  {{method: "GET", path: "/interventions/{inv}/files"}},
 	"POST /interventions/{id}/files": {{method: "POST", path: "/interventions/{inv}/files", upload: "x.png"}},
 	"GET /interventions/{id}/files/{filename}": {
@@ -252,9 +268,9 @@ var crossCases = map[string][]crossCase{
 // doc/spaces.md).
 var referenceRoutes = []string{
 	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}", "PATCH /equipments/{id}", "PUT /equipments/{id}/photo",
-	"POST /spaces/{slug}/tasks", "PUT /tasks/{id}",
+	"POST /spaces/{slug}/tasks", "PUT /tasks/{id}", "PATCH /tasks/{id}",
 	"POST /spaces/{slug}/tasks/batch",
-	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}",
+	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}", "PATCH /interventions/{id}",
 	"POST /spaces/{slug}/interventions/batch",
 	"POST /interventions/{id}/files/{filename}/copy",
 }
