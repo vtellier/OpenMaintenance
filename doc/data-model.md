@@ -114,7 +114,9 @@ In the doubt case, once the delete or the edit is saved, the page reloads the eq
 
 The app keeps no history of "Update hours" readings, only the current value, so the highest remaining intervention reading may be older than the last "Update hours". That is why the correction is prefilled, never applied.
 
-The frontend detects the doubt and computes the prefill (`frontend/src/lib/readingDoubt.ts`), from the equipment and the interventions it has already loaded; the delete and edit endpoints are unchanged.
+The frontend detects the doubt and computes the prefill (`frontend/src/lib/readingDoubt.ts`), from the equipment and the interventions it has already loaded; the delete endpoint and `PUT /interventions/{id}` say nothing about it.
+
+`PATCH /interventions/{id}`, which the [MCP server](./mcp.md#hour-readings) uses, has no page to detect it: its answer carries `reading_in_doubt` (`equipment_id` and `hours`) when, after the change, the equipment tracks hours, the intervention had carried its current reading on the counter in use now, and no intervention of that counter carries it any more. A replacement's own reading never counts, and a change to a replacement answers none (#374).
 
 #### Correct reading
 
@@ -291,6 +293,15 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 - An interval task has no `current_expiry_date`.
 - An expiry task has **no** `hours_interval` and **no** `months_interval`. Its `current_expiry_date` is optional. The task form shows it only while the task has no intervention; once one exists the date comes from the interventions.
 - Saving an intervention with an `expiry_date` on an expiry task (a new one, or an edit that moves it onto that task) **clears** the task's `current_expiry_date`: that date belonged to a part that has since been replaced. Deleting every intervention later leaves the task with no expiry date, so the task form asks for it again. A task with no expiry date is [incomplete](#incomplete).
+
+### Changing some fields
+
+`PUT` replaces a row. `PATCH /api/equipments/{id}`, `/api/tasks/{id}`, `/api/interventions/{id}` and `/api/groups/{id}` change only the fields sent and keep the others, by the same rules and with the same side effects (#373, #374). The row is read and written as one step, so that two changes at once both apply. `""` clears a text or a date, `null` a number or a reference. The [MCP server](./mcp.md#updates) uses them; the web UI does not.
+
+Two refusals are only theirs, so that nothing sent is dropped silently:
+
+- on a task of an equipment that does not track hours, an `hours_interval`: "hours_interval cannot be changed while the equipment does not track hours" (the [kept one](#rules-1) stays);
+- on an intervention for a task, an `equipment_id` other than the task's: "equipment_id of an intervention on a task is the task's: change task_id instead".
 
 ### Several tasks at once
 
