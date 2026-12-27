@@ -344,3 +344,10 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Decided, to confirm (listed in the release PR):** `update_*` tools are marked destructive; a comment edit can raise a reading; `delete_task` gives no reading-in-doubt warning.
 - **Seen in CI:** `search-page.spec.ts` (100-character limit) failed once with React error #185, then passed; may be a real bug.
 - **Next:** review and merge the release PR with a merge commit, test the upgrade on a copy of the database, then #376 (try the real Claude and Mistral).
+
+## 2026-12-27 — v3.4.0 released and deployed
+
+- **Landed:** PR #383 (MCP, #370-#375), tagged `v3.4.0`, live on maintenance.tellier.me.
+- **At review:** an agent's unrelated edit no longer re-applies a job's old hour reading; `delete_task` warns of a reading in doubt.
+- **Upgrade:** schema 21, tried first on a copy of the live database. Rollback needs `openmaintenance.v3.3.0` and the startup backup.
+- **Next:** #376 (real Claude and Mistral), #384 (search page failure seen once in CI).
