@@ -228,6 +228,85 @@ Each English term from the inventory above has exactly one French term for the a
 - **Overdue/Incomplete**: avoid En retard for Incomplete; on screen Incomplete reads Peut être en retard.
 - **Set aside**: avoid Reporté, en attente, bloqué, en pause, suspendu.
 
+#### Spanish glossary
+
+> **Slice 3 of 3 for #388**: Spanish terms, words to avoid, and tone.
+
+Each English term from the inventory above has exactly one Spanish term for the app. Words to avoid are listed where confusion is possible. Report wording is preserved; differences are noted.
+
+**Tone**: Spanish uses "tú" (informal second person) throughout, neutral Spain-based usage.
+
+| English term | Spanish term | Words to avoid | Report difference |
+|---|---|---|---|
+| **Equipment** | Equipo | Material, aparato | — |
+| **Decommissioned equipment** | Equipo fuera de servicio | Equipo retirado, archivado | — |
+| **Group** | Grupo | Categoría, carpeta, sistema, etiqueta | — |
+| **Maintenance program** | Programa de mantenimiento | Plan de servicio, planning, lista de control | — |
+| **Task** | Tarea | Trabajo, job | report: Tarea |
+| **Interval task** | Tarea periódica | Tarea recurrente | Not in report |
+| **Expiry task** | Tarea con caducidad | Tarea de caducidad, pieza | Not in report |
+| **Expiry date** | Fecha de caducidad | Fecha de vencimiento, fecha límite | Not in report; report uses sin fecha de caducidad |
+| **Current expiry date** | Fecha de caducidad actual | — | Not in report |
+| **Intervention** | Intervención | Trabajo, job | report: Intervenciones (contextual) |
+| **Job** | Intervención | Tarea, trabajo | on screen = Intervención; report uses Intervenciones |
+| **Hour-meter replacement** | Sustitución del horómetro | Reinicio del horómetro, intercambio | Not in report |
+| **Counter period** | Periodo del horómetro | Era del horómetro, segmento | Not in report |
+| **Total hours** | Horas totales | Horas reales, horas motor | report: Horas totales |
+| **Reading** | Lectura | Relevé | report: lectura |
+| **Reading in doubt** | Lectura en duda | — | Not in report |
+| **Report** | Informe | Exportación, orden de trabajo | — |
+| **Due status** | Estado de vencimiento | — | Not in report |
+| **Incomplete** | Incompleto | En retraso, desconocido, inválido | on screen: Puede estar en retraso; report uses Fecha desconocida etc. |
+| **Set aside** | Apartado | Pospuesto, aplazado, en espera, bloqueado, en pausa | Not in report |
+| **Date baseline** | Fecha de referencia | Fecha de inicio, anclaje | Not in report |
+| **Hours baseline** | Horas de referencia | — | Not in report |
+| **Calendar date** | Fecha | Marca de tiempo, fecha-hora | Not in report |
+| **Attachment** | Adjunto | Archivo, descarga | Not in report |
+| **Main photo** | Foto principal | Foto de portada, avatar | Not in report |
+| **Instance** | Instancia | Servidor, sitio, despliegue | Not in report |
+| **Open instance** | Instancia abierta | Modo invitado, anónimo | Not in report |
+| **Account** | Cuenta | Usuario, perfil, conexión | Not in report |
+| **Admin** | Administrador | Superusuario, raíz, dueño | Not in report |
+| **Set-password link** | Enlace para establecer contraseña | Enlace de restablecimiento, enlace de activación | Not in report |
+| **Second factor** | Segundo factor | 2FA, MFA, OTP, código de un solo uso | Not in report |
+| **Recovery code** | Código de recuperación | Código de respaldo, código de seguridad | Not in report |
+| **Pending session** | Sesión pendiente | Sesión parcial, media sesión | Not in report |
+| **Access token** | Token de acceso | Clave API, contraseña API | Not in report |
+| **Agent** | Agente | Robot, asistente | Not in report |
+| **Invite** | Invitación | Código de invitación, enlace de registro | Not in report |
+| **Space** | Espacio | Espacio de trabajo, hogar, equipo, organización | Not in report |
+| **Member** | Miembro | Usuario, colaborador, participante | Not in report |
+| **Owner** | Propietario | Administrador, creador | Not in report |
+| **Current space** | Espacio actual | Espacio activo, espacio seleccionado | Not in report |
+| **Dashboard** | Panel | Inicio | on screen: Inicio |
+| **the tasks of an equipment** | el programa de mantenimiento | las tareas | on screen: Programa de mantenimiento |
+| **a task's description** | la descripción de la tarea | qué hacer | on screen: Qué hacer |
+| **an equipment's description** | las notas del equipo | descripción | on screen: Notas |
+| **to log an intervention** | registrar una intervención | hacer un trabajo, completar | on screen: Registrar trabajo |
+| **exceptional intervention** | intervención excepcional | reparación puntual | on screen: Reparación puntual |
+| **`location`** | Ubicación | Emplazamiento | on screen: Ubicación |
+| **`comments`** | Comentario | Comentarios | on screen: Comentario |
+| **`commissioned_at`** | En servicio desde | Fecha de puesta en servicio | on screen: En servicio desde |
+| **`decommissioned_at`** | Fuera de servicio desde | Fecha de puesta fuera de servicio | on screen: Fuera de servicio desde |
+| **`decommissioned`** | Fuera de servicio | Retirado, archivado | on screen: Fuera de servicio |
+| **Due status: Overdue** | En retraso | — | report: Retraso |
+| **Due status: Incomplete** | Incompleto | En retraso | on screen: Puede estar en retraso |
+| **Due status: Due soon** | Próximo a vencer | — | Not in report |
+| **Due status: OK** | OK | Al día | Not in report |
+| **due_in_days = 0** | Hoy | hoy | report: hoy |
+| **due_in_hours rounds to 0** | Ahora | ahora | report: ahora |
+| **due_in_days < 0** | {n} días de retraso | {n} d | report: {n} d |
+| **due_in_hours < 0** | {n} h de retraso | {n} h | report: {n} h |
+| **due_in_days > 0** | en {n} días | en {n} d | report: en {n} d |
+| **due_in_hours > 0** | en {n} h | en {n} h | report: en {n} h |
+| **Set aside** | Apartado | Pospuesto, aplazado, en espera, bloqueado, en pausa, suspendido | Not in report |
+| **Can't do yet** | No se puede hacer aún | — | Not in report |
+
+**Spanish words to avoid:**
+- **Tarea/Trabajo**: in domain, avoid Trabajo or Job for Task; on screen Job = Intervención. In report, Task = Tarea.
+- **Overdue/Incomplete**: avoid En retraso for Incomplete; on screen Incomplete reads Puede estar en retraso.
+- **Set aside**: avoid Pospuesto, aplazado, en espera, bloqueado, en pausa, suspendido.
+
 ### What the server refuses
 
 A refusal that a person can see carries a stable `code`, and `params` when its sentence holds values. The app words it in the reader's language, with their formats. `error` stays, in English: for other clients, for the MCP server, and for a code the app does not know.
