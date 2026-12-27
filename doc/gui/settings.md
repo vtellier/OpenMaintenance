@@ -35,19 +35,14 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 - **Theme**: Auto (follow system) / Light / Dark. Default: Auto.
 - **Show the tour**: opens Home and plays the [tour](./dashboard.md#tour) of the main features again.
 
-### Localisation
+### Language and region
 
-**Not built yet.** The app is in English, dates read "24 Apr 2027" ([design.md](./design.md#dates-and-numbers)) and numbers follow the browser; only the [report](./report.md) has a language picker. The section will hold:
+**Not built yet** (#385). The app is in English and only the [report](./report.md) has a language picker. The section will hold:
 
-All locale settings are independent — changing the language does not change the date format, and vice versa. See [localisation.md](../localisation.md) for detection logic, persistence keys, and the full list of translatable strings.
+- **Language**: Automatic (default) / English / Français / Español, each under its own name. Automatic names the language it gives: "Automatic (Français)".
+- **Region**: Automatic (default), then every region by its name in the language in use, in alphabetical order. An example of a date and a number stands below: "24 Apr 2027 · 12,500 h".
 
-- **Language**: English / French / Spanish / German. Seeded from browser locale on first launch.
-- **Date format**: DD/MM/YYYY · MM/DD/YYYY · YYYY-MM-DD. Seeded from language default on first launch.
-- **Time format**: 24-hour · 12-hour. Seeded from language default on first launch.
-- **First day of week**: Monday · Sunday. Seeded from language default on first launch.
-- **Number format**: 1,234.5 · 1.234,5 · 1 234,5. Seeded from language default on first launch.
-
-Changes take effect immediately without a page reload.
+A change applies at once, without a reload. It is saved in the browser, and in the account when signed in. When the account cannot be reached, the section says "Saved on this device only." The rules are in [localisation.md](../localisation.md).
 
 ### About
 - App name and version.
@@ -331,12 +326,10 @@ Under the steps: "Only an administrator can add a connector. On the Free, Pro an
 |    Theme   ( ) Auto   ( ) Light   ( ) Dark           |
 |    [ Show the tour ]                                 |
 |                                                      |
-|  Localisation (not built yet)                        |
-|    Language        [ English        v ]              |
-|    Date format     [ DD/MM/YYYY     v ]              |
-|    Time format     ( ) 24-hour   ( ) 12-hour         |
-|    First day       ( ) Monday    ( ) Sunday          |
-|    Number format   [ 1,234.5        v ]              |
+|  Language and region (not built yet)                 |
+|    Language   [ Automatic (English)       v ]        |
+|    Region     [ Automatic (United States) v ]        |
+|    Apr 24, 2027 · 12,500 h                           |
 |                                                      |
 |  Instance                       (admins only)        |
 |    Accounts                                          |

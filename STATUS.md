@@ -351,3 +351,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **At review:** an agent's unrelated edit no longer re-applies a job's old hour reading; `delete_task` warns of a reading in doubt.
 - **Upgrade:** schema 21, tried first on a copy of the live database. Rollback needs `openmaintenance.v3.3.0` and the startup backup.
 - **Next:** #376 (real Claude and Mistral), #384 (search page failure seen once in CI).
+
+## 2026-12-27 — French and Spanish: spec (issue #385)
+
+- **Asked:** define the scope of the app in French and Spanish with regional formats. No code in this session.
+- **Decided with the maintainer:** browser's language on a first visit, else English; two settings, language and region, instead of the five planned; saved in the browser and in the account, which wins; Lingui (ADR 0018); "vous" and "tú"; one AI review per language; one release, several PRs; the three existing kinds of tests.
+- **Found:** `Intl` does not know every pair (French with the United States gives France's formats), so numbers and times fall back on the region's own locale.
+- **Also:** `LICENSE` is Apache 2.0, the README and Settings say MIT: #386, for the maintainer.
+- **Next:** split #385 into tickets.

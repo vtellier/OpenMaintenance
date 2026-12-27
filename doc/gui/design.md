@@ -44,7 +44,7 @@ The printed [report](./report.md) keeps its own words: it is read by someone who
 - **Time that has passed or is left** is in days up to 60 days, then in months: "12 days ago", "5 months ago". How late a task is stays in days.
 - **Numbers** follow the browser's format, as before: "1,500 h".
 - **The Markdown export** keeps `YYYY-MM-DD`: it is pasted elsewhere.
-- The settings of [localisation.md](../localisation.md) are still not built.
+- **Planned** (#385): dates and numbers will follow the reader's language and region, "Apr 24" in the United States, the month still in letters ([localisation.md](../localisation.md)).
 
 ## Look
 

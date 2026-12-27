@@ -95,26 +95,14 @@ _Depends on Milestone 6 (quick-log must work, `hours_updated_at` must be set, da
 - [x] **Task card not updated after mark done**: "Last: never" stays stale after logging an intervention — requires page reload to reflect the new date
 - [x] **Dashboard kept a task marked done** (issue #109): the task stayed listed as overdue while another equipment still had a due task
 
-## Milestone 11 — Regionalisation
+## Milestone 11 — French, Spanish and regional formats (issue #385)
 
-_Depends on Milestones 1–10 (all UI text must exist before it can be translated)._
-
-- [ ] Locale detection: read `navigator.language` on first launch, map to supported language, seed format defaults
-- [ ] Persist all five locale settings in localStorage (`openmaintenance:locale:*`)
-- [ ] i18n infrastructure: translation file structure and loading mechanism
-- [ ] English translations (baseline)
-- [ ] French translations
-- [ ] Spanish translations
-- [ ] German translations
-- [ ] Make `formatDate()` locale-aware (DD/MM/YYYY · MM/DD/YYYY · YYYY-MM-DD)
-- [ ] Make `relativeTime()` and `dueRelative()` locale-aware (translated strings)
-- [ ] Make `formatHours()` use the user-chosen number format (1,234.5 · 1.234,5 · 1 234,5)
-- [ ] Settings UI: Language picker (English / French / Spanish / German)
-- [ ] Settings UI: Date format picker (3 options)
-- [ ] Settings UI: Time format picker (24-hour · 12-hour)
-- [ ] Settings UI: First day of week picker (Monday · Sunday)
-- [ ] Settings UI: Number format picker (3 options)
-- [ ] Update `document.documentElement.lang` when language changes
+- [ ] Foundation: Lingui, the locale module, `<html lang>`, the CI check, the third-party licenses file
+- [ ] Formats: dates, numbers, ages and sorting by language and region
+- [ ] Server: a code on every refusal a person can see; language and region on the account
+- [ ] Screens, by area: every text a whole translatable message, still in English
+- [ ] Glossary, French and Spanish, each reviewed by an AI subagent
+- [ ] Settings: Language and Region, and detection of the browser's language
 
 ## Milestone 12 — Deployment Configuration
 
@@ -386,7 +374,6 @@ Ships at once from `release/v3.0.0`. The issues, in order, are in the Work check
 
 - Configurable "due soon" window
 - Configurable hour-meter staleness threshold
-- Configurable date format
 - CSV export
 - Email/push notifications
 - File attachments — equipment documents (#3) and intervention photos (#25) done; task photos (#26) done in v2.2.0

@@ -30,7 +30,7 @@ This spec comes from a report built by hand, outside the app, for the diesel eng
 
 ## Decisions
 
-1. **Language**: a picker on the report page, independent of the app's language: English, Français, Español, Deutsch. Only the document's text is translated (the strings below). The page's controls stay in English like the rest of the app. The app's own localisation (`doc/localisation.md`) is not built yet and stays out of scope. These strings are its first translated catalogue.
+1. **Language**: a picker on the report page, independent of the app's language: English, Français, Español, Deutsch. Only the document's text is translated (the strings below). The page's controls stay in English like the rest of the app. The app's own [localisation](../localisation.md) is not built yet (#385); the report will keep its own strings, German included.
 2. **Hours**: the report prints the hour-meter readings as they are stored, or total hours once the equipment has an hour-meter replacement. Every hour value goes through one lib function (see [Total hours](#total-hours-118)).
 3. **History**: the user ticks intervention days to print. None is ticked by default. Comments are hidden by default.
 4. **Remembered per browser**: the language, the title, the subtitle, the task selection and order, the history days and the comments switch are kept per equipment in `localStorage`. **Reset** goes back to the defaults.
@@ -165,7 +165,7 @@ When none applies — the `noTaskSelected` document, for instance — there is n
 
 ### Language and formats
 
-- The default report language maps the primary subtag of `navigator.language` to `en`, `fr`, `es` or `de`, else `en` (`doc/localisation.md`, "Initial Detection", steps 2 and 3). Once chosen, it is remembered (see below).
+- The default report language maps the primary subtag of `navigator.language` to `en`, `fr`, `es` or `de`, else `en`. With #385, it becomes the app's language ([localisation.md](../localisation.md#the-report)). Once chosen, it is remembered (see below).
 - The document's `lang` attribute is the report language (`<article lang="fr">`), so the browser hyphenates and spells correctly.
 - **Dates**: `new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })` on `Date.UTC(y, m − 1, d)` for a `YYYY-MM-DD` calendar date. The UTC time zone keeps the day from shifting. Examples: fr `26 mai 2025`, en `May 26, 2025`. The app's `formatCalendarDate` is not used in the document: a printed page for a reader in another country follows the report language. The controls keep `formatCalendarDate`.
 - **Hours and day counts**: `new Intl.NumberFormat(lang, { maximumFractionDigits: 0 })`, then U+00A0 and the unit. Examples: fr `2 773 h`, with a narrow no-break space from `Intl`; en `2,773 h`. A value and its unit never break across lines.
@@ -279,6 +279,6 @@ The four strings are in the [table above](#language-and-formats). The report nev
 - #118: total hours across an hour-meter replacement; it plugs into `reportHours`.
 - #103: incomplete tasks, which this page words as unknown values. See [data-model.md](../data-model.md#incomplete).
 - #72: calendar dates in the API. The report reads dates through `lib/rows.ts` like every page, so it is unaffected.
-- `doc/localisation.md`: the app-wide localisation, not built yet.
+- `doc/localisation.md`: the app-wide localisation, not built yet (#385).
 
 

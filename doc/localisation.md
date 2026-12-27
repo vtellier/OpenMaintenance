@@ -1,178 +1,96 @@
 # Localisation
 
-> **Status: planned, not built** (ROADMAP, Milestone 11). Only the [report language](#report-language) exists. Today the app is in English, dates show as `YYYY-MM-DD`, and hour values use the browser's own number format.
+> **Status: planned, not built** (#385, ROADMAP Milestone 11). Only the [report's language](#the-report) exists. Today the app is in English, dates read "24 Apr" ([gui/design.md](./gui/design.md#dates-and-numbers)), and numbers follow the browser. What follows describes the app once #385 is done.
 
-How OpenMaintenance adapts its language and display formats to the user's region and preferences.
+How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
-## Overview
+## Two settings
 
-All locale settings are **independent** of each other. Choosing French as the language does not automatically change the date format, and vice versa. This gives users full control regardless of where they live or what conventions they follow.
+| Setting | What it decides | Values |
+|---|---|---|
+| **Language** | The words | Automatic, English, Français, Español |
+| **Region** | How dates, times and numbers are written | Automatic, or a country or region |
 
-On first launch the app reads `navigator.language` from the browser and seeds reasonable defaults for all five settings. After that, the user controls each setting individually from the Settings screen.
+They are independent: English with France reads "24 Apr" and "1 500 h". English is the source language, and the fallback for anything missing.
 
-## Locale Settings
+They are in [Settings](./gui/settings.md#language-and-region), and a change applies at once, without a reload.
 
-### Language
+### Which language is used
 
-The display language for all text in the application.
+The first of these that gives one:
 
-| Code | Language |
-|------|----------|
-| `en` | English |
-| `fr` | French |
-| `es` | Spanish |
-| `de` | German |
+1. the account's choice, when signed in;
+2. the choice saved in the browser;
+3. the first language of the browser's list (`navigator.languages`, in its order) that the app speaks, compared by its primary subtag: `fr-CA` gives French, and German then French gives French;
+4. English.
 
-Default detection: the browser's primary language tag is mapped to the nearest supported language (e.g. `fr-CA` → `fr`, `en-GB` → `en`). Falls back to `en` if no match is found.
+### Which region is used
 
-### Report language
+The first of these that gives one:
 
-The [equipment report](./gui/report.md) has its own language, chosen on the report page and separate from the app's language above: the professional who reads the printed document may read another language than the user. It is one of the same four (`en`, `fr`, `es`, `de`), and its default is detected as in [Initial Detection](#initial-detection) (steps 2 and 3), without reading or writing the five settings. Only the document's text, dates and numbers follow it; the page's controls stay in English like the rest of the app, which is not translated yet. The report's strings are the first translated ones: they are the first catalogue the app's own localisation can grow from.
+1. the account's choice, when signed in;
+2. the choice saved in the browser;
+3. the region of the first tag of the browser's list that has one: `fr-CA` gives Canada;
+4. the usual region of the language in use: United States for English, France for French, Spain for Spanish.
 
-### Date Format
+The language and the region together make the locale given to `Intl`, a BCP 47 tag such as `en-FR`.
 
-Controls how dates are displayed throughout the app: calendar dates (intervention, commissioning and due dates) and the day of a timestamp (upload date, last hour-meter update). See [Calendar dates and timestamps](./data-model.md#calendar-dates-and-timestamps).
+## Where the choice is kept
 
-| Option | Example | Typical regions |
-|--------|---------|-----------------|
-| DD/MM/YYYY | 14/05/2026 | Europe, Latin America, most of the world |
-| MM/DD/YYYY | 05/14/2026 | United States |
-| YYYY-MM-DD | 2026-05-14 | ISO 8601, technical / international |
+- **In the browser**, in `localStorage`: `openmaintenance:locale:language` and `openmaintenance:locale:region`. A key is absent while its setting is Automatic.
+- **In the account** of a signed-in person, so it follows them from one device to another ([accounts.md](./accounts.md#language-and-region)).
 
-Default per language on first launch:
+How the two work together:
 
-| Language | Default date format |
-|----------|---------------------|
-| English  | MM/DD/YYYY |
-| French   | DD/MM/YYYY |
-| Spanish  | DD/MM/YYYY |
-| German   | DD/MM/YYYY |
+- **The account wins.** Its choice is copied to the browser when the session is read. The first paint uses the browser's copy; if the account differs, the page switches once.
+- **An account with no choice** follows the browser. What the app detects is never saved: only a choice made in Settings is.
+- **Automatic** clears the setting in both places.
+- **After signing out**, the browser keeps its copy, so the sign-in page stays in the same language.
+- **When the account cannot be reached**, the choice is kept in the browser and Settings says so.
 
-### Time Format
+## Formats
 
-Controls how times are displayed (e.g. in history entries, if time is shown alongside a date).
+Everything goes through the browser's `Intl`, with the locale above.
 
-| Option | Example |
-|--------|---------|
-| 24-hour | 15:30 |
-| 12-hour | 3:30 PM |
+| What | Rule | en-US | en-GB | fr-FR | es-ES |
+|---|---|---|---|---|---|
+| Date | Day and month, the month always in letters; the year as in [gui/design.md](./gui/design.md#dates-and-numbers) | Apr 24 | 24 Apr | 24 avr. | 24 abr |
+| Number | The region's separators | 12,500 | 12,500 | 12 500 | 12.500 |
+| Hours | The number, a no-break space, "h" | 12,500 h | 12,500 h | 12 500 h | 12.500 h |
 
-Default per language on first launch:
+- **Ages and time left** ("12 days ago") are messages with a plural, and keep the limits of gui/design.md: days up to 60, then months.
+- **Names are sorted** by the rules of the language in use.
+- **A calendar date** is never moved by a timezone ([data-model.md](./data-model.md#calendar-dates-and-timestamps)).
+- **When `Intl` does not know the pair**, such as French with the United States, it silently uses the language's usual region. Numbers and times then use the region's own main locale (`en-US`), and dates keep the language's words and order.
+- **The browser's date and number fields** are drawn by the browser, in its own language. The app cannot change them.
 
-| Language | Default time format |
-|----------|---------------------|
-| English  | 12-hour |
-| French   | 24-hour |
-| Spanish  | 24-hour |
-| German   | 24-hour |
+## Words
 
-### First Day of Week
+- **Everything the app says is translated**: screens, page titles, messages, confirmations, the [tour](./gui/dashboard.md#tour), the labels read by screen readers, and the emoji picker with its search.
+- **A sentence is one message**, with its values inside and its plural forms. It is never joined from pieces.
+- **Tone**: "vous" in French, "tú" in Spanish. Spanish is neutral, based on Spain's usage.
+- **Terms** follow a glossary in the three languages, made from [CONTEXT.md](../CONTEXT.md) and the [words on screen](./gui/design.md#words-on-screen). It is written before the translations, and lives here.
+- **`<html lang>`** holds the language in use from the first paint.
 
-Determines which day is shown as the first column in any date picker or calendar widget.
+### What the server refuses
 
-| Option |
-|--------|
-| Monday |
-| Sunday |
+A refusal that a person can see carries a stable `code`, and `params` when its sentence holds values. The app words it in the reader's language, with their formats. `error` stays, in English: for other clients, for the MCP server, and for a code the app does not know.
 
-Default per language on first launch:
+### What is not translated
 
-| Language | Default |
-|----------|---------|
-| English  | Sunday |
-| French   | Monday |
-| Spanish  | Monday |
-| German   | Monday |
+- What people type: names, notes, comments.
+- Server logs, [server commands](./accounts.md#server-commands), `config.yaml`, and the [MCP server](./mcp.md).
+- The documentation.
 
-### Number Format
+## The report
 
-Controls the thousands separator and decimal mark used when displaying numeric values (primarily hour-meter readings).
+The [equipment report](./gui/report.md) has its own language, chosen on its page, because the professional who reads it may read another one than the user: English, French, Spanish or German. It exists today and starts in the browser's language; with #385 it starts in the app's. Its dates and numbers follow the report's language, never the region.
 
-| Option | Example | Typical regions |
-|--------|---------|-----------------|
-| 1,234.5 | comma thousands · dot decimal | English-speaking |
-| 1.234,5 | dot thousands · comma decimal | Germany, Spain, most of Europe |
-| 1 234,5 | space thousands · comma decimal | France |
+The [Markdown export](./gui/tasks.md) is in the app's language, with its dates as `YYYY-MM-DD`.
 
-Default per language on first launch:
+## Translation files
 
-| Language | Default |
-|----------|---------|
-| English  | 1,234.5 |
-| French   | 1 234,5 |
-| Spanish  | 1.234,5 |
-| German   | 1.234,5 |
-
----
-
-## Initial Detection
-
-When the app is opened for the first time (no locale settings in `localStorage`):
-
-1. Read `navigator.language` (e.g. `"fr-BE"`, `"en-US"`, `"de"`).
-2. Extract the primary language subtag (e.g. `"fr"`, `"en"`, `"de"`).
-3. If the subtag matches a supported language code, use it; otherwise fall back to `en`.
-4. Set all five settings to the defaults for that language (see tables above).
-5. Persist to `localStorage`.
-
-On subsequent visits, stored values are always used — the browser locale is never re-read automatically.
-
----
-
-## Persistence
-
-All five settings are stored in `localStorage` under the following keys:
-
-| Setting | Key |
-|---------|-----|
-| Language | `openmaintenance:locale:language` |
-| Date format | `openmaintenance:locale:date-format` |
-| Time format | `openmaintenance:locale:time-format` |
-| First day of week | `openmaintenance:locale:week-start` |
-| Number format | `openmaintenance:locale:number-format` |
-
-Changes take effect immediately — no page reload required. The HTML `lang` attribute on `<html>` updates to the chosen language code when the language setting changes.
-
----
-
-## Localizable Content
-
-The following categories of text are translated into all supported languages:
-
-### Navigation
-- Tab / navbar labels: Home, Equipment, Log work, History, Search, Settings
-
-### Page titles and headings
-- All screen titles and section headings
-
-### Form labels and buttons
-- Field labels (Name, Description, Date, Location, Comments, …)
-- Button text (Save, Cancel, Delete, Edit, Confirm, …)
-- Picker options (Auto, Light, Dark, Monday, Sunday, 24-hour, 12-hour, …)
-
-### Status and relative-time strings
-- Relative time: "today", "yesterday", "12 days ago", "5 months ago"
-- Due status and timing: every text of [gui/dashboard.md](./gui/dashboard.md#timing-text), and what a task lacks
-
-### Empty states
-- The texts of an [empty space](./gui/dashboard.md#empty-space), of an empty maintenance program and of an empty history
-- The [tour](./gui/dashboard.md#tour)
-
-### Confirmation and error messages
-- Delete confirmations, cascade warnings
-- Validation errors (future date, hours constraint, …)
-- Load failure messages
-
-### Units
-- The hour-meter unit suffix (English: " h"; other languages may use the same or a translated equivalent)
-
----
-
-## Behavior on Change
-
-When the user changes any locale setting in the Settings screen:
-
-- The new value is written to `localStorage` immediately.
-- All displayed text and formatted values update without a page reload.
-- Changing the language also updates `document.documentElement.lang`.
-- Format settings (date, time, number) affect all formatted values rendered anywhere in the app from that point forward.
+- English is written in the code. French and Spanish are PO files, which translation tools open. Messages use ICU MessageFormat.
+- French and Spanish have three plural forms: one, many (millions) and other.
+- CI fails when a translation is missing, or when the files are not up to date with the code.
+- Adding a language takes a new file and an entry in the list of languages.

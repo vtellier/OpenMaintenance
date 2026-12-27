@@ -208,6 +208,14 @@ What it buys: someone who has the password gets 4 free codes, then about one eve
 - **Using a set-password link** on an account with a second factor sets the password and ends the sessions, but **does not sign the browser in**. The page says "Password saved. Sign in with it and a code from your app." and opens the sign-in page. So someone who intercepts the link still needs the phone.
 - **A new account** from an invite starts without a second factor.
 
+## Language and region
+
+**Not built yet** (#385). An account keeps the language and the region its person chose in Settings, or neither. The rules are in [localisation.md](./localisation.md#where-the-choice-is-kept).
+
+- `GET /api/session` gives both in `account`, null when not chosen.
+- A new route of the signed-in account sets or clears them. It refuses a language the app does not speak and an unknown region.
+- They are the account's own: an admin neither sees nor changes them.
+
 ## Plain HTTP
 
 A request that carries a password, a second-factor code or an [access token](./mcp.md#access-tokens) (signing in, a set-password link, an invite, Change password, the [second factor](#second-factor-236)'s code step, turn on, first code, turn off and new recovery codes, creating an access token, and every request to `/mcp`) over plain HTTP is accepted only from a private address:
