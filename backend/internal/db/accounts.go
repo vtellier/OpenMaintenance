@@ -296,3 +296,45 @@ func DeleteAccount(db *sql.DB, username string) error {
 		return nil
 	})
 }
+
+// SetAccountLocale updates the language and/or region of an account. Both
+// can be empty strings (which are stored as NULL, meaning Automatic). The
+// update is atomic: if it fails, nothing changes. It returns the account
+// with the updated values.
+func SetAccountLocale(db *sql.DB, accountID int64, language, region string) (Account, error) {
+	var acc Account
+	err := InTx(db, func(tx *sql.Tx) error {
+		// Read the current account to return it
+		if err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE id = ?`, accountID).
+			Scan(accountDest(&acc)...); err != nil {
+			return err
+		}
+		// Update both fields in one statement
+		args := []any{}
+		setClause := ""
+		if language != "" {
+			setClause += `language = ?, `
+			args = append(args, language)
+		} else {
+			setClause += `language = NULL, `
+		}
+		if region != "" {
+			setClause += `region = ?`
+			args = append(args, region)
+		} else {
+			setClause += `region = NULL`
+		}
+		args = append(args, accountID)
+		_, err := tx.Exec(`UPDATE accounts SET `+setClause+` WHERE id = ?`, args...)
+		if err != nil {
+			return err
+		}
+		// Re-read to get the updated values
+		if err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE id = ?`, accountID).
+			Scan(accountDest(&acc)...); err != nil {
+			return err
+		}
+		return nil
+	})
+	return acc, err
+}

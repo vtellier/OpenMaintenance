@@ -210,11 +210,16 @@ What it buys: someone who has the password gets 4 free codes, then about one eve
 
 ## Language and region
 
-**Not built yet** (#385). An account keeps the language and the region its person chose in Settings, or neither. The rules are in [localisation.md](./localisation.md#where-the-choice-is-kept).
+An account keeps the language and the region its person chose in Settings, or neither. The rules are in [localisation.md](./localisation.md#where-the-choice-is-kept).
 
 - `GET /api/session` gives both in `account`, null when not chosen.
-- A new route of the signed-in account sets or clears them. It refuses a language the app does not speak and an unknown region.
-- They are the account's own: an admin neither sees nor changes them.
+- `PUT /api/account/locale` sets or clears the language and/or region of the signed-in account. Request body:
+  ```json
+  {"language": "fr" | null, "region": "FR" | null}
+  ```
+  Language must be one of "en", "fr", "es", or null to clear. Region must be a known ISO 3166-1 alpha-2 code (e.g. "US", "FR", "ES"), or null to clear. Both are validated: an unsupported language or unknown region refuses the entire request with `400` and nothing is stored (atomic). A `204` on success.
+- The route requires a session cookie (`om_session`), not an access token. Access tokens work only on `/mcp`; their bearers cannot reach this route (`401` or `403` depending on the gate). On an open instance (no account) it answers `401`.
+- They are the account's own: one account cannot change another, and an admin neither sees nor changes them. The account isolation is enforced by the session: the request can only change the account of the session's cookie.
 
 ## Plain HTTP
 
@@ -334,6 +339,7 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 | `POST /api/account/second-factor/recovery-codes` | no | `{current_password}`: `200 {"recovery_codes": [10 codes]}`, which replace the old ones. Errors: `400` with `"code": "wrong_current_password"`; `404` when the second factor is off; `429`; `403` for plain HTTP from a public address. |
 | `GET`, `POST /api/account/tokens`, `DELETE /api/account/tokens/{id}` | no | The account's access tokens ([mcp.md](./mcp.md#api)). |
 | `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions and all its [access tokens](./mcp.md#how-a-token-ends). Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which means the session has ended: the UI would say the user is signed out): that one carries `"code": "wrong_current_password"` beside `error`, and the UI checks the code, not the text; `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
+| `PUT /api/account/locale` | no | Set or clear the account's language and region with `{language, region}`. Language must be one of "en", "fr", "es" or null; region must be a known ISO 3166-1 alpha-2 code or null. Both validated atomically: an unsupported language or unknown region refuses with `400` and nothing is stored. `204` on success. Access tokens cannot reach this route; on an open instance it answers `401`. |
 | `POST /api/set-password/lookup` | yes | `{token}`: `200 {"username": "alice"}`; `404` when the link is expired, used or cancelled; `429` while the client IP waits after invalid tokens (`Retry-After`). |
 | `POST /api/set-password` | yes | `{token, password}`: sets the password, ends the account's sessions and signs this browser in: `204`. For an account with a second factor, it does not sign in: `200 {"second_factor": true}`, no cookie. Errors: `400` with the reason when a rule fails; `404` when the link is not valid; `429` while the client IP waits after invalid tokens, or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
 | `GET /api/accounts` | admin | `200` with every account, by username: `username`, `admin`, `created_at`, `last_seen_at` (or null), `password_set`, `second_factor`. |

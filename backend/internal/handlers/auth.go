@@ -190,6 +190,26 @@ func errorBody(msg string) generated.ErrorResponse { return generated.ErrorRespo
 // password (doc/accounts.md).
 const wrongCurrentPasswordCode = "wrong_current_password"
 
+// unsupportedLanguageCode is the code of an unsupported language in locale settings.
+const unsupportedLanguageCode = "unsupported_language"
+
+// unknownRegionCode is the code of an unknown region in locale settings.
+const unknownRegionCode = "unknown_region"
+
+// supportedLanguages are the languages the app speaks (BCP 47 tags).
+var supportedLanguages = map[string]bool{"en": true, "fr": true, "es": true}
+
+// knownRegions are the ISO 3166-1 alpha-2 country codes the app recognizes.
+// This is a subset of all possible codes, focused on regions where the
+// supported languages are spoken, plus common ones for formatting.
+var knownRegions = map[string]bool{
+	"US": true, "GB": true, "CA": true, "AU": true, "NZ": true, // English
+	"FR": true, "BE": true, "CH": true, "LU": true, "MC": true, // French
+	"ES": true, "MX": true, "AR": true, "CO": true, "PE": true, // Spanish
+	"DE": true, "IT": true, "NL": true, "SE": true, "NO": true, // Common European
+	"JP": true, "BR": true, "IN": true, "CN": true, "RU": true, // Other major
+}
+
 func (h *Handler) GetSession(ctx echo.Context) error {
 	exists, err := db.AccountsExist(h.DB)
 	if err != nil {
@@ -361,6 +381,47 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 		return err
 	}
 	if err := db.ChangePassword(h.DB, use.Account.ID, use.ID, newHash); err != nil {
+		return err
+	}
+	return ctx.NoContent(http.StatusNoContent)
+}
+func (h *Handler) SetAccountLocale(ctx echo.Context) error {
+	// Requires a valid session; access tokens cannot reach this route
+	use, ok := ctx.Get(signedInKey).(db.SessionUse)
+	if !ok {
+		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+	}
+	var in generated.SetAccountLocaleRequest
+	if err := ctx.Bind(&in); err != nil {
+		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
+	}
+	// Validate language
+	if in.Language != nil && !supportedLanguages[string(*in.Language)] {
+		code := unsupportedLanguageCode
+		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
+			Error: "Unsupported language. Choose from en, fr, es or null to clear.",
+			Code:  &code,
+		})
+	}
+	// Validate region
+	if in.Region != nil && !knownRegions[*in.Region] {
+		code := unknownRegionCode
+		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
+			Error: "Unknown region. Provide a valid ISO 3166-1 alpha-2 code or null to clear.",
+			Code:  &code,
+		})
+	}
+	// Convert pointers to empty strings for NULL storage
+	language := ""
+	if in.Language != nil {
+		language = string(*in.Language)
+	}
+	region := ""
+	if in.Region != nil {
+		region = *in.Region
+	}
+	// Update atomically
+	if _, err := db.SetAccountLocale(h.DB, use.Account.ID, language, region); err != nil {
 		return err
 	}
 	return ctx.NoContent(http.StatusNoContent)
