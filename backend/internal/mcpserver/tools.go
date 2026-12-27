@@ -17,7 +17,7 @@ import (
 // two-space case to backend/mcp_test.go; one that changes also needs its log
 // case, in backend/mcp_change_test.go.
 var tools = []tool{listSpaces, listEquipments, getEquipment, listGroups, listTasks, getTask, listInterventions, search,
-	createEquipment, updateEquipment, createTasks, logInterventions}
+	createEquipment, updateEquipment, createTasks, logInterventions, updateIntervention}
 
 // tool is one tool: its name, the level it takes, the API routes it may call,
 // and how to add it to the server of a caller.

@@ -99,3 +99,101 @@ func TestMCPRecord_LogsAllOrNone(t *testing.T) {
 		t.Errorf("hours = %v", got["hours"])
 	}
 }
+
+// intervention is an intervention as the API answers alice.
+func (w *mcpWorld) intervention(t *testing.T, id int) map[string]any {
+	t.Helper()
+	return w.fromAPI(t, fmt.Sprintf("/api/interventions/%d", id)).(map[string]any)
+}
+
+func TestMCPRecord_UpdatesOnlyWhatAnInterventionCallSends(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "tracks_hours": true, "hours": 100})
+	cartridge := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Cartridge", "equipment_id": engine, "kind": "expiry", "current_expiry_date": day(5)})
+	id := w.add(t, w.alice, "/api/spaces/my-space/interventions", args{
+		"equipment_id": engine, "exceptional_label": "Checked", "date": day(-1), "hours_at": 90, "comments": "Fine", "location": "Marina",
+	})
+	session := w.writer(t)
+
+	out := answer(t, session, "update_intervention", args{"id": id, "comments": "A leak", "location": ""})
+
+	same(t, "the answer", out["intervention"], w.intervention(t, id))
+	if got := w.intervention(t, id); got["comments"] != "A leak" || got["location"] != "" || got["hours_at"] != 90.0 || got["exceptional_label"] != "Checked" || got["date"] != day(-1) {
+		t.Errorf("stored: %v", got)
+	}
+	answer(t, session, "update_intervention", args{"id": id, "hours_at": nil})
+	if got := w.intervention(t, id); got["hours_at"] != nil || got["comments"] != "A leak" {
+		t.Errorf("cleared: %v", got)
+	}
+	// The side effects are the app's: the reading is raised, and the expiry
+	// date of the part replaced is taken.
+	answer(t, session, "update_intervention", args{"id": id, "hours_at": 150, "task_id": cartridge, "exceptional_label": "", "expiry_date": day(700)})
+	if got := w.equipment(t, engine); got["hours"] != 150.0 {
+		t.Errorf("hours = %v", got["hours"])
+	}
+	if got := w.task(t, cartridge); got["current_expiry_date"] != nil {
+		t.Errorf("task = %v", got)
+	}
+
+	before := w.intervention(t, id)
+	for _, tt := range []struct {
+		arguments args
+		want      string
+	}{
+		{args{"date": ""}, "date must be a YYYY-MM-DD date"},
+		{args{"date": day(3)}, "intervention date cannot be in the future"},
+		{args{"expiry_date": nil, "comments": "x"}, "expiry_date is required for an intervention on an expiry task"},
+		{args{"equipment_id": 999999}, "equipment_id of an intervention on a task is the task's: change task_id instead"},
+		{args{"meter_start": 0}, "an hour-meter replacement is recorded or changed in the app, not by an agent. Nothing was changed."},
+	} {
+		tt.arguments["id"] = id
+		if got := refusalOf(t, session, "update_intervention", tt.arguments); got != tt.want {
+			t.Errorf("%v: %q, want %q", tt.arguments, got, tt.want)
+		}
+	}
+	same(t, "after the refusals", w.intervention(t, id), before)
+}
+
+func TestMCPRecord_AnHourMeterReplacementIsForTheApp(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "tracks_hours": true, "hours": 100})
+	replacement := w.add(t, w.alice, "/api/spaces/my-space/interventions", args{
+		"equipment_id": engine, "exceptional_label": "New meter", "date": day(-1), "hours_at": 100, "meter_start": 0,
+	})
+	session := w.writer(t)
+	before := w.intervention(t, replacement)
+
+	for _, changes := range []args{
+		{"comments": "x"}, {"meter_start": 5}, {"meter_start": nil}, {"hours_at": 50}, {"date": day(-2)}, {},
+	} {
+		changes["id"] = replacement
+		got := refusalOf(t, session, "update_intervention", changes)
+		if got != "an hour-meter replacement is recorded or changed in the app, not by an agent. Nothing was changed." {
+			t.Errorf("%v: %q", changes, got)
+		}
+	}
+
+	same(t, "the replacement", w.intervention(t, replacement), before)
+}
+
+func TestMCPRecord_AChangeThatLeavesTheReadingInDoubtSaysSo(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "tracks_hours": true, "hours": 100})
+	id := w.add(t, w.alice, "/api/spaces/my-space/interventions", args{
+		"equipment_id": engine, "exceptional_label": "Checked", "date": day(-1), "hours_at": 500,
+	})
+	session := w.writer(t)
+
+	if out := answer(t, session, "update_intervention", args{"id": id, "comments": "x"}); out["warning"] != nil {
+		t.Errorf("no doubt: %v", out["warning"])
+	}
+	out := answer(t, session, "update_intervention", args{"id": id, "hours_at": 50})
+
+	want := "The equipment's hour-meter reading is still 500 h, and no intervention records it any more. Tell the user to check it in the app, where a wrong reading is corrected."
+	if out["warning"] != want {
+		t.Errorf("warning = %v", out["warning"])
+	}
+	if got := w.equipment(t, engine); got["hours"] != 500.0 {
+		t.Errorf("an agent lowered the reading: %v", got["hours"])
+	}
+}

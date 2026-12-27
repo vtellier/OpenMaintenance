@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 )
 
 // equipmentFields are what creating and updating an equipment both take.
@@ -179,3 +180,63 @@ var logInterventions = define(Change, "log_interventions",
 		}
 		return out, nil
 	})
+
+type updateInterventionIn struct {
+	ID int `json:"id" jsonschema:"the intervention's id, as list_interventions or search gives it"`
+	jobFields
+}
+
+type updatedIntervention struct {
+	Intervention row    `json:"intervention"`
+	Warning      string `json:"warning,omitempty" jsonschema:"something to tell the user"`
+}
+
+var updateIntervention = define(Change, "update_intervention",
+	"Change fields of an intervention; those you do not send are kept. Send \"\" to clear a text, and null to clear hours_at or task_id. To move it to a task of the other kind, send expiry_date, or null to drop it. An hour-meter replacement cannot be changed. When the answer has a warning, tell the user.",
+	[]string{"GET /interventions/:id", "PATCH /interventions/:id"},
+	func(ctx context.Context, api call, in updateInterventionIn) (out updatedIntervention, err error) {
+		changes, err := sent(ctx)
+		if err != nil {
+			return out, err
+		}
+		delete(changes, "id")
+		if err := notReplacement(ctx, api, in.ID); err != nil {
+			return out, err
+		}
+		if in.MeterStart != nil {
+			return out, errors.New(replacementRefused + ". Nothing was changed.")
+		}
+		answer := row{}
+		if err := api(ctx, http.MethodPatch, idPath("interventions", in.ID, ""), changes, &answer); err != nil {
+			return out, err
+		}
+		if doubt, ok := answer["reading_in_doubt"].(map[string]any); ok {
+			hours, _ := doubt["hours"].(float64)
+			out.Warning = readingInDoubt(hours)
+			delete(answer, "reading_in_doubt")
+		}
+		withoutFiles(answer)
+		out.Intervention = answer
+		return out, nil
+	})
+
+// notReplacement refuses an hour-meter replacement: no tool changes one. An
+// intervention is one for its whole life, so what is read here still holds
+// when it is written.
+func notReplacement(ctx context.Context, api call, id int) error {
+	intervention, err := getRow(ctx, api, idPath("interventions", id, ""))
+	if err != nil {
+		return err
+	}
+	if intervention["meter_start"] != nil {
+		return errors.New(replacementRefused + ". Nothing was changed.")
+	}
+	return nil
+}
+
+// readingInDoubt is what an agent tells the user when a change leaves the
+// reading in doubt.
+func readingInDoubt(hours float64) string {
+	return "The equipment's hour-meter reading is still " + strconv.FormatFloat(hours, 'f', -1, 64) +
+		" h, and no intervention records it any more. Tell the user to check it in the app, where a wrong reading is corrected."
+}

@@ -226,6 +226,15 @@ var crossCases = map[string][]crossCase{
 			return map[string]any{"equipment_id": t.eq, "exceptional_label": "x", "date": pastDate()}
 		}},
 	},
+	"PATCH /interventions/{id}": {
+		{method: "PATCH", path: "/interventions/{inv}", body: bodyOf(map[string]any{"comments": "x"})},
+		{method: "PATCH", path: "/interventions/{my_inv}", ref: true, wantError: "task not found", body: func(t, mine target) any {
+			return map[string]any{"task_id": t.task}
+		}},
+		{method: "PATCH", path: "/interventions/{my_inv}", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
+			return map[string]any{"task_id": nil, "equipment_id": t.eq, "exceptional_label": "x"}
+		}},
+	},
 	"GET /interventions/{id}/files":  {{method: "GET", path: "/interventions/{inv}/files"}},
 	"POST /interventions/{id}/files": {{method: "POST", path: "/interventions/{inv}/files", upload: "x.png"}},
 	"GET /interventions/{id}/files/{filename}": {
@@ -254,7 +263,7 @@ var referenceRoutes = []string{
 	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}", "PATCH /equipments/{id}", "PUT /equipments/{id}/photo",
 	"POST /spaces/{slug}/tasks", "PUT /tasks/{id}",
 	"POST /spaces/{slug}/tasks/batch",
-	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}",
+	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}", "PATCH /interventions/{id}",
 	"POST /spaces/{slug}/interventions/batch",
 	"POST /interventions/{id}/files/{filename}/copy",
 }

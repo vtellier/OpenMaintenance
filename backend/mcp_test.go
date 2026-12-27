@@ -47,7 +47,8 @@ var toolLevels = map[string]string{
 	"update_equipment": "change",
 	"create_tasks":     "change",
 
-	"log_interventions": "change",
+	"log_interventions":   "change",
+	"update_intervention": "change",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -154,6 +155,25 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 				} {
 					if got := refusalOf(t, session, "log_interventions", args{"space": "my-space", "interventions": []any{job}}); got != want {
 						t.Errorf("%v of %s: %q", job, other, got)
+					}
+				}
+			}
+		})
+	},
+	"update_intervention": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(id int) args { return args{"id": id, "location": "Marina"} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "update_intervention", in(rows["my-space"].job), in(999999),
+				in(rows["alices-house"].job), in(rows["bobs-boat"].job))
+			for _, other := range []string{"alices-house", "bobs-boat"} {
+				for want, changes := range map[string]args{
+					"task not found":      {"task_id": rows[other].task},
+					"equipment not found": {"task_id": nil, "equipment_id": rows[other].equipment, "exceptional_label": "x"},
+				} {
+					changes["id"] = rows["my-space"].job
+					if got := refusalOf(t, session, "update_intervention", changes); got != want {
+						t.Errorf("%v of %s: %q", changes, other, got)
 					}
 				}
 			}

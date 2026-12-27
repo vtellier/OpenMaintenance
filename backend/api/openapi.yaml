@@ -1646,6 +1646,44 @@ paths:
           description: Invalid input
         '404':
           description: Intervention not found
+    patch:
+      operationId: patchIntervention
+      summary: Change some fields of an intervention
+      description: >
+        Change the fields sent, and keep the others. The intervention is read
+        and written as one step, so that two requests changing different fields
+        at the same time both apply. The rules and side effects are those of
+        PUT on the same path. "" clears a text, and null hours_at or task_id
+        the reading or the task. An equipment_id other than its task's is
+        refused on an intervention for a task. The answer carries
+        reading_in_doubt when the change leaves the equipment's reading in
+        doubt (doc/data-model.md, "Reading in doubt").
+      tags:
+        - Intervention
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the intervention
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterventionPatch'
+      responses:
+        '200':
+          description: Intervention updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatchedIntervention'
+        '400':
+          description: Invalid input, as PUT refuses it
+        '404':
+          description: Intervention not found
     delete:
       operationId: deleteIntervention
       summary: Delete an intervention
@@ -4237,6 +4275,57 @@ components:
             Computed. The address of the intervention's first photo, as on a
             task (the oldest one whose file is there). Absent when there is
             none. See doc/data-model.md.
+    InterventionPatch:
+      type: object
+      description: The fields to change, each as in InterventionInput; those left out are kept.
+      properties:
+        task_id:
+          type: integer
+          nullable: true
+        equipment_id:
+          type: integer
+          nullable: true
+        exceptional_label:
+          type: string
+        date:
+          type: string
+          format: date
+        location:
+          type: string
+        performed_by:
+          type: string
+        comments:
+          type: string
+        hours_at:
+          type: number
+          minimum: 0
+          nullable: true
+        meter_start:
+          type: number
+          minimum: 0
+          nullable: true
+        expiry_date:
+          type: string
+          nullable: true
+    PatchedIntervention:
+      allOf:
+        - $ref: '#/components/schemas/Intervention'
+        - type: object
+          properties:
+            reading_in_doubt:
+              type: object
+              description: >-
+                Present when the change leaves the equipment's current reading
+                backed by no intervention, though this one carried it. The
+                reading is unchanged.
+              required:
+                - equipment_id
+                - hours
+              properties:
+                equipment_id:
+                  type: integer
+                hours:
+                  type: number
     EquipmentPhoto:
       type: object
       description: >-

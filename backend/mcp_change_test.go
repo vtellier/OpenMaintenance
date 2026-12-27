@@ -74,6 +74,10 @@ var toolChangeCases = map[string]func(t *testing.T, session *mcp.ClientSession, 
 		}})
 		return "intervention", idsOf(t, out, "interventions")
 	},
+	"update_intervention": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		answer(t, session, "update_intervention", args{"id": rows.job, "comments": "Secret"})
+		return "intervention", []int{rows.job}
+	},
 }
 
 func TestMCPChange_EachSuccessfulChangeWritesOneLogLine(t *testing.T) {

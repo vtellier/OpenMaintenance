@@ -103,6 +103,38 @@ func RecordIntervention(tx *sql.Tx, intervention *models.Intervention) error {
 	return err
 }
 
+// ReadingInDoubt is the equipment's reading when the change just saved to
+// before leaves it in doubt (doc/data-model.md, "Reading in doubt"): before
+// carried it, on the counter in use now, and no intervention of that counter
+// does any more. It is nil otherwise, and for a replacement, whose reading is
+// the old counter's. The web app decides it on its own, from what it loaded
+// before the change (frontend/src/lib/readingDoubt.ts).
+func ReadingInDoubt(db *sql.DB, before *models.Intervention) (*float64, error) {
+	if before.MeterStart != nil || before.HoursAt == nil || before.EquipmentID == nil {
+		return nil, nil
+	}
+	eq, err := dbpackage.GetEquipment(db, *before.EquipmentID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !eq.TracksHours || eq.Hours == nil || *before.HoursAt != *eq.Hours || !eq.Replacements.InCurrentPeriod(*before) {
+		return nil, nil
+	}
+	left, err := dbpackage.ListInterventionsByEquipment(db, eq.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, inv := range left {
+		if inv.MeterStart == nil && inv.HoursAt != nil && *inv.HoursAt == *eq.Hours && eq.Replacements.InCurrentPeriod(inv) {
+			return nil, nil
+		}
+	}
+	return eq.Hours, nil
+}
+
 // Correct records the reading the user confirms through "Correct reading":
 // any value of 0 or more, lower than the current one included. It and
 // RestoreUndo are the only paths that can lower the reading, and it refreshes

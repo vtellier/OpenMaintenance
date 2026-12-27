@@ -29,7 +29,7 @@ var dataRoutes = []string{
 	"GET /tasks/:task_id/interventions",
 	"GET /spaces/:slug/interventions",
 	"POST /spaces/:slug/interventions/batch", "POST /spaces/:slug/interventions/undo",
-	"GET /interventions/:id", "PUT /interventions/:id", "DELETE /interventions/:id",
+	"GET /interventions/:id", "PUT /interventions/:id", "PATCH /interventions/:id", "DELETE /interventions/:id",
 }
 
 // routeProblems is what is wrong with the routes the tools declare.
