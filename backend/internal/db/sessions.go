@@ -181,7 +181,7 @@ func FindPasswordLink(db *sql.DB, token string, now time.Time) (link PasswordLin
 	}
 	var expiresAt time.Time
 	err = db.QueryRow(`
-		SELECT l.id, l.expires_at, a.id, a.username, a.admin, a.created_at
+		SELECT l.id, l.expires_at, a.id, a.username, a.admin, a.created_at, COALESCE(a.language, ''), COALESCE(a.region, '')
 		FROM password_links l JOIN accounts a ON a.id = l.account_id
 		WHERE l.token_hash = ?`, hash).
 		Scan(append([]any{&link.ID, &expiresAt}, accountDest(&link.Account)...)...)
