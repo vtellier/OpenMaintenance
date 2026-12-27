@@ -94,11 +94,13 @@ test('with backups enabled and none made yet, the Backup section says so', async
   await expect(page.getByText('No backups yet.')).toBeVisible()
 })
 
-test('the About section names the app and its version, links to the repository and states the license', async ({ page }) => {
+test('the About section names the app and its version, links to the repository, states the license, and links to third-party licenses', async ({ page }) => {
   await page.goto('/settings')
   await expect(page.getByText(/^OpenMaintenance \S+$/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'github.com/vtellier/OpenMaintenance' }))
     .toHaveAttribute('href', 'https://github.com/vtellier/OpenMaintenance')
   await expect(page.getByText('MIT License')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Third-party licenses' }))
+    .toHaveAttribute('href', '/licenses.txt')
   await expect(page.getByRole('button', { name: 'Check for updates' })).toBeVisible()
 })

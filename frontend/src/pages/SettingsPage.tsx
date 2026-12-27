@@ -100,6 +100,7 @@ export function SettingsPage({ slug }: SettingsPageProps) {
         {access.updates && <UpdateCheck />}
         <p className="settings-about__line"><a href="https://github.com/vtellier/OpenMaintenance">github.com/vtellier/OpenMaintenance</a></p>
         <p className="settings-about__line">MIT License</p>
+        <p className="settings-about__line"><a href="/licenses.txt">Third-party licenses</a></p>
       </section>
     </section>
   )
