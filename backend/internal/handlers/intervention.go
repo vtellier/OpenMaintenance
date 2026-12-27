@@ -11,6 +11,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/hourmeter"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
@@ -381,12 +382,7 @@ func (h *Handler) PatchIntervention(ctx echo.Context, id int) error {
 			answer.ReadingRaised = &equipmentReading{EquipmentID: equipment.ID, Hours: *equipment.Hours}
 		}
 	}
-	// The change is stored: a failure here must not say it is not.
-	if hours, err := hourmeter.ReadingInDoubt(h.DB, before); err != nil {
-		log.Printf("check the reading left by intervention %d: %v", id, err)
-	} else if hours != nil {
-		answer.ReadingInDoubt = &equipmentReading{EquipmentID: *before.EquipmentID, Hours: *hours}
-	}
+	answer.ReadingInDoubt = h.readingInDoubtAfter(before)
 	return ctx.JSON(200, answer)
 }
 
@@ -438,8 +434,18 @@ func (h *Handler) editIntervention(ctx echo.Context, spaceID int64, before, inte
 	return true, nil
 }
 
-func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
-	if _, _, ok, err := h.loadIntervention(ctx, id); !ok {
+// deletedIntervention is what DELETE answers when asked to report: the reading
+// the deletion leaves in doubt.
+type deletedIntervention struct {
+	ReadingInDoubt *equipmentReading `json:"reading_in_doubt,omitempty"`
+}
+
+func (h *Handler) DeleteIntervention(ctx echo.Context, id int, params generated.DeleteInterventionParams) error {
+	// As PATCH does, so that the row compared is the row deleted.
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
+	before, _, ok, err := h.loadIntervention(ctx, id)
+	if !ok {
 		return err
 	}
 	if err := dbpackage.DeleteIntervention(h.DB, h.attachments(), id); err != nil {
@@ -448,7 +454,23 @@ func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
 		}
 		return err
 	}
-	return ctx.NoContent(204)
+	if params.ReportReadingInDoubt == nil || !*params.ReportReadingInDoubt {
+		return ctx.NoContent(204)
+	}
+	return ctx.JSON(200, deletedIntervention{ReadingInDoubt: h.readingInDoubtAfter(before)})
+}
+
+// readingInDoubtAfter is the reading that the change of before leaves in doubt,
+// or nil. The change is stored: a failure here must not say it is not.
+func (h *Handler) readingInDoubtAfter(before *models.Intervention) *equipmentReading {
+	hours, err := hourmeter.ReadingInDoubt(h.DB, before)
+	if err != nil {
+		log.Printf("check the reading left by intervention %d: %v", before.ID, err)
+	}
+	if hours == nil {
+		return nil
+	}
+	return &equipmentReading{EquipmentID: *before.EquipmentID, Hours: *hours}
 }
 
 // saveIntervention saves an edited intervention with the hour-meter reading

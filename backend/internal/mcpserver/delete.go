@@ -121,3 +121,32 @@ var deleteEquipment = define(Delete, "delete_equipment",
 		out.TasksDeleted, out.InterventionsDeleted = len(tasks), len(interventions)
 		return out, api(ctx, http.MethodDelete, idPath("equipments", in.ID, ""), nil, nil)
 	})
+
+type deleteInterventionIn struct {
+	ID int `json:"id" jsonschema:"the intervention's id, as list_interventions or search gives it"`
+}
+
+type deletedIntervention struct {
+	Intervention row    `json:"intervention" jsonschema:"the intervention as it was"`
+	Warning      string `json:"warning,omitempty" jsonschema:"something to tell the user"`
+}
+
+var deleteIntervention = define(Delete, "delete_intervention",
+	"Delete an intervention for good, with its photos. It cannot be undone. The due dates of its task are computed again from what is left, and the hour-meter reading is never lowered. First tell the user which work it records and wait for their agreement. An hour-meter replacement cannot be deleted by an agent. When the answer has a warning, tell the user.",
+	[]string{"GET /interventions/:id", "DELETE /interventions/:id"},
+	func(ctx context.Context, api call, in deleteInterventionIn) (out deletedIntervention, err error) {
+		if out.Intervention, err = getRow(ctx, api, idPath("interventions", in.ID, "")); err != nil {
+			return out, err
+		}
+		// An intervention is a replacement for its whole life, so this still
+		// holds when it is deleted.
+		if out.Intervention["meter_start"] != nil {
+			return out, errors.New("an hour-meter replacement is deleted in the app, not by an agent. Nothing was deleted.")
+		}
+		answer := row{}
+		if err := api(ctx, http.MethodDelete, idPath("interventions", in.ID, "?report_reading_in_doubt=true"), nil, &answer); err != nil {
+			return out, err
+		}
+		out.Warning = readingWarning(answer, "reading_in_doubt", readingInDoubt)
+		return out, nil
+	})

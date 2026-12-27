@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/png"
 	"io/fs"
@@ -64,6 +65,9 @@ func (w *mcpWorld) files(t *testing.T) []string {
 	t.Helper()
 	files := []string{}
 	err := filepath.WalkDir(filepath.Join(w.h.BaseDir, "files"), func(path string, entry fs.DirEntry, err error) error {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil // nothing was ever uploaded
+		}
 		if err == nil && !entry.IsDir() {
 			files = append(files, path)
 		}
@@ -87,7 +91,8 @@ func deletions(slug string, rows spaceRows) map[string]args {
 		"delete_group": {"id": rows.group},
 		"delete_task":  {"id": rows.task},
 		// The right name of the row, so that only the space keeps it.
-		"delete_equipment": {"id": rows.equipment, "name": "Engine of " + slug},
+		"delete_equipment":    {"id": rows.equipment, "name": "Engine of " + slug},
+		"delete_intervention": {"id": rows.job},
 	}
 }
 
@@ -268,5 +273,95 @@ func TestMCPDelete_AnEquipmentGoesAsInTheApp(t *testing.T) {
 	w.equipment(t, other)
 	if got := w.files(t); !slices.Equal(got, want) {
 		t.Errorf("files = %v, want %v", got, want)
+	}
+}
+
+// inDoubt is the warning of a deletion that leaves the reading behind it.
+const inDoubt = "The equipment's hour-meter reading is still 130 h, and no intervention records it any more. Tell the user to check it in the app, where a wrong reading is corrected."
+
+// jobsAt gives an equipment that tracks hours a one-off at each reading, in
+// turn, and returns their ids.
+func (w *mcpWorld) jobsAt(t *testing.T, hours ...float64) (equipment int, jobs []int) {
+	t.Helper()
+	equipment = w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Outboard", "tracks_hours": true, "hours": 100})
+	for _, h := range hours {
+		jobs = append(jobs, w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"equipment_id": equipment, "exceptional_label": "Cleaned", "date": day(0), "hours_at": h}))
+	}
+	return equipment, jobs
+}
+
+func TestMCPDelete_AnInterventionSaysWhenTheReadingIsInDoubt(t *testing.T) {
+	w := newMCPWorld(t)
+	engine, jobs := w.jobsAt(t, 110, 130, 130)
+	w.attach(t, w.alice, spaceRows{equipment: engine, job: jobs[2], task: w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Oil", "equipment_id": engine, "hours_interval": 100})})
+	session := w.deleter(t)
+	all := w.files(t)
+
+	// Not the one behind the reading, then one of two that are.
+	for _, job := range jobs[:2] {
+		out := answer(t, session, "delete_intervention", args{"id": job})
+		if got := out["intervention"].(map[string]any); got["exceptional_label"] != "Cleaned" || out["warning"] != nil {
+			t.Errorf("answer = %v", out)
+		}
+	}
+	if got := w.files(t); !slices.Equal(got, all) {
+		t.Errorf("files = %v, want %v", got, all)
+	}
+	gone := belongingTo(all, "interventions", jobs[2])
+
+	out := answer(t, session, "delete_intervention", args{"id": jobs[2]})
+
+	if got := out["intervention"].(map[string]any); got["id"] != float64(jobs[2]) || got["hours_at"] != 130.0 || out["warning"] != inDoubt {
+		t.Errorf("answer = %v", out)
+	}
+	if got := w.equipment(t, engine); got["hours"] != 130.0 {
+		t.Errorf("the reading moved: %v", got["hours"])
+	}
+	if left := w.interventionsOfMySpace(t); len(left) != 0 {
+		t.Errorf("interventions = %v", left)
+	}
+	want := slices.DeleteFunc(all, func(f string) bool { return slices.Contains(gone, f) })
+	if got := w.files(t); len(gone) != 1 || !slices.Equal(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
+	}
+}
+
+func TestMCPDelete_AnHourMeterReplacementIsRefused(t *testing.T) {
+	w := newMCPWorld(t)
+	engine, _ := w.jobsAt(t)
+	meter := w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"equipment_id": engine, "exceptional_label": "New meter", "date": "2021-01-01", "hours_at": 100, "meter_start": 0})
+	session := w.deleter(t)
+	logged := captureLog(t)
+	before := w.stored(t)
+
+	got := refusalOf(t, session, "delete_intervention", args{"id": meter})
+
+	if want := "an hour-meter replacement is deleted in the app, not by an agent. Nothing was deleted."; got != want {
+		t.Errorf("reason = %q", got)
+	}
+	if after := w.stored(t); after != before || strings.Contains(logged.String(), "mcp: change:") {
+		t.Errorf("changed, or logged %q:\nbefore: %s\nafter:  %s", logged.String(), before, after)
+	}
+}
+
+// The app's own delete answers as before: the doubt is told only when asked.
+func TestDeleteIntervention_ReportsTheReadingInDoubtWhenAsked(t *testing.T) {
+	w := newMCPWorld(t)
+	engine, jobs := w.jobsAt(t, 110, 130)
+	path := func(job int) string { return "/api/interventions/" + strconv.Itoa(job) }
+
+	w.ok(t, w.bob, http.MethodDelete, path(jobs[0])+"?report_reading_in_doubt=true", nil, http.StatusNotFound)
+	if body := w.ok(t, w.alice, http.MethodDelete, path(jobs[0])+"?report_reading_in_doubt=true", nil, http.StatusOK); strings.TrimSpace(string(body)) != "{}" {
+		t.Errorf("no doubt: %s", body)
+	}
+	w.ok(t, w.alice, http.MethodDelete, path(jobs[0])+"?report_reading_in_doubt=true", nil, http.StatusNotFound)
+	want := `{"reading_in_doubt":{"equipment_id":` + strconv.Itoa(engine) + `,"hours":130}}`
+	if body := w.ok(t, w.alice, http.MethodDelete, path(jobs[1])+"?report_reading_in_doubt=true", nil, http.StatusOK); strings.TrimSpace(string(body)) != want {
+		t.Errorf("in doubt: %s, want %s", body, want)
+	}
+
+	_, again := w.jobsAt(t, 130)
+	if body := w.ok(t, w.alice, http.MethodDelete, path(again[0]), nil, http.StatusNoContent); len(body) != 0 {
+		t.Errorf("not asked: %s", body)
 	}
 }
