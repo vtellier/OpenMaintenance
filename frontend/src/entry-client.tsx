@@ -5,7 +5,22 @@ import type { Messages } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { routeToPage } from '@/page'
 import { getStoredTheme, applyTheme } from '@/theme'
-import { detectLocale, setStoredLanguage, LANGUAGE_REGION, type Language } from '@/lib/locale'
+import { 
+  getFirstPaintLocale, 
+  setStoredLanguage, 
+  setStoredRegion,
+  LANGUAGE_REGION, 
+  accountDiffersFromBrowser,
+  copyAccountToBrowser,
+  prepareAccountLanguageChange,
+  getEffectiveLocale,
+  type Language,
+  type Region,
+  type AccountLocale,
+  type DetectedLocale,
+} from '@/lib/locale'
+import { AccountsApi } from '@generated/api'
+import { apiConfig } from '@/api/config'
 import { messages as enMessages } from '@/locales/en/messages'
 import { messages as frMessages } from '@/locales/fr/messages'
 import { messages as esMessages } from '@/locales/es/messages'
@@ -33,20 +48,80 @@ export function changeLanguage(language: Language): void {
   }
 }
 
+/**
+ * Slice 3 of #390: Activate the effective locale after account locale is known.
+ * 
+ * This function:
+ * - Checks if account locale differs from browser saved choice
+ * - If it differs, copies account to browser and activates the new locale
+ * - Returns the locale to use (either first paint locale or account locale if switched)
+ * 
+ * The switch happens at most once per page load.
+ */
+async function activateLocaleWithAccount(): Promise<{ locale: DetectedLocale, switched: boolean }> {
+  // Start with first paint locale (browser saved choice)
+  const firstPaintLocale = getFirstPaintLocale()
+  
+  // Try to fetch the session to get account locale
+  let accountLocale: AccountLocale | null = null
+  try {
+    const accountsApi = new AccountsApi(apiConfig)
+    const session = await accountsApi.getSession()
+    
+    // Extract account locale from session (null when not chosen)
+    if (session.account) {
+      accountLocale = {
+        language: session.account.language as Language | null ?? null,
+        region: session.account.region as Region | null ?? null,
+      }
+      
+      // Check if account locale differs from browser
+      if (accountDiffersFromBrowser(accountLocale)) {
+        // Copy account choices to browser storage
+        copyAccountToBrowser(accountLocale)
+        
+        // Prepare the new locale (updates html lang and returns locale)
+        const newLocale = prepareAccountLanguageChange(accountLocale)
+        
+        // Load and activate the new locale
+        const language = newLocale.language
+        i18n.loadAndActivate({
+          locale: newLocale.bcp47,
+          messages: MESSAGES[language],
+        })
+        
+        return { locale: newLocale, switched: true }
+      }
+    }
+  } catch {
+    // Not signed in or session cannot be read - use first paint locale
+    accountLocale = null
+  }
+  
+  // No switch needed - use first paint locale
+  return { locale: firstPaintLocale, switched: false }
+}
+
 // Initialize Lingui i18n and render the app
 async function main(): Promise<void> {
-  // Detect initial locale
-  const detectedLocale = detectLocale()
+  // Get the locale for first paint (browser saved choice only)
+  const firstPaintLocale = getFirstPaintLocale()
 
   // Load and activate the initial locale with its messages
-  const initialMessages = MESSAGES[detectedLocale.language]
+  const initialMessages = MESSAGES[firstPaintLocale.language]
   i18n.loadAndActivate({
-    locale: detectedLocale.bcp47,
+    locale: firstPaintLocale.bcp47,
     messages: initialMessages,
   })
 
   // Set the html lang attribute from the first paint
-  document.documentElement.lang = detectedLocale.language
+  document.documentElement.lang = firstPaintLocale.language
+
+  // Now check if we need to switch to account locale
+  const { switched } = await activateLocaleWithAccount()
+  
+  // If we switched, the locale is already activated and html lang is updated
+  // If not, we keep the first paint locale
 
   const page = await routeToPage(window.location.pathname)
   document.title = page.title
