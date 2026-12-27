@@ -85,6 +85,7 @@ func (w *mcpWorld) stored(t *testing.T) string {
 func deletions(slug string, rows spaceRows) map[string]args {
 	return map[string]args{
 		"delete_group": {"id": rows.group},
+		"delete_task":  {"id": rows.task},
 	}
 }
 
@@ -161,5 +162,42 @@ func TestMCPDelete_AGroupOnlyUngroupsItsEquipments(t *testing.T) {
 	w.intervention(t, rows.job)
 	if got := w.files(t); !slices.Equal(got, files) {
 		t.Errorf("files = %v, want %v", got, files)
+	}
+}
+
+// belongingTo are the files of a row: each owner's are in a directory of its
+// own under the equipment's.
+func belongingTo(files []string, collection string, id int) []string {
+	part := string(filepath.Separator) + collection + string(filepath.Separator) + strconv.Itoa(id) + string(filepath.Separator)
+	return slices.DeleteFunc(slices.Clone(files), func(f string) bool { return !strings.Contains(f, part) })
+}
+
+func TestMCPDelete_ATaskTakesItsInterventionsAndPhotos(t *testing.T) {
+	w := newMCPWorld(t)
+	rows := w.fillSpaces(t)["my-space"]
+	w.attach(t, w.alice, rows)
+	w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"task_id": rows.task, "date": "2021-01-01"})
+	kept := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Kept", "equipment_id": rows.equipment, "months_interval": 1})
+	w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"task_id": kept, "date": "2021-01-02"})
+	all := w.files(t)
+	gone := append(belongingTo(all, "tasks", rows.task), belongingTo(all, "interventions", rows.job)...)
+	if len(gone) != 2 {
+		t.Fatalf("the files of the task: %v among %v", gone, all)
+	}
+
+	out := answer(t, w.deleter(t), "delete_task", args{"id": rows.task})
+
+	if got := out["task"].(map[string]any); got["name"] != "Service of my-space" || out["interventions_deleted"] != 2.0 {
+		t.Errorf("answer = %v", out)
+	}
+	w.ok(t, w.alice, http.MethodGet, "/api/tasks/"+strconv.Itoa(rows.task), nil, http.StatusNotFound)
+	w.task(t, kept)
+	if left := w.interventionsOfMySpace(t); len(left) != 1 {
+		t.Errorf("interventions = %v", left)
+	}
+	w.equipment(t, rows.equipment)
+	want := slices.DeleteFunc(all, func(f string) bool { return slices.Contains(gone, f) })
+	if got := w.files(t); !slices.Equal(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
 	}
 }

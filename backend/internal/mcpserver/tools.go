@@ -19,7 +19,7 @@ import (
 var tools = []tool{listSpaces, listEquipments, getEquipment, listGroups, listTasks, getTask, listInterventions, search,
 	createEquipment, updateEquipment, createTasks, logInterventions, updateIntervention, updateTask,
 	updateEquipmentHours, createGroup, updateGroup,
-	deleteGroup}
+	deleteGroup, deleteTask}
 
 // tool is one tool: its name, the level it takes, the API routes it may call,
 // and how to add it to the server of a caller.

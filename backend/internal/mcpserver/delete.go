@@ -60,3 +60,27 @@ func findGroup(ctx context.Context, api call, id int) (string, row, error) {
 	}
 	return "", nil, errors.New("Group not found")
 }
+
+type deleteTaskIn struct {
+	ID int `json:"id" jsonschema:"the task's id, as list_tasks or search gives it"`
+}
+
+type deletedTask struct {
+	Task                 row `json:"task" jsonschema:"the task as it was"`
+	InterventionsDeleted int `json:"interventions_deleted" jsonschema:"how many interventions logged for it went with it, with their photos"`
+}
+
+var deleteTask = define(Delete, "delete_task",
+	"Delete a task for good. Its photos go with it, and every intervention logged for it, with their photos: the history of this work is lost. It cannot be undone. First tell the user the task and how many interventions go (list_interventions with task_id), and wait for their agreement.",
+	[]string{"GET /tasks/:id", "GET /tasks/:task_id/interventions", "DELETE /tasks/:id"},
+	func(ctx context.Context, api call, in deleteTaskIn) (out deletedTask, err error) {
+		if out.Task, err = getRow(ctx, api, idPath("tasks", in.ID, "")); err != nil {
+			return out, err
+		}
+		interventions, err := getRows(ctx, api, idPath("tasks", in.ID, "/interventions"))
+		if err != nil {
+			return out, err
+		}
+		out.InterventionsDeleted = len(interventions)
+		return out, api(ctx, http.MethodDelete, idPath("tasks", in.ID, ""), nil, nil)
+	})

@@ -98,6 +98,10 @@ var toolChangeCases = map[string]func(t *testing.T, session *mcp.ClientSession, 
 		answer(t, session, "delete_group", args{"id": rows.group})
 		return "group", []int{rows.group}
 	},
+	"delete_task": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		answer(t, session, "delete_task", args{"id": rows.task})
+		return "task", []int{rows.task}
+	},
 }
 
 func TestMCPChange_EachSuccessfulChangeWritesOneLogLine(t *testing.T) {
