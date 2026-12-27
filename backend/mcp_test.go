@@ -32,7 +32,9 @@ const mcpPassword = "correct horse battery staple"
 // toolLevels is the level case of every tool: the lowest level that has it.
 // A tool added without a line here fails TestMCPTools_EveryToolHasItsCases.
 var toolLevels = map[string]string{
-	"list_spaces": "read",
+	"list_spaces":     "read",
+	"list_equipments": "read",
+	"get_equipment":   "read",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -44,6 +46,16 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 		if got := listSpaces(t, session); !slices.Equal(got, []string{"my-space"}) {
 			t.Errorf("list_spaces = %v, want only my-space", got)
 		}
+	},
+	"list_equipments": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		w.fillSpaces(t)
+		reachesOnlyItsSpace(t, session, "list_equipments", args{"space": "my-space"}, args{"space": "nowhere"},
+			args{"space": "alices-house"}, args{"space": "bobs-boat"})
+	},
+	"get_equipment": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		reachesOnlyItsSpace(t, session, "get_equipment", args{"id": rows["my-space"].equipment}, args{"id": 999999},
+			args{"id": rows["alices-house"].equipment}, args{"id": rows["bobs-boat"].equipment})
 	},
 }
 
@@ -970,6 +982,80 @@ func TestSession_SaysWhetherMCPIsOn(t *testing.T) {
 		raw := w.ok(t, w.alice, http.MethodGet, "/api/session", nil, http.StatusOK)
 		if !strings.Contains(string(raw), c.want) {
 			t.Errorf("disabled=%v: session = %s, want %s", c.disabled, raw, c.want)
+		}
+	}
+}
+
+type args = map[string]any
+
+// spaceRows are one row of each kind in a space, named after it.
+type spaceRows struct{ group, equipment, task, job int }
+
+// fillSpaces gives "my-space", "alices-house" and "bobs-boat" a group, an
+// equipment in it, a task and a job, all named "... of <space>".
+func (w *mcpWorld) fillSpaces(t *testing.T) map[string]spaceRows {
+	t.Helper()
+	filled := map[string]spaceRows{}
+	for slug, who := range map[string]*http.Cookie{"my-space": w.alice, "alices-house": w.alice, "bobs-boat": w.bob} {
+		var r spaceRows
+		r.group = w.add(t, who, "/api/spaces/"+slug+"/groups", args{"name": "Group of " + slug})
+		r.equipment = w.add(t, who, "/api/spaces/"+slug+"/equipments", args{"name": "Engine of " + slug, "group_id": r.group})
+		r.task = w.add(t, who, "/api/spaces/"+slug+"/tasks", args{"name": "Service of " + slug, "equipment_id": r.equipment, "months_interval": 12})
+		r.job = w.add(t, who, "/api/spaces/"+slug+"/interventions", args{"task_id": r.task, "equipment_id": r.equipment, "date": "2020-05-01", "comments": "Job of " + slug})
+		filled[slug] = r
+	}
+	return filled
+}
+
+// add creates a row through the API and returns its id.
+func (w *mcpWorld) add(t *testing.T, who *http.Cookie, path string, body args) int {
+	t.Helper()
+	var made struct{ ID int }
+	if err := json.Unmarshal(w.ok(t, who, http.MethodPost, path, body, http.StatusCreated), &made); err != nil {
+		t.Fatal(err)
+	}
+	return made.ID
+}
+
+// callTool is a call by the library's client: the answer's text, which holds
+// the whole structured answer, and whether the tool refused.
+func callTool(t *testing.T, session *mcp.ClientSession, name string, arguments args) (string, bool) {
+	t.Helper()
+	res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: arguments})
+	if err != nil {
+		t.Fatalf("%s %v: %v", name, arguments, err)
+	}
+	var text strings.Builder
+	for _, c := range res.Content {
+		if tc, ok := c.(*mcp.TextContent); ok {
+			text.WriteString(tc.Text)
+		}
+	}
+	return text.String(), res.IsError
+}
+
+// reachesOnlyItsSpace is the two-space case of a tool: own answers rows of
+// "my-space" and of no other, and each foreign call, which names an existing
+// row of a space the token does not reach, is refused word for word like
+// missing, which names nothing.
+func reachesOnlyItsSpace(t *testing.T, session *mcp.ClientSession, name string, own, missing args, foreign ...args) {
+	t.Helper()
+	text, refused := callTool(t, session, name, own)
+	if refused || !strings.Contains(text, "of my-space") {
+		t.Errorf("%s %v: refused=%v %s", name, own, refused, text)
+	}
+	for _, other := range []string{"alices-house", "bobs-boat"} {
+		if strings.Contains(text, "of "+other) {
+			t.Errorf("%s %v answers a row of %s: %s", name, own, other, text)
+		}
+	}
+	want, refused := callTool(t, session, name, missing)
+	if !refused || !strings.Contains(want, "not found") {
+		t.Fatalf("%s %v: refused=%v %s", name, missing, refused, want)
+	}
+	for _, call := range foreign {
+		if got, refused := callTool(t, session, name, call); !refused || got != want {
+			t.Errorf("%s %v: refused=%v %q, want %q as for %v", name, call, refused, got, want, missing)
 		}
 	}
 }

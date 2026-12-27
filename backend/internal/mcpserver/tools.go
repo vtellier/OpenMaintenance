@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,7 +13,7 @@ import (
 
 // tools are every tool there is. Add one with define, and its level case and
 // two-space case to backend/mcp_test.go.
-var tools = []tool{listSpaces}
+var tools = []tool{listSpaces, listEquipments, getEquipment}
 
 // tool is one tool: its name, the level it takes, the API routes it may call,
 // and how to add it to the server of a caller.
@@ -68,13 +69,18 @@ func ask(ctx context.Context, api API, routes []string, method, path string, in,
 	}
 	status, answer := api(ctx, routes, method, path, body)
 	if status >= http.StatusBadRequest {
+		// The handlers give their reason as error; the router, which refuses
+		// a parameter it cannot read, as message.
 		var refusal struct {
-			Error string `json:"error"`
+			Error   string `json:"error"`
+			Message string `json:"message"`
 		}
-		if json.Unmarshal(answer, &refusal) != nil || refusal.Error == "" {
-			return errors.New(http.StatusText(status))
+		if json.Unmarshal(answer, &refusal) == nil {
+			if reason := cmp.Or(refusal.Error, refusal.Message); reason != "" {
+				return errors.New(reason)
+			}
 		}
-		return errors.New(refusal.Error)
+		return errors.New(http.StatusText(status))
 	}
 	if out == nil {
 		return nil
