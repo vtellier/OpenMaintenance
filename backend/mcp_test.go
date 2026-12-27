@@ -581,6 +581,22 @@ func TestMCPTools_TheListFollowsTheLevel(t *testing.T) {
 	}
 }
 
+// Every level against every tool: the call itself, not only the list.
+func TestMCPTools_EveryCallFollowsTheLevel(t *testing.T) {
+	w := newMCPWorld(t)
+	for i, level := range levels {
+		session := w.connect(t, w.token(t, w.alice, map[string]any{"level": level}).Token)
+		for name, min := range toolLevels {
+			// Without arguments a tool may refuse for what it lacks, which
+			// says that the level let the call through.
+			text, _ := callTool(t, session, name, args{})
+			if refused := strings.Contains(text, "level does not allow"); refused == (slices.Index(levels, min) <= i) {
+				t.Errorf("a %s token calling %s: %s", level, name, text)
+			}
+		}
+	}
+}
+
 func TestMCPTools_StayInTheTokensSpaces(t *testing.T) {
 	for name, run := range toolSpaceCases {
 		t.Run(name, func(t *testing.T) {

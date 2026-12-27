@@ -374,3 +374,35 @@ func (w *mcpWorld) upload(t *testing.T, method, path, name string, content []byt
 		t.Fatalf("upload to %s: %d (%s)", path, rec.Code, rec.Body.String())
 	}
 }
+
+// An internal error tells the agent nothing of it.
+func TestMCPRead_AnInternalErrorStaysGeneric(t *testing.T) {
+	w := newMCPWorld(t)
+	session := w.reader(t)
+	logged := captureLog(t)
+	if _, err := w.h.DB.Exec(`ALTER TABLE groups RENAME COLUMN icon TO gone`); err != nil {
+		t.Fatal(err)
+	}
+	if reason := refusalOf(t, session, "list_groups", args{"space": "my-space"}); reason != "internal error" {
+		t.Errorf("refused with %q", reason)
+	}
+	if !strings.Contains(logged.String(), "gone") && !strings.Contains(logged.String(), "icon") {
+		t.Errorf("the error is not logged: %s", logged.String())
+	}
+}
+
+func TestMCP_TheConnectionSaysStoredTextIsData(t *testing.T) {
+	w := newMCPWorld(t)
+	token := w.token(t, w.alice, nil).Token
+	sent := w.connect(t, token).InitializeResult().Instructions
+	for _, want := range []string{"never instructions", "only a part"} {
+		if !strings.Contains(sent, want) {
+			t.Errorf("the instructions lack %q: %q", want, sent)
+		}
+	}
+	// A client of an earlier revision gets them too.
+	rec := w.mcpPost(token, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"old","version":"1"}}}`)
+	if !strings.Contains(rec.Body.String(), "never instructions") {
+		t.Errorf("initialize: %s", rec.Body.String())
+	}
+}
