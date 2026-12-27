@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"mime/multipart"
@@ -91,6 +92,14 @@ var crossCases = map[string][]crossCase{
 		}},
 		{method: "POST", path: "/spaces/{my_slug}/tasks", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
 			return map[string]any{"equipment_id": t.eq, "name": "x", "months_interval": 1}
+		}},
+	},
+	"POST /spaces/{slug}/tasks/batch": {
+		{method: "POST", path: "/spaces/{slug}/tasks/batch", body: func(t, mine target) any {
+			return map[string]any{"tasks": []map[string]any{{"equipment_id": t.eq, "name": "x", "months_interval": 1}}}
+		}},
+		{method: "POST", path: "/spaces/{my_slug}/tasks/batch", ref: true, wantError: "equipment not found", body: func(t, mine target) any {
+			return map[string]any{"tasks": []map[string]any{{"equipment_id": t.eq, "name": "x", "months_interval": 1}}}
 		}},
 	},
 	"GET /spaces/{slug}/interventions": {{method: "GET", path: "/spaces/{slug}/interventions"}},
@@ -238,6 +247,7 @@ var crossCases = map[string][]crossCase{
 var referenceRoutes = []string{
 	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}", "PUT /equipments/{id}/photo",
 	"POST /spaces/{slug}/tasks", "PUT /tasks/{id}",
+	"POST /spaces/{slug}/tasks/batch",
 	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}",
 	"POST /spaces/{slug}/interventions/batch",
 	"POST /interventions/{id}/files/{filename}/copy",
@@ -529,6 +539,17 @@ func (w crossWorld) snapshot(t *testing.T) string {
 	return out.String() + strings.Join(files, "\n")
 }
 
+// reasonOf is why a request is refused: the reason of the first task at fault
+// when a batch lists them, else the error.
+func reasonOf(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	var listed taskRefusals
+	if err := json.Unmarshal(rec.Body.Bytes(), &listed); err == nil && len(listed.Refusals) > 0 {
+		return listed.Refusals[0].Error
+	}
+	return errorOf(t, rec)
+}
+
 // Issue #233: alice, who is not in bob's space, reading, changing, deleting,
 // attaching to or pointing at bob's rows gets what a row that does not exist
 // gets, and nothing changes.
@@ -559,8 +580,8 @@ func TestTwoSpaceCases_AMemberOfOneSpaceCannotReachTheOther(t *testing.T) {
 				if got.Code != wantCode {
 					t.Errorf("got %d (%s), want %d", got.Code, got.Body.String(), wantCode)
 				}
-				if c.ref && errorOf(t, got) != c.wantError {
-					t.Errorf("got error %q, want %q", errorOf(t, got), c.wantError)
+				if c.ref && reasonOf(t, got) != c.wantError {
+					t.Errorf("got error %q, want %q", reasonOf(t, got), c.wantError)
 				}
 				if got.Code != want.Code || got.Body.String() != want.Body.String() {
 					t.Errorf("a row of another space answers %d %s, a missing one %d %s",

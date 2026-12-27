@@ -961,6 +961,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/tasks/batch:
+    post:
+      operationId: createTaskBatch
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+        - $ref: '#/components/parameters/Today'
+      summary: Create several tasks in one request
+      description: >-
+        Create a maintenance program, all or nothing (doc/data-model.md,
+        "Several tasks at once"): `tasks` lists 1 to 100 of what POST
+        /spaces/{slug}/tasks takes. Every task is checked by the same rules
+        and all are stored in one transaction. When one or more are refused,
+        nothing is stored: `refusals` lists every task at fault, with `index`,
+        its place in the list from 0, and its reason. Two tasks of an
+        equipment can have the same name, unless `refuse_duplicate_names` is
+        true.
+      tags:
+        - Task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskBatchInput'
+      responses:
+        '201':
+          description: The tasks created, in the same order as the request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskBatchResult'
+        '400':
+          description: One or more tasks are refused, or the list itself is (not 1 to 100 tasks), or `today` is not a date; nothing is stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskBatchRefusal'
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /spaces/{slug}/search:
     get:
       operationId: searchSpace
@@ -3923,6 +3966,59 @@ components:
           description: >-
             Expiry tasks only, rejected on an interval task: the expiry date of the part already fitted when
             the task is created. Used only while the task has no intervention.
+    TaskBatchInput:
+      type: object
+      required:
+        - tasks
+      properties:
+        tasks:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/TaskInput'
+        refuse_duplicate_names:
+          type: boolean
+          default: false
+          description: >-
+            Refuse a task whose name another task of its equipment has,
+            ignoring case, or that is twice in the list.
+    TaskBatchResult:
+      type: object
+      required:
+        - tasks
+      description: The answer of a batch create, the tasks in the same order as the request.
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+    TaskBatchRefusal:
+      type: object
+      required:
+        - error
+      description: The answer of a refused batch create. Nothing is stored.
+      properties:
+        error:
+          type: string
+          description: The reason the batch is refused.
+        refusals:
+          type: array
+          description: >-
+            Every task at fault. Absent when the list itself is refused (not 1
+            to 100 tasks, unreadable body).
+          items:
+            type: object
+            required:
+              - index
+              - error
+            properties:
+              index:
+                type: integer
+                description: The task's place in the list, from 0.
+              error:
+                type: string
+                description: The reason this task is refused.
     SetAside:
       type: object
       description: >-

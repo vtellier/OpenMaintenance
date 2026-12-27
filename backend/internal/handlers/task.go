@@ -184,14 +184,7 @@ func (h *Handler) CreateTask(ctx echo.Context, slug string, params generated.Cre
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	if task.EquipmentID <= 0 {
-		return ctx.JSON(400, map[string]string{"error": "equipment_id is required and must be a positive integer"})
-	}
-
-	if task.Kind == "" {
-		task.Kind = models.KindInterval
-	}
-	if _, err := validateTask(h.DB, space.ID, task); err != nil {
+	if _, err := checkNewTask(h.DB, space.ID, task); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -299,10 +292,23 @@ func answerInvalidTask(ctx echo.Context, err error) error {
 	return err
 }
 
+// checkNewTask checks a task to create, alone or in a batch: it names an
+// equipment, is an interval task unless it says otherwise, and passes
+// validateTask.
+func checkNewTask(conn dbReader, spaceID int64, task *models.Task) (*models.Equipment, error) {
+	if task.EquipmentID <= 0 {
+		return nil, refusal("equipment_id is required and must be a positive integer")
+	}
+	if task.Kind == "" {
+		task.Kind = models.KindInterval
+	}
+	return validateTask(conn, spaceID, task)
+}
+
 // validateTask checks a task's fields against its kind (see "Task kinds" in
 // doc/data-model.md), then that its equipment exists, whatever its kind and
 // intervals, and returns it. An empty current_expiry_date reads as none.
-func validateTask(db *sql.DB, spaceID int64, task *models.Task) (*models.Equipment, error) {
+func validateTask(db dbReader, spaceID int64, task *models.Task) (*models.Equipment, error) {
 	if err := validateTaskFields(task); err != nil {
 		return nil, err
 	}
