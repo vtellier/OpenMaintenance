@@ -7,6 +7,7 @@ package mcpserver
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 )
 
@@ -83,4 +84,40 @@ var deleteTask = define(Delete, "delete_task",
 		}
 		out.InterventionsDeleted = len(interventions)
 		return out, api(ctx, http.MethodDelete, idPath("tasks", in.ID, ""), nil, nil)
+	})
+
+type deleteEquipmentIn struct {
+	ID   int    `json:"id" jsonschema:"the equipment's id, as list_equipments or search gives it"`
+	Name string `json:"name" jsonschema:"the equipment's exact name, capitals and spaces included, as the user knows it"`
+}
+
+type deletedEquipment struct {
+	Equipment            row `json:"equipment" jsonschema:"the equipment as it was"`
+	TasksDeleted         int `json:"tasks_deleted" jsonschema:"how many of its tasks went with it"`
+	InterventionsDeleted int `json:"interventions_deleted" jsonschema:"how many of its interventions went with it"`
+}
+
+var deleteEquipment = define(Delete, "delete_equipment",
+	"Delete an equipment for good. Everything it has goes with it: its tasks, its interventions (the whole history), its documents and its photos; its group stays. It cannot be undone. First tell the user what goes and wait for their agreement. name is its exact name, beside id: another one is refused. To keep the history of an equipment that is no longer used, do not delete it: set its decommissioned_at with update_equipment.",
+	[]string{"GET /equipments/:id", "GET /equipments/:equipment_id/tasks", "GET /spaces/:slug/interventions", "DELETE /equipments/:id"},
+	func(ctx context.Context, api call, in deleteEquipmentIn) (out deletedEquipment, err error) {
+		if out.Equipment, err = getRow(ctx, api, idPath("equipments", in.ID, "")); err != nil {
+			return out, err
+		}
+		// The one rule of a deletion that is the tool's: a wrong id must not
+		// destroy another equipment's history. An id is never used twice, so
+		// the row checked here is the row deleted.
+		if out.Equipment["name"] != in.Name {
+			return out, fmt.Errorf("That is not the name of equipment %d: nothing was deleted. Read it with get_equipment, and check with the user that it is the one they mean.", in.ID)
+		}
+		tasks, err := getRows(ctx, api, idPath("equipments", in.ID, "/tasks"))
+		if err != nil {
+			return out, err
+		}
+		interventions, err := interventionsOf(ctx, api, interventionsIn{EquipmentID: &in.ID})
+		if err != nil {
+			return out, err
+		}
+		out.TasksDeleted, out.InterventionsDeleted = len(tasks), len(interventions)
+		return out, api(ctx, http.MethodDelete, idPath("equipments", in.ID, ""), nil, nil)
 	})

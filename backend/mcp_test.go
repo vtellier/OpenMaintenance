@@ -55,8 +55,9 @@ var toolLevels = map[string]string{
 	"create_group":           "change",
 	"update_group":           "change",
 
-	"delete_group": "delete",
-	"delete_task":  "delete",
+	"delete_group":     "delete",
+	"delete_task":      "delete",
+	"delete_equipment": "delete",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -235,6 +236,15 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 		w.leavesTheOtherSpaces(t, func() {
 			reachesOnlyItsSpace(t, session, "delete_task", in(rows["my-space"].task), in(999999),
 				in(rows["alices-house"].task), in(rows["bobs-boat"].task))
+		})
+	},
+	"delete_equipment": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		// Each with its right name: only the space keeps the others.
+		in := func(id int, slug string) args { return args{"id": id, "name": "Engine of " + slug} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "delete_equipment", in(rows["my-space"].equipment, "my-space"), in(999999, "nowhere"),
+				in(rows["alices-house"].equipment, "alices-house"), in(rows["bobs-boat"].equipment, "bobs-boat"))
 		})
 	},
 }

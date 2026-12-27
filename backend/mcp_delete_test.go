@@ -86,6 +86,8 @@ func deletions(slug string, rows spaceRows) map[string]args {
 	return map[string]args{
 		"delete_group": {"id": rows.group},
 		"delete_task":  {"id": rows.task},
+		// The right name of the row, so that only the space keeps it.
+		"delete_equipment": {"id": rows.equipment, "name": "Engine of " + slug},
 	}
 }
 
@@ -197,6 +199,73 @@ func TestMCPDelete_ATaskTakesItsInterventionsAndPhotos(t *testing.T) {
 	}
 	w.equipment(t, rows.equipment)
 	want := slices.DeleteFunc(all, func(f string) bool { return slices.Contains(gone, f) })
+	if got := w.files(t); !slices.Equal(got, want) {
+		t.Errorf("files = %v, want %v", got, want)
+	}
+}
+
+func TestMCPDelete_AnEquipmentNeedsItsExactName(t *testing.T) {
+	w := newMCPWorld(t)
+	rows := w.fillSpaces(t)["my-space"]
+	w.attach(t, w.alice, rows)
+	w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Winch"})
+	session := w.deleter(t)
+	logged := captureLog(t)
+	before := w.stored(t)
+
+	want := "That is not the name of equipment " + strconv.Itoa(rows.equipment) + ": nothing was deleted. Read it with get_equipment, and check with the user that it is the one they mean."
+	for _, name := range []string{"", "Winch", "engine of my-space", "Engine of my-space ", " Engine of my-space", "Engine of"} {
+		if got := refusalOf(t, session, "delete_equipment", args{"id": rows.equipment, "name": name}); got != want {
+			t.Errorf("name %q: %q", name, got)
+		}
+	}
+	// No name at all, or the name without the id.
+	refusalOf(t, session, "delete_equipment", args{"id": rows.equipment})
+	refusalOf(t, session, "delete_equipment", args{"name": "Engine of my-space"})
+
+	if after := w.stored(t); after != before {
+		t.Errorf("a refused deletion changed the data:\nbefore: %s\nafter:  %s", before, after)
+	}
+	if strings.Contains(logged.String(), "mcp: change:") {
+		t.Errorf("log = %s", logged.String())
+	}
+}
+
+func TestMCPDelete_AnEquipmentGoesAsInTheApp(t *testing.T) {
+	w := newMCPWorld(t)
+	rows := w.fillSpaces(t)["my-space"]
+	w.attach(t, w.alice, rows)
+	equipment := "/api/equipments/" + strconv.Itoa(rows.equipment)
+	w.ok(t, w.alice, http.MethodPatch, equipment, args{"tracks_hours": true, "hours": 10}, http.StatusOK)
+	// An hour-meter replacement goes with its equipment.
+	w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"equipment_id": rows.equipment, "exceptional_label": "New meter", "date": "2021-01-01", "hours_at": 20, "meter_start": 0})
+	w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Belt", "equipment_id": rows.equipment, "months_interval": 1})
+	other := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Winch", "group_id": rows.group})
+	otherTask := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Grease", "equipment_id": other, "months_interval": 1})
+	w.attach(t, w.alice, spaceRows{equipment: other, task: otherTask,
+		job: w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"task_id": otherTask, "date": "2021-01-01"})})
+	all := w.files(t)
+	want := slices.DeleteFunc(slices.Clone(all), func(f string) bool { return len(belongingTo([]string{f}, "equipments", rows.equipment)) > 0 })
+	if len(all)-len(want) != 4 {
+		t.Fatalf("the files of the equipment: %v of %v", len(all)-len(want), all)
+	}
+
+	out := answer(t, w.deleter(t), "delete_equipment", args{"id": rows.equipment, "name": "Engine of my-space"})
+
+	if got := out["equipment"].(map[string]any); got["name"] != "Engine of my-space" || out["tasks_deleted"] != 2.0 || out["interventions_deleted"] != 2.0 {
+		t.Errorf("answer = %v", out)
+	}
+	w.ok(t, w.alice, http.MethodGet, equipment, nil, http.StatusNotFound)
+	if tasks := w.fromAPI(t, "/api/spaces/my-space/tasks").([]any); len(tasks) != 1 || idOf(t, tasks[0]) != otherTask {
+		t.Errorf("tasks = %v", tasks)
+	}
+	if left := w.interventionsOfMySpace(t); len(left) != 1 {
+		t.Errorf("interventions = %v", left)
+	}
+	if groups := w.fromAPI(t, "/api/spaces/my-space/groups").([]any); len(groups) != 1 {
+		t.Errorf("groups = %v", groups)
+	}
+	w.equipment(t, other)
 	if got := w.files(t); !slices.Equal(got, want) {
 		t.Errorf("files = %v, want %v", got, want)
 	}
