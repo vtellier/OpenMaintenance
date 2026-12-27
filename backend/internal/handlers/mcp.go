@@ -36,11 +36,11 @@ func tokenAllows(ctx echo.Context, spaceID int64) bool {
 	return !limited || slices.Contains(ids, spaceID)
 }
 
-// tokenCall is who a request of the in-process API is for, and which routes
-// the tool that makes it declared.
+// tokenCall is who a request of the in-process API is for, and the tool that
+// makes it.
 type tokenCall struct {
-	use    db.TokenUse
-	routes []string
+	use  db.TokenUse
+	from mcpserver.From
 }
 
 type tokenCallKey struct{}
@@ -63,8 +63,8 @@ func (h *Handler) NewTokenAPI(baseURL string) func(db.TokenUse) mcpserver.API {
 	api.Use(asToken(baseURL))
 	generated.RegisterHandlersWithBaseURL(api, h, baseURL)
 	return func(use db.TokenUse) mcpserver.API {
-		return func(c context.Context, routes []string, method, path string, body []byte) (int, []byte) {
-			req, err := http.NewRequestWithContext(context.WithValue(c, tokenCallKey{}, tokenCall{use, routes}),
+		return func(c context.Context, from mcpserver.From, method, path string, body []byte) (int, []byte) {
+			req, err := http.NewRequestWithContext(context.WithValue(c, tokenCallKey{}, tokenCall{use, from}),
 				method, baseURL+path, bytes.NewReader(body))
 			if err != nil {
 				log.Printf("mcp: %s %q: %v", method, path, err)
@@ -75,6 +75,11 @@ func (h *Handler) NewTokenAPI(baseURL string) func(db.TokenUse) mcpserver.API {
 			}
 			rec := httptest.NewRecorder()
 			api.ServeHTTP(rec, req)
+			// Every write of every tool goes through here, so none can be
+			// left out of the log.
+			if method != http.MethodGet && rec.Code < http.StatusMultipleChoices {
+				logChange(use, from.Tool, path, rec.Body.Bytes())
+			}
 			return rec.Code, rec.Body.Bytes()
 		}
 	}
@@ -87,7 +92,7 @@ func asToken(baseURL string) echo.MiddlewareFunc {
 		return func(ctx echo.Context) error {
 			call, ok := ctx.Request().Context().Value(tokenCallKey{}).(tokenCall)
 			route := ctx.Request().Method + " " + strings.TrimPrefix(ctx.Path(), baseURL)
-			if !ok || !slices.Contains(call.routes, route) {
+			if !ok || !slices.Contains(call.from.Routes, route) {
 				return ctx.JSON(http.StatusForbidden, errorBody("Not available to an access token."))
 			}
 			ctx.Set(signedInKey, db.SessionUse{Account: call.use.Account})

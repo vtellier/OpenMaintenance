@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -12,8 +13,9 @@ import (
 )
 
 // tools are every tool there is. Add one with define, and its level case and
-// two-space case to backend/mcp_test.go.
-var tools = []tool{listSpaces, listEquipments, getEquipment, listGroups, listTasks, getTask, listInterventions, search}
+// two-space case to backend/mcp_test.go; one that changes also needs its log
+// case, in backend/mcp_change_test.go.
+var tools = []tool{listSpaces, listEquipments, getEquipment, listGroups, listTasks, getTask, listInterventions, search, createTasks}
 
 // tool is one tool: its name, the level it takes, the API routes it may call,
 // and how to add it to the server of a caller.
@@ -42,7 +44,7 @@ func define[In, Out any](level Level, name, description string, routes []string,
 	}
 	return tool{name: name, level: level, routes: routes, add: func(s *mcp.Server, caller Caller) {
 		api := func(ctx context.Context, method, path string, in, out any) error {
-			return ask(ctx, caller.API, routes, method, path, in, out)
+			return ask(ctx, caller.API, From{name, routes}, method, path, in, out)
 		}
 		t := *def // the library fills in the schemas of the one it is given
 		mcp.AddTool(s, &t, func(ctx context.Context, _ *mcp.CallToolRequest, in In) (res *mcp.CallToolResult, out Out, err error) {
@@ -59,7 +61,7 @@ func define[In, Out any](level Level, name, description string, routes []string,
 	}}
 }
 
-func ask(ctx context.Context, api API, routes []string, method, path string, in, out any) error {
+func ask(ctx context.Context, api API, from From, method, path string, in, out any) error {
 	var body []byte
 	if in != nil {
 		var err error
@@ -67,16 +69,24 @@ func ask(ctx context.Context, api API, routes []string, method, path string, in,
 			return err
 		}
 	}
-	status, answer := api(ctx, routes, method, path, body)
+	status, answer := api(ctx, from, method, path, body)
 	if status >= http.StatusBadRequest {
 		// The handlers give their reason as error; the router, which refuses
 		// a parameter it cannot read, as message.
 		var refusal struct {
 			Error   string `json:"error"`
 			Message string `json:"message"`
+			// The tasks at fault of a list that is refused.
+			Refusals []struct {
+				Index int    `json:"index"`
+				Error string `json:"error"`
+			} `json:"refusals"`
 		}
 		if json.Unmarshal(answer, &refusal) == nil {
 			if reason := cmp.Or(refusal.Error, refusal.Message); reason != "" {
+				for _, r := range refusal.Refusals {
+					reason += fmt.Sprintf("\ntasks[%d]: %s", r.Index, r.Error)
+				}
 				return errors.New(reason)
 			}
 		}
