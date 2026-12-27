@@ -67,6 +67,13 @@ var toolChangeCases = map[string]func(t *testing.T, session *mcp.ClientSession, 
 		}})
 		return "task", idsOf(t, out, "tasks")
 	},
+	"log_interventions": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		out := answer(t, session, "log_interventions", args{"space": "my-space", "interventions": []any{
+			args{"task_id": rows.task, "date": "2021-01-01", "comments": "Secret"},
+			args{"equipment_id": rows.equipment, "exceptional_label": "Secret", "date": "2021-01-02"},
+		}})
+		return "intervention", idsOf(t, out, "interventions")
+	},
 }
 
 func TestMCPChange_EachSuccessfulChangeWritesOneLogLine(t *testing.T) {

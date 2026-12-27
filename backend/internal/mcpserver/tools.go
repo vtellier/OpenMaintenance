@@ -17,7 +17,7 @@ import (
 // two-space case to backend/mcp_test.go; one that changes also needs its log
 // case, in backend/mcp_change_test.go.
 var tools = []tool{listSpaces, listEquipments, getEquipment, listGroups, listTasks, getTask, listInterventions, search,
-	createEquipment, updateEquipment, createTasks}
+	createEquipment, updateEquipment, createTasks, logInterventions}
 
 // tool is one tool: its name, the level it takes, the API routes it may call,
 // and how to add it to the server of a caller.
@@ -99,9 +99,14 @@ func ask(ctx context.Context, api API, from From, method, path string, in, out a
 				Index int    `json:"index"`
 				Error string `json:"error"`
 			} `json:"refusals"`
+			// The place of the job at fault of a batch that is refused.
+			Index *int `json:"index"`
 		}
 		if json.Unmarshal(answer, &refusal) == nil {
 			if reason := cmp.Or(refusal.Error, refusal.Message); reason != "" {
+				if refusal.Index != nil {
+					return refusedJob(*refusal.Index, reason)
+				}
 				for _, r := range refusal.Refusals {
 					reason += fmt.Sprintf("\ntasks[%d]: %s", r.Index, r.Error)
 				}

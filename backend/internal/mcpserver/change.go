@@ -7,6 +7,7 @@ package mcpserver
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 )
 
@@ -119,6 +120,61 @@ var createTasks = define(Change, "create_tasks",
 			return out, err
 		}
 		for _, r := range out.Tasks {
+			withoutFiles(r)
+		}
+		return out, nil
+	})
+
+// jobFields are what logging and updating an intervention both take.
+type jobFields struct {
+	TaskID           *int     `json:"task_id,omitempty" jsonschema:"the task it was done for; leave it out for a one-off, which takes equipment_id and exceptional_label"`
+	EquipmentID      *int     `json:"equipment_id,omitempty" jsonschema:"one-off only: the equipment it was done on"`
+	ExceptionalLabel *string  `json:"exceptional_label,omitempty" jsonschema:"one-off only: what was done, such as Replaced a hose"`
+	Date             *string  `json:"date,omitempty" jsonschema:"the day it was done (YYYY-MM-DD), as the user says; never invent one"`
+	Location         *string  `json:"location,omitempty" jsonschema:"where it was done"`
+	PerformedBy      *string  `json:"performed_by,omitempty" jsonschema:"who did it"`
+	Comments         *string  `json:"comments,omitempty" jsonschema:"free text"`
+	HoursAt          *float64 `json:"hours_at,omitempty" jsonschema:"the hour-meter reading when it was done, only as the user gives it; a higher one raises the equipment's reading"`
+	ExpiryDate       *string  `json:"expiry_date,omitempty" jsonschema:"required on an expiry task, and only there: the expiry date (YYYY-MM-DD) of the part fitted"`
+	MeterStart       *float64 `json:"meter_start,omitempty" jsonschema:"refused: an hour-meter replacement is recorded or changed in the app"`
+}
+
+// replacementRefused is the refusal of anything that records or changes an
+// hour-meter replacement: that stays in the app.
+const replacementRefused = "an hour-meter replacement is recorded or changed in the app, not by an agent"
+
+// refusedJob is the refusal of a batch, for the job at this place in the list.
+func refusedJob(index int, reason string) error {
+	return fmt.Errorf("interventions[%d]: %s. Nothing was stored.", index, reason)
+}
+
+type logInterventionsIn struct {
+	Space         string      `json:"space" jsonschema:"the space's slug, as list_spaces gives it"`
+	Interventions []jobFields `json:"interventions" jsonschema:"1 to 50 jobs of the space, even when there is only one"`
+}
+
+// loggedInterventions is the API's answer without its undo: an agent has
+// none.
+type loggedInterventions struct {
+	Interventions []row `json:"interventions"`
+}
+
+var logInterventions = define(Change, "log_interventions",
+	"Log work that was done, as interventions, all or none. Always a list, even for one job. Each job has a date, and either task_id, or equipment_id and exceptional_label for a one-off. As in the app, a higher hours_at raises the equipment's reading and a task's set-aside ends. A repeated call logs the jobs twice: check with list_interventions first when unsure.",
+	[]string{"POST /spaces/:slug/interventions/batch"},
+	func(ctx context.Context, api call, in logInterventionsIn) (out loggedInterventions, err error) {
+		for i, job := range in.Interventions {
+			if job.MeterStart != nil {
+				return out, refusedJob(i, replacementRefused)
+			}
+		}
+		body := struct {
+			Interventions []jobFields `json:"interventions"`
+		}{in.Interventions}
+		if err := api(ctx, http.MethodPost, spacePath(in.Space, "/interventions/batch"), body, &out); err != nil {
+			return out, err
+		}
+		for _, r := range out.Interventions {
 			withoutFiles(r)
 		}
 		return out, nil

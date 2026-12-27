@@ -46,6 +46,8 @@ var toolLevels = map[string]string{
 	"create_equipment": "change",
 	"update_equipment": "change",
 	"create_tasks":     "change",
+
+	"log_interventions": "change",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -133,6 +135,28 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 		w.leavesTheOtherSpaces(t, func() {
 			reachesOnlyItsSpace(t, session, "create_tasks", args{"equipment_id": rows["my-space"].equipment, "tasks": tasks}, args{"equipment_id": 999999, "tasks": tasks},
 				args{"equipment_id": rows["alices-house"].equipment, "tasks": tasks}, args{"equipment_id": rows["bobs-boat"].equipment, "tasks": tasks})
+		})
+	},
+	"log_interventions": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(slug string, task int) args {
+			return args{"space": slug, "interventions": []any{args{"task_id": task, "date": "2021-01-01", "comments": "Log of my-space"}}}
+		}
+		mine := rows["my-space"].task
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "log_interventions", in("my-space", mine), in("nowhere", mine),
+				in("alices-house", rows["alices-house"].task), in("bobs-boat", rows["bobs-boat"].task))
+			// A row of another space, named from the token's own.
+			for _, other := range []string{"alices-house", "bobs-boat"} {
+				for want, job := range map[string]args{
+					"interventions[0]: task not found. Nothing was stored.":      {"task_id": rows[other].task, "date": "2021-01-01"},
+					"interventions[0]: equipment not found. Nothing was stored.": {"equipment_id": rows[other].equipment, "exceptional_label": "x", "date": "2021-01-01"},
+				} {
+					if got := refusalOf(t, session, "log_interventions", args{"space": "my-space", "interventions": []any{job}}); got != want {
+						t.Errorf("%v of %s: %q", job, other, got)
+					}
+				}
+			}
 		})
 	},
 }
