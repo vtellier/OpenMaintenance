@@ -580,7 +580,7 @@ func TestMCP_TheClientConnectsAndListsTheTokensSpaces(t *testing.T) {
 	}
 	for _, tool := range res.Tools {
 		a := tool.Annotations
-		if a == nil || a.ReadOnlyHint != (toolLevels[tool.Name] == "read") || a.DestructiveHint == nil || *a.DestructiveHint != (toolLevels[tool.Name] == "delete") {
+		if a == nil || a.ReadOnlyHint != (toolLevels[tool.Name] == "read") || a.DestructiveHint == nil || *a.DestructiveHint != (toolLevels[tool.Name] == "delete" || strings.HasPrefix(tool.Name, "update_")) {
 			t.Errorf("%s annotations = %+v", tool.Name, a)
 		}
 		if tool.Description == "" {

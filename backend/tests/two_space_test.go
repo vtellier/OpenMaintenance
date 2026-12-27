@@ -141,6 +141,12 @@ var crossCases = map[string][]crossCase{
 			return map[string]any{"name": "x", "group_id": t.group}
 		}},
 	},
+	"PATCH /equipments/{id}": {
+		{method: "PATCH", path: "/equipments/{eq}", body: bodyOf(map[string]any{"name": "x"})},
+		{method: "PATCH", path: "/equipments/{my_eq}", ref: true, wantError: "Group not found", body: func(t, mine target) any {
+			return map[string]any{"group_id": t.group}
+		}},
+	},
 	"PUT /equipments/{id}/hours":            {{method: "PUT", path: "/equipments/{eq}/hours", body: bodyOf(map[string]any{"hours": 50})}},
 	"PUT /equipments/{id}/hours/correction": {{method: "PUT", path: "/equipments/{eq}/hours/correction", body: bodyOf(map[string]any{"hours": 1})}},
 	"GET /equipments/{equipment_id}/files":  {{method: "GET", path: "/equipments/{eq}/files"}},
@@ -245,7 +251,7 @@ var crossCases = map[string][]crossCase{
 // a case that names one of the other space ("References between rows" of
 // doc/spaces.md).
 var referenceRoutes = []string{
-	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}", "PUT /equipments/{id}/photo",
+	"POST /spaces/{slug}/equipments", "PUT /equipments/{id}", "PATCH /equipments/{id}", "PUT /equipments/{id}/photo",
 	"POST /spaces/{slug}/tasks", "PUT /tasks/{id}",
 	"POST /spaces/{slug}/tasks/batch",
 	"POST /spaces/{slug}/interventions", "PUT /interventions/{id}",

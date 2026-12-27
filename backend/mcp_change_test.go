@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -14,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -183,11 +185,26 @@ func TestMCPChange_CreateTasksRefusesTheWholeList(t *testing.T) {
 	if reason != want {
 		t.Errorf("reason = %q", reason)
 	}
-	// A wrong JSON type is refused by the protocol's library.
-	if reason := refusalOf(t, session, "create_tasks", args{"equipment_id": sail, "tasks": []any{
+	// A value of the wrong JSON type is at fault like any other, and hides
+	// none of the next ones.
+	reason = refusalOf(t, session, "create_tasks", args{"equipment_id": sail, "tasks": []any{
+		args{"name": "Fine", "months_interval": 1},
 		args{"name": "Half", "months_interval": 1.5},
-	}}); !strings.Contains(reason, "months_interval") {
-		t.Errorf("1.5 months: %q", reason)
+		args{"name": "Weekly", "months_interval": 0.25},
+		args{"months_interval": 1},
+		args{"name": 12, "months_interval": 1},
+		args{"name": "Text", "hours_interval": "100"},
+	}})
+	for _, want := range []string{
+		"tasks[1]: months_interval cannot be number 1.5",
+		"tasks[2]: months_interval cannot be number 0.25",
+		"tasks[3]: Name is required",
+		"tasks[4]: name cannot be number",
+		"tasks[5]: hours_interval cannot be string",
+	} {
+		if !strings.Contains(reason, want) {
+			t.Errorf("wrong types: %q lacks %q", reason, want)
+		}
 	}
 	for _, empty := range []any{[]any{}, slices.Repeat([]any{args{"name": "x", "months_interval": 1}}, 101)} {
 		if reason := refusalOf(t, session, "create_tasks", args{"equipment_id": sail, "tasks": empty}); reason != "tasks must list 1 to 100 tasks" {
@@ -209,7 +226,7 @@ func TestMCPChange_TheInstructionsSayHowToSaveAProgram(t *testing.T) {
 		"the manual's page in the task's description",
 		"whole months and whole hours", "instead of rounding",
 		"Never invent a date or an hour-meter reading",
-		"Ask before turning an hour-meter on",
+		"Ask before turning an hour-meter on or off", "stop counting",
 	} {
 		if !strings.Contains(told, want) {
 			raw, _ := json.Marshal(told)
@@ -374,5 +391,29 @@ func TestMCPChange_TheAnswerHoldsNoFile(t *testing.T) {
 	}
 	if got := w.ok(t, w.alice, http.MethodGet, fmt.Sprintf("/api/equipments/%d", id), nil, http.StatusOK); !strings.Contains(string(got), `"photo"`) {
 		t.Errorf("the photo is gone: %s", got)
+	}
+}
+
+// Two calls at once, as agents make them, each changing another field: both
+// are stored.
+func TestMCPChange_UpdatesAtTheSameTimeLoseNothing(t *testing.T) {
+	w := newMCPWorld(t)
+	id := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine"})
+	session := w.writer(t)
+	for i := range 25 {
+		description, icon := fmt.Sprintf("Diesel %d", i), []string{"🚤", "🚗"}[i%2]
+		var both sync.WaitGroup
+		for _, change := range []args{{"id": id, "description": description}, {"id": id, "icon": icon}} {
+			both.Go(func() {
+				res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "update_equipment", Arguments: change})
+				if err != nil || res.IsError {
+					t.Errorf("%v: %v %+v", change, err, res)
+				}
+			})
+		}
+		both.Wait()
+		if got := w.equipment(t, id); got["description"] != description || got["icon"] != icon {
+			t.Fatalf("call %d: one change is lost: %q %q", i, got["description"], got["icon"])
+		}
 	}
 }

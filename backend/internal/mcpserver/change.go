@@ -7,7 +7,6 @@ package mcpserver
 import (
 	"context"
 	"errors"
-	"maps"
 	"net/http"
 )
 
@@ -18,7 +17,7 @@ type equipmentFields struct {
 	DecommissionedAt *string  `json:"decommissioned_at,omitempty" jsonschema:"the date it left service (YYYY-MM-DD); its tasks are then never due"`
 	Icon             *string  `json:"icon,omitempty" jsonschema:"one emoji"`
 	GroupID          *int     `json:"group_id,omitempty" jsonschema:"a group of the same space, as list_groups gives it"`
-	TracksHours      *bool    `json:"tracks_hours,omitempty" jsonschema:"whether it has an hour-meter; ask the user before turning it on"`
+	TracksHours      *bool    `json:"tracks_hours,omitempty" jsonschema:"whether it has an hour-meter; ask the user before turning it on or off. Off, the hours intervals of its tasks stop counting; the reading is kept"`
 	Hours            *float64 `json:"hours,omitempty" jsonschema:"the first reading of the hour-meter, only when it is turned on and only as the user gives it; never invent one"`
 }
 
@@ -54,32 +53,17 @@ var createEquipment = define(Change, "create_equipment",
 	})
 
 var updateEquipment = define(Change, "update_equipment",
-	"Change fields of an equipment; those you do not send are kept. Send \"\" to clear a text, a date or the icon, and null to take it out of its group. To turn its hour-meter on, ask the user first, then send tracks_hours true, with hours if the user gives the reading.",
-	[]string{"GET /equipments/:id", "PUT /equipments/:id"},
+	"Change fields of an equipment; those you do not send are kept. Send \"\" to clear a text, a date or the icon, and null to take it out of its group. To turn its hour-meter on, ask the user first, then send tracks_hours true, with hours if the user gives the reading. Turning it off (tracks_hours false) stops the hours intervals of its tasks from counting until it is turned on again; the reading is kept. Before that, read its tasks with get_equipment, tell the user which have an hours_interval and wait for their agreement.",
+	[]string{"PATCH /equipments/:id"},
 	func(ctx context.Context, api call, in updateEquipmentIn) (out oneEquipment, err error) {
 		changes, err := sent(ctx)
 		if err != nil {
 			return out, err
 		}
 		delete(changes, "id")
-		// An empty reading or switch is no value: it changes nothing.
-		for _, field := range []string{"hours", "tracks_hours"} {
-			if changes[field] == nil {
-				delete(changes, field)
-			}
-		}
-		current, err := getRow(ctx, api, idPath("equipments", in.ID, ""))
-		if err != nil {
-			return out, err
-		}
-		turnedOn := current["tracks_hours"] == false && changes["tracks_hours"] == true
-		if _, reading := changes["hours"]; reading && !turnedOn {
-			return out, errors.New("hours is only the first reading of an hour-meter being turned on: nothing was changed. The user updates or corrects a reading in the app.")
-		}
-		// The reading kept from an earlier tracking is not sent back: the API
-		// would take it as a new one, and date it today.
-		delete(current, "hours")
-		return writeEquipment(ctx, api, http.MethodPut, idPath("equipments", in.ID, ""), patched(current, changes))
+		// The API reads and writes the row as one step: completing it here
+		// would lose the change of a call made at the same time.
+		return writeEquipment(ctx, api, http.MethodPatch, idPath("equipments", in.ID, ""), changes)
 	})
 
 // writeEquipment sends an equipment to the API and answers the one stored.
@@ -90,21 +74,16 @@ func writeEquipment(ctx context.Context, api call, method, path string, body row
 	return out, err
 }
 
-// patched is the current row with the fields a call changes, for the API's
-// updates, which replace the whole row.
-func patched(current, changes row) row {
-	whole := maps.Clone(current)
-	maps.Copy(whole, changes)
-	return whole
-}
-
+// newTask is a task of a list. Its fields take any JSON value: the protocol's
+// library would refuse the whole call at the first one of the wrong type,
+// where the API lists every task at fault.
 type newTask struct {
-	Name              string `json:"name,omitempty" jsonschema:"required: what is done, such as Replace the impeller"`
-	Description       string `json:"description,omitempty" jsonschema:"details, such as the page of the manual"`
-	Kind              string `json:"kind,omitempty" jsonschema:"interval (the default) or expiry, for a part with a printed expiry date"`
-	MonthsInterval    *int   `json:"months_interval,omitempty" jsonschema:"due again after this many whole months; an interval task needs this, hours_interval or both"`
-	HoursInterval     *int   `json:"hours_interval,omitempty" jsonschema:"due again after this many whole hours of the hour-meter; only on an equipment with tracks_hours"`
-	CurrentExpiryDate string `json:"current_expiry_date,omitempty" jsonschema:"expiry tasks only: the expiry date (YYYY-MM-DD) of the part fitted now; leave it out when the user has not given it"`
+	Name              any `json:"name,omitempty" jsonschema:"required, a text: what is done, such as Replace the impeller"`
+	Description       any `json:"description,omitempty" jsonschema:"a text: details, such as the page of the manual"`
+	Kind              any `json:"kind,omitempty" jsonschema:"interval (the default) or expiry, for a part with a printed expiry date"`
+	MonthsInterval    any `json:"months_interval,omitempty" jsonschema:"a whole number, not a text: due again after this many months; an interval task needs this, hours_interval or both"`
+	HoursInterval     any `json:"hours_interval,omitempty" jsonschema:"a whole number, not a text: due again after this many hours of the hour-meter; only on an equipment with tracks_hours"`
+	CurrentExpiryDate any `json:"current_expiry_date,omitempty" jsonschema:"expiry tasks only: the expiry date (YYYY-MM-DD) of the part fitted now; leave it out when the user has not given it"`
 }
 
 type createTasksIn struct {

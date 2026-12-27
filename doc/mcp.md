@@ -89,7 +89,7 @@ A revocation, like a removed membership, takes effect on the next request.
 
 The tool list shows only what the token's level allows, and every call checks the level again. A tool whose level is not set is allowed to nobody.
 
-The read tools are allowed at every level, and marked read-only with the protocol's annotations. The [changing tools](#changing) need the `change` level: a `read` token neither lists them nor can call them.
+The read tools are allowed at every level, and marked read-only with the protocol's annotations. A tool that updates a row (`update_…`) is marked destructive, since it overwrites what was there, so that a client can ask before it runs; a tool that creates is not. The [changing tools](#changing) need the `change` level: a `read` token neither lists them nor can call them.
 
 | Tool | Arguments | What it answers |
 |---|---|---|
@@ -126,9 +126,10 @@ The example behind the spec: the agent has read a manual in the chat, the person
 
 ### Equipments
 
-- **An update changes only the fields it sends.** The API replaces the whole row, so the tool completes the call with the current values.
+- **An update changes only the fields it sends.** The tool uses `PATCH /api/equipments/{id}`, which reads and writes the row as one step: two calls at once that change different fields both apply, and so does a change made in the app meanwhile.
 - **An explicit empty value clears a field**: `""` for the description and the dates (no `decommissioned_at` puts the equipment back in service), `""` for the icon (back to 🔧), `null` for `group_id`. A name cannot be cleared. `null` for `tracks_hours` or `hours` changes nothing.
 - **`hours` is only the first reading of an hour-meter**: at creation with `tracks_hours`, or on the update that turns it on. It is refused anywhere else, and nothing is stored, rather than dropped silently. Without it, the hour-meter is on with no reading ([incomplete](./data-model.md#incomplete)).
+- **Turning the hour-meter off** keeps the reading, but the hours intervals of the equipment's tasks stop counting until it is turned on again. The app warns first ([gui/equipments.md](./gui/equipments.md)); the tool's description and the instructions ask the agent to read the tasks, say which are affected and wait for the user's agreement.
 - **A rename or any other change leaves the reading and its date as they are.** Turning the hour-meter on again keeps the reading it had, which `hours` can raise but not lower ([data-model.md](./data-model.md#what-changes-the-reading)).
 - **The rules are the app's**: the name, the dates, the group of the same space.
 - Creating is not protected against repeats as `create_tasks` is: the agent lists the equipments before creating one.
@@ -136,7 +137,7 @@ The example behind the spec: the agent has read a manual in the chat, the person
 ### Tasks
 
 - **A task of the list** takes `name`, `description`, `kind` (`interval` by default, or `expiry`), `months_interval`, `hours_interval` and `current_expiry_date`, by the [task rules](./data-model.md#task).
-- **All or none.** A refusal lists every task at fault, with its place in the list from 0 (`tasks[2]`) and the reason, so that the agent corrects them all at once ([data-model.md](./data-model.md#several-tasks-at-once)). A value of the wrong JSON type, such as `1.5` months, is refused before that, by the protocol's library, which names the first one only.
+- **All or none.** A refusal lists every task at fault, with its place in the list from 0 (`tasks[2]`) and the reason, so that the agent corrects them all at once ([data-model.md](./data-model.md#several-tasks-at-once)). A value of the wrong JSON type, such as `1.5` months, is listed the same way. For that, the tool's schema gives the fields of a task no type: their descriptions say which to send. A field there is not is refused before that, by the protocol's library, which names the first one only.
 - **A name already used is refused**: by another task of the equipment, ignoring case, or twice in the list. So the same call sent twice creates the tasks once. `allow_duplicate_names` says it is intended; the app and the API keep accepting such names.
 - **An hours interval on an equipment without an hour-meter** is refused with "hours_interval requires the equipment to have hour-meter tracking enabled": the agent can propose to turn it on.
 
@@ -164,7 +165,7 @@ The server sends every agent, at connection:
 - put the manual's page in a task's description;
 - intervals are whole months and whole hours: say what does not fit (every week, once after the first 50 hours) instead of rounding or dropping it;
 - never invent a date or an hour-meter reading: ask for it;
-- ask before turning an hour-meter on.
+- ask before turning an hour-meter on or off: off, the hours intervals of its tasks stop counting.
 
 The app cannot enforce them ([security.md](./security.md#ai-agents)).
 

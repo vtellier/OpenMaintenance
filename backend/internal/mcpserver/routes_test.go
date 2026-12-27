@@ -16,7 +16,7 @@ import (
 var dataRoutes = []string{
 	"GET /spaces",
 	"GET /spaces/:slug/equipments", "POST /spaces/:slug/equipments",
-	"GET /equipments/:id", "PUT /equipments/:id", "DELETE /equipments/:id",
+	"GET /equipments/:id", "PUT /equipments/:id", "PATCH /equipments/:id", "DELETE /equipments/:id",
 	"PUT /equipments/:id/hours", "PUT /equipments/:id/hours/correction",
 	"GET /spaces/:slug/groups", "POST /spaces/:slug/groups",
 	"PUT /groups/:id", "DELETE /groups/:id",

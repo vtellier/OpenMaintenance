@@ -225,6 +225,42 @@ paths:
           description: Invalid input (e.g. negative hours, even when not turning tracks_hours on, or turning tracks_hours on with hours below the reading kept from an earlier tracking period, or a commissioned_at that is not a YYYY-MM-DD date, or a decommissioned_at that is malformed, in the future or before commissioned_at)
         '404':
           description: Equipment not found
+    patch:
+      operationId: patchEquipment
+      summary: Change some fields of an equipment
+      description: >
+        Change the fields sent, and keep the others. The equipment is read and
+        written as one step, so that two requests changing different fields at
+        the same time both apply. The rules are those of PUT on the same path.
+        "" clears the description, a date or the icon, and null group_id takes
+        the equipment out of its group. A null tracks_hours or hours changes
+        nothing. hours is accepted only when the request turns tracks_hours on.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipmentPatch'
+      responses:
+        '200':
+          description: Equipment updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+        '400':
+          description: Invalid input, as PUT refuses it, or hours on a request that does not turn tracks_hours on
+        '404':
+          description: Equipment not found
     delete:
       operationId: deleteEquipment
       summary: Delete an equipment
@@ -3729,6 +3765,31 @@ components:
             switches it from false to true), and ignored otherwise. Must not be
             lower than a reading kept from an earlier tracking period. A
             negative value is rejected even when it would be ignored.
+    EquipmentPatch:
+      type: object
+      description: The fields to change, each as in EquipmentInput; those left out are kept.
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        commissioned_at:
+          type: string
+        decommissioned_at:
+          type: string
+          nullable: true
+        icon:
+          type: string
+        group_id:
+          type: integer
+          nullable: true
+        tracks_hours:
+          type: boolean
+          nullable: true
+        hours:
+          type: number
+          minimum: 0
+          nullable: true
     Group:
       type: object
       properties:

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -33,11 +34,12 @@ type tool struct {
 type call func(ctx context.Context, method, path string, in, out any) error
 
 // define makes a tool from its level, the API routes it may call and what it
-// does with them. The level gives the annotations. The protocol's "tool error"
+// does with them. The level gives the annotations, and an update_ tool, which
+// overwrites what was there, is marked destructive too. The protocol's "tool error"
 // is what run returns as an error.
 func define[In, Out any](level Level, name, description string, routes []string, run func(context.Context, call, In) (Out, error)) tool {
 	closed := false
-	destructive := level == Delete
+	destructive := level == Delete || strings.HasPrefix(name, "update_")
 	def := &mcp.Tool{
 		Name:        name,
 		Description: description,

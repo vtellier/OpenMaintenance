@@ -68,6 +68,7 @@ The routes that list or create rows take the space in their path:
 | `GET`, `POST /api/spaces/{slug}/tasks` | `GET`, `POST /api/tasks` |
 | `GET`, `POST /api/spaces/{slug}/interventions` | `GET`, `POST /api/interventions` |
 | `POST /api/spaces/{slug}/interventions/batch`, `…/interventions/undo` | new in v3.0.0 ([data-model.md](./data-model.md#logging-several-jobs)) |
+| `POST /api/spaces/{slug}/tasks/batch` | new in v3.4.0 ([data-model.md](./data-model.md#several-tasks-at-once)) |
 | `GET /api/spaces/{slug}/search` | new in v3.0.0 ([gui/search.md](./gui/search.md#api)) |
 
 - **A slug that is not one of the caller's spaces** answers `404 {"error": "Space not found"}`, whether such a space exists or not.
