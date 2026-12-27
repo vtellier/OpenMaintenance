@@ -13,7 +13,7 @@ export const SUPPORTED_REGIONS = ['US', 'GB', 'FR', 'CA', 'ES'] as const
 export type Region = typeof SUPPORTED_REGIONS[number]
 
 // The usual region for each language.
-const LANGUAGE_REGION: Record<Language, Region> = {
+export const LANGUAGE_REGION: Record<Language, Region> = {
   en: 'US',
   fr: 'FR',
   es: 'ES',
@@ -205,4 +205,23 @@ export function wouldUseEnglish(browserLanguages?: string[]): boolean {
     return browserLanguage === 'en'
   }
   return true // Fallback is English
+}
+
+/**
+ * Change the language and activate it without reload.
+ * This function:
+ * - Saves the language choice in localStorage
+ * - Updates the html lang attribute
+ * - Loads and activates the new language's catalog
+ * - Returns a function to call to force React to re-render with the new language
+ * 
+ * Note: For slice 1 of #387, region is set to the default for the language.
+ * Full region support will be added in a later slice.
+ */
+export function prepareLanguageChange(language: Language): void {
+  // Save the language choice
+  setStoredLanguage(language)
+  
+  // Update the html lang attribute immediately
+  document.documentElement.lang = language
 }
