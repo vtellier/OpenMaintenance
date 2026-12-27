@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 )
 
 // task is a task as the API answers alice.
@@ -242,4 +244,57 @@ func TestMCPRecord_UpdatesOnlyWhatATaskCallSends(t *testing.T) {
 	refusalOf(t, session, "update_task", args{"id": oil, "kind": "expiry"})
 	refusalOf(t, session, "update_task", args{"id": oil, "equipment_id": engine})
 	same(t, "after the refusals", w.task(t, oil), before)
+}
+
+// lowerRefused is what an agent is told when it sends a lower reading.
+const lowerRefused = "hours cannot be lower than the current reading (100 h). An agent only raises or confirms a reading: a wrong one is corrected in the app."
+
+func TestMCPRecord_AReadingIsRaisedOrConfirmedNeverLowered(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "tracks_hours": true, "hours": 90})
+	sail := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Sail"})
+	session := w.writer(t)
+	long := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	age := func() {
+		t.Helper()
+		if _, err := w.h.DB.Exec(`UPDATE equipments SET hours_updated_at = ? WHERE id = ?`, long, engine); err != nil {
+			t.Fatal(err)
+		}
+	}
+	age()
+
+	out := answer(t, session, "update_equipment_hours", args{"id": engine, "hours": 100})
+
+	same(t, "the answer", out["equipment"], w.equipment(t, engine))
+	if got := w.equipment(t, engine); got["hours"] != 100.0 {
+		t.Errorf("raised: %v", got)
+	}
+	age()
+	answer(t, session, "update_equipment_hours", args{"id": engine, "hours": 100})
+	if got := w.equipment(t, engine); got["hours"] != 100.0 || strings.HasPrefix(fmt.Sprint(got["hours_updated_at"]), "2020-") {
+		t.Errorf("confirmed: %v", got)
+	}
+
+	before := w.equipment(t, engine)
+	for _, hours := range []float64{99.9, 0} {
+		if got := refusalOf(t, session, "update_equipment_hours", args{"id": engine, "hours": hours}); got != lowerRefused {
+			t.Errorf("%v h: %q", hours, got)
+		}
+	}
+	if got := refusalOf(t, session, "update_equipment_hours", args{"id": engine, "hours": -1}); got != "Hours cannot be negative" {
+		t.Errorf("negative: %q", got)
+	}
+	if got := refusalOf(t, session, "update_equipment_hours", args{"id": sail, "hours": 5}); got != "equipment does not track hours" {
+		t.Errorf("no hour-meter: %q", got)
+	}
+	refusalOf(t, session, "update_equipment_hours", args{"id": engine})
+	// Off then on again with a lower reading is lowering it too.
+	answer(t, session, "update_equipment", args{"id": engine, "tracks_hours": false})
+	if got := refusalOf(t, session, "update_equipment", args{"id": engine, "tracks_hours": true, "hours": 5}); got != lowerRefused {
+		t.Errorf("turned on lower: %q", got)
+	}
+	answer(t, session, "update_equipment", args{"id": engine, "tracks_hours": true})
+	if got := w.equipment(t, engine); got["hours"] != before["hours"] {
+		t.Errorf("hours = %v", got["hours"])
+	}
 }

@@ -266,3 +266,15 @@ var updateTask = define(Change, "update_task",
 		}
 		return out, err
 	})
+
+type equipmentHoursIn struct {
+	ID    int     `json:"id" jsonschema:"the equipment's id"`
+	Hours float64 `json:"hours" jsonschema:"the reading of the hour-meter as the user gives it; never invent one"`
+}
+
+var updateEquipmentHours = define(Change, "update_equipment_hours",
+	"Record the reading of an equipment's hour-meter, as the user gives it. It only raises the reading, or confirms the same one, which refreshes its date. A lower one is refused: the user corrects a wrong reading in the app, which is also where an hour-meter replacement is recorded.",
+	[]string{"PUT /equipments/:id/hours"},
+	func(ctx context.Context, api call, in equipmentHoursIn) (oneEquipment, error) {
+		return writeEquipment(ctx, api, http.MethodPut, idPath("equipments", in.ID, "/hours"), row{"hours": in.Hours})
+	})

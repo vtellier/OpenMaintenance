@@ -3413,7 +3413,7 @@ components:
           description: >
             A machine-readable reason, for the few errors a client acts on.
             Absent otherwise. Known codes: `wrong_current_password`, `wrong_code`, `username_taken`,
-            `already_member`.
+            `already_member`, `reading_lower` (an hour-meter reading below the current one).
     AccountInfo:
       type: object
       required:

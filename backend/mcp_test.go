@@ -50,6 +50,8 @@ var toolLevels = map[string]string{
 	"log_interventions":   "change",
 	"update_intervention": "change",
 	"update_task":         "change",
+
+	"update_equipment_hours": "change",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -186,6 +188,17 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 		w.leavesTheOtherSpaces(t, func() {
 			reachesOnlyItsSpace(t, session, "update_task", in(rows["my-space"].task), in(999999),
 				in(rows["alices-house"].task), in(rows["bobs-boat"].task))
+		})
+	},
+	"update_equipment_hours": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		for slug, who := range map[string]*http.Cookie{"my-space": w.alice, "alices-house": w.alice, "bobs-boat": w.bob} {
+			w.ok(t, who, http.MethodPatch, fmt.Sprintf("/api/equipments/%d", rows[slug].equipment), args{"tracks_hours": true, "hours": 10}, http.StatusOK)
+		}
+		in := func(id int) args { return args{"id": id, "hours": 20} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "update_equipment_hours", in(rows["my-space"].equipment), in(999999),
+				in(rows["alices-house"].equipment), in(rows["bobs-boat"].equipment))
 		})
 	},
 }

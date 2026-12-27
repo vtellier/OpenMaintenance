@@ -82,6 +82,10 @@ var toolChangeCases = map[string]func(t *testing.T, session *mcp.ClientSession, 
 		answer(t, session, "update_task", args{"id": rows.task, "description": "Secret"})
 		return "task", []int{rows.task}
 	},
+	"update_equipment_hours": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		answer(t, session, "update_equipment_hours", args{"id": rows.equipment, "hours": 12})
+		return "equipment", []int{rows.equipment}
+	},
 }
 
 func TestMCPChange_EachSuccessfulChangeWritesOneLogLine(t *testing.T) {
@@ -91,6 +95,8 @@ func TestMCPChange_EachSuccessfulChangeWritesOneLogLine(t *testing.T) {
 		t.Run(tool, func(t *testing.T) {
 			w := newMCPWorld(t)
 			rows := w.fillSpaces(t)["my-space"]
+			// An hour-meter, for the tool that records a reading.
+			w.ok(t, w.alice, http.MethodPatch, fmt.Sprintf("/api/equipments/%d", rows.equipment), args{"tracks_hours": true}, http.StatusOK)
 			token := w.token(t, w.alice, args{"name": name}).Token
 			session := w.connect(t, token)
 			logged := captureLog(t)
@@ -366,7 +372,7 @@ func TestMCPChange_UpdateEquipmentChangesOnlyWhatItSends(t *testing.T) {
 		{args{"name": ""}, "Name is required"},
 		{args{"name": nil}, "Name is required"},
 		{args{"name": "Other", "hours": 200}, "hours is only the first reading of an hour-meter being turned on: nothing was changed. The user updates or corrects a reading in the app."},
-		{args{"tracks_hours": true, "hours": 5}, "hours cannot be lower than the current reading (100 h)"},
+		{args{"tracks_hours": true, "hours": 5}, lowerRefused},
 		{args{"decommissioned_at": "2999-01-01"}, "Decommissioning date cannot be in the future"},
 	} {
 		tt.arguments["id"] = id

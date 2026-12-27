@@ -347,10 +347,17 @@ func checkInputHours(in *models.Equipment) error {
 	return hourmeter.CheckReading(*in.Hours)
 }
 
+// readingLowerCode is the code of a reading refused as lower than the current
+// one, which the MCP server explains to an agent.
+const readingLowerCode = "reading_lower"
+
 // hourMeterError answers an hourmeter error: a broken hour-meter rule is a
 // bad request with its reason, anything else a server error.
 func hourMeterError(ctx echo.Context, err error) error {
-	if errors.Is(err, hourmeter.ErrBackwards) || errors.Is(err, hourmeter.ErrNotTracked) ||
+	if errors.Is(err, hourmeter.ErrBackwards) {
+		return ctx.JSON(400, map[string]string{"error": err.Error(), "code": readingLowerCode})
+	}
+	if errors.Is(err, hourmeter.ErrNotTracked) ||
 		errors.Is(err, hourmeter.ErrNegative) {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
