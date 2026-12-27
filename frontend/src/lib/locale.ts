@@ -9,7 +9,7 @@ export const SUPPORTED_LANGUAGES = ['en', 'fr', 'es'] as const
 export type Language = typeof SUPPORTED_LANGUAGES[number]
 
 // The regions the app supports.
-export const SUPPORTED_REGIONS = ['US', 'GB', 'FR', 'CA', 'ES'] as const
+export const SUPPORTED_REGIONS = ['US', 'GB', 'FR', 'CA', 'ES', 'MX'] as const
 export type Region = typeof SUPPORTED_REGIONS[number]
 
 // The usual region for each language.
@@ -17,6 +17,19 @@ export const LANGUAGE_REGION: Record<Language, Region> = {
   en: 'US',
   fr: 'FR',
   es: 'ES',
+}
+
+// The region's own main locale for the unknown-pair rule.
+// For a region, the main locale is the language associated with that region.
+// Conservative choice: use the region's most common language.
+// US -> en, GB -> en, FR -> fr, CA -> fr (French Canada), ES -> es, MX -> es
+export const REGION_LANGUAGE: Record<Region, Language> = {
+  US: 'en',
+  GB: 'en',
+  FR: 'fr',
+  CA: 'fr',
+  ES: 'es',
+  MX: 'es',
 }
 
 // Storage keys for the browser's saved choices.
@@ -224,4 +237,248 @@ export function prepareLanguageChange(language: Language): void {
   
   // Update the html lang attribute immediately
   document.documentElement.lang = language
+}
+
+/**
+ * Shared formatters for dates, times, numbers, file sizes, and hours.
+ * All formatters use native Intl APIs with CLDR data.
+ * 
+ * Unknown-pair rule: When Intl does not know the language-region pair (e.g., fr-US),
+ * - dates keep the language's words and order (using language-LANGUAGE_REGION)
+ * - numbers, times, file sizes, and hours use the region's own main locale (REGION_LANGUAGE-region)
+ */
+
+/**
+ * Check if a BCP 47 locale tag is known/supported by Intl.
+ * Returns true if the locale is supported, false if Intl silently falls back.
+ * 
+ * Conservative approach: a locale is "known" if Intl resolves it to the same
+ * language-region pair (or keeps the region). If the region is dropped or
+ * the language changes, it's not a known pair.
+ */
+function isLocaleKnown(bcp47: string): boolean {
+  try {
+    const formatter = new Intl.DateTimeFormat(bcp47, { year: 'numeric', month: 'numeric', day: 'numeric' })
+    const resolved = formatter.resolvedOptions().locale
+    
+    // Parse the requested locale
+    const requestedParts = bcp47.split('-')
+    const requestedLang = requestedParts[0]
+    const requestedRegion = requestedParts.length > 1 ? requestedParts[1] : null
+    
+    // Parse the resolved locale
+    const resolvedParts = resolved.split('-')
+    const resolvedLang = resolvedParts[0]
+    const resolvedRegion = resolvedParts.length > 1 ? resolvedParts[1] : null
+    
+    // The locale is known if:
+    // 1. The language matches, AND
+    // 2. Either no region was requested, OR the resolved locale has a region
+    //    (it may be different due to canonicalization, but as long as there's a region, it's known)
+    // 
+    // Actually, for our purposes, we need to detect when Intl silently substitutes
+    // a different region's conventions. The spec says: "When Intl does not know the pair"
+    // 
+    // Conservative choice: check if the resolved locale has the same language AND
+    // if a region was requested, check if the resolved locale also has a region.
+    // If the region is dropped (e.g., fr-US -> fr), it's not known.
+    
+    if (requestedLang !== resolvedLang) {
+      return false
+    }
+    
+    // If we requested a region but the resolved locale doesn't have one,
+    // the pair is not known (Intl fell back to language-only)
+    if (requestedRegion !== null && resolvedRegion === null) {
+      return false
+    }
+    
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Get the effective locale for date formatting.
+ * For unknown pairs, dates keep the language's words and order.
+ */
+function dateLocale(locale: Locale): string {
+  const bcp47 = getLocaleString(locale)
+  if (isLocaleKnown(bcp47)) {
+    return bcp47
+  }
+  // Unknown pair: use language with its default region for dates
+  return `${locale.language}-${LANGUAGE_REGION[locale.language]}`
+}
+
+/**
+ * Get the effective locale for number/time formatting.
+ * For unknown pairs, use the region's own main locale.
+ */
+function numberLocale(locale: Locale): string {
+  const bcp47 = getLocaleString(locale)
+  if (isLocaleKnown(bcp47)) {
+    return bcp47
+  }
+  // Unknown pair: use region's main locale
+  const regionLang = REGION_LANGUAGE[locale.region]
+  return `${regionLang}-${locale.region}`
+}
+
+/**
+ * Get the no-break space character.
+ * U+00A0 is the Unicode no-break space.
+ */
+const NBSP = '\u00A0'
+
+/**
+ * Format a date with month in letters, using the locale's order.
+ * The year is included following the existing year rule from gui/design.md:
+ * - Year is shown when the date is not in the current year
+ * - Year is shown for dates in the next 120 days across New Year
+ * 
+ * However, for this slice, we keep it simple: always show day and month with letters.
+ * The existing year rule is applied at a higher level.
+ */
+export function formatDate(date: Date, locale: Locale): string {
+  const effectiveLocale = dateLocale(locale)
+  
+  // Use month: 'short' for abbreviated month name (Apr, avr., abr)
+  // Use day: 'numeric' for day of month
+  // We want the format to follow the locale's order
+  const formatter = new Intl.DateTimeFormat(effectiveLocale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC', // Calendar dates are timezone-safe
+  })
+  
+  return formatter.format(date)
+}
+
+/**
+ * Format a time using the locale's conventions.
+ */
+export function formatTime(date: Date, locale: Locale): string {
+  const effectiveLocale = numberLocale(locale)
+  
+  // Use short time format which includes hours and minutes
+  const formatter = new Intl.DateTimeFormat(effectiveLocale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: undefined, // Let the locale decide
+    timeZone: 'UTC',
+  })
+  
+  return formatter.format(date)
+}
+
+/**
+ * Format a number using the region's separators.
+ */
+export function formatNumber(value: number, locale: Locale): string {
+  const effectiveLocale = numberLocale(locale)
+  
+  // Maximum fraction digits based on the value
+  // For integers, no decimals. For values with decimals, preserve them.
+  const hasDecimals = !Number.isInteger(value)
+  const formatter = new Intl.NumberFormat(effectiveLocale, {
+    maximumFractionDigits: hasDecimals ? 2 : 0,
+    minimumFractionDigits: hasDecimals ? 1 : 0,
+  })
+  
+  return formatter.format(value)
+}
+
+/**
+ * Unit prefixes for file sizes in different locales.
+ * Conservative choice: use standard IEC prefixes.
+ * For English: KB, MB, GB
+ * For French: Ko, Mo, Go  
+ * For Spanish: KB, MB, GB (same as English, as per existing report)
+ */
+const FILE_SIZE_UNITS: Record<Language, string[]> = {
+  en: ['B', 'KB', 'MB', 'GB', 'TB'],
+  fr: ['o', 'Ko', 'Mo', 'Go', 'To'],
+  es: ['B', 'KB', 'MB', 'GB', 'TB'],
+}
+
+/**
+ * Format a file size in bytes using the region's number separators
+ * and a no-break space before the unit.
+ */
+export function formatFileSize(bytes: number | undefined, locale: Locale): string {
+  if (bytes == null || bytes < 0) return ''
+  
+  const units = FILE_SIZE_UNITS[locale.language]
+  let value: number
+  let unitIndex = 0
+  
+  if (bytes < 1024) {
+    value = bytes
+  } else if (bytes < 1024 * 1024) {
+    value = bytes / 1024
+    unitIndex = 1
+  } else if (bytes < 1024 * 1024 * 1024) {
+    value = bytes / (1024 * 1024)
+    unitIndex = 2
+  } else {
+    value = bytes / (1024 * 1024 * 1024)
+    unitIndex = 3
+  }
+  
+  // Round to appropriate precision
+  let rounded: number
+  if (value < 10) {
+    // Show one decimal below 10
+    rounded = Number(value.toFixed(1))
+  } else if (value < 100) {
+    // Check if rounding carries to 10
+    const rounded1 = Number(value.toFixed(1))
+    if (rounded1 >= 10) {
+      value = rounded1 / 1024
+      unitIndex++
+      rounded = Number(value.toFixed(1))
+    } else {
+      rounded = rounded1
+    }
+  } else {
+    // Show as integer
+    rounded = Math.round(value)
+    // Check if it carries to next unit
+    if (rounded >= 1024 && unitIndex < units.length - 1) {
+      rounded = rounded / 1024
+      unitIndex++
+    }
+  }
+  
+  // Format the number part with locale separators
+  const effectiveLocale = numberLocale(locale)
+  const numberFormatter = new Intl.NumberFormat(effectiveLocale, {
+    maximumFractionDigits: rounded === Math.floor(rounded) ? 0 : 1,
+    minimumFractionDigits: rounded === Math.floor(rounded) ? 0 : 1,
+  })
+  const formattedNumber = numberFormatter.format(rounded)
+  
+  const unit = units[unitIndex]
+  return `${formattedNumber}${NBSP}${unit}`
+}
+
+/**
+ * Format hours using the region's number separators with a no-break space before "h".
+ * Rounds to nearest integer.
+ */
+export function formatHours(hours: number | null | undefined, locale: Locale): string {
+  if (hours == null) return ''
+  
+  const rounded = Math.round(hours)
+  const effectiveLocale = numberLocale(locale)
+  
+  const formatter = new Intl.NumberFormat(effectiveLocale, {
+    maximumFractionDigits: 0,
+  })
+  
+  const formattedNumber = formatter.format(rounded)
+  return `${formattedNumber}${NBSP}h`
 }
