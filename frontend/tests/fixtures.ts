@@ -202,6 +202,15 @@ export const test = base.extend<Fixtures>({
       })
     }
 
+    // Fix Playwright's locale to English for consistent tests (#387, slice 2)
+    // This ensures the browser's navigator.language returns English
+    // and the locale detection uses English as the fallback.
+    await context.addInitScript(() => {
+      // Override navigator.language to return English
+      Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true })
+      Object.defineProperty(navigator, 'languages', { value: ['en-US', 'en'], configurable: true })
+    })
+
     await use(context)
 
     await settle(context)
