@@ -958,3 +958,18 @@ func TestMCP_TurnedOffAndWhatIsNotTheWebUI(t *testing.T) {
 		t.Errorf("tokens = %v", rows)
 	}
 }
+
+// Issue #371: Settings must be able to say that the operator turned MCP off.
+func TestSession_SaysWhetherMCPIsOn(t *testing.T) {
+	w := newMCPWorld(t)
+	for _, c := range []struct {
+		disabled bool
+		want     string
+	}{{false, `"mcp_enabled":true`}, {true, `"mcp_enabled":false`}} {
+		w.h.MCPDisabled = c.disabled
+		raw := w.ok(t, w.alice, http.MethodGet, "/api/session", nil, http.StatusOK)
+		if !strings.Contains(string(raw), c.want) {
+			t.Errorf("disabled=%v: session = %s, want %s", c.disabled, raw, c.want)
+		}
+	}
+}

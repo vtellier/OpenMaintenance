@@ -180,3 +180,14 @@ export function totpCode(key: string, when = Date.now()): string {
   const binary = ((sum[offset] & 0x7f) << 24) | (sum[offset + 1] << 16) | (sum[offset + 2] << 8) | sum[offset + 3]
   return String(binary % 1_000_000).padStart(6, '0')
 }
+
+/** An access token made through the API, so a spec can list and revoke it. Resolves to the token itself. */
+export async function createAccessToken(username: string, body: { name: string, spaces: string[], level?: string, lifetime?: string }): Promise<string> {
+  const res = await fetch(`${API}/account/tokens`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: await sessionCookie(username) },
+    body: JSON.stringify({ ...body, current_password: PASSWORD }),
+  })
+  if (res.status !== 201) throw new Error(`POST /account/tokens: ${res.status} ${await res.text()}`)
+  return (await res.json()).token
+}

@@ -59,6 +59,7 @@ export function ChangePasswordPage() {
         <PasswordField label="Current password" value={form.currentPassword} onChange={set('currentPassword')} autoComplete="current-password" autoFocus />
         <PasswordField label="New password" value={form.newPassword} onChange={set('newPassword')} autoComplete="new-password" hint={passwordHint} />
         <PasswordField label="Repeat" value={form.repeat} onChange={set('repeat')} autoComplete="new-password" />
+        <p className="page__hint">Changing your password also ends the access of your connected AI agents.</p>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
           <button type="submit" className="button button--main" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>

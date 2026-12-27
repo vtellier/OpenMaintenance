@@ -2,14 +2,14 @@
 
 An AI agent such as Claude or Mistral reaches an instance through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), at `/mcp`, in the same binary as the app. It acts for one account, with an [access token](../CONTEXT.md#access). The decisions are [ADR 0017](./adr/0017-agents-use-access-tokens.md) and the spec is #369.
 
-In this version an agent can only list the spaces it reaches. The tools that read, change and delete come in later tickets (#372 to #375), and so does the Settings screen for tokens (#371): until then, tokens are made through the [API](#api).
+In this version an agent can only list the spaces it reaches. The tools that read, change and delete come in later tickets (#372 to #375).
 
 ## Connecting an agent
 
-1. Create a token ([API](#api)). The answer holds it once.
-2. Give the agent the address `https://your-instance/mcp` and the header `Authorization: Bearer <token>`.
+1. In Settings, open [AI agents](./gui/settings.md#ai-agents-page), select **Connect an agent**, and copy the address and the token. The token is shown once.
+2. Give them to the agent. The page shows the steps for Claude and for Mistral ([gui/settings.md](./gui/settings.md#after-a-token-is-created)). Any other agent takes the address `https://your-instance/mcp` and the header `Authorization: Bearer <token>`.
 
-Claude's and Mistral's online apps connect from their providers' servers, so they need a public HTTPS address. An agent that runs on your computer can reach a private one.
+Claude's and Mistral's online apps connect from their providers' servers, so they need a public HTTPS address. [Claude's documentation](https://claude.com/docs/connectors/custom/remote-mcp) asks for port 443. An agent that runs on your computer can reach a private one.
 
 With curl, on the machine that runs the instance (`$COOKIE` is a signed-in session):
 
@@ -105,7 +105,7 @@ Signed in only; the contract is in `backend/api/openapi.yaml`. On an open instan
 | `POST /api/account/tokens` | `{name, level, spaces, lifetime, current_password}`: `level` and `lifetime` are optional. `201` with the same fields and `token`. Errors: `400` for the name, the level, the lifetime, no space, a space that is not the account's ("Space not found") or a wrong current password (`"code": "wrong_current_password"`); `409` at 20 tokens; `429` while waiting; `403` for plain HTTP from a public address. |
 | `DELETE /api/account/tokens/{id}` | Revokes it: `204`. Another account's token answers `404`. |
 
-`mcp.enabled: false` turns `/mcp` off; these routes stay, so tokens can still be seen and revoked.
+`mcp.enabled: false` turns `/mcp` off; these routes stay, so tokens can still be seen and revoked. `GET /api/session` says which it is (`mcp_enabled` of the account), for Settings.
 
 ## Data
 

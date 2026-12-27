@@ -10,6 +10,7 @@ import { landingOf, landingSpace, legacySpacePage, parseSpaceAddress, spacePage,
 import type { SpacePageKind } from '@/lib/spaceAddress'
 import { readLastSpace, writeLastSpace } from '@/lib/lastSpace'
 import { toEquipmentRow } from '@/lib/rows'
+import { AgentsPage } from '@/pages/AgentsPage'
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { EquipmentCorrectHoursPage } from '@/pages/EquipmentCorrectHoursPage'
@@ -388,6 +389,15 @@ export async function routeToPage(url: string): Promise<Page> {
       description: 'Turn the second factor on, or make new recovery codes',
       title: 'Second factor | OpenMaintenance',
       view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><SecondFactorPage /></App>,
+    }
+  }
+
+  if (pathname === '/settings/agents') {
+    const spaces = await loadSpaces()
+    return {
+      description: 'Connect AI agents and revoke their access',
+      title: 'AI agents | OpenMaintenance',
+      view: <App currentPath={pathname} slug={chooseSpace(spaces)} spaces={spaces}><AgentsPage /></App>,
     }
   }
 

@@ -3266,6 +3266,7 @@ components:
         - username
         - admin
         - second_factor
+        - mcp_enabled
       properties:
         username:
           type: string
@@ -3279,6 +3280,9 @@ components:
           type: integer
           nullable: true
           description: How many one-time recovery codes remain; null without a second factor
+        mcp_enabled:
+          type: boolean
+          description: False when the operator turned the MCP server for AI agents off (`mcp.enabled`)
     SecondFactorSetupRequest:
       type: object
       required:

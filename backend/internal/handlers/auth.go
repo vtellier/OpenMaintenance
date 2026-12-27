@@ -204,6 +204,7 @@ func (h *Handler) GetSession(ctx echo.Context) error {
 	}
 	info := generated.AccountInfo{
 		Username: use.Account.Username, Admin: use.Account.Admin, SecondFactor: false,
+		McpEnabled: !h.MCPDisabled,
 	}
 	// The account's second factor, and how many recovery codes it has left,
 	// read on every session answer so Settings and the sign-in UI know.
