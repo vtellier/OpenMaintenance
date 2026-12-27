@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -45,6 +46,14 @@ func idsOf(t *testing.T, out map[string]any, key string) []int {
 // on rows of "my-space": the kind and the ids its log line names. A tool added
 // without a case fails TestMCPTools_EveryToolHasItsCases.
 var toolChangeCases = map[string]func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (kind string, ids []int){
+	"create_equipment": func(t *testing.T, session *mcp.ClientSession, _ spaceRows) (string, []int) {
+		out := answer(t, session, "create_equipment", args{"space": "my-space", "name": "Secret tender", "tracks_hours": true, "hours": 3})
+		return "equipment", []int{idOf(t, out["equipment"])}
+	},
+	"update_equipment": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
+		answer(t, session, "update_equipment", args{"id": rows.equipment, "description": "Secret"})
+		return "equipment", []int{rows.equipment}
+	},
 	"create_tasks": func(t *testing.T, session *mcp.ClientSession, rows spaceRows) (string, []int) {
 		out := answer(t, session, "create_tasks", args{"equipment_id": rows.equipment, "tasks": []any{
 			args{"name": "Secret filter", "description": "Secret page", "months_interval": 6},
@@ -202,5 +211,144 @@ func TestMCPChange_TheInstructionsSayHowToSaveAProgram(t *testing.T) {
 			raw, _ := json.Marshal(told)
 			t.Errorf("the instructions lack %q: %s", want, raw)
 		}
+	}
+}
+
+// equipment is an equipment as the API answers alice.
+func (w *mcpWorld) equipment(t *testing.T, id int) map[string]any {
+	t.Helper()
+	return w.fromAPI(t, fmt.Sprintf("/api/equipments/%d", id)).(map[string]any)
+}
+
+func (w *mcpWorld) equipmentCount(t *testing.T) int {
+	t.Helper()
+	var n int
+	if err := w.h.DB.QueryRow(`SELECT COUNT(*) FROM equipments`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestMCPChange_CreateEquipmentThenItsProgram(t *testing.T) {
+	w := newMCPWorld(t)
+	group := w.add(t, w.alice, "/api/spaces/my-space/groups", args{"name": "Engines"})
+	session := w.writer(t)
+
+	out := answer(t, session, "create_equipment", args{
+		"space": "my-space", "name": " Outboard ", "description": "4 hp", "commissioned_at": "2020-04-01",
+		"icon": "🚤", "group_id": group, "tracks_hours": true, "hours": 12.5,
+	})
+	id := idOf(t, out["equipment"])
+	same(t, "create_equipment", out["equipment"], w.equipment(t, id))
+	if got := w.equipment(t, id); got["name"] != "Outboard" || got["hours"] != 12.5 || got["group_id"] != float64(group) {
+		t.Errorf("stored: %v", got)
+	}
+	answer(t, session, "create_tasks", args{"equipment_id": id, "tasks": []any{args{"name": "Oil", "hours_interval": 50}}})
+
+	// No reading is invented.
+	out = answer(t, session, "create_equipment", args{"space": "my-space", "name": "Generator", "tracks_hours": true})
+	if got := w.equipment(t, idOf(t, out["equipment"])); got["hours"] != nil || fmt.Sprint(got["missing"]) != "[hours_reading]" {
+		t.Errorf("no reading given: %v", got)
+	}
+
+	before := w.equipmentCount(t)
+	for _, tt := range []struct {
+		arguments args
+		want      string
+	}{
+		{args{"name": " "}, "Name is required"},
+		{args{"name": "Sail", "commissioned_at": "spring"}, "commissioned_at must be a YYYY-MM-DD date"},
+		{args{"name": "Sail", "tracks_hours": true, "hours": -1}, "Hours cannot be negative"},
+		{args{"name": "Sail", "hours": 10}, "hours is the first reading of an hour-meter: send tracks_hours true with it, or no hours. Nothing was stored."},
+	} {
+		tt.arguments["space"] = "my-space"
+		if got := refusalOf(t, session, "create_equipment", tt.arguments); got != tt.want {
+			t.Errorf("%v: %q, want %q", tt.arguments, got, tt.want)
+		}
+	}
+	if after := w.equipmentCount(t); after != before {
+		t.Errorf("%d equipments, want %d", after, before)
+	}
+}
+
+func TestMCPChange_UpdateEquipmentChangesOnlyWhatItSends(t *testing.T) {
+	w := newMCPWorld(t)
+	group := w.add(t, w.alice, "/api/spaces/my-space/groups", args{"name": "Engines"})
+	id := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{
+		"name": "Engine", "description": "Diesel", "commissioned_at": "2019-03-01", "decommissioned_at": "2024-01-01",
+		"icon": "🚤", "group_id": group, "tracks_hours": true, "hours": 100,
+	})
+	session := w.writer(t)
+	long := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	if _, err := w.h.DB.Exec(`UPDATE equipments SET hours_updated_at = ? WHERE id = ?`, long, id); err != nil {
+		t.Fatal(err)
+	}
+	// update checks that the call changes these fields, and no other.
+	update := func(arguments args, changed args) {
+		t.Helper()
+		want := w.equipment(t, id)
+		arguments["id"] = id
+		out := answer(t, session, "update_equipment", arguments)
+		got := w.equipment(t, id)
+		same(t, "the answer", out["equipment"], got)
+		for field, value := range changed {
+			if value == nil {
+				delete(want, field)
+				if v, ok := got[field]; ok && v == nil {
+					want[field] = nil
+				}
+			} else {
+				want[field] = value
+			}
+		}
+		want["updated_at"] = got["updated_at"]
+		same(t, fmt.Sprint(arguments), got, want)
+	}
+
+	update(args{"name": "Main engine"}, args{"name": "Main engine"})
+	update(args{}, args{})
+	update(args{"tracks_hours": nil, "hours": nil}, args{})
+	update(args{"description": ""}, args{"description": ""})
+	update(args{"description": "Two cylinders"}, args{"description": "Two cylinders"})
+	update(args{"description": nil}, args{"description": ""})
+	update(args{"decommissioned_at": ""}, args{"decommissioned_at": nil})
+	update(args{"commissioned_at": ""}, args{"commissioned_at": nil})
+	update(args{"group_id": nil}, args{"group_id": nil})
+	update(args{"icon": ""}, args{"icon": "🔧"})
+	update(args{"group_id": group}, args{"group_id": float64(group)})
+
+	// Turned off, then on again: the reading is kept, its date too.
+	update(args{"tracks_hours": false}, args{"tracks_hours": false})
+	update(args{"tracks_hours": true}, args{"tracks_hours": true})
+	update(args{"tracks_hours": false}, args{"tracks_hours": false})
+
+	before := w.equipment(t, id)
+	for _, tt := range []struct {
+		arguments args
+		want      string
+	}{
+		{args{"name": ""}, "Name is required"},
+		{args{"name": nil}, "Name is required"},
+		{args{"name": "Other", "hours": 200}, "hours is only the first reading of an hour-meter being turned on: nothing was changed. The user updates or corrects a reading in the app."},
+		{args{"tracks_hours": true, "hours": 5}, "hours cannot be lower than the current reading (100 h)"},
+		{args{"decommissioned_at": "2999-01-01"}, "Decommissioning date cannot be in the future"},
+	} {
+		tt.arguments["id"] = id
+		if got := refusalOf(t, session, "update_equipment", tt.arguments); got != tt.want {
+			t.Errorf("%v: %q, want %q", tt.arguments, got, tt.want)
+		}
+	}
+	// A field there is not is refused, not ignored.
+	refusalOf(t, session, "update_equipment", args{"id": id, "hours_total": 5})
+	same(t, "after the refusals", w.equipment(t, id), before)
+
+	out := answer(t, session, "update_equipment", args{"id": id, "tracks_hours": true, "hours": 140})
+	if got := out["equipment"].(map[string]any); got["hours"] != 140.0 || got["tracks_hours"] != true {
+		t.Errorf("turned on with a reading: %v", got)
+	}
+	// Once on, a reading is not the first one, even sent with tracks_hours.
+	refusalOf(t, session, "update_equipment", args{"id": id, "tracks_hours": true, "hours": 150})
+	if got := w.equipment(t, id); got["hours"] != 140.0 {
+		t.Errorf("hours = %v", got["hours"])
 	}
 }

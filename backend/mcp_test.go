@@ -43,7 +43,9 @@ var toolLevels = map[string]string{
 	"list_interventions": "read",
 	"search":             "read",
 
-	"create_tasks": "change",
+	"create_equipment": "change",
+	"update_equipment": "change",
+	"create_tasks":     "change",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -97,6 +99,33 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 		// "of" is in every row of every space: only the space keeps them out.
 		reachesOnlyItsSpace(t, session, "search", args{"space": "my-space", "query": "of"}, args{"space": "nowhere", "query": "of"},
 			args{"space": "alices-house", "query": "of"}, args{"space": "bobs-boat", "query": "of"})
+	},
+	"create_equipment": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(slug string) args { return args{"space": slug, "name": "Boat of my-space"} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "create_equipment", in("my-space"), in("nowhere"), in("alices-house"), in("bobs-boat"))
+			for _, other := range []string{"alices-house", "bobs-boat"} {
+				call := args{"space": "my-space", "name": "Winch", "group_id": rows[other].group}
+				if reason := refusalOf(t, session, "create_equipment", call); reason != "Group not found" {
+					t.Errorf("a group of %s: %q", other, reason)
+				}
+			}
+		})
+	},
+	"update_equipment": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		rows := w.fillSpaces(t)
+		in := func(id int) args { return args{"id": id, "description": "Changed"} }
+		w.leavesTheOtherSpaces(t, func() {
+			reachesOnlyItsSpace(t, session, "update_equipment", in(rows["my-space"].equipment), in(999999),
+				in(rows["alices-house"].equipment), in(rows["bobs-boat"].equipment))
+			for _, other := range []string{"alices-house", "bobs-boat"} {
+				call := args{"id": rows["my-space"].equipment, "group_id": rows[other].group}
+				if reason := refusalOf(t, session, "update_equipment", call); reason != "Group not found" {
+					t.Errorf("a group of %s: %q", other, reason)
+				}
+			}
+		})
 	},
 	"create_tasks": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
 		rows := w.fillSpaces(t)

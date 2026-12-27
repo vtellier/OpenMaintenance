@@ -6,8 +6,97 @@ package mcpserver
 
 import (
 	"context"
+	"errors"
+	"maps"
 	"net/http"
 )
+
+// equipmentFields are what creating and updating an equipment both take.
+type equipmentFields struct {
+	Description      *string  `json:"description,omitempty" jsonschema:"free text"`
+	CommissionedAt   *string  `json:"commissioned_at,omitempty" jsonschema:"the date it was put into service (YYYY-MM-DD), only when the user gives it"`
+	DecommissionedAt *string  `json:"decommissioned_at,omitempty" jsonschema:"the date it left service (YYYY-MM-DD); its tasks are then never due"`
+	Icon             *string  `json:"icon,omitempty" jsonschema:"one emoji"`
+	GroupID          *int     `json:"group_id,omitempty" jsonschema:"a group of the same space, as list_groups gives it"`
+	TracksHours      *bool    `json:"tracks_hours,omitempty" jsonschema:"whether it has an hour-meter; ask the user before turning it on"`
+	Hours            *float64 `json:"hours,omitempty" jsonschema:"the first reading of the hour-meter, only when it is turned on and only as the user gives it; never invent one"`
+}
+
+type createEquipmentIn struct {
+	Space string `json:"space" jsonschema:"the space's slug, as list_spaces gives it"`
+	Name  string `json:"name"`
+	equipmentFields
+}
+
+type updateEquipmentIn struct {
+	ID   int     `json:"id" jsonschema:"the equipment's id"`
+	Name *string `json:"name,omitempty"`
+	equipmentFields
+}
+
+type oneEquipment struct {
+	Equipment row `json:"equipment"`
+}
+
+var createEquipment = define(Change, "create_equipment",
+	"Create an equipment in a space: a maintained thing, or a component of one, that tasks belong to. First check with list_equipments that it is not there already, and ask the user to agree.",
+	[]string{"POST /spaces/:slug/equipments"},
+	func(ctx context.Context, api call, in createEquipmentIn) (out oneEquipment, err error) {
+		if in.Hours != nil && (in.TracksHours == nil || !*in.TracksHours) {
+			return out, errors.New("hours is the first reading of an hour-meter: send tracks_hours true with it, or no hours. Nothing was stored.")
+		}
+		fields, err := sent(ctx)
+		if err != nil {
+			return out, err
+		}
+		delete(fields, "space")
+		return writeEquipment(ctx, api, http.MethodPost, spacePath(in.Space, "/equipments"), fields)
+	})
+
+var updateEquipment = define(Change, "update_equipment",
+	"Change fields of an equipment; those you do not send are kept. Send \"\" to clear a text, a date or the icon, and null to take it out of its group. To turn its hour-meter on, ask the user first, then send tracks_hours true, with hours if the user gives the reading.",
+	[]string{"GET /equipments/:id", "PUT /equipments/:id"},
+	func(ctx context.Context, api call, in updateEquipmentIn) (out oneEquipment, err error) {
+		changes, err := sent(ctx)
+		if err != nil {
+			return out, err
+		}
+		delete(changes, "id")
+		// An empty reading or switch is no value: it changes nothing.
+		for _, field := range []string{"hours", "tracks_hours"} {
+			if changes[field] == nil {
+				delete(changes, field)
+			}
+		}
+		current, err := getRow(ctx, api, idPath("equipments", in.ID, ""))
+		if err != nil {
+			return out, err
+		}
+		turnedOn := current["tracks_hours"] == false && changes["tracks_hours"] == true
+		if _, reading := changes["hours"]; reading && !turnedOn {
+			return out, errors.New("hours is only the first reading of an hour-meter being turned on: nothing was changed. The user updates or corrects a reading in the app.")
+		}
+		// The reading kept from an earlier tracking is not sent back: the API
+		// would take it as a new one, and date it today.
+		delete(current, "hours")
+		return writeEquipment(ctx, api, http.MethodPut, idPath("equipments", in.ID, ""), patched(current, changes))
+	})
+
+// writeEquipment sends an equipment to the API and answers the one stored.
+func writeEquipment(ctx context.Context, api call, method, path string, body row) (out oneEquipment, err error) {
+	if err = api(ctx, method, path, body, &out.Equipment); err == nil {
+		withoutFiles(out.Equipment)
+	}
+	return out, err
+}
+
+// patched is the current row with the fields a call changes, for the API's
+// updates, which replace the whole row.
+func patched(current, changes row) row {
+	whole := maps.Clone(current)
+	maps.Copy(whole, changes)
+	return whole
+}
 
 type newTask struct {
 	Name              string `json:"name,omitempty" jsonschema:"required: what is done, such as Replace the impeller"`

@@ -2,7 +2,7 @@
 
 An AI agent such as Claude or Mistral reaches an instance through the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), at `/mcp`, in the same binary as the app. It acts for one account, with an [access token](../CONTEXT.md#access). The decisions are [ADR 0017](./adr/0017-agents-use-access-tokens.md) and the spec is #369.
 
-In this version an agent can [read](#tools) what its token reaches and, with the `change` level, [save a maintenance program](#changing) on an equipment. The other changes and the deletions come in later tickets (#374, #375).
+In this version an agent can [read](#tools) what its token reaches and, with the `change` level, [create and change equipments and save a maintenance program](#changing) on them. The other changes and the deletions come in later tickets (#374, #375).
 
 ## Connecting an agent
 
@@ -118,9 +118,22 @@ A tool goes through the API's own handlers, inside the server, as the token's ac
 
 | Tool | Arguments | What it does, and answers |
 |---|---|---|
+| `create_equipment` | `space`, `name`; `description`, `commissioned_at`, `decommissioned_at`, `icon`, `group_id`, `tracks_hours`, `hours` | Creates an [equipment](./data-model.md#equipment): `equipment` |
+| `update_equipment` | `id`, and the fields to change, among those of `create_equipment` | Changes them: `equipment` |
 | `create_tasks` | `equipment_id`, `tasks`; `allow_duplicate_names`, `today` | Creates 1 to 100 [tasks](./data-model.md#task) on the equipment, all or none: `tasks` |
 
-The example behind the spec: the agent has read a manual in the chat, the person has agreed on the tasks, and the agent saves the whole maintenance program in one call.
+The example behind the spec: the agent has read a manual in the chat, the person has agreed on the tasks, and the agent saves the whole maintenance program in one call. It can create the equipment first, or turn its hour-meter on.
+
+### Equipments
+
+- **An update changes only the fields it sends.** The API replaces the whole row, so the tool completes the call with the current values.
+- **An explicit empty value clears a field**: `""` for the description and the dates (no `decommissioned_at` puts the equipment back in service), `""` for the icon (back to 🔧), `null` for `group_id`. A name cannot be cleared. `null` for `tracks_hours` or `hours` changes nothing.
+- **`hours` is only the first reading of an hour-meter**: at creation with `tracks_hours`, or on the update that turns it on. It is refused anywhere else, and nothing is stored, rather than dropped silently. Without it, the hour-meter is on with no reading ([incomplete](./data-model.md#incomplete)).
+- **A rename or any other change leaves the reading and its date as they are.** Turning the hour-meter on again keeps the reading it had, which `hours` can raise but not lower ([data-model.md](./data-model.md#what-changes-the-reading)).
+- **The rules are the app's**: the name, the dates, the group of the same space.
+- Creating is not protected against repeats as `create_tasks` is: the agent lists the equipments before creating one.
+
+### Tasks
 
 - **A task of the list** takes `name`, `description`, `kind` (`interval` by default, or `expiry`), `months_interval`, `hours_interval` and `current_expiry_date`, by the [task rules](./data-model.md#task).
 - **All or none.** A refusal lists every task at fault, with its place in the list from 0 (`tasks[2]`) and the reason, so that the agent corrects them all at once ([data-model.md](./data-model.md#several-tasks-at-once)). A value of the wrong JSON type, such as `1.5` months, is refused before that, by the protocol's library, which names the first one only.
