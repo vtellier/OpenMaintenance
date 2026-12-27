@@ -73,10 +73,8 @@ Everything goes through the browser's `Intl`, with the locale above.
 - **`<html lang>`** holds the language in use from the first paint.
 
 ### Glossary
-
-> **Slice 1 of 3 for #388**: English inventory and mapping to the report's existing French and Spanish terms. French and Spanish glossary wording is added in slices 2 and 3.
-
-The glossary records every term the app shows, in English, and maps each one to the existing French and Spanish words of the [equipment report](./gui/report.md#language-and-formats), or states why they differ. Sources: [CONTEXT.md](../CONTEXT.md), [gui/ design.md#words-on-screen](./gui/design.md#words-on-screen), [gui/ dashboard.md#timing-text](./gui/dashboard.md#timing-text), and [data-model.md#derived-due-status](./data-model.md#derived-due-status).
+The glossary records every term the app shows, in English, and maps each one to the existing French and Spanish words of the [equipment report](./gui/report.md#language-and-formats), or states why they differ.
+Sources: [CONTEXT.md](../CONTEXT.md), [gui/design.md#words-on-screen](./gui/design.md#words-on-screen), [gui/dashboard.md#timing-text](./gui/dashboard.md#timing-text), and [data-model.md#derived-due-status](./data-model.md#derived-due-status).
 
 | English term | Source | On screen as | French (report) | Spanish (report) | Notes |
 |---|---|---|---|---|---|
@@ -143,6 +141,13 @@ The glossary records every term the app shows, in English, and maps each one to 
 | **due_in_hours > 0** | dashboard.md | "in {n} h" | dans {n} h | en {n} h | report: `dueInHours` |
 | **Set aside** | data-model.md | Set aside | — | — | Domain action/state. Not in report strings. |
 | **Can't do yet** | dashboard.md | Can't do yet | — | — | Section title. Not in report strings. |
+| **Expired {n} days ago** | dashboard.md | Expired {n} days ago | — | — | On task page for expiry tasks. Source: [timing text](./gui/dashboard.md#timing-text). |
+| **Expires today** | dashboard.md | Expires today | — | — | On task page for expiry tasks. Source: [timing text](./gui/dashboard.md#timing-text). |
+| **Expires {date}** | dashboard.md | Expires {date} | — | — | On task page for expiry tasks. Source: [timing text](./gui/dashboard.md#timing-text). |
+| **No date yet** | dashboard.md | No date yet | — | — | On task page: "No date yet: log it once with the hour meter's reading." Source: [timing text](./gui/dashboard.md#timing-text). |
+| **It may be overdue: the app doesn't know when it was last done** | dashboard.md | It may be overdue: the app doesn't know when it was last done | — | — | When task lacks date_baseline. Source: [What a task lacks](./gui/dashboard.md#what-a-task-lacks). |
+| **It may have expired: the app doesn't know its expiry date** | dashboard.md | It may have expired: the app doesn't know its expiry date | — | — | When task lacks expiry_date. Source: [What a task lacks](./gui/dashboard.md#what-a-task-lacks). |
+| **It may be overdue: the app doesn't know the hour meter's reading** | dashboard.md | It may be overdue: the app doesn't know the hour meter's reading | — | — | When task lacks hours_reading. Source: [What a task lacks](./gui/dashboard.md#what-a-task-lacks). |
 
 **Words to avoid (from CONTEXT.md):**
 - Task: avoid Job (in domain); on screen, Job = Intervention. In report, Task = Tâche/Tarea.
@@ -150,9 +155,6 @@ The glossary records every term the app shows, in English, and maps each one to 
 - Set aside: avoid Snoozed, postponed, waiting, blocked, on hold.
 
 #### French glossary
-
-> **Slice 2 of 3 for #388**: French terms, words to avoid, and tone.
-
 Each English term from the inventory above has exactly one French term for the app. Words to avoid are listed where confusion is possible. Report wording is preserved; differences are noted.
 
 **Tone**: French uses "vous" (formal second person) throughout.
@@ -199,16 +201,16 @@ Each English term from the inventory above has exactly one French term for the a
 | **Member** | Membre | Utilisateur, collaborateur, participant | Not in report |
 | **Owner** | Propriétaire | Administrateur, créateur | Not in report |
 | **Current space** | Espace courant | Espace actif, espace sélectionné | Not in report |
-| **Dashboard** | Tableau de bord | Accueil | on screen: Accueil |
-| **the tasks of an equipment** | le programme de maintenance | les tâches | on screen: Programme de maintenance |
-| **a task's description** | la description de la tâche | ce qu'il faut faire | on screen: Que faire |
-| **an equipment's description** | la description de l'équipement | Notes | on screen: Notes |
-| **to log an intervention** | enregistrer une intervention | faire un travail, compléter | on screen: Enregistrer un travail |
-| **exceptional intervention** | intervention exceptionnelle | réparation ponctuelle | on screen: Réparation ponctuelle |
+| **Dashboard** | Accueil | Tableau de bord | on screen: Accueil |
+| **the tasks of an equipment** | Programme de maintenance | les tâches | on screen: Programme de maintenance |
+| **a task's description** | Que faire | la description de la tâche | on screen: Que faire |
+| **an equipment's description** | Notes | la description de l'équipement | on screen: Notes |
+| **to log an intervention** | Enregistrer un travail | enregistrer une intervention, faire un travail, compléter | on screen: Enregistrer un travail |
+| **exceptional intervention** | Réparation ponctuelle | intervention exceptionnelle | on screen: Réparation ponctuelle |
 | **`location`** | Lieu | Emplacement | on screen: Lieu |
 | **`comments`** | Commentaire | Commentaires | on screen: Commentaire |
-| **`commissioned_at`** | Mis en service le | Date de mise en service | on screen: En service depuis |
-| **`decommissioned_at`** | Hors service le | Date de mise hors service | on screen: Hors service depuis |
+| **`commissioned_at`** | En service depuis | Mis en service le, Date de mise en service | on screen: En service depuis |
+| **`decommissioned_at`** | Hors service depuis | Hors service le, Date de mise hors service | on screen: Hors service depuis |
 | **`decommissioned`** | Hors service | Retiré, archivé | on screen: Hors service |
 | **Due status: Overdue** | En retard | — | report: Retard |
 | **Due status: Incomplete** | Incomplet | En retard | on screen: Peut être en retard |
@@ -222,6 +224,13 @@ Each English term from the inventory above has exactly one French term for the a
 | **due_in_hours > 0** | dans {n} heures | dans {n} h | report: dans {n} h |
 | **Set aside** | Mis de côté | Reporté, en attente, bloqué, en pause, suspendu | Not in report |
 | **Can't do yet** | Pas encore réalisable | — | Not in report |
+| **Expired {n} days ago** | Expiré il y a {n} jours | — | Not in report |
+| **Expires today** | Expire aujourd'hui | — | Not in report |
+| **Expires {date}** | Expire le {date} | — | Not in report |
+| **No date yet** | Aucune date pour l'instant | — | Not in report |
+| **It may be overdue: the app doesn't know when it was last done** | Il peut être en retard : l'application ne sait pas quand il a été fait la dernière fois | — | Not in report |
+| **It may have expired: the app doesn't know its expiry date** | Il peut avoir expiré : l'application ne connaît pas sa date d'expiration | — | Not in report |
+| **It may be overdue: the app doesn't know the hour meter's reading** | Il peut être en retard : l'application ne connaît pas la lecture du compteur d'heures | — | Not in report |
 
 **French words to avoid:**
 - **Tâche/Job**: in domain, avoid Travail or Job for Task; on screen Job = Intervention. In report, Task = Tâche.
@@ -229,9 +238,6 @@ Each English term from the inventory above has exactly one French term for the a
 - **Set aside**: avoid Reporté, en attente, bloqué, en pause, suspendu.
 
 #### Spanish glossary
-
-> **Slice 3 of 3 for #388**: Spanish terms, words to avoid, and tone.
-
 Each English term from the inventory above has exactly one Spanish term for the app. Words to avoid are listed where confusion is possible. Report wording is preserved; differences are noted.
 
 **Tone**: Spanish uses "tú" (informal second person) throughout, neutral Spain-based usage.
@@ -250,7 +256,7 @@ Each English term from the inventory above has exactly one Spanish term for the 
 | **Intervention** | Intervención | Trabajo, job | report: Intervenciones (contextual) |
 | **Job** | Intervención | Tarea, trabajo | on screen = Intervención; report uses Intervenciones |
 | **Hour-meter replacement** | Sustitución del horómetro | Reinicio del horómetro, intercambio | Not in report |
-| **Counter period** | Periodo del horómetro | Era del horómetro, segmento | Not in report |
+| **Counter period** | Período del horómetro | Era del horómetro, segmento | Not in report |
 | **Total hours** | Horas totales | Horas reales, horas motor | report: Horas totales |
 | **Reading** | Lectura | Relevé | report: lectura |
 | **Reading in doubt** | Lectura en duda | — | Not in report |
@@ -278,8 +284,8 @@ Each English term from the inventory above has exactly one Spanish term for the 
 | **Member** | Miembro | Usuario, colaborador, participante | Not in report |
 | **Owner** | Propietario | Administrador, creador | Not in report |
 | **Current space** | Espacio actual | Espacio activo, espacio seleccionado | Not in report |
-| **Dashboard** | Panel | Inicio | on screen: Inicio |
-| **the tasks of an equipment** | el programa de mantenimiento | las tareas | on screen: Programa de mantenimiento |
+| **Dashboard** | Inicio | Panel | on screen: Inicio |
+| **the tasks of an equipment** | Programa de mantenimiento | las tareas | on screen: Programa de mantenimiento |
 | **a task's description** | la descripción de la tarea | qué hacer | on screen: Qué hacer |
 | **an equipment's description** | las notas del equipo | descripción | on screen: Notas |
 | **to log an intervention** | registrar una intervención | hacer un trabajo, completar | on screen: Registrar trabajo |
@@ -301,6 +307,13 @@ Each English term from the inventory above has exactly one Spanish term for the 
 | **due_in_hours > 0** | en {n} h | en {n} h | report: en {n} h |
 | **Set aside** | Apartado | Pospuesto, aplazado, en espera, bloqueado, en pausa, suspendido | Not in report |
 | **Can't do yet** | No se puede hacer aún | — | Not in report |
+| **Expired {n} days ago** | Caducó hace {n} días | — | Not in report |
+| **Expires today** | Caduca hoy | — | Not in report |
+| **Expires {date}** | Caduca el {date} | — | Not in report |
+| **No date yet** | Todavía no hay fecha | — | Not in report |
+| **It may be overdue: the app doesn't know when it was last done** | Puede estar en retraso: la aplicación no sabe cuándo se hizo por última vez | — | Not in report |
+| **It may have expired: the app doesn't know its expiry date** | Puede haber caducado: la aplicación no conoce su fecha de caducidad | — | Not in report |
+| **It may be overdue: the app doesn't know the hour meter's reading** | Puede estar en retraso: la aplicación no conoce la lectura del horómetro | — | Not in report |
 
 **Spanish words to avoid:**
 - **Tarea/Trabajo**: in domain, avoid Trabajo or Job for Task; on screen Job = Intervención. In report, Task = Tarea.
