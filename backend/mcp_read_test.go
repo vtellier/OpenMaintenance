@@ -4,8 +4,12 @@ package main
 // library's client. Their level and two-space cases are in mcp_test.go.
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/png"
+	"mime/multipart"
 	"net/http"
 	"reflect"
 	"slices"
@@ -284,5 +288,89 @@ func TestMCPRead_InterventionsComeInPagesNewestFirst(t *testing.T) {
 		if got := refusalOf(t, session, "list_interventions", tt.arguments); got != tt.want {
 			t.Errorf("%v: %q, want %q", tt.arguments, got, tt.want)
 		}
+	}
+}
+
+func TestMCPRead_SearchFindsWhatTheAppFinds(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine"})
+	for i := range 25 {
+		w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": fmt.Sprintf("Impeller %d", i), "equipment_id": engine, "months_interval": 12})
+	}
+	w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"equipment_id": engine, "exceptional_label": "New impeller", "date": day(-1)})
+	session := w.reader(t)
+
+	got := answer(t, session, "search", args{"space": "my-space", "query": "impeller"})
+	app := w.fromAPI(t, "/api/spaces/my-space/search?q=impeller").(map[string]any)
+	for _, section := range []string{"tasks", "equipments", "interventions"} {
+		want := app[section].(map[string]any)
+		for _, item := range want["items"].([]any) {
+			delete(item.(map[string]any), "photo_url")
+		}
+		same(t, section, got[section], want)
+	}
+	if _, ok := got["documents"]; ok {
+		t.Errorf("a documents section: %v", got["documents"])
+	}
+	if tasks := got["tasks"].(map[string]any); tasks["total"] != 25.0 || len(tasks["items"].([]any)) != 20 {
+		t.Errorf("tasks: %v of %v, want the first 20 of 25", len(tasks["items"].([]any)), tasks["total"])
+	}
+	// The API's own reason.
+	if reason := refusalOf(t, session, "search", args{"space": "my-space", "query": "i"}); reason != "Type at least 2 characters" {
+		t.Errorf("one letter: %q", reason)
+	}
+	// Words cannot add a parameter of their own.
+	none := answer(t, session, "search", args{"space": "my-space", "query": "impeller&section=tasks"})
+	if tasks := none["tasks"].(map[string]any); tasks["total"] != 0.0 {
+		t.Errorf("a query with a parameter: %v", tasks["total"])
+	}
+}
+
+// A token reads no file: no answer holds the address of one, nor a document.
+func TestMCPRead_NoAnswerHoldsAFile(t *testing.T) {
+	w := newMCPWorld(t)
+	rows := w.fillSpaces(t)["my-space"]
+	var picture bytes.Buffer
+	if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 4, 4))); err != nil {
+		t.Fatal(err)
+	}
+	w.upload(t, http.MethodPut, fmt.Sprintf("/api/equipments/%d/photo", rows.equipment), "of my-space.png", picture.Bytes(), http.StatusOK)
+	w.upload(t, http.MethodPost, fmt.Sprintf("/api/tasks/%d/files", rows.task), "task.png", picture.Bytes(), http.StatusCreated)
+	w.upload(t, http.MethodPost, fmt.Sprintf("/api/interventions/%d/files", rows.job), "job.png", picture.Bytes(), http.StatusCreated)
+	w.upload(t, http.MethodPost, fmt.Sprintf("/api/equipments/%d/files", rows.equipment), "Manual of the engine.pdf", []byte("%PDF-1.4\n%%EOF\n"), http.StatusCreated)
+	session := w.reader(t)
+
+	for name, arguments := range map[string]args{
+		"list_equipments":    {"space": "my-space"},
+		"get_equipment":      {"id": rows.equipment},
+		"list_groups":        {"space": "my-space"},
+		"list_tasks":         {"space": "my-space"},
+		"get_task":           {"id": rows.task},
+		"list_interventions": {"space": "my-space"},
+		"search":             {"space": "my-space", "query": "of"},
+	} {
+		text, refused := callTool(t, session, name, arguments)
+		for _, file := range []string{"/api/", "photo_url", `"photo":`, "Manual of the engine"} {
+			if refused || strings.Contains(text, file) {
+				t.Errorf("%s: refused=%v, holds %q: %s", name, refused, file, text)
+			}
+		}
+	}
+}
+
+// upload sends one file as alice.
+func (w *mcpWorld) upload(t *testing.T, method, path, name string, content []byte, code int) {
+	t.Helper()
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, err := form.CreateFormFile("file", name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	part.Write(content)
+	form.Close()
+	rec := w.send(w.alice, method, path, body.String(), func(r *http.Request) { r.Header.Set("Content-Type", form.FormDataContentType()) })
+	if rec.Code != code {
+		t.Fatalf("upload to %s: %d (%s)", path, rec.Code, rec.Body.String())
 	}
 }

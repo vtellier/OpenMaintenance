@@ -124,6 +124,26 @@ type interventionList struct {
 	NextCursor    string `json:"next_cursor,omitempty"`
 }
 
+type searchIn struct {
+	Space string `json:"space" jsonschema:"the space's slug, as list_spaces gives it"`
+	Query string `json:"query" jsonschema:"the words to find, 2 to 100 characters"`
+	Today string `json:"today,omitempty" jsonschema:"the user's own date (YYYY-MM-DD), from which due statuses count"`
+}
+
+// searchSection is one section of the API's search: its first rows, and how
+// many it holds.
+type searchSection struct {
+	Total int   `json:"total" jsonschema:"how many rows match; more than items means the section is cut"`
+	Items []row `json:"items"`
+}
+
+// searchResults is the API's search without its documents section.
+type searchResults struct {
+	Tasks         searchSection `json:"tasks"`
+	Equipments    searchSection `json:"equipments"`
+	Interventions searchSection `json:"interventions"`
+}
+
 var listEquipments = define(Read, "list_equipments",
 	"List the equipments of a space. An equipment is a maintained thing, or a component of one (an engine, a winch), that tasks and interventions belong to. hours is its hour-meter reading, hours_total its running time across every hour-meter it had, missing what only the user can give. One with decommissioned_at is out of service.",
 	[]string{"GET /spaces/:slug/equipments"},
@@ -274,3 +294,22 @@ func parseCursor(cursor string) (row, error) {
 	}
 	return row{"date": date, "id": float64(id)}, nil
 }
+
+var search = define(Read, "search",
+	"Find the tasks, equipments and interventions of a space by words, to get their ids. Every word must appear in a row, capitals and accents aside. Each section holds its first 20 rows and the total of those that match: add words to narrow it.",
+	[]string{"GET /spaces/:slug/search"},
+	func(ctx context.Context, api call, in searchIn) (out searchResults, err error) {
+		query := url.Values{"q": {in.Query}}
+		if in.Today != "" {
+			query.Set("today", in.Today)
+		}
+		if err = api(ctx, http.MethodGet, spacePath(in.Space, "/search?"+query.Encode()), nil, &out); err != nil {
+			return out, err
+		}
+		for _, section := range []searchSection{out.Tasks, out.Equipments, out.Interventions} {
+			for _, r := range section.Items {
+				withoutFiles(r)
+			}
+		}
+		return out, nil
+	})

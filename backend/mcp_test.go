@@ -40,6 +40,7 @@ var toolLevels = map[string]string{
 	"get_task":        "read",
 
 	"list_interventions": "read",
+	"search":             "read",
 }
 
 // toolSpaceCases is the two-space case of every tool: alice's token reaches
@@ -87,6 +88,12 @@ var toolSpaceCases = map[string]func(t *testing.T, w *mcpWorld, session *mcp.Cli
 			args{"equipment_id": rows["alices-house"].equipment}, args{"equipment_id": rows["bobs-boat"].equipment})
 		reachesOnlyItsSpace(t, session, "list_interventions", args{"task_id": rows["my-space"].task}, args{"task_id": 999999},
 			args{"task_id": rows["alices-house"].task}, args{"task_id": rows["bobs-boat"].task})
+	},
+	"search": func(t *testing.T, w *mcpWorld, session *mcp.ClientSession) {
+		w.fillSpaces(t)
+		// "of" is in every row of every space: only the space keeps them out.
+		reachesOnlyItsSpace(t, session, "search", args{"space": "my-space", "query": "of"}, args{"space": "nowhere", "query": "of"},
+			args{"space": "alices-house", "query": "of"}, args{"space": "bobs-boat", "query": "of"})
 	},
 }
 
