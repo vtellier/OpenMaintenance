@@ -5,8 +5,12 @@ package main
 // in mcp_test.go.
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/png"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -350,5 +354,25 @@ func TestMCPChange_UpdateEquipmentChangesOnlyWhatItSends(t *testing.T) {
 	refusalOf(t, session, "update_equipment", args{"id": id, "tracks_hours": true, "hours": 150})
 	if got := w.equipment(t, id); got["hours"] != 140.0 {
 		t.Errorf("hours = %v", got["hours"])
+	}
+}
+
+// The answer of a change holds no file either, though the row has a photo.
+func TestMCPChange_TheAnswerHoldsNoFile(t *testing.T) {
+	w := newMCPWorld(t)
+	id := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine"})
+	var picture bytes.Buffer
+	if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 4, 4))); err != nil {
+		t.Fatal(err)
+	}
+	w.upload(t, http.MethodPut, fmt.Sprintf("/api/equipments/%d/photo", id), "engine.png", picture.Bytes(), http.StatusOK)
+
+	text, refused := callTool(t, w.writer(t), "update_equipment", args{"id": id, "description": "Diesel"})
+
+	if refused || strings.Contains(text, "photo") || strings.Contains(text, "/api/") {
+		t.Errorf("refused=%v %s", refused, text)
+	}
+	if got := w.ok(t, w.alice, http.MethodGet, fmt.Sprintf("/api/equipments/%d", id), nil, http.StatusOK); !strings.Contains(string(got), `"photo"`) {
+		t.Errorf("the photo is gone: %s", got)
 	}
 }
