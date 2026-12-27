@@ -85,7 +85,11 @@ func ask(ctx context.Context, api API, routes []string, method, path string, in,
 	if out == nil {
 		return nil
 	}
-	return json.Unmarshal(answer, out)
+	if err := json.Unmarshal(answer, out); err != nil {
+		log.Printf("mcp: %s %q: unreadable answer: %v", method, path, err)
+		return errors.New("internal error")
+	}
+	return nil
 }
 
 type space struct {

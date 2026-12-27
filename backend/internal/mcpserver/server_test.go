@@ -98,3 +98,14 @@ func TestLevelCheck_RefusesByDefault(t *testing.T) {
 		t.Errorf("%d calls ran", ran)
 	}
 }
+
+// An answer a tool cannot read is an internal error: nothing of it is told.
+func TestTool_AnUnreadableAnswerStaysGeneric(t *testing.T) {
+	api := func(context.Context, []string, string, string, []byte) (int, []byte) {
+		return http.StatusOK, []byte(`not json`)
+	}
+	var out struct{}
+	if err := ask(context.Background(), api, nil, http.MethodGet, "/spaces", nil, &out); err == nil || err.Error() != "internal error" {
+		t.Errorf("got %v, want internal error", err)
+	}
+}
