@@ -358,4 +358,4 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Decided with the maintainer:** browser's language on a first visit, else English; two settings, language and region, instead of the five planned; saved in the browser and in the account, which wins; Lingui (ADR 0018); "vous" and "tú"; one AI review per language; one release, several PRs; the three existing kinds of tests.
 - **Found:** `Intl` does not know every pair (French with the United States gives France's formats), so numbers and times fall back on the region's own locale.
 - **Also:** `LICENSE` is Apache 2.0, the README and Settings say MIT: #386, for the maintainer.
-- **Next:** split #385 into tickets.
+- **Next:** #387 (foundation) and #388 (glossary) can start; then #389 and #390, #391-#394, #395 and #396, and #397 last.

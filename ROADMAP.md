@@ -97,12 +97,17 @@ _Depends on Milestone 6 (quick-log must work, `hours_updated_at` must be set, da
 
 ## Milestone 11 — French, Spanish and regional formats (issue #385)
 
-- [ ] Foundation: Lingui, the locale module, `<html lang>`, the CI check, the third-party licenses file
-- [ ] Formats: dates, numbers, ages and sorting by language and region
-- [ ] Server: a code on every refusal a person can see; language and region on the account
-- [ ] Screens, by area: every text a whole translatable message, still in English
-- [ ] Glossary, French and Spanish, each reviewed by an AI subagent
-- [ ] Settings: Language and Region, and detection of the browser's language
+- [ ] Foundation, shown on the navigation (#387)
+- [ ] Glossary in the three languages (#388)
+- [ ] Dates, numbers, ages and due texts by language and region (#389)
+- [ ] Language and region on the account (#390)
+- [ ] Refusals carry a code and are worded by the app (#391)
+- [ ] Translatable screens: sign-in, Settings, spaces, AI agents (#392)
+- [ ] Translatable screens: Home, equipment, groups, photos (#393)
+- [ ] Translatable screens: tasks, log work, history, search, report (#394)
+- [ ] French (#395)
+- [ ] Spanish (#396)
+- [ ] Language and Region in Settings, and the browser's language on a first visit (#397)
 
 ## Milestone 12 — Deployment Configuration
 
