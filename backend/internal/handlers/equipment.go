@@ -118,7 +118,7 @@ func (h *Handler) PatchEquipment(ctx echo.Context, id int) error {
 		return err
 	}
 	if _, reading := changes["hours"]; reading && (existing.TracksHours || changes["tracks_hours"] != true) {
-		return ctx.JSON(400, map[string]string{"error": "hours is only the first reading of an hour-meter being turned on: nothing was changed. The user updates or corrects a reading in the app."})
+		return ctx.JSON(400, map[string]string{"error": "hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app.", "code": readingNotFirstCode})
 	}
 
 	current := *existing
@@ -350,6 +350,10 @@ func checkInputHours(in *models.Equipment) error {
 // readingLowerCode is the code of a reading refused as lower than the current
 // one, which the MCP server explains to an agent.
 const readingLowerCode = "reading_lower"
+
+// readingNotFirstCode names the refusal of a reading sent with the metadata of
+// an equipment whose hour-meter is already on.
+const readingNotFirstCode = "reading_not_first"
 
 // hourMeterError answers an hourmeter error: a broken hour-meter rule is a
 // bad request with its reason, anything else a server error.

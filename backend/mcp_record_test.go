@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // task is a task as the API answers alice.
@@ -99,6 +101,88 @@ func TestMCPRecord_LogsAllOrNone(t *testing.T) {
 	}
 	if got := w.equipment(t, engine); got["hours"] != 100.0 {
 		t.Errorf("hours = %v", got["hours"])
+	}
+}
+
+// A task written back by an edit must not bring back the expiry date that a log
+// made at the same time has cleared.
+func TestMCPRecord_AnEditDoesNotRestoreTheExpiryDateALogCleared(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine"})
+	cartridge := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Cartridge", "equipment_id": engine, "kind": "expiry"})
+	session := w.writer(t)
+
+	// Fewer calls than a token may make in a minute.
+	for i := range 30 {
+		answer(t, session, "update_task", args{"id": cartridge, "current_expiry_date": day(5)})
+		atOnce(t, session,
+			mcp.CallToolParams{Name: "update_task", Arguments: args{"id": cartridge, "description": fmt.Sprint(i)}},
+			mcp.CallToolParams{Name: "log_interventions", Arguments: args{"space": "my-space", "interventions": []any{
+				args{"task_id": cartridge, "date": day(0), "expiry_date": day(700)},
+			}}},
+		)
+		if got := w.task(t, cartridge); got["current_expiry_date"] != nil {
+			t.Fatalf("call %d: the expiry date of the replaced part is back: %v", i, got)
+		}
+	}
+}
+
+// A job sent with its task and another equipment is refused, not moved to the
+// task's: its reading would raise the wrong hour-meter.
+func TestMCPRecord_AJobWithAnotherEquipmentThanItsTasksIsRefused(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "tracks_hours": true, "hours": 100})
+	other := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Other", "tracks_hours": true, "hours": 10})
+	oil := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Oil", "equipment_id": engine, "hours_interval": 100})
+	session := w.writer(t)
+
+	got := refusalOf(t, session, "log_interventions", args{"space": "my-space", "interventions": []any{
+		args{"task_id": oil, "equipment_id": engine, "date": day(0)},
+		args{"task_id": oil, "equipment_id": other, "date": day(0), "hours_at": 7000},
+	}})
+
+	want := "interventions[1]: equipment_id of an intervention on a task is the task's: change task_id instead. Nothing was stored."
+	if got != want {
+		t.Errorf("%q, want %q", got, want)
+	}
+	if stored := w.interventionsOfMySpace(t); len(stored) != 0 {
+		t.Errorf("stored: %v", stored)
+	}
+	if got := w.equipment(t, engine); got["hours"] != 100.0 {
+		t.Errorf("hours = %v", got["hours"])
+	}
+	// The app's batch overwrites it, as it did.
+	w.ok(t, w.alice, http.MethodPost, "/api/spaces/my-space/interventions/batch",
+		args{"interventions": []any{args{"task_id": oil, "equipment_id": other, "date": day(0)}}}, http.StatusCreated)
+}
+
+// Editing a job raises the reading from its hours_at, as in the app. When the
+// call sent nothing of the reading, the answer says so.
+func TestMCPRecord_AnUnrelatedChangeThatRaisesTheReadingSaysSo(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "tracks_hours": true, "hours": 100})
+	id := w.add(t, w.alice, "/api/spaces/my-space/interventions", args{
+		"equipment_id": engine, "exceptional_label": "Checked", "date": day(-1), "hours_at": 5000,
+	})
+	// The user corrects the mistyped reading, and leaves the job as it was.
+	w.ok(t, w.alice, http.MethodPut, fmt.Sprintf("/api/equipments/%d/hours/correction", engine), args{"hours": 500}, http.StatusOK)
+	session := w.writer(t)
+
+	out := answer(t, session, "update_intervention", args{"id": id, "comments": "x"})
+
+	want := "This change raised the equipment's hour-meter reading to 5000 h, the hours_at already recorded on this intervention. Tell the user to check it in the app, where a wrong reading is corrected."
+	if out["warning"] != want {
+		t.Errorf("warning = %v", out["warning"])
+	}
+	if _, ok := out["intervention"].(map[string]any)["reading_raised"]; ok {
+		t.Errorf("the warning stays in the intervention: %v", out)
+	}
+	// Nothing raised, nothing to say; nor when the call sends the reading.
+	if out := answer(t, session, "update_intervention", args{"id": id, "comments": "y"}); out["warning"] != nil {
+		t.Errorf("not raised: %v", out["warning"])
+	}
+	if out := answer(t, session, "update_intervention", args{"id": id, "hours_at": 6000}); out["warning"] != nil {
+		t.Errorf("sent: %v", out["warning"])
 	}
 }
 

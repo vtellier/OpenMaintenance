@@ -106,8 +106,11 @@ func ask(ctx context.Context, api API, from From, method, path string, in, out a
 		}
 		if json.Unmarshal(answer, &refusal) == nil {
 			if reason := cmp.Or(refusal.Error, refusal.Message); reason != "" {
-				if refusal.Code == "reading_lower" {
+				switch refusal.Code {
+				case "reading_lower":
 					reason += ". An agent only raises or confirms a reading: a wrong one is corrected in the app."
+				case "reading_not_first":
+					reason += " Use update_equipment_hours to raise or confirm it."
 				}
 				if refusal.Index != nil {
 					return refusedJob(*refusal.Index, reason)

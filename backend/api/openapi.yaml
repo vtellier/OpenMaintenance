@@ -1729,7 +1729,9 @@ paths:
         the reading or the task. An equipment_id other than its task's is
         refused on an intervention for a task. The answer carries
         reading_in_doubt when the change leaves the equipment's reading in
-        doubt (doc/data-model.md, "Reading in doubt").
+        doubt (doc/data-model.md, "Reading in doubt"), and reading_raised when
+        it raises the reading though it sends none of hours_at, date, task_id
+        and equipment_id.
       tags:
         - Intervention
       parameters:
@@ -3448,7 +3450,8 @@ components:
           description: >
             A machine-readable reason, for the few errors a client acts on.
             Absent otherwise. Known codes: `wrong_current_password`, `wrong_code`, `username_taken`,
-            `already_member`, `reading_lower` (an hour-meter reading below the current one).
+            `already_member`, `reading_lower` (an hour-meter reading below the current one),
+            `reading_not_first` (a reading sent with the other fields of an equipment whose hour-meter is on).
     AccountInfo:
       type: object
       required:
@@ -4432,6 +4435,20 @@ components:
                   type: integer
                 hours:
                   type: number
+            reading_raised:
+              type: object
+              description: >-
+                Present when the change raises the equipment's reading to the
+                hours_at the intervention already had, the request sending
+                none of hours_at, date, task_id and equipment_id.
+              required:
+                - equipment_id
+                - hours
+              properties:
+                equipment_id:
+                  type: integer
+                hours:
+                  type: number
     EquipmentPhoto:
       type: object
       description: >-
@@ -4856,6 +4873,12 @@ components:
           maxItems: 50
           items:
             $ref: '#/components/schemas/InterventionInput'
+        refuse_other_equipment:
+          type: boolean
+          default: false
+          description: >-
+            Refuse a job for a task whose equipment_id is not the task's,
+            instead of overwriting it.
     InterventionBatchResult:
       type: object
       required:

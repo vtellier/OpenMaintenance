@@ -20,7 +20,7 @@ type equipmentFields struct {
 	Icon             *string  `json:"icon,omitempty" jsonschema:"one emoji"`
 	GroupID          *int     `json:"group_id,omitempty" jsonschema:"a group of the same space, as list_groups gives it"`
 	TracksHours      *bool    `json:"tracks_hours,omitempty" jsonschema:"whether it has an hour-meter; ask the user before turning it on or off. Off, the hours intervals of its tasks stop counting; the reading is kept"`
-	Hours            *float64 `json:"hours,omitempty" jsonschema:"the first reading of the hour-meter, only when it is turned on and only as the user gives it; never invent one"`
+	Hours            *float64 `json:"hours,omitempty" jsonschema:"the first reading of the hour-meter, only when it is turned on and only as the user gives it; never invent one. A later one is sent with update_equipment_hours"`
 }
 
 type createEquipmentIn struct {
@@ -55,7 +55,7 @@ var createEquipment = define(Change, "create_equipment",
 	})
 
 var updateEquipment = define(Change, "update_equipment",
-	"Change fields of an equipment; those you do not send are kept. Send \"\" to clear a text, a date or the icon, and null to take it out of its group. To turn its hour-meter on, ask the user first, then send tracks_hours true, with hours if the user gives the reading. Turning it off (tracks_hours false) stops the hours intervals of its tasks from counting until it is turned on again; the reading is kept. Before that, read its tasks with get_equipment, tell the user which have an hours_interval and wait for their agreement.",
+	"Change fields of an equipment; those you do not send are kept. Send \"\" to clear a text, a date or the icon, and null to take it out of its group. A reading of an hour-meter already on is sent with update_equipment_hours, not here. To turn its hour-meter on, ask the user first, then send tracks_hours true, with hours if the user gives the reading. Turning it off (tracks_hours false) stops the hours intervals of its tasks from counting until it is turned on again; the reading is kept. Before that, read its tasks with get_equipment, tell the user which have an hours_interval and wait for their agreement.",
 	[]string{"PATCH /equipments/:id"},
 	func(ctx context.Context, api call, in updateEquipmentIn) (out oneEquipment, err error) {
 		changes, err := sent(ctx)
@@ -170,8 +170,9 @@ var logInterventions = define(Change, "log_interventions",
 			}
 		}
 		body := struct {
-			Interventions []jobFields `json:"interventions"`
-		}{in.Interventions}
+			Interventions        []jobFields `json:"interventions"`
+			RefuseOtherEquipment bool        `json:"refuse_other_equipment"`
+		}{in.Interventions, true}
 		if err := api(ctx, http.MethodPost, spacePath(in.Space, "/interventions/batch"), body, &out); err != nil {
 			return out, err
 		}
@@ -210,10 +211,17 @@ var updateIntervention = define(Change, "update_intervention",
 		if err := api(ctx, http.MethodPatch, idPath("interventions", in.ID, ""), changes, &answer); err != nil {
 			return out, err
 		}
-		if doubt, ok := answer["reading_in_doubt"].(map[string]any); ok {
-			hours, _ := doubt["hours"].(float64)
-			out.Warning = readingInDoubt(hours)
-			delete(answer, "reading_in_doubt")
+		// At most one of the two: a reading raised from this intervention is
+		// one that it carries, so not one in doubt.
+		for field, warning := range map[string]func(float64) string{
+			"reading_in_doubt": readingInDoubt,
+			"reading_raised":   readingRaised,
+		} {
+			if reading, ok := answer[field].(map[string]any); ok {
+				hours, _ := reading["hours"].(float64)
+				out.Warning = warning(hours)
+				delete(answer, field)
+			}
 		}
 		withoutFiles(answer)
 		out.Intervention = answer
@@ -234,10 +242,22 @@ func notReplacement(ctx context.Context, api call, id int) error {
 	return nil
 }
 
+// readingRaised is what an agent tells the user when a change that sent nothing
+// of the reading raises it.
+func readingRaised(hours float64) string {
+	return "This change raised the equipment's hour-meter reading to " + hoursText(hours) +
+		" h, the hours_at already recorded on this intervention. Tell the user to check it in the app, where a wrong reading is corrected."
+}
+
+// hoursText is a reading as a person writes it.
+func hoursText(hours float64) string {
+	return strconv.FormatFloat(hours, 'f', -1, 64)
+}
+
 // readingInDoubt is what an agent tells the user when a change leaves the
 // reading in doubt.
 func readingInDoubt(hours float64) string {
-	return "The equipment's hour-meter reading is still " + strconv.FormatFloat(hours, 'f', -1, 64) +
+	return "The equipment's hour-meter reading is still " + hoursText(hours) +
 		" h, and no intervention records it any more. Tell the user to check it in the app, where a wrong reading is corrected."
 }
 

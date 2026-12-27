@@ -118,6 +118,8 @@ The frontend detects the doubt and computes the prefill (`frontend/src/lib/readi
 
 `PATCH /interventions/{id}`, which the [MCP server](./mcp.md#hour-readings) uses, has no page to detect it: its answer carries `reading_in_doubt` (`equipment_id` and `hours`) when, after the change, the equipment tracks hours, the intervention had carried its current reading on the counter in use now, and no intervention of that counter carries it any more. A replacement's own reading never counts, and a change to a replacement answers none (#374).
 
+It applies the intervention's stored `hours_at` as any edit does, so it can raise a reading that the user corrected since. When a request that sends none of `hours_at`, `date`, `task_id` and `equipment_id` raises the reading, the answer carries `reading_raised` (`equipment_id` and `hours`) (#374).
+
 #### Correct reading
 
 The deliberate way to set a lower reading, e.g. one that was mistyped. Served by `PUT /equipments/{id}/hours/correction`:
@@ -296,7 +298,7 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 
 ### Changing some fields
 
-`PUT` replaces a row. `PATCH /api/equipments/{id}`, `/api/tasks/{id}`, `/api/interventions/{id}` and `/api/groups/{id}` change only the fields sent and keep the others, by the same rules and with the same side effects (#373, #374). The row is read and written as one step, so that two changes at once both apply. `""` clears a text or a date, `null` a number or a reference. The [MCP server](./mcp.md#updates) uses them; the web UI does not.
+`PUT` replaces a row. `PATCH /api/equipments/{id}`, `/api/tasks/{id}`, `/api/interventions/{id}` and `/api/groups/{id}` change only the fields sent and keep the others, by the same rules and with the same side effects (#373, #374). The row is read and written as one step, so that two changes at once both apply, and an edit of a task never brings back the expiry date that a log made at the same time has cleared. `""` clears a text or a date, `null` a number or a reference. The [MCP server](./mcp.md#updates) uses them; the web UI does not.
 
 Two refusals are only theirs, so that nothing sent is dropped silently:
 
@@ -387,6 +389,7 @@ Work is often logged at the end of a day, several tasks at once. One request doe
 - **All or nothing.** Each one is checked by the rules above, in the list's order, and all are stored in one transaction, with their effects on readings, expiry dates and [set-aside](#set-aside). When one is refused, nothing is stored: `400 {error, index}`, `index` being its place in the list, from 0.
 - **An hour-meter replacement** is refused in a batch: "Log an hour-meter replacement on its own".
 - **Two jobs for the same task** in a batch are accepted, as two requests would be.
+- **A job for a task takes the task's equipment**: another `equipment_id` is overwritten, or, with `refuse_other_equipment` set to true, refused.
 - **`201`** answers `interventions`, in the same order, and `undo`.
 
 **Undo.** `undo` holds the ids of the new interventions and what they changed: each equipment's reading and `hours_updated_at`, each task's `set_aside` and `current_expiry_date`, before and after. The client sends it back as it is to `POST /api/spaces/{slug}/interventions/undo`:

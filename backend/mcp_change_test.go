@@ -380,7 +380,7 @@ func TestMCPChange_UpdateEquipmentChangesOnlyWhatItSends(t *testing.T) {
 	}{
 		{args{"name": ""}, "Name is required"},
 		{args{"name": nil}, "Name is required"},
-		{args{"name": "Other", "hours": 200}, "hours is only the first reading of an hour-meter being turned on: nothing was changed. The user updates or corrects a reading in the app."},
+		{args{"name": "Other", "hours": 200}, "hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app. Use update_equipment_hours to raise or confirm it."},
 		{args{"tracks_hours": true, "hours": 5}, lowerRefused},
 		{args{"decommissioned_at": "2999-01-01"}, "Decommissioning date cannot be in the future"},
 	} {
@@ -424,26 +424,59 @@ func TestMCPChange_TheAnswerHoldsNoFile(t *testing.T) {
 	}
 }
 
-// Two calls at once, as agents make them, each changing another field: both
-// are stored.
+// Two calls at once, as agents make them, each changing another field of the
+// same row: both are stored.
 func TestMCPChange_UpdatesAtTheSameTimeLoseNothing(t *testing.T) {
 	w := newMCPWorld(t)
-	id := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine"})
-	session := w.writer(t)
-	for i := range 25 {
-		description, icon := fmt.Sprintf("Diesel %d", i), []string{"🚤", "🚗"}[i%2]
-		var both sync.WaitGroup
-		for _, change := range []args{{"id": id, "description": description}, {"id": id, "icon": icon}} {
-			both.Go(func() {
-				res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "update_equipment", Arguments: change})
-				if err != nil || res.IsError {
-					t.Errorf("%v: %v %+v", change, err, res)
+	equipment := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine"})
+	task := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Oil", "equipment_id": equipment, "months_interval": 12})
+	job := w.add(t, w.alice, "/api/spaces/my-space/interventions", args{"equipment_id": equipment, "exceptional_label": "x", "date": day(0)})
+	group := w.add(t, w.alice, "/api/spaces/my-space/groups", args{"name": "Engines"})
+
+	for _, tt := range []struct {
+		tool          string
+		id            int
+		first, second string
+		stored        func() map[string]any
+	}{
+		{"update_equipment", equipment, "description", "name", func() map[string]any { return w.equipment(t, equipment) }},
+		{"update_task", task, "description", "name", func() map[string]any { return w.task(t, task) }},
+		{"update_intervention", job, "comments", "location", func() map[string]any { return w.intervention(t, job) }},
+		{"update_group", group, "name", "icon", func() map[string]any {
+			return w.fromAPI(t, "/api/spaces/my-space/groups").([]any)[0].(map[string]any)
+		}},
+	} {
+		t.Run(tt.tool, func(t *testing.T) {
+			// A token each: all the calls of one would reach its limit.
+			session := w.writer(t)
+			for i := range 25 {
+				first, second := fmt.Sprintf("First %d", i), fmt.Sprintf("Second %d", i)
+				if tt.second == "icon" {
+					second = []string{"🚤", "🚗"}[i%2]
 				}
-			})
-		}
-		both.Wait()
-		if got := w.equipment(t, id); got["description"] != description || got["icon"] != icon {
-			t.Fatalf("call %d: one change is lost: %q %q", i, got["description"], got["icon"])
-		}
+				atOnce(t, session,
+					mcp.CallToolParams{Name: tt.tool, Arguments: args{"id": tt.id, tt.first: first}},
+					mcp.CallToolParams{Name: tt.tool, Arguments: args{"id": tt.id, tt.second: second}},
+				)
+				if got := tt.stored(); got[tt.first] != first || got[tt.second] != second {
+					t.Fatalf("call %d: one change is lost: %q %q", i, got[tt.first], got[tt.second])
+				}
+			}
+		})
 	}
+}
+
+// atOnce makes the calls at the same time, and each must succeed.
+func atOnce(t *testing.T, session *mcp.ClientSession, calls ...mcp.CallToolParams) {
+	t.Helper()
+	var all sync.WaitGroup
+	for _, call := range calls {
+		all.Go(func() {
+			res, err := session.CallTool(context.Background(), &call)
+			if err != nil || res.IsError {
+				t.Errorf("%s %v: %v %+v", call.Name, call.Arguments, err, res)
+			}
+		})
+	}
+	all.Wait()
 }
