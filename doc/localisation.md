@@ -72,6 +72,83 @@ Everything goes through the browser's `Intl`, with the locale above.
 - **Terms** follow a glossary in the three languages, made from [CONTEXT.md](../CONTEXT.md) and the [words on screen](./gui/design.md#words-on-screen). It is written before the translations, and lives here.
 - **`<html lang>`** holds the language in use from the first paint.
 
+### Glossary
+
+> **Slice 1 of 3 for #388**: English inventory and mapping to the report's existing French and Spanish terms. French and Spanish glossary wording is added in slices 2 and 3.
+
+The glossary records every term the app shows, in English, and maps each one to the existing French and Spanish words of the [equipment report](./gui/report.md#language-and-formats), or states why they differ. Sources: [CONTEXT.md](../CONTEXT.md), [gui/ design.md#words-on-screen](./gui/design.md#words-on-screen), [gui/ dashboard.md#timing-text](./gui/dashboard.md#timing-text), and [data-model.md#derived-due-status](./data-model.md#derived-due-status).
+
+| English term | Source | On screen as | French (report) | Spanish (report) | Notes |
+|---|---|---|---|---|---|
+| **Equipment** | CONTEXT.md | Equipment | — | — | Domain term. Report uses the same. |
+| **Decommissioned equipment** | CONTEXT.md | Out of service | — | — | Domain: decommissioned; on screen: "Out of service". |
+| **Group** | CONTEXT.md | — | — | — | Domain term for equipment grouping. Not in report. |
+| **Maintenance program** | CONTEXT.md | Maintenance program | — | — | Domain: the tasks of an equipment. On screen replaces "tasks". |
+| **Task** | CONTEXT.md | Task | Tâche | Tarea | report: `colTask` |
+| **Interval task** | CONTEXT.md | Task | — | — | Domain distinction. Not in report. |
+| **Expiry task** | CONTEXT.md | Task | — | — | Domain distinction. Not in report. |
+| **Expiry date** | CONTEXT.md | — | — | — | Domain. Report: no direct mapping; see `noExpiryDate`. |
+| **Current expiry date** | CONTEXT.md | — | — | — | Domain. Not in report. |
+| **Intervention** | CONTEXT.md | Job, "Done on…", "Done before", History | — | — | Domain: intervention; on screen: Job for one, History for all. |
+| **Job** | CONTEXT.md | Job | — | — | On screen word for intervention. Report uses Travaux/Intervenciones contextually, not as a heading. |
+| **Hour-meter replacement** | CONTEXT.md | — | — | — | Domain. Not in report. |
+| **Counter period** | CONTEXT.md | — | — | — | Domain. Not in report. |
+| **Total hours** | CONTEXT.md | — | Heures totales | Horas totales | report: `colTotalHours`, `noteTotalHours` |
+| **Reading** | CONTEXT.md | — | relevé | lectura | report: appears in `noteReading` etc. |
+| **Reading in doubt** | CONTEXT.md | — | — | — | Domain. Not in report. |
+| **Report** | CONTEXT.md | Report | — | — | Domain. The document itself. |
+| **Due status** | CONTEXT.md | — | — | — | Domain: overdue, incomplete, due soon, OK. |
+| **Incomplete** | CONTEXT.md | May be overdue | — | — | Domain status. On screen: "May be overdue". Report: implicit via `dateUnknown`, `readingUnknown`. |
+| **Set aside** | CONTEXT.md | Set aside, Can't do yet | — | — | Domain: set aside; on screen action and mark. Section: "Can't do yet". Not in report strings. |
+| **Date baseline** | CONTEXT.md | — | — | — | Domain. Not in report. |
+| **Hours baseline** | CONTEXT.md | — | — | — | Domain. Not in report. |
+| **Calendar date** | CONTEXT.md | — | — | — | Domain. Not in report. |
+| **Attachment** | CONTEXT.md | — | — | — | Domain. Not in report. |
+| **Main photo** | CONTEXT.md | — | — | — | Domain. Not in report. |
+| **Instance** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Open instance** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Account** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Admin** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Set-password link** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Second factor** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Recovery code** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Pending session** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Access token** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Agent** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Invite** | CONTEXT.md | — | — | — | Access. Not in report. |
+| **Space** | CONTEXT.md | — | — | — | Spaces. Not in report. |
+| **Member** | CONTEXT.md | — | — | — | Spaces. Not in report. |
+| **Owner** | CONTEXT.md | — | — | — | Spaces. Not in report. |
+| **Current space** | CONTEXT.md | — | — | — | Spaces. Not in report. |
+| **Dashboard** | design.md | Home | — | — | On screen: Home. Not in report. |
+| **the tasks of an equipment** | design.md | Maintenance program | — | — | On screen wording. |
+| **a task's description** | design.md | What to do | — | — | On screen wording. |
+| **an equipment's description** | design.md | Notes | — | — | On screen wording. |
+| **to log an intervention** | design.md | Log work | — | — | On screen wording. |
+| **exceptional intervention** | design.md | One-off repair | — | — | On screen wording. |
+| **`location`** | design.md | Place | — | — | On screen wording. |
+| **`comments`** | design.md | Comment | — | — | On screen wording. |
+| **`commissioned_at`** | design.md | In service since | — | — | On screen wording. |
+| **`decommissioned_at`** | design.md | Out of service since | — | — | On screen wording. |
+| **`decommissioned`** | design.md | Out of service | — | — | On screen wording. |
+| **Due status: Overdue** | data-model.md | Overdue, "{n} days late", "{n} h over" | Retard, {n} j, {n} h | Retraso, {n} d, {n} h | report: `colOverdue`, `daysLate`, `hoursLate` |
+| **Due status: Incomplete** | data-model.md | May be overdue | — | — | On screen. Report: uses `dateUnknown`, `readingUnknown`, `noExpiryDate`. |
+| **Due status: Due soon** | data-model.md | — | — | — | Domain. Not directly in report; report shows timing. |
+| **Due status: OK** | data-model.md | — | — | — | Domain. Not in report. |
+| **due_in_days = 0** | dashboard.md | Due today | aujourd'hui | hoy | report: `dueToday` |
+| **due_in_hours rounds to 0** | dashboard.md | Due now | maintenant | ahora | report: `dueNow` |
+| **due_in_days < 0** | dashboard.md | "{n} days late" | {n} j | {n} d | report: `daysLate` |
+| **due_in_hours < 0** | dashboard.md | "{n} h over" | {n} h | {n} h | report: `hoursLate` |
+| **due_in_days > 0** | dashboard.md | "in {n} d" | dans {n} j | en {n} d | report: `dueInDays` |
+| **due_in_hours > 0** | dashboard.md | "in {n} h" | dans {n} h | en {n} h | report: `dueInHours` |
+| **Set aside** | data-model.md | Set aside | — | — | Domain action/state. Not in report strings. |
+| **Can't do yet** | dashboard.md | Can't do yet | — | — | Section title. Not in report strings. |
+
+**Words to avoid (from CONTEXT.md):**
+- Task: avoid Job (in domain); on screen, Job = Intervention. In report, Task = Tâche/Tarea.
+- Overdue: avoid for Incomplete. On screen, Incomplete reads "May be overdue".
+- Set aside: avoid Snoozed, postponed, waiting, blocked, on hold.
+
 ### What the server refuses
 
 A refusal that a person can see carries a stable `code`, and `params` when its sentence holds values. The app words it in the reader's language, with their formats. `error` stays, in English: for other clients, for the MCP server, and for a code the app does not know.
