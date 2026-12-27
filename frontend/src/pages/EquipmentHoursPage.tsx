@@ -11,6 +11,7 @@ import { changedNotes, checkReadings } from '@/lib/readingChanged'
 import { toEquipmentRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 import type { IsoTimestamp } from '@/lib/timestamp'
+import { Trans } from '@lingui/react/macro'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 // The read before the save is a step of it: a 401 fails it instead of leaving the page.
@@ -91,7 +92,7 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
     const readingNow = readingNowText(form.currentHours, lastUpdated)
     content = (
       <>
-        <h1>Update hours</h1>
+        <h1><Trans>Update hours</Trans></h1>
 
         {error && <div className="flash flash--error">{error}</div>}
 

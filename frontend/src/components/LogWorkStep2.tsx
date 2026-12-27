@@ -12,6 +12,7 @@ import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
 import type { PickedPhoto } from '@/lib/logWorkSave'
 import { counterHint } from '@/lib/meterReplacement'
 import type { EquipmentRow, InterventionRow } from '@/lib/rows'
+import { Trans } from '@lingui/react/macro'
 
 export interface LogWorkStep2Props {
   /** The jobs of step 2, in the order they were ticked, the one-off repair last. */
@@ -90,7 +91,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 
   return (
     <section className="page log-work">
-      <h1 ref={titleRef} tabIndex={-1}>Log work</h1>
+      <h1 ref={titleRef} tabIndex={-1}><Trans>Log work</Trans></h1>
       <div className="log-work__jobs">
         {jobs.map((job, index) => (
           <JobRow

@@ -122,9 +122,62 @@ msgstr "Définir le mot de passe | OpenMaintenance"
 msgid "Invite | OpenMaintenance"
 msgstr "Invitation | OpenMaintenance"
 
+#. js-lingui-explicit-id
+#: src/pages/NoSpacePage.tsx
+msgid "Welcome."
+msgstr "Bienvenue."
+
+#. js-lingui-explicit-id
+#. placeholder {0}: username
+#: src/pages/NoSpacePage.tsx
+msgid "Welcome, {0}."
+msgstr "Bienvenue, {0}."
+
+#. js-lingui-explicit-id
+#. placeholder {0}: space.name
+#: src/pages/SpaceDeletePage.tsx
+msgid "Delete {0}?"
+msgstr "Supprimer {0} ?"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Space not found."
+msgstr "Espace introuvable."
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "This space does not exist, or you are not a member of it."
+msgstr "Cet espace n'existe pas ou vous n'en faites pas partie."
+
+#. js-lingui-explicit-id
+#. placeholder {0}: path
+#: src/components/NotFound.tsx
+msgid "Nothing lives at {0}"
+msgstr "Rien ne se trouve à {0}"
+
+#: src/pages/AgentsPage.tsx
+msgid "AI agents"
+msgstr "Agents IA"
+
 #: src/pages/SetAsidePage.tsx
 msgid "Can't do yet"
 msgstr "Pas encore faisable"
+
+#: src/pages/ChangePasswordPage.tsx
+msgid "Change password"
+msgstr "Changer le mot de passe"
+
+#: src/pages/EquipmentCorrectHoursPage.tsx
+msgid "Correct reading"
+msgstr "Corriger la lecture"
+
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Delete equipment"
+msgstr "Supprimer l'équipement"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Edit equipment"
+msgstr "Modifier l'équipement"
 
 #: src/components/NavBar.tsx
 #: src/pages/EquipmentsPage.tsx
@@ -140,16 +193,31 @@ msgstr "Historique"
 msgid "Home"
 msgstr "Accueil"
 
+#: src/components/LogWorkStep2.tsx
 #: src/components/NavBar.tsx
+#: src/pages/LogWorkPage.tsx
 msgid "Log work"
 msgstr "Saisir une intervention"
+
+#: src/pages/PastWorkPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Not here any more"
+msgstr "Plus ici"
 
 #: src/components/NavBar.tsx
 #: src/pages/SearchPage.tsx
 msgid "Search"
 msgstr "Rechercher"
 
+#: src/pages/SecondFactorPage.tsx
+msgid "Second factor"
+msgstr "Double facteur"
+
 #: src/components/NavBar.tsx
 #: src/pages/SettingsPage.tsx
 msgid "Settings"
 msgstr "Paramètres"
+
+#: src/pages/EquipmentHoursPage.tsx
+msgid "Update hours"
+msgstr "Mettre à jour les heures"

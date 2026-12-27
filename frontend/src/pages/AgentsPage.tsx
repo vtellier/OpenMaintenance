@@ -11,6 +11,7 @@ import {
   unreachableOnline,
 } from '@/lib/agentTokens'
 import type { AgentForm, AgentsLoad, Lifetime, SpaceChoice, TokenRow } from '@/lib/agentTokens'
+import { Trans } from '@lingui/react/macro'
 
 const accountsApi = new AccountsApi(apiConfig)
 const spacesApi = new SpacesApi(apiConfig)
@@ -111,7 +112,7 @@ export function AgentsPage() {
   return (
     <section className="page">
       <a href="/settings" className="back-link">&larr; Back</a>
-      <h1 ref={headingRef} tabIndex={-1}>AI agents</h1>
+      <h1 ref={headingRef} tabIndex={-1}><Trans>AI agents</Trans></h1>
       <p className="page__hint">An AI agent such as Claude or Mistral can read and change your data, within what you choose here. It uses a token, never your password.</p>
       {unreachableOnline(window.location) && (
         <div className="flash flash--warning agents__warning">

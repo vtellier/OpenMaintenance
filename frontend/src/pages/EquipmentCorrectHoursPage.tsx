@@ -9,6 +9,7 @@ import { spacePath } from '@/lib/spaceAddress'
 import { formatTimestampDate } from '@/lib/timestamp'
 import type { IsoTimestamp } from '@/lib/timestamp'
 import { PageTopBar } from '@/components/PageTopBar'
+import { Trans } from '@lingui/react/macro'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 
@@ -69,7 +70,7 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
   else {
     content = (
       <>
-        <h1>Correct reading</h1>
+        <h1><Trans>Correct reading</Trans></h1>
 
         {error && <div className="flash flash--error">{error}</div>}
 

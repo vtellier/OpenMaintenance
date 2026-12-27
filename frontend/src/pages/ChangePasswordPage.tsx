@@ -5,6 +5,7 @@ import { apiConfig } from '@/api/config'
 import { PasswordField } from '@/components/PasswordField'
 import { changePassword, loadPasswordChangeAccount, passwordChangedSearch, passwordHint } from '@/lib/passwordForm'
 import type { ChangePasswordForm } from '@/lib/passwordForm'
+import { Trans } from '@lingui/react/macro'
 
 const accountsApi = new AccountsApi(apiConfig)
 
@@ -75,7 +76,7 @@ export function ChangePasswordPage() {
   return (
     <section className="page">
       <a href="/settings" className="back-link">&larr; Back</a>
-      <h1>Change password</h1>
+      <h1><Trans>Change password</Trans></h1>
       {content}
     </section>
   )

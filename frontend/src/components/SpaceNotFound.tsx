@@ -8,8 +8,8 @@ import { spaceNotFoundText } from '@/lib/spaces'
 export function SpaceNotFound() {
   return (
     <main className="not-found">
-      <h1>{spaceNotFoundText.heading}</h1>
-      <p>{spaceNotFoundText.body}</p>
+      <h1>{spaceNotFoundText.heading()}</h1>
+      <p>{spaceNotFoundText.body()}</p>
       <a className="button button--main" href="/">Go to my spaces</a>
     </main>
   )

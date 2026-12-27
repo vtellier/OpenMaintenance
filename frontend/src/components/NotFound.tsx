@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 /**
  * The page for a path with no route: a "404", a heading and a "Back home"
  * button (#184).
@@ -11,7 +12,7 @@ export function NotFound({ path }: { path: string }) {
   return (
     <main className="not-found">
       <p className="section__label">404</p>
-      <h1>Nothing lives at {path}</h1>
+      <h1>{i18n._('Nothing lives at {0}', { 0: path })}</h1>
       <a className="button button--main" href="/">Back home</a>
     </main>
   )

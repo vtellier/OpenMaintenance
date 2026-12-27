@@ -11,6 +11,7 @@ import {
   confirmSetup, copyRecoveryCodes, disableSecondFactor, isAppCode, keyInGroupsOf4, makeRecoveryCodes, otherDevicesOutMessage,
   recoveryCodesFile, recoveryCodesFilename, secondFactorOffSearch, startSetup, turnedOnMessage,
 } from '@/lib/secondFactor'
+import { Trans } from '@lingui/react/macro'
 
 const accountsApi = new AccountsApi(apiConfig)
 
@@ -200,7 +201,7 @@ export function SecondFactorPage() {
   return (
     <section className="page">
       <a href="/settings" className="back-link">&larr; Back</a>
-      <h1>Second factor</h1>
+      <h1><Trans>Second factor</Trans></h1>
       {notice && <div className="flash flash--success" role="status">{notice}</div>}
       {content}
     </section>

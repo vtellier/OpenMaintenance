@@ -9,6 +9,7 @@ import { spaceGone } from '@/lib/spaces'
 import { spacePath } from '@/lib/spaceAddress'
 import { canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary } from '@/lib/spaceDelete'
 import type { DeleteCounts } from '@/lib/spaceDelete'
+import { i18n } from '@lingui/core'
 
 const spacesApi = new SpacesApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -93,7 +94,7 @@ export function SpaceDeletePage({ slug }: { slug: string }) {
     const { space, counts, members } = loaded
     content = (
       <form onSubmit={onDelete}>
-        <h1>Delete {space.name}?</h1>
+        <h1>{i18n._('Delete {0}?', { 0: space.name })}</h1>
 
         {error && <div className="flash flash--error" role="alert">{error}</div>}
 
