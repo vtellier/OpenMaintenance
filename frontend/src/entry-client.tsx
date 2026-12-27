@@ -11,7 +11,7 @@ import { messages as esMessages } from '@/locales/es/messages'
 import '@/style.css'
 
 // Initialize Lingui i18n and render the app
-async function main() {
+async function main(): Promise<void> {
   // Detect locale
   const detectedLocale = detectLocale()
 
