@@ -30,17 +30,23 @@ func isPrivateAddr(addr netip.Addr) bool {
 // allows it. It reports whether it answered. A request counts as HTTPS when it
 // arrived over TLS or a trusted proxy says so (clientip.Trusted.IsHTTPS).
 func (h *Handler) refusePlainHTTP(ctx echo.Context) (bool, error) {
-	r := ctx.Request()
-	if h.AllowInsecureSignIn || h.TrustedProxies.IsHTTPS(r) {
+	if !h.crossesInClear(ctx.Request()) {
 		return false, nil
+	}
+	return true, ctx.JSON(http.StatusForbidden, errorBody(plainHTTPRefused))
+}
+
+// crossesInClear reports whether a secret in this request crossed a public
+// network unencrypted, which config.yaml can allow.
+func (h *Handler) crossesInClear(r *http.Request) bool {
+	if h.AllowInsecureSignIn || h.TrustedProxies.IsHTTPS(r) {
+		return false
 	}
 	// The address of the client, not of a trusted proxy in front of it. c.RealIP()
 	// is not used: the address comes from clientip, which only reads X-Forwarded-For
 	// from a trusted proxy and does not depend on how Echo is configured.
-	if addr, ok := h.TrustedProxies.Addr(r); ok && isPrivateAddr(addr) {
-		return false, nil
-	}
-	return true, ctx.JSON(http.StatusForbidden, errorBody(plainHTTPRefused))
+	addr, ok := h.TrustedProxies.Addr(r)
+	return !ok || !isPrivateAddr(addr)
 }
 
 // maxKeyedName bounds the part of a submitted username that is counted and

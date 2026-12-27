@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"slices"
 	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/hourmeter"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
@@ -106,6 +108,11 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
+	// A log clears the expiry date of the part it replaces: an edit of that
+	// task, read before and written after, would bring it back.
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
+
 	if err := validateReplacement(intervention); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
@@ -191,7 +198,8 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 		return err
 	}
 	var in struct {
-		Interventions []models.Intervention `json:"interventions"`
+		Interventions        []models.Intervention `json:"interventions"`
+		RefuseOtherEquipment bool                  `json:"refuse_other_equipment"`
 	}
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
@@ -208,7 +216,7 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 	// it writes.
 	capture := newUndoCapture()
 	var undo undoToken
-	err = dbpackage.InWriteTx(h.DB, func(tx *sql.Tx) error {
+	err = h.editingRows(func(tx *sql.Tx) error {
 		for i := range in.Interventions {
 			job := &in.Interventions[i]
 			if err := validateIntervention(job, h.now()); err != nil {
@@ -217,8 +225,13 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 			if job.MeterStart != nil {
 				return &batchJobRefusal{i, "Log an hour-meter replacement on its own"}
 			}
+			asked := job.EquipmentID
 			if err := validateForTask(tx, space.ID, job); err != nil {
 				return refuseBatchJob(i, err)
+			}
+			// The task's equipment has overwritten the one sent.
+			if in.RefuseOtherEquipment && asked != nil && *asked != *job.EquipmentID {
+				return &batchJobRefusal{i, errTaskEquipmentChanged}
 			}
 			if err := checkInterventionEquipment(tx, space.ID, job); err != nil {
 				return refuseBatchJob(i, err)
@@ -262,6 +275,15 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 	}{Interventions: in.Interventions, Undo: undo})
 }
 
+// editingRows runs fn in a write transaction while holding rowEdits: it writes
+// rows that an edit reads before it writes them. The lock is released before
+// the answer is sent.
+func (h *Handler) editingRows(fn func(tx *sql.Tx) error) error {
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
+	return dbpackage.InWriteTx(h.DB, fn)
+}
+
 func (h *Handler) GetIntervention(ctx echo.Context, id int) error {
 	intervention, _, ok, err := h.loadIntervention(ctx, id)
 	if !ok {
@@ -278,37 +300,113 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	}
 	intervention.ID = id
 
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
 	before, spaceID, ok, err := h.loadIntervention(ctx, id)
 	if !ok {
 		return err
 	}
+	if ok, err := h.editIntervention(ctx, spaceID, before, intervention, false); !ok {
+		return err
+	}
+	return ctx.JSON(200, intervention)
+}
 
-	if err := validateIntervention(intervention, h.now()); err != nil {
+// patchedIntervention is what PATCH answers: the intervention, and the
+// reading its change leaves in doubt.
+type patchedIntervention struct {
+	*models.Intervention
+	ReadingInDoubt *equipmentReading `json:"reading_in_doubt,omitempty"`
+}
+
+type equipmentReading struct {
+	EquipmentID int     `json:"equipment_id"`
+	Hours       float64 `json:"hours"`
+}
+
+const errTaskEquipmentChanged = "equipment_id of an intervention on a task is the task's: change task_id instead"
+
+// PatchIntervention changes the fields the request sends and keeps the others,
+// by the rules of UpdateIntervention, and says when the change leaves the
+// equipment's reading in doubt. A request that sends nothing of the reading
+// leaves it alone.
+func (h *Handler) PatchIntervention(ctx echo.Context, id int) error {
+	changes, ok, err := readChanges(ctx)
+	if !ok {
+		return err
+	}
+
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
+	before, spaceID, ok, err := h.loadIntervention(ctx, id)
+	if !ok {
+		return err
+	}
+	intervention := new(models.Intervention)
+	if err := overlay(before, changes, intervention); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	intervention.ID = id
+
+	// An equipment_id that the task would overwrite is refused, not dropped.
+	if _, sent := changes["equipment_id"]; sent && intervention.TaskID != nil {
+		asked, probe := intervention.EquipmentID, *intervention
+		// Any other fault of the intervention is answered below.
+		if err := validateForTask(h.DB, spaceID, &probe); err == nil && (asked == nil || *asked != *probe.EquipmentID) {
+			return ctx.JSON(400, map[string]string{"error": errTaskEquipmentChanged})
+		}
+	}
+
+	// The hours_at the row keeps may be one the user has corrected since: a
+	// request that says neither which reading nor whose does not apply it.
+	keepReading := !sendsAny(changes, "hours_at", "date", "task_id", "equipment_id")
+	if ok, err := h.editIntervention(ctx, spaceID, before, intervention, keepReading); !ok {
+		return err
+	}
+	answer := patchedIntervention{Intervention: intervention}
+	answer.ReadingInDoubt = h.readingInDoubtAfter(before)
+	return ctx.JSON(200, answer)
+}
+
+// sendsAny reports whether a PATCH sends one of the fields.
+func sendsAny(changes map[string]any, fields ...string) bool {
+	return slices.ContainsFunc(fields, func(field string) bool {
+		_, sent := changes[field]
+		return sent
+	})
+}
+
+// editIntervention checks and stores the edit of before, in the space spaceID,
+// and fills what the edit does not set. When it refuses, it has answered and ok
+// is false. With keepReading, the equipment's reading is not touched. The caller
+// holds h.rowEdits.
+func (h *Handler) editIntervention(ctx echo.Context, spaceID int64, before, intervention *models.Intervention, keepReading bool) (ok bool, err error) {
+	if err := validateIntervention(intervention, h.now()); err != nil {
+		return false, ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
 	if err := validateReplacementEdit(before, intervention); err != nil {
-		return answerInvalidTask(ctx, err)
+		return false, answerInvalidTask(ctx, err)
 	}
 
 	if err := validateForTask(h.DB, spaceID, intervention); err != nil {
-		return answerInvalidTask(ctx, err)
+		return false, answerInvalidTask(ctx, err)
 	}
 
 	if err := checkInterventionEquipment(h.DB, spaceID, intervention); err != nil {
-		return answerInvalidTask(ctx, err)
+		return false, answerInvalidTask(ctx, err)
 	}
 
-	if err := h.saveIntervention(spaceID, before, intervention); err != nil {
+	if err := h.saveIntervention(spaceID, before, intervention, keepReading); err != nil {
 		if errors.Is(err, hourmeter.ErrEquipmentNotFound) {
 			// Deleted since the check above.
-			return ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
+			return false, ctx.JSON(400, map[string]string{"error": errEquipmentNotFound})
 		}
 		if errors.Is(err, sql.ErrNoRows) {
 			// Deleted since the lookup above.
-			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+			return false, ctx.JSON(404, map[string]string{"error": "Intervention not found"})
 		}
-		return answerRefusedSave(ctx, err)
+		return false, answerRefusedSave(ctx, err)
 	}
 
 	// The answer is bound from the body: what the body does not set is filled
@@ -316,11 +414,21 @@ func (h *Handler) UpdateIntervention(ctx echo.Context, id int) error {
 	intervention.CreatedAt = before.CreatedAt
 	h.attachInterventionPhoto(intervention)
 
-	return ctx.JSON(200, intervention)
+	return true, nil
 }
 
-func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
-	if _, _, ok, err := h.loadIntervention(ctx, id); !ok {
+// deletedRecord is what a DELETE answers when asked to report: the reading
+// the deletion leaves in doubt.
+type deletedRecord struct {
+	ReadingInDoubt *equipmentReading `json:"reading_in_doubt,omitempty"`
+}
+
+func (h *Handler) DeleteIntervention(ctx echo.Context, id int, params generated.DeleteInterventionParams) error {
+	// As PATCH does, so that the row compared is the row deleted.
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
+	before, _, ok, err := h.loadIntervention(ctx, id)
+	if !ok {
 		return err
 	}
 	if err := dbpackage.DeleteIntervention(h.DB, h.attachments(), id); err != nil {
@@ -329,20 +437,39 @@ func (h *Handler) DeleteIntervention(ctx echo.Context, id int) error {
 		}
 		return err
 	}
-	return ctx.NoContent(204)
+	if params.ReportReadingInDoubt == nil || !*params.ReportReadingInDoubt {
+		return ctx.NoContent(204)
+	}
+	return ctx.JSON(200, deletedRecord{ReadingInDoubt: h.readingInDoubtAfter(before)})
+}
+
+// readingInDoubtAfter is the reading that the change of before leaves in doubt,
+// or nil. The change is stored: a failure here must not say it is not.
+func (h *Handler) readingInDoubtAfter(before *models.Intervention) *equipmentReading {
+	hours, err := hourmeter.ReadingInDoubt(h.DB, before)
+	if err != nil {
+		log.Printf("check the reading left by intervention %d: %v", before.ID, err)
+	}
+	if hours == nil {
+		return nil
+	}
+	return &equipmentReading{EquipmentID: *before.EquipmentID, Hours: *hours}
 }
 
 // saveIntervention saves an edited intervention with the hour-meter reading
 // it raises, in one transaction. When the edit moves it to another equipment,
 // its photos move with it, in that same transaction. before is the stored
 // intervention, as read by the caller.
-func (h *Handler) saveIntervention(spaceID int64, before, inv *models.Intervention) error {
+func (h *Handler) saveIntervention(spaceID int64, before, inv *models.Intervention, keepReading bool) error {
 	save := func(tx *sql.Tx) error {
 		if err := dbpackage.UpdateInterventionTx(tx, spaceID, inv); err != nil {
 			return err
 		}
 		if err := hourmeter.CheckCounterPeriods(tx, before, inv); err != nil {
 			return err
+		}
+		if keepReading {
+			return nil
 		}
 		return hourmeter.RecordIntervention(tx, inv)
 	}

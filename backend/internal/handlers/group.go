@@ -51,13 +51,42 @@ func (h *Handler) UpdateGroup(ctx echo.Context, id int) error {
 	if err := ctx.Bind(input); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
 	group, ok, err := h.loadGroup(ctx, id)
 	if !ok {
 		return err
 	}
+	return h.editGroup(ctx, group, input)
+}
+
+// PatchGroup changes the fields the request sends and keeps the others, by the
+// rules of UpdateGroup.
+func (h *Handler) PatchGroup(ctx echo.Context, id int) error {
+	changes, ok, err := readChanges(ctx)
+	if !ok {
+		return err
+	}
+
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
+	group, ok, err := h.loadGroup(ctx, id)
+	if !ok {
+		return err
+	}
+	input := new(models.Group)
+	if err := overlay(group, changes, input); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	return h.editGroup(ctx, group, input)
+}
+
+// editGroup gives the group the name and the icon of input, checks and stores
+// it, and answers it. The caller holds h.rowEdits.
+func (h *Handler) editGroup(ctx echo.Context, group, input *models.Group) error {
 	group.Name = strings.TrimSpace(input.Name)
 	group.Icon = input.Icon
-	if refused, err := h.checkGroupName(ctx, group.SpaceID, group.Name, id); refused {
+	if refused, err := h.checkGroupName(ctx, group.SpaceID, group.Name, group.ID); refused {
 		return err
 	}
 	if err := dbpackage.UpdateGroup(h.DB, group); err != nil {

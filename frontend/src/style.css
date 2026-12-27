@@ -3013,6 +3013,112 @@ a.photo-viewer__source {
   color: var(--muted);
 }
 
+/* ── Settings → AI agents ── */
+
+/* Over .flash--warning's own margins, set further down for a form's field. */
+.flash.agents__warning {
+  margin: 0 0 16px;
+}
+
+.agents__connect {
+  margin: 0 0 16px;
+}
+
+.agents__choices .form-field__checkbox-label {
+  min-height: 32px;
+  /* A space's name can be one long word (#176). */
+  overflow-wrap: anywhere;
+}
+
+/* A fieldset in a form keeps the form's gap below it. */
+.agents__choices {
+  margin: 0;
+}
+
+/* The browser indents a legend; the other labels are not. */
+.agents__choices legend {
+  padding: 0;
+}
+
+/* The token just made, set apart from the list under it. */
+.agents__created {
+  margin: 0 0 24px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+/* Each field's status line already keeps room under it. */
+.agents__created .form-field,
+.agents__created .link-field {
+  margin-bottom: 4px;
+}
+
+.agents__once {
+  margin: 0 0 16px;
+  font-weight: 700;
+}
+
+.agents__provider {
+  margin: 8px 0;
+  font-size: var(--text-card-title);
+}
+
+.agents__steps {
+  margin: 0 0 8px;
+  padding-inline-start: 20px;
+}
+
+.agents__steps li {
+  margin-bottom: 8px;
+}
+
+.token-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.token-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.token-row:last-child {
+  border-bottom: 0;
+}
+
+.token-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+  /* A name or a space's can be one long word (#176). */
+  overflow-wrap: anywhere;
+}
+
+.token-row__name {
+  font-size: var(--text-card-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.token-row__ended {
+  margin-left: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-button);
+  font-size: 12px;
+  color: var(--muted);
+}
+
 /* ── Space switcher, Spaces section, Create your first space ── */
 
 .space-switcher {

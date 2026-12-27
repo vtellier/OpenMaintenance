@@ -55,15 +55,19 @@ export function AccountSection({ view }: { view: AccountView | null }) {
           <div className="account-actions">
             <a href="/settings/password" className="button button--secondary">Change password</a>
             {factor && <a href="/settings/second-factor" className="button button--secondary">{view?.kind === 'signed-in' && view.secondFactor ? 'Recovery codes' : 'Turn on second factor'}</a>}
+            <a href="/settings/agents" className="button button--secondary">AI agents</a>
             <button type="button" className="button button--secondary" onClick={onSignOut} disabled={signingOut}>Sign out</button>
           </div>
           {error && <div className="flash flash--error" role="alert">{error}</div>}
         </>
       )}
       {view?.kind === 'open' && (
-        <p className="settings-about__line">
-          Anyone who can reach this app can use it. To require sign-in, create an account on the server: <code>openmaintenance account add &lt;name&gt; --admin</code>.
-        </p>
+        <>
+          <p className="settings-about__line">
+            Anyone who can reach this app can use it. To require sign-in, create an account on the server: <code>openmaintenance account add &lt;name&gt; --admin</code>.
+          </p>
+          <p className="settings-about__line">AI agents, such as Claude or Mistral, need an account to connect.</p>
+        </>
       )}
     </section>
   )

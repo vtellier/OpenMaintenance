@@ -19,6 +19,7 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/config"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/handlers"
+	"github.com/vtellier/OpenMaintenance/internal/hostcheck"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 	"github.com/vtellier/OpenMaintenance/internal/spa"
 )
@@ -38,6 +39,15 @@ var wantSecurityHeaders = map[string]string{
 // host-name check on.
 func newFullServer(t *testing.T, checkHost bool) (*echo.Echo, *handlers.Handler) {
 	t.Helper()
+	return newLoggedServer(t, checkHost, io.Discard)
+}
+
+// listedName is the one name in server.hostnames of the test server.
+const listedName = "maintenance.example.com"
+
+// newLoggedServer is newFullServer with its request log written to logOut.
+func newLoggedServer(t *testing.T, checkHost bool, logOut io.Writer) (*echo.Echo, *handlers.Handler) {
+	t.Helper()
 	dir := t.TempDir()
 	cfg, err := config.LoadFrom(dir)
 	if err != nil {
@@ -45,6 +55,9 @@ func newFullServer(t *testing.T, checkHost bool) (*echo.Echo, *handlers.Handler)
 	}
 	srv := cfg.Server
 	srv.CheckHost = checkHost
+	if srv.HostChecker, err = hostcheck.New([]string{listedName}); err != nil {
+		t.Fatal(err)
+	}
 	database, err := db.InitDB(filepath.Join(dir, "maintenance.db"), "test", db.BackupConfig{Enabled: false})
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +65,7 @@ func newFullServer(t *testing.T, checkHost bool) (*echo.Echo, *handlers.Handler)
 	t.Cleanup(func() { database.Close() })
 
 	e := echo.New()
-	useMiddleware(e, srv, io.Discard)
+	useMiddleware(e, srv, logOut)
 	spa.Register(e, fstest.MapFS{
 		"index.html":             {Data: []byte("<!doctype html><title>OpenMaintenance</title>")},
 		"theme.js":               {Data: []byte("document.documentElement.dataset.theme='light'")},

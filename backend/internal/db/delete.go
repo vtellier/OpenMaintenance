@@ -86,6 +86,7 @@ func DeleteSpace(db *sql.DB, files *attachments.Store, id int64) error {
 		for _, statement := range []string{
 			"DELETE FROM groups WHERE space_id = ?",
 			"DELETE FROM memberships WHERE space_id = ?",
+			"DELETE FROM access_token_spaces WHERE space_id = ?",
 			"DELETE FROM invites WHERE space_id = ?",
 			"DELETE FROM spaces WHERE id = ?",
 		} {

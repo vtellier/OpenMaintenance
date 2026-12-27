@@ -114,7 +114,13 @@ In the doubt case, once the delete or the edit is saved, the page reloads the eq
 
 The app keeps no history of "Update hours" readings, only the current value, so the highest remaining intervention reading may be older than the last "Update hours". That is why the correction is prefilled, never applied.
 
-The frontend detects the doubt and computes the prefill (`frontend/src/lib/readingDoubt.ts`), from the equipment and the interventions it has already loaded; the delete and edit endpoints are unchanged.
+The frontend detects the doubt and computes the prefill (`frontend/src/lib/readingDoubt.ts`), from the equipment and the interventions it has already loaded; `PUT /interventions/{id}` says nothing about it, and `DELETE /interventions/{id}` only when asked.
+
+`PATCH /interventions/{id}`, which the [MCP server](./mcp.md#hour-readings) uses, has no page to detect it: its answer carries `reading_in_doubt` (`equipment_id` and `hours`) when, after the change, the equipment tracks hours, the intervention had carried its current reading on the counter in use now, and no intervention of that counter carries it any more. A replacement's own reading never counts, and a change to a replacement answers none (#374).
+
+`DELETE /interventions/{id}?report_reading_in_doubt=true`, which the MCP server uses too, answers `200` with the same `reading_in_doubt` when the deletion leaves the reading in doubt, and without it otherwise (#375). `DELETE /tasks/{id}` takes the same parameter, for the interventions that go with the task. Without the parameter it answers `204`, as before.
+
+A `PATCH` that sends none of `hours_at`, `date`, `task_id` and `equipment_id` does not apply the stored `hours_at`: it may be a reading the user has since corrected.
 
 #### Correct reading
 
@@ -292,6 +298,25 @@ The kind is chosen when the task is created and **cannot be changed** afterwards
 - An expiry task has **no** `hours_interval` and **no** `months_interval`. Its `current_expiry_date` is optional. The task form shows it only while the task has no intervention; once one exists the date comes from the interventions.
 - Saving an intervention with an `expiry_date` on an expiry task (a new one, or an edit that moves it onto that task) **clears** the task's `current_expiry_date`: that date belonged to a part that has since been replaced. Deleting every intervention later leaves the task with no expiry date, so the task form asks for it again. A task with no expiry date is [incomplete](#incomplete).
 
+### Changing some fields
+
+`PUT` replaces a row. `PATCH /api/equipments/{id}`, `/api/tasks/{id}`, `/api/interventions/{id}` and `/api/groups/{id}` change only the fields sent and keep the others, by the same rules and with the same side effects (#373, #374). The row is read and written as one step, so that two changes at once both apply, and an edit of a task never brings back the expiry date that a log made at the same time has cleared. `""` clears a text or a date, `null` a number or a reference. The [MCP server](./mcp.md#updates) uses them; the web UI does not.
+
+Two refusals are only theirs, so that nothing sent is dropped silently:
+
+- on a task of an equipment that does not track hours, an `hours_interval`: "hours_interval cannot be changed while the equipment does not track hours" (the [kept one](#rules-1) stays);
+- on an intervention for a task, an `equipment_id` other than the task's: "equipment_id of an intervention on a task is the task's: change task_id instead".
+
+### Several tasks at once
+
+A maintenance program is often copied from a manual in one go. One request does it: `POST /api/spaces/{slug}/tasks/batch`, with `tasks`, a list of 1 to 100 of what `POST /tasks` takes (#373). The [MCP server](./mcp.md#changing) uses it; the web UI does not.
+
+- **All or nothing.** Every task is checked by the rules above, then all are stored in one transaction, or none.
+- **A refusal lists every task at fault**, not only the first: `400 {error, refusals: [{index, error}]}`, `index` being the task's place in the list, from 0, and `error` the reason the single route would give. A value of the wrong type is at fault like any other.
+- **A list that is not 1 to 100 tasks** is refused with "tasks must list 1 to 100 tasks", without `refusals`.
+- **Names can repeat**, as with the single route. With `refuse_duplicate_names: true`, a task is at fault when another task of its equipment has its name, ignoring case and the spaces around it ("This equipment already has a task with this name"), or an earlier task of the list for the same equipment has it ("This name is twice in the list, first at place 0"). The check and the create are one transaction, so the same request sent twice, even at the same time, stores the tasks once.
+- **`201`** answers `tasks`, in the same order, with their computed fields. `today` works as on every task route ([Driving trigger and amount](#driving-trigger-and-amount)).
+
 ### Set aside
 
 A task that cannot be done yet can be **set aside**: it needs a professional, a part, the right moment or something else first. It leaves "Do next" for "Can't do yet" on [Home](./gui/dashboard.md), so the first list holds only what can be done. See [ADR 0014](./adr/0014-set-aside-is-not-a-due-status.md).
@@ -366,6 +391,7 @@ Work is often logged at the end of a day, several tasks at once. One request doe
 - **All or nothing.** Each one is checked by the rules above, in the list's order, and all are stored in one transaction, with their effects on readings, expiry dates and [set-aside](#set-aside). When one is refused, nothing is stored: `400 {error, index}`, `index` being its place in the list, from 0.
 - **An hour-meter replacement** is refused in a batch: "Log an hour-meter replacement on its own".
 - **Two jobs for the same task** in a batch are accepted, as two requests would be.
+- **A job for a task takes the task's equipment**: another `equipment_id` is overwritten, or, with `refuse_other_equipment` set to true, refused.
 - **`201`** answers `interventions`, in the same order, and `undo`.
 
 **Undo.** `undo` holds the ids of the new interventions and what they changed: each equipment's reading and `hours_updated_at`, each task's `set_aside` and `current_expiry_date`, before and after. The client sends it back as it is to `POST /api/spaces/{slug}/interventions/undo`:

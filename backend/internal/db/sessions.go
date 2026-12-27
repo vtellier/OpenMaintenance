@@ -156,8 +156,10 @@ func ChangePassword(db *sql.DB, accountID, keepSessionID int64, hash string) err
 		if _, err := tx.Exec(`UPDATE accounts SET password_hash = ? WHERE id = ?`, hash, accountID); err != nil {
 			return err
 		}
-		_, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ? AND id <> ?`, accountID, keepSessionID)
-		return err
+		if _, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ? AND id <> ?`, accountID, keepSessionID); err != nil {
+			return err
+		}
+		return deleteAccessTokens(tx, accountID)
 	})
 }
 
@@ -218,6 +220,9 @@ func UsePasswordLink(db *sql.DB, link PasswordLink, hash string, now time.Time) 
 			return err
 		}
 		if _, err := tx.Exec(`DELETE FROM sessions WHERE account_id = ?`, link.Account.ID); err != nil {
+			return err
+		}
+		if err := deleteAccessTokens(tx, link.Account.ID); err != nil {
 			return err
 		}
 		if on, err := confirmedSecondFactor(tx, link.Account.ID); err != nil {

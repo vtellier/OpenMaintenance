@@ -68,6 +68,7 @@ The routes that list or create rows take the space in their path:
 | `GET`, `POST /api/spaces/{slug}/tasks` | `GET`, `POST /api/tasks` |
 | `GET`, `POST /api/spaces/{slug}/interventions` | `GET`, `POST /api/interventions` |
 | `POST /api/spaces/{slug}/interventions/batch`, `…/interventions/undo` | new in v3.0.0 ([data-model.md](./data-model.md#logging-several-jobs)) |
+| `POST /api/spaces/{slug}/tasks/batch` | new in v3.4.0 ([data-model.md](./data-model.md#several-tasks-at-once)) |
 | `GET /api/spaces/{slug}/search` | new in v3.0.0 ([gui/search.md](./gui/search.md#api)) |
 
 - **A slug that is not one of the caller's spaces** answers `404 {"error": "Space not found"}`, whether such a space exists or not.
@@ -122,13 +123,14 @@ Unique within a space, ignoring case ([data-model.md](./data-model.md#group)). T
 - **A member who is not an owner** gets `403 {"error": "owners only"}` on the owners' routes: they already know the space exists.
 - **A username that is unknown, or not in the space,** answers `404`.
 - **On an open instance**, every route here but `GET /api/spaces` answers `401`.
-- **A change takes effect on the next request.** A removed member loses access at once, on every device.
+- **A change takes effect on the next request.** A removed member loses access at once, on every device. The space also leaves their [access tokens](./mcp.md#what-a-token-reaches) for good.
 
 ### Deleting a space
 
 - **In one transaction**, it deletes:
   - the space's equipments, with their tasks, interventions, documents and photos, as deleting an equipment does ([file-storage.md](./file-storage.md#entity-deletion-cascade));
-  - its groups, its memberships and its pending invites.
+  - its groups, its memberships and its pending invites;
+  - its place in [access tokens](./mcp.md#what-a-token-reaches).
 
   The files are removed once the transaction is committed.
 - **No account is deleted**, even one left in no space.

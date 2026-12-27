@@ -34,6 +34,15 @@ type Handler struct {
 	// factor's issuer, so two instances look different in an app.
 	Hostnames []string
 
+	// MCPDisabled turns /mcp off (config.yaml: mcp.enabled: false).
+	MCPDisabled bool
+
+	tokenRate tokenRate
+
+	// rowEdits is held while a row is read, completed and written by an edit,
+	// so that two edits at once both apply.
+	rowEdits sync.Mutex
+
 	guessOnce sync.Once
 	guesses   *accounts.GuessLimiter
 

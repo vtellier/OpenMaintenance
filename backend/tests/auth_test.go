@@ -187,8 +187,8 @@ func TestSignIn_SetsTheSessionCookieThatOpensTheApp(t *testing.T) {
 		t.Errorf("GET /api/spaces/my-space/equipments with the cookie: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 	rec = do(e, http.MethodGet, "/api/session", nil, c)
-	// The second factor's fields came with #236; the account has it off.
-	want := `{"account":{"admin":true,"recovery_codes_left":null,"second_factor":false,"username":"alice"},"open":false}`
+	// The second factor's fields came with #236 (off here), mcp_enabled with #371.
+	want := `{"account":{"admin":true,"mcp_enabled":true,"recovery_codes_left":null,"second_factor":false,"username":"alice"},"open":false}`
 	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != want {
 		t.Errorf("GET /api/session: got %d %s, want 200 %s", rec.Code, rec.Body.String(), want)
 	}

@@ -10,6 +10,7 @@ This folder contains the **features, specifications and the security guide** of 
 - [data-model.md](./data-model.md) — Domain entities and their relationships
 - [accounts.md](./accounts.md) — Accounts, sign-in, sessions, invites, admins and the server commands
 - [spaces.md](./spaces.md) — Shared spaces: owners and members, who can reach which data, invites into a space, the upgrade
+- [mcp.md](./mcp.md) — AI agents: the MCP server, access tokens, levels, tools
 - [server.md](./server.md) — Listening address, trusted proxies, host names, refuse-to-start, limits and security headers
 - [security.md](./security.md) — Running safely: what is protected, the setups (private network, public server behind Caddy), first admin, off-server backups
 - [configuration.md](./configuration.md) — `config.yaml`, backups, moving the data

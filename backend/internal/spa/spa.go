@@ -24,6 +24,8 @@ func registerFontTypes() {
 	}
 }
 
+const wellKnown = "/.well-known/"
+
 // Register serves the files of fsys at the root of e. A path that names no
 // file gets index.html, so the app's own routes (/equipments, …) load it too.
 //
@@ -39,7 +41,7 @@ func registerFontTypes() {
 // getting index.html's headers.
 func Register(e *echo.Echo, fsys fs.FS, apiPrefix string) {
 	fileServer := http.FileServer(http.FS(fsys))
-	e.Match([]string{http.MethodGet, http.MethodHead}, "/*", func(c echo.Context) error {
+	serve := func(c echo.Context) error {
 		path := c.Request().URL.Path
 		if path == apiPrefix || strings.HasPrefix(path, apiPrefix+"/") {
 			if c.Request().Method == http.MethodHead {
@@ -50,6 +52,11 @@ func Register(e *echo.Echo, fsys fs.FS, apiPrefix string) {
 		}
 		// Check if the file exists in fsys
 		if _, err := fs.Stat(fsys, path[1:]); err != nil {
+			// A client that probes for OAuth metadata must be told there is
+			// none, not be given the web UI (#370).
+			if strings.HasPrefix(path, wellKnown) {
+				return echo.ErrNotFound
+			}
 			// Serve index.html for SPA client-side routing
 			c.Request().URL.Path = "/"
 		}
@@ -63,5 +70,12 @@ func Register(e *echo.Echo, fsys fs.FS, apiPrefix string) {
 		}
 		echo.WrapHandler(fileServer)(c)
 		return nil
-	})
+	}
+	reads := []string{http.MethodGet, http.MethodHead}
+	e.Match(reads, "/*", serve)
+	// Under /.well-known/, the other methods answer 404 too, not 405. A route
+	// of its own takes its reads with it, so they are named again.
+	e.Match(reads, wellKnown+"*", serve)
+	e.Match([]string{http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodOptions},
+		wellKnown+"*", func(echo.Context) error { return echo.ErrNotFound })
 }

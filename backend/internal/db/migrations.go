@@ -46,9 +46,13 @@ const uploadKeySchemaVersion = 19
 // several photos of its own, one of them the main one or none (#365).
 const severalPhotosSchemaVersion = 20
 
+// accessTokensSchemaVersion is the schema version that added the access
+// tokens of AI agents (#370).
+const accessTokensSchemaVersion = 21
+
 // CurrentSchemaVersion is the schema version the running binary expects.
 // Bump this and append to `migrations` whenever a schema change is added.
-const CurrentSchemaVersion = severalPhotosSchemaVersion
+const CurrentSchemaVersion = accessTokensSchemaVersion
 
 type migration struct {
 	Version int
@@ -434,6 +438,28 @@ var migrations = []migration{
 			`DROP TABLE equipment_photos`,
 			`ALTER TABLE equipment_photos_new RENAME TO equipment_photos`,
 			`CREATE UNIQUE INDEX idx_equipment_photos_main ON equipment_photos(equipment_id) WHERE is_main = 1`,
+		},
+	},
+	{
+		Version: accessTokensSchemaVersion,
+		SQL: []string{
+			// AUTOINCREMENT: the id of a revoked token is never used again.
+			`CREATE TABLE access_tokens (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				account_id INTEGER NOT NULL,
+				name TEXT NOT NULL,
+				token_hash TEXT NOT NULL UNIQUE,
+				level TEXT NOT NULL,
+				created_at DATETIME NOT NULL,
+				expires_at DATETIME,
+				last_used_on TEXT
+			)`,
+			`CREATE INDEX idx_access_tokens_account_id ON access_tokens(account_id)`,
+			`CREATE TABLE access_token_spaces (
+				token_id INTEGER NOT NULL,
+				space_id INTEGER NOT NULL,
+				PRIMARY KEY (token_id, space_id)
+			)`,
 		},
 	},
 }

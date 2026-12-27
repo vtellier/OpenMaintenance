@@ -1,6 +1,6 @@
 # The HTTP server
 
-How the binary listens, which requests it believes and which it refuses. The decision behind the defaults is [ADR 0007](./adr/0007-fail-safe-network-defaults.md). The keys are listed in [configuration.md](./configuration.md). Accounts and sign-in are in [accounts.md](./accounts.md).
+How the binary listens, which requests it believes and which it refuses. The decision behind the defaults is [ADR 0007](./adr/0007-fail-safe-network-defaults.md). The keys are listed in [configuration.md](./configuration.md). Accounts and sign-in are in [accounts.md](./accounts.md), and the endpoint for AI agents, `/mcp`, in [mcp.md](./mcp.md).
 
 ## Where it listens (#227)
 
@@ -23,7 +23,7 @@ A reverse proxy (Caddy, nginx) passes the client's address and the scheme it use
   - Echo's `IPExtractor` is set explicitly. Neither Echo's fallback nor its trust of private networks applies.
 - **HTTPS**: a request counts as HTTPS when it arrived over TLS, or when a trusted proxy sends `X-Forwarded-Proto: https`. Echo's `c.Scheme()` believes that header from any loopback, link-local or private address, not from the configured list, so nothing uses it.
 - **What uses them**:
-  - the request log;
+  - the request log, where an access token put in an address by mistake is replaced by `omt_[redacted]` ([mcp.md](./mcp.md#access-tokens));
   - the guessing protection;
   - the plain-HTTP rule;
   - the `Secure` flag of the session cookie ([accounts.md](./accounts.md)).
@@ -114,6 +114,14 @@ The server sets the short values. The upload handlers extend both the read and t
 
 - **A `500` answers `{"error": "internal error"}`. Another 5xx keeps its status and gets the same body.** The real error is logged with the method and the path: `GET /api/tasks/12: <error>`.
 - **A `4xx` keeps its reason.** The user can act on it.
+
+### Addresses the web UI does not answer
+
+Any path that names no file gets the web UI, so that its own addresses load it. Three kinds do not:
+
+- `/api` and everything under it: the API's own answer, a JSON `404` for an unknown one;
+- `/mcp` and everything under it ([mcp.md](./mcp.md#the-endpoint));
+- everything under `/.well-known/` that names no file: `404`, so that a client looking for OAuth metadata is not told that there is some.
 
 ## Security headers (#230)
 

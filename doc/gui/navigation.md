@@ -85,6 +85,7 @@ A space's pages live under `/s/<slug>/` ([spaces.md — Web addresses](../spaces
 | `/settings`                                 | Settings                               |
 | `/settings/password`                        | Change password                        |
 | `/settings/second-factor`                   | [Second factor](./settings.md#second-factor-page) |
+| `/settings/agents`                          | [AI agents](./settings.md#ai-agents-page) |
 | `/sign-in`                                  | Sign-in (no navbar or tab bar)         |
 | `/set-password#<token>`                     | Set-password (no navbar or tab bar)    |
 | `/invite#<token>`                           | Invite (no navbar or tab bar)          |

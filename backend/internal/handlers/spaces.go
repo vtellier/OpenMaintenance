@@ -49,6 +49,9 @@ func (h *Handler) ListSpaces(ctx echo.Context) error {
 	}
 	out := make([]generated.Space, 0, len(list))
 	for _, s := range list {
+		if !tokenAllows(ctx, s.ID) {
+			continue
+		}
 		out = append(out, spaceBody(s))
 	}
 	return ctx.JSON(http.StatusOK, out)
@@ -97,6 +100,9 @@ func (h *Handler) callerSpace(ctx echo.Context, slug string) (db.SessionUse, db.
 		return use, db.MemberSpace{}, false, err
 	}
 	space, err := db.FindMemberSpace(h.DB, use.Account.ID, slug)
+	if err == nil && !tokenAllows(ctx, space.ID) {
+		space, err = db.MemberSpace{}, db.ErrSpaceNotFound
+	}
 	if errors.Is(err, db.ErrSpaceNotFound) {
 		return use, space, false, ctx.JSON(http.StatusNotFound, errorBody(spaceNotFound))
 	}

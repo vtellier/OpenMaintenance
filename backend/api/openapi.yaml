@@ -225,6 +225,42 @@ paths:
           description: Invalid input (e.g. negative hours, even when not turning tracks_hours on, or turning tracks_hours on with hours below the reading kept from an earlier tracking period, or a commissioned_at that is not a YYYY-MM-DD date, or a decommissioned_at that is malformed, in the future or before commissioned_at)
         '404':
           description: Equipment not found
+    patch:
+      operationId: patchEquipment
+      summary: Change some fields of an equipment
+      description: >
+        Change the fields sent, and keep the others. The equipment is read and
+        written as one step, so that two requests changing different fields at
+        the same time both apply. The rules are those of PUT on the same path.
+        "" clears the description, a date or the icon, and null group_id takes
+        the equipment out of its group. A null tracks_hours or hours changes
+        nothing. hours is accepted only when the request turns tracks_hours on.
+      tags:
+        - Equipment
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the equipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipmentPatch'
+      responses:
+        '200':
+          description: Equipment updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Equipment'
+        '400':
+          description: Invalid input, as PUT refuses it, or hours on a request that does not turn tracks_hours on
+        '404':
+          description: Equipment not found
     delete:
       operationId: deleteEquipment
       summary: Delete an equipment
@@ -838,6 +874,41 @@ paths:
           description: Group not found
         '409':
           description: Another group already has this name, ignoring case
+    patch:
+      operationId: patchGroup
+      summary: Change some fields of a group
+      description: >
+        Change the fields sent, and keep the others. The group is read and
+        written as one step. The rules are those of PUT on the same path, and
+        "" sets the icon back to 🗂️.
+      tags:
+        - Group
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupPatch'
+      responses:
+        '200':
+          description: Group updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '400':
+          description: Invalid input (empty name)
+        '404':
+          description: Group not found
+        '409':
+          description: Another group already has this name, ignoring case
     delete:
       operationId: deleteGroup
       summary: Delete a group
@@ -955,6 +1026,49 @@ paths:
                 $ref: '#/components/schemas/Task'
         '400':
           description: Invalid input
+        '404':
+          description: The space is not one of the caller's (`Space not found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /spaces/{slug}/tasks/batch:
+    post:
+      operationId: createTaskBatch
+      parameters:
+        - $ref: '#/components/parameters/SpaceSlug'
+        - $ref: '#/components/parameters/Today'
+      summary: Create several tasks in one request
+      description: >-
+        Create a maintenance program, all or nothing (doc/data-model.md,
+        "Several tasks at once"): `tasks` lists 1 to 100 of what POST
+        /spaces/{slug}/tasks takes. Every task is checked by the same rules
+        and all are stored in one transaction. When one or more are refused,
+        nothing is stored: `refusals` lists every task at fault, with `index`,
+        its place in the list from 0, and its reason. Two tasks of an
+        equipment can have the same name, unless `refuse_duplicate_names` is
+        true.
+      tags:
+        - Task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskBatchInput'
+      responses:
+        '201':
+          description: The tasks created, in the same order as the request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskBatchResult'
+        '400':
+          description: One or more tasks are refused, or the list itself is (not 1 to 100 tasks), or `today` is not a date; nothing is stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskBatchRefusal'
         '404':
           description: The space is not one of the caller's (`Space not found`)
           content:
@@ -1093,6 +1207,43 @@ paths:
           description: Invalid input
         '404':
           description: Task not found
+    patch:
+      operationId: patchTask
+      summary: Change some fields of a task
+      description: >-
+        Change the fields sent, and keep the others. The task is read and
+        written as one step, so that two requests changing different fields at
+        the same time both apply. The rules are those of PUT on the same path.
+        "" clears the description or current_expiry_date, and null an
+        interval. While the task's equipment does not track hours, sending
+        hours_interval is refused and the stored one is kept.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+        - $ref: '#/components/parameters/Today'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskPatch'
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid input, as PUT refuses it
+        '404':
+          description: Task not found
     delete:
       operationId: deleteTask
       summary: Delete a task
@@ -1106,7 +1257,21 @@ paths:
             type: integer
           required: true
           description: ID of the task
+        - in: query
+          name: report_reading_in_doubt
+          schema:
+            type: boolean
+          required: false
+          description: Answer 200 with the reading left in doubt, instead of 204
       responses:
+        '200':
+          description: >-
+            Task deleted, and report_reading_in_doubt was true. Without
+            reading_in_doubt when there is no doubt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingDoubtReport'
         '204':
           description: Task deleted
         '404':
@@ -1567,13 +1732,20 @@ paths:
           description: Invalid input
         '404':
           description: Intervention not found
-    delete:
-      operationId: deleteIntervention
-      summary: Delete an intervention
+    patch:
+      operationId: patchIntervention
+      summary: Change some fields of an intervention
       description: >
-        Remove an intervention from the system. Task due dates are recomputed
-        from the remaining history; the equipment's hour-meter reading is never
-        lowered (see PUT /equipments/{id}/hours/correction).
+        Change the fields sent, and keep the others. The intervention is read
+        and written as one step, so that two requests changing different fields
+        at the same time both apply. The rules and side effects are those of
+        PUT on the same path. "" clears a text, and null hours_at or task_id
+        the reading or the task. An equipment_id other than its task's is
+        refused on an intervention for a task. The answer carries
+        reading_in_doubt when the change leaves the equipment's reading in
+        doubt (doc/data-model.md, "Reading in doubt"). A request that sends
+        none of hours_at, date, task_id and equipment_id leaves the reading
+        as it is.
       tags:
         - Intervention
       parameters:
@@ -1583,7 +1755,56 @@ paths:
             type: integer
           required: true
           description: ID of the intervention
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InterventionPatch'
       responses:
+        '200':
+          description: Intervention updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatchedIntervention'
+        '400':
+          description: Invalid input, as PUT refuses it
+        '404':
+          description: Intervention not found
+    delete:
+      operationId: deleteIntervention
+      summary: Delete an intervention
+      description: >
+        Remove an intervention from the system. Task due dates are recomputed
+        from the remaining history; the equipment's hour-meter reading is never
+        lowered (see PUT /equipments/{id}/hours/correction). Answers 204, or,
+        with report_reading_in_doubt, 200 with the reading the deletion leaves
+        in doubt (doc/data-model.md, "Reading in doubt").
+      tags:
+        - Intervention
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the intervention
+        - in: query
+          name: report_reading_in_doubt
+          schema:
+            type: boolean
+          required: false
+          description: Answer 200 with the reading left in doubt, instead of 204
+      responses:
+        '200':
+          description: >-
+            Intervention deleted, and report_reading_in_doubt was true. Without
+            reading_in_doubt when there is no doubt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingDoubtReport'
         '204':
           description: Intervention deleted
         '404':
@@ -1973,6 +2194,113 @@ paths:
               description: Seconds to wait before the next attempt
               schema:
                 type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/tokens:
+    get:
+      operationId: listAccessTokens
+      summary: List the signed-in account's access tokens
+      description: >
+        Oldest first, ended ones included. Never holds a token. See
+        doc/mcp.md.
+      tags:
+        - Accounts
+      responses:
+        '200':
+          description: The account's access tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccessToken'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createAccessToken
+      summary: Create an access token for an AI agent
+      description: >
+        Asks for the current password, counted like Change password. The
+        answer is the only one that holds the token. See doc/mcp.md.
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccessTokenRequest'
+      responses:
+        '201':
+          description: The token, shown once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedAccessToken'
+        '400':
+          description: The name, the level, the lifetime, the spaces or the current password (`code` is `wrong_current_password`) is wrong; the reason is in `error`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: A password over plain HTTP from a public address (see `auth.allow_insecure_sign_in`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The account already has 20 access tokens, or its password changed during the request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many failed attempts, or too many password checks waiting for a slot. `Retry-After` is the wait, in seconds
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next attempt
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account/tokens/{id}:
+    delete:
+      operationId: deleteAccessToken
+      summary: Revoke an access token
+      tags:
+        - Accounts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Revoked
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No such token of this account
           content:
             application/json:
               schema:
@@ -3152,13 +3480,15 @@ components:
           description: >
             A machine-readable reason, for the few errors a client acts on.
             Absent otherwise. Known codes: `wrong_current_password`, `wrong_code`, `username_taken`,
-            `already_member`.
+            `already_member`, `reading_lower` (an hour-meter reading below the current one),
+            `reading_not_first` (a reading sent with the other fields of an equipment whose hour-meter is on).
     AccountInfo:
       type: object
       required:
         - username
         - admin
         - second_factor
+        - mcp_enabled
       properties:
         username:
           type: string
@@ -3172,6 +3502,9 @@ components:
           type: integer
           nullable: true
           description: How many one-time recovery codes remain; null without a second factor
+        mcp_enabled:
+          type: boolean
+          description: False when the operator turned the MCP server for AI agents off (`mcp.enabled`)
     SecondFactorSetupRequest:
       type: object
       required:
@@ -3575,6 +3908,31 @@ components:
             switches it from false to true), and ignored otherwise. Must not be
             lower than a reading kept from an earlier tracking period. A
             negative value is rejected even when it would be ignored.
+    EquipmentPatch:
+      type: object
+      description: The fields to change, each as in EquipmentInput; those left out are kept.
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        commissioned_at:
+          type: string
+        decommissioned_at:
+          type: string
+          nullable: true
+        icon:
+          type: string
+        group_id:
+          type: integer
+          nullable: true
+        tracks_hours:
+          type: boolean
+          nullable: true
+        hours:
+          type: number
+          minimum: 0
+          nullable: true
     Group:
       type: object
       properties:
@@ -3609,6 +3967,14 @@ components:
         icon:
           type: string
           description: Emoji marker for the group. Defaults to 🗂️ when omitted.
+    GroupPatch:
+      type: object
+      description: The fields to change, each as in GroupInput; those left out are kept.
+      properties:
+        name:
+          type: string
+        icon:
+          type: string
     EquipmentHoursInput:
       type: object
       required:
@@ -3812,6 +4178,85 @@ components:
           description: >-
             Expiry tasks only, rejected on an interval task: the expiry date of the part already fitted when
             the task is created. Used only while the task has no intervention.
+    TaskPatch:
+      type: object
+      description: The fields to change, each as in TaskInput; those left out are kept.
+      properties:
+        equipment_id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        kind:
+          type: string
+          enum:
+            - interval
+            - expiry
+        hours_interval:
+          type: integer
+          minimum: 1
+          nullable: true
+        months_interval:
+          type: integer
+          minimum: 1
+          nullable: true
+        current_expiry_date:
+          type: string
+          nullable: true
+    TaskBatchInput:
+      type: object
+      required:
+        - tasks
+      properties:
+        tasks:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/TaskInput'
+        refuse_duplicate_names:
+          type: boolean
+          default: false
+          description: >-
+            Refuse a task whose name another task of its equipment has,
+            ignoring case, or that is twice in the list.
+    TaskBatchResult:
+      type: object
+      required:
+        - tasks
+      description: The answer of a batch create, the tasks in the same order as the request.
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+    TaskBatchRefusal:
+      type: object
+      required:
+        - error
+      description: The answer of a refused batch create. Nothing is stored.
+      properties:
+        error:
+          type: string
+          description: The reason the batch is refused.
+        refusals:
+          type: array
+          description: >-
+            Every task at fault. Absent when the list itself is refused (not 1
+            to 100 tasks, unreadable body).
+          items:
+            type: object
+            required:
+              - index
+              - error
+            properties:
+              index:
+                type: integer
+                description: The task's place in the list, from 0.
+              error:
+                type: string
+                description: The reason this task is refused.
     SetAside:
       type: object
       description: >-
@@ -3969,6 +4414,74 @@ components:
             Computed. The address of the intervention's first photo, as on a
             task (the oldest one whose file is there). Absent when there is
             none. See doc/data-model.md.
+    InterventionPatch:
+      type: object
+      description: The fields to change, each as in InterventionInput; those left out are kept.
+      properties:
+        task_id:
+          type: integer
+          nullable: true
+        equipment_id:
+          type: integer
+          nullable: true
+        exceptional_label:
+          type: string
+        date:
+          type: string
+          format: date
+        location:
+          type: string
+        performed_by:
+          type: string
+        comments:
+          type: string
+        hours_at:
+          type: number
+          minimum: 0
+          nullable: true
+        meter_start:
+          type: number
+          minimum: 0
+          nullable: true
+        expiry_date:
+          type: string
+          nullable: true
+    PatchedIntervention:
+      allOf:
+        - $ref: '#/components/schemas/Intervention'
+        - type: object
+          properties:
+            reading_in_doubt:
+              type: object
+              description: >-
+                Present when the change leaves the equipment's current reading
+                backed by no intervention, though this one carried it. The
+                reading is unchanged.
+              required:
+                - equipment_id
+                - hours
+              properties:
+                equipment_id:
+                  type: integer
+                hours:
+                  type: number
+    ReadingDoubtReport:
+      type: object
+      properties:
+        reading_in_doubt:
+          type: object
+          description: >-
+            Present when the deletion leaves the equipment's current reading
+            backed by no intervention, though this one carried it. The reading
+            is unchanged.
+          required:
+            - equipment_id
+            - hours
+          properties:
+            equipment_id:
+              type: integer
+            hours:
+              type: number
     EquipmentPhoto:
       type: object
       description: >-
@@ -4393,6 +4906,12 @@ components:
           maxItems: 50
           items:
             $ref: '#/components/schemas/InterventionInput'
+        refuse_other_equipment:
+          type: boolean
+          default: false
+          description: >-
+            Refuse a job for a task whose equipment_id is not the task's,
+            instead of overwriting it.
     InterventionBatchResult:
       type: object
       required:
@@ -4630,3 +5149,87 @@ components:
       properties:
         role:
           $ref: '#/components/schemas/SpaceRole'
+    AccessTokenLevel:
+      type: string
+      enum: [read, change, delete]
+      description: Read; read and change; read, change and delete
+    AccessTokenSpace:
+      type: object
+      required:
+        - slug
+        - name
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+    AccessToken:
+      type: object
+      required:
+        - id
+        - name
+        - level
+        - spaces
+        - created_at
+        - expires_at
+        - ended
+        - last_used_on
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        level:
+          $ref: '#/components/schemas/AccessTokenLevel'
+        spaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessTokenSpace'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended:
+          type: boolean
+          description: Its end date has passed
+        last_used_on:
+          type: string
+          nullable: true
+          description: The day (UTC, YYYY-MM-DD) the token was last accepted
+    CreatedAccessToken:
+      allOf:
+        - $ref: '#/components/schemas/AccessToken'
+        - type: object
+          required:
+            - token
+          properties:
+            token:
+              type: string
+    CreateAccessTokenRequest:
+      type: object
+      required:
+        - name
+        - spaces
+        - current_password
+      properties:
+        name:
+          type: string
+          description: Trimmed, 1 to 100 characters, no control character
+        level:
+          allOf:
+            - $ref: '#/components/schemas/AccessTokenLevel'
+          description: Optional, `change` by default
+        spaces:
+          type: array
+          items:
+            type: string
+          description: Slugs of the account's spaces, at least one
+        lifetime:
+          type: string
+          enum: [30d, 90d, 1y, none]
+          description: Optional, `90d` by default
+        current_password:
+          type: string

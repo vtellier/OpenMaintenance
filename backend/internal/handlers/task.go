@@ -184,14 +184,7 @@ func (h *Handler) CreateTask(ctx echo.Context, slug string, params generated.Cre
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
-	if task.EquipmentID <= 0 {
-		return ctx.JSON(400, map[string]string{"error": "equipment_id is required and must be a positive integer"})
-	}
-
-	if task.Kind == "" {
-		task.Kind = models.KindInterval
-	}
-	if _, err := validateTask(h.DB, space.ID, task); err != nil {
+	if _, err := checkNewTask(h.DB, space.ID, task); err != nil {
 		return answerInvalidTask(ctx, err)
 	}
 
@@ -232,10 +225,58 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int, params generated.UpdateTa
 	}
 	task.ID = id
 
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
 	existing, spaceID, ok, err := h.loadTask(ctx, id)
 	if !ok {
 		return err
 	}
+	return h.editTask(ctx, spaceID, existing, task, today)
+}
+
+const errHiddenHoursInterval = "hours_interval cannot be changed while the equipment does not track hours"
+
+// PatchTask changes the fields the request sends and keeps the others, by the
+// rules of UpdateTask.
+func (h *Handler) PatchTask(ctx echo.Context, id int, params generated.PatchTaskParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+	changes, ok, err := readChanges(ctx)
+	if !ok {
+		return err
+	}
+
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
+	existing, spaceID, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
+	}
+	equipment, err := dbpackage.GetEquipment(h.DB, existing.EquipmentID)
+	if err != nil {
+		return err
+	}
+	current := *existing
+	if !equipment.TracksHours {
+		// The hidden hours interval is not the request's: editTask keeps it.
+		if _, sent := changes["hours_interval"]; sent {
+			return ctx.JSON(400, map[string]string{"error": errHiddenHoursInterval})
+		}
+		current.HoursInterval = nil
+	}
+	task := new(models.Task)
+	if err := overlay(current, changes, task); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	task.ID = id
+	return h.editTask(ctx, spaceID, existing, task, today)
+}
+
+// editTask checks and stores the edit of the task existing, in the space
+// spaceID, and answers it. The caller holds h.rowEdits.
+func (h *Handler) editTask(ctx echo.Context, spaceID int64, existing, task *models.Task, today time.Time) error {
 	// The kind is fixed at creation: none sent keeps it, another is refused.
 	if task.Kind == "" {
 		task.Kind = existing.Kind
@@ -299,10 +340,23 @@ func answerInvalidTask(ctx echo.Context, err error) error {
 	return err
 }
 
+// checkNewTask checks a task to create, alone or in a batch: it names an
+// equipment, is an interval task unless it says otherwise, and passes
+// validateTask.
+func checkNewTask(conn dbReader, spaceID int64, task *models.Task) (*models.Equipment, error) {
+	if task.EquipmentID <= 0 {
+		return nil, refusal("equipment_id is required and must be a positive integer")
+	}
+	if task.Kind == "" {
+		task.Kind = models.KindInterval
+	}
+	return validateTask(conn, spaceID, task)
+}
+
 // validateTask checks a task's fields against its kind (see "Task kinds" in
 // doc/data-model.md), then that its equipment exists, whatever its kind and
 // intervals, and returns it. An empty current_expiry_date reads as none.
-func validateTask(db *sql.DB, spaceID int64, task *models.Task) (*models.Equipment, error) {
+func validateTask(db dbReader, spaceID int64, task *models.Task) (*models.Equipment, error) {
 	if err := validateTaskFields(task); err != nil {
 		return nil, err
 	}
@@ -369,9 +423,20 @@ func validateTaskIntervals(task *models.Task) error {
 	return nil
 }
 
-func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
+func (h *Handler) DeleteTask(ctx echo.Context, id int, params generated.DeleteTaskParams) error {
+	// As DeleteIntervention does, so that the jobs compared are those deleted.
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
 	if _, _, ok, err := h.loadTask(ctx, id); !ok {
 		return err
+	}
+	report := params.ReportReadingInDoubt != nil && *params.ReportReadingInDoubt
+	var jobs []models.Intervention
+	if report {
+		var err error
+		if jobs, err = dbpackage.ListInterventionsByTask(h.DB, id); err != nil {
+			return err
+		}
 	}
 	if err := dbpackage.DeleteTask(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -379,7 +444,16 @@ func (h *Handler) DeleteTask(ctx echo.Context, id int) error {
 		}
 		return err
 	}
-	return ctx.NoContent(204)
+	if !report {
+		return ctx.NoContent(204)
+	}
+	answer := deletedRecord{}
+	for i := range jobs {
+		if answer.ReadingInDoubt = h.readingInDoubtAfter(&jobs[i]); answer.ReadingInDoubt != nil {
+			break
+		}
+	}
+	return ctx.JSON(200, answer)
 }
 
 // setAsideInput is the body of PUT /api/tasks/{id}/set-aside. The fields are

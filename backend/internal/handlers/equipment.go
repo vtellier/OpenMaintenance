@@ -87,11 +87,55 @@ func (h *Handler) UpdateEquipment(ctx echo.Context, id int) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
 	existing, ok, err := h.loadEquipment(ctx, id)
 	if !ok {
 		return err
 	}
+	return h.editEquipment(ctx, existing, input)
+}
 
+// PatchEquipment changes the fields the request sends and keeps the others,
+// by the rules of UpdateEquipment. The row is read, completed and written
+// under the lock that every edit takes, so that no edit is lost to another.
+func (h *Handler) PatchEquipment(ctx echo.Context, id int) error {
+	changes, ok, err := readChanges(ctx)
+	if !ok {
+		return err
+	}
+	// An empty reading or switch is no value: it changes nothing.
+	for _, field := range []string{"hours", "tracks_hours"} {
+		if changes[field] == nil {
+			delete(changes, field)
+		}
+	}
+
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
+	existing, ok, err := h.loadEquipment(ctx, id)
+	if !ok {
+		return err
+	}
+	if _, reading := changes["hours"]; reading && (existing.TracksHours || changes["tracks_hours"] != true) {
+		return ctx.JSON(400, map[string]string{"error": "hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app.", "code": readingNotFirstCode})
+	}
+
+	current := *existing
+	// The reading kept from an earlier tracking is not sent back: it would be
+	// taken as a new one, and dated today.
+	current.Hours = nil
+	input := new(models.Equipment)
+	if err := overlay(current, changes, input); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	return h.editEquipment(ctx, existing, input)
+}
+
+// editEquipment checks and stores the metadata of an equipment that exists.
+// The caller holds h.rowEdits.
+func (h *Handler) editEquipment(ctx echo.Context, existing *models.Equipment, input *models.Equipment) error {
+	id := existing.ID
 	if err := requireName(&input.Name); err != nil {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
@@ -303,10 +347,21 @@ func checkInputHours(in *models.Equipment) error {
 	return hourmeter.CheckReading(*in.Hours)
 }
 
+// readingLowerCode is the code of a reading refused as lower than the current
+// one, which the MCP server explains to an agent.
+const readingLowerCode = "reading_lower"
+
+// readingNotFirstCode names the refusal of a reading sent with the metadata of
+// an equipment whose hour-meter is already on.
+const readingNotFirstCode = "reading_not_first"
+
 // hourMeterError answers an hourmeter error: a broken hour-meter rule is a
 // bad request with its reason, anything else a server error.
 func hourMeterError(ctx echo.Context, err error) error {
-	if errors.Is(err, hourmeter.ErrBackwards) || errors.Is(err, hourmeter.ErrNotTracked) ||
+	if errors.Is(err, hourmeter.ErrBackwards) {
+		return ctx.JSON(400, map[string]string{"error": err.Error(), "code": readingLowerCode})
+	}
+	if errors.Is(err, hourmeter.ErrNotTracked) ||
 		errors.Is(err, hourmeter.ErrNegative) {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
