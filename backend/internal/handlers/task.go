@@ -225,10 +225,58 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int, params generated.UpdateTa
 	}
 	task.ID = id
 
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
 	existing, spaceID, ok, err := h.loadTask(ctx, id)
 	if !ok {
 		return err
 	}
+	return h.editTask(ctx, spaceID, existing, task, today)
+}
+
+const errHiddenHoursInterval = "hours_interval cannot be changed while the equipment does not track hours"
+
+// PatchTask changes the fields the request sends and keeps the others, by the
+// rules of UpdateTask.
+func (h *Handler) PatchTask(ctx echo.Context, id int, params generated.PatchTaskParams) error {
+	today, err := h.clientToday(params.Today)
+	if err != nil {
+		return answerInvalidTask(ctx, err)
+	}
+	changes, ok, err := readChanges(ctx)
+	if !ok {
+		return err
+	}
+
+	h.rowEdits.Lock()
+	defer h.rowEdits.Unlock()
+	existing, spaceID, ok, err := h.loadTask(ctx, id)
+	if !ok {
+		return err
+	}
+	equipment, err := dbpackage.GetEquipment(h.DB, existing.EquipmentID)
+	if err != nil {
+		return err
+	}
+	current := *existing
+	if !equipment.TracksHours {
+		// The hidden hours interval is not the request's: editTask keeps it.
+		if _, sent := changes["hours_interval"]; sent {
+			return ctx.JSON(400, map[string]string{"error": errHiddenHoursInterval})
+		}
+		current.HoursInterval = nil
+	}
+	task := new(models.Task)
+	if err := overlay(current, changes, task); err != nil {
+		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	}
+	task.ID = id
+	return h.editTask(ctx, spaceID, existing, task, today)
+}
+
+// editTask checks and stores the edit of the task existing, in the space
+// spaceID, and answers it. The caller holds h.rowEdits.
+func (h *Handler) editTask(ctx echo.Context, spaceID int64, existing, task *models.Task, today time.Time) error {
 	// The kind is fixed at creation: none sent keeps it, another is refused.
 	if task.Kind == "" {
 		task.Kind = existing.Kind

@@ -197,3 +197,49 @@ func TestMCPRecord_AChangeThatLeavesTheReadingInDoubtSaysSo(t *testing.T) {
 		t.Errorf("an agent lowered the reading: %v", got["hours"])
 	}
 }
+
+func TestMCPRecord_UpdatesOnlyWhatATaskCallSends(t *testing.T) {
+	w := newMCPWorld(t)
+	engine := w.add(t, w.alice, "/api/spaces/my-space/equipments", args{"name": "Engine", "tracks_hours": true, "hours": 40})
+	oil := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Oil", "equipment_id": engine, "description": "p. 12", "months_interval": 12, "hours_interval": 100})
+	cartridge := w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Cartridge", "equipment_id": engine, "kind": "expiry", "current_expiry_date": day(10)})
+	session := w.writer(t)
+
+	out := answer(t, session, "update_task", args{"id": oil, "name": "Oil and filter"})
+
+	same(t, "the answer", out["task"], w.task(t, oil))
+	if got := w.task(t, oil); got["name"] != "Oil and filter" || got["description"] != "p. 12" || got["months_interval"] != 12.0 || got["hours_interval"] != 100.0 {
+		t.Errorf("stored: %v", got)
+	}
+	answer(t, session, "update_task", args{"id": oil, "description": "", "months_interval": nil})
+	if got := w.task(t, oil); got["description"] != "" || got["months_interval"] != nil || got["hours_interval"] != 100.0 {
+		t.Errorf("cleared: %v", got)
+	}
+	out = answer(t, session, "update_task", args{"id": cartridge, "today": day(1)})
+	if got := out["task"].(map[string]any); got["due_in_days"] != 9.0 {
+		t.Errorf("today: %v", got)
+	}
+	answer(t, session, "update_task", args{"id": cartridge, "current_expiry_date": ""})
+	if got := w.task(t, cartridge); got["current_expiry_date"] != nil {
+		t.Errorf("cleared: %v", got)
+	}
+
+	before := w.task(t, oil)
+	for _, tt := range []struct {
+		arguments args
+		want      string
+	}{
+		{args{"name": ""}, "Name is required"},
+		{args{"hours_interval": nil}, "at least one of hours_interval or months_interval must be set"},
+		{args{"current_expiry_date": day(3)}, "current_expiry_date is only for expiry tasks"},
+	} {
+		tt.arguments["id"] = oil
+		if got := refusalOf(t, session, "update_task", tt.arguments); got != tt.want {
+			t.Errorf("%v: %q, want %q", tt.arguments, got, tt.want)
+		}
+	}
+	// What cannot change is not a field of the tool.
+	refusalOf(t, session, "update_task", args{"id": oil, "kind": "expiry"})
+	refusalOf(t, session, "update_task", args{"id": oil, "equipment_id": engine})
+	same(t, "after the refusals", w.task(t, oil), before)
+}

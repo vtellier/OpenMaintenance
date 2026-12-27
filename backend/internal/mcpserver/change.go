@@ -240,3 +240,29 @@ func readingInDoubt(hours float64) string {
 	return "The equipment's hour-meter reading is still " + strconv.FormatFloat(hours, 'f', -1, 64) +
 		" h, and no intervention records it any more. Tell the user to check it in the app, where a wrong reading is corrected."
 }
+
+type updateTaskIn struct {
+	ID                int     `json:"id" jsonschema:"the task's id, as list_tasks or search gives it"`
+	Name              *string `json:"name,omitempty"`
+	Description       *string `json:"description,omitempty" jsonschema:"details, such as the page of the manual"`
+	MonthsInterval    *int    `json:"months_interval,omitempty" jsonschema:"due again after this many months"`
+	HoursInterval     *int    `json:"hours_interval,omitempty" jsonschema:"due again after this many hours of the hour-meter; only on an equipment with tracks_hours"`
+	CurrentExpiryDate *string `json:"current_expiry_date,omitempty" jsonschema:"expiry tasks only: the expiry date (YYYY-MM-DD) of the part fitted now, only as the user gives it"`
+	Today             string  `json:"today,omitempty" jsonschema:"the user's own current date (YYYY-MM-DD), for their timezone"`
+}
+
+var updateTask = define(Change, "update_task",
+	"Change fields of a task; those you do not send are kept. Send \"\" to clear the description or current_expiry_date, and null to clear an interval; an interval task keeps at least one. Its kind and its equipment cannot change.",
+	[]string{"PATCH /tasks/:id"},
+	func(ctx context.Context, api call, in updateTaskIn) (out oneTask, err error) {
+		changes, err := sent(ctx)
+		if err != nil {
+			return out, err
+		}
+		delete(changes, "id")
+		delete(changes, "today")
+		if err = api(ctx, http.MethodPatch, dated(idPath("tasks", in.ID, ""), in.Today), changes, &out.Task); err == nil {
+			withoutFiles(out.Task)
+		}
+		return out, err
+	})

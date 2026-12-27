@@ -24,7 +24,7 @@ var dataRoutes = []string{
 	"GET /spaces/:slug/tasks", "POST /spaces/:slug/tasks",
 	"POST /spaces/:slug/tasks/batch",
 	"GET /spaces/:slug/search",
-	"GET /tasks/:id", "PUT /tasks/:id", "DELETE /tasks/:id",
+	"GET /tasks/:id", "PUT /tasks/:id", "PATCH /tasks/:id", "DELETE /tasks/:id",
 	"PUT /tasks/:id/set-aside", "DELETE /tasks/:id/set-aside",
 	"GET /tasks/:task_id/interventions",
 	"GET /spaces/:slug/interventions",

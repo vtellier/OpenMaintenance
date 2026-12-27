@@ -1172,6 +1172,43 @@ paths:
           description: Invalid input
         '404':
           description: Task not found
+    patch:
+      operationId: patchTask
+      summary: Change some fields of a task
+      description: >-
+        Change the fields sent, and keep the others. The task is read and
+        written as one step, so that two requests changing different fields at
+        the same time both apply. The rules are those of PUT on the same path.
+        "" clears the description or current_expiry_date, and null an
+        interval. While the task's equipment does not track hours, sending
+        hours_interval is refused and the stored one is kept.
+      tags:
+        - Task
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: ID of the task
+        - $ref: '#/components/parameters/Today'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskPatch'
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid input, as PUT refuses it
+        '404':
+          description: Task not found
     delete:
       operationId: deleteTask
       summary: Delete a task
@@ -4065,6 +4102,32 @@ components:
           description: >-
             Expiry tasks only, rejected on an interval task: the expiry date of the part already fitted when
             the task is created. Used only while the task has no intervention.
+    TaskPatch:
+      type: object
+      description: The fields to change, each as in TaskInput; those left out are kept.
+      properties:
+        equipment_id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        kind:
+          type: string
+          enum:
+            - interval
+            - expiry
+        hours_interval:
+          type: integer
+          minimum: 1
+          nullable: true
+        months_interval:
+          type: integer
+          minimum: 1
+          nullable: true
+        current_expiry_date:
+          type: string
+          nullable: true
     TaskBatchInput:
       type: object
       required:
