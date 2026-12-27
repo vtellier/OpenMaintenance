@@ -39,6 +39,9 @@ export const MONTH_ABBREVIATIONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'J
  * the text cannot be misread whatever the reader's country (doc/gui/design.md,
  * "Dates and numbers"). The names are fixed English: the localisation settings
  * are not built. '' when there is none.
+ *
+ * This function is deprecated for slice 2A of issue #389. Use the locale-aware
+ * formatCalendarDate from '@/lib/locale' instead.
  */
 export function formatCalendarDate(date: CalendarDate | null | undefined, now: Date = new Date()): string {
   if (date == null || !isCalendarDate(date)) return ''
@@ -50,6 +53,8 @@ export function formatCalendarDate(date: CalendarDate | null | undefined, now: D
   const gap = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / MS_PER_DAY)
   return gap > 0 && gap <= 120 ? text : text + ' ' + year
 }
+
+
 
 /**
  * A calendar date as "1 Jan 2025": the day, the month and the year, the year

@@ -330,7 +330,7 @@ function numberLocale(locale: Locale): string {
  * Get the no-break space character.
  * U+00A0 is the Unicode no-break space.
  */
-const NBSP = '\u00A0'
+export const NBSP = '\u00A0'
 
 /**
  * Format a date with month in letters, using the locale's order.
@@ -481,4 +481,97 @@ export function formatHours(hours: number | null | undefined, locale: Locale): s
   
   const formattedNumber = formatter.format(rounded)
   return `${formattedNumber}${NBSP}h`
+}
+
+/**
+ * Calendar date type: a day on the calendar as 'YYYY-MM-DD'.
+ * This is imported here to avoid circular dependencies with calendar-date.ts.
+ */
+export type CalendarDate = string
+
+/**
+ * Text shown for a calendar date using the locale's format and month names.
+ * The month is always in letters, in the locale's order, and the year follows
+ * the rule from gui/design.md: shown when the date is not in the current year,
+ * or when it is more than 120 days ahead across New Year. Calendar dates are
+ * timezone-safe: they are always interpreted at UTC midnight. '' when there
+ * is none.
+ * 
+ * This is the locale-aware version for slice 2A of issue #389.
+ * 
+ * @param date - The calendar date as 'YYYY-MM-DD'
+ * @param now - The reference date for determining the current year (defaults to now)
+ * @param locale - The locale to use for formatting (defaults to English/US if not provided)
+ * @returns The formatted date string
+ */
+export function formatCalendarDate(
+  date: CalendarDate | null | undefined,
+  now: Date = new Date(),
+  locale?: Locale,
+): string {
+  // Default to English/US if no locale provided
+  const effectiveLocale: Locale = locale ?? { language: 'en', region: 'US' }
+  if (date == null || !isValidCalendarDate(date)) return ''
+  
+  // Convert calendar date to Date at UTC midnight for timezone safety
+  const utcDate = new Date(date + 'T00:00:00Z')
+  
+  // Get the effective locale string for date formatting
+  const effectiveLocaleString = dateLocale(effectiveLocale)
+  
+  // Get the year from the calendar date (UTC to ensure timezone safety)
+  const dateYear = utcDate.getUTCFullYear()
+  const nowYear = now.getFullYear()
+  
+  // Check if the date is in the current calendar year
+  if (dateYear === nowYear) {
+    // Same year - don't show year
+    const formatter = new Intl.DateTimeFormat(effectiveLocaleString, {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    })
+    return formatter.format(utcDate)
+  }
+  
+  // Different year - check the 120-day rule
+  // Count whole days from the local today (using UTC to avoid timezone shifts)
+  const nowAtMidnight = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const dateAtMidnight = Date.UTC(dateYear, utcDate.getUTCMonth(), utcDate.getUTCDate())
+  const gap = Math.round((dateAtMidnight - nowAtMidnight) / (24 * 60 * 60 * 1000))
+  
+  if (gap > 0 && gap <= 120) {
+    // Date is within the next 120 days across New Year - don't show year
+    const formatter = new Intl.DateTimeFormat(effectiveLocaleString, {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    })
+    return formatter.format(utcDate)
+  }
+  
+  // Show year
+  const formatter = new Intl.DateTimeFormat(effectiveLocaleString, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+  return formatter.format(utcDate)
+}
+
+/**
+ * Check if a string is a valid calendar date in 'YYYY-MM-DD' format.
+ */
+function isValidCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const d = new Date(value + 'T00:00:00Z')
+  return !isNaN(d.getTime()) && formatCalendarDateAsString(d) === value
+}
+
+/**
+ * Format a Date at UTC midnight as 'YYYY-MM-DD'.
+ */
+function formatCalendarDateAsString(d: Date): string {
+  return d.toISOString().substring(0, 10)
 }
