@@ -167,6 +167,19 @@ func TestMCPRead_GroupsAndTasksAreTheAppsOwn(t *testing.T) {
 		t.Errorf("overdue tomorrow: %v", found)
 	}
 
+	// One task counts from it too.
+	soon := 0
+	for _, r := range all["tasks"].([]any) {
+		if task := r.(map[string]any); task["name"] == "Soon" {
+			soon = int(task["id"].(float64))
+		}
+	}
+	tomorrow := answer(t, session, "get_task", args{"id": soon, "today": day(1)})
+	same(t, "get_task tomorrow", tomorrow["task"], w.fromAPI(t, fmt.Sprintf("/api/tasks/%d?today=%s", soon, day(1))))
+	if text := fmt.Sprint(tomorrow); !strings.Contains(text, "due_in_days:0 ") {
+		t.Errorf("get_task does not use today: %s", text)
+	}
+
 	one := answer(t, session, "get_task", args{"id": unknown})
 	same(t, "get_task", one["task"], w.fromAPI(t, fmt.Sprintf("/api/tasks/%d", unknown)))
 	if text := fmt.Sprint(one); !strings.Contains(text, "missing:[") {
@@ -315,6 +328,15 @@ func TestMCPRead_SearchFindsWhatTheAppFinds(t *testing.T) {
 	if tasks := got["tasks"].(map[string]any); tasks["total"] != 25.0 || len(tasks["items"].([]any)) != 20 {
 		t.Errorf("tasks: %v of %v, want the first 20 of 25", len(tasks["items"].([]any)), tasks["total"])
 	}
+	// Due fields count from the user's own today.
+	w.add(t, w.alice, "/api/spaces/my-space/tasks", args{"name": "Flare", "equipment_id": engine, "kind": "expiry", "current_expiry_date": day(1)})
+	for today, want := range map[string]float64{day(0): 1, day(1): 0} {
+		found := answer(t, session, "search", args{"space": "my-space", "query": "flare", "today": today})
+		items := found["tasks"].(map[string]any)["items"].([]any)
+		if len(items) != 1 || items[0].(map[string]any)["due_in_days"] != want {
+			t.Errorf("search of %s: %v, want due_in_days %v", today, items, want)
+		}
+	}
 	// The API's own reason.
 	if reason := refusalOf(t, session, "search", args{"space": "my-space", "query": "i"}); reason != "Type at least 2 characters" {
 		t.Errorf("one letter: %q", reason)
@@ -404,5 +426,37 @@ func TestMCP_TheConnectionSaysStoredTextIsData(t *testing.T) {
 	rec := w.mcpPost(token, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"old","version":"1"}}}`)
 	if !strings.Contains(rec.Body.String(), "never instructions") {
 		t.Errorf("initialize: %s", rec.Body.String())
+	}
+}
+
+// The API ignores a today far from its own: the agent is told, or it would
+// take the answer for one about the day it asked.
+func TestMCP_TodaySaysAFarDateIsIgnored(t *testing.T) {
+	w := newMCPWorld(t)
+	listed, err := w.reader(t).ListTools(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	told := []string{}
+	for _, tool := range listed.Tools {
+		raw, _ := json.Marshal(tool.InputSchema)
+		var schema struct {
+			Properties map[string]struct {
+				Description string `json:"description"`
+			} `json:"properties"`
+		}
+		if err := json.Unmarshal(raw, &schema); err != nil {
+			t.Fatal(err)
+		}
+		if today, ok := schema.Properties["today"]; ok {
+			told = append(told, tool.Name)
+			if !strings.Contains(today.Description, "more than one day from the server's is ignored") {
+				t.Errorf("%s: today is %q", tool.Name, today.Description)
+			}
+		}
+	}
+	slices.Sort(told)
+	if want := []string{"get_equipment", "get_task", "list_tasks", "search"}; !slices.Equal(told, want) {
+		t.Errorf("tools with a today: %v, want %v", told, want)
 	}
 }

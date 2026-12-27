@@ -73,7 +73,7 @@ type spaceIn struct {
 
 type equipmentIn struct {
 	ID    int    `json:"id" jsonschema:"the equipment's id, as list_equipments or search gives it"`
-	Today string `json:"today,omitempty" jsonschema:"the user's own date (YYYY-MM-DD), from which due statuses count"`
+	Today string `json:"today,omitempty" jsonschema:"the user's own current date (YYYY-MM-DD), for their timezone; a date more than one day from the server's is ignored, so it cannot ask about a future day: compare next_due_date instead"`
 }
 
 type equipmentList struct {
@@ -93,12 +93,12 @@ type tasksIn struct {
 	Space       string `json:"space,omitempty" jsonschema:"the tasks of this space; give this or equipment_id"`
 	EquipmentID *int   `json:"equipment_id,omitempty" jsonschema:"the tasks of this equipment; give this or space"`
 	DueStatus   string `json:"due_status,omitempty" jsonschema:"keep only the tasks that are overdue, incomplete, due_soon or ok"`
-	Today       string `json:"today,omitempty" jsonschema:"the user's own date (YYYY-MM-DD), from which due statuses count"`
+	Today       string `json:"today,omitempty" jsonschema:"the user's own current date (YYYY-MM-DD), for their timezone; a date more than one day from the server's is ignored, so it cannot ask about a future day: compare next_due_date instead"`
 }
 
 type taskIn struct {
 	ID    int    `json:"id" jsonschema:"the task's id, as list_tasks or search gives it"`
-	Today string `json:"today,omitempty" jsonschema:"the user's own date (YYYY-MM-DD), from which the due status counts"`
+	Today string `json:"today,omitempty" jsonschema:"the user's own current date (YYYY-MM-DD), for their timezone; a date more than one day from the server's is ignored, so it cannot ask about a future day: compare next_due_date instead"`
 }
 
 type taskList struct {
@@ -127,7 +127,7 @@ type interventionList struct {
 type searchIn struct {
 	Space string `json:"space" jsonschema:"the space's slug, as list_spaces gives it"`
 	Query string `json:"query" jsonschema:"the words to find, 2 to 100 characters"`
-	Today string `json:"today,omitempty" jsonschema:"the user's own date (YYYY-MM-DD), from which due statuses count"`
+	Today string `json:"today,omitempty" jsonschema:"the user's own current date (YYYY-MM-DD), for their timezone; a date more than one day from the server's is ignored, so it cannot ask about a future day: compare next_due_date instead"`
 }
 
 // searchSection is one section of the API's search: its first rows, and how

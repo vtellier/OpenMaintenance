@@ -104,7 +104,7 @@ The read tools are allowed at every level, and marked read-only with the protoco
 
 - **`space`** is a slug, from `list_spaces`. `list_tasks` takes one of its two places, and `list_interventions` one of its three: none or more than one is refused.
 - **Rows are the API's**: due status, next due date, amounts left, missing values, set-aside and total hours are those the app computes ([data-model.md](./data-model.md)). A set-aside task keeps its due status, and carries `set_aside`.
-- **`today`** (`YYYY-MM-DD`) is the user's own date, as on the API: due statuses count from it. Without it they count from the UTC date.
+- **`today`** (`YYYY-MM-DD`) is the user's own date, as on the API: due statuses count from it. Without it they count from the UTC date. A date more than one day from the server's UTC date is ignored, so it cannot ask about a future day: compare `next_due_date` instead ([data-model.md](./data-model.md#driving-trigger-and-amount)).
 - **`due_status`** keeps the tasks that are `overdue`, `incomplete`, `due_soon` or `ok`. The tasks of a decommissioned equipment have none, so it leaves them out.
 - **Interventions come 50 at a time**; `limit` asks for 1 to 200. When `more` is true, `next_cursor` goes in the `cursor` of the same call to get the next ones. `total` counts the whole list. A row logged between two calls does not shift the next ones.
 - **Search answers the first 20 rows of each section**, with the section's `total`. More words narrow it.
