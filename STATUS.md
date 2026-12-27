@@ -337,3 +337,10 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **How tools work:** they call the API's handlers in process, as the token's account; a tool declares its level and its routes; its cases go in `backend/mcp_test.go`.
 - **Decided:** JSON-RPC batches and `subscriptions/listen` refused; `remove-second-factor` leaves tokens; name 1 to 100 characters.
 - **Next:** review and merge; #371 and #372 in parallel. The log line per change and the instructions to agents come with the first tool that changes something.
+
+## 2026-12-27 — AFK night: v3.4.0, AI agents over MCP (issue #369)
+
+- **Landed (release branch):** #370-#375 (PRs #377-#382): access tokens and `/mcp`, the AI agents page in Settings, read, create, change, log and delete tools; schema 21; no issue stopped.
+- **Decided, to confirm (listed in the release PR):** `update_*` tools are marked destructive; a comment edit can raise a reading; `delete_task` gives no reading-in-doubt warning.
+- **Seen in CI:** `search-page.spec.ts` (100-character limit) failed once with React error #185, then passed; may be a real bug.
+- **Next:** review and merge the release PR with a merge commit, test the upgrade on a copy of the database, then #376 (try the real Claude and Mistral).
