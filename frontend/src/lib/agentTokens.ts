@@ -5,7 +5,7 @@ import type { CreatedAccessToken } from '@generated/api/models/CreatedAccessToke
 import type { SessionInfo } from '@generated/api/models/SessionInfo'
 import type { Space } from '@generated/api/models/Space'
 import { failureOf } from '@/lib/accountFailure'
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import { formatTimestampDate } from '@/lib/timestamp'
 
 // Settings → AI agents (doc/gui/settings.md, "AI agents page"; the rules of
@@ -40,7 +40,7 @@ export function tokenRowOf(token: AccessToken, now: Date = new Date()): TokenRow
     access: levelLabels[token.level],
     spaces: token.spaces.length === 0 ? 'No space left' : token.spaces.map(s => s.name).join(', '),
     end,
-    lastUse: token.lastUsedOn === null ? 'Never used' : 'Last used ' + formatCalendarDate(token.lastUsedOn, now),
+    lastUse: token.lastUsedOn === null ? 'Never used' : 'Last used ' + formatCalendarDate(token.lastUsedOn, now, detectLocale()),
   }
 }
 

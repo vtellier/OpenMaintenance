@@ -1,7 +1,8 @@
 import type { SetAsideInput, SetAsideInputReasonEnum } from '@generated/api/models/SetAsideInput'
 import type { Task } from '@generated/api/models/Task'
-import { apiToday, formatCalendarDate, optionalApiDate, toApiDate } from '@/lib/calendar-date'
+import { apiToday, optionalApiDate, toApiDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import { extractErrorMessage } from '@/lib/format'
 import type { SetAsideRow, TaskRow } from '@/lib/rows'
 import { byUrgency } from '@/lib/urgency'
@@ -48,7 +49,7 @@ export function setAsideNoteTitle(reason: SetAsideReason): string {
 export function setAsideNoteDetail(aside: SetAsideRow, now: Date = new Date()): string {
   const parts: string[] = []
   if (aside.note) parts.push(aside.note)
-  if (aside.until) parts.push('back on ' + formatCalendarDate(aside.until, now))
+  if (aside.until) parts.push('back on ' + formatCalendarDate(aside.until, now, detectLocale()))
   return parts.join(', ')
 }
 
@@ -221,7 +222,7 @@ export function setAsideSections(tasks: readonly TaskRow[]): SetAsideSection[] {
  */
 export function setAsideRowSubtitle(aside: SetAsideRow, equipmentName: string, now: Date = new Date()): string {
   const parts = [equipmentName, aside.note || reasonLabel(aside.reason)].filter(part => part !== '')
-  if (aside.until) parts.push('back on ' + formatCalendarDate(aside.until, now))
+  if (aside.until) parts.push('back on ' + formatCalendarDate(aside.until, now, detectLocale()))
   return parts.join(' · ')
 }
 

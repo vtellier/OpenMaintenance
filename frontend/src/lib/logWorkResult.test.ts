@@ -29,11 +29,11 @@ const NOW = new Date('2026-06-24T12:00:00Z')
 describe('nextDateText: the right-hand text of a saved task', () => {
   it('reads the next date and the next hours, joined with "or"', () => {
     const t = task({ id: 1, name: 'Oil change', dueStatus: 'ok', dueTrigger: 'months', dueInDays: 30, nextDueDate: '2026-07-24', nextDueHours: 612 })
-    expect(nextDateText(t, NOW)).toBe('Next: 24 Jul or 612 h')
+    expect(nextDateText(t, NOW)).toBe('Next: Jul 24 or 612 h')
   })
 
   it('reads the next date alone, or the next hours alone', () => {
-    expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueDate: '2026-07-24' }), NOW)).toBe('Next: 24 Jul')
+    expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueDate: '2026-07-24' }), NOW)).toBe('Next: Jul 24')
     expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueHours: 612 }), NOW)).toBe('Next: 612 h')
   })
 
@@ -66,7 +66,7 @@ describe('resultLines: one line per saved job, in the order saved', () => {
   it('names each task with its equipment and its next date', () => {
     const lines = resultLines(saved, [oilTask], [engine, winch], NOW)
     expect(lines).toHaveLength(2)
-    expect(lines[0]).toEqual({ key: '41', name: 'Oil change', equipmentName: 'Main Engine', text: 'Next: 24 Jul' })
+    expect(lines[0]).toEqual({ key: '41', name: 'Oil change', equipmentName: 'Main Engine', text: 'Next: Jul 24' })
   })
 
   it('reads a one-off repair "In the history"', () => {

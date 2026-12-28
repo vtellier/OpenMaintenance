@@ -95,7 +95,7 @@ describe('searchRowOf', () => {
     const row = searchRowOf('tasks', item({
       id: 7, name: 'Hull check', equipmentName: 'Old dinghy', decommissionedAt: new Date('2024-03-03T00:00:00Z'),
     }), 'my-space')
-    expect(row.equipmentLine).toBe('Old dinghy · Out of service since 3 Mar 2024')
+    expect(row.equipmentLine).toBe('Old dinghy · Out of service since Mar 3, 2024')
     expect(row.value).toBeNull()
   })
 
@@ -106,7 +106,7 @@ describe('searchRowOf', () => {
     expect(inService.icon).toBe('gear')
 
     const out = searchRowOf('equipments', item({ id: 4, name: 'Old dinghy', decommissionedAt: new Date('2024-03-03T00:00:00Z') }), 'my-space')
-    expect(out.equipmentLine).toBe('Out of service since 3 Mar 2024')
+    expect(out.equipmentLine).toBe('Out of service since Mar 3, 2024')
   })
 
   it('a past work row opens the past-work page, shows its date and a check mark without a photo', () => {
@@ -114,7 +114,7 @@ describe('searchRowOf', () => {
       id: 9, name: 'Oil change', equipmentName: 'Engine', date: new Date('2024-03-03T00:00:00Z'),
     }), 'my-space')
     expect(row.href).toBe('/s/my-space/history/9')
-    expect(row.value).toEqual({ text: '3 Mar 2024' })
+    expect(row.value).toEqual({ text: 'Mar 3, 2024' })
     expect(row.checkMark).toBe(true)
 
     const withPhoto = searchRowOf('interventions', item({ id: 9, name: 'Oil change', date: new Date('2024-03-03T00:00:00Z'), photoUrl: '/api/x.jpg' }), 'my-space')

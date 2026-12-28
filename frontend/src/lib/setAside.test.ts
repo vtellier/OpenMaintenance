@@ -51,9 +51,9 @@ describe('the note of the task page', () => {
   })
 
   it('reads who or what and the return date', () => {
-    expect(setAsideNoteDetail(asideRow({ note: 'Rigger', until: '2027-02-22' }), now)).toBe('Rigger, back on 22 Feb')
+    expect(setAsideNoteDetail(asideRow({ note: 'Rigger', until: '2027-02-22' }), now)).toBe('Rigger, back on Feb 22')
     expect(setAsideNoteDetail(asideRow({ note: 'Rigger' }), now)).toBe('Rigger')
-    expect(setAsideNoteDetail(asideRow({ until: '2027-02-22' }), now)).toBe('back on 22 Feb')
+    expect(setAsideNoteDetail(asideRow({ until: '2027-02-22' }), now)).toBe('back on Feb 22')
     expect(setAsideNoteDetail(asideRow(), now)).toBe('')
   })
 })
@@ -171,10 +171,10 @@ describe('the Can\'t do yet page', () => {
 
   it('reads each row: the equipment, who or what, and the return date', () => {
     expect(setAsideRowSubtitle(asideRow({ note: 'Rigger', until: '2027-02-22' }), 'Life raft', now))
-      .toBe('Life raft · Rigger · back on 22 Feb')
+      .toBe('Life raft · Rigger · back on Feb 22')
     // No who or what: the reason says what the task needs.
     expect(setAsideRowSubtitle(asideRow({ reason: 'part' }), 'Windlass', now)).toBe('Windlass · A part')
-    expect(setAsideRowSubtitle(asideRow({ until: '2027-02-22' }), 'Life raft', now)).toBe('Life raft · A professional · back on 22 Feb')
+    expect(setAsideRowSubtitle(asideRow({ until: '2027-02-22' }), 'Life raft', now)).toBe('Life raft · A professional · back on Feb 22')
     // No equipment name (the list could not name it): the line starts with who or what.
     expect(setAsideRowSubtitle(asideRow({ note: 'Rigger' }), '', now)).toBe('Rigger')
   })

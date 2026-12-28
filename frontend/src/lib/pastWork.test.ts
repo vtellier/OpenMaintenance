@@ -11,13 +11,13 @@ const ORIGIN = 'http://localhost:5173'
 const h = (n: number) => new Intl.NumberFormat().format(n) + ' h'
 
 describe('doneOnText', () => {
-  it('reads "Done on 24 Apr", with the year when it is not the current one', () => {
-    expect(doneOnText({ taskId: 12, date: '2026-04-24' }, NOW)).toBe('Done on 24 Apr')
-    expect(doneOnText({ taskId: 12, date: '2025-03-14' }, NOW)).toBe('Done on 14 Mar 2025')
+  it('reads "Done on Apr 24", with the year when it is not the current one', () => {
+    expect(doneOnText({ taskId: 12, date: '2026-04-24' }, NOW)).toBe('Done on Apr 24')
+    expect(doneOnText({ taskId: 12, date: '2025-03-14' }, NOW)).toBe('Done on Mar 14, 2025')
   })
 
   it('adds "· one-off repair" on a one-off repair', () => {
-    expect(doneOnText({ taskId: null, date: '2026-04-24' }, NOW)).toBe('Done on 24 Apr · one-off repair')
+    expect(doneOnText({ taskId: null, date: '2026-04-24' }, NOW)).toBe('Done on Apr 24 · one-off repair')
   })
 })
 
@@ -30,7 +30,7 @@ describe('pastWorkFacts', () => {
       { label: 'Hour meter', value: `${h(2)} (total ${h(1436)})` },
       { label: 'Place', value: 'Yard' },
       { label: 'Done by', value: 'Boatyard' },
-      { label: 'New expiry date', value: '4 Jan 2027' },
+      { label: 'New expiry date', value: 'Jan 4, 2027' },
     ])
   })
 

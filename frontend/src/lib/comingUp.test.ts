@@ -101,13 +101,13 @@ describe('comingUpTimeline, the dated lines', () => {
     expect(first.kind).toBe('due')
     expect(first.dot).toBe(17 / 92)
     expect(first.textAt).toBe(17 / 92)
-    expect(first.text).toBe('1 Apr')
+    expect(first.text).toBe('Apr 1')
     expect(first.color).toBe('warning')
     expect(first.name).toBe('Fuel filter')
     expect(first.equipmentName).toBe('Engine')
     expect(second.kind).toBe('due')
     expect(second.dot).toBe(47 / 92)
-    expect(second.text).toBe('1 May')
+    expect(second.text).toBe('May 1')
     expect(second.color).toBe('muted')
   })
 
@@ -134,7 +134,7 @@ describe('comingUpTimeline, the dated lines', () => {
     expect(line.kind).toBe('return')
     expect(line.dot).toBe(36 / 92)
     expect(line.textAt).toBe(36 / 92)
-    expect(line.text).toBe('20 Apr, back on your list')
+    expect(line.text).toBe('Apr 20, back on your list')
     expect(line.color).toBe('muted')
   })
 
@@ -156,7 +156,7 @@ describe('comingUpTimeline, the dated lines', () => {
     expect(lines.map(l => l.id)).toEqual([1])
     expect(lines[0].kind).toBe('due')
     expect(lines[0].dot).toBe(17 / 92)
-    expect(lines[0].text).toBe('1 Apr or 118 h')
+    expect(lines[0].text).toBe('Apr 1 or 118 h')
     expect(lines[0].color).toBe('warning')
   })
 
@@ -178,7 +178,7 @@ describe('comingUpTimeline, the dated lines', () => {
       { id: 1, name: 'Fire extinguisher', dueStatus: 'due_soon', dueTrigger: 'expiry', dueInDays: 17, nextDueDate: '2026-04-01' },
     ]
     const { lines } = comingUpTimeline(tasks, options())
-    expect(lines[0].text).toBe('Expires 1 Apr')
+    expect(lines[0].text).toBe('Expires Apr 1')
     expect(lines[0].color).toBe('warning')
   })
 
@@ -190,7 +190,7 @@ describe('comingUpTimeline, the dated lines', () => {
     const { lines, axis } = comingUpTimeline(tasks, options({ today: '2026-12-20', period: 6 }))
     expect(axis.end).toBe('2027-06-20')
     expect(axis.months.map(m => m.label)).toEqual(['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'])
-    expect(lines.map(l => l.text)).toEqual(['15 Jan', '1 May 2027'])
+    expect(lines.map(l => l.text)).toEqual(['Jan 15', 'May 1, 2027'])
     expect(lines[0].dot).toBe(26 / 182)
     expect(lines[1].dot).toBe(132 / 182)
   })
@@ -226,7 +226,7 @@ describe('comingUpTimeline, the late lines', () => {
     expect(bothLate.text).toBe('10 h over')
     expect(due.kind).toBe('due')
     expect(due.dot).toBe(64 / 137)
-    expect(due.text).toBe('20 Mar')
+    expect(due.text).toBe('Mar 20')
     expect(due.color).toBe('warning')
   })
 
@@ -477,19 +477,19 @@ describe('comingUpLineLabel', () => {
     kind: 'due',
     dot: 0.2,
     textAt: 0.2,
-    text: '1 Apr',
+    text: 'Apr 1',
     color: 'warning',
     ...partial,
   })
 
   it('reads the task, its equipment and its text', () => {
-    expect(comingUpLineLabel(line({}))).toBe('Fuel filter (Main engine), 1 Apr')
+    expect(comingUpLineLabel(line({}))).toBe('Fuel filter (Main engine), Apr 1')
     expect(comingUpLineLabel(line({ kind: 'late-bar', text: '61 days late', color: 'late' }))).toBe(
       'Fuel filter (Main engine), 61 days late',
     )
   })
 
   it('leaves the equipment out when the list did not give it', () => {
-    expect(comingUpLineLabel(line({ equipmentName: '' }))).toBe('Fuel filter, 1 Apr')
+    expect(comingUpLineLabel(line({ equipmentName: '' }))).toBe('Fuel filter, Apr 1')
   })
 })

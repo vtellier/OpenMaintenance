@@ -1,5 +1,6 @@
 import type { SearchItem, SearchPiece, SearchResults } from '@generated/api'
-import { formatCalendarDate, fromApiDate } from '@/lib/calendar-date'
+import { fromApiDate } from '@/lib/calendar-date'
+import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
 import { documentOpenKind } from '@/lib/equipmentDocuments'
 import type { DocumentOpenKind } from '@/lib/equipmentDocuments'
@@ -174,7 +175,7 @@ export function searchRowOf(kind: SearchKind, item: SearchItem, slug: string): S
   }
   if (kind === 'interventions') {
     const date = fromApiDate(item.date)
-    if (date != null) value = { text: formatCalendarDate(date) }
+    if (date != null) value = { text: formatCalendarDate(date, undefined, detectLocale()) }
   }
   if (kind === 'documents') {
     const url = item.url ?? ''

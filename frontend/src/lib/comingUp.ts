@@ -1,6 +1,7 @@
-import { MONTH_ABBREVIATIONS, addDays, addMonths, compareCalendarDates, dayNumber, firstOfMonth, formatCalendarDate } from '@/lib/calendar-date'
+import { MONTH_ABBREVIATIONS, addDays, addMonths, compareCalendarDates, dayNumber, firstOfMonth } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DO_NEXT_CARDS, doNextTasks } from '@/lib/doNext'
+import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import { formatHours } from '@/lib/format'
 import type { TaskRow } from '@/lib/rows'
 import { timingText } from '@/lib/timingText'
@@ -145,7 +146,7 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
             kind: 'return',
             dot: position(until),
             textAt: position(until),
-            text: formatCalendarDate(until, now) + ', back on your list',
+            text: formatCalendarDate(until, now, detectLocale()) + ', back on your list',
             color: 'muted',
           },
         })
@@ -160,8 +161,8 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
       // Counted in both: its dot, and its hours on the same line.
       const text =
         hours != null
-          ? formatCalendarDate(date, now) + ' or ' + formatHours(hours)
-          : (timingText(task, { now })?.short ?? formatCalendarDate(date, now))
+          ? formatCalendarDate(date, now, detectLocale()) + ' or ' + formatHours(hours)
+          : (timingText(task, { now })?.short ?? formatCalendarDate(date, now, detectLocale()))
       dated.push({ date, line: { ...base, kind: 'due', dot: position(date), textAt: position(date), text, color } })
     }
     // Counted in hours with no date in the period — no date, or one past it:
