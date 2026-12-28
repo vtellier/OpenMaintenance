@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import { formatHours } from '@/lib/format'
 import { saveCorrection } from '@/lib/hoursForm'
 import type { CounterQuestion } from '@/lib/readingDoubt'
@@ -48,7 +48,7 @@ export function CounterQuestionModal({ question, onKeep, onSet }: CounterQuestio
         {error && <div className="flash flash--error">{error}</div>}
         {reading == null
           ? <p className="confirm-text"><strong>{equipmentName}</strong> has no reading yet.</p>
-          : <p className="confirm-text"><strong>{equipmentName}</strong> reads {formatHours(reading)}. Was that read on the new hour meter, fitted on {formatCalendarDate(question.date)}?</p>}
+          : <p className="confirm-text"><strong>{equipmentName}</strong> reads {formatHours(reading)}. Was that read on the new hour meter, fitted on {formatCalendarDate(question.date, undefined, detectLocale())}?</p>}
         <div className="modal__actions">
           <button className="button button--secondary" onClick={onSetReading} disabled={saving}>Set it to {formatHours(meterStart)}</button>
           {/* Keep is the default: focused when the modal opens. */}
