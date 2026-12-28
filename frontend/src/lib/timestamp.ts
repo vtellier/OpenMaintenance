@@ -1,4 +1,4 @@
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { detectLocale, formatCalendarDate } from '@/lib/locale'
 
 /**
  * Timestamps: moments in time, such as when a file was uploaded, a backup was
@@ -30,7 +30,7 @@ export function formatTimestampDate(value: Timestamp, now: Date = new Date()): s
   const d = parse(value)
   if (!d) return ''
   const day = String(d.getFullYear()).padStart(4, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-  return formatCalendarDate(day, now)
+  return formatCalendarDate(day, now, detectLocale())
 }
 
 /**

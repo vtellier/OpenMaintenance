@@ -6,14 +6,14 @@ import { atHours, timingText } from '@/lib/timingText'
 // task page, made from the due fields the API computes.
 //
 // Noon on 24 December 2026, local time: the same day in every timezone, so
-// "9 Dec" is this year's and "15 Jan" is 22 days ahead, within the 120 days
-// that leave the year out.
+// "Dec 9" is this year's and "Jan 15" is 22 days ahead, within the 120 days
+// that leave the year out. With en-US locale (default), dates use month-day format.
 const now = new Date(2026, 11, 24, 12)
 
 describe('timingText, overdue', () => {
   it('months, below 0: "15 days late", and on the task page when it was due', () => {
     expect(timingText({ dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -15, nextDueDate: '2026-12-09' }, { now }))
-      .toEqual({ color: 'late', short: '15 days late', long: '15 days late. It was due on 9 Dec.' })
+      .toEqual({ color: 'late', short: '15 days late', long: '15 days late. It was due on Dec 9.' })
   })
 
   it('months, one day: "1 day late"', () => {
@@ -43,7 +43,7 @@ describe('timingText, overdue', () => {
 
   it('expiry, below 0: "Expired 3 days ago", and on the task page on which date', () => {
     expect(timingText({ dueStatus: 'overdue', dueTrigger: 'expiry', dueInDays: -3, nextDueDate: '2026-12-21' }, { now }))
-      .toEqual({ color: 'late', short: 'Expired 3 days ago', long: 'Expired 3 days ago, on 21 Dec.' })
+      .toEqual({ color: 'late', short: 'Expired 3 days ago', long: 'Expired 3 days ago, on Dec 21.' })
   })
 
   it('expiry, 0: "Expires today"', () => {
@@ -88,23 +88,23 @@ describe('timingText, incomplete', () => {
 describe('timingText, due soon and OK', () => {
   it('months: the date itself, and on the task page the time left', () => {
     expect(timingText({ dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 22, nextDueDate: '2027-01-15' }, { now }))
-      .toEqual({ color: 'warning', short: '15 Jan', long: 'Next on 15 Jan, in 22 days.' })
+      .toEqual({ color: 'warning', short: 'Jan 15', long: 'Next on Jan 15, in 22 days.' })
     expect(timingText({ dueStatus: 'ok', dueTrigger: 'months', dueInDays: 22, nextDueDate: '2027-01-15' }, { now }))
-      .toEqual({ color: 'muted', short: '15 Jan', long: 'Next on 15 Jan, in 22 days.' })
+      .toEqual({ color: 'muted', short: 'Jan 15', long: 'Next on Jan 15, in 22 days.' })
   })
 
   it('months, one day left: "in 1 day"', () => {
     expect(timingText({ dueStatus: 'ok', dueTrigger: 'months', dueInDays: 1, nextDueDate: '2026-12-25' }, { now })?.long)
-      .toBe('Next on 25 Dec, in 1 day.')
+      .toBe('Next on Dec 25, in 1 day.')
   })
 
   it('months: the time left reads in months beyond 60 days', () => {
     expect(timingText({ dueStatus: 'ok', dueTrigger: 'months', dueInDays: 60, nextDueDate: '2027-02-22' }, { now })?.long)
-      .toBe('Next on 22 Feb, in 60 days.')
+      .toBe('Next on Feb 22, in 60 days.')
     expect(timingText({ dueStatus: 'ok', dueTrigger: 'months', dueInDays: 61, nextDueDate: '2027-02-23' }, { now })?.long)
-      .toBe('Next on 23 Feb, in 2 months.')
+      .toBe('Next on Feb 23, in 2 months.')
     expect(timingText({ dueStatus: 'ok', dueTrigger: 'months', dueInDays: 200, nextDueDate: '2027-07-13' }, { now }))
-      .toEqual({ color: 'muted', short: '13 Jul 2027', long: 'Next on 13 Jul 2027, in 6 months.' })
+      .toEqual({ color: 'muted', short: 'Jul 13, 2027', long: 'Next on Jul 13, 2027, in 6 months.' })
   })
 
   it('hours: the hours left, and on the task page at how many hours', () => {
@@ -119,9 +119,9 @@ describe('timingText, due soon and OK', () => {
       .toBe('Next at 3,000 h total, 118 h left.')
   })
 
-  it('expiry: "Expires 15 Jan", and on the task page the time left', () => {
+  it('expiry: "Expires Jan 15", and on the task page the time left', () => {
     expect(timingText({ dueStatus: 'due_soon', dueTrigger: 'expiry', dueInDays: 22, nextDueDate: '2027-01-15' }, { now }))
-      .toEqual({ color: 'warning', short: 'Expires 15 Jan', long: 'Expires on 15 Jan, in 22 days.' })
+      .toEqual({ color: 'warning', short: 'Expires Jan 15', long: 'Expires on Jan 15, in 22 days.' })
     expect(timingText({ dueStatus: 'ok', dueTrigger: 'expiry', dueInDays: 22, nextDueDate: '2027-01-15' }, { now })?.color)
       .toBe('muted')
   })

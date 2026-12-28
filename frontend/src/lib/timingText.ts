@@ -1,6 +1,7 @@
 import type { Task } from '@generated/api/models/Task'
 import type { CalendarDate } from '@/lib/calendar-date'
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import type { Locale } from '@/lib/locale'
 import { formatHours } from '@/lib/format'
 
 // The timing texts of a task (doc/gui/dashboard.md, "Timing text"): how a
@@ -37,6 +38,8 @@ export interface TimingOptions {
   totalHours?: boolean
   /** The reader's now, for the year a date shows; today when absent. */
   now?: Date
+  /** The locale for formatting; detected when absent. */
+  locale?: Locale
 }
 
 // What an incomplete task lacks, in words (doc/gui/dashboard.md, "What a task
@@ -66,7 +69,7 @@ export function timingText(task: TimingInput, options: TimingOptions = {}): Timi
 
 /** The text of an overdue task: how late it is, and when or at how many hours it was due. */
 function overdueText(task: TimingInput, color: TimingColor, options: TimingOptions): TimingText | null {
-  const date = formatCalendarDate(task.nextDueDate, options.now)
+  const date = formatCalendarDate(task.nextDueDate, options.now, options.locale ?? detectLocale())
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     const days = task.dueInDays
     // Overdue means the due date is reached: a positive amount cannot drive it.
@@ -98,7 +101,7 @@ function aheadText(task: TimingInput, color: TimingColor, options: TimingOptions
   if (task.dueTrigger == null) {
     return { color, short: 'No date yet', long: "No date yet: log it once with the hour meter's reading." }
   }
-  const date = formatCalendarDate(task.nextDueDate, options.now)
+  const date = formatCalendarDate(task.nextDueDate, options.now, options.locale ?? detectLocale())
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     if (!date) return null
     const left = task.dueInDays == null ? '' : ', ' + timeLeft(task.dueInDays)
