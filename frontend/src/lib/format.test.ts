@@ -113,6 +113,6 @@ describe('responseOf', () => {
 
 describe('serverUnreachableMessage', () => {
   it('says the OpenMaintenance server could not be reached', () => {
-    expect(serverUnreachableMessage).toBe('⚠ Could not reach the OpenMaintenance server.')
+    expect(serverUnreachableMessage()).toBe('⚠ Could not reach the OpenMaintenance server.')
   })
 })

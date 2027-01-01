@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 
 interface LinkModalProps {
   title: string
@@ -30,16 +32,16 @@ export function LinkModal({ title, link, note, onClose }: LinkModalProps) {
       <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
         <h2 className="modal__title">{title}</h2>
         <div className="link-field">
-          <input aria-label="Link" value={link} readOnly onFocus={e => e.currentTarget.select()} />
-          <button type="button" className="button button--secondary" onClick={onCopy}>Copy</button>
+          <input aria-label={i18n._('Link')} value={link} readOnly onFocus={e => e.currentTarget.select()} />
+          <button type="button" className="button button--secondary" onClick={onCopy}><Trans>Copy</Trans></button>
         </div>
         <p className="confirm-text">{note}</p>
         <p className="link-field__status" role="status">
-          {copy === 'copied' && 'Copied.'}
-          {copy === 'failed' && 'Could not copy. Select the link and copy it.'}
+          {copy === 'copied' && i18n._('Copied.')}
+          {copy === 'failed' && i18n._('Could not copy. Select the link and copy it.')}
         </p>
         <div className="modal__actions">
-          <button type="button" className="button button--main" onClick={onClose}>Close</button>
+          <button type="button" className="button button--main" onClick={onClose}><Trans>Close</Trans></button>
         </div>
       </div>
     </div>

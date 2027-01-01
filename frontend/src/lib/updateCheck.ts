@@ -1,6 +1,6 @@
+import { i18n } from '@lingui/core'
 import type { UpdateStatus, UpdateStatusErrorEnum } from '@generated/api/models/UpdateStatus'
-import { serverUnreachableMessage as unreachableText } from '@/lib/format'
-import { signedOutOr } from '@/lib/writeFailure'
+import { responseOf, serverUnreachableMessage as unreachableText, signedOutMessage } from '@/lib/format'
 
 // Settings → About: the update status line and the "Check for updates"
 // button (doc/gui/settings.md, "About"). The status line shows the backend's
@@ -36,10 +36,12 @@ export interface CheckMessage {
 export const noCheckMessage: CheckMessage = { text: '', failed: false }
 
 // Why a manual check failed, by the API's `error` code.
-const failureMessages: Record<UpdateStatusErrorEnum, string> = {
-  unreachable: 'Could not reach GitHub. Is the server offline?',
-  rate_limited: "GitHub's rate limit is reached. Try again later.",
-  unexpected_response: 'GitHub sent an unexpected response. Try again later.',
+function failureMessageOf(error: UpdateStatusErrorEnum): string {
+  switch (error) {
+    case 'unreachable': return i18n._('⚠ Could not reach GitHub. Is the server offline?')
+    case 'rate_limited': return i18n._("⚠ GitHub's rate limit is reached. Try again later.")
+    case 'unexpected_response': return i18n._('⚠ GitHub sent an unexpected response. Try again later.')
+  }
 }
 
 /**
@@ -47,13 +49,15 @@ const failureMessages: Record<UpdateStatusErrorEnum, string> = {
  * (`cached`) that is a failure gives the failure.
  */
 export function checkMessageOf(status: Pick<UpdateStatus, 'error' | 'cached'>): CheckMessage {
-  if (status.error) return { text: '⚠ ' + failureMessages[status.error], failed: true }
-  if (status.cached) return { text: 'Already checked less than a minute ago.', failed: false }
-  return { text: 'Checked just now.', failed: false }
+  if (status.error) return { text: failureMessageOf(status.error), failed: true }
+  if (status.cached) return { text: i18n._('Already checked less than a minute ago.'), failed: false }
+  return { text: i18n._('Checked just now.'), failed: false }
 }
 
 /** The message when the OpenMaintenance server itself did not answer. */
-export const serverUnreachableMessage: CheckMessage = { text: unreachableText, failed: true }
+export function serverUnreachableMessage(): CheckMessage {
+  return { text: unreachableText(), failed: true }
+}
 
 /** The part of the generated SystemApi that a manual check goes through. */
 export interface UpdateChecker {
@@ -77,6 +81,9 @@ export async function checkForUpdates(api: UpdateChecker): Promise<CheckResult> 
     const status = await api.checkForUpdates()
     return { status, message: checkMessageOf(status) }
   } catch (err: unknown) {
-    return { status: null, message: { ...serverUnreachableMessage, text: signedOutOr(err, serverUnreachableMessage.text) } }
+    const text = responseOf(err)?.status === 401
+      ? signedOutMessage()
+      : unreachableText()
+    return { status: null, message: { text, failed: true } }
   }
 }

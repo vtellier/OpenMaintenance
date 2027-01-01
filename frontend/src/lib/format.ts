@@ -50,7 +50,7 @@ export async function codedRefusal(err: unknown): Promise<string | null> {
 }
 
 /** What a page says when the server did not answer. */
-export const serverUnreachableMessage = '⚠ Could not reach the OpenMaintenance server.'
+export const serverUnreachableMessage = () => i18n._('⚠ Could not reach the OpenMaintenance server.')
 
 /** The answer carried by an error of the generated client, null when there was none. */
 export function responseOf(err: unknown): Response | null {

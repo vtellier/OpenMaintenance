@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { i18n } from '@lingui/core'
 import { AccountsApi } from '@generated/api'
 import type { SecondFactorSetupResponse } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -9,7 +10,7 @@ import { accountViewOf } from '@/lib/passwordForm'
 import type { AccountView } from '@/lib/passwordForm'
 import {
   confirmSetup, copyRecoveryCodes, disableSecondFactor, isAppCode, keyInGroupsOf4, makeRecoveryCodes, otherDevicesOutMessage,
-  recoveryCodesFile, recoveryCodesFilename, secondFactorOffSearch, startSetup, turnedOnMessage,
+  recoveryCodesFile, recoveryCodesFilename, recoveryCodesLeftText, secondFactorOffSearch, startSetup, turnedOnMessage,
 } from '@/lib/secondFactor'
 import { Trans } from '@lingui/react/macro'
 
@@ -48,7 +49,7 @@ export function SecondFactorPage() {
         else setView(loaded)
       } catch {
         if (signal.aborted) return
-        setLoadError('Could not load your account. Try again.')
+        setLoadError(i18n._('Could not load your account. Try again.'))
       }
     }
     load()
@@ -195,12 +196,12 @@ export function SecondFactorPage() {
   } else if (loadError) {
     content = <div className="flash flash--error" role="alert">{loadError}</div>
   } else {
-    content = <p className="page__empty">Loading...</p>
+    content = <p className="page__empty"><Trans>Loading...</Trans></p>
   }
 
   return (
     <section className="page">
-      <a href="/settings" className="back-link">&larr; Back</a>
+      <a href="/settings" className="back-link"><Trans>&larr; Back</Trans></a>
       <h1><Trans>Second factor</Trans></h1>
       {notice && <div className="flash flash--success" role="status">{notice}</div>}
       {content}
@@ -230,40 +231,42 @@ function TurnOnFlow(props: {
     return (
       <form className="form-page" onSubmit={props.onStart}>
         <p className="page__hint">
-          After your password, sign-in will also ask for a 6-digit code from an authenticator app on
-          your phone (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Someone who learns
-          your password still cannot sign in.
+          <Trans>
+            After your password, sign-in will also ask for a 6-digit code from an authenticator app on
+            your phone (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Someone who learns
+            your password still cannot sign in.
+          </Trans>
         </p>
-        <PasswordField label="Current password" value={password} onChange={props.onPasswordChange} autoComplete="current-password" autoFocus />
+        <PasswordField label={i18n._('Current password')} value={password} onChange={props.onPasswordChange} autoComplete="current-password" autoFocus />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="button button--main" disabled={busy || !password}>{busy ? 'Checking…' : 'Continue'}</button>
+          <button type="submit" className="button button--main" disabled={busy || !password}>{busy ? <Trans>Checking…</Trans> : <Trans>Continue</Trans>}</button>
         </div>
       </form>
     )
   }
   if (step === 'scan') {
+    const key = setup ? keyInGroupsOf4(setup.key) : ''
     return (
       <form className="form-page" onSubmit={props.onConfirm}>
         {setup && (
           <>
-            <p className="page__hint">1. Scan this QR code with your authenticator app.</p>
+            <p className="page__hint"><Trans>1. Scan this QR code with your authenticator app.</Trans></p>
             <div className="qr-code">
-              <img src={'data:image/png;base64,' + setup.qrPng} alt="QR code of the setup key" width="200" height="200" />
+              <img src={'data:image/png;base64,' + setup.qrPng} alt={i18n._('QR code of the setup key')} width="200" height="200" />
             </div>
             <p className="page__hint">
-              On a phone? <a href={setup.uri}>Open in your authenticator app</a>.
+              <Trans>On a phone? <a href={setup.uri}>Open in your authenticator app</a>.</Trans>
             </p>
             <p className="recovery-key">
-              Can't scan it? Enter this key:{' '}
-              <code className="recovery-key__value">{setup ? keyInGroupsOf4(setup.key) : ''}</code>{' '}
-              <button type="button" className="button button--secondary" onClick={() => navigator.clipboard?.writeText(setup.key)}>Copy</button>
+              <Trans>Can't scan it? Enter this key: <code className="recovery-key__value">{key}</code></Trans>{' '}
+              <button type="button" className="button button--secondary" onClick={() => navigator.clipboard?.writeText(setup.key)}><Trans>Copy</Trans></button>
             </p>
           </>
         )}
-        <p className="page__hint">2. Enter the code the app shows.</p>
+        <p className="page__hint"><Trans>2. Enter the code the app shows.</Trans></p>
         <div className="settings-field">
-          <label className="settings-field__label" htmlFor="app-code">Code</label>
+          <label className="settings-field__label" htmlFor="app-code"><Trans>Code</Trans></label>
           <input
             id="app-code"
             type="text"
@@ -276,18 +279,18 @@ function TurnOnFlow(props: {
         </div>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="button button--main" disabled={busy || !isAppCode(code)}>{busy ? 'Checking…' : 'Turn on'}</button>
+          <button type="submit" className="button button--main" disabled={busy || !isAppCode(code)}>{busy ? <Trans>Checking…</Trans> : <Trans>Turn on</Trans>}</button>
         </div>
       </form>
     )
   }
   return (
     <div className="form-page">
-      <p className="page__hint"><strong>{turnedOnMessage}</strong> {otherDevicesOutMessage}</p>
+      <p className="page__hint"><strong>{turnedOnMessage()}</strong> {otherDevicesOutMessage()}</p>
       {error && <div className="flash flash--error" role="alert">{error}</div>}
       <RecoveryCodesGrid codes={codes} onCopy={props.onCopy} onDownload={props.onDownload} />
       <div className="form__actions">
-        <button type="button" className="button button--main" onClick={props.onDone}>I have saved them</button>
+        <button type="button" className="button button--main" onClick={props.onDone}><Trans>I have saved them</Trans></button>
       </div>
     </div>
   )
@@ -317,11 +320,11 @@ function SecondFactorOn(props: {
   if (newCodesStep === 'codes') {
     return (
       <div className="form-page">
-        <p className="page__hint">Your old recovery codes no longer work.</p>
+        <p className="page__hint"><Trans>Your old recovery codes no longer work.</Trans></p>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <RecoveryCodesGrid codes={codes} onCopy={props.onCopy} onDownload={props.onDownload} />
         <div className="form__actions">
-          <button type="button" className="button button--main" onClick={props.onDone}>I have saved them</button>
+          <button type="button" className="button button--main" onClick={props.onDone}><Trans>I have saved them</Trans></button>
         </div>
       </div>
     )
@@ -329,11 +332,11 @@ function SecondFactorOn(props: {
   if (newCodesStep === 'password') {
     return (
       <form className="form-page" onSubmit={props.onNewCodes}>
-        <p className="page__hint">New codes replace every one you had before. Make sure you still hold the ones you want.</p>
-        <PasswordField label="Current password" value={password} onChange={props.onPasswordChange} autoComplete="current-password" autoFocus />
+        <p className="page__hint"><Trans>New codes replace every one you had before. Make sure you still hold the ones you want.</Trans></p>
+        <PasswordField label={i18n._('Current password')} value={password} onChange={props.onPasswordChange} autoComplete="current-password" autoFocus />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="button button--main" disabled={busy || !password}>{busy ? 'Checking…' : 'Make new codes'}</button>
+          <button type="submit" className="button button--main" disabled={busy || !password}>{busy ? <Trans>Checking…</Trans> : <Trans>Make new codes</Trans>}</button>
         </div>
       </form>
     )
@@ -341,10 +344,10 @@ function SecondFactorOn(props: {
   if (turningOff) {
     return (
       <form className="form-page" onSubmit={props.onTurnOff}>
-        <p className="page__hint">Turning it off, your password alone signs you in again.</p>
-        <PasswordField label="Current password" value={password} onChange={props.onPasswordChange} autoComplete="current-password" autoFocus />
+        <p className="page__hint"><Trans>Turning it off, your password alone signs you in again.</Trans></p>
+        <PasswordField label={i18n._('Current password')} value={password} onChange={props.onPasswordChange} autoComplete="current-password" autoFocus />
         <div className="settings-field">
-          <label className="settings-field__label" htmlFor="turn-off-code">Code from your app, or a recovery code</label>
+          <label className="settings-field__label" htmlFor="turn-off-code"><Trans>Code from your app, or a recovery code</Trans></label>
           <input
             id="turn-off-code"
             type="text"
@@ -355,7 +358,7 @@ function SecondFactorOn(props: {
         </div>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <div className="form__actions">
-          <button type="submit" className="button button--danger" disabled={busy || !password || code === ''}>{busy ? 'Checking…' : 'Turn off'}</button>
+          <button type="submit" className="button button--danger" disabled={busy || !password || code === ''}>{busy ? <Trans>Checking…</Trans> : <Trans>Turn off</Trans>}</button>
         </div>
       </form>
     )
@@ -363,16 +366,11 @@ function SecondFactorOn(props: {
   const left = view.recoveryCodesLeft
   return (
     <div className="form-page">
-      <p className="page__hint">
-        {left === null || left === 0
-          ? 'No recovery codes left.'
-          : left + (left === 1 ? ' recovery code left.' : ' recovery codes left.')}
-        {(left === null || left <= 3) && ' Make new ones before you run out.'}
-      </p>
+      <p className="page__hint">{recoveryCodesLeftText(left)}</p>
       {error && <div className="flash flash--error" role="alert">{error}</div>}
       <div className="form__actions">
-        <button type="button" className="button button--secondary" onClick={props.onNewCodesStart}>New recovery codes</button>
-        <button type="button" className="button button--danger" onClick={props.onTurnOffStart}>Turn off</button>
+        <button type="button" className="button button--secondary" onClick={props.onNewCodesStart}><Trans>New recovery codes</Trans></button>
+        <button type="button" className="button button--danger" onClick={props.onTurnOffStart}><Trans>Turn off</Trans></button>
       </div>
     </div>
   )
@@ -384,13 +382,13 @@ function RecoveryCodesGrid(props: { codes: string[] | null, onCopy: () => void, 
   if (!codes) return null
   return (
     <>
-      <p className="page__hint">Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now.</p>
+      <p className="page__hint"><Trans>Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now.</Trans></p>
       <ul className="recovery-codes">
         {codes.map(c => <li key={c} className="recovery-codes__code">{c}</li>)}
       </ul>
       <div className="account-actions">
-        <button type="button" className="button button--secondary" onClick={onCopy}>Copy</button>
-        <button type="button" className="button button--secondary" onClick={onDownload}>Download</button>
+        <button type="button" className="button button--secondary" onClick={onCopy}><Trans>Copy</Trans></button>
+        <button type="button" className="button button--secondary" onClick={onDownload}><Trans>Download</Trans></button>
       </div>
     </>
   )

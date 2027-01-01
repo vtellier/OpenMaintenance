@@ -104,7 +104,7 @@ test('browser locale preserved after signing out', async ({ page, expectErrors }
 
   // Sign out: navigate to Settings first where the Sign out button is visible
   await page.goto('/settings')
-  await page.getByRole('button', { name: /sign out/i }).click()
+  await page.getByRole('button', { name: 'Déconnexion', exact: true }).click()
 
   // Wait for sign out to complete
   await expect(page).toHaveURL(/\/sign-in$/) 
@@ -176,13 +176,13 @@ test('one account choice does not leak to another', async ({ page, expectErrors 
 
   // Sign out: navigate to Settings first where the Sign out button is visible
   await page.goto('/settings')
-  await page.getByRole('button', { name: /sign out/i }).click()
+  await page.getByRole('button', { name: 'Déconnexion', exact: true }).click()
   await expect(page).toHaveURL(/\/sign-in$/) 
 
   // Sign in as English account
-  await page.getByLabel('Username').fill(usernameEn)
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel("Nom d'utilisateur").fill(usernameEn)
+  await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD)
+  await page.getByRole('button', { name: 'Connexion', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Home', exact: true, level: 1 })).toBeVisible()
 
   // Should switch to English (account choice wins over browser's French)

@@ -1,3 +1,4 @@
+import { Trans } from '@lingui/react/macro'
 import { AccountsPanel } from '@/components/AccountsPanel'
 import { BackupPanel } from '@/components/BackupPanel'
 import { AdminInvites } from '@/components/AdminInvites'
@@ -11,7 +12,7 @@ import type { InstanceAccess } from '@/lib/instance'
 export function InstanceSection({ access, me }: { access: InstanceAccess, me: string | null }) {
   return (
     <section className="settings-section">
-      <h2 className="settings-section__title">Instance</h2>
+      <h2 className="settings-section__title"><Trans>Instance</Trans></h2>
       {access.accounts && me !== null && <AccountsPanel me={me} />}
       {access.accounts && <AdminInvites />}
       <BackupPanel />

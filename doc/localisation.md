@@ -1,6 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). Other screens are not translated yet, and many messages have no French or Spanish wording yet.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Sign-in, the account screens, Settings, spaces and AI agents became translatable in #392. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). Other screens are not translated yet, and many messages have no French or Spanish wording yet.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
@@ -66,10 +66,20 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **Photos and documents** | ✅ Built | Grids, viewer, dialogs and messages |
 | **Icon picker** | ✅ Built | The emoji data and the picker's labels follow the language |
 
+### What shipped in #392
+
+| Feature | Status | Notes |
+|---|---|---|
+| **Sign-in** | ✅ Built | Sign-in and its code step, set-password, invite and change password |
+| **Second factor** | ✅ Built | Its screens and messages, recovery codes included |
+| **Settings** | ✅ Built | Settings with its instance section |
+| **Spaces** | ✅ Built | The space page, members, invites and the delete page |
+| **AI agents** | ✅ Built | The access tokens and the steps to connect an agent |
+
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
-- Translation of the screens, modals and messages that #393 and #394 do not cover
+- Translation of the screens, modals and messages that #392, #393 and #394 do not cover
 - The French and Spanish wording of the messages that have none yet
 - Settings UI for language and region
 

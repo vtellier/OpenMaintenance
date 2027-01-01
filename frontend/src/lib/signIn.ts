@@ -92,7 +92,7 @@ export async function signIn(form: SignInRequest, api: SessionCreator): Promise<
     return { kind: 'signed-in' }
   } catch (err: unknown) {
     const failure = await failureOf(err, {
-      fallback: 'Could not sign in. Try again.',
+      fallback: i18n._('Could not sign in. Try again.'),
       https: httpsRefusedMessage(true),
       byStatus: { 401: i18n._('Wrong username or password.') },
       serverReason: false,
@@ -131,8 +131,10 @@ export async function verifySessionCode(code: string, api: SessionCodeChecker): 
     await api.secondFactorCode({ secondFactorCodeRequest: { code } })
     return { kind: 'signed-in' }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not check the code. Try again.' })
+    const failure = await failureOf(err, { fallback: i18n._('Could not check the code. Try again.') })
     if (failure.status === 401) return { kind: 'restart' }
+    // The API says "Wrong code." alone (doc/accounts.md). A code works once,
+    // so the page adds what someone who has just used one needs to know.
     const wrongCode = failure.code === wrongCodeCode
     return {
       kind: 'failed',

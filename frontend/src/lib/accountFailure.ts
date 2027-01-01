@@ -57,7 +57,7 @@ async function refusalOf(response: Response): Promise<{ code: string | null, par
 /** What a failed account request says: the one place that maps its statuses to text. */
 export async function failureOf(err: unknown, options: FailureOptions): Promise<Failure> {
   const response = responseOf(err)
-  if (!response) return { status: null, message: serverUnreachableMessage, code: null }
+  if (!response) return { status: null, message: serverUnreachableMessage(), code: null }
   const { status } = response
   const chosen = options.byStatus?.[status]
   if (chosen !== undefined) return { status, message: chosen, code: null }

@@ -14,13 +14,14 @@ import type { SessionCodeChecker, SessionCreator } from '@/lib/signIn'
 // The invite page (doc/gui/sign-in.md, "Invite page"; the rules are in
 // doc/accounts.md, "Invite links").
 
-export const inviteExpiredMessage = () =>
-  i18n._('This invite has expired or was already used. Ask the person who sent it for a new one.')
+export function inviteExpiredMessage(): string {
+  return i18n._('This invite has expired or was already used. Ask the person who sent it for a new one.')
+}
 
 /** The hint under the Username field. */
-export const usernameHint = '3 to 32 characters: a–z, 0–9, . _ -'
-
-const usernameProblemMessage = 'A username has 3 to 32 characters: a–z, 0–9, . _ -'
+export function usernameHint(): string {
+  return i18n._('3 to 32 characters: a–z, 0–9, . _ -')
+}
 
 /** The `code` the backend gives for a username that is taken. */
 const usernameTakenCode = 'username_taken'
@@ -30,7 +31,7 @@ const usernameRe = /^[a-z0-9._-]{3,32}$/i
 
 /** The browser's own check of the username before it is sent. Null when it may be sent. */
 export function usernameProblem(username: string): string | null {
-  return usernameRe.test(username) ? null : usernameProblemMessage
+  return usernameRe.test(username) ? null : i18n._('A username has 3 to 32 characters: a–z, 0–9, . _ -')
 }
 
 /** The part of the generated InvitesApi that the invite page looks an invite up through. */
@@ -50,7 +51,7 @@ export async function lookupInvite(token: string, api: InviteLookup, signal?: Ab
     const found = await api.lookupInvite({ inviteLookupRequest: { token } }, { signal })
     return { kind: 'ready', spaceName: found?.spaceName ?? null }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not check this invite. Try again.', https: httpsRefusedMessage() })
+    const failure = await failureOf(err, { fallback: i18n._('Could not check this invite. Try again.'), https: httpsRefusedMessage() })
     if (failure.status === 404) return { kind: 'expired' }
     return { kind: 'failed', message: failure.message }
   }
@@ -65,8 +66,9 @@ export interface InviteLead {
 }
 
 export function inviteLead(spaceName: string | null): InviteLead {
-  if (spaceName === null) return { before: 'You are invited to this OpenMaintenance.', name: null, after: '' }
-  return { before: 'You are invited to join ', name: spaceName, after: '.' }
+  if (spaceName === null) return { before: i18n._('You are invited to this OpenMaintenance.'), name: null, after: '' }
+  const [before, name, after] = i18n._('You are invited to join <0>{name}</0>.', { name: spaceName }).split(/<\/?0>/)
+  return { before, name, after }
 }
 
 export function alreadyMemberMessage(spaceName: string): string {
@@ -118,7 +120,7 @@ export async function acceptInvite(token: string, form: InviteForm, api: InviteU
     await api.useInvite({ useInviteRequest: { token, username: form.username, password: form.password } })
     return { kind: 'created' }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not create the account. Try again.', https: httpsRefusedMessage() })
+    const failure = await failureOf(err, { fallback: i18n._('Could not create the account. Try again.'), https: httpsRefusedMessage() })
     if (failure.status === 404) return { kind: 'expired' }
     if (failure.code === usernameTakenCode) return { kind: 'failed', field: 'username', message: failure.message }
     return { kind: 'failed', field: 'form', message: failure.message }
@@ -163,7 +165,7 @@ export async function joinInvite(token: string, api: InviteJoiner): Promise<Join
       const slug = await alreadyMemberSlug(response)
       if (slug !== null) return { kind: 'already-member', slug }
     }
-    const failure = await failureOf(err, { fallback: 'Could not join the space. Try again.' })
+    const failure = await failureOf(err, { fallback: i18n._('Could not join the space. Try again.') })
     if (failure.status === 404) return { kind: 'expired' }
     return { kind: 'failed', message: failure.message }
   }

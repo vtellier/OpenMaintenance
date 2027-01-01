@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Trans } from '@lingui/react/macro'
 import { InvitesApi, SpacesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { InvitesPanel } from '@/components/InvitesPanel'
@@ -18,7 +19,7 @@ export function SpaceInvites({ slug, name }: { slug: string, name: string }) {
   return (
     <InvitesPanel
       source={source}
-      heading={<h2 className="settings-section__title settings-section__title--inline">Invites</h2>}
+      heading={<h2 className="settings-section__title settings-section__title--inline"><Trans>Invites</Trans></h2>}
       note={spaceInviteNote(name)}
     />
   )

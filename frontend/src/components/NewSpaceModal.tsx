@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import type { SpaceDrawing } from '@generated/api/models/SpaceDrawing'
 import { DrawingPicker } from '@/components/DrawingPicker'
 import { FormDialog } from '@/components/FormDialog'
@@ -22,10 +24,10 @@ export function NewSpaceModal({ onClose }: { onClose: () => void }) {
 
   return (
     <FormDialog
-      title="New space"
+      title={i18n._('New space')}
       initialValues={opened}
       values={{ name, drawing }}
-      saveLabel="Create"
+      saveLabel={i18n._('Create')}
       saveDisabled={!canCreate}
       // Closed before the Dashboard opens: a page that holds something else may
       // ask first, and the user stay.
@@ -34,20 +36,20 @@ export function NewSpaceModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
     >
       <div className="form-field">
-        <label className="form-field__label" htmlFor={fieldId}>Name</label>
+        <label className="form-field__label" htmlFor={fieldId}><Trans>Name</Trans></label>
         <input
           id={fieldId}
           value={name}
           maxLength={MAX_SPACE_NAME}
-          placeholder="Our boat"
+          placeholder={i18n._('Our boat')}
           autoFocus
           onChange={e => setName(e.target.value)}
         />
         {error && <p className="form-field__error" role="alert">{error}</p>}
       </div>
       <div className="form-field">
-        <span className="form-field__label" id="new-space-drawing-label">Drawing</span>
-        <DrawingPicker value={drawing} onChange={setDrawing} label="Drawing" />
+        <span className="form-field__label" id="new-space-drawing-label"><Trans>Drawing</Trans></span>
+        <DrawingPicker value={drawing} onChange={setDrawing} label={i18n._('Drawing')} />
       </div>
     </FormDialog>
   )

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
+import { Trans } from '@lingui/react/macro'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { accountLine, passwordChangedMessage, passwordChangedNotice, signOut } from '@/lib/passwordForm'
+import { passwordChangedMessage, passwordChangedNotice, signOut } from '@/lib/passwordForm'
 import { secondFactorLine, secondFactorOffNotice, turnedOffMessage } from '@/lib/secondFactor'
 import type { AccountView } from '@/lib/passwordForm'
 
 const accountsApi = new AccountsApi(apiConfig)
+
+const accountAddCommand = 'openmaintenance account add <name> --admin'
 
 /**
  * Settings → Account (doc/gui/settings.md): who is signed in, with Change
@@ -36,27 +39,31 @@ export function AccountSection({ view }: { view: AccountView | null }) {
     setSigningOut(false)
   }
 
-  const line = view?.kind === 'signed-in' ? accountLine(view) : null
+  const signedIn = view?.kind === 'signed-in' ? view : null
   const factor = view?.kind === 'signed-in' ? secondFactorLine(view) : null
 
   return (
     <section className="settings-section">
-      <h2 className="settings-section__title">Account</h2>
-      {changed && <div className="flash flash--success" role="status">{passwordChangedMessage}</div>}
-      {turnedOff && <div className="flash flash--success" role="status">{turnedOffMessage}</div>}
-      {line && (
+      <h2 className="settings-section__title"><Trans>Account</Trans></h2>
+      {changed && <div className="flash flash--success" role="status">{passwordChangedMessage()}</div>}
+      {turnedOff && <div className="flash flash--success" role="status">{turnedOffMessage()}</div>}
+      {signedIn && (
         <>
-          <p className="settings-about__line">Signed in as <strong>{line.username}</strong>{line.role}</p>
+          <p className="settings-about__line">
+            {signedIn.admin
+              ? <Trans>Signed in as <strong>{signedIn.username}</strong> · admin</Trans>
+              : <Trans>Signed in as <strong>{signedIn.username}</strong></Trans>}
+          </p>
           {factor && (
             <p className="settings-about__line">
-              Second factor: <span className={factor.warning ? 'second-factor-warning' : undefined}>{factor.text}</span>
+              <Trans>Second factor: <span className={factor.warning ? 'second-factor-warning' : undefined}>{factor.text}</span></Trans>
             </p>
           )}
           <div className="account-actions">
-            <a href="/settings/password" className="button button--secondary">Change password</a>
-            {factor && <a href="/settings/second-factor" className="button button--secondary">{view?.kind === 'signed-in' && view.secondFactor ? 'Recovery codes' : 'Turn on second factor'}</a>}
-            <a href="/settings/agents" className="button button--secondary">AI agents</a>
-            <button type="button" className="button button--secondary" onClick={onSignOut} disabled={signingOut}>Sign out</button>
+            <a href="/settings/password" className="button button--secondary"><Trans>Change password</Trans></a>
+            {factor && <a href="/settings/second-factor" className="button button--secondary">{signedIn.secondFactor ? <Trans>Recovery codes</Trans> : <Trans>Turn on second factor</Trans>}</a>}
+            <a href="/settings/agents" className="button button--secondary"><Trans>AI agents</Trans></a>
+            <button type="button" className="button button--secondary" onClick={onSignOut} disabled={signingOut}><Trans>Sign out</Trans></button>
           </div>
           {error && <div className="flash flash--error" role="alert">{error}</div>}
         </>
@@ -64,9 +71,9 @@ export function AccountSection({ view }: { view: AccountView | null }) {
       {view?.kind === 'open' && (
         <>
           <p className="settings-about__line">
-            Anyone who can reach this app can use it. To require sign-in, create an account on the server: <code>openmaintenance account add &lt;name&gt; --admin</code>.
+            <Trans>Anyone who can reach this app can use it. To require sign-in, create an account on the server: <code>{accountAddCommand}</code>.</Trans>
           </p>
-          <p className="settings-about__line">AI agents, such as Claude or Mistral, need an account to connect.</p>
+          <p className="settings-about__line"><Trans>AI agents, such as Claude or Mistral, need an account to connect.</Trans></p>
         </>
       )}
     </section>

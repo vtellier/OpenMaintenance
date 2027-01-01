@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { ResponseError } from '@generated/api/runtime'
 import { failureOf, httpsRefusedMessage, tooManyAttemptsMessage } from '@/lib/accountFailure'
 
@@ -20,10 +23,23 @@ describe('tooManyAttemptsMessage', () => {
   })
 })
 
+describe('failureOf without an answer', () => {
+  it('says the server was not reached, in the language in use', async () => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+    try {
+      expect((await failureOf(new TypeError('Failed to fetch'), options)).message)
+        .toBe('⚠ Impossible de contacter le serveur OpenMaintenance.')
+    } finally {
+      i18n.loadAndActivate({ locale: 'en-US', messages: en })
+    }
+  })
+})
+
 describe('httpsRefusedMessage', () => {
   it('names what the password is sent for, when it matters', () => {
     expect(httpsRefusedMessage(true)).toBe('Use HTTPS to sign in: your password would cross the network unencrypted.')
     expect(httpsRefusedMessage()).toBe('Use HTTPS: your password would cross the network unencrypted.')
+    expect(httpsRefusedMessage(false)).toBe('Use HTTPS: your password would cross the network unencrypted.')
   })
 })
 

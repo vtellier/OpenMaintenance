@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { ResponseError } from '@generated/api/runtime'
 import { spaceGone } from '@/lib/spaces'
 import { canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary } from '@/lib/spaceDelete'
@@ -40,6 +43,45 @@ describe('deleteSummary', () => {
   it('says the space is empty when it has no equipment', () => {
     expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 0, photos: 0 }, 1))
       .toBe('The space is empty. Its 1 member loses access; their account stays. This cannot be undone.')
+  })
+  it('writes the number of members as the region does', () => {
+    expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 0, photos: 0 }, 1200))
+      .toBe('The space is empty. Its 1,200 members lose access; their accounts stay. This cannot be undone.')
+  })
+  it('joins the counts that are left, in their order', () => {
+    expect(deleteSummary({ equipments: 0, tasks: 2, interventions: 0, photos: 0 }, 1))
+      .toBe("This deletes 2 tasks, with the equipment's documents. Its 1 member loses access; their account stays. This cannot be undone.")
+    expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 5, photos: 3 }, 2))
+      .toBe("This deletes 5 jobs and 3 photos, with the equipment's documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
+    expect(deleteSummary({ equipments: 2, tasks: 0, interventions: 0, photos: 4 }, 2))
+      .toBe("This deletes 2 equipment and 4 photos, with the equipment's documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
+    expect(deleteSummary({ equipments: 1, tasks: 2, interventions: 0, photos: 3 }, 2))
+      .toBe("This deletes 1 equipment, 2 tasks and 3 photos, with the equipment's documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
+    expect(deleteSummary({ equipments: 0, tasks: 1, interventions: 1, photos: 1 }, 2))
+      .toBe("This deletes 1 task, 1 job and 1 photo, with the equipment's documents. Its 2 members lose access; their accounts stay. This cannot be undone.")
+  })
+})
+
+describe('deleteSummary in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('says what is deleted, with the documents and the members', () => {
+    expect(deleteSummary({ equipments: 12, tasks: 48, interventions: 230, photos: 85 }, 3))
+      .toBe("Cela supprime 12 équipements, 48 tâches, 230 interventions et 85 photos, avec les documents de l'équipement. 3 membres y perdent accès ; leurs comptes sont conservés. Cette action est irréversible.")
+  })
+  it('uses the singular and leaves a count of zero out', () => {
+    expect(deleteSummary({ equipments: 1, tasks: 1, interventions: 0, photos: 0 }, 2))
+      .toBe("Cela supprime 1 équipement et 1 tâche, avec les documents de l'équipement. 2 membres y perdent accès ; leurs comptes sont conservés. Cette action est irréversible.")
+  })
+  it('says the space is empty when it has no equipment', () => {
+    expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 0, photos: 0 }, 1))
+      .toBe("L'espace est vide. 1 membre y perd accès ; son compte est conservé. Cette action est irréversible.")
   })
 })
 

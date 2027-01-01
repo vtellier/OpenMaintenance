@@ -82,7 +82,7 @@ export function spaceSettingsPath(slug: string): string {
 
 /** "owner" or "member"; an open instance's space has no role, which Settings never shows. */
 export function roleText(role: SpaceRole | null | undefined): string {
-  return role === 'owner' ? 'owner' : 'member'
+  return role === 'owner' ? i18n._('owner') : i18n._('member')
 }
 
 /** A row of Settings → Spaces. */
@@ -110,12 +110,14 @@ export function canCreateSpace(name: string): boolean {
 export const MAX_SPACE_NAME = 100
 
 /** The drawings a space's header can show, None the default (doc/spaces.md, "Drawing"). */
-export const DRAWING_OPTIONS: { value: SpaceDrawing; label: string }[] = [
-  { value: 'boat', label: 'Boat' },
-  { value: 'car', label: 'Car' },
-  { value: 'house', label: 'House' },
-  { value: 'none', label: 'None' },
-]
+export function drawingOptions(): { value: SpaceDrawing; label: string }[] {
+  return [
+    { value: 'boat', label: i18n._('Boat') },
+    { value: 'car', label: i18n._('Car') },
+    { value: 'house', label: i18n._('House') },
+    { value: 'none', label: i18n._('None') },
+  ]
+}
 
 /** The part of the generated SpacesApi that creates a space. */
 export interface SpaceCreator {
@@ -131,6 +133,6 @@ export async function saveNewSpace(name: string, api: SpaceCreator, drawing?: Sp
   try {
     return { space: await api.createSpace({ createSpaceRequest: { name: name.trim(), drawing } }) }
   } catch (err: unknown) {
-    return { error: await extractErrorMessage(err, 'Could not create the space. Try again.') }
+    return { error: await extractErrorMessage(err, i18n._('Could not create the space. Try again.')) }
   }
 }

@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { UpdateStatusFromJSON } from '@generated/api/models/UpdateStatus'
 import type { UpdateStatus } from '@generated/api/models/UpdateStatus'
 import {
@@ -101,7 +104,32 @@ describe('checkForUpdates', () => {
   it('resolves to no status when the server does not answer', async () => {
     const { api } = fakeApi(new TypeError('Failed to fetch'))
 
-    expect(await checkForUpdates(api)).toEqual({ status: null, message: serverUnreachableMessage })
-    expect(serverUnreachableMessage).toEqual({ text: '⚠ Could not reach the OpenMaintenance server.', failed: true })
+    expect(await checkForUpdates(api)).toEqual({ status: null, message: serverUnreachableMessage() })
+    expect(serverUnreachableMessage()).toEqual({ text: '⚠ Could not reach the OpenMaintenance server.', failed: true })
+  })
+})
+
+describe('the update-check messages in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('says how the check went in French', () => {
+    expect(checkMessageOf(status({ latest_version: '', update_available: false, cached: false })))
+      .toEqual({ text: "Vérifié à l'instant.", failed: false })
+    expect(checkMessageOf(status({ latest_version: '', update_available: false, cached: true })))
+      .toEqual({ text: "Déjà vérifié il y a moins d'une minute.", failed: false })
+    expect(checkMessageOf(status({ latest_version: '', update_available: false, error: 'unreachable' })))
+      .toEqual({ text: '⚠ Impossible de contacter GitHub. Le serveur est-il hors ligne ?', failed: true })
+    expect(checkMessageOf(status({ latest_version: '', update_available: false, error: 'rate_limited' })))
+      .toEqual({ text: '⚠ La limite de débit de GitHub est atteinte. Réessayez plus tard.', failed: true })
+  })
+
+  it('says the server did not answer in French', () => {
+    expect(serverUnreachableMessage()).toEqual({ text: '⚠ Impossible de contacter le serveur OpenMaintenance.', failed: true })
   })
 })

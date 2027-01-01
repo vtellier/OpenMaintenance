@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Trans } from '@lingui/react/macro'
 import { SystemApi } from '@generated/api'
 import type { UpdateStatus } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -56,11 +57,11 @@ export function UpdateCheck() {
     <>
       {line?.kind === 'available' && (
         <p className="settings-about__line settings-about__update">
-          <a href={line.releaseUrl} target="_blank" rel="noopener noreferrer">⬆ {line.latestVersion} available — Release notes ↗</a>
+          <a href={line.releaseUrl} target="_blank" rel="noopener noreferrer"><Trans>⬆ {line.latestVersion} available — Release notes ↗</Trans></a>
         </p>
       )}
       {line?.kind === 'upToDate' && (
-        <p className="settings-about__line settings-about__uptodate">✓ Up to date ({line.currentVersion})</p>
+        <p className="settings-about__line settings-about__uptodate"><Trans>✓ Up to date ({line.currentVersion})</Trans></p>
       )}
       <div className="update-check">
         <button
@@ -70,7 +71,7 @@ export function UpdateCheck() {
           disabled={checking}
           aria-busy={checking ? 'true' : undefined}
         >
-          {checking ? 'Checking…' : 'Check for updates'}
+          {checking ? <Trans>Checking…</Trans> : <Trans>Check for updates</Trans>}
         </button>
         <span className={'update-check__message' + (message.failed ? ' update-check__message--error' : '')} role="status">{message.text}</span>
       </div>

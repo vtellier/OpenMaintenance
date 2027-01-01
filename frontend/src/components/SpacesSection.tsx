@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { SpacesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { NewSpaceModal } from '@/components/NewSpaceModal'
@@ -27,7 +29,7 @@ export function SpacesSection() {
         setRows(spaceRowsOf(spaces))
       } catch {
         if (signal.aborted) return
-        setLoadError('Could not load your spaces.')
+        setLoadError(i18n._('Could not load your spaces.'))
       }
     }
     load()
@@ -36,9 +38,9 @@ export function SpacesSection() {
 
   return (
     <section className="settings-section">
-      <h2 className="settings-section__title">Spaces</h2>
+      <h2 className="settings-section__title"><Trans>Spaces</Trans></h2>
       {loadError && <div className="flash flash--error" role="alert">{loadError}</div>}
-      {rows && rows.length === 0 && <p className="settings-about__line">You are not in any space yet.</p>}
+      {rows && rows.length === 0 && <p className="settings-about__line"><Trans>You are not in any space yet.</Trans></p>}
       {rows && rows.length > 0 && (
         <div className="instance-list">
           {rows.map(row => (
@@ -53,7 +55,7 @@ export function SpacesSection() {
       )}
       {rows && (
         <div className="account-actions">
-          <button type="button" className="button button--secondary" onClick={() => setCreating(true)}>+ New space</button>
+          <button type="button" className="button button--secondary" onClick={() => setCreating(true)}><Trans>+ New space</Trans></button>
         </div>
       )}
       {creating && <NewSpaceModal onClose={() => setCreating(false)} />}

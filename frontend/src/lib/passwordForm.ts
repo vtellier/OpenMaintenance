@@ -7,6 +7,7 @@ import type { SetPasswordRequest } from '@generated/api/models/SetPasswordReques
 import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
 import type { PrefsStorage } from '@/lib/browserStorage'
 import { clearLastSpace } from '@/lib/lastSpace'
+import { formatNumber } from '@/lib/locale'
 
 // The set-password page, Change password and Settings → Account
 // (doc/gui/sign-in.md, doc/gui/settings.md; the rules are in doc/accounts.md).
@@ -14,10 +15,13 @@ import { clearLastSpace } from '@/lib/lastSpace'
 const minPasswordLength = 12
 
 /** The hint under the new-password fields. */
-export const passwordHint = 'At least ' + minPasswordLength + ' characters.'
+export function passwordHint(): string {
+  return i18n._('At least {count} characters.', { count: formatNumber(minPasswordLength) })
+}
 
-export const linkExpiredMessage = () =>
-  i18n._('This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one.')
+export function linkExpiredMessage(): string {
+  return i18n._('This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one.')
+}
 
 /** The `code` the backend gives when Change password's current password is not the account's. */
 const wrongCurrentPasswordCode = 'wrong_current_password'
@@ -34,8 +38,10 @@ export function tokenOfHash(hash: string): string | null {
  * server checks every other rule. Null when the form may be sent.
  */
 export function passwordFormProblem(password: string, repeat: string): string | null {
-  if (password !== repeat) return 'The two passwords do not match.'
-  if ([...password].length < minPasswordLength) return 'The password must be at least ' + minPasswordLength + ' characters.'
+  if (password !== repeat) return i18n._('The two passwords do not match.')
+  if ([...password].length < minPasswordLength) {
+    return i18n._('The password must be at least {count} characters.', { count: formatNumber(minPasswordLength) })
+  }
   return null
 }
 
@@ -57,7 +63,7 @@ export async function lookupLink(token: string, api: LinkLookup): Promise<LinkLo
     const found = await api.lookupSetPasswordLink({ setPasswordLookupRequest: { token } })
     return { kind: 'ready', username: found.username }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not check this link. Try again.', https: httpsRefusedMessage() })
+    const failure = await failureOf(err, { fallback: i18n._('Could not check this link. Try again.'), https: httpsRefusedMessage() })
     if (failure.status === 404) return { kind: 'expired' }
     return { kind: 'failed', message: failure.message }
   }
@@ -84,7 +90,7 @@ export async function saveNewPassword(token: string, form: SetPasswordForm, api:
     return { kind: 'saved' }
   } catch (err: unknown) {
     const failure = await failureOf(err, {
-      fallback: 'Could not save the password. Try again.',
+      fallback: i18n._('Could not save the password. Try again.'),
       https: httpsRefusedMessage(),
       byStatus: { 404: linkExpiredMessage() },
     })
@@ -129,7 +135,7 @@ export async function changePassword(form: ChangePasswordForm, api: PasswordChan
     await api.changePassword({ changePasswordRequest: { currentPassword: form.currentPassword, newPassword: form.newPassword } })
     return { kind: 'changed' }
   } catch (err: unknown) {
-    const { message, code } = await failureOf(err, { fallback: 'Could not change the password. Try again.', https: httpsRefusedMessage() })
+    const { message, code } = await failureOf(err, { fallback: i18n._('Could not change the password. Try again.'), https: httpsRefusedMessage() })
     return { kind: 'failed', message, clearCurrent: code === wrongCurrentPasswordCode }
   }
 }
@@ -142,7 +148,9 @@ export function passwordChangedNotice(search: string): boolean {
   return new URLSearchParams(search).get('password') === 'changed'
 }
 
-export const passwordChangedMessage = 'Password changed. Your other devices are signed out.'
+export function passwordChangedMessage(): string {
+  return i18n._('Password changed. Your other devices are signed out.')
+}
 
 // ── Settings → Account ──
 
@@ -170,7 +178,7 @@ export async function signOut(api: SessionEnder, storage?: PrefsStorage): Promis
     clearLastSpace(storage)
     return null
   } catch {
-    return 'Could not sign out. Try again.'
+    return i18n._('Could not sign out. Try again.')
   }
 }
 
@@ -190,7 +198,7 @@ export async function loadPasswordChangeAccount(api: AccountLoader, signal?: Abo
     const view = accountViewOf(await api.getSession({ signal }))
     return view?.kind === 'signed-in' ? { kind: 'ready', username: view.username } : { kind: 'none' }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not load your account. Try again.', https: httpsRefusedMessage() })
+    const failure = await failureOf(err, { fallback: i18n._('Could not load your account. Try again.'), https: httpsRefusedMessage() })
     return { kind: 'failed', message: failure.message }
   }
 }

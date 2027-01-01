@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { formatNumber } from '@/lib/locale'
 import { failureOf } from '@/lib/accountFailure'
 import { ownersOnlyText } from '@/lib/refusals'
@@ -28,26 +29,42 @@ export function deleteCountsOf(
   }
 }
 
-const noun = (n: number, singular: string, plural = singular + 's') => `${formatNumber(n)} ${n === 1 ? singular : plural}`
+type ListPosition = 'none' | 'first' | 'middle' | 'last'
+
+function listPositions(counts: DeleteCounts): Record<keyof DeleteCounts, ListPosition> {
+  const present = [counts.equipments > 0, counts.tasks > 0, counts.interventions > 0, counts.photos > 0]
+  const shown = present.map((p, i) => (p ? i : -1)).filter(i => i !== -1)
+  const first = shown[0]
+  const last = shown[shown.length - 1]
+  const at = (i: number): ListPosition => (!present[i] ? 'none' : i === first ? 'first' : i === last ? 'last' : 'middle')
+  return { equipments: at(0), tasks: at(1), interventions: at(2), photos: at(3) }
+}
 
 /**
  * The delete page's sentence: what is lost (a count of zero is left out), and
  * that the members keep their accounts. A space with no equipment is empty.
  */
 export function deleteSummary(counts: DeleteCounts, members: number): string {
-  const parts = [
-    counts.equipments > 0 && noun(counts.equipments, 'equipment', 'equipment'),
-    counts.tasks > 0 && noun(counts.tasks, 'task'),
-    counts.interventions > 0 && noun(counts.interventions, 'job'),
-    counts.photos > 0 && noun(counts.photos, 'photo'),
-  ].filter((p): p is string => p !== false)
-  const lost = parts.length === 0
-    ? 'The space is empty.'
-    : `This deletes ${parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]}, with the equipment's documents.`
-  const people = members === 1
-    ? 'Its 1 member loses access; their account stays.'
-    : `Its ${members} members lose access; their accounts stay.`
-  return `${lost} ${people} This cannot be undone.`
+  const pos = listPositions(counts)
+  if (pos.equipments === 'none' && pos.tasks === 'none' && pos.interventions === 'none' && pos.photos === 'none') {
+    return i18n._('The space is empty. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone.', { members, amountMembers: formatNumber(members) })
+  }
+  return i18n._("This deletes {posEquipments, select, none {} other {{equipments, plural, one {{amountEquipments} equipment} other {{amountEquipments} equipment}}}}{posTasks, select, none {} other {{posTasks, select, first {} middle {, } last { and }}{tasks, plural, one {{amountTasks} task} other {{amountTasks} tasks}}}}{posInterventions, select, none {} other {{posInterventions, select, first {} middle {, } last { and }}{interventions, plural, one {{amountInterventions} job} other {{amountInterventions} jobs}}}}{posPhotos, select, none {} other {{posPhotos, select, first {} last { and }}{photos, plural, one {{amountPhotos} photo} other {{amountPhotos} photos}}}}, with the equipment's documents. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone.", {
+    posEquipments: pos.equipments,
+    posTasks: pos.tasks,
+    posInterventions: pos.interventions,
+    posPhotos: pos.photos,
+    equipments: counts.equipments,
+    amountEquipments: formatNumber(counts.equipments),
+    tasks: counts.tasks,
+    amountTasks: formatNumber(counts.tasks),
+    interventions: counts.interventions,
+    amountInterventions: formatNumber(counts.interventions),
+    photos: counts.photos,
+    amountPhotos: formatNumber(counts.photos),
+    members,
+    amountMembers: formatNumber(members),
+  })
 }
 
 /** Delete is enabled once the field holds the space's name exactly, ignoring spaces at either end. */
@@ -66,7 +83,7 @@ export async function deleteSpace(slug: string, api: SpaceDeleter): Promise<stri
     await api.deleteSpace({ slug })
     return null
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not delete the space. Try again.', byStatus: { 403: ownersOnlyText() } })
+    const failure = await failureOf(err, { fallback: i18n._('Could not delete the space. Try again.'), byStatus: { 403: ownersOnlyText() } })
     return failure.status === 404 ? spaceGone : failure.message
   }
 }

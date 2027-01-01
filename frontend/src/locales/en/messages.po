@@ -135,6 +135,97 @@ msgid "Invite | OpenMaintenance"
 msgstr "Invite | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Connect an agent"
+msgstr "Connect an agent"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Could not load your tokens."
+msgstr "Could not load your tokens."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Revoke {name}?"
+msgstr "Revoke {name}?"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "The agent that uses this token loses its access at once. This cannot be undone."
+msgstr "The agent that uses this token loses its access at once. This cannot be undone."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Revoke"
+msgstr "Revoke"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Create token"
+msgstr "Create token"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SecondFactorPage.tsx
+msgid "Current password"
+msgstr "Current password"
+
+#. js-lingui-explicit-id
+#: src/components/LinkModal.tsx
+#: src/pages/AgentsPage.tsx
+msgid "Copied."
+msgstr "Copied."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Could not copy. Select it and copy it."
+msgstr "Could not copy. Select it and copy it."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Your new token"
+msgstr "Your new token"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Server address"
+msgstr "Server address"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Copy server address"
+msgstr "Copy server address"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Token"
+msgstr "Token"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Copy token"
+msgstr "Copy token"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Tokens"
+msgstr "Tokens"
+
+#. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "New password"
+msgstr "New password"
+
+#. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "Repeat"
+msgstr "Repeat"
+
+#. js-lingui-explicit-id
 #: src/pages/DashboardPage.tsx
 msgid "Failed to load data"
 msgstr "Failed to load data"
@@ -349,6 +440,12 @@ msgid "Groups"
 msgstr "Groups"
 
 #. js-lingui-explicit-id
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Password"
+msgstr "Password"
+
+#. js-lingui-explicit-id
 #: src/pages/LogWorkPage.tsx
 msgid "Filter tasks"
 msgstr "Filter tasks"
@@ -373,6 +470,19 @@ msgstr "Welcome."
 #: src/pages/NoSpacePage.tsx
 msgid "Welcome, {0}."
 msgstr "Welcome, {0}."
+
+#. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+#: src/pages/NoSpacePage.tsx
+msgid "Our boat"
+msgstr "Our boat"
+
+#. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Drawing"
+msgstr "Drawing"
 
 #. js-lingui-explicit-id
 #: src/lib/giveDates.ts
@@ -401,15 +511,62 @@ msgid "Tasks, comments, documents"
 msgstr "Tasks, comments, documents"
 
 #. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+#: src/pages/SecondFactorPage.tsx
+msgid "Could not load your account. Try again."
+msgstr "Could not load your account. Try again."
+
+#. js-lingui-explicit-id
+#: src/pages/SecondFactorPage.tsx
+msgid "QR code of the setup key"
+msgstr "QR code of the setup key"
+
+#. js-lingui-explicit-id
 #: src/pages/SetAsidePage.tsx
 msgid "Could not load the tasks set aside. Try again."
 msgstr "Could not load the tasks set aside. Try again."
+
+#. js-lingui-explicit-id
+#: src/pages/SettingsPage.tsx
+msgid "Auto"
+msgstr "Auto"
+
+#. js-lingui-explicit-id
+#: src/pages/SettingsPage.tsx
+msgid "Light"
+msgstr "Light"
+
+#. js-lingui-explicit-id
+#: src/pages/SettingsPage.tsx
+msgid "Dark"
+msgstr "Dark"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: space.name
 #: src/pages/SpaceDeletePage.tsx
 msgid "Delete {0}?"
 msgstr "Delete {0}?"
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Could not load the space."
+msgstr "Could not load the space."
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Leave {name}"
+msgstr "Leave {name}"
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Leave {name}? You lose access to its data. An owner can invite you back."
+msgstr "Leave {name}? You lose access to its data. An owner can invite you back."
+
+#. js-lingui-explicit-id
+#: src/components/LeaveWithoutSaving.tsx
+#: src/pages/SpacePage.tsx
+msgid "Leave"
+msgstr "Leave"
 
 #. js-lingui-explicit-id
 #: src/components/SetAsideFormModal.tsx
@@ -495,6 +652,108 @@ msgid "Use HTTPS: your password would cross the network unencrypted."
 msgstr "Use HTTPS: your password would cross the network unencrypted."
 
 #. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Read"
+msgstr "Read"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Read and change"
+msgstr "Read and change"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Read, change and delete"
+msgstr "Read, change and delete"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "No end date"
+msgstr "No end date"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Ended {date}"
+msgstr "Ended {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Ends {date}"
+msgstr "Ends {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "No space left"
+msgstr "No space left"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Never used"
+msgstr "Never used"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Last used {date}"
+msgstr "Last used {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "{end} · {lastUse}"
+msgstr "{end} · {lastUse}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Could not revoke the token. Try again."
+msgstr "Could not revoke the token. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "30 days"
+msgstr "30 days"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "90 days"
+msgstr "90 days"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+#: src/lib/comingUpPrefs.ts
+msgid "1 year"
+msgstr "1 year"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+#: src/lib/durationText.ts
+msgid "Never"
+msgstr "Never"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Could not create the token. Try again."
+msgstr "Could not create the token. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "Enabled"
+msgstr "Enabled"
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "Disabled"
+msgstr "Disabled"
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "Unlimited"
+msgstr "Unlimited"
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "{count, plural, one {{amount} backup} other {{amount} backups}}"
+msgstr "{count, plural, one {{amount} backup} other {{amount} backups}}"
+
+#. js-lingui-explicit-id
 #: src/lib/comingUp.ts
 msgid "{date}, back on your list"
 msgstr "{date}, back on your list"
@@ -518,11 +777,6 @@ msgstr "3 months"
 #: src/lib/comingUpPrefs.ts
 msgid "6 months"
 msgstr "6 months"
-
-#. js-lingui-explicit-id
-#: src/lib/comingUpPrefs.ts
-msgid "1 year"
-msgstr "1 year"
 
 #. js-lingui-explicit-id
 #: src/lib/decommissioning.ts
@@ -922,11 +1176,6 @@ msgstr "{count, plural, one {{reading}, read {amount} month ago. If it has not r
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid "Never"
-msgstr "Never"
-
-#. js-lingui-explicit-id
-#: src/lib/durationText.ts
 msgid "Last seen today"
 msgstr "Last seen today"
 
@@ -1316,6 +1565,11 @@ msgid "You are signed out. Sign in in another tab, then save again."
 msgstr "You are signed out. Sign in in another tab, then save again."
 
 #. js-lingui-explicit-id
+#: src/lib/format.ts
+msgid "⚠ Could not reach the OpenMaintenance server."
+msgstr "⚠ Could not reach the OpenMaintenance server."
+
+#. js-lingui-explicit-id
 #: src/lib/giveDates.ts
 msgid "A rough date is enough. Leave empty the ones you don't know, they stay on the list."
 msgstr "A rough date is enough. Leave empty the ones you don't know, they stay on the list."
@@ -1527,6 +1781,102 @@ msgstr "No reading yet"
 
 #. js-lingui-explicit-id
 #: src/lib/instance.ts
+msgid "Created {date}"
+msgstr "Created {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin · second factor (you)"
+msgstr "{username} · admin · second factor (you)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin (you)"
+msgstr "{username} · admin (you)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · second factor (you)"
+msgstr "{username} · second factor (you)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} (you)"
+msgstr "{username} (you)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin · second factor"
+msgstr "{username} · admin · second factor"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin"
+msgstr "{username} · admin"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · second factor"
+msgstr "{username} · second factor"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Make {username} an admin? An admin manages every account, invites people and sees the backups."
+msgstr "Make {username} an admin? An admin manages every account, invites people and sees the backups."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "This signs {username} out everywhere, and the current password stops working. You will get a link to send to {username}."
+msgstr "This signs {username} out everywhere, and the current password stops working. You will get a link to send to {username}."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove {username}? The account is signed out everywhere and can no longer sign in. The data stays."
+msgstr "Remove {username}? The account is signed out everywhere and can no longer sign in. The data stays."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Make admin"
+msgstr "Make admin"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove admin"
+msgstr "Remove admin"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Reset password"
+msgstr "Reset password"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/spaceMembers.ts
+msgid "Remove"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove account"
+msgstr "Remove account"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "by a removed account"
+msgstr "by a removed account"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "by {username}"
+msgstr "by {username}"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "created {date}"
+msgstr "created {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
 #: src/lib/refusals.ts
 msgid "The instance needs at least one admin."
 msgstr "The instance needs at least one admin."
@@ -1548,6 +1898,38 @@ msgstr "This invite no longer exists."
 #: src/lib/refusals.ts
 msgid "Only an admin can do this."
 msgstr "Only an admin can do this."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not change the account. Try again."
+msgstr "Could not change the account. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not reset the password. Try again."
+msgstr "Could not reset the password. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not remove the account. Try again."
+msgstr "Could not remove the account. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Valid for 7 days, once. Anyone with this link can create an account. It joins no space: to share a space, invite from the space's page."
+msgstr "Valid for 7 days, once. Anyone with this link can create an account. It joins no space: to share a space, invite from the space's page."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/spaceInvites.ts
+msgid "Could not create the invite. Try again."
+msgstr "Could not create the invite. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/spaceInvites.ts
+msgid "Could not cancel the invite. Try again."
+msgstr "Could not cancel the invite. Try again."
 
 #. js-lingui-explicit-id
 #: src/lib/interventionForm.ts
@@ -1615,8 +1997,43 @@ msgstr "This invite has expired or was already used. Ask the person who sent it 
 
 #. js-lingui-explicit-id
 #: src/lib/inviteForm.ts
+msgid "3 to 32 characters: a–z, 0–9, . _ -"
+msgstr "3 to 32 characters: a–z, 0–9, . _ -"
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "A username has 3 to 32 characters: a–z, 0–9, . _ -"
+msgstr "A username has 3 to 32 characters: a–z, 0–9, . _ -"
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "Could not check this invite. Try again."
+msgstr "Could not check this invite. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "You are invited to this OpenMaintenance."
+msgstr "You are invited to this OpenMaintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "You are invited to join <0>{name}</0>."
+msgstr "You are invited to join <0>{name}</0>."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
 msgid "You are already a member of {spaceName}."
 msgstr "You are already a member of {spaceName}."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "Could not create the account. Try again."
+msgstr "Could not create the account. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "Could not join the space. Try again."
+msgstr "Could not join the space. Try again."
 
 #. js-lingui-explicit-id
 #: src/lib/logWorkResult.ts
@@ -1712,9 +2129,49 @@ msgstr "Reading of the hour meter in use on that date, replaced on {date} at {ho
 
 #. js-lingui-explicit-id
 #: src/lib/passwordForm.ts
+msgid "At least {count} characters."
+msgstr "At least {count} characters."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
 #: src/lib/refusals.ts
 msgid "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
 msgstr "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "The two passwords do not match."
+msgstr "The two passwords do not match."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "The password must be at least {count} characters."
+msgstr "The password must be at least {count} characters."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not check this link. Try again."
+msgstr "Could not check this link. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not save the password. Try again."
+msgstr "Could not save the password. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not change the password. Try again."
+msgstr "Could not change the password. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Password changed. Your other devices are signed out."
+msgstr "Password changed. Your other devices are signed out."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not sign out. Try again."
+msgstr "Could not sign out. Try again."
 
 #. js-lingui-explicit-id
 #: src/lib/pastWork.ts
@@ -2241,8 +2698,90 @@ msgstr "Wrong code. Check that the app shows OpenMaintenance, and that your phon
 
 #. js-lingui-explicit-id
 #: src/lib/secondFactor.ts
+msgid "Off"
+msgstr "Off"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "On · no recovery codes left"
+msgstr "On · no recovery codes left"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{count, plural, one {On · {amount} recovery code left} other {On · {amount} recovery codes left}}"
+msgstr "{count, plural, one {On · {amount} recovery code left} other {On · {amount} recovery codes left}}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{instance} recovery codes for {username}"
+msgstr "{instance} recovery codes for {username}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "The second factor is on."
+msgstr "The second factor is on."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Your other devices are signed out."
+msgstr "Your other devices are signed out."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Copied the codes to the clipboard."
+msgstr "Copied the codes to the clipboard."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+#: src/lib/taskExport.ts
+msgid "Clipboard unavailable — downloaded {filename}"
+msgstr "Clipboard unavailable — downloaded {filename}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Could not start the setup. Try again."
+msgstr "Could not start the setup. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+#: src/lib/signIn.ts
+msgid "Could not check the code. Try again."
+msgstr "Could not check the code. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
 msgid "The setup expired. Start again."
 msgstr "The setup expired. Start again."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Could not make new codes. Try again."
+msgstr "Could not make new codes. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Could not turn it off. Try again."
+msgstr "Could not turn it off. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Second factor turned off."
+msgstr "Second factor turned off."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "No recovery codes left. Make new ones before you run out."
+msgstr "No recovery codes left. Make new ones before you run out."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{count, plural, one {{amount} recovery code left. Make new ones before you run out.} other {{amount} recovery codes left. Make new ones before you run out.}}"
+msgstr "{count, plural, one {{amount} recovery code left. Make new ones before you run out.} other {{amount} recovery codes left. Make new ones before you run out.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{count, plural, one {{amount} recovery code left.} other {{amount} recovery codes left.}}"
+msgstr "{count, plural, one {{amount} recovery code left.} other {{amount} recovery codes left.}}"
 
 #. js-lingui-explicit-id
 #: src/lib/setAside.ts
@@ -2427,6 +2966,11 @@ msgstr "{count, plural, one {{amount} needs something else} other {{amount} need
 
 #. js-lingui-explicit-id
 #: src/lib/signIn.ts
+msgid "Could not sign in. Try again."
+msgstr "Could not sign in. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
 msgid "Wrong code. If you just used a code, wait for the next one."
 msgstr "Wrong code. If you just used a code, wait for the next one."
 
@@ -2436,9 +2980,89 @@ msgid "The code step expired. Sign in again."
 msgstr "The code step expired. Sign in again."
 
 #. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+msgid "The space is empty. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone."
+msgstr "The space is empty. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+msgid "This deletes {posEquipments, select, none {} other {{equipments, plural, one {{amountEquipments} equipment} other {{amountEquipments} equipment}}}}{posTasks, select, none {} other {{posTasks, select, first {} middle {, } last { and }}{tasks, plural, one {{amountTasks} task} other {{amountTasks} tasks}}}}{posInterventions, select, none {} other {{posInterventions, select, first {} middle {, } last { and }}{interventions, plural, one {{amountInterventions} job} other {{amountInterventions} jobs}}}}{posPhotos, select, none {} other {{posPhotos, select, first {} last { and }}{photos, plural, one {{amountPhotos} photo} other {{amountPhotos} photos}}}}, with the equipment's documents. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone."
+msgstr "This deletes {posEquipments, select, none {} other {{equipments, plural, one {{amountEquipments} equipment} other {{amountEquipments} equipment}}}}{posTasks, select, none {} other {{posTasks, select, first {} middle {, } last { and }}{tasks, plural, one {{amountTasks} task} other {{amountTasks} tasks}}}}{posInterventions, select, none {} other {{posInterventions, select, first {} middle {, } last { and }}{interventions, plural, one {{amountInterventions} job} other {{amountInterventions} jobs}}}}{posPhotos, select, none {} other {{posPhotos, select, first {} last { and }}{photos, plural, one {{amountPhotos} photo} other {{amountPhotos} photos}}}}, with the equipment's documents. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+msgid "Could not delete the space. Try again."
+msgstr "Could not delete the space. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceInvites.ts
+msgid "Valid for 7 days, once. Anyone with this link can join {spaceName}, with their account or a new one."
+msgstr "Valid for 7 days, once. Anyone with this link can join {spaceName}, with their account or a new one."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Make owner"
+msgstr "Make owner"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Make {username} an owner of {spaceName}? An owner invites and removes people, changes roles, renames the space and deletes it."
+msgstr "Make {username} an owner of {spaceName}? An owner invites and removes people, changes roles, renames the space and deletes it."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Make member"
+msgstr "Make member"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Stop being an owner"
+msgstr "Stop being an owner"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Stop being an owner of {spaceName}? You will no longer invite people, change roles, rename or delete the space. Another owner can make you one again."
+msgstr "Stop being an owner of {spaceName}? You will no longer invite people, change roles, rename or delete the space. Another owner can make you one again."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Remove member"
+msgstr "Remove member"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Remove {username} from {spaceName}? {username} loses access to its data at once, on every device. The data stays."
+msgstr "Remove {username} from {spaceName}? {username} loses access to its data at once, on every device. The data stays."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Could not change the member. Try again."
+msgstr "Could not change the member. Try again."
+
+#. js-lingui-explicit-id
 #: src/lib/spaceMembers.ts
 msgid "You are the last owner. Make someone else an owner first, or delete the space."
 msgstr "You are the last owner. Make someone else an owner first, or delete the space."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Could not leave the space. Try again."
+msgstr "Could not leave the space. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "2 to 40 characters: a–z, 0–9 and -, not at the start or the end."
+msgstr "2 to 40 characters: a–z, 0–9 and -, not at the start or the end."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "Links to this space's pages will stop working. Links to an equipment keep working."
+msgstr "Links to this space's pages will stop working. Links to an equipment keep working."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "Could not save the space. Try again."
+msgstr "Could not save the space. Try again."
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts
@@ -2449,6 +3073,42 @@ msgstr "Space not found."
 #: src/lib/spaces.ts
 msgid "This space does not exist, or you are not a member of it."
 msgstr "This space does not exist, or you are not a member of it."
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "owner"
+msgstr "owner"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "member"
+msgstr "member"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Boat"
+msgstr "Boat"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Car"
+msgstr "Car"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "House"
+msgstr "House"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+#: src/lib/taskExport.ts
+msgid "None"
+msgstr "None"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Could not create the space. Try again."
+msgstr "Could not create the space. Try again."
 
 #. js-lingui-explicit-id
 #: src/components/FullInterventionModal.tsx
@@ -2514,11 +3174,6 @@ msgstr "All"
 
 #. js-lingui-explicit-id
 #: src/lib/taskExport.ts
-msgid "None"
-msgstr "None"
-
-#. js-lingui-explicit-id
-#: src/lib/taskExport.ts
 msgid "{count, plural, one {{amount} selected} other {{amount} selected}}"
 msgstr "{count, plural, one {{amount} selected} other {{amount} selected}}"
 
@@ -2531,11 +3186,6 @@ msgstr "{count, plural, one {Copy ({amount})} other {Copy ({amount})}}"
 #: src/lib/taskExport.ts
 msgid "{count, plural, one {Copied {amount} task to the clipboard} other {Copied {amount} tasks to the clipboard}}"
 msgstr "{count, plural, one {Copied {amount} task to the clipboard} other {Copied {amount} tasks to the clipboard}}"
-
-#. js-lingui-explicit-id
-#: src/lib/taskExport.ts
-msgid "Clipboard unavailable — downloaded {filename}"
-msgstr "Clipboard unavailable — downloaded {filename}"
 
 #. js-lingui-explicit-id
 #: src/lib/taskForm.ts
@@ -2751,6 +3401,31 @@ msgid "{position} of {count}"
 msgstr "{position} of {count}"
 
 #. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "⚠ Could not reach GitHub. Is the server offline?"
+msgstr "⚠ Could not reach GitHub. Is the server offline?"
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "⚠ GitHub's rate limit is reached. Try again later."
+msgstr "⚠ GitHub's rate limit is reached. Try again later."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "⚠ GitHub sent an unexpected response. Try again later."
+msgstr "⚠ GitHub sent an unexpected response. Try again later."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "Already checked less than a minute ago."
+msgstr "Already checked less than a minute ago."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "Checked just now."
+msgstr "Checked just now."
+
+#. js-lingui-explicit-id
 #: src/lib/writeFailure.ts
 msgid "No answer from the server. Check the hour meter before saving again."
 msgstr "No answer from the server. Check the hour meter before saving again."
@@ -2764,6 +3439,27 @@ msgstr "No answer from the server. Check the equipment list before saving again.
 #: src/lib/writeFailure.ts
 msgid "No answer from the server. Check {where} before saving again."
 msgstr "No answer from the server. Check {where} before saving again."
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Could not load the accounts."
+msgstr "Could not load the accounts."
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+#: src/components/SpaceMembers.tsx
+msgid "Actions for {username}"
+msgstr "Actions for {username}"
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Password link for {username}"
+msgstr "Password link for {username}"
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Valid for 24 hours, once."
+msgstr "Valid for 24 hours, once."
 
 #. js-lingui-explicit-id
 #: src/components/AddPhotos.tsx
@@ -2847,6 +3543,7 @@ msgstr "Creating..."
 
 #. js-lingui-explicit-id
 #: src/components/GroupPicker.tsx
+#: src/components/NewSpaceModal.tsx
 msgid "Create"
 msgstr "Create"
 
@@ -2866,14 +3563,29 @@ msgid "Reset to {icon}"
 msgstr "Reset to {icon}"
 
 #. js-lingui-explicit-id
-#: src/components/LeaveWithoutSaving.tsx
-msgid "Leave"
-msgstr "Leave"
+#: src/components/InvitesPanel.tsx
+msgid "Could not load the invites."
+msgstr "Could not load the invites."
+
+#. js-lingui-explicit-id
+#: src/components/InvitesPanel.tsx
+msgid "Invite link"
+msgstr "Invite link"
 
 #. js-lingui-explicit-id
 #: src/components/LeaveWithoutSaving.tsx
 msgid "Keep editing"
 msgstr "Keep editing"
+
+#. js-lingui-explicit-id
+#: src/components/LinkModal.tsx
+msgid "Link"
+msgstr "Link"
+
+#. js-lingui-explicit-id
+#: src/components/LinkModal.tsx
+msgid "Could not copy. Select the link and copy it."
+msgstr "Could not copy. Select the link and copy it."
 
 #. js-lingui-explicit-id
 #: src/components/LogWorkStep2.tsx
@@ -2896,10 +3608,25 @@ msgid "Upload a new one"
 msgstr "Upload a new one"
 
 #. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+msgid "New space"
+msgstr "New space"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: path
 #: src/components/NotFound.tsx
 msgid "Nothing lives at {0}"
 msgstr "Nothing lives at {0}"
+
+#. js-lingui-explicit-id
+#: src/components/PasswordField.tsx
+msgid "Hide password"
+msgstr "Hide password"
+
+#. js-lingui-explicit-id
+#: src/components/PasswordField.tsx
+msgid "Show password"
+msgstr "Show password"
 
 #. js-lingui-explicit-id
 #: src/components/PhotoViewer.tsx
@@ -2910,6 +3637,11 @@ msgstr "Close"
 #: src/components/Photos.tsx
 msgid "Failed to load photos"
 msgstr "Failed to load photos"
+
+#. js-lingui-explicit-id
+#: src/components/SpacesSection.tsx
+msgid "Could not load your spaces."
+msgstr "Could not load your spaces."
 
 #. js-lingui-explicit-id
 #: src/components/TaskFormModal.tsx
@@ -2941,11 +3673,6 @@ msgstr "Search tasks, comments, documents"
 msgid "Skip"
 msgstr "Skip"
 
-#. js-lingui-explicit-id
-#: src/lib/taskRow.ts
-#~ msgid "Every {hours} or {count, plural, one {{amount} month} other {{amount} months}}"
-#~ msgstr "Every {hours} or {count, plural, one {{amount} month} other {{amount} months}}"
-
 #: src/components/FullInterventionModal.tsx
 msgid "-- Select equipment --"
 msgstr "-- Select equipment --"
@@ -2954,6 +3681,19 @@ msgstr "-- Select equipment --"
 msgid "-- Select task --"
 msgstr "-- Select task --"
 
+#: src/components/SpaceMembers.tsx
+msgid "(you)"
+msgstr "(you)"
+
+#: src/pages/AgentsPage.tsx
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SecondFactorPage.tsx
+#: src/pages/SignInPage.tsx
+#: src/pages/SpaceDeletePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "← Back"
+msgstr "← Back"
+
 #: src/components/LogWorkStep2.tsx
 msgid "+ Comment"
 msgstr "+ Comment"
@@ -2961,6 +3701,11 @@ msgstr "+ Comment"
 #: src/pages/HistoryPage.tsx
 msgid "+ Log work"
 msgstr "+ Log work"
+
+#: src/components/SpacesSection.tsx
+#: src/components/SpaceSwitcher.tsx
+msgid "+ New space"
+msgstr "+ New space"
 
 #: src/components/CounterQuestionModal.tsx
 msgid "<0>{equipmentName}</0> has no reading yet."
@@ -2982,9 +3727,40 @@ msgstr "<0>{firstName}</0> ({firstEquipment}), <1>{secondName}</1> ({secondEquip
 msgid "<0>{firstName}</0> ({firstEquipment})."
 msgstr "<0>{firstName}</0> ({firstEquipment})."
 
+#. placeholder {0}: line.currentVersion
+#: src/components/UpdateCheck.tsx
+msgid "✓ Up to date ({0})"
+msgstr "✓ Up to date ({0})"
+
+#. placeholder {0}: line.latestVersion
+#: src/components/UpdateCheck.tsx
+msgid "⬆ {0} available — Release notes ↗"
+msgstr "⬆ {0} available — Release notes ↗"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "1. Scan this QR code with your authenticator app."
+msgstr "1. Scan this QR code with your authenticator app."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "2. Enter the code the app shows."
+msgstr "2. Enter the code the app shows."
+
 #: src/pages/EquipmentDetailPage.tsx
+#: src/pages/SettingsPage.tsx
 msgid "About"
 msgstr "About"
+
+#: src/pages/AgentsPage.tsx
+msgid "Access"
+msgstr "Access"
+
+#: src/components/AccountSection.tsx
+msgid "Account"
+msgstr "Account"
+
+#: src/components/AccountsPanel.tsx
+msgid "Accounts"
+msgstr "Accounts"
 
 #: src/pages/EquipmentDetailPage.tsx
 #: src/pages/EquipmentsPage.tsx
@@ -3014,30 +3790,71 @@ msgstr "Add what you maintain: an engine, a winch, a car, a boiler. Each gets it
 msgid "Add your first equipment"
 msgstr "Add your first equipment"
 
-#: src/pages/HistoryPage.tsx
-#~ msgid "Add your first equipment"
-#~ msgstr "Add your first equipment"
+#: src/pages/SpacePage.tsx
+msgid "Address"
+msgstr "Address"
+
+#: src/pages/SpacePage.tsx
+msgid "Address: {address}"
+msgstr "Address: {address}"
 
 #: src/components/TaskFormModal.tsx
 msgid "After a time or a number of hours"
 msgstr "After a time or a number of hours"
 
+#: src/pages/SecondFactorPage.tsx
+msgid "After your password, sign-in will also ask for a 6-digit code from an authenticator app on your phone (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Someone who learns your password still cannot sign in."
+msgstr "After your password, sign-in will also ask for a 6-digit code from an authenticator app on your phone (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Someone who learns your password still cannot sign in."
+
+#: src/components/AccountSection.tsx
 #: src/pages/AgentsPage.tsx
 msgid "AI agents"
 msgstr "AI agents"
+
+#: src/components/AccountSection.tsx
+msgid "AI agents, such as Claude or Mistral, need an account to connect."
+msgstr "AI agents, such as Claude or Mistral, need an account to connect."
 
 #: src/pages/HistoryPage.tsx
 msgid "All equipment"
 msgstr "All equipment"
 
+#: src/pages/AgentsPage.tsx
+msgid "An agent needs a space: you are not in any yet."
+msgstr "An agent needs a space: you are not in any yet."
+
+#: src/pages/AgentsPage.tsx
+msgid "An AI agent such as Claude or Mistral can read and change your data, within what you choose here. It uses a token, never your password."
+msgstr "An AI agent such as Claude or Mistral can read and change your data, within what you choose here. It uses a token, never your password."
+
+#: src/components/AccountSection.tsx
+msgid "Anyone who can reach this app can use it. To require sign-in, create an account on the server: <0>{accountAddCommand}</0>."
+msgstr "Anyone who can reach this app can use it. To require sign-in, create an account on the server: <0>{accountAddCommand}</0>."
+
+#: src/pages/SettingsPage.tsx
+msgid "Appearance"
+msgstr "Appearance"
+
 #: src/pages/EquipmentDetailPage.tsx
 msgid "Arrange"
 msgstr "Arrange"
+
+#: src/pages/InvitePage.tsx
+msgid "Back to the password"
+msgstr "Back to the password"
+
+#: src/components/BackupPanel.tsx
+msgid "Backup"
+msgstr "Backup"
 
 #: src/pages/SetAsidePage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Bring back"
 msgstr "Bring back"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Can't scan it? Enter this key: <0>{key}</0>"
+msgstr "Can't scan it? Enter this key: <0>{key}</0>"
 
 #. js-lingui-explicit-id
 #: src/components/FormDialog.tsx
@@ -3046,6 +3863,12 @@ msgstr "Bring back"
 #: src/pages/EquipmentCorrectHoursPage.tsx
 #: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentHoursPage.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/components/ConfirmModal.tsx
+#: src/components/InvitesPanel.tsx
+#: src/pages/SpaceDeletePage.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -3065,22 +3888,61 @@ msgstr "Cannot be after today."
 msgid "Change"
 msgstr "Change"
 
-#: src/components/FullInterventionModal.tsx
-#~ msgid "Change"
-#~ msgstr "Change"
-
+#: src/components/AccountSection.tsx
 #: src/pages/ChangePasswordPage.tsx
 msgid "Change password"
 msgstr "Change password"
+
+#: src/pages/ChangePasswordPage.tsx
+msgid "Changing your password also ends the access of your connected AI agents."
+msgstr "Changing your password also ends the access of your connected AI agents."
+
+#: src/components/UpdateCheck.tsx
+msgid "Check for updates"
+msgstr "Check for updates"
+
+#: src/components/UpdateCheck.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SecondFactorPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
+#. placeholder {0}: link.username
+#: src/pages/SetPasswordPage.tsx
+msgid "Choose a password for <0>{0}</0>"
+msgstr "Choose a password for <0>{0}</0>"
 
 #. js-lingui-explicit-id
 #: src/components/MainPhotoChooser.tsx
 msgid "Choose the main photo"
 msgstr "Choose the main photo"
 
+#: src/pages/AgentsPage.tsx
+msgid "Claude needs the address to be public, on port 443."
+msgstr "Claude needs the address to be public, on port 443."
+
+#: src/pages/AgentsPage.tsx
+msgid "Claude's and Mistral's online apps cannot reach this address: they need a public HTTPS address. An agent that runs on your computer may still reach it."
+msgstr "Claude's and Mistral's online apps cannot reach this address: they need a public HTTPS address. An agent that runs on your computer may still reach it."
+
 #: src/pages/HistoryPage.tsx
 msgid "Clear the filters"
 msgstr "Clear the filters"
+
+#: src/components/LinkModal.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SecondFactorPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Code"
+msgstr "Code"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Code from your app, or a recovery code"
+msgstr "Code from your app, or a recovery code"
 
 #: src/pages/DashboardPage.tsx
 msgid "Coming up"
@@ -3095,6 +3957,16 @@ msgstr "Comment"
 #: src/components/LogWorkStep2.tsx
 msgid "Comment for this job only"
 msgstr "Comment for this job only"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Continue"
+msgstr "Continue"
+
+#: src/components/LinkModal.tsx
+#: src/pages/AgentsPage.tsx
+#: src/pages/SecondFactorPage.tsx
+msgid "Copy"
+msgstr "Copy"
 
 #: src/components/TaskFormModal.tsx
 msgid "Copy it from the maintenance schedule in the manual."
@@ -3114,10 +3986,6 @@ msgstr "Correct reading"
 msgid "Correct the reading"
 msgstr "Correct the reading"
 
-#: src/components/ReadingDoubtModal.tsx
-#~ msgid "Correct the reading"
-#~ msgstr "Correct the reading"
-
 #: src/pages/EquipmentCorrectHoursPage.tsx
 msgid "Corrected reading"
 msgstr "Corrected reading"
@@ -3125,6 +3993,26 @@ msgstr "Corrected reading"
 #: src/pages/EquipmentCorrectHoursPage.tsx
 msgid "Correcting the hour meter reading of <0>{name}</0>."
 msgstr "Correcting the hour meter reading of <0>{name}</0>."
+
+#: src/pages/InvitePage.tsx
+msgid "Create account"
+msgstr "Create account"
+
+#: src/pages/InvitePage.tsx
+msgid "Create an account instead"
+msgstr "Create an account instead"
+
+#: src/components/InvitesPanel.tsx
+msgid "Create invite"
+msgstr "Create invite"
+
+#: src/pages/NoSpacePage.tsx
+msgid "Create space"
+msgstr "Create space"
+
+#: src/pages/InvitePage.tsx
+msgid "Creating..."
+msgstr "Creating..."
 
 #: src/pages/EquipmentCorrectHoursPage.tsx
 msgid "Current reading"
@@ -3150,11 +4038,29 @@ msgstr "Date *"
 msgid "Delete"
 msgstr "Delete"
 
+#. placeholder {0}: space.name
+#: src/pages/SpacePage.tsx
+msgid "Delete {0}"
+msgstr "Delete {0}"
+
 #. js-lingui-explicit-id
 #: src/lib/equipmentDetail.ts
 #: src/pages/EquipmentDeletePage.tsx
 msgid "Delete equipment"
 msgstr "Delete equipment"
+
+#: src/pages/SpaceDeletePage.tsx
+msgid "Delete space"
+msgstr "Delete space"
+
+#: src/pages/SpaceDeletePage.tsx
+msgid "Deleting…"
+msgstr "Deleting…"
+
+#. placeholder {0}: backups.directory
+#: src/components/BackupPanel.tsx
+msgid "Directory: {0}"
+msgstr "Directory: {0}"
 
 #: src/pages/DashboardPage.tsx
 msgid "Do next"
@@ -3170,19 +4076,11 @@ msgstr "Document"
 msgid "Documents"
 msgstr "Documents"
 
-#: src/pages/EquipmentDetailPage.tsx
-#~ msgid "Documents"
-#~ msgstr "Documents"
-
 #. js-lingui-explicit-id
 #: src/lib/tour.ts
 #: src/pages/LogWorkPage.tsx
 msgid "Done"
 msgstr "Done"
-
-#: src/pages/LogWorkPage.tsx
-#~ msgid "Done"
-#~ msgstr "Done"
 
 #: src/pages/EquipmentDetailPage.tsx
 msgid "Done before"
@@ -3195,6 +4093,16 @@ msgstr "Done before"
 msgid "Done by"
 msgstr "Done by"
 
+#: src/pages/SecondFactorPage.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/components/NewSpaceModal.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Drawing"
+msgstr "Drawing"
+
 #: src/pages/EquipmentEditPage.tsx
 msgid "Edit equipment"
 msgstr "Edit equipment"
@@ -3202,6 +4110,23 @@ msgstr "Edit equipment"
 #: src/pages/EquipmentEditPage.tsx
 msgid "Enable"
 msgstr "Enable"
+
+#: src/pages/AgentsPage.tsx
+msgid "Ended"
+msgstr "Ended"
+
+#: src/pages/AgentsPage.tsx
+msgid "Ends after"
+msgstr "Ends after"
+
+#: src/pages/AgentsPage.tsx
+msgid "Enter a name without spaces, such as <0>OpenMaintenance</0>, and paste the server address as the <1>Server URL</1>."
+msgstr "Enter a name without spaces, such as <0>OpenMaintenance</0>, and paste the server address as the <1>Server URL</1>."
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Enter the 6-digit code from your authenticator app."
+msgstr "Enter the 6-digit code from your authenticator app."
 
 #. js-lingui-explicit-id
 #: src/components/FullInterventionModal.tsx
@@ -3238,17 +4163,25 @@ msgstr "Every, in months"
 msgid "Expiry date printed on it"
 msgstr "Expiry date printed on it"
 
-#: src/components/TaskFormModal.tsx
-#~ msgid "Expiry date printed on it"
-#~ msgstr "Expiry date printed on it"
-
 #: src/pages/EquipmentDetailPage.tsx
 msgid "Export"
 msgstr "Export"
 
+#: src/pages/SpaceDeletePage.tsx
+msgid "Failed to load the space."
+msgstr "Failed to load the space."
+
 #: src/pages/EquipmentEditPage.tsx
 msgid "Follow the hour meter?"
 msgstr "Follow the hour meter?"
+
+#: src/pages/AgentsPage.tsx
+msgid "For the sign-in, choose <0>API key</0>, paste the token and send it as <1>Authorization: Bearer</1>. With no <2>API key</2> choice, choose <3>No sign-in</3> and add, under <4>Request headers</4>, <5>authorization</5> with the value <6>Bearer</6>, a space, then the token."
+msgstr "For the sign-in, choose <0>API key</0>, paste the token and send it as <1>Authorization: Bearer</1>. With no <2>API key</2> choice, choose <3>No sign-in</3> and add, under <4>Request headers</4>, <5>authorization</5> with the value <6>Bearer</6>, a space, then the token."
+
+#: src/pages/SignInPage.tsx
+msgid "Forgot your password? Ask the person who runs this OpenMaintenance."
+msgstr "Forgot your password? Ask the person who runs this OpenMaintenance."
 
 #: src/pages/HistoryPage.tsx
 msgid "From"
@@ -3259,6 +4192,11 @@ msgstr "From"
 msgid "Go to Home"
 msgstr "Go to Home"
 
+#: src/components/SpaceGone.tsx
+#: src/components/SpaceNotFound.tsx
+msgid "Go to my spaces"
+msgstr "Go to my spaces"
+
 #. js-lingui-explicit-id
 #: src/components/GroupPicker.tsx
 #: src/lib/equipmentDetail.ts
@@ -3266,6 +4204,10 @@ msgstr "Go to Home"
 #: src/pages/EquipmentsPage.tsx
 msgid "Group"
 msgstr "Group"
+
+#: src/components/PasswordField.tsx
+msgid "Hide"
+msgstr "Hide"
 
 #. js-lingui-explicit-id
 #: src/components/NavBar.tsx
@@ -3288,18 +4230,30 @@ msgstr "Home"
 msgid "Hour meter"
 msgstr "Hour meter"
 
-#: src/pages/EquipmentDetailPage.tsx
-#~ msgid "Hour meter"
-#~ msgstr "Hour meter"
-
 #: src/pages/DashboardPage.tsx
 msgid "Hour meters"
 msgstr "Hour meters"
+
+#: src/pages/InvitePage.tsx
+msgid "I already have an account"
+msgstr "I already have an account"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "I have saved them"
+msgstr "I have saved them"
 
 #: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentsPage.tsx
 msgid "Icon"
 msgstr "Icon"
+
+#: src/pages/AgentsPage.tsx
+msgid "In Claude, open <0>Connectors</0>, select <1>Add</1>, then <2>Add custom connector</2>."
+msgstr "In Claude, open <0>Connectors</0>, select <1>Add</1>, then <2>Add custom connector</2>."
+
+#: src/pages/AgentsPage.tsx
+msgid "In Mistral, open <0>Connectors</0>, select <1>+ Add Connector</1>, then the <2>Custom MCP Connector</2> tab."
+msgstr "In Mistral, open <0>Connectors</0>, select <1>+ Add Connector</1>, then the <2>Custom MCP Connector</2> tab."
 
 #. js-lingui-explicit-id
 #: src/lib/equipmentDetail.ts
@@ -3308,11 +4262,28 @@ msgstr "Icon"
 msgid "In service since"
 msgstr "In service since"
 
+#: src/components/InstanceSection.tsx
+msgid "Instance"
+msgstr "Instance"
+
+#: src/components/AdminInvites.tsx
+#: src/components/SpaceInvites.tsx
+msgid "Invites"
+msgstr "Invites"
+
 #. js-lingui-explicit-id
 #: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentsPage.tsx
 msgid "It has an hour meter"
 msgstr "It has an hour meter"
+
+#: src/pages/InvitePage.tsx
+msgid "Join {spaceName}"
+msgstr "Join {spaceName}"
+
+#: src/pages/InvitePage.tsx
+msgid "Joining..."
+msgstr "Joining..."
 
 #. js-lingui-explicit-id
 #: src/components/ConfirmDialog.tsx
@@ -3340,19 +4311,31 @@ msgstr "Last updated"
 msgid "Late tasks"
 msgstr "Late tasks"
 
+#. placeholder {0}: space.name
+#: src/pages/SpacePage.tsx
+msgid "Leave {0}"
+msgstr "Leave {0}"
+
 #. js-lingui-explicit-id
 #: src/components/TaskFormModal.tsx
 #: src/lib/equipmentForm.ts
 msgid "Leave empty if you don't know it yet. The app will remind you to give it."
 msgstr "Leave empty if you don't know it yet. The app will remind you to give it."
 
-#: src/components/TaskFormModal.tsx
-#~ msgid "Leave empty if you don't know it yet. The app will remind you to give it."
-#~ msgstr "Leave empty if you don't know it yet. The app will remind you to give it."
-
 #: src/pages/EquipmentsPage.tsx
 msgid "Loading equipment..."
 msgstr "Loading equipment..."
+
+#: src/pages/AgentsPage.tsx
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SecondFactorPage.tsx
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SignInPage.tsx
+#: src/pages/SpaceDeletePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Loading..."
+msgstr "Loading..."
 
 #. js-lingui-explicit-id
 #: src/components/Photos.tsx
@@ -3368,12 +4351,6 @@ msgstr "Loading equipment..."
 msgid "Loading..."
 msgstr "Loading..."
 
-#: src/pages/EquipmentReportPage.tsx
-#: src/pages/HistoryPage.tsx
-#: src/pages/SearchPage.tsx
-#~ msgid "Loading..."
-#~ msgstr "Loading..."
-
 #. js-lingui-explicit-id
 #: src/components/LogWorkStep2.tsx
 #: src/components/NavBar.tsx
@@ -3386,10 +4363,10 @@ msgstr "Loading..."
 msgid "Log work"
 msgstr "Log work"
 
-#: src/pages/DashboardPage.tsx
-#: src/pages/EquipmentDetailPage.tsx
-#~ msgid "Log work"
-#~ msgstr "Log work"
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance."
+msgstr "Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance."
 
 #: src/components/MainPhotoChooser.tsx
 #: src/pages/EquipmentDetailPage.tsx
@@ -3405,11 +4382,43 @@ msgstr "Main photo"
 msgid "Maintenance program"
 msgstr "Maintenance program"
 
+#: src/pages/SecondFactorPage.tsx
+msgid "Make new codes"
+msgstr "Make new codes"
+
+#: src/pages/SpacePage.tsx
+msgid "Members"
+msgstr "Members"
+
+#: src/pages/SettingsPage.tsx
+msgid "MIT License"
+msgstr "MIT License"
+
+#: src/components/NewSpaceModal.tsx
+#: src/pages/AgentsPage.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Name"
+msgstr "Name"
+
 #: src/components/TaskFormModal.tsx
 #: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentsPage.tsx
 msgid "Name *"
 msgstr "Name *"
+
+#: src/pages/SpacePage.tsx
+msgid "Name and address"
+msgstr "Name and address"
+
+#. placeholder {0}: space.name
+#: src/pages/SpacePage.tsx
+msgid "Name: {0}"
+msgstr "Name: {0}"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "New codes replace every one you had before. Make sure you still hold the ones you want."
+msgstr "New codes replace every one you had before. Make sure you still hold the ones you want."
 
 #: src/components/FullInterventionModal.tsx
 msgid "New counter's first reading *"
@@ -3418,6 +4427,10 @@ msgstr "New counter's first reading *"
 #: src/components/ExpiryDateField.tsx
 msgid "New expiry date *"
 msgstr "New expiry date *"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "New recovery codes"
+msgstr "New recovery codes"
 
 #. js-lingui-explicit-id
 #: src/components/PhotoViewer.tsx
@@ -3428,6 +4441,10 @@ msgstr "Next"
 #: src/pages/TaskPage.tsx
 msgid "Next by hours"
 msgstr "Next by hours"
+
+#: src/components/BackupPanel.tsx
+msgid "No backups yet."
+msgstr "No backups yet."
 
 #: src/pages/PastWorkPage.tsx
 msgid "No comment."
@@ -3449,6 +4466,10 @@ msgstr "No equipment in service."
 msgid "No interventions yet."
 msgstr "No interventions yet."
 
+#: src/components/InvitesPanel.tsx
+msgid "No pending invites."
+msgstr "No pending invites."
+
 #: src/components/Photos.tsx
 msgid "No photos yet."
 msgstr "No photos yet."
@@ -3461,6 +4482,10 @@ msgstr "No photos yet. Those you add to tasks and past work appear here too."
 msgid "No task matches."
 msgstr "No task matches."
 
+#: src/pages/AgentsPage.tsx
+msgid "No token yet."
+msgstr "No token yet."
+
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Not here any more"
@@ -3469,6 +4494,10 @@ msgstr "Not here any more"
 #: src/components/CounterQuestionModal.tsx
 msgid "Not now"
 msgstr "Not now"
+
+#: src/pages/InvitePage.tsx
+msgid "Not you? Sign out"
+msgstr "Not you? Sign out"
 
 #: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentsPage.tsx
@@ -3487,6 +4516,14 @@ msgstr "Nothing logged yet."
 msgid "On"
 msgstr "On"
 
+#: src/pages/SecondFactorPage.tsx
+msgid "On a phone? <0>Open in your authenticator app</0>."
+msgstr "On a phone? <0>Open in your authenticator app</0>."
+
+#: src/pages/AgentsPage.tsx
+msgid "On a Team or Enterprise plan, an Owner adds the connector in <0>Organization settings > Connectors</0>, for the whole organization, and everyone there then acts with your token."
+msgstr "On a Team or Enterprise plan, an Owner adds the connector in <0>Organization settings > Connectors</0>, for the whole organization, and everyone there then acts with your token."
+
 #: src/components/TaskFormModal.tsx
 msgid "On the date printed on it"
 msgstr "On the date printed on it"
@@ -3496,10 +4533,18 @@ msgstr "On the date printed on it"
 msgid "One-off repair"
 msgstr "One-off repair"
 
+#: src/pages/AgentsPage.tsx
+msgid "Only an administrator can add a connector. On the Free, Pro and Max plans, that is the account's owner."
+msgstr "Only an administrator can add a connector. On the Free, Pro and Max plans, that is the account's owner."
+
 #. placeholder {0}: equipment.name
 #: src/pages/PastWorkPage.tsx
 msgid "Open {0}"
 msgstr "Open {0}"
+
+#: src/pages/InvitePage.tsx
+msgid "Open {spaceName}"
+msgstr "Open {spaceName}"
 
 #: src/pages/PastWorkPage.tsx
 msgid "Open the task"
@@ -3514,6 +4559,18 @@ msgstr "Or every, in hours"
 #: src/pages/EquipmentEditPage.tsx
 msgid "Out of service since"
 msgstr "Out of service since"
+
+#: src/components/AccountsPanel.tsx
+msgid "Password not chosen yet"
+msgstr "Password not chosen yet"
+
+#: src/pages/SetPasswordPage.tsx
+msgid "Password saved. Sign in with it and a code from your app."
+msgstr "Password saved. Sign in with it and a code from your app."
+
+#: src/pages/AgentsPage.tsx
+msgid "Paste the server address, then select <0>Continue</0>."
+msgstr "Paste the server address, then select <0>Continue</0>."
 
 #. js-lingui-explicit-id
 #: src/components/ArrangePhotos.tsx
@@ -3549,6 +4606,10 @@ msgstr "Print"
 msgid "Reading now"
 msgstr "Reading now"
 
+#: src/components/AccountSection.tsx
+msgid "Recovery codes"
+msgstr "Recovery codes"
+
 #: src/pages/EquipmentsPage.tsx
 msgid "Rename"
 msgstr "Rename"
@@ -3567,9 +4628,34 @@ msgstr "Report language"
 msgid "Reset"
 msgstr "Reset"
 
+#. placeholder {0}: backups.retention
+#: src/components/BackupPanel.tsx
+msgid "Retention: {0}"
+msgstr "Retention: {0}"
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Save"
+msgstr "Save"
+
 #: src/components/FullInterventionModal.tsx
 msgid "Save the job to attach photos."
 msgstr "Save the job to attach photos."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
+msgstr "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
+
+#: src/pages/SpacePage.tsx
+msgid "Saved."
+msgstr "Saved."
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Saving..."
+msgstr "Saving..."
 
 #. js-lingui-explicit-id
 #: src/components/FormDialog.tsx
@@ -3579,10 +4665,6 @@ msgstr "Save the job to attach photos."
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Saving..."
 msgstr "Saving..."
-
-#: src/components/LogWorkStep2.tsx
-#~ msgid "Saving..."
-#~ msgstr "Saving..."
 
 #. js-lingui-explicit-id
 #: src/components/NavBar.tsx
@@ -3596,9 +4678,22 @@ msgstr "Search"
 msgid "Second factor"
 msgstr "Second factor"
 
+#. placeholder {0}: factor.text
+#: src/components/AccountSection.tsx
+msgid "Second factor: <0>{0}</0>"
+msgstr "Second factor: <0>{0}</0>"
+
 #: src/pages/EquipmentDetailPage.tsx
 msgid "See all in the history"
 msgstr "See all in the history"
+
+#: src/pages/AgentsPage.tsx
+msgid "Select <0>Add</0>, then <1>Connect</1> if it shows."
+msgstr "Select <0>Add</0>, then <1>Connect</1> if it shows."
+
+#: src/pages/AgentsPage.tsx
+msgid "Select <0>Connect</0>. When Mistral asks how to sign in, choose <1>HTTP Bearer Token</1> and paste the token."
+msgstr "Select <0>Connect</0>. When Mistral asks how to sign in, choose <1>HTTP Bearer Token</1> and paste the token."
 
 #: src/components/SetAsideFormModal.tsx
 #: src/pages/DashboardPage.tsx
@@ -3618,9 +4713,14 @@ msgstr "Set it to {startHours}"
 #: src/components/NavBar.tsx
 #: src/lib/taskPage.ts
 #: src/pages/DashboardPage.tsx
+#: src/pages/NoSpacePage.tsx
 #: src/pages/SettingsPage.tsx
 msgid "Settings"
 msgstr "Settings"
+
+#: src/components/PasswordField.tsx
+msgid "Show"
+msgstr "Show"
 
 #: src/pages/EquipmentReportPage.tsx
 msgid "Show comments"
@@ -3642,10 +4742,46 @@ msgstr "Show out of service ({count})"
 msgid "Show the icon instead"
 msgstr "Show the icon instead"
 
+#: src/pages/SettingsPage.tsx
+msgid "Show the tour"
+msgstr "Show the tour"
+
 #: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentsPage.tsx
 msgid "Shown in lists and on Home. Defaults to 🔧."
 msgstr "Shown in lists and on Home. Defaults to 🔧."
+
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/pages/InvitePage.tsx
+msgid "Sign in and join"
+msgstr "Sign in and join"
+
+#: src/components/AccountSection.tsx
+#: src/pages/InvitePage.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#. placeholder {0}: signedIn.username
+#: src/components/AccountSection.tsx
+msgid "Signed in as <0>{0}</0>"
+msgstr "Signed in as <0>{0}</0>"
+
+#. placeholder {0}: signedIn.username
+#: src/components/AccountSection.tsx
+msgid "Signed in as <0>{0}</0> · admin"
+msgstr "Signed in as <0>{0}</0> · admin"
+
+#: src/pages/InvitePage.tsx
+msgid "Signing in..."
+msgstr "Signing in..."
+
+#: src/pages/SignInPage.tsx
+msgid "Signing in…"
+msgstr "Signing in…"
 
 #: src/pages/LogWorkPage.tsx
 msgid "Something else?"
@@ -3654,6 +4790,21 @@ msgstr "Something else?"
 #: src/pages/EquipmentReportPage.tsx
 msgid "Sort:"
 msgstr "Sort:"
+
+#: src/components/SpaceSwitcher.tsx
+msgid "Space settings"
+msgstr "Space settings"
+
+#: src/components/SpacesSection.tsx
+#: src/components/SpaceSwitcher.tsx
+#: src/pages/AgentsPage.tsx
+msgid "Spaces"
+msgstr "Spaces"
+
+#. placeholder {0}: backups.status
+#: src/components/BackupPanel.tsx
+msgid "Status: {0}"
+msgstr "Status: {0}"
 
 #: src/pages/EquipmentEditPage.tsx
 msgid "Stop following the hour meter?"
@@ -3677,9 +4828,25 @@ msgstr "Tasks"
 msgid "The date, photos, place, name and this comment go on every job above."
 msgstr "The date, photos, place, name and this comment go on every job above."
 
+#: src/pages/AgentsPage.tsx
+msgid "The person who runs this OpenMaintenance turned the connection of AI agents off."
+msgstr "The person who runs this OpenMaintenance turned the connection of AI agents off."
+
 #: src/pages/EquipmentCorrectHoursPage.tsx
 msgid "The reading becomes this value, even if it is lower than the current one."
 msgstr "The reading becomes this value, even if it is lower than the current one."
+
+#: src/pages/AgentsPage.tsx
+msgid "The token is shown only once. Copy it now: leaving this page, or connecting another agent, loses it."
+msgstr "The token is shown only once. Copy it now: leaving this page, or connecting another agent, loses it."
+
+#: src/pages/SettingsPage.tsx
+msgid "Theme"
+msgstr "Theme"
+
+#: src/pages/SettingsPage.tsx
+msgid "Third-party licenses"
+msgstr "Third-party licenses"
 
 #: src/pages/EquipmentEditPage.tsx
 msgid "This equipment has tasks with hour-based intervals. Enabling hour meter tracking will link those intervals to the equipment's hour meter."
@@ -3711,9 +4878,17 @@ msgstr "Title"
 msgid "To"
 msgstr "To"
 
+#: src/pages/NoSpacePage.tsx
+msgid "To join someone else's space, ask one of its owners for an invite link."
+msgstr "To join someone else's space, ask one of its owners for an invite link."
+
 #: src/pages/DashboardPage.tsx
 msgid "To stay on your maintenance programs"
 msgstr "To stay on your maintenance programs"
+
+#: src/pages/AgentsPage.tsx
+msgid "To tell your agents apart, such as Claude or Mistral."
+msgstr "To tell your agents apart, such as Claude or Mistral."
 
 #. js-lingui-explicit-id
 #: src/components/LoadFailed.tsx
@@ -3722,26 +4897,36 @@ msgid "Try again"
 msgstr "Try again"
 
 #: src/pages/LogWorkPage.tsx
-#~ msgid "Try again"
-#~ msgstr "Try again"
-
-#: src/pages/LogWorkPage.tsx
 msgid "Trying again..."
 msgstr "Trying again..."
 
 #: src/pages/EquipmentEditPage.tsx
+#: src/pages/SecondFactorPage.tsx
 msgid "Turn off"
 msgstr "Turn off"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Turn on"
+msgstr "Turn on"
+
+#: src/components/AccountSection.tsx
+msgid "Turn on second factor"
+msgstr "Turn on second factor"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Turning it off, your password alone signs you in again."
+msgstr "Turning it off, your password alone signs you in again."
+
+#. placeholder {0}: space.name
+#: src/pages/SpaceDeletePage.tsx
+msgid "Type {0} to confirm"
+msgstr "Type {0} to confirm"
 
 #. js-lingui-explicit-id
 #: src/components/Message.tsx
 #: src/pages/LogWorkPage.tsx
 msgid "Undo"
 msgstr "Undo"
-
-#: src/pages/LogWorkPage.tsx
-#~ msgid "Undo"
-#~ msgstr "Undo"
 
 #: src/pages/LogWorkPage.tsx
 msgid "Undoing..."
@@ -3760,6 +4945,16 @@ msgstr "Update hours"
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Updating hours for <0>{name}</0>"
 msgstr "Updating hours for <0>{name}</0>"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Username"
+msgstr "Username"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Verify"
+msgstr "Verify"
 
 #: src/pages/EquipmentDetailPage.tsx
 msgid "What the manufacturer asks for, and how often."
@@ -3793,3 +4988,23 @@ msgstr "Which counter is the reading on?"
 #: src/components/CounterQuestionModal.tsx
 msgid "Yes, keep {hours}"
 msgstr "Yes, keep {hours}"
+
+#: src/components/SpacesSection.tsx
+msgid "You are not in any space yet."
+msgstr "You are not in any space yet."
+
+#: src/pages/NoSpacePage.tsx
+msgid "You are not in any space yet. A space holds equipment and their maintenance, shared with the people you invite."
+msgstr "You are not in any space yet. A space holds equipment and their maintenance, shared with the people you invite."
+
+#: src/pages/InvitePage.tsx
+msgid "You are signed in as <0>{signedInAs}</0>."
+msgstr "You are signed in as <0>{signedInAs}</0>."
+
+#: src/pages/InvitePage.tsx
+msgid "You are signed in as <0>{signedInAs}</0>. Sign out to use this invite."
+msgstr "You are signed in as <0>{signedInAs}</0>. Sign out to use this invite."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Your old recovery codes no longer work."
+msgstr "Your old recovery codes no longer work."
