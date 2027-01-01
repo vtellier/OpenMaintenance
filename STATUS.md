@@ -382,3 +382,11 @@ Oldest first. Entries before December 2026 are in [`doc/status-archive.md`](./do
 - **Left to their slices:** dates, set-aside and give-dates texts, photos/documents texts (#393, including logWorkPhotos and the photo parts of the screens), the shared dialogs' own buttons (FormDialog, ConfirmDialog, LoadFailed, LeaveWithoutSaving), and format.ts/writeFailure.ts shared messages.
 - **Verified:** lingui:check, lint, typecheck, build, the full unit suite (13127 passed) and `make build` all pass; no Playwright run.
 - **Next:** slice 3 of #394, then the fr/es translations.
+
+## 2027-01-01 — Slice 3 of #394: translatable search, report controls and Markdown export
+
+- **Landed:** on `feat/issue-394-translatable-task-screens`, the search screens, the report page's controls and the Markdown export's headings are whole Lingui messages (872cf554 tests, 4e873f64 logic, d5f12166 screens, 4e466192 catalogs); fr/es fall back to English until translated.
+- **Decided:** the report's default language follows the app's language (via the locale module), a remembered choice still wins and German stays in the picker; the export's cell words and its dialog stay out of this slice; SearchDocumentViewer's Download stays #393's.
+- **Left to their slices:** the shared dialogs' own buttons (FormDialog, ConfirmDialog, LoadFailed, LeaveWithoutSaving), dates and set-aside texts, photos/documents texts (#393), outOfServiceSinceText.
+- **Verified:** lingui:check, lint, typecheck, build, the full unit suite (13193 passed) and `make build` all pass; no Playwright run.
+- **Next:** the fr/es translations of #394's messages.

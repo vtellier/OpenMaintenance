@@ -42,6 +42,14 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **Report and Markdown export** | ✅ Built | The report keeps its own formats, the export keeps `YYYY-MM-DD` |
 | **Regions** | ✅ Built | Every ISO 3166-1 alpha-2 region is applied |
 
+### What shipped in #394
+
+| Feature | Status | Notes |
+|---|---|---|
+| **Task page and task form** | ✅ Built | Every text is one whole message with its values and plural forms; fr/es fall back to English until translated |
+| **Log work, history and past work** | ✅ Built | Every text is one whole message with its values and plural forms; fr/es fall back to English until translated |
+| **Search, report controls and Markdown export** | ✅ Built | The screens' texts and the export's headings are whole messages; the report document keeps its four languages and the export its `YYYY-MM-DD` dates; fr/es fall back to English until translated |
+
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
