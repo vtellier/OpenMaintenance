@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { Trans } from '@lingui/react/macro'
 import type { Space } from '@generated/api/models/Space'
 import { NewSpaceModal } from '@/components/NewSpaceModal'
 import { useEscapeToClose } from '@/hooks/useEscapeToClose'
@@ -40,7 +41,7 @@ export function SpaceSwitcher({ spaces, currentSlug, currentPath }: SpaceSwitche
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <span className="space-switcher__name">{current ? current.name : 'Spaces'}</span>
+        <span className="space-switcher__name">{current ? current.name : <Trans>Spaces</Trans>}</span>
         <span aria-hidden="true"> ▾</span>
       </button>
       {open && (
@@ -60,9 +61,9 @@ export function SpaceSwitcher({ spaces, currentSlug, currentPath }: SpaceSwitche
             ))}
             <div className="menu__separator" role="separator"></div>
             {currentSlug !== null && (
-              <a className="menu__item" href={spaceSettingsPath(currentSlug)}>Space settings</a>
+              <a className="menu__item" href={spaceSettingsPath(currentSlug)}><Trans>Space settings</Trans></a>
             )}
-            <button type="button" className="menu__item" onClick={onNewSpace}>+ New space</button>
+            <button type="button" className="menu__item" onClick={onNewSpace}><Trans>+ New space</Trans></button>
           </div>
         </>
       )}

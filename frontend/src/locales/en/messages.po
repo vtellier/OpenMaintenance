@@ -217,6 +217,11 @@ msgstr "Password"
 
 #. js-lingui-explicit-id
 #: src/pages/NoSpacePage.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#. js-lingui-explicit-id
+#: src/pages/NoSpacePage.tsx
 msgid "Welcome."
 msgstr "Welcome."
 
@@ -225,6 +230,19 @@ msgstr "Welcome."
 #: src/pages/NoSpacePage.tsx
 msgid "Welcome, {0}."
 msgstr "Welcome, {0}."
+
+#. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+#: src/pages/NoSpacePage.tsx
+msgid "Our boat"
+msgstr "Our boat"
+
+#. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Drawing"
+msgstr "Drawing"
 
 #. js-lingui-explicit-id
 #: src/lib/passwordForm.ts
@@ -257,6 +275,26 @@ msgstr "Dark"
 #: src/pages/SpaceDeletePage.tsx
 msgid "Delete {0}?"
 msgstr "Delete {0}?"
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Could not load the space."
+msgstr "Could not load the space."
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Leave {name}"
+msgstr "Leave {name}"
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Leave {name}? You lose access to its data. An owner can invite you back."
+msgstr "Leave {name}? You lose access to its data. An owner can invite you back."
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Leave"
+msgstr "Leave"
 
 #. js-lingui-explicit-id
 #: src/lib/accountFailure.ts
@@ -1440,6 +1478,7 @@ msgstr "Could not load the accounts."
 
 #. js-lingui-explicit-id
 #: src/components/AccountsPanel.tsx
+#: src/components/SpaceMembers.tsx
 msgid "Actions for {username}"
 msgstr "Actions for {username}"
 
@@ -1464,6 +1503,16 @@ msgid "Invite link"
 msgstr "Invite link"
 
 #. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+msgid "New space"
+msgstr "New space"
+
+#. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+msgid "Create"
+msgstr "Create"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: path
 #: src/components/NotFound.tsx
 msgid "Nothing lives at {0}"
@@ -1479,12 +1528,28 @@ msgstr "Hide password"
 msgid "Show password"
 msgstr "Show password"
 
+#. js-lingui-explicit-id
+#: src/components/SpacesSection.tsx
+msgid "Could not load your spaces."
+msgstr "Could not load your spaces."
+
+#: src/components/SpaceMembers.tsx
+msgid "(you)"
+msgstr "(you)"
+
 #: src/pages/AgentsPage.tsx
 #: src/pages/ChangePasswordPage.tsx
 #: src/pages/SecondFactorPage.tsx
 #: src/pages/SignInPage.tsx
+#: src/pages/SpaceDeletePage.tsx
+#: src/pages/SpacePage.tsx
 msgid "← Back"
 msgstr "← Back"
+
+#: src/components/SpacesSection.tsx
+#: src/components/SpaceSwitcher.tsx
+msgid "+ New space"
+msgstr "+ New space"
 
 #. placeholder {0}: line.currentVersion
 #: src/components/UpdateCheck.tsx
@@ -1519,6 +1584,14 @@ msgstr "Account"
 #: src/components/AccountsPanel.tsx
 msgid "Accounts"
 msgstr "Accounts"
+
+#: src/pages/SpacePage.tsx
+msgid "Address"
+msgstr "Address"
+
+#: src/pages/SpacePage.tsx
+msgid "Address: {address}"
+msgstr "Address: {address}"
 
 #: src/pages/SecondFactorPage.tsx
 msgid "After your password, sign-in will also ask for a 6-digit code from an authenticator app on your phone (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Someone who learns your password still cannot sign in."
@@ -1566,6 +1639,7 @@ msgid "Can't scan it? Enter this key: <0>{key}</0>"
 msgstr "Can't scan it? Enter this key: <0>{key}</0>"
 
 #: src/components/InvitesPanel.tsx
+#: src/pages/SpaceDeletePage.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1637,13 +1711,30 @@ msgstr "Create an account instead"
 msgid "Create invite"
 msgstr "Create invite"
 
+#: src/pages/NoSpacePage.tsx
+msgid "Create space"
+msgstr "Create space"
+
 #: src/pages/InvitePage.tsx
 msgid "Creating..."
 msgstr "Creating..."
 
+#. placeholder {0}: space.name
+#: src/pages/SpacePage.tsx
+msgid "Delete {0}"
+msgstr "Delete {0}"
+
 #: src/pages/EquipmentDeletePage.tsx
 msgid "Delete equipment"
 msgstr "Delete equipment"
+
+#: src/pages/SpaceDeletePage.tsx
+msgid "Delete space"
+msgstr "Delete space"
+
+#: src/pages/SpaceDeletePage.tsx
+msgid "Deleting…"
+msgstr "Deleting…"
 
 #. placeholder {0}: backups.directory
 #: src/components/BackupPanel.tsx
@@ -1653,6 +1744,12 @@ msgstr "Directory: {0}"
 #: src/pages/SecondFactorPage.tsx
 msgid "Download"
 msgstr "Download"
+
+#: src/components/NewSpaceModal.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Drawing"
+msgstr "Drawing"
 
 #: src/pages/EquipmentEditPage.tsx
 msgid "Edit equipment"
@@ -1680,6 +1777,10 @@ msgstr "Enter the 6-digit code from your authenticator app."
 msgid "Equipment"
 msgstr "Equipment"
 
+#: src/pages/SpaceDeletePage.tsx
+msgid "Failed to load the space."
+msgstr "Failed to load the space."
+
 #: src/pages/AgentsPage.tsx
 msgid "For the sign-in, choose <0>API key</0>, paste the token and send it as <1>Authorization: Bearer</1>. With no <2>API key</2> choice, choose <3>No sign-in</3> and add, under <4>Request headers</4>, <5>authorization</5> with the value <6>Bearer</6>, a space, then the token."
 msgstr "For the sign-in, choose <0>API key</0>, paste the token and send it as <1>Authorization: Bearer</1>. With no <2>API key</2> choice, choose <3>No sign-in</3> and add, under <4>Request headers</4>, <5>authorization</5> with the value <6>Bearer</6>, a space, then the token."
@@ -1687,6 +1788,11 @@ msgstr "For the sign-in, choose <0>API key</0>, paste the token and send it as <
 #: src/pages/SignInPage.tsx
 msgid "Forgot your password? Ask the person who runs this OpenMaintenance."
 msgstr "Forgot your password? Ask the person who runs this OpenMaintenance."
+
+#: src/components/SpaceGone.tsx
+#: src/components/SpaceNotFound.tsx
+msgid "Go to my spaces"
+msgstr "Go to my spaces"
 
 #: src/components/PasswordField.tsx
 msgid "Hide"
@@ -1722,6 +1828,7 @@ msgid "Instance"
 msgstr "Instance"
 
 #: src/components/AdminInvites.tsx
+#: src/components/SpaceInvites.tsx
 msgid "Invites"
 msgstr "Invites"
 
@@ -1733,12 +1840,19 @@ msgstr "Join {spaceName}"
 msgid "Joining..."
 msgstr "Joining..."
 
+#. placeholder {0}: space.name
+#: src/pages/SpacePage.tsx
+msgid "Leave {0}"
+msgstr "Leave {0}"
+
 #: src/pages/AgentsPage.tsx
 #: src/pages/ChangePasswordPage.tsx
 #: src/pages/InvitePage.tsx
 #: src/pages/SecondFactorPage.tsx
 #: src/pages/SetPasswordPage.tsx
 #: src/pages/SignInPage.tsx
+#: src/pages/SpaceDeletePage.tsx
+#: src/pages/SpacePage.tsx
 msgid "Loading..."
 msgstr "Loading..."
 
@@ -1757,13 +1871,29 @@ msgstr "Lost your phone? Enter one of your recovery codes instead. If you have n
 msgid "Make new codes"
 msgstr "Make new codes"
 
+#: src/pages/SpacePage.tsx
+msgid "Members"
+msgstr "Members"
+
 #: src/pages/SettingsPage.tsx
 msgid "MIT License"
 msgstr "MIT License"
 
+#: src/components/NewSpaceModal.tsx
 #: src/pages/AgentsPage.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SpacePage.tsx
 msgid "Name"
 msgstr "Name"
+
+#: src/pages/SpacePage.tsx
+msgid "Name and address"
+msgstr "Name and address"
+
+#. placeholder {0}: space.name
+#: src/pages/SpacePage.tsx
+msgid "Name: {0}"
+msgstr "Name: {0}"
 
 #: src/pages/SecondFactorPage.tsx
 msgid "New codes replace every one you had before. Make sure you still hold the ones you want."
@@ -1833,6 +1963,7 @@ msgstr "Retention: {0}"
 
 #: src/pages/ChangePasswordPage.tsx
 #: src/pages/SetPasswordPage.tsx
+#: src/pages/SpacePage.tsx
 msgid "Save"
 msgstr "Save"
 
@@ -1840,8 +1971,13 @@ msgstr "Save"
 msgid "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
 msgstr "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
 
+#: src/pages/SpacePage.tsx
+msgid "Saved."
+msgstr "Saved."
+
 #: src/pages/ChangePasswordPage.tsx
 #: src/pages/SetPasswordPage.tsx
+#: src/pages/SpacePage.tsx
 msgid "Saving..."
 msgstr "Saving..."
 
@@ -1912,6 +2048,12 @@ msgstr "Signing in..."
 msgid "Signing in…"
 msgstr "Signing in…"
 
+#: src/components/SpaceSwitcher.tsx
+msgid "Space settings"
+msgstr "Space settings"
+
+#: src/components/SpacesSection.tsx
+#: src/components/SpaceSwitcher.tsx
 #: src/pages/AgentsPage.tsx
 msgid "Spaces"
 msgstr "Spaces"
@@ -1937,6 +2079,10 @@ msgstr "Theme"
 msgid "Third-party licenses"
 msgstr "Third-party licenses"
 
+#: src/pages/NoSpacePage.tsx
+msgid "To join someone else's space, ask one of its owners for an invite link."
+msgstr "To join someone else's space, ask one of its owners for an invite link."
+
 #: src/pages/AgentsPage.tsx
 msgid "To tell your agents apart, such as Claude or Mistral."
 msgstr "To tell your agents apart, such as Claude or Mistral."
@@ -1957,6 +2103,11 @@ msgstr "Turn on second factor"
 msgid "Turning it off, your password alone signs you in again."
 msgstr "Turning it off, your password alone signs you in again."
 
+#. placeholder {0}: space.name
+#: src/pages/SpaceDeletePage.tsx
+msgid "Type {0} to confirm"
+msgstr "Type {0} to confirm"
+
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Update hours"
 msgstr "Update hours"
@@ -1970,6 +2121,14 @@ msgstr "Username"
 #: src/pages/SignInPage.tsx
 msgid "Verify"
 msgstr "Verify"
+
+#: src/components/SpacesSection.tsx
+msgid "You are not in any space yet."
+msgstr "You are not in any space yet."
+
+#: src/pages/NoSpacePage.tsx
+msgid "You are not in any space yet. A space holds equipment and their maintenance, shared with the people you invite."
+msgstr "You are not in any space yet. A space holds equipment and their maintenance, shared with the people you invite."
 
 #: src/pages/InvitePage.tsx
 msgid "You are signed in as <0>{signedInAs}</0>."
