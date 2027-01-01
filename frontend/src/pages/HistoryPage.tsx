@@ -235,7 +235,7 @@ export function HistoryPage({ slug }: { slug: string }) {
       <div className="history-body">
         <div className="history-filters">
           <div className="form-field">
-            <select aria-label={i18n._('Equipment')} value={filterValue(filters.filter)} onChange={e => applyFilters({ ...filters, filter: parseFilterValue(e.target.value) })}>
+            <select aria-label={i18n._('equipment.list', {}, { message: 'Equipment' })} value={filterValue(filters.filter)} onChange={e => applyFilters({ ...filters, filter: parseFilterValue(e.target.value) })}>
               <option value=""><Trans>All equipment</Trans></option>
               {groups.length > 0 && (
                 <optgroup label={i18n._('Groups')}>
@@ -244,7 +244,7 @@ export function HistoryPage({ slug }: { slug: string }) {
                   ))}
                 </optgroup>
               )}
-              <optgroup label={i18n._('Equipment')}>
+              <optgroup label={i18n._('equipment.list', {}, { message: 'Equipment' })}>
                 {[...equipments].sort(byName).map(eq => (
                   // A decommissioned equipment is still listed, marked.
                   <option key={eq.id} value={filterValue({ equipmentId: eq.id! })}>{equipmentLabel(eq)}</option>

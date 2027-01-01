@@ -24,7 +24,7 @@ export type SearchKind = 'tasks' | 'equipments' | 'documents' | 'interventions'
 export function searchKinds(): ReadonlyArray<{ kind: SearchKind, heading: string }> {
   return [
     { kind: 'tasks', heading: i18n._('Tasks') },
-    { kind: 'equipments', heading: i18n._('Equipment') },
+    { kind: 'equipments', heading: i18n._('equipment.list', {}, { message: 'Equipment' }) },
     { kind: 'documents', heading: i18n._('Documents') },
     { kind: 'interventions', heading: i18n._('Past work') },
   ]

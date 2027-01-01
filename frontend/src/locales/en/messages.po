@@ -2191,6 +2191,12 @@ msgid "Done on {date}"
 msgstr "Done on {date}"
 
 #. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/lib/pastWork.ts
+msgid "Equipment"
+msgstr "Equipment"
+
+#. js-lingui-explicit-id
 #: src/components/ExpiryDateField.tsx
 #: src/lib/pastWork.ts
 msgid "New expiry date"
@@ -3741,7 +3747,11 @@ msgstr "1. Scan this QR code with your authenticator app."
 msgid "2. Enter the code the app shows."
 msgstr "2. Enter the code the app shows."
 
+#. js-lingui-explicit-id
 #: src/pages/EquipmentDetailPage.tsx
+msgid "equipment.about"
+msgstr "About"
+
 #: src/pages/SettingsPage.tsx
 msgid "About"
 msgstr "About"
@@ -4135,16 +4145,14 @@ msgid "Enter the 6-digit code from your authenticator app."
 msgstr "Enter the 6-digit code from your authenticator app."
 
 #. js-lingui-explicit-id
-#: src/components/FullInterventionModal.tsx
 #: src/components/NavBar.tsx
-#: src/lib/pastWork.ts
 #: src/lib/search.ts
 #: src/lib/taskPage.ts
 #: src/pages/DashboardPage.tsx
 #: src/pages/EquipmentDetailPage.tsx
 #: src/pages/EquipmentsPage.tsx
 #: src/pages/HistoryPage.tsx
-msgid "Equipment"
+msgid "equipment.list"
 msgstr "Equipment"
 
 #: src/components/FullInterventionModal.tsx

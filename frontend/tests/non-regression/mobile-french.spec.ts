@@ -1,10 +1,10 @@
 import { API, apiPost, expect, test, type Page } from '../fixtures'
 
 /**
- * Flow, not a bug: in French, whose texts run longer than the English ones,
- * nothing is cut off, overflows or breaks inside a word on a phone, on the
- * main screens (doc/localisation.md).
- * Issue: #395
+ * Flow, not a bug: in French and Spanish, whose texts run longer than the
+ * English ones, nothing is cut off, overflows or breaks inside a word on a
+ * phone, on the main screens (doc/localisation.md).
+ * Issues: #395, #396
  *
  * Runs only in the `mobile` project (playwright.config.ts).
  */
@@ -57,13 +57,18 @@ function misfits(page: Page) {
   })
 }
 
-for (const width of [360, 412]) {
-  test.describe(`in French on a ${width} px phone`, () => {
+const languages = [
+  { name: 'French', code: 'fr', boat: 'Voilier', aside: 'Mettre de côté', next: /^Continuer/, save: /^Enregistrer \d/ },
+  { name: 'Spanish', code: 'es', boat: 'Velero', aside: 'Apartar', next: /^Continuar/, save: /^Guardar \d/ },
+]
+
+for (const { name, code, boat, aside: setAside, next, save } of languages) for (const width of [360, 412]) {
+  test.describe(`in ${name} on a ${width} px phone`, () => {
     test.use({ viewport: { width, height: 800 } })
 
     test('nothing is cut off or overflows on the main screens', async ({ page }) => {
-      await page.addInitScript(() => localStorage.setItem('openmaintenance:locale:language', 'fr'))
-      const equipment = await apiPost(page, '/spaces/my-space/equipments', { name: `Voilier ${width}`, commissioned_at: '2020-01-01', tracks_hours: true, hours: 1612 })
+      await page.addInitScript(language => localStorage.setItem('openmaintenance:locale:language', language), code)
+      const equipment = await apiPost(page, '/spaces/my-space/equipments', { name: `${boat} ${width}`, commissioned_at: '2020-01-01', tracks_hours: true, hours: 1612 })
       const task = (data: Record<string, unknown>) => apiPost(page, '/spaces/my-space/tasks', { equipment_id: equipment.id, ...data })
       const late = await task({ name: 'Engine oil and filter change', months_interval: 12, hours_interval: 250 })
       await task({ name: 'Impeller', hours_interval: 500 })
@@ -100,11 +105,16 @@ for (const width of [360, 412]) {
         await check(path)
       }
 
+      await page.goto(`${space}/tasks/${late.id}`)
+      await page.getByRole('button', { name: setAside, exact: true }).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await check('set aside dialog')
+
       await page.goto(`${space}/log`)
-      await page.locator('.log-work__task').filter({ hasText: 'Engine oil and filter change' }).filter({ hasText: `Voilier ${width}` }).getByRole('checkbox').check()
-      await page.getByRole('button', { name: /^Continuer/ }).click()
+      await page.locator('.log-work__task').filter({ hasText: 'Engine oil and filter change' }).filter({ hasText: `${boat} ${width}` }).getByRole('checkbox').check()
+      await page.getByRole('button', { name: next }).click()
       await check('log work, step 2')
-      await page.getByRole('button', { name: /^Enregistrer \d/ }).click()
+      await page.getByRole('button', { name: save }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
       await check('log work, result')
     })

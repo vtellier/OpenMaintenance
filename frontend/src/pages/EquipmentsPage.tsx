@@ -159,7 +159,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   return (
     <section className="page">
       <div className="page__header">
-        <h1><Trans id="Equipment">Equipment</Trans></h1>
+        <h1><Trans id="equipment.list">Equipment</Trans></h1>
         <div className="page__header-actions">
           {decommissioned > 0 && (
             <label className="form-field__checkbox-label page__header-check">

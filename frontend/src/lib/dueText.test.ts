@@ -131,7 +131,7 @@ const LANGUAGES: Language[] = [
     lacks: {
       expiry_date: ['sin fecha de caducidad', 'Puede haber caducado: la aplicación no conoce su fecha de caducidad.'],
       date_baseline: [
-        'nunca hecho, sin fecha de entrada en servicio',
+        'nunca hecha, sin fecha de entrada en servicio',
         'Puede estar en retraso: la aplicación no sabe cuándo se hizo por última vez.',
       ],
       hours_reading: [
@@ -258,12 +258,12 @@ const COMPOSITES: Composite[] = [
   {
     locale: 'es-ES',
     messages: es,
-    dueSoonLine: `Próximo a vencer — en ${h(80)}`,
+    dueSoonLine: `Próxima a vencer — en ${h(80)}`,
     incompleteLine: 'Puede estar en retraso — sin fecha de caducidad',
     okLine: 'OK',
-    statuses: ['En retraso, 3 días de retraso', `Próximo a vencer, Caduca el ${later('es', 'ES')}`, 'Puede estar en retraso', `OK, ${later('es', 'ES')}`],
+    statuses: ['En retraso, 3 días de retraso', `Próxima a vencer, Caduca el ${later('es', 'ES')}`, 'Puede estar en retraso', `OK, ${later('es', 'ES')}`],
     stillDaysLate: ['Todavía 1 día de retraso', 'Todavía 2 días de retraso', 'Todavía 1.000.000 de días de retraso'],
-    stillExpired: ['Sigue caducado desde hace 1 día', 'Sigue caducado desde hace 2 días', 'Sigue caducado desde hace 1.000.000 de días'],
+    stillExpired: ['Sigue caducada desde hace 1 día', 'Sigue caducada desde hace 2 días', 'Sigue caducada desde hace 1.000.000 de días'],
     still: ['Todavía vence hoy', 'Todavía caduca hoy', `Todavía ${h(5)} de retraso`, 'Todavía vence ahora'],
     next: [
       `Próximo vencimiento: ${later('es', 'ES')} o ${h(612)}`, `Próximo vencimiento: ${later('es', 'ES')}`, `Próximo vencimiento: ${h(612)}`,
@@ -416,7 +416,7 @@ const COUNT_LANGUAGES: Counts[] = [
       '1.000.000 necesitan una lectura.',
       '1.000.000 necesitan una lectura. Si han funcionado desde entonces, quedan menos horas de las indicadas.',
     ],
-    dueSoon: 'Próximo a vencer',
+    dueSoon: 'Próxima a vencer',
     nothingLate: 'Nada en retraso',
   },
 ]

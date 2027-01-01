@@ -41,7 +41,7 @@ export function taskBackLabel(href: string, equipmentHref: string, equipmentName
   const rest = parseSpaceAddress(path)?.rest ?? path
   if (rest === '/' || rest === '') return i18n._('Home')
   if (rest === '/set-aside') return i18n._("Can't do yet")
-  if (rest === '/equipments' || rest.startsWith('/equipments/')) return i18n._('Equipment')
+  if (rest === '/equipments' || rest.startsWith('/equipments/')) return i18n._('equipment.list', {}, { message: 'Equipment' })
   if (rest === '/history' || rest.startsWith('/history/')) return i18n._('History')
   if (rest === '/search') return i18n._('Search')
   if (rest.startsWith('/tasks/')) return i18n._('Task')

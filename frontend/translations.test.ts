@@ -23,9 +23,9 @@ function run(locale: string, body: string) {
 
 const dayPlural = '{count, plural, one {# day} other {# days}}'
 
-describe('the French catalog', () => {
-  test('has a translation for every message and every plural has its French categories', () => {
-    const r = spawnSync(process.execPath, [script, 'fr'], { encoding: 'utf8' })
+describe.each([['French', 'fr'], ['Spanish', 'es']])('the %s catalog', (_, locale) => {
+  test('has a translation for every message and every plural has its categories', () => {
+    const r = spawnSync(process.execPath, [script, locale], { encoding: 'utf8' })
     expect(r.status, r.stdout + r.stderr).toBe(0)
   })
 })

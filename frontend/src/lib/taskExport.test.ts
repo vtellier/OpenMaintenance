@@ -171,7 +171,13 @@ describe("the Markdown's dates, whatever the app's language and region", () => {
     i18n.loadAndActivate({ locale: 'en-US', messages: en })
   })
 
-  it.each(['en-US', 'en-GB', 'en-FR', 'fr-FR', 'fr-CA', 'fr-US', 'es-ES', 'es-MX'])('keeps YYYY-MM-DD with the app in %s', locale => {
+  const english = { heading: '## 🔧 Main Engine — maintenance tasks (2026-11-29)', titles: ['Next due', 'Last done', 'Expiry date fitted'] }
+  const french = { heading: '## 🔧 Main Engine — tâches de maintenance (2026-11-29)', titles: ['Prochaine échéance', 'Dernière réalisation', 'Date d\'expiration posée'] }
+  const spanish = { heading: '## 🔧 Main Engine — programa de mantenimiento (2026-11-29)', titles: ['Próximo vencimiento', 'Última vez', 'Fecha de caducidad actual'] }
+
+  it.each([
+    ['en-US', english], ['en-GB', english], ['en-FR', english], ['fr-FR', french], ['fr-CA', french], ['fr-US', french], ['es-ES', spanish], ['es-MX', spanish],
+  ])('keeps YYYY-MM-DD with the app in %s', (locale, expected) => {
     useApp(locale)
     const flares: TaskRow = { id: 5, name: 'Flares', kind: 'expiry', dueStatus: 'overdue', dueTrigger: 'expiry', dueInDays: -3, nextDueDate: '2026-11-26' }
     const fitted: InterventionRow = { id: 12, taskId: 5, date: '2025-05-06', expiryDate: '2026-11-26' }
@@ -180,10 +186,8 @@ describe("the Markdown's dates, whatever the app's language and region", () => {
     const columns = (line: string) => line.slice(2, -2).split(' | ')
     const cell = (title: string) => columns(values)[columns(titles).indexOf(title)]
 
-    const word = (id: string, values?: Record<string, string>) => i18n._(id, values)
-    const titled = word('{icon} {name} — maintenance tasks ({date})', { icon: '🔧', name: 'Main Engine', date: '2026-11-29' })
-    expect(heading).toBe(`## ${titled}`)
-    expect([cell(word('Next due')), cell(word('Last done')), cell(word('Expiry date fitted'))]).toEqual(['2026-11-26', '2025-05-06', '2026-11-26'])
+    expect(heading).toBe(expected.heading)
+    expect(expected.titles.map(cell)).toEqual(['2026-11-26', '2025-05-06', '2026-11-26'])
   })
 })
 
