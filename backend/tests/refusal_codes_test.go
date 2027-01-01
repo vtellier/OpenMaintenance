@@ -301,3 +301,20 @@ func TestRefusalCodes_Members(t *testing.T) {
 		expectRefusal(t, rec, http.StatusConflict, "last_owner", "A space needs at least one owner.", nil)
 	}
 }
+
+func TestRefusalCodes_SpaceInvitesAndAccountRemoval(t *testing.T) {
+	w := newSpaceWorld(t)
+	admins := newInvite(t, w.e, w.alice)
+	expectRefusal(t, joinWith(w, w.carol, admins.Token), http.StatusNotFound,
+		"invite_creates_account", "This invite creates an account: sign out to use it.", nil)
+
+	invite := spaceInvite(t, w, w.bob, "our-boat")
+	rec := joinWith(w, w.bob, invite.Token)
+	expectListedInContract(t, "already_member", nil)
+	if got := decode[map[string]string](t, rec, http.StatusConflict); got["code"] != "already_member" || got["slug"] != "our-boat" {
+		t.Errorf("already a member: got %v", got)
+	}
+
+	expectRefusal(t, do(w.e, http.MethodDelete, "/api/accounts/bob", nil, w.alice), http.StatusConflict,
+		"last_owner_of_space", "This account is the last owner of a space.", nil)
+}

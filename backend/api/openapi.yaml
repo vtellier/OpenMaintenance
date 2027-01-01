@@ -3570,6 +3570,8 @@ components:
         - space_address_taken
         - no_such_member
         - last_owner
+        - last_owner_of_space
+        - invite_creates_account
         - already_member
         - reading_lower
         - reading_not_first

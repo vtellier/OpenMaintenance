@@ -49,3 +49,17 @@ func TestRacedRefusals_CarryTheirCode(t *testing.T) {
 		}
 	}
 }
+
+func TestSpaceDeletedMeanwhile_CarriesItsCode(t *testing.T) {
+	rec := httptest.NewRecorder()
+	if err := answerStaleReference(echo.New().NewContext(httptest.NewRequest(http.MethodPost, "/", nil), rec), db.ErrSpaceNotFound); err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusNotFound || got["code"] != "space_not_found" || got["error"] != "Space not found" {
+		t.Errorf("got %d %s", rec.Code, rec.Body.String())
+	}
+}

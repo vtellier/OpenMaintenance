@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
@@ -33,9 +34,9 @@ func (h *Handler) CreateSpaceInvite(ctx echo.Context, slug generated.SpaceSlug) 
 	return ctx.JSON(http.StatusCreated, generated.CreatedInvite{Id: int(id), Token: token, ExpiresAt: expiresAt})
 }
 
-// adminsInvite is the answer to a signed-in account that joins with the
+// errAdminsInvite is the answer to a signed-in account that joins with the
 // admin's invite: it creates an account.
-const adminsInvite = "This invite creates an account: sign out to use it."
+var errAdminsInvite = apierror.New(generated.ErrorCodeInviteCreatesAccount, "This invite creates an account: sign out to use it.", nil)
 
 const alreadyMember = "You are already a member of this space."
 
@@ -63,7 +64,7 @@ func (h *Handler) JoinSpaceByInvite(ctx echo.Context) error {
 	}
 	h.linkValid(reservation)
 	if found.Space == nil {
-		return ctx.JSON(http.StatusNotFound, errorBody(adminsInvite))
+		return refuse(ctx, http.StatusNotFound, errAdminsInvite)
 	}
 	joined, err := db.JoinInvite(h.DB, found.ID, use.Account.ID, now)
 	switch {

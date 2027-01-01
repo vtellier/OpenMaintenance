@@ -239,7 +239,7 @@ func SetAccountAdmin(db *sql.DB, username string, admin bool) error {
 
 // ErrLastOwnerOfSpace says removing an account would leave a space with no
 // owner (doc/spaces.md, "Removing an account").
-var ErrLastOwnerOfSpace = errors.New("This account is the last owner of a space.")
+var ErrLastOwnerOfSpace = apierror.New(generated.ErrorCodeLastOwnerOfSpace, "This account is the last owner of a space.", nil)
 
 // DeleteAccount removes an account, with its sessions, its set-password
 // link and its memberships (foreign keys are not enforced, so the code does
