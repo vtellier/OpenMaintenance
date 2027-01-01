@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { codedRefusal, extractErrorMessage, formatFileSize } from '@/lib/format'
 import { formatTimestampDate, Timestamp } from '@/lib/timestamp'
 import { withQuery } from '@/lib/url'
@@ -36,7 +37,7 @@ export function documentTypeLabel(mimeType: string | undefined, originalName: st
   if (mimeType != null && KNOWN_TYPES[mimeType] != null) return KNOWN_TYPES[mimeType]
   const dot = originalName?.lastIndexOf('.') ?? -1
   if (originalName != null && dot > 0 && dot < originalName.length - 1) return originalName.slice(dot + 1).toUpperCase()
-  return 'File'
+  return i18n._('File')
 }
 
 /**
@@ -46,8 +47,11 @@ export function documentTypeLabel(mimeType: string | undefined, originalName: st
  * place of its size (#122, #320): its size is 0.
  */
 export function documentMetaText(file: DocumentMetaFile): string {
-  const size = file.missing ? 'File missing on the server' : formatFileSize(file.size)
-  return [documentTypeLabel(file.mimeType, file.originalName), size, formatTimestampDate(file.uploadedAt)].join(' · ')
+  const type = documentTypeLabel(file.mimeType, file.originalName)
+  const date = formatTimestampDate(file.uploadedAt)
+  return file.missing
+    ? i18n._('{type} · File missing on the server · {date}', { type, date })
+    : i18n._('{type} · {size} · {date}', { type, size: formatFileSize(file.size), date })
 }
 
 /** What tapping a document's row does (doc/gui/photos.md, "Documents"). */
@@ -73,7 +77,7 @@ export function documentOpenKind(file: Pick<DocumentMetaFile, 'missing' | 'mimeT
  */
 export function documentOpenLabel(file: Pick<DocumentMetaFile, 'missing' | 'mimeType'>): string | null {
   const kind = documentOpenKind(file)
-  return kind === 'pdf' || kind === 'image' ? 'Open' : null
+  return kind === 'pdf' || kind === 'image' ? i18n._('Open') : null
 }
 
 /**
@@ -88,7 +92,7 @@ export function documentViewUrl(url: string): string {
 
 /** The question a document's delete asks, with the file's name (#320). */
 export function deleteDocumentQuestion(originalName: string): string {
-  return `Delete ${originalName}? This can't be undone.`
+  return i18n._('Delete {name}? This can\'t be undone.', { name: originalName })
 }
 
 /**
@@ -96,8 +100,8 @@ export function deleteDocumentQuestion(originalName: string): string {
  * once it is known.
  */
 export function addingDocumentText(progress: { sent: number; total: number } | null): string {
-  if (progress == null || progress.total <= 0) return 'Adding...'
-  return `Adding ${Math.floor((progress.sent * 100) / progress.total)}%...`
+  if (progress == null || progress.total <= 0) return i18n._('Adding...')
+  return i18n._('Adding {percent}%...', { percent: Math.floor((progress.sent * 100) / progress.total) })
 }
 
 /** The part of the generated EquipmentApi a document is uploaded through. */
@@ -120,7 +124,7 @@ export async function uploadDocument(equipmentId: number, file: Blob, api: Docum
     await api.uploadEquipmentFile({ equipmentId, file })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Could not add the document')
+    return extractErrorMessage(err, i18n._('Could not add the document'))
   }
 }
 
@@ -134,6 +138,6 @@ export async function deleteDocument(equipmentId: number, filename: string, api:
     await api.deleteEquipmentFile({ equipmentId, filename })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete document')
+    return signedOutOr(err, await codedRefusal(err) ?? i18n._('Failed to delete document'))
   }
 }

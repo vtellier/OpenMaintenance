@@ -283,14 +283,14 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
       </div>
       {/* The main photo, saved at once on its own route, whatever Save or Cancel does. */}
       <div className="form-field" ref={photoFieldRef}>
-        <label className="form-field__label">Main photo</label>
+        <label className="form-field__label"><Trans>Main photo</Trans></label>
         {photo != null && !photo.missing ? (
           <div className="equipment-photo-field">
             <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url, 'small')} alt={photo.originalName} />
             <MainPhotoButton
               className="button button--secondary"
-              label="Change"
-              busyLabel="Changing..."
+              label={i18n._('Change')}
+              busyLabel={i18n._('Changing...')}
               busy={photoBusy === 'change'}
               disabled={saving || photoBusy != null}
               choosable={choosable}
@@ -298,14 +298,14 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
               onFile={onPhotoChange}
             />
             <button type="button" className="button button--secondary" onClick={onShowIcon} disabled={saving || photoBusy != null}>
-              Show the icon instead
+              <Trans>Show the icon instead</Trans>
             </button>
           </div>
         ) : (
           <MainPhotoButton
             className="button button--secondary"
-            label="Add its photo"
-            busyLabel="Adding..."
+            label={i18n._('Add its photo')}
+            busyLabel={i18n._('Adding...')}
             busy={photoBusy === 'add'}
             disabled={saving || photoBusy != null}
             choosable={choosable}

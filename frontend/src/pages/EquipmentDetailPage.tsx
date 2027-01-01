@@ -214,7 +214,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       setDocumentsError(null)
     } catch {
       if (signal?.aborted || call !== documentReloads.current || quiet) return
-      setDocumentsError('Failed to load documents')
+      setDocumentsError(i18n._('Failed to load documents'))
     }
     setDocumentsLoaded(true)
   }, [equipmentId])
@@ -350,7 +350,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       if (result.kind === 'error') failure = result.message
       else {
         setViewing(v => (v?.name === photo.name ? { name: photo.name, copy: result.name } : v))
-        setPhotoMessage('Used as main photo.')
+        setPhotoMessage(i18n._('Used as main photo.'))
       }
     }
     setViewerError(failure)
@@ -431,8 +431,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     // one, Download, and Delete photo last.
     const viewerMenuItems: MenuItem[] = viewedPhoto == null ? [] : [
       { label: mainPhotoLabel(viewedPhoto), onSelect: () => onMainPhotoChoice(viewedPhoto) },
-      { label: 'Download', href: viewedPhoto.url, download: viewedPhoto.originalName },
-      { label: 'Delete photo', danger: true, onSelect: () => setDeletePhotoTarget(viewedPhoto) },
+      { label: i18n._('Download'), href: viewedPhoto.url, download: viewedPhoto.originalName },
+      { label: i18n._('Delete photo'), danger: true, onSelect: () => setDeletePhotoTarget(viewedPhoto) },
     ]
 
     // The top bar: Edit, and the ⋯ menu of the rarer actions, each only
@@ -471,8 +471,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               <>
                 <MainPhotoButton
                   className="photo-add"
-                  label="Add its photo"
-                  busyLabel="Adding..."
+                  label={i18n._('Add its photo')}
+                  busyLabel={i18n._('Adding...')}
                   busy={addingPhoto}
                   choosable={choosablePhotos(photos).length > 0}
                   onOpen={() => setChoosing(true)}
@@ -537,12 +537,12 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <section className="equipment-part" id="photos">
               {showsArrange(photos) ? (
                 <div className="equipment-part__head">
-                  <h2>Photos</h2>
-                  <button type="button" className="button button--secondary" onClick={() => setArranging(true)}>Arrange</button>
+                  <h2><Trans>Photos</Trans></h2>
+                  <button type="button" className="button button--secondary" onClick={() => setArranging(true)}><Trans>Arrange</Trans></button>
                 </div>
-              ) : <h2>Photos</h2>}
+              ) : <h2><Trans>Photos</Trans></h2>}
               {photos.length === 0 ? (
-                <p className="page__empty">No photos yet. Those you add to tasks and past work appear here too.</p>
+                <p className="page__empty"><Trans>No photos yet. Those you add to tasks and past work appear here too.</Trans></p>
               ) : (
                 <>
                   <div className="photo-grid">
@@ -553,10 +553,10 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                           // it is deleted from its ⋯ (doc/gui/photos.md, "Photo grid").
                           ? (
                             <>
-                              <div className="photo-thumb__missing" title={p.originalName}>Photo missing on the server</div>
+                              <div className="photo-thumb__missing" title={p.originalName}><Trans>Photo missing on the server</Trans></div>
                               <MoreMenu
-                                label={`More actions for ${p.originalName}`}
-                                items={[{ label: 'Delete', danger: true, onSelect: () => { setDeletePhotoTarget(p); setPhotoConfirmError(null) } }]}
+                                label={i18n._('More actions for {name}', { name: p.originalName })}
+                                items={[{ label: i18n._('Delete'), danger: true, onSelect: () => { setDeletePhotoTarget(p); setPhotoConfirmError(null) } }]}
                               />
                             </>
                           )
@@ -570,7 +570,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                               />
                             </button>
                           )}
-                        {p.main && <span className="photo-thumb__main">Main</span>}
+                        {p.main && <span className="photo-thumb__main"><Trans>Main</Trans></span>}
                       </div>
                     ))}
                   </div>
@@ -584,19 +584,19 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             {/* Part 7: Documents. */}
             <section className="equipment-part" id="documents">
               <div className="equipment-part__head">
-                <h2>Documents</h2>
+                <h2><Trans>Documents</Trans></h2>
                 <label className="button button--secondary">
-                  {uploading ? addingDocumentText(uploadProgress) : 'Add a document'}
+                  {uploading ? addingDocumentText(uploadProgress) : i18n._('Add a document')}
                   <input type="file" className="visually-hidden" onChange={onUploadChange} disabled={uploading} />
                 </label>
               </div>
               {uploadError && <div className="flash flash--error">{uploadError}</div>}
               {!documentsLoaded ? (
-                <p className="page__empty">Loading...</p>
+                <p className="page__empty"><Trans>Loading...</Trans></p>
               ) : documentsError != null ? (
                 <div className="flash flash--error">{documentsError}</div>
               ) : documents.length === 0 ? (
-                <p className="page__empty">No documents yet. Its manual is a good start.</p>
+                <p className="page__empty"><Trans>No documents yet. Its manual is a good start.</Trans></p>
               ) : (
                 <div className="doc-list">
                   {documents.map(f => <DocumentRow key={f.name} file={f} onOpen={() => setViewingDoc(f)} onDelete={() => setDeleteDocTarget(f)} />)}
@@ -717,7 +717,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         )}
         {deletePhotoTarget && (
           <ConfirmDialog
-            title="Delete photo"
+            title={i18n._('Delete photo')}
             text={deletePhotoQuestion(deletePhotoTarget, photos)}
             overlayClassName="photo-confirm"
             error={photoConfirmError}
@@ -726,7 +726,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             onDelete={onPhotoDeleted}
           >
             {deletePhotoTarget.missing
-              ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
+              ? <div className="photo-confirm__preview photo-confirm__preview--missing"><Trans>Photo missing on the server</Trans></div>
               : (
                 <img
                   className="photo-confirm__preview"
@@ -742,7 +742,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             index={0}
             onIndexChange={() => {}}
             onClose={() => setViewingDoc(null)}
-            menuItems={[{ label: 'Download', href: viewingDoc.url, download: viewingDoc.originalName }]}
+            menuItems={[{ label: i18n._('Download'), href: viewingDoc.url, download: viewingDoc.originalName }]}
             suspended={pendingLeave !== null}
           />
         )}
@@ -922,7 +922,7 @@ function DeleteDocumentModal({ equipmentId, file, onCancel, onDeleted }: DeleteD
 
   return (
     <ConfirmDialog
-      title="Delete file"
+      title={i18n._('Delete file')}
       text={deleteDocumentQuestion(file.originalName)}
       error={error}
       busy={deleting}

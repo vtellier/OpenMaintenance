@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, RefObject } from 'react'
 import { EquipmentApi } from '@generated/api'
@@ -83,12 +85,12 @@ export function MainPhotoChooser({ equipmentId, equipmentName, photos, reload, o
       className="dialog-overlay dialog-overlay--sheet"
       onClick={e => { if (e.target === e.currentTarget && saving === null) onClose() }}
     >
-      <div className="dialog dialog--sheet" role="dialog" aria-modal="true" aria-label="Choose the main photo" ref={panelRef} tabIndex={-1}>
-        <h2 className="dialog__title">Choose the main photo</h2>
+      <div className="dialog dialog--sheet" role="dialog" aria-modal="true" aria-label={i18n._('Choose the main photo')} ref={panelRef} tabIndex={-1}>
+        <h2 className="dialog__title"><Trans>Choose the main photo</Trans></h2>
         <div className="dialog__body" inert={saving !== null}>
           <label className="photo-add">
             <Icon name="plus" />
-            {saving === 'upload' ? 'Adding...' : 'Upload a new one'}
+            {saving === 'upload' ? i18n._('Adding...') : i18n._('Upload a new one')}
             <input type="file" accept="image/*" className="visually-hidden" onChange={onUploadChange} />
           </label>
           <div className="photo-grid">
@@ -101,7 +103,7 @@ export function MainPhotoChooser({ equipmentId, equipmentName, photos, reload, o
                     alt={photoAltText(photos.indexOf(p), equipmentName)}
                     data-original-name={p.originalName}
                   />
-                  {p.main && <span className="photo-thumb__main">Main</span>}
+                  {p.main && <span className="photo-thumb__main"><Trans>Main</Trans></span>}
                 </button>
               </div>
             ))}
@@ -109,7 +111,7 @@ export function MainPhotoChooser({ equipmentId, equipmentName, photos, reload, o
         </div>
         {error && <div className="flash flash--error">{error}</div>}
         <div className="dialog__actions">
-          <button type="button" className="button button--text" onClick={onClose} disabled={saving !== null}>Cancel</button>
+          <button type="button" className="button button--text" onClick={onClose} disabled={saving !== null}><Trans>Cancel</Trans></button>
         </div>
       </div>
       <LeaveGuard unsaved={saving === 'upload'} />

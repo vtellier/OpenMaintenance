@@ -4,6 +4,7 @@ import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { Task } from '@generated/api/models/Task'
 import { compareNames, formatCalendarDate } from '@/lib/locale'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { counted } from '@/lib/durationText'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { responseOf, formatHours } from '@/lib/format'
 import { hasNoReading, noReadingText } from '@/lib/incomplete'
@@ -165,7 +166,7 @@ export function showsAllPhotosButton(count: number): boolean {
 
 /** The button that shows the rest in place: "All 42 photos". */
 export function allPhotosText(count: number): string {
-  return `All ${count} photos`
+  return i18n._('{count, plural, one {All {amount} photo} other {All {amount} photos}}', counted(count))
 }
 
 // ── About (part 9) ──

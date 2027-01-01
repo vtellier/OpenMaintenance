@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { InterventionApi, TaskApi } from '@generated/api'
@@ -73,7 +75,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
       setError(null)
     } catch {
       if (signal?.aborted || call !== reloads.current) return
-      setError('Failed to load photos')
+      setError(i18n._('Failed to load photos'))
     }
     setLoaded(true)
   }, [photoOwner])
@@ -132,20 +134,20 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
       return
     }
     setViewerError(null)
-    setMessage('Used as main photo.')
+    setMessage(i18n._('Used as main photo.'))
   }
 
   // The viewer's ⋯ menu, re-made on every render so Download and Delete photo
   // follow the photo being viewed.
   const viewerMenuItems: MenuItem[] | undefined = viewing == null ? undefined : [
-    ...(equipmentId != null ? [{ label: 'Use as main photo', onSelect: onUseAsMainPhoto }] : []),
-    { label: 'Download', href: viewing.url, download: viewing.originalName },
-    { label: 'Delete photo', danger: true, onSelect: () => setConfirmDelete(viewing) },
+    ...(equipmentId != null ? [{ label: i18n._('Use as main photo'), onSelect: onUseAsMainPhoto }] : []),
+    { label: i18n._('Download'), href: viewing.url, download: viewing.originalName },
+    { label: i18n._('Delete photo'), danger: true, onSelect: () => setConfirmDelete(viewing) },
   ]
 
   let content: ReactNode
-  if (!loaded) content = <p className="photo-empty">Loading...</p>
-  else if (photos.length === 0) content = <p className="photo-empty">No photos yet.</p>
+  if (!loaded) content = <p className="photo-empty"><Trans>Loading...</Trans></p>
+  else if (photos.length === 0) content = <p className="photo-empty"><Trans>No photos yet.</Trans></p>
   else {
     content = (
       <div className="photo-grid">
@@ -156,10 +158,10 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
               // (#122); it is deleted from its ⋯ (doc/gui/photos.md, "Photo grid").
               ? (
                 <>
-                  <div className="photo-thumb__missing" title={f.originalName}>Photo missing on the server</div>
+                  <div className="photo-thumb__missing" title={f.originalName}><Trans>Photo missing on the server</Trans></div>
                   <MoreMenu
-                    label={`More actions for ${f.originalName}`}
-                    items={[{ label: 'Delete', danger: true, onSelect: () => setConfirmDelete(f) }]}
+                    label={i18n._('More actions for {name}', { name: f.originalName })}
+                    items={[{ label: i18n._('Delete'), danger: true, onSelect: () => setConfirmDelete(f) }]}
                   />
                 </>
               )
@@ -182,15 +184,15 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
   return (
     <>
       <div className="photo-section">
-        {owner === 'intervention' && <h2>Photos</h2>}
+        {owner === 'intervention' && <h2><Trans>Photos</Trans></h2>}
         {error && <div className="flash flash--error">{error}</div>}
         {!bareAdd && content}
         <AddPhotos {...addPhotos} />
       </div>
       {confirmDelete && (
         <ConfirmDialog
-          title="Delete photo"
-          text="Delete this photo? This can't be undone."
+          title={i18n._('Delete photo')}
+          text={i18n._('Delete this photo? This can\'t be undone.')}
           overlayClassName="photo-confirm"
           error={confirmError}
           busy={deletingName === confirmDelete.name}
@@ -198,7 +200,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
           onDelete={onConfirmDelete}
         >
           {confirmDelete.missing
-            ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
+            ? <div className="photo-confirm__preview photo-confirm__preview--missing"><Trans>Photo missing on the server</Trans></div>
             : <img className="photo-confirm__preview" src={confirmDelete.url} alt={photoAltText(photos.findIndex(p => p.name === confirmDelete.name), ownerName)} />}
         </ConfirmDialog>
       )}
