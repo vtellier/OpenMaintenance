@@ -697,10 +697,30 @@ msgid "This invite has expired or was already used. Ask the person who sent it f
 msgstr "Esta invitación ha caducado o ya se ha usado. Pide una nueva a la persona que la envió."
 
 #. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "You are already a member of {spaceName}."
+msgstr "Ya eres miembro de {spaceName}."
+
+#. js-lingui-explicit-id
 #: src/lib/passwordForm.ts
 #: src/lib/refusals.ts
 msgid "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
 msgstr "Este enlace ha caducado o ya se ha usado. Pide uno nuevo a la persona que gestiona este OpenMaintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Only an owner can do this."
+msgstr "Solo un propietario puede hacer esto."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This account is no longer in the space."
+msgstr "Esta cuenta ya no está en el espacio."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This address is taken."
+msgstr "Esta dirección ya está en uso."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
@@ -810,6 +830,46 @@ msgstr "Espacio no encontrado"
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
+msgid "Name is required"
+msgstr "El nombre es obligatorio"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Name needs at most {amount} character.} other {Name needs at most {amount} characters.}}"
+msgstr "{count, plural, one {El nombre no puede superar {amount} carácter.} other {El nombre no puede superar {amount} caracteres.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The address needs {min} to {max} characters."
+msgstr "La dirección debe tener de {min} a {max} caracteres."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The address can only have the letters a to z in lower case, digits and -."
+msgstr "La dirección solo puede tener letras minúsculas de la a a la z, cifras y -."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The address cannot start or end with -."
+msgstr "La dirección no puede empezar ni terminar con -."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A space needs at least one owner."
+msgstr "Un espacio necesita al menos un propietario."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This account is the last owner of a space."
+msgstr "Esta cuenta es el último propietario de un espacio."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This invite creates an account: sign out to use it."
+msgstr "Esta invitación crea una cuenta: cierra la sesión para usarla."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
 msgid "You are already a member of this space."
 msgstr "Ya eres miembro de este espacio."
 
@@ -842,6 +902,11 @@ msgstr "Código incorrecto. Si acabas de usar un código, espera al siguiente."
 #: src/lib/signIn.ts
 msgid "The code step expired. Sign in again."
 msgstr "El paso del código ha caducado. Vuelve a iniciar sesión."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "You are the last owner. Make someone else an owner first, or delete the space."
+msgstr "Eres el último propietario. Nombra primero a otro propietario, o elimina el espacio."
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts

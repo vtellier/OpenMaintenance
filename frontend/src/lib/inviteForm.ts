@@ -70,7 +70,7 @@ export function inviteLead(spaceName: string | null): InviteLead {
 }
 
 export function alreadyMemberMessage(spaceName: string): string {
-  return `You are already a member of ${spaceName}.`
+  return i18n._('You are already a member of {spaceName}.', { spaceName })
 }
 
 /** The part of the generated AccountsApi that the invite page reads the session through. */

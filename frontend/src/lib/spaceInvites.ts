@@ -2,6 +2,8 @@ import type { CreatedInvite } from '@generated/api/models/CreatedInvite'
 import { failureOf } from '@/lib/accountFailure'
 import { inviteLink } from '@/lib/instance'
 import type { LinkResult } from '@/lib/instance'
+import { ownersOnlyText } from '@/lib/refusals'
+import { spaceNotFoundText } from '@/lib/spaces'
 
 // The space page's Invites (doc/gui/spaces.md, "Invites"; the rules are in
 // doc/spaces.md, "Invites into a space"). The admin's invites are in
@@ -11,9 +13,6 @@ import type { LinkResult } from '@/lib/instance'
 export function spaceInviteNote(spaceName: string): string {
   return `Valid for 7 days, once. Anyone with this link can join ${spaceName}, with their account or a new one.`
 }
-
-const ownersOnlyMessage = 'Only an owner can do this.'
-const spaceGoneMessage = 'This space does not exist, or you are not a member of it.'
 
 /** The part of the generated SpacesApi that creates an invite into a space. */
 export interface SpaceInviteCreator {
@@ -28,7 +27,7 @@ export async function createSpaceInvite(slug: string, origin: string, api: Space
   } catch (err: unknown) {
     const failure = await failureOf(err, {
       fallback: 'Could not create the invite. Try again.',
-      byStatus: { 403: ownersOnlyMessage, 404: spaceGoneMessage },
+      byStatus: { 403: ownersOnlyText(), 404: spaceNotFoundText.body() },
     })
     return { message: failure.message }
   }
@@ -47,7 +46,7 @@ export async function cancelSpaceInvite(id: number, api: SpaceInviteCanceller): 
   } catch (err: unknown) {
     const failure = await failureOf(err, {
       fallback: 'Could not cancel the invite. Try again.',
-      byStatus: { 403: ownersOnlyMessage },
+      byStatus: { 403: ownersOnlyText() },
       serverReason: false,
     })
     return failure.status === 404 ? null : failure.message

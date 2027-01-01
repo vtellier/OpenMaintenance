@@ -5,6 +5,10 @@ import { formatHours, formatNumber } from '@/lib/locale'
 
 type Params = Record<string, unknown>
 
+export const ownersOnlyText = () => i18n._('Only an owner can do this.')
+export const noSuchMemberText = () => i18n._('This account is no longer in the space.')
+export const addressTakenText = () => i18n._('This address is taken.')
+
 function withNumbers(params: Params, names: string[], words: (...values: number[]) => string): string | null {
   const values = names.map(name => params[name])
   return values.every(value => typeof value === 'number') ? words(...values) : null
@@ -45,6 +49,19 @@ const wordings: Record<ErrorCode, (params: Params) => string | null> = {
   password_changed: () => i18n._('Your password changed meanwhile: try again.'),
   token_not_found: () => i18n._('This token no longer exists.'),
   space_not_found: () => i18n._('Space not found'),
+  owners_only: ownersOnlyText,
+  space_name_required: () => i18n._('Name is required'),
+  space_name_too_long: p => withNumbers(p, ['max'], max =>
+    i18n._('{count, plural, one {Name needs at most {amount} character.} other {Name needs at most {amount} characters.}}', counted(max))),
+  space_address_length: p => withNumbers(p, ['min', 'max'], (min, max) =>
+    i18n._('The address needs {min} to {max} characters.', { min: formatNumber(min), max: formatNumber(max) })),
+  space_address_characters: () => i18n._('The address can only have the letters a to z in lower case, digits and -.'),
+  space_address_dash: () => i18n._('The address cannot start or end with -.'),
+  space_address_taken: addressTakenText,
+  no_such_member: noSuchMemberText,
+  last_owner: () => i18n._('A space needs at least one owner.'),
+  last_owner_of_space: () => i18n._('This account is the last owner of a space.'),
+  invite_creates_account: () => i18n._('This invite creates an account: sign out to use it.'),
   already_member: () => i18n._('You are already a member of this space.'),
   reading_lower: p => withNumbers(p, ['current'], current =>
     i18n._('hours cannot be lower than the current reading ({current})', { current: formatHours(current) })),
