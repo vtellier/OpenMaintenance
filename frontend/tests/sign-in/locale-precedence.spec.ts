@@ -1,5 +1,6 @@
 import { expect, failedRequest, test } from '../fixtures'
-import { createAccountWithSpace, PASSWORD, uniqueUsername, setAccountLocale } from './instance'
+import { createAccountWithSpace, PASSWORD, sessionCookie, uniqueUsername, setAccountLocale } from './instance'
+import { API } from '../target'
 
 /**
  * Flow, not a bug: Account/browser locale precedence (slice 3 of #390).
@@ -188,4 +189,27 @@ test('one account choice does not leak to another', async ({ page, expectErrors 
   await expect(page.evaluate(() => document.documentElement.lang)).resolves.toBe('en')
   // Browser storage should now have English
   await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:language'))).resolves.toBe('en')
+})
+
+test("an account's region that is not its language's usual one writes dates and hours at once", async ({ page, expectErrors }) => {
+  const username = uniqueUsername('locale-en-fr')
+  const slug = await createAccountWithSpace(username)
+  await setAccountLocale(username, 'en', 'FR')
+  const created = await fetch(`${API}/spaces/${slug}/equipments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: await sessionCookie(username) },
+    body: JSON.stringify({ name: 'Volvo', tracks_hours: true, hours: 12500 }),
+  })
+  expect(created.status).toBe(201)
+  expectErrors(failedRequest('/api/session', 401))
+
+  await page.goto('/sign-in')
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Home', exact: true, level: 1 })).toBeVisible()
+
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('openmaintenance:locale:region'))).toBe('FR')
+  await expect(page.locator('.home-header__date')).toHaveText(/^[A-Z][a-z]+day,? \d{1,2} [A-Z][a-z]+$/)
+  await expect(page.locator('.hour-meters__reading')).toHaveText(/^12\u202f500\u00a0h/)
 })
