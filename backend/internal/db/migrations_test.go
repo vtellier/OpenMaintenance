@@ -145,7 +145,7 @@ func TestMigrateV10_AddsAccountTables(t *testing.T) {
 	defer database.Close()
 
 	wantColumns := map[string][]string{
-		"accounts": {"id", "username", "password_hash", "admin", "created_at", "last_seen_at"},
+		"accounts": {"id", "username", "password_hash", "admin", "created_at", "last_seen_at", "language", "region"},
 		// pending and wrong_codes came with schema v14 (#236).
 		"sessions":       {"id", "account_id", "token_hash", "created_at", "last_used_at", "expires_at", "pending", "wrong_codes"},
 		"password_links": {"id", "account_id", "token_hash", "created_at", "expires_at"},

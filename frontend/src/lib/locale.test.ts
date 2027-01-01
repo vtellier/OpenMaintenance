@@ -15,6 +15,12 @@ import {
   SUPPORTED_LANGUAGES,
   SUPPORTED_REGIONS,
   wouldUseEnglish,
+  getEffectiveLocale,
+  accountDiffersFromBrowser,
+  copyAccountToBrowser,
+  getFirstPaintLocale,
+  prepareAccountLanguageChange,
+  type AccountLocale,
 } from '@/lib/locale'
 
 // Helper to create a fake localStorage for testing
@@ -311,6 +317,222 @@ describe('locale', () => {
       vi.stubGlobal('navigator', { languages: ['fr-FR'] })
       setStoredLanguage('en')
       expect(wouldUseEnglish(['fr-FR'])).toBe(true)
+    })
+  })
+
+  describe('getEffectiveLocale (slice 3 of #390)', () => {
+    it('returns browser saved choice when not signed in', () => {
+      vi.stubGlobal('navigator', { languages: [] })
+      setStoredLanguage('fr')
+      setStoredRegion('FR')
+      const locale = getEffectiveLocale(null)
+      expect(locale.language).toBe('fr')
+      expect(locale.region).toBe('FR')
+    })
+
+    it('returns English/US when not signed in and no browser saved choice', () => {
+      vi.stubGlobal('navigator', { languages: [] })
+      const locale = getEffectiveLocale(null)
+      expect(locale.language).toBe('en')
+      expect(locale.region).toBe('US')
+    })
+
+    it('returns account choice when signed in and account has language and region', () => {
+      vi.stubGlobal('navigator', { languages: [] })
+      setStoredLanguage('en')
+      setStoredRegion('US')
+      const accountLocale: AccountLocale = { language: 'fr', region: 'FR' }
+      const locale = getEffectiveLocale(accountLocale)
+      expect(locale.language).toBe('fr')
+      expect(locale.region).toBe('FR')
+    })
+
+    it('returns account language and browser region when account has only language', () => {
+      vi.stubGlobal('navigator', { languages: [] })
+      setStoredRegion('CA')
+      const accountLocale: AccountLocale = { language: 'fr', region: null }
+      const locale = getEffectiveLocale(accountLocale)
+      expect(locale.language).toBe('fr')
+      expect(locale.region).toBe('CA')
+    })
+
+    it('returns browser language and account region when account has only region', () => {
+      vi.stubGlobal('navigator', { languages: [] })
+      setStoredLanguage('es')
+      const accountLocale: AccountLocale = { language: null, region: 'ES' }
+      const locale = getEffectiveLocale(accountLocale)
+      expect(locale.language).toBe('es')
+      expect(locale.region).toBe('ES')
+    })
+
+    it('returns browser saved choice when account has no choices (null)', () => {
+      vi.stubGlobal('navigator', { languages: [] })
+      setStoredLanguage('fr')
+      setStoredRegion('CA')
+      const accountLocale: AccountLocale = { language: null, region: null }
+      const locale = getEffectiveLocale(accountLocale)
+      expect(locale.language).toBe('fr')
+      expect(locale.region).toBe('CA')
+    })
+
+    it('returns default region for language when account has language but no region and no browser region', () => {
+      vi.stubGlobal('navigator', { languages: [] })
+      const accountLocale: AccountLocale = { language: 'es', region: null }
+      const locale = getEffectiveLocale(accountLocale)
+      expect(locale.language).toBe('es')
+      expect(locale.region).toBe('ES') // Default for Spanish
+    })
+
+    it('returns English/US when account has no choices and no browser saved choice', () => {
+      vi.stubGlobal('navigator', { languages: [] })
+      const accountLocale: AccountLocale = { language: null, region: null }
+      const locale = getEffectiveLocale(accountLocale)
+      expect(locale.language).toBe('en')
+      expect(locale.region).toBe('US')
+    })
+  })
+
+  describe('accountDiffersFromBrowser (slice 3 of #390)', () => {
+    it('returns true when account language differs from browser', () => {
+      setStoredLanguage('en')
+      setStoredRegion('US')
+      const accountLocale: AccountLocale = { language: 'fr', region: null }
+      expect(accountDiffersFromBrowser(accountLocale)).toBe(true)
+    })
+
+    it('returns true when account region differs from browser', () => {
+      setStoredLanguage('en')
+      setStoredRegion('US')
+      const accountLocale: AccountLocale = { language: null, region: 'FR' }
+      expect(accountDiffersFromBrowser(accountLocale)).toBe(true)
+    })
+
+    it('returns true when both language and region differ', () => {
+      setStoredLanguage('en')
+      setStoredRegion('US')
+      const accountLocale: AccountLocale = { language: 'fr', region: 'FR' }
+      expect(accountDiffersFromBrowser(accountLocale)).toBe(true)
+    })
+
+    it('returns false when account matches browser', () => {
+      setStoredLanguage('fr')
+      setStoredRegion('FR')
+      const accountLocale: AccountLocale = { language: 'fr', region: 'FR' }
+      expect(accountDiffersFromBrowser(accountLocale)).toBe(false)
+    })
+
+    it('returns false when account has null values (Automatic) and matches browser defaults', () => {
+      setStoredLanguage('fr')
+      setStoredRegion('FR')
+      const accountLocale: AccountLocale = { language: null, region: null }
+      expect(accountDiffersFromBrowser(accountLocale)).toBe(false)
+    })
+
+    it('returns false when account language is null and matches browser language', () => {
+      setStoredLanguage('fr')
+      const accountLocale: AccountLocale = { language: null, region: null }
+      expect(accountDiffersFromBrowser(accountLocale)).toBe(false)
+    })
+  })
+
+  describe('copyAccountToBrowser (slice 3 of #390)', () => {
+    it('copies non-null account language to browser', () => {
+      setStoredLanguage('en')
+      const accountLocale: AccountLocale = { language: 'fr', region: null }
+      copyAccountToBrowser(accountLocale)
+      expect(getStoredLanguage()).toBe('fr')
+    })
+
+    it('copies non-null account region to browser', () => {
+      setStoredRegion('US')
+      const accountLocale: AccountLocale = { language: null, region: 'FR' }
+      copyAccountToBrowser(accountLocale)
+      expect(getStoredRegion()).toBe('FR')
+    })
+
+    it('copies both non-null language and region', () => {
+      setStoredLanguage('en')
+      setStoredRegion('US')
+      const accountLocale: AccountLocale = { language: 'fr', region: 'FR' }
+      copyAccountToBrowser(accountLocale)
+      expect(getStoredLanguage()).toBe('fr')
+      expect(getStoredRegion()).toBe('FR')
+    })
+
+    it('does not copy null language (Automatic)', () => {
+      setStoredLanguage('fr')
+      const accountLocale: AccountLocale = { language: null, region: null }
+      copyAccountToBrowser(accountLocale)
+      expect(getStoredLanguage()).toBe('fr') // Unchanged
+    })
+
+    it('does not copy null region (Automatic)', () => {
+      setStoredRegion('FR')
+      const accountLocale: AccountLocale = { language: null, region: null }
+      copyAccountToBrowser(accountLocale)
+      expect(getStoredRegion()).toBe('FR') // Unchanged
+    })
+
+    it('preserves existing browser language when account language is null', () => {
+      setStoredLanguage('es')
+      const accountLocale: AccountLocale = { language: null, region: 'ES' }
+      copyAccountToBrowser(accountLocale)
+      expect(getStoredLanguage()).toBe('es') // Unchanged
+      expect(getStoredRegion()).toBe('ES') // Changed
+    })
+  })
+
+  describe('getFirstPaintLocale (slice 3 of #390)', () => {
+    it('returns browser saved choice', () => {
+      setStoredLanguage('fr')
+      setStoredRegion('FR')
+      const locale = getFirstPaintLocale()
+      expect(locale.language).toBe('fr')
+      expect(locale.region).toBe('FR')
+    })
+
+    it('returns English/US when no browser saved choice', () => {
+      const locale = getFirstPaintLocale()
+      expect(locale.language).toBe('en')
+      expect(locale.region).toBe('US')
+    })
+
+    it('returns default region for language when only language is saved', () => {
+      setStoredLanguage('es')
+      const locale = getFirstPaintLocale()
+      expect(locale.language).toBe('es')
+      expect(locale.region).toBe('ES') // Default for Spanish
+    })
+  })
+
+  describe('prepareAccountLanguageChange (slice 3 of #390)', () => {
+    it('returns account locale and updates html lang', () => {
+      setStoredLanguage('en')
+      setStoredRegion('US')
+      const accountLocale: AccountLocale = { language: 'fr', region: 'FR' }
+      const result = prepareAccountLanguageChange(accountLocale)
+      expect(result.language).toBe('fr')
+      expect(result.region).toBe('FR')
+      expect(result.bcp47).toBe('fr-FR')
+      // Note: document is not available in test environment, so we only check the return value
+    })
+
+    it('falls back to browser saved choice for null account values', () => {
+      setStoredLanguage('es')
+      setStoredRegion('ES')
+      const accountLocale: AccountLocale = { language: null, region: null }
+      const result = prepareAccountLanguageChange(accountLocale)
+      expect(result.language).toBe('es')
+      expect(result.region).toBe('ES')
+      expect(result.bcp47).toBe('es-ES')
+    })
+
+    it('falls back to English when no browser saved choice', () => {
+      const accountLocale: AccountLocale = { language: null, region: null }
+      const result = prepareAccountLanguageChange(accountLocale)
+      expect(result.language).toBe('en')
+      expect(result.region).toBe('US')
+      expect(result.bcp47).toBe('en-US')
     })
   })
 })
