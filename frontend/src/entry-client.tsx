@@ -56,7 +56,7 @@ async function activateAccountLocaleAfterPaint(): Promise<void> {
         
         if (newLocale.bcp47 !== i18n.locale) {
           // Load and activate the new locale
-          activateLocale(newLocale)
+          await activateLocale(newLocale)
 
           // Force re-render with new locale
           redrawApp?.()
@@ -74,7 +74,7 @@ async function main(): Promise<void> {
   const firstPaintLocale = getFirstPaintLocale()
 
   // Load and activate the initial locale, <html lang> included
-  activateLocale(firstPaintLocale)
+  await activateLocale(firstPaintLocale)
 
   const page = await routeToPage(window.location.pathname)
   document.title = page.title

@@ -35,15 +35,15 @@ export function LanguageSection({ view }: { view: AccountView | null }) {
     if (change === changes.current[setting]) setUnsaved(current => ({ ...current, [setting]: !saved }))
   }
 
-  function onLanguage(value: string) {
+  function changeLanguage(value: string) {
     const language = SUPPORTED_LANGUAGES.find(l => l === value) ?? null
-    activateLocale(chooseLanguage(language))
+    activateLocale(chooseLanguage(language)).catch(console.error)
     save('language', () => saveAccountLanguage(language, view, accountsApi))
   }
 
-  function onRegion(value: string) {
+  function changeRegion(value: string) {
     const region = isRegion(value) ? value : null
-    activateLocale(chooseRegion(region))
+    activateLocale(chooseRegion(region)).catch(console.error)
     save('region', () => saveAccountRegion(region, view, accountsApi))
   }
 
@@ -52,13 +52,13 @@ export function LanguageSection({ view }: { view: AccountView | null }) {
       <h2 className="settings-section__title"><Trans>Language and region</Trans></h2>
       <div className="form-field">
         <label className="form-field__label" htmlFor="language"><Trans>Language</Trans></label>
-        <select id="language" value={stored ?? ''} onChange={e => onLanguage(e.target.value)}>
+        <select id="language" value={stored ?? ''} onChange={e => changeLanguage(e.target.value)}>
           {languageOptions().map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
       <div className="form-field">
         <label className="form-field__label" htmlFor="region"><Trans>Region</Trans></label>
-        <select id="region" value={storedRegion ?? ''} onChange={e => onRegion(e.target.value)} aria-describedby="region-example">
+        <select id="region" value={storedRegion ?? ''} onChange={e => changeRegion(e.target.value)} aria-describedby="region-example">
           {regionOptions().map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
         <p id="region-example" className="form-field__hint">{formatsExample()}</p>
