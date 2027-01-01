@@ -153,6 +153,7 @@ msgid "How far ahead"
 msgstr "How far ahead"
 
 #. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
 #: src/components/GiveDatesModal.tsx
 #: src/components/SetAsideFormModal.tsx
 #: src/pages/DashboardPage.tsx
@@ -185,7 +186,10 @@ msgstr "Deleting..."
 
 #. js-lingui-explicit-id
 #: src/components/ConfirmDialog.tsx
+#: src/components/DocumentRow.tsx
+#: src/components/Photos.tsx
 #: src/pages/EquipmentDeletePage.tsx
+#: src/pages/EquipmentDetailPage.tsx
 msgid "Delete"
 msgstr "Delete"
 
@@ -195,15 +199,58 @@ msgid "Task deleted."
 msgstr "Task deleted."
 
 #. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Failed to load documents"
+msgstr "Failed to load documents"
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Used as main photo."
+msgstr "Used as main photo."
+
+#. js-lingui-explicit-id
+#: src/components/DocumentRow.tsx
+#: src/components/Photos.tsx
+#: src/components/SearchDocumentViewer.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Download"
+msgstr "Download"
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Delete photo"
+msgstr "Delete photo"
+
+#. js-lingui-explicit-id
 #: src/lib/equipmentDetail.ts
 #: src/pages/EquipmentDetailPage.tsx
 msgid "Edit"
 msgstr "Edit"
 
 #. js-lingui-explicit-id
+#: src/components/DocumentRow.tsx
+#: src/components/Photos.tsx
+#: src/components/PhotoViewer.tsx
 #: src/pages/EquipmentDetailPage.tsx
 msgid "More actions for {name}"
 msgstr "More actions for {name}"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+msgid "Add its photo"
+msgstr "Add its photo"
+
+#. js-lingui-explicit-id
+#: src/components/MainPhotoChooser.tsx
+#: src/lib/equipmentDocuments.ts
+#: src/lib/photos.ts
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+msgid "Adding..."
+msgstr "Adding..."
 
 #. js-lingui-explicit-id
 #: src/pages/EquipmentDetailPage.tsx
@@ -216,10 +263,20 @@ msgid "Update"
 msgstr "Update"
 
 #. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Add a document"
+msgstr "Add a document"
+
+#. js-lingui-explicit-id
 #: src/lib/taskPage.ts
 #: src/pages/EquipmentDetailPage.tsx
 msgid "Equipment"
 msgstr "Equipment"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Delete file"
+msgstr "Delete file"
 
 #. js-lingui-explicit-id
 #: src/pages/EquipmentEditPage.tsx
@@ -232,6 +289,16 @@ msgstr "e.g. Main Engine"
 #: src/pages/EquipmentsPage.tsx
 msgid "Optional notes"
 msgstr "Optional notes"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+msgid "Change"
+msgstr "Change"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+msgid "Changing..."
+msgstr "Changing..."
 
 #. js-lingui-explicit-id
 #: src/pages/EquipmentEditPage.tsx
@@ -999,6 +1066,11 @@ msgstr "{interval} · set aside"
 
 #. js-lingui-explicit-id
 #: src/lib/equipmentDetail.ts
+msgid "{count, plural, one {All {amount} photo} other {All {amount} photos}}"
+msgstr "{count, plural, one {All {amount} photo} other {All {amount} photos}}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
 msgid "Not given"
 msgstr "Not given"
 
@@ -1057,6 +1129,46 @@ msgstr "Equipment not found."
 #: src/lib/equipmentDetail.ts
 msgid "Failed to load equipment"
 msgstr "Failed to load equipment"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "File"
+msgstr "File"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "{type} · File missing on the server · {date}"
+msgstr "{type} · File missing on the server · {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "{type} · {size} · {date}"
+msgstr "{type} · {size} · {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Open"
+msgstr "Open"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Delete {name}? This can't be undone."
+msgstr "Delete {name}? This can't be undone."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Adding {percent}%..."
+msgstr "Adding {percent}%..."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Could not add the document"
+msgstr "Could not add the document"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Failed to delete document"
+msgstr "Failed to delete document"
 
 #. js-lingui-explicit-id
 #: src/lib/equipmentForm.ts
@@ -1132,6 +1244,55 @@ msgstr "Due soon"
 #: src/lib/equipmentGroups.ts
 msgid "OK"
 msgstr "OK"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+#: src/lib/photos.ts
+msgid "Could not add the photo"
+msgstr "Could not add the photo"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "Failed to stop using the main photo"
+msgstr "Failed to stop using the main photo"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "Stop using as main photo"
+msgstr "Stop using as main photo"
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+#: src/lib/equipmentPhoto.ts
+msgid "Use as main photo"
+msgstr "Use as main photo"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+#: src/lib/photos.ts
+msgid "Failed to delete photo"
+msgstr "Failed to delete photo"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "Delete this photo? The next one becomes the main photo. This can't be undone."
+msgstr "Delete this photo? The next one becomes the main photo. This can't be undone."
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+#: src/lib/equipmentPhoto.ts
+msgid "Delete this photo? This can't be undone."
+msgstr "Delete this photo? This can't be undone."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "{name}, {date}"
+msgstr "{name}, {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "Failed to save the order"
+msgstr "Failed to save the order"
 
 #. js-lingui-explicit-id
 #: src/lib/formDialog.ts
@@ -1398,6 +1559,36 @@ msgstr "The app needs a date or a reading to follow them."
 #: src/lib/refusals.ts
 msgid "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
 msgstr "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "{count, plural, one {{amount} photo} other {{amount} photos}}"
+msgstr "{count, plural, one {{amount} photo} other {{amount} photos}}"
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "Adding {current} of {total}..."
+msgstr "Adding {current} of {total}..."
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "Photo {number} of {ownerName}"
+msgstr "Photo {number} of {ownerName}"
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "Photo {number}"
+msgstr "Photo {number}"
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "{position} of {total}"
+msgstr "{position} of {total}"
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "Could not use the photo"
+msgstr "Could not use the photo"
 
 #. js-lingui-explicit-id
 #: src/lib/readingChanged.ts
@@ -2195,6 +2386,36 @@ msgid "No answer from the server. Check {where} before saving again."
 msgstr "No answer from the server. Check {where} before saving again."
 
 #. js-lingui-explicit-id
+#: src/components/AddPhotos.tsx
+msgid "Add a photo"
+msgstr "Add a photo"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+msgid "Arrange the photos"
+msgstr "Arrange the photos"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+msgid "Move {name}"
+msgstr "Move {name}"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+msgid "Photo missing on the server"
+msgstr "Photo missing on the server"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+msgid "Move {name} up"
+msgstr "Move {name} up"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+msgid "Move {name} down"
+msgstr "Move {name} down"
+
+#. js-lingui-explicit-id
 #: src/components/ConfirmDialog.tsx
 msgid "Keep it"
 msgstr "Keep it"
@@ -2230,6 +2451,21 @@ msgid "Create"
 msgstr "Create"
 
 #. js-lingui-explicit-id
+#: src/components/IconPicker.tsx
+msgid "Change icon"
+msgstr "Change icon"
+
+#. js-lingui-explicit-id
+#: src/components/IconPicker.tsx
+msgid "Choose icon"
+msgstr "Choose icon"
+
+#. js-lingui-explicit-id
+#: src/components/IconPicker.tsx
+msgid "Reset to {icon}"
+msgstr "Reset to {icon}"
+
+#. js-lingui-explicit-id
 #: src/components/LeaveWithoutSaving.tsx
 msgid "Leave"
 msgstr "Leave"
@@ -2245,6 +2481,16 @@ msgid "Try again"
 msgstr "Try again"
 
 #. js-lingui-explicit-id
+#: src/components/MainPhotoChooser.tsx
+msgid "Choose the main photo"
+msgstr "Choose the main photo"
+
+#. js-lingui-explicit-id
+#: src/components/MainPhotoChooser.tsx
+msgid "Upload a new one"
+msgstr "Upload a new one"
+
+#. js-lingui-explicit-id
 #: src/components/Message.tsx
 msgid "Undo"
 msgstr "Undo"
@@ -2254,6 +2500,16 @@ msgstr "Undo"
 #: src/components/NotFound.tsx
 msgid "Nothing lives at {0}"
 msgstr "Nothing lives at {0}"
+
+#. js-lingui-explicit-id
+#: src/components/PhotoViewer.tsx
+msgid "Close"
+msgstr "Close"
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+msgid "Failed to load photos"
+msgstr "Failed to load photos"
 
 #. js-lingui-explicit-id
 #: src/components/Tour.tsx
@@ -2297,11 +2553,16 @@ msgstr "Add your first equipment"
 msgid "AI agents"
 msgstr "AI agents"
 
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Arrange"
+msgstr "Arrange"
+
 #: src/pages/SetAsidePage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Bring back"
 msgstr "Bring back"
 
+#: src/components/MainPhotoChooser.tsx
 #: src/pages/EquipmentEditPage.tsx
 msgid "Cancel"
 msgstr "Cancel"
@@ -2317,6 +2578,10 @@ msgstr "Change"
 #: src/pages/ChangePasswordPage.tsx
 msgid "Change password"
 msgstr "Change password"
+
+#: src/components/MainPhotoChooser.tsx
+msgid "Choose the main photo"
+msgstr "Choose the main photo"
 
 #: src/pages/DashboardPage.tsx
 msgid "Coming up"
@@ -2353,6 +2618,10 @@ msgstr "Delete equipment"
 #: src/pages/DashboardPage.tsx
 msgid "Do next"
 msgstr "Do next"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Documents"
+msgstr "Documents"
 
 #: src/pages/EquipmentDetailPage.tsx
 msgid "Done before"
@@ -2438,6 +2707,7 @@ msgstr "Late tasks"
 msgid "Loading equipment..."
 msgstr "Loading equipment..."
 
+#: src/components/Photos.tsx
 #: src/pages/EquipmentDeletePage.tsx
 #: src/pages/EquipmentDetailPage.tsx
 #: src/pages/EquipmentEditPage.tsx
@@ -2452,6 +2722,15 @@ msgstr "Loading..."
 msgid "Log work"
 msgstr "Log work"
 
+#: src/components/MainPhotoChooser.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Main"
+msgstr "Main"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Main photo"
+msgstr "Main photo"
+
 #: src/pages/EquipmentDetailPage.tsx
 msgid "Maintenance program"
 msgstr "Maintenance program"
@@ -2461,9 +2740,25 @@ msgstr "Maintenance program"
 msgid "Name *"
 msgstr "Name *"
 
+#: src/components/PhotoViewer.tsx
+msgid "Next"
+msgstr "Next"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "No documents yet. Its manual is a good start."
+msgstr "No documents yet. Its manual is a good start."
+
 #: src/pages/EquipmentsPage.tsx
 msgid "No equipment in service."
 msgstr "No equipment in service."
+
+#: src/components/Photos.tsx
+msgid "No photos yet."
+msgstr "No photos yet."
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "No photos yet. Those you add to tasks and past work appear here too."
+msgstr "No photos yet. Those you add to tasks and past work appear here too."
 
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
@@ -2486,6 +2781,20 @@ msgstr "Nothing logged yet."
 #: src/pages/EquipmentEditPage.tsx
 msgid "Out of service since"
 msgstr "Out of service since"
+
+#: src/components/Photos.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Photo missing on the server"
+msgstr "Photo missing on the server"
+
+#: src/components/Photos.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Photos"
+msgstr "Photos"
+
+#: src/components/PhotoViewer.tsx
+msgid "Previous"
+msgstr "Previous"
 
 #: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentHoursPage.tsx
@@ -2541,6 +2850,10 @@ msgstr "Show out of service ({count})"
 #: src/pages/EquipmentsPage.tsx
 #~ msgid "Show out of service ({decommissionedShown})"
 #~ msgstr "Show out of service ({decommissionedShown})"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Show the icon instead"
+msgstr "Show the icon instead"
 
 #: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentsPage.tsx
