@@ -116,6 +116,16 @@ const wordings: Record<ErrorCode, (params: Params) => string | null> = {
   task_equipment_fixed: () => i18n._("A job on a task is on the task's equipment: pick another task instead."),
   jobs_count: p => withNumbers(p, ['min', 'max'], (min, max) =>
     i18n._('Log {min} to {max} jobs at a time.', { min: formatNumber(min), max: formatNumber(max) })),
+  file_too_large: p => withNumbers(p, ['max'], max => i18n._('file exceeds the {max} MB limit', { max: formatNumber(max) })),
+  photo_type_not_allowed: () => i18n._('only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed'),
+  photo_unreadable: () => i18n._('this photo could not be read'),
+  photo_too_many_pixels: p => withNumbers(p, ['max'], max =>
+    i18n._('the photo has more than {max} megapixels', { max: formatNumber(max) })),
+  file_not_found: () => i18n._('File not found'),
+  request_too_large: p => withNumbers(p, ['max'], max =>
+    i18n._('the request is too large: at most {max} MB', { max: formatNumber(max) })),
+  cross_site: () => i18n._('Request refused: it comes from another site.'),
+  sign_in_required: () => i18n._('Sign in to continue.'),
 }
 
 export function refusalText(code: unknown, params: Params = {}): string | null {

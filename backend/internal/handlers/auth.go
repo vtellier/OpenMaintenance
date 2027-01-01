@@ -21,7 +21,7 @@ import (
 // after the request log; the tests' newTestServer does too).
 func Register(e *echo.Echo, h *Handler, baseURL string) {
 	e.Use(bodyLimit(baseURL))
-	e.Use(crossOriginProtection())
+	e.Use(crossOriginProtection(baseURL))
 	e.Use(h.gate(baseURL))
 	generated.RegisterHandlersWithBaseURL(e, h, baseURL)
 	registerMCP(e, h, baseURL)
@@ -31,12 +31,12 @@ func Register(e *echo.Echo, h *Handler, baseURL string) {
 // browser sends from another site. It runs on every instance, open or not,
 // before the gate. Requests with neither Sec-Fetch-Site nor Origin (curl,
 // scripts, the seed command) go through.
-func crossOriginProtection() echo.MiddlewareFunc {
+func crossOriginProtection(baseURL string) echo.MiddlewareFunc {
 	protection := http.NewCrossOriginProtection()
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx echo.Context) error {
 			if err := protection.Check(ctx.Request()); err != nil {
-				return ctx.JSON(http.StatusForbidden, errorBody("Request refused: it comes from another site."))
+				return refuseShared(ctx, baseURL, http.StatusForbidden, errCrossSite)
 			}
 			return next(ctx)
 		}
@@ -100,10 +100,14 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 			if publicRoutes[ctx.Request().Method+" "+strings.TrimPrefix(path, baseURL)] {
 				return next(ctx)
 			}
-			return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+			return refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 		}
 	}
 }
+
+var errSignInRequired = apierror.New(generated.ErrorCodeSignInRequired, "sign in required", nil)
+
+var errCrossSite = apierror.New(generated.ErrorCodeCrossSite, "Request refused: it comes from another site.", nil)
 
 // adminOnly is the answer to an account that is not an admin on a route that
 // is for admins (doc/accounts.md, Admins).
@@ -129,7 +133,7 @@ func checkAdmin(ctx echo.Context, openInstanceOK bool) (use db.SessionUse, ok bo
 		if openInstanceOK {
 			return db.SessionUse{}, true, nil
 		}
-		return db.SessionUse{}, false, ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return db.SessionUse{}, false, refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	if !use.Account.Admin {
 		return db.SessionUse{}, false, refuse(ctx, http.StatusForbidden, errAdminOnly)
@@ -211,7 +215,7 @@ func (h *Handler) GetSession(ctx echo.Context) error {
 	}
 	use, ok := ctx.Get(signedInKey).(db.SessionUse)
 	if !ok {
-		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	info := generated.AccountInfo{
 		Username:     use.Account.Username,
@@ -332,7 +336,7 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 	}
 	use, ok := ctx.Get(signedInKey).(db.SessionUse)
 	if !ok {
-		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	var in generated.ChangePasswordRequest
 	if err := ctx.Bind(&in); err != nil {
@@ -411,7 +415,7 @@ func (h *Handler) SetAccountLocale(ctx echo.Context) error {
 	// Requires a valid session; access tokens cannot reach this route
 	use, ok := ctx.Get(signedInKey).(db.SessionUse)
 	if !ok {
-		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	var in SetAccountLocaleRequestWithPresence
 	if err := ctx.Bind(&in); err != nil {

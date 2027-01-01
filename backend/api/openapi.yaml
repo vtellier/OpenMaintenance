@@ -3608,6 +3608,14 @@ components:
         - intervention_date_future
         - task_equipment_fixed
         - jobs_count
+        - file_too_large
+        - photo_type_not_allowed
+        - photo_unreadable
+        - photo_too_many_pixels
+        - file_not_found
+        - request_too_large
+        - cross_site
+        - sign_in_required
       x-params:
         password_too_short: [min]
         password_too_long: [max]
@@ -3626,6 +3634,9 @@ components:
         task_name_twice: [place]
         set_aside_note_too_long: [max]
         jobs_count: [min, max]
+        file_too_large: [max]
+        request_too_large: [max]
+        photo_too_many_pixels: [max]
     AccountInfo:
       type: object
       required:

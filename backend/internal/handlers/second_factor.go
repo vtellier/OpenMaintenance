@@ -46,7 +46,7 @@ func (h *Handler) secondFactorIssuer() string {
 func (h *Handler) signedIn(ctx echo.Context) (use db.SessionUse, ok bool, err error) {
 	use, signedIn := ctx.Get(signedInKey).(db.SessionUse)
 	if !signedIn {
-		return db.SessionUse{}, false, ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return db.SessionUse{}, false, refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	return use, true, nil
 }
@@ -306,7 +306,7 @@ func (h *Handler) SecondFactorCode(ctx echo.Context) error {
 	}
 	use, ok := ctx.Get(pendingSessionKey).(db.SessionUse)
 	if !ok {
-		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	var in generated.SecondFactorCodeRequest
 	if err := ctx.Bind(&in); err != nil {
@@ -318,7 +318,7 @@ func (h *Handler) SecondFactorCode(ctx echo.Context) error {
 	}
 	if !on || sf.ConfirmedAt == nil {
 		// The factor was removed since the password step: nothing to check.
-		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 
 	g := h.guessOf(ctx.Request(), use.Account.Username)

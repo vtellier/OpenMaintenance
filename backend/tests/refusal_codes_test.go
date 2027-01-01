@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -700,5 +701,68 @@ func TestRefusalCodes_Interventions(t *testing.T) {
 	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodPatch, http.MethodDelete} {
 		expectRefusal(t, send(t, e, method, "/api/interventions/999", work),
 			http.StatusNotFound, "intervention_not_found", "Intervention not found", nil)
+	}
+}
+
+func TestRefusalCodes_Uploads(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	invID := seedIntervention(t, h, eqID, seedTask(t, h, eqID))
+	text := []byte("not a picture")
+
+	expectRefusal(t, uploadPhoto(t, e, invID, "a.png", text), http.StatusUnsupportedMediaType,
+		"photo_type_not_allowed", "only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed", nil)
+	expectRefusal(t, uploadPhoto(t, e, invID, "a.heic", []byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heicgarbage")),
+		http.StatusUnsupportedMediaType, "photo_unreadable", "this photo could not be read", nil)
+	expectRefusal(t, uploadEquipmentPhoto(t, e, eqID, "big.heic", heicTestFile(t, "over50mp.heic")),
+		http.StatusRequestEntityTooLarge, "photo_too_many_pixels", "the photo has more than 50 megapixels",
+		map[string]any{"max": 50.0})
+	expectRefusal(t, uploadPhoto(t, e, invID, "a.png", make([]byte, 10<<20+1)), http.StatusRequestEntityTooLarge,
+		"file_too_large", "file exceeds the 10 MB limit", map[string]any{"max": 10.0})
+	expectRefusal(t, uploadPhoto(t, e, invID, "a.png", make([]byte, 11<<20+1)), http.StatusRequestEntityTooLarge,
+		"file_too_large", "file exceeds the 10 MB limit", map[string]any{"max": 10.0})
+	expectRefusal(t, uploadDoc(t, e, eqID, "a.pdf", make([]byte, 51<<20)), http.StatusRequestEntityTooLarge,
+		"file_too_large", "file exceeds the 50 MB limit", map[string]any{"max": 50.0})
+	expectRefusal(t, do(e, http.MethodDelete, "/api/equipments/"+itoa(eqID)+"/files/none.pdf", nil),
+		http.StatusNotFound, "file_not_found", "File not found", nil)
+}
+
+func TestRefusalCodes_Shared(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	huge := []byte(`{"name":"` + strings.Repeat("x", 1<<20) + `"}`)
+	post := func(path string, body []byte, header ...string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, path, bytes.NewReader(body))
+		req.RemoteAddr = localClient
+		req.Header.Set("Content-Type", "application/json")
+		for i := 0; i+1 < len(header); i += 2 {
+			req.Header.Set(header[i], header[i+1])
+		}
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		return rec
+	}
+	crossSite := []string{"Sec-Fetch-Site", "cross-site"}
+	unchanged := func(rec *httptest.ResponseRecorder, body string) {
+		t.Helper()
+		if got := strings.TrimSpace(rec.Body.String()); got != body {
+			t.Errorf("/mcp answered %s, want %s", got, body)
+		}
+	}
+
+	expectRefusal(t, post("/api/spaces/my-space/equipments", huge), http.StatusRequestEntityTooLarge,
+		"request_too_large", "the request is too large: at most 1 MB", map[string]any{"max": 1.0})
+	expectRefusal(t, post("/api/spaces/my-space/equipments", []byte(`{}`), crossSite...), http.StatusForbidden,
+		"cross_site", "Request refused: it comes from another site.", nil)
+	unchanged(post("/mcp", huge), `{"error":"the request is too large: at most 1 MB"}`)
+	unchanged(post("/mcp", []byte(`{}`), crossSite...), `{"error":"Request refused: it comes from another site."}`)
+
+	seedAccount(t, h, "alice", goodPassword, true)
+	for _, path := range []string{"/api/spaces", "/api/session", "/api/session/second-factor"} {
+		method := http.MethodGet
+		var body any
+		if path == "/api/session/second-factor" {
+			method, body = http.MethodPost, map[string]string{"code": "000000"}
+		}
+		expectRefusal(t, do(e, method, path, body), http.StatusUnauthorized, "sign_in_required", "sign in required", nil)
 	}
 }

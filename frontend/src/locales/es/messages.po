@@ -1044,6 +1044,46 @@ msgid "Log {min} to {max} jobs at a time."
 msgstr "Registra de {min} a {max} intervenciones a la vez."
 
 #. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "file exceeds the {max} MB limit"
+msgstr "El archivo supera el límite de {max} MB"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed"
+msgstr "Solo se permiten imágenes JPEG, PNG, WebP, GIF, HEIC y AVIF"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "this photo could not be read"
+msgstr "No se ha podido leer esta foto"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "the photo has more than {max} megapixels"
+msgstr "La foto tiene más de {max} megapíxeles"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "File not found"
+msgstr "Archivo no encontrado"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "the request is too large: at most {max} MB"
+msgstr "La solicitud es demasiado grande: {max} MB como máximo"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Request refused: it comes from another site."
+msgstr "Solicitud rechazada: viene de otro sitio."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Sign in to continue."
+msgstr "Inicia sesión para continuar."
+
+#. js-lingui-explicit-id
 #: src/lib/secondFactor.ts
 msgid "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
 msgstr "Código incorrecto. Comprueba que la aplicación muestra OpenMaintenance y que el reloj de tu teléfono está en hora."

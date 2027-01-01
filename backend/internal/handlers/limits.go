@@ -5,9 +5,12 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 const (
@@ -49,14 +52,14 @@ func bodyLimit(baseURL string) echo.MiddlewareFunc {
 			if kind, ok := uploads[req.Method+" "+ctx.Path()]; ok {
 				limit := kind.MaxSize() + formOverhead
 				if req.ContentLength > limit {
-					return ctx.JSON(http.StatusRequestEntityTooLarge, errorBody(fileTooLarge(kind)))
+					return refuse(ctx, http.StatusRequestEntityTooLarge, kind.TooLarge())
 				}
 				req.Body = http.MaxBytesReader(ctx.Response(), req.Body, limit)
 				return next(ctx)
 			}
 
 			if req.ContentLength > maxRequestBody {
-				return ctx.JSON(http.StatusRequestEntityTooLarge, errorBody(requestTooLarge))
+				return refuseShared(ctx, baseURL, http.StatusRequestEntityTooLarge, errRequestTooLarge)
 			}
 			if req.Body == nil || req.Body == http.NoBody {
 				return next(ctx)
@@ -66,7 +69,7 @@ func bodyLimit(baseURL string) echo.MiddlewareFunc {
 				return ctx.JSON(http.StatusBadRequest, errorBody("could not read the request"))
 			}
 			if len(body) > maxRequestBody {
-				return ctx.JSON(http.StatusRequestEntityTooLarge, errorBody(requestTooLarge))
+				return refuseShared(ctx, baseURL, http.StatusRequestEntityTooLarge, errRequestTooLarge)
 			}
 			req.Body = io.NopCloser(bytes.NewReader(body))
 			return next(ctx)
@@ -74,10 +77,14 @@ func bodyLimit(baseURL string) echo.MiddlewareFunc {
 	}
 }
 
-const requestTooLarge = "the request is too large: at most 1 MB"
+var errRequestTooLarge = apierror.New(generated.ErrorCodeRequestTooLarge,
+	"the request is too large: at most 1 MB", apierror.Params{"max": maxRequestBody >> 20})
 
-func fileTooLarge(kind *attachments.Kind) string {
-	return kind.TooLarge().Error()
+func refuseShared(ctx echo.Context, baseURL string, status int, err error) error {
+	if !strings.HasPrefix(ctx.Request().URL.Path, baseURL+"/") {
+		return ctx.JSON(status, errorBody(err.Error()))
+	}
+	return refuse(ctx, status, err)
 }
 
 // uploadReadError answers an upload whose form could not be read: 413 when
@@ -85,7 +92,7 @@ func fileTooLarge(kind *attachments.Kind) string {
 func uploadReadError(ctx echo.Context, kind *attachments.Kind, err error) error {
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
-		return ctx.JSON(http.StatusRequestEntityTooLarge, errorBody(fileTooLarge(kind)))
+		return refuse(ctx, http.StatusRequestEntityTooLarge, kind.TooLarge())
 	}
 	return ctx.JSON(http.StatusBadRequest, errorBody("missing file"))
 }

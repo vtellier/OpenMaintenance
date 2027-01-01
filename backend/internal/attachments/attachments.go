@@ -18,6 +18,9 @@ import (
 	"mime"
 	"strconv"
 	"time"
+
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 const (
@@ -42,8 +45,8 @@ type Kind struct {
 	// the stored extension. Nil allows any type and keeps the extension of the
 	// original name.
 	types       map[string]string
-	typeRefusal string // the reason given when the sniffed type is not allowed
-	inline      bool   // served inline rather than downloaded
+	typeRefusal *apierror.Error // the reason given when the sniffed type is not allowed
+	inline      bool            // served inline rather than downloaded
 	// photo marks a photo kind: the server makes small copies of it
 	// (doc/file-storage.md, "Small copies of photos").
 	photo bool
@@ -85,12 +88,13 @@ var photoTypes = map[string]string{
 	"image/gif":  ".gif",
 }
 
-const photoTypeRefusal = "only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed"
+var photoTypeRefusal = apierror.New(generated.ErrorCodePhotoTypeNotAllowed,
+	"only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed", nil)
 
 // photoUnreadableReason is the refusal of a photo that cannot be decoded
 // (#363): a truncated file, random bytes behind a valid ftyp box, a panic
 // in the decoder.
-const photoUnreadableReason = "this photo could not be read"
+var photoUnreadableReason = apierror.New(generated.ErrorCodePhotoUnreadable, "this photo could not be read", nil)
 
 // Photo is an image attached to an intervention, served inline so it can be
 // displayed.
@@ -180,7 +184,8 @@ func (k *Kind) order() string {
 // TooLarge is the refusal for a file over the kind's cap. It is built from the
 // cap, so the number in the message cannot drift from it.
 func (k *Kind) TooLarge() error {
-	return refusal{ErrTooLarge, fmt.Sprintf("file exceeds the %d MB limit", k.maxSize>>20)}
+	return refusal{ErrTooLarge, apierror.New(generated.ErrorCodeFileTooLarge,
+		fmt.Sprintf("file exceeds the %d MB limit", k.maxSize>>20), apierror.Params{"max": k.maxSize >> 20})}
 }
 
 // disposition is the Content-Disposition a file of this kind is served with.
@@ -306,7 +311,7 @@ var (
 	ErrUnreadable = errors.New("attachment could not be read")
 	// ErrNotFound reports an attachment with no row for its owner, or whose
 	// file is gone from disk when it is to be served.
-	ErrNotFound = errors.New("File not found")
+	ErrNotFound = apierror.New(generated.ErrorCodeFileNotFound, "File not found", nil)
 )
 
 // refusal is an upload refused for a reason the user can act on. Its message
@@ -314,8 +319,9 @@ var (
 // ErrUnreadable.
 type refusal struct {
 	kind   error
-	reason string
+	reason *apierror.Error
 }
 
-func (r refusal) Error() string        { return r.reason }
+func (r refusal) Error() string        { return r.reason.Error() }
 func (r refusal) Is(target error) bool { return target == r.kind }
+func (r refusal) Unwrap() error        { return r.reason }

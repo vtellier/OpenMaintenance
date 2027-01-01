@@ -18,7 +18,7 @@ import (
 func requireAccount(ctx echo.Context) (db.SessionUse, bool, error) {
 	use, signedIn := ctx.Get(signedInKey).(db.SessionUse)
 	if !signedIn {
-		return db.SessionUse{}, false, ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return db.SessionUse{}, false, refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	return use, true, nil
 }
