@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { PhotoViewer } from '@/components/PhotoViewer'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
 import type { SearchRowDocument } from '@/lib/search'
@@ -19,7 +20,7 @@ export function SearchDocumentViewer({ doc, onClose }: { doc: SearchRowDocument,
       index={0}
       onIndexChange={() => {}}
       onClose={onClose}
-      menuItems={[{ label: 'Download', href: doc.url, download: doc.name }]}
+      menuItems={[{ label: i18n._('Download'), href: doc.url, download: doc.name }]}
     />
   )
 }

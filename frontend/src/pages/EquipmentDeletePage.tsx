@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, TaskApi } from '@generated/api'
@@ -73,12 +74,12 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
   }
 
   let content: ReactNode
-  if (!loaded) content = <p className="page__empty">Loading...</p>
+  if (!loaded) content = <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
   else if (loadError) content = <p className="page__empty">{loadError}</p>
   else {
     content = (
       <>
-        <h1><Trans>Delete equipment</Trans></h1>
+        <h1><Trans id="Delete equipment">Delete equipment</Trans></h1>
 
         {error && <div className="flash flash--error">{error}</div>}
 
@@ -86,10 +87,10 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
 
         <div className="form__actions form__actions--stack">
           <button className="button button--danger" onClick={onConfirm} disabled={deleting}>
-            {deleting ? 'Deleting...' : 'Delete'}
+            {deleting ? i18n._('Deleting...') : i18n._('Delete')}
           </button>
-          <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit') + DECOMMISSIONED_AT_HASH} className="button button--secondary">Set it out of service</a>
-          <a href={backHref} className="button button--secondary" ref={keepRef}>Keep it</a>
+          <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit') + DECOMMISSIONED_AT_HASH} className="button button--secondary"><Trans>Set it out of service</Trans></a>
+          <a href={backHref} className="button button--secondary" ref={keepRef}><Trans id="Keep it">Keep it</Trans></a>
         </div>
       </>
     )

@@ -146,7 +146,7 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
           <span className="form-field__label"><Trans>What was done</Trans></span>
           <p className="form-field__text">{whatWasDoneText(form, ctx)}</p>
           {mode === 'changeable' && !changing && (
-            <button type="button" className="button button--secondary" onClick={() => setChanging(true)}><Trans>Change</Trans></button>
+            <button type="button" className="button button--secondary" onClick={() => setChanging(true)}><Trans id="Change">Change</Trans></button>
           )}
         </div>
       )}

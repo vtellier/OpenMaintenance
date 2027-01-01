@@ -187,7 +187,7 @@ export function HistoryPage({ slug }: { slug: string }) {
           )}
           {empty.action === 'add-equipment' && (
             <a className="button button--secondary page__empty-action" href={spacePath(slug, '/equipments')}>
-              <Trans>Add your first equipment</Trans>
+              <Trans id="Add your first equipment">Add your first equipment</Trans>
             </a>
           )}
         </div>
@@ -271,7 +271,7 @@ export function HistoryPage({ slug }: { slug: string }) {
             </div>
           </div>
         </div>
-        {!loaded && <p className="page__empty"><Trans>Loading...</Trans></p>}
+        {!loaded && <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>}
         {loadError && <div className="flash flash--error">{loadError}</div>}
         {listContent}
       </div>

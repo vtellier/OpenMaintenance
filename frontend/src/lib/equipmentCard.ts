@@ -1,15 +1,17 @@
+import { i18n } from '@lingui/core'
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { Task } from '@generated/api/models/Task'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { formatCalendarDate } from '@/lib/locale'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
+import { counted } from '@/lib/durationText'
 import { mayBeOverdueCountText, nothingLateText, lateCountText } from '@/lib/dueText'
 import { expiresOnDateText, hoursLeftText, nextOnDateText } from '@/lib/durationText'
 import { statusBadge } from '@/lib/equipmentGroups'
-import { lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
+import { lacksReading, noReadingText } from '@/lib/incomplete'
 import type { SetAsideReason } from '@/lib/setAside'
-import { reasonNeed } from '@/lib/setAside'
+import { setAsideSectionHeading } from '@/lib/setAside'
 import { byUrgency } from '@/lib/urgency'
 
 // The one line of an equipment's card on the Equipments list, and the worst
@@ -52,7 +54,7 @@ export function cardStatusLine(tasks: CardTask[], equipment: CardEquipment, now:
   if (overdue.length > 0) return { text: lateCountText(overdue.length), color: 'late' }
   const incomplete = tasks.filter(t => t.dueStatus === 'incomplete')
   if (incomplete.length > 0) return { text: mayBeOverdueCountText(incomplete.length), color: 'warning' }
-  if (lacksReading(equipment)) return { text: NO_READING_TEXT, color: 'warning' }
+  if (lacksReading(equipment)) return { text: noReadingText(), color: 'warning' }
   const dueSoon = tasks.filter(t => t.dueStatus === 'due_soon' && t.setAside == null)
   if (dueSoon.length > 0) {
     return { text: cardDueSoonText([...dueSoon].sort(byUrgency)[0], now), color: 'warning' }
@@ -61,11 +63,14 @@ export function cardStatusLine(tasks: CardTask[], equipment: CardEquipment, now:
   if (aside.length > 0) {
     const reasons = new Set(aside.map(t => t.setAside!.reason))
     return reasons.size === 1
-      ? { text: 'Needs ' + reasonNeed(aside[0].setAside!.reason), color: 'muted' }
-      : { text: aside.length + ' set aside', color: 'muted' }
+      ? { text: setAsideSectionHeading(aside[0].setAside!.reason), color: 'muted' }
+      : {
+          text: i18n._('{count, plural, one {{amount} set aside} other {{amount} set aside}}', counted(aside.length)),
+          color: 'muted',
+        }
   }
   if (tasks.length > 0) return { text: nothingLateText(), color: 'muted' }
-  return { text: 'No maintenance program yet', color: 'muted' }
+  return { text: i18n._('No maintenance program yet'), color: 'muted' }
 }
 
 /**
@@ -110,7 +115,7 @@ export function groupHeaderLine(cards: GroupCard[]): CardLine | null {
   const incomplete = tasks.filter(t => t.dueStatus === 'incomplete').length
   if (incomplete > 0) return { text: mayBeOverdueCountText(incomplete), color: 'warning' }
   if (inService.some(c => lacksReading(c.equipment))) {
-    return { text: NO_READING_TEXT, color: 'warning' }
+    return { text: noReadingText(), color: 'warning' }
   }
   if (tasks.some(t => t.dueStatus === 'due_soon' && t.setAside == null)) {
     return { text: statusBadge('due_soon').label, color: 'warning' }

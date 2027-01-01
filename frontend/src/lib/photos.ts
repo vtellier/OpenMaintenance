@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { counted } from '@/lib/durationText'
 import { formatNumber } from '@/lib/locale'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import { codedRefusal, extractErrorMessage, signedOutMessage } from '@/lib/format'
@@ -67,7 +69,7 @@ export async function uploadPhotos(
     try {
       await owner.upload(file)
     } catch (err: unknown) {
-      refusals.push(await extractErrorMessage(err, 'Could not add the photo'))
+      refusals.push(await extractErrorMessage(err, i18n._('Could not add the photo')))
     }
     finished += 1
     onProgress?.(finished, files.length)
@@ -103,14 +105,14 @@ export function photoCountOnPicture(count: number | null | undefined): number | 
  * "Where they show"): the row's name says "2 photos", not a bare "2".
  */
 export function photoCountWords(count: number): string {
-  return count === 1 ? '1 photo' : `${formatNumber(count)} photos`
+  return i18n._('{count, plural, one {{amount} photo} other {{amount} photos}}', counted(count))
 }
 
 /** What the Add a photo control says while the chosen photos upload: the photo in flight, among the several chosen. */
 export function addingText(adding: { finished: number; total: number }): string {
   return adding.total > 1
-    ? `Adding ${formatNumber(Math.min(adding.finished + 1, adding.total))} of ${formatNumber(adding.total)}...`
-    : 'Adding...'
+    ? i18n._('Adding {current} of {total}...', { current: formatNumber(Math.min(adding.finished + 1, adding.total)), total: formatNumber(adding.total) })
+    : i18n._('Adding...')
 }
 
 /**
@@ -119,7 +121,8 @@ export function addingText(adding: { finished: number; total: number }): string 
  * belongs to"). The file name stays on the Download.
  */
 export function photoAltText(index: number, ownerName: string): string {
-  return ownerName ? `Photo ${index + 1} of ${ownerName}` : `Photo ${index + 1}`
+  const number = formatNumber(index + 1)
+  return ownerName ? i18n._('Photo {number} of {ownerName}', { number, ownerName }) : i18n._('Photo {number}', { number })
 }
 
 /**
@@ -132,7 +135,7 @@ export async function deletePhoto(filename: string, owner: PhotoOwner): Promise<
     await owner.remove(filename)
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete photo')
+    return signedOutOr(err, await codedRefusal(err) ?? i18n._('Failed to delete photo'))
   }
 }
 
@@ -142,7 +145,7 @@ export async function deletePhoto(filename: string, owner: PhotoOwner): Promise<
  * shows no position and no Previous or Next.
  */
 export function viewerPositionText(index: number, total: number): string | null {
-  return total > 1 ? `${formatNumber(index + 1)} of ${formatNumber(total)}` : null
+  return total > 1 ? i18n._('{position} of {total}', { position: formatNumber(index + 1), total: formatNumber(total) }) : null
 }
 
 /**
@@ -186,12 +189,12 @@ export async function setMainPhotoFrom(
     })
     if (response.ok) return { kind: 'ok', name: (await response.json()).name }
   } catch {
-    return { kind: 'error', message: 'Could not use the photo' }
+    return { kind: 'error', message: i18n._('Could not use the photo') }
   }
   if (response.status === 401) return { kind: 'error', message: signedOutMessage() }
   try {
     const reason = refusalReason(await response.json())
     if (reason !== null) return { kind: 'error', message: reason }
   } catch { /* no reason given */ }
-  return { kind: 'error', message: 'Could not use the photo' }
+  return { kind: 'error', message: i18n._('Could not use the photo') }
 }

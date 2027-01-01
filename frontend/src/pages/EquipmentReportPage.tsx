@@ -77,7 +77,7 @@ export function EquipmentReportPage({ slug, equipmentId }: { slug: string; equip
   }, [slug, equipmentId])
 
   if (loadError) return <section className="page"><div className="flash flash--error">{loadError}</div></section>
-  if (!data) return <section className="page"><p className="page__empty"><Trans>Loading...</Trans></p></section>
+  if (!data) return <section className="page"><p className="page__empty"><Trans id="Loading...">Loading...</Trans></p></section>
   return <ReportView slug={slug} equipmentId={equipmentId} {...data} />
 }
 

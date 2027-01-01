@@ -1,7 +1,9 @@
+import { i18n } from '@lingui/core'
 import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
 import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { decommissioningDateAllowed } from '@/lib/decommissioning'
+import { counted } from '@/lib/durationText'
 import { codedRefusal, extractErrorMessage, formatHours } from '@/lib/format'
 import { EquipmentRow, toTaskRow } from '@/lib/rows'
 import { signedOutOr, writeFailureMessage } from '@/lib/writeFailure'
@@ -72,7 +74,7 @@ export async function saveNewEquipment(form: NewEquipmentValues, slug: string, a
   try {
     return await api.createEquipment({ slug, equipmentInput: toNewEquipmentInput(form) })
   } catch (err: unknown) {
-    return writeFailureMessage(err, 'Failed to add equipment', 'the equipment list')
+    return writeFailureMessage(err, i18n._('Failed to add equipment'), 'the equipment list')
   }
 }
 
@@ -143,17 +145,25 @@ export function turningOff(form: EquipmentEditValues): boolean {
  * reading is kept from an earlier tracking period; null when there is none.
  */
 export function lastReadingHint(form: Pick<EquipmentEditValues, 'minHours'>): string | null {
-  return form.minHours != null && form.minHours > 0 ? `Last reading: ${formatHours(form.minHours)}. The hour meter cannot go backwards.` : null
+  return form.minHours != null && form.minHours > 0
+    ? i18n._('Last reading: {reading}. The hour meter cannot go backwards.', { reading: formatHours(form.minHours) })
+    : null
 }
 
 /** What the reading field says when it may be left empty: no reading is kept from an earlier tracking period. */
-export const EMPTY_READING_HINT = "Leave empty if you don't know it yet. The app will remind you to give it."
+export function emptyReadingHint(): string {
+  return i18n._("Leave empty if you don't know it yet. The app will remind you to give it.")
+}
 
 /** The hint under In service since, in the add and edit forms (doc/gui/equipments.md, "Flow: Add or edit an equipment"). */
-export const COMMISSIONED_AT_HINT = 'The app counts from this date for work never done.'
+export function commissionedAtHint(): string {
+  return i18n._('The app counts from this date for work never done.')
+}
 
 /** The hint under Out of service since, in the edit form (doc/gui/equipments.md, "Flow: Decommission an equipment"). */
-export const DECOMMISSIONED_AT_HINT = 'Its tasks are no longer due; its history is kept.'
+export function decommissionedAtHint(): string {
+  return i18n._('Its tasks are no longer due; its history is kept.')
+}
 
 /** Turning the hour-meter on with a reading below the one kept, or without it: the meter cannot go back. */
 export function hoursTooLow(form: EquipmentEditValues): boolean {
@@ -226,7 +236,7 @@ export async function saveEdit(form: EquipmentEditValues, equipmentId: number, a
     await api.equipments.updateEquipment({ id: equipmentId, equipmentInput: toEquipmentEditInput(form) })
     return { saved: true }
   } catch (err: unknown) {
-    return { error: await extractErrorMessage(err, 'Failed to save equipment') }
+    return { error: await extractErrorMessage(err, i18n._('Failed to save equipment')) }
   }
 }
 
@@ -248,7 +258,7 @@ export async function deleteEquipment(equipmentId: number, api: EquipmentDeleter
     await api.deleteEquipment({ id: equipmentId })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete equipment')
+    return signedOutOr(err, await codedRefusal(err) ?? i18n._('Failed to delete equipment'))
   }
 }
 
@@ -259,12 +269,13 @@ export async function deleteEquipment(equipmentId: number, api: EquipmentDeleter
  * equipment has none.
  */
 export function deleteEquipmentQuestion(name: string, taskCount: number): string {
-  const goes = taskCount === 0
-    ? 'All its past work, its photos and its documents go with it.'
-    : taskCount === 1
-      ? 'Its 1 task, all its past work, its photos and its documents go with it.'
-      : `Its ${taskCount} tasks, all its past work, its photos and its documents go with it.`
-  return `Delete ${name}? ${goes} This can't be undone. To keep its history, set it out of service instead.`
+  if (taskCount === 0) {
+    return i18n._("Delete {name}? All its past work, its photos and its documents go with it. This can't be undone. To keep its history, set it out of service instead.", { name })
+  }
+  return i18n._(
+    "Delete {name}? {count, plural, one {Its {amount} task, all its past work, its photos and its documents go with it.} other {Its {amount} tasks, all its past work, its photos and its documents go with it.}} This can't be undone. To keep its history, set it out of service instead.",
+    counted(taskCount, { name }),
+  )
 }
 
 // ── Icon from the detail header ──

@@ -1,4 +1,5 @@
-import { LEAVE_WITHOUT_SAVING } from '@/lib/formDialog'
+import { i18n } from '@lingui/core'
+import { leaveWithoutSavingText } from '@/lib/formDialog'
 
 interface LeaveWithoutSavingProps {
   onLeave: () => void
@@ -13,16 +14,17 @@ interface LeaveWithoutSavingProps {
  * (principle 4).
  */
 export function LeaveWithoutSaving({ onLeave, onKeep }: LeaveWithoutSavingProps) {
+  const question = leaveWithoutSavingText()
   return (
     <div className="dialog-overlay leave-question" onClick={e => { if (e.target === e.currentTarget) onKeep() }}>
-      <div className="dialog" role="alertdialog" aria-modal="true" aria-label={LEAVE_WITHOUT_SAVING}>
-        <h2 className="dialog__title">{LEAVE_WITHOUT_SAVING}</h2>
+      <div className="dialog" role="alertdialog" aria-modal="true" aria-label={question}>
+        <h2 className="dialog__title">{question}</h2>
         <div className="dialog__actions">
           <button type="button" className="button button--text" onClick={onLeave}>
-            Leave
+            {i18n._('Leave')}
           </button>
           <button type="button" className="button button--secondary" onClick={onKeep} autoFocus>
-            Keep editing
+            {i18n._('Keep editing')}
           </button>
         </div>
       </div>

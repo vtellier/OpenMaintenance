@@ -33,7 +33,7 @@ export function ReadingDoubtModal({ slug, doubt, onKeep }: ReadingDoubtModalProp
           ? <p className="confirm-text"><Trans>This replacement started the counter <strong>{doubt.equipmentName}</strong>'s reading, {hours}, was read on.</Trans></p>
           : <p className="confirm-text"><Trans>This job recorded {hours}, the current reading of <strong>{doubt.equipmentName}</strong>. The reading may have come from it.</Trans></p>}
         <div className="modal__actions">
-          <button className="button button--secondary" onClick={onCorrect}><Trans>Correct the reading</Trans></button>
+          <button className="button button--secondary" onClick={onCorrect}><Trans id="Correct the reading">Correct the reading</Trans></button>
           {/* Keep is the default: focused when the modal opens. */}
           <button className="button button--main reading-doubt__keep" onClick={onKeep} autoFocus><Trans>Keep the reading</Trans></button>
         </div>

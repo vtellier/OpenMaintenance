@@ -49,7 +49,10 @@ export async function checkReadings(fields: ReadingField[], api: ReadingReader):
       readings[field.equipmentId] = { hours: now.hours ?? null, hoursUpdatedAt: fromApiTimestamp(now.hoursUpdatedAt) }
     }))
   } catch (err: unknown) {
-    return { kind: 'failed', reason: signedOutOr(err, i18n._('Could not check the hour meter, so nothing was saved. Try again.')) }
+    return {
+      kind: 'failed',
+      reason: signedOutOr(err, i18n._('Could not check the hour meter, so nothing was saved. Try again.')),
+    }
   }
   const changed = fields.filter(f => !f.typed && readings[f.equipmentId].hours !== f.shown).map(f => f.equipmentId)
   return { kind: 'read', readings, changed }

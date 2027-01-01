@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { PhotoSource } from '@generated/api/models/PhotoSource'
@@ -31,7 +32,7 @@ export async function uploadEquipmentPhoto(file: Blob, equipmentId: number, api:
   try {
     return { photo: await api.putEquipmentPhoto({ id: equipmentId, file }) }
   } catch (err: unknown) {
-    return { error: await extractErrorMessage(err, 'Could not add the photo') }
+    return { error: await extractErrorMessage(err, i18n._('Could not add the photo')) }
   }
 }
 
@@ -64,7 +65,7 @@ export async function stopUsingMainPhoto(equipmentId: number, api: MainPhotoUnma
     await api.deleteEquipmentPhoto({ id: equipmentId })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to stop using the main photo')
+    return signedOutOr(err, await codedRefusal(err) ?? i18n._('Failed to stop using the main photo'))
   }
 }
 
@@ -74,7 +75,7 @@ export async function stopUsingMainPhoto(equipmentId: number, api: MainPhotoUnma
  * being it.
  */
 export function mainPhotoLabel(photo: Pick<EquipmentPhoto, 'main'>): string {
-  return photo.main ? 'Stop using as main photo' : 'Use as main photo'
+  return photo.main ? i18n._('Stop using as main photo') : i18n._('Use as main photo')
 }
 
 /** The parts of the generated APIs a photo of the page's grid is deleted through, chosen by its source. */
@@ -106,7 +107,7 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
     }
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete photo')
+    return signedOutOr(err, await codedRefusal(err) ?? i18n._('Failed to delete photo'))
   }
 }
 
@@ -119,8 +120,8 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
 export function deletePhotoQuestion(photo: EquipmentPhoto, photos: EquipmentPhoto[]): string {
   const takenOver = photo.main && ownPhotos(photos).some(p => p.name !== photo.name)
   return takenOver
-    ? 'Delete this photo? The next one becomes the main photo. This can\'t be undone.'
-    : 'Delete this photo? This can\'t be undone.'
+    ? i18n._('Delete this photo? The next one becomes the main photo. This can\'t be undone.')
+    : i18n._('Delete this photo? This can\'t be undone.')
 }
 
 /** What the viewer reads of where a photo comes from (doc/gui/photos.md, "Viewer"). */
@@ -148,7 +149,7 @@ export function photoSourceLine(source: PhotoSource, now: Date = new Date()): Ph
       return source.name ? { text: source.name, taskId: source.id } : null
     case 'intervention': {
       const date = formatCalendarDate(fromApiDate(source.date), now)
-      const text = source.name ? (date ? source.name + ', ' + date : source.name) : date
+      const text = source.name && date ? i18n._('{name}, {date}', { name: source.name, date }) : source.name || date
       return text ? { text, interventionId: source.id } : null
     }
     case 'equipment':
@@ -190,6 +191,6 @@ export async function saveEquipmentPhotoOrder(equipmentId: number, names: string
     await api.orderEquipmentPhotos({ id: equipmentId, orderEquipmentPhotosRequest: { names } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to save the order')
+    return extractErrorMessage(err, i18n._('Failed to save the order'))
   }
 }

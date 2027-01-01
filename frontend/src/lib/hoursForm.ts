@@ -29,7 +29,7 @@ export function prefilledReading(search: string): number | null {
 
 /** Correct reading's "Current reading": the reading, or "No reading" when there is none. */
 export function currentReadingText(hours: number | null | undefined): string {
-  return hours == null ? 'No reading' : formatHours(hours)
+  return hours == null ? i18n._('No reading') : formatHours(hours)
 }
 
 /** An hour-meter reading as typed, in every form that asks for one: null while the field is empty, never an invented 0. */
@@ -113,6 +113,6 @@ export async function saveHoursUpdate(form: HoursUpdateValues & { newHours: numb
     await api.updateEquipmentHours({ id: equipmentId, equipmentHoursInput: { hours: form.newHours } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to update hour meter')
+    return extractErrorMessage(err, i18n._('Failed to update hour meter'))
   }
 }

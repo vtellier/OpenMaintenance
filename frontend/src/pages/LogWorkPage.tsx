@@ -526,16 +526,16 @@ function LogWorkResult({ title, lines, photoFailures, photoReasons, retrying, on
           <div className="flash flash--error">
             {photoFailureText(photoFailures)}{' '}
             <button type="button" className="button button--text" onClick={onRetry} disabled={retrying || undoing}>
-              {retrying ? <Trans>Trying again...</Trans> : <Trans>Try again</Trans>}
+              {retrying ? <Trans>Trying again...</Trans> : <Trans id="Try again">Try again</Trans>}
             </button>
             {photoReasons.map(reason => <div key={reason}>{reason}</div>)}
           </div>
         )}
         {undoRefusal !== null && <div className="flash flash--error">{undoRefusal}</div>}
         <div className="modal__actions">
-          <button type="button" className="button button--main" onClick={onDone} disabled={retrying || undoing}><Trans>Done</Trans></button>
+          <button type="button" className="button button--main" onClick={onDone} disabled={retrying || undoing}><Trans id="Done">Done</Trans></button>
           <button type="button" className="button button--secondary" onClick={onUndo} disabled={undoing || retrying}>
-            {undoing ? <Trans>Undoing...</Trans> : <Trans>Undo</Trans>}
+            {undoing ? <Trans>Undoing...</Trans> : <Trans id="Undo">Undo</Trans>}
           </button>
         </div>
       </div>

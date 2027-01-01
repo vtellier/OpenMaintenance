@@ -142,9 +142,9 @@ export function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpi
       )}
       {asksCurrentExpiryDate(form, hasIntervention) && (
         <div className="form-field">
-          <label className="form-field__label" htmlFor="task-expiry-date"><Trans>Expiry date printed on it</Trans></label>
+          <label className="form-field__label" htmlFor="task-expiry-date"><Trans id="Expiry date printed on it">Expiry date printed on it</Trans></label>
           <input id="task-expiry-date" type="date" autoFocus={atExpiryDate} value={form.currentExpiryDate} onChange={e => set({ currentExpiryDate: e.target.value })} />
-          <p className="form-field__hint"><Trans>Leave empty if you don't know it yet. The app will remind you to give it.</Trans></p>
+          <p className="form-field__hint"><Trans id="Leave empty if you don't know it yet. The app will remind you to give it.">Leave empty if you don't know it yet. The app will remind you to give it.</Trans></p>
         </div>
       )}
     </FormDialog>

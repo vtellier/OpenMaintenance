@@ -1,9 +1,13 @@
+import { i18n } from '@lingui/core'
+
 // The form of the new look (doc/gui/design.md, "Common parts"): a dialog on
 // a computer, a full-screen sheet on a phone, with Save always in view.
 // Closing it with changes asks first.
 
 /** The question a form asks before closing with changes. */
-export const LEAVE_WITHOUT_SAVING = 'Leave without saving?'
+export function leaveWithoutSavingText(): string {
+  return i18n._('Leave without saving?')
+}
 
 /**
  * Whether a form's values have changed since it opened: closing then asks

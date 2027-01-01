@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { counted } from '@/lib/durationText'
-import { formatCalendarDate, formatHours } from '@/lib/locale'
+import { formatCalendarDate, formatHours, formatNumber } from '@/lib/locale'
 import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionRow } from '@/lib/rows'
 import { parseSpaceAddress } from '@/lib/spaceAddress'

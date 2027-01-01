@@ -246,7 +246,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
           disabled={saving || count === 0 || !canSaveDetails(values, expiryTasks)}
           onClick={onSave}
         >
-          {saving ? <Trans>Saving...</Trans> : saveLabel(count)}
+          {saving ? <Trans id="Saving...">Saving...</Trans> : saveLabel(count)}
         </button>
       </div>
     </section>

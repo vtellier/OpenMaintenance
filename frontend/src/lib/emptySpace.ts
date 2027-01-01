@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -14,10 +15,21 @@ export function isEmptySpace(equipments: EquipmentRow[], tasks: TaskRow[]): bool
 }
 
 /** The line of each section of an empty space (doc/gui/dashboard.md, "Empty space"). */
-export const EMPTY_DO_NEXT_TEXT = 'The most urgent work of your maintenance programs will be here.'
-export const EMPTY_COMING_UP_TEXT = 'What is due in the next months will show on a timeline.'
-export const EMPTY_CANT_DO_YET_TEXT = 'Work that needs a professional or a part first can wait here.'
-export const EMPTY_EQUIPMENT_TEXT = "Your boat's engine, your car, your boiler: each with its maintenance program, photos and documents."
+export function emptyDoNextText(): string {
+  return i18n._('The most urgent work of your maintenance programs will be here.')
+}
+
+export function emptyComingUpText(): string {
+  return i18n._('What is due in the next months will show on a timeline.')
+}
+
+export function emptyCantDoYetText(): string {
+  return i18n._('Work that needs a professional or a part first can wait here.')
+}
+
+export function emptyEquipmentText(): string {
+  return i18n._("Your boat's engine, your car, your boiler: each with its maintenance program, photos and documents.")
+}
 
 /** The button under Do next's line in an empty space: what it says and where it leads. */
 export interface EmptySpaceAdd {
@@ -34,13 +46,13 @@ export interface EmptySpaceAdd {
  */
 export function emptySpaceAdd(slug: string, equipments: EquipmentRow[]): EmptySpaceAdd {
   if (equipments.length === 0) {
-    return { label: 'Add your first equipment', href: spacePath(slug, '/equipments') }
+    return { label: i18n._('Add your first equipment'), href: spacePath(slug, '/equipments') }
   }
   const first = equipments
     .filter(e => e.id != null && !isDecommissioned(e))
     .sort((a, b) => compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0))[0]
   return {
-    label: 'Add a task',
+    label: i18n._('Add a task'),
     href: first != null ? spacePath(slug, '/equipments/' + first.id) : spacePath(slug, '/equipments'),
   }
 }

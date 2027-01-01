@@ -1,9 +1,11 @@
+import { i18n } from '@lingui/core'
 import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
 import type { TaskInput } from '@generated/api/models/TaskInput'
 import type { TaskMissingEnum } from '@generated/api/models/Task'
 import { apiToday, toApiDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { counted } from '@/lib/durationText'
 import { readingFromInput } from '@/lib/hoursForm'
 import { COMMISSIONED_AT_HASH } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
@@ -16,17 +18,28 @@ import { writeFailureMessage } from '@/lib/writeFailure'
 // of a task page. Each value it gives is saved on its own. Pages only render.
 
 /** The hint under the form's title (doc/gui/tasks.md, "Give the missing dates"). */
-export const GIVE_DATES_HINT = "A rough date is enough. Leave empty the ones you don't know, they stay on the list."
+export function giveDatesHint(): string {
+  return i18n._("A rough date is enough. Leave empty the ones you don't know, they stay on the list.")
+}
 
 /** The label and the link under the Last done fields (doc/gui/tasks.md, "Give the missing dates"). */
-export const NEVER_DONE_LABEL = 'Never done?'
-export const NEVER_DONE_LINK_TEXT = 'Give the date the equipment entered service instead'
+export function neverDoneLabel(): string {
+  return i18n._('Never done?')
+}
+
+export function neverDoneLinkText(): string {
+  return i18n._('Give the date the equipment entered service instead')
+}
 
 /** The comment of the intervention a Last done saves (doc/gui/tasks.md, "Give the missing dates"). */
-export const STARTING_POINT_COMMENT = 'Starting point.'
+export function startingPointComment(): string {
+  return i18n._('Starting point.')
+}
 
 /** Said under At how many hours while it is filled and its Last done is not (doc/gui/tasks.md, "Give the missing dates"). */
-export const AT_HOURS_NEEDS_DATE = 'Give the Last done date too, or leave this empty.'
+export function atHoursNeedsDate(): string {
+  return i18n._('Give the Last done date too, or leave this empty.')
+}
 
 // ── The button that opens the form, and its title ──
 
@@ -38,13 +51,13 @@ export const AT_HOURS_NEEDS_DATE = 'Give the Last done date too, or leave this e
  */
 export function giveDatesButtonLabel(tasks: readonly TaskRow[]): string {
   const onlyReadings = tasks.length > 0 && tasks.every(t => (t.missing ?? []).every(code => code === 'hours_reading'))
-  if (onlyReadings) return 'Give the reading'
-  return tasks.length === 1 ? 'Give a date' : 'Give dates'
+  if (onlyReadings) return i18n._('Give the reading')
+  return tasks.length === 1 ? i18n._('Give a date') : i18n._('Give dates')
 }
 
 /** The form's title: the task's name for a single one, When were they last done? for several. */
 export function giveDatesTitle(tasks: readonly TaskRow[]): string {
-  return tasks.length === 1 ? tasks[0].name ?? '' : 'When were they last done?'
+  return tasks.length === 1 ? tasks[0].name ?? '' : i18n._('When were they last done?')
 }
 
 // ── The fields ──
@@ -231,7 +244,11 @@ export async function saveGivenDates(
       await api.updateEquipmentHours({ id: eq.id, equipmentHoursInput: { hours } })
       creditReading(eq.id)
     } catch (err: unknown) {
-      failures.push({ kind: 'equipment', equipmentId: eq.id, reason: await writeFailureMessage(err, 'Failed to save the reading', 'the hour meter') })
+      failures.push({
+        kind: 'equipment',
+        equipmentId: eq.id,
+        reason: await writeFailureMessage(err, i18n._('Failed to save the reading'), 'the hour meter'),
+      })
     }
   }
 
@@ -251,20 +268,28 @@ export async function saveGivenDates(
             taskId: task.id,
             date: toApiDate(lastDone),
             hoursAt: hoursAt ?? undefined,
-            comments: STARTING_POINT_COMMENT,
+            comments: startingPointComment(),
           },
         })
         filled.push({ taskId: task.id, code: 'date_baseline' })
         if (hoursAt != null) creditReading(task.equipmentId)
       } catch (err: unknown) {
-        failures.push({ kind: 'task', taskId: task.id, reason: await writeFailureMessage(err, 'Failed to save the date', 'the history') })
+        failures.push({
+          kind: 'task',
+          taskId: task.id,
+          reason: await writeFailureMessage(err, i18n._('Failed to save the date'), 'the history'),
+        })
       }
     } else if (fields.expiryDate && expiryDate) {
       try {
         await api.updateTask({ id: task.id, today: apiToday(), taskInput: expiryDateTaskInput(task, task.equipmentId, expiryDate) })
         filled.push({ taskId: task.id, code: 'expiry_date' })
       } catch (err: unknown) {
-        failures.push({ kind: 'task', taskId: task.id, reason: await writeFailureMessage(err, 'Failed to save the expiry date', 'the task') })
+        failures.push({
+          kind: 'task',
+          taskId: task.id,
+          reason: await writeFailureMessage(err, i18n._('Failed to save the expiry date'), 'the task'),
+        })
       }
     }
   }
@@ -303,8 +328,9 @@ export function completedTasks(tasks: readonly TaskRow[], filled: readonly Fille
  * task incomplete (doc/gui/tasks.md, "Give the missing dates").
  */
 export function giveDatesMessage(completed: number): string {
-  if (completed === 0) return 'Saved.'
-  return completed === 1
-    ? '1 date saved. The app can now tell when it is due.'
-    : `${completed} dates saved. The app can now tell when they are due.`
+  if (completed === 0) return i18n._('Saved.')
+  return i18n._(
+    '{count, plural, one {{amount} date saved. The app can now tell when it is due.} other {{amount} dates saved. The app can now tell when they are due.}}',
+    counted(completed),
+  )
 }

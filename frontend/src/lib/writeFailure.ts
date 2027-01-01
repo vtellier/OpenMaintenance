@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { responseOf, signedOutMessage } from '@/lib/format'
 import { refusalReason } from '@/lib/refusals'
 
@@ -41,7 +42,14 @@ export async function writeFailureOf(err: unknown): Promise<WriteFailure> {
 
 /** What a form says when it is not known whether it was saved: `whereToCheck` as in "Check the history". */
 export function unknownOutcomeMessage(whereToCheck: string): string {
-  return `No answer from the server. Check ${whereToCheck} before saving again.`
+  switch (whereToCheck) {
+    case 'the hour meter': return i18n._('No answer from the server. Check the hour meter before saving again.')
+    case 'the history': return i18n._('No answer from the server. Check the history before saving again.')
+    case 'the task': return i18n._('No answer from the server. Check the task before saving again.')
+    case 'the equipment list': return i18n._('No answer from the server. Check the equipment list before saving again.')
+    case 'the maintenance program': return i18n._('No answer from the server. Check the maintenance program before saving again.')
+    default: return i18n._('No answer from the server. Check {where} before saving again.', { where: whereToCheck })
+  }
 }
 
 /** What a form says after a failed write: the server's reason, `fallback` without one, where to check, or that it is signed out. */

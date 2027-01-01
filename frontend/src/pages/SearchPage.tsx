@@ -107,7 +107,7 @@ export function SearchPage({ slug, spaceName }: { slug: string, spaceName: strin
     // The words stand in the address or the field and no answer has ever
     // landed: the page waits for the first one, it does not say what it
     // would find before typing.
-    content = <p className="page__empty"><Trans>Loading...</Trans></p>
+    content = <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
   }
 
   return (

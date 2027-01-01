@@ -37,7 +37,9 @@ export function lacksCommissioningDate(tasks: MissingTask[]): boolean {
 }
 
 /** What the hour-meter spot reads while there is no reading. */
-export const NO_READING_TEXT = 'No reading yet'
+export function noReadingText(): string {
+  return i18n._('No reading yet')
+}
 
 /** Whether the hour-meter has no reading, in service or not. */
 export function hasNoReading(eq: Pick<Equipment, 'tracksHours' | 'hours'>): boolean {

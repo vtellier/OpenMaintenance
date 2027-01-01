@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EquipmentApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -11,7 +12,7 @@ import { apiToday } from '@/lib/calendar-date'
 import { toEquipmentRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import {
-  NOTHING_SET_ASIDE_TEXT, SET_ASIDE_PAGE_INTRO, setAsideRowSubtitle, setAsideSections,
+  cantDoYetTitle, nothingSetAsideText, setAsidePageIntro, setAsideRowSubtitle, setAsideSections,
 } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { timingText } from '@/lib/timingText'
@@ -50,7 +51,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
       setLoaded(true)
     } catch {
       if (signal?.aborted || call !== reloads.current) return
-      setLoadError('Could not load the tasks set aside. Try again.')
+      setLoadError(i18n._('Could not load the tasks set aside. Try again.'))
       setLoaded(true)
     }
   }, [slug])
@@ -73,7 +74,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
   // Bring back, Undo and their message, shared with the task page.
   const { message, actionError, onBringBack, clearMessage } = useSetAsideActions(applyRow)
 
-  if (!loaded) return <PageLoading title="Can't do yet" />
+  if (!loaded) return <PageLoading title={cantDoYetTitle()} />
 
   if (loadError !== null) {
     return (
@@ -89,11 +90,11 @@ export function SetAsidePage({ slug }: { slug: string }) {
   return (
     <section className="page set-aside-page">
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
-      <PageTopBar back={{ href: spacePath(slug), label: 'Home' }} />
-      <h1><Trans id="Can't do yet">Can't do yet</Trans></h1>
-      <p className="text-muted">{SET_ASIDE_PAGE_INTRO}</p>
+      <PageTopBar back={{ href: spacePath(slug), label: i18n._('Home') }} />
+      <h1>{cantDoYetTitle()}</h1>
+      <p className="text-muted">{setAsidePageIntro()}</p>
       {sections.length === 0
-        ? <p>{NOTHING_SET_ASIDE_TEXT}</p>
+        ? <p>{nothingSetAsideText()}</p>
         : sections.map(section => (
           <section key={section.reason}>
             <h2>{section.heading}</h2>
@@ -111,7 +112,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
                     )}
                   </a>
                   <button type="button" className="button button--secondary" onClick={() => void onBringBack(task)}>
-                    Bring back
+                    <Trans>Bring back</Trans>
                   </button>
                 </div>
               )
