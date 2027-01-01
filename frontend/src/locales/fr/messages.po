@@ -230,6 +230,81 @@ msgid "No date yet: log it once with the hour meter's reading."
 msgstr "Aucune date pour l'instant : enregistrez-le une fois avec le relevé du compteur d'heures."
 
 #. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due soon — {timing}"
+msgstr "Bientôt dû — {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "May be overdue — {timing}"
+msgstr "Peut être en retard — {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Overdue, {timing}"
+msgstr "En retard, {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due soon, {timing}"
+msgstr "Bientôt dû, {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "OK, {timing}"
+msgstr "OK, {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Still {amount} day late} other {Still {amount} days late}}"
+msgstr "{count, plural, one {Toujours en retard de {amount} jour} many {Toujours en retard de {amount} de jours} other {Toujours en retard de {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Still expired {amount} day ago} other {Still expired {amount} days ago}}"
+msgstr "{count, plural, one {Toujours expiré depuis {amount} jour} many {Toujours expiré depuis {amount} de jours} other {Toujours expiré depuis {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Still {hours} over} other {Still {hours} over}}"
+msgstr "{count, plural, one {Toujours en retard de {hours}} many {Toujours en retard de {hours}} other {Toujours en retard de {hours}}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Still due today"
+msgstr "Toujours à faire aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Still expires today"
+msgstr "Expire toujours aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Still due now"
+msgstr "Toujours à faire maintenant"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Next: {date} or {hours}"
+msgstr "Prochaine échéance : {date} ou {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Next: {date}"
+msgstr "Prochaine échéance : {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Next: {hours}"
+msgstr "Prochaine échéance : {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{date} or {hours}"
+msgstr "{date} ou {hours}"
+
+#. js-lingui-explicit-id
 #: src/lib/durationText.ts
 msgid "never"
 msgstr "jamais"

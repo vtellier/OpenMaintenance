@@ -70,3 +70,57 @@ export function noDateText(): string {
 export function noDateSentence(): string {
   return i18n._("No date yet: log it once with the hour meter's reading.")
 }
+
+export function dueSoonLineText(timing: string): string {
+  return i18n._('Due soon — {timing}', { timing })
+}
+
+export function mayBeOverdueLineText(timing: string): string {
+  return i18n._('May be overdue — {timing}', { timing })
+}
+
+export function overdueStatusText(timing: string): string {
+  return i18n._('Overdue, {timing}', { timing })
+}
+
+export function dueSoonStatusText(timing: string): string {
+  return i18n._('Due soon, {timing}', { timing })
+}
+
+export function okStatusText(timing: string): string {
+  return i18n._('OK, {timing}', { timing })
+}
+
+export function stillDaysLateText(days: number): string {
+  return i18n._('{count, plural, one {Still {amount} day late} other {Still {amount} days late}}', counted(days))
+}
+
+export function stillExpiredText(days: number): string {
+  return i18n._('{count, plural, one {Still expired {amount} day ago} other {Still expired {amount} days ago}}', counted(days))
+}
+
+export function stillHoursOverText(hours: number): string {
+  return i18n._('{count, plural, one {Still {hours} over} other {Still {hours} over}}', countedHours(hours))
+}
+
+export function stillDueTodayText(): string {
+  return i18n._('Still due today')
+}
+
+export function stillExpiresTodayText(): string {
+  return i18n._('Still expires today')
+}
+
+export function stillDueNowText(): string {
+  return i18n._('Still due now')
+}
+
+export function nextDateAndHoursText(date: string, hours: string): string {
+  if (date !== '' && hours !== '') return i18n._('Next: {date} or {hours}', { date, hours })
+  if (date !== '') return i18n._('Next: {date}', { date })
+  return i18n._('Next: {hours}', { hours })
+}
+
+export function dateOrHoursText(date: string, hours: string): string {
+  return i18n._('{date} or {hours}', { date, hours })
+}

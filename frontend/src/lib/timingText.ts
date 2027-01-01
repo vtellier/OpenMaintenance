@@ -3,7 +3,8 @@ import type { Task } from '@generated/api/models/Task'
 import type { CalendarDate } from '@/lib/calendar-date'
 import {
   daysLateOnText, daysLateText, dueNowSentence, dueNowText, dueTodaySentence, dueTodayText, expiredOnText, expiredText,
-  expiresTodaySentence, expiresTodayText, hoursOverAtText, hoursOverText, noDateSentence, noDateText, totalHoursText,
+  expiresTodaySentence, expiresTodayText, hoursOverAtText, hoursOverText, noDateSentence, noDateText, stillDaysLateText,
+  stillDueNowText, stillDueTodayText, stillExpiredText, stillExpiresTodayText, stillHoursOverText, totalHoursText,
 } from '@/lib/dueText'
 import { statusBadge } from '@/lib/equipmentGroups'
 import type { MissingValue } from '@/lib/incomplete'
@@ -67,31 +68,63 @@ export function timingText(task: TimingInput, options: TimingOptions = {}): Timi
   return status === 'overdue' ? overdueText(task, color, options) : aheadText(task, color, options)
 }
 
-/** The text of an overdue task: how late it is, and when or at how many hours it was due. */
-function overdueText(task: TimingInput, color: TimingColor, options: TimingOptions): TimingText | null {
-  const date = formatCalendarDate(task.nextDueDate, options.now, options.locale ?? detectLocale())
+type Lateness =
+  | { kind: 'due-today' | 'expires-today' | 'due-now' }
+  | { kind: 'days-late' | 'expired' | 'hours-over', amount: number }
+
+// Overdue means the due point is reached: a positive amount cannot drive it.
+function latenessOf(task: TimingInput): Lateness | null {
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     const days = task.dueInDays
-    // Overdue means the due date is reached: a positive amount cannot drive it.
     if (days == null || days > 0) return null
-    if (task.dueTrigger === 'months') {
-      if (days === 0) return { color, short: dueTodayText(), long: dueTodaySentence() }
-      const late = daysLateText(-days)
-      return { color, short: late, long: date ? daysLateOnText(-days, date) : late }
-    }
-    if (days === 0) return { color, short: expiresTodayText(), long: expiresTodaySentence() }
-    const expired = expiredText(-days)
-    return { color, short: expired, long: date ? expiredOnText(-days, date) : expired }
+    if (task.dueTrigger === 'months') return days === 0 ? { kind: 'due-today' } : { kind: 'days-late', amount: -days }
+    return days === 0 ? { kind: 'expires-today' } : { kind: 'expired', amount: -days }
   }
-  if (task.dueTrigger === 'hours') {
-    if (task.dueInHours == null) return null
+  if (task.dueTrigger === 'hours' && task.dueInHours != null) {
     const hours = Math.round(task.dueInHours)
     if (hours > 0) return null
-    if (hours === 0) return { color, short: dueNowText(), long: dueNowSentence(task.nextDueHours, options.totalHours) }
-    const over = hoursOverText(-hours)
-    return { color, short: over, long: task.nextDueHours == null ? over : hoursOverAtText(-hours, task.nextDueHours, options.totalHours) }
+    return hours === 0 ? { kind: 'due-now' } : { kind: 'hours-over', amount: -hours }
   }
   return null
+}
+
+/** The text of an overdue task: how late it is, and when or at how many hours it was due. */
+function overdueText(task: TimingInput, color: TimingColor, options: TimingOptions): TimingText | null {
+  const late = latenessOf(task)
+  if (late === null) return null
+  const date = formatCalendarDate(task.nextDueDate, options.now, options.locale ?? detectLocale())
+  switch (late.kind) {
+    case 'due-today': return { color, short: dueTodayText(), long: dueTodaySentence() }
+    case 'expires-today': return { color, short: expiresTodayText(), long: expiresTodaySentence() }
+    case 'due-now': return { color, short: dueNowText(), long: dueNowSentence(task.nextDueHours, options.totalHours) }
+    case 'days-late': {
+      const short = daysLateText(late.amount)
+      return { color, short, long: date ? daysLateOnText(late.amount, date) : short }
+    }
+    case 'expired': {
+      const short = expiredText(late.amount)
+      return { color, short, long: date ? expiredOnText(late.amount, date) : short }
+    }
+    case 'hours-over': {
+      const short = hoursOverText(late.amount)
+      const at = task.nextDueHours
+      return { color, short, long: at == null ? short : hoursOverAtText(late.amount, at, options.totalHours) }
+    }
+  }
+}
+
+/** "Still 12 days late": how late a task just logged still is; null when the driving amount gives nothing. */
+export function stillOverdueText(task: TimingInput): string | null {
+  const late = latenessOf(task)
+  if (late === null) return null
+  switch (late.kind) {
+    case 'due-today': return stillDueTodayText()
+    case 'expires-today': return stillExpiresTodayText()
+    case 'due-now': return stillDueNowText()
+    case 'days-late': return stillDaysLateText(late.amount)
+    case 'expired': return stillExpiredText(late.amount)
+    case 'hours-over': return stillHoursOverText(late.amount)
+  }
 }
 
 /** The text of a due soon or OK task: when it comes next, and how much time is left. */

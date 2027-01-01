@@ -4,8 +4,15 @@ import type { Messages } from '@lingui/core'
 import { messages as en } from '@/locales/en/messages'
 import { messages as fr } from '@/locales/fr/messages'
 import { messages as es } from '@/locales/es/messages'
+import { comingUpTimeline } from '@/lib/comingUp'
+import { dueLine } from '@/lib/dashboard'
 import { dueTimingText } from '@/lib/dueTiming'
 import { formatHours } from '@/lib/format'
+import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { nextDateText } from '@/lib/logWorkResult'
+import type { TaskRow } from '@/lib/rows'
+import { buildTasksMarkdown } from '@/lib/taskExport'
+import { dueIndicator } from '@/lib/taskRow'
 import { atHours, timingText } from '@/lib/timingText'
 import type { TimingInput } from '@/lib/timingText'
 
@@ -193,5 +200,123 @@ describe.each(LANGUAGES)('due texts in $locale', language => {
     const [short, long] = language.noDate
     expect(timingText({ dueStatus: 'ok' })).toEqual({ color: 'muted', short, long })
     expect(atHours(480, true)).toBe(language.total)
+  })
+})
+
+const TODAY = '2026-03-15'
+const LATER = '2026-04-20'
+const shown = (date: string) => formatCalendarDate(date, NOW, detectLocale())
+
+interface Composite {
+  locale: string
+  messages: Messages
+  dueSoonLine: string
+  incompleteLine: string
+  okLine: string
+  statuses: [string, string, string, string]
+  stillDaysLate: Forms
+  stillExpired: Forms
+  still: [string, string, string, string]
+  next: [string, string, string]
+  dateOrHours: string
+}
+
+const COMPOSITES: Composite[] = [
+  {
+    locale: 'en-US',
+    messages: en,
+    dueSoonLine: `Due soon — in ${h(80)}`,
+    incompleteLine: 'May be overdue — no expiry date',
+    okLine: 'OK',
+    statuses: ['Overdue, 3 days late', `Due soon, Expires ${shown(LATER)}`, 'May be overdue', `OK, ${shown(LATER)}`],
+    stillDaysLate: ['Still 1 day late', 'Still 2 days late', 'Still 1,000,000 days late'],
+    stillExpired: ['Still expired 1 day ago', 'Still expired 2 days ago', 'Still expired 1,000,000 days ago'],
+    still: ['Still due today', 'Still expires today', `Still ${h(5)} over`, 'Still due now'],
+    next: [`Next: ${shown(LATER)} or ${h(612)}`, `Next: ${shown(LATER)}`, `Next: ${h(612)}`],
+    dateOrHours: `${shown(LATER)} or ${h(40)}`,
+  },
+  {
+    locale: 'fr-FR',
+    messages: fr,
+    dueSoonLine: `Bientôt dû — dans ${h(80)}`,
+    incompleteLine: "Peut être en retard — pas de date d'expiration",
+    okLine: 'OK',
+    statuses: ['En retard, 3 jours en retard', `Bientôt dû, Expire le ${shown(LATER)}`, 'Peut être en retard', `OK, ${shown(LATER)}`],
+    stillDaysLate: ['Toujours en retard de 1 jour', 'Toujours en retard de 2 jours', 'Toujours en retard de 1\u202f000\u202f000 de jours'],
+    stillExpired: ['Toujours expiré depuis 1 jour', 'Toujours expiré depuis 2 jours', 'Toujours expiré depuis 1\u202f000\u202f000 de jours'],
+    still: ["Toujours à faire aujourd'hui", "Expire toujours aujourd'hui", `Toujours en retard de ${h(5)}`, 'Toujours à faire maintenant'],
+    next: [
+      `Prochaine échéance : ${shown(LATER)} ou ${h(612)}`, `Prochaine échéance : ${shown(LATER)}`, `Prochaine échéance : ${h(612)}`,
+    ],
+    dateOrHours: `${shown(LATER)} ou ${h(40)}`,
+  },
+  {
+    locale: 'es-ES',
+    messages: es,
+    dueSoonLine: `Próximo a vencer — en ${h(80)}`,
+    incompleteLine: 'Puede estar en retraso — sin fecha de caducidad',
+    okLine: 'OK',
+    statuses: ['En retraso, 3 días de retraso', `Próximo a vencer, Caduca el ${shown(LATER)}`, 'Puede estar en retraso', `OK, ${shown(LATER)}`],
+    stillDaysLate: ['Todavía 1 día de retraso', 'Todavía 2 días de retraso', 'Todavía 1.000.000 de días de retraso'],
+    stillExpired: ['Sigue caducado desde hace 1 día', 'Sigue caducado desde hace 2 días', 'Sigue caducado desde hace 1.000.000 de días'],
+    still: ['Todavía vence hoy', 'Todavía caduca hoy', `Todavía ${h(5)} de retraso`, 'Todavía vence ahora'],
+    next: [
+      `Próximo vencimiento: ${shown(LATER)} o ${h(612)}`, `Próximo vencimiento: ${shown(LATER)}`, `Próximo vencimiento: ${h(612)}`,
+    ],
+    dateOrHours: `${shown(LATER)} o ${h(40)}`,
+  },
+]
+
+const row = (fields: Partial<TaskRow>): TaskRow => ({ id: 1, equipmentId: 10, name: 'A', kind: 'interval', ...fields }) as TaskRow
+
+describe.each(COMPOSITES)('due texts inside another text in $locale', language => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: language.locale, messages: language.messages })
+  })
+
+  it('puts the status before the timing text on a task line', () => {
+    expect(dueLine({ dueStatus: 'due_soon', dueTrigger: 'hours', dueInHours: 80 }).text).toBe(language.dueSoonLine)
+    expect(dueLine({ dueStatus: 'incomplete', dueTrigger: 'expiry', missing: ['expiry_date'] }).text).toBe(language.incompleteLine)
+    expect(dueIndicator({ dueStatus: 'ok' })?.text).toBe(language.okLine)
+  })
+
+  it('writes the status cell of the Markdown export', () => {
+    const tasks = [
+      row({ id: 1, dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -3, nextDueDate: '2026-12-21' }),
+      row({ id: 2, dueStatus: 'due_soon', dueTrigger: 'expiry', dueInDays: 22, nextDueDate: LATER }),
+      row({ id: 3, dueStatus: 'incomplete', missing: ['date_baseline'] }),
+      row({ id: 4, dueStatus: 'ok', dueTrigger: 'months', dueInDays: 100, nextDueDate: LATER }),
+    ]
+    const markdown = buildTasksMarkdown({ equipment: { name: 'E' }, tasks, interventions: [], exportedOn: '2026-12-24' })
+
+    const cells = markdown.split('\n').slice(4).map(line => line.split(' | ')[1])
+    expect(cells).toEqual(language.statuses)
+  })
+
+  it('says how late a task logged with an old date still is, with its plural forms', () => {
+    const still = (fields: Partial<TaskRow>) => nextDateText(row({ dueStatus: 'overdue', nextDueDate: DATE, ...fields }), NOW)
+    expect(COUNTS.map(n => still({ dueTrigger: 'months', dueInDays: -n }))).toEqual(language.stillDaysLate)
+    expect(COUNTS.map(n => still({ dueTrigger: 'expiry', dueInDays: -n }))).toEqual(language.stillExpired)
+    expect([
+      still({ dueTrigger: 'months', dueInDays: 0 }),
+      still({ dueTrigger: 'expiry', dueInDays: 0 }),
+      still({ dueTrigger: 'hours', dueInHours: -5 }),
+      still({ dueTrigger: 'hours', dueInHours: 0 }),
+    ]).toEqual(language.still)
+  })
+
+  it('says the next date and hours of a saved task', () => {
+    const next = (fields: Partial<TaskRow>) => nextDateText(row({ dueStatus: 'ok', ...fields }), NOW)
+    expect([
+      next({ nextDueDate: LATER, nextDueHours: 612 }),
+      next({ nextDueDate: LATER }),
+      next({ nextDueHours: 612 }),
+    ]).toEqual(language.next)
+  })
+
+  it('joins the date and the hours of a coming task', () => {
+    const task = { id: 1, name: 'A', dueStatus: 'ok', dueTrigger: 'months', dueInDays: 36, dueInHours: 40, nextDueDate: LATER } as const
+    const { lines } = comingUpTimeline([task], { period: 3, today: TODAY, showLate: false, unfolded: false })
+    expect(lines.map(line => line.text)).toEqual([language.dateOrHours])
   })
 })

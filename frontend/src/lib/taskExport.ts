@@ -1,6 +1,7 @@
 import type { CalendarDate } from '@/lib/calendar-date'
 import { shownIcon } from '@/lib/equipmentForm'
 import { statusBadge } from '@/lib/equipmentGroups'
+import { dueSoonStatusText, mayBeOverdueLineText, okStatusText, overdueStatusText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
 import { lastInterventionOfTask } from '@/lib/interventions'
 import { isReplacement } from '@/lib/meterReplacement'
@@ -93,7 +94,16 @@ function exportStatusText(task: TaskRow, now: Date): string {
   const badge = statusBadge(task.dueStatus)
   const timing = timingText(task, { now })
   if (timing == null || timing.short === badge.label) return badge.label
-  return badge.label + ', ' + timing.short
+  return statusWithTimingText(task.dueStatus, timing.short)
+}
+
+function statusWithTimingText(status: NonNullable<TaskRow['dueStatus']>, timing: string): string {
+  switch (status) {
+    case 'overdue': return overdueStatusText(timing)
+    case 'due_soon': return dueSoonStatusText(timing)
+    case 'ok': return okStatusText(timing)
+    case 'incomplete': return mayBeOverdueLineText(timing)
+  }
 }
 
 /** Cell text a table row can hold: `\` and `|` escaped, line breaks as `<br>`. */

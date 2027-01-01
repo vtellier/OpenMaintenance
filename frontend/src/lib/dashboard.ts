@@ -1,4 +1,5 @@
 import { Task } from '@generated/api/models/Task'
+import { dueSoonLineText, mayBeOverdueLineText } from '@/lib/dueText'
 import { dueTimingText } from '@/lib/dueTiming'
 import { statusBadge } from '@/lib/equipmentGroups'
 
@@ -18,15 +19,17 @@ export function isDue(task: Pick<Task, 'dueStatus'>): boolean {
  * overdue, blue-grey when incomplete, amber when due soon) and its text. An
  * overdue task reads its timing text alone ("15 days late"), the word table of
  * the new look replacing "Overdue — 15d ago" (doc/gui/design.md); the others
- * read the status label and the timing text (dueTiming.ts): "Due soon — in 80 h",
- * "May be overdue — no expiry date". The class and the label are the status
- * badge's (equipmentGroups.ts). Call only when isDue.
+ * read the status and the timing text (dueTiming.ts): "Due soon — in 80 h",
+ * "May be overdue — no expiry date". The class is the status badge's
+ * (equipmentGroups.ts). Call only when isDue.
  */
 export function dueLine(task: Pick<Task, 'dueStatus' | 'missing' | 'dueTrigger' | 'dueInDays' | 'dueInHours'>): { className: string; text: string } {
   const badge = statusBadge(task.dueStatus ?? 'due_soon')
   const timing = dueTimingText(task)
-  return {
-    className: badge.className,
-    text: task.dueStatus === 'overdue' ? timing : badge.label + ' — ' + timing,
-  }
+  return { className: badge.className, text: dueLineText(task.dueStatus, timing) }
+}
+
+function dueLineText(status: Task['dueStatus'], timing: string): string {
+  if (status === 'overdue') return timing
+  return status === 'incomplete' ? mayBeOverdueLineText(timing) : dueSoonLineText(timing)
 }

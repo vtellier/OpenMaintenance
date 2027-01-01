@@ -2,6 +2,7 @@ import { MONTH_ABBREVIATIONS, addDays, addMonths, compareCalendarDates, dayNumbe
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DO_NEXT_CARDS, doNextTasks } from '@/lib/doNext'
 import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { dateOrHoursText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
 import type { TaskRow } from '@/lib/rows'
 import { timingText } from '@/lib/timingText'
@@ -161,7 +162,7 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
       // Counted in both: its dot, and its hours on the same line.
       const text =
         hours != null
-          ? formatCalendarDate(date, now, detectLocale()) + ' or ' + formatHours(hours)
+          ? dateOrHoursText(formatCalendarDate(date, now, detectLocale()), formatHours(hours))
           : (timingText(task, { now })?.short ?? formatCalendarDate(date, now, detectLocale()))
       dated.push({ date, line: { ...base, kind: 'due', dot: position(date), textAt: position(date), text, color } })
     }
