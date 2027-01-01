@@ -786,3 +786,15 @@ func TestRefusalCodes_Photos(t *testing.T) {
 		map[string]any{"intervention_ids": []int{999}}), http.StatusBadRequest,
 		"intervention_not_found", "intervention not found", nil)
 }
+
+func TestRefusalCodes_Search(t *testing.T) {
+	e, _, _ := newTestServer(t)
+	search := func(q string) *httptest.ResponseRecorder {
+		return do(e, http.MethodGet, "/api/spaces/my-space/search?q="+q, nil)
+	}
+
+	expectRefusal(t, search("a"), http.StatusBadRequest,
+		"search_too_short", "Type at least 2 characters", map[string]any{"min": 2.0})
+	expectRefusal(t, search(strings.Repeat("a", 101)), http.StatusBadRequest,
+		"search_too_long", "Type at most 100 characters", map[string]any{"max": 100.0})
+}

@@ -1094,6 +1094,16 @@ msgid "The photos have changed. Close and try again."
 msgstr "Las fotos han cambiado. Cierra y vuelve a intentarlo."
 
 #. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Type at least {amount} character} other {Type at least {amount} characters}}"
+msgstr "{count, plural, one {Escribe al menos {amount} carácter} many {Escribe al menos {amount} caracteres} other {Escribe al menos {amount} caracteres}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Type at most {amount} character} other {Type at most {amount} characters}}"
+msgstr "{count, plural, one {Escribe como máximo {amount} carácter} many {Escribe como máximo {amount} caracteres} other {Escribe como máximo {amount} caracteres}}"
+
+#. js-lingui-explicit-id
 #: src/lib/secondFactor.ts
 msgid "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
 msgstr "Código incorrecto. Comprueba que la aplicación muestra OpenMaintenance y que el reloj de tu teléfono está en hora."

@@ -3618,6 +3618,8 @@ components:
         - sign_in_required
         - photo_not_on_equipment
         - photos_changed
+        - search_too_short
+        - search_too_long
       x-params:
         password_too_short: [min]
         password_too_long: [max]
@@ -3638,6 +3640,8 @@ components:
         jobs_count: [min, max]
         file_too_large: [max]
         request_too_large: [max]
+        search_too_short: [min]
+        search_too_long: [max]
         photo_too_many_pixels: [max]
     AccountInfo:
       type: object

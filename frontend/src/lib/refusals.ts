@@ -128,6 +128,10 @@ const wordings: Record<ErrorCode, (params: Params) => string | null> = {
   sign_in_required: () => i18n._('Sign in to continue.'),
   photo_not_on_equipment: () => i18n._('Photo not found on this equipment'),
   photos_changed: () => i18n._('The photos have changed. Close and try again.'),
+  search_too_short: p => withNumbers(p, ['min'], min =>
+    i18n._('{count, plural, one {Type at least {amount} character} other {Type at least {amount} characters}}', counted(min))),
+  search_too_long: p => withNumbers(p, ['max'], max =>
+    i18n._('{count, plural, one {Type at most {amount} character} other {Type at most {amount} characters}}', counted(max))),
 }
 
 export function refusalText(code: unknown, params: Params = {}): string | null {
