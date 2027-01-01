@@ -39,7 +39,7 @@ export async function extractErrorMessage(err: unknown, fallback: string): Promi
 /** The app's wording of the refusal a failed request carries, null without a code the app knows. */
 export async function codedRefusal(err: unknown): Promise<string | null> {
   try {
-    const body = await responseOf(err)?.json() as { code?: unknown, params?: Record<string, unknown> } | undefined
+    const body = await responseOf(err)?.clone().json() as { code?: unknown, params?: Record<string, unknown> } | undefined
     return refusalText(body?.code, body?.params)
   } catch {
     return null

@@ -69,6 +69,7 @@ Rules:
 - An interval is a whole number, 1 or more, written in digits. A field that holds anything else (a decimal such as `1.05` or `3.0`, `0`, a negative number such as `-05`, an exponent such as `1e3`, or a number too large to store exactly) keeps it as typed, shows "A whole number, 1 or more." under it, and the task cannot be saved: the form never rounds the value nor drops it. A leading zero is fine (`05` is 5).
 - A task that had an hours interval when its equipment's hour-meter was turned off **keeps it**, hidden: the form neither shows it, nor checks it, nor sends it. It does not count as the task's one interval, and never blocks the save. Turning the hour-meter back on shows it again.
 - Saving a new task opens its page. Photos are added there, not in the form.
+- A refused save keeps what was typed and says why when the app has words for the refusal ([localisation.md](../localisation.md#what-the-server-refuses)), "Failed to add task" or "Failed to update task" otherwise.
 - When it is not known whether the task was saved (no answer, or a 502, 503 or 504 without the server's reason), the form keeps what was typed and says "No answer from the server. Check the maintenance program before saving again." for a new task, "Check the task" for an edit.
 
 ## Give the missing dates

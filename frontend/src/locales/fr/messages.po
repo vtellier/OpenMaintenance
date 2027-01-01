@@ -724,6 +724,11 @@ msgstr "Cette adresse est déjà prise."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
+msgid "Something changed since. Delete these jobs from the history instead."
+msgstr "Quelque chose a changé depuis. Supprimez plutôt ces interventions dans l'historique."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
 #: src/lib/signIn.ts
 msgid "Wrong username or password."
 msgstr "Nom d'utilisateur ou mot de passe incorrect."
@@ -942,6 +947,101 @@ msgstr "Le relevé ne peut pas être inférieur à {hours}, le premier relevé d
 #: src/lib/refusals.ts
 msgid "Hours cannot be above {hours}, the old counter's last reading at the hour-meter replacement of {date}"
 msgstr "Le relevé ne peut pas être supérieur à {hours}, le dernier relevé de l'ancien compteur lors du remplacement du compteur le {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Task not found"
+msgstr "Tâche introuvable"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Give an interval in months or in hours."
+msgstr "Indiquez un intervalle en mois ou en heures."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in months must be at least {min}."
+msgstr "L'intervalle en mois doit être d'au moins {min}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in hours must be at least {min}."
+msgstr "L'intervalle en heures doit être d'au moins {min}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "An interval in hours needs an equipment that tracks hours."
+msgstr "Un intervalle en heures demande un équipement dont les heures sont suivies."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in hours cannot be changed while the equipment does not track hours."
+msgstr "L'intervalle en heures ne peut pas être modifié tant que les heures de l'équipement ne sont pas suivies."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Some tasks are refused: nothing is created."
+msgstr "Des tâches sont refusées : rien n'est créé."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Give {min} to {max} tasks."
+msgstr "Indiquez de {min} à {max} tâches."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This equipment already has a task with this name."
+msgstr "Cet équipement a déjà une tâche de ce nom."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This name is twice in the list, first at place {place}."
+msgstr "Ce nom figure deux fois dans la liste, la première à la position {place}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Say what the task needs"
+msgstr "Précisez ce dont la tâche a besoin"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Who or what takes at most {amount} character.} other {Who or what takes at most {amount} characters.}}"
+msgstr "{count, plural, one {La précision ne doit pas dépasser {amount} caractère.} many {La précision ne doit pas dépasser {amount} caractères.} other {La précision ne doit pas dépasser {amount} caractères.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The return date must be after today."
+msgstr "La date de retour doit être postérieure à aujourd'hui."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The set-aside date cannot be after today."
+msgstr "La date de mise de côté ne peut pas être dans le futur."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The equipment is out of service."
+msgstr "L'équipement est hors service."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Job not found"
+msgstr "Intervention introuvable"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The date cannot be in the future."
+msgstr "La date ne peut pas être dans le futur."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A job on a task is on the task's equipment: pick another task instead."
+msgstr "Une intervention sur une tâche porte sur l'équipement de la tâche : choisissez plutôt une autre tâche."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Log {min} to {max} jobs at a time."
+msgstr "Enregistrez de {min} à {max} interventions à la fois."
 
 #. js-lingui-explicit-id
 #: src/lib/secondFactor.ts

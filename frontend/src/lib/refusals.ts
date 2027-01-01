@@ -8,6 +8,7 @@ type Params = Record<string, unknown>
 export const ownersOnlyText = () => i18n._('Only an owner can do this.')
 export const noSuchMemberText = () => i18n._('This account is no longer in the space.')
 export const addressTakenText = () => i18n._('This address is taken.')
+export const changedSinceText = () => i18n._('Something changed since. Delete these jobs from the history instead.')
 
 function withNumbers(params: Params, names: string[], words: (...values: number[]) => string): string | null {
   const values = names.map(name => params[name])
@@ -89,6 +90,32 @@ const wordings: Record<ErrorCode, (params: Params) => string | null> = {
     i18n._("Hours cannot be below {hours}, the new counter's first reading at the hour-meter replacement of {date}", values)),
   hours_above_old_counter: p => withDatedReading(p, values =>
     i18n._("Hours cannot be above {hours}, the old counter's last reading at the hour-meter replacement of {date}", values)),
+  task_not_found: () => i18n._('Task not found'),
+  task_interval_required: () => i18n._('Give an interval in months or in hours.'),
+  months_interval_too_small: p => withNumbers(p, ['min'], min =>
+    i18n._('The interval in months must be at least {min}.', { min: formatNumber(min) })),
+  hours_interval_too_small: p => withNumbers(p, ['min'], min =>
+    i18n._('The interval in hours must be at least {min}.', { min: formatNumber(min) })),
+  hours_interval_untracked: () => i18n._('An interval in hours needs an equipment that tracks hours.'),
+  hidden_hours_interval: () => i18n._('The interval in hours cannot be changed while the equipment does not track hours.'),
+  tasks_refused: () => i18n._('Some tasks are refused: nothing is created.'),
+  tasks_count: p => withNumbers(p, ['min', 'max'], (min, max) =>
+    i18n._('Give {min} to {max} tasks.', { min: formatNumber(min), max: formatNumber(max) })),
+  task_name_taken: () => i18n._('This equipment already has a task with this name.'),
+  task_name_twice: p => withNumbers(p, ['place'], place =>
+    i18n._('This name is twice in the list, first at place {place}.', { place: formatNumber(place) })),
+  set_aside_note_required: () => i18n._('Say what the task needs'),
+  set_aside_note_too_long: p => withNumbers(p, ['max'], max =>
+    i18n._('{count, plural, one {Who or what takes at most {amount} character.} other {Who or what takes at most {amount} characters.}}', counted(max))),
+  set_aside_until_past: () => i18n._('The return date must be after today.'),
+  set_aside_since_future: () => i18n._('The set-aside date cannot be after today.'),
+  equipment_out_of_service: () => i18n._('The equipment is out of service.'),
+  changed_since: changedSinceText,
+  intervention_not_found: () => i18n._('Job not found'),
+  intervention_date_future: () => i18n._('The date cannot be in the future.'),
+  task_equipment_fixed: () => i18n._("A job on a task is on the task's equipment: pick another task instead."),
+  jobs_count: p => withNumbers(p, ['min', 'max'], (min, max) =>
+    i18n._('Log {min} to {max} jobs at a time.', { min: formatNumber(min), max: formatNumber(max) })),
 }
 
 export function refusalText(code: unknown, params: Params = {}): string | null {

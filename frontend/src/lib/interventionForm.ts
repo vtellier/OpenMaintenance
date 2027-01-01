@@ -1,7 +1,7 @@
 import { Equipment } from '@generated/api/models/Equipment'
 import { InterventionInput } from '@generated/api/models/InterventionInput'
 import { Task } from '@generated/api/models/Task'
-import { formatHours } from '@/lib/format'
+import { codedRefusal, formatHours } from '@/lib/format'
 import { CalendarDate, today, toApiDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
 import { pastReadingHint } from '@/lib/logWorkStep2'
@@ -410,9 +410,9 @@ export interface InterventionDeleter {
 /**
  * Deletes the intervention. Resolves to the doubt the delete leaves on its
  * equipment's reading (readingDoubt, computed from the data as it was before
- * the delete), or to the message to show: "Failed to delete job" whatever the
- * backend says, or that the browser is signed out. Call only for a saved
- * intervention (one with an id).
+ * the delete), or to the message to show: the app's words for a refusal it
+ * knows, "Failed to delete job" otherwise, or that the browser is signed out.
+ * Call only for a saved intervention (one with an id).
  */
 export async function deleteIntervention(
   intervention: InterventionReading,
@@ -424,6 +424,6 @@ export async function deleteIntervention(
     await api.deleteIntervention({ id: intervention.id! })
     return { doubt }
   } catch (err: unknown) {
-    return { error: signedOutOr(err, 'Failed to delete job') }
+    return { error: signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete job') }
   }
 }

@@ -726,6 +726,11 @@ msgstr "This address is taken."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
+msgid "Something changed since. Delete these jobs from the history instead."
+msgstr "Something changed since. Delete these jobs from the history instead."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
 #: src/lib/signIn.ts
 msgid "Wrong username or password."
 msgstr "Wrong username or password."
@@ -944,6 +949,101 @@ msgstr "Hours cannot be below {hours}, the new counter's first reading at the ho
 #: src/lib/refusals.ts
 msgid "Hours cannot be above {hours}, the old counter's last reading at the hour-meter replacement of {date}"
 msgstr "Hours cannot be above {hours}, the old counter's last reading at the hour-meter replacement of {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Task not found"
+msgstr "Task not found"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Give an interval in months or in hours."
+msgstr "Give an interval in months or in hours."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in months must be at least {min}."
+msgstr "The interval in months must be at least {min}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in hours must be at least {min}."
+msgstr "The interval in hours must be at least {min}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "An interval in hours needs an equipment that tracks hours."
+msgstr "An interval in hours needs an equipment that tracks hours."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in hours cannot be changed while the equipment does not track hours."
+msgstr "The interval in hours cannot be changed while the equipment does not track hours."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Some tasks are refused: nothing is created."
+msgstr "Some tasks are refused: nothing is created."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Give {min} to {max} tasks."
+msgstr "Give {min} to {max} tasks."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This equipment already has a task with this name."
+msgstr "This equipment already has a task with this name."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This name is twice in the list, first at place {place}."
+msgstr "This name is twice in the list, first at place {place}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Say what the task needs"
+msgstr "Say what the task needs"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Who or what takes at most {amount} character.} other {Who or what takes at most {amount} characters.}}"
+msgstr "{count, plural, one {Who or what takes at most {amount} character.} other {Who or what takes at most {amount} characters.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The return date must be after today."
+msgstr "The return date must be after today."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The set-aside date cannot be after today."
+msgstr "The set-aside date cannot be after today."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The equipment is out of service."
+msgstr "The equipment is out of service."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Job not found"
+msgstr "Job not found"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The date cannot be in the future."
+msgstr "The date cannot be in the future."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A job on a task is on the task's equipment: pick another task instead."
+msgstr "A job on a task is on the task's equipment: pick another task instead."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Log {min} to {max} jobs at a time."
+msgstr "Log {min} to {max} jobs at a time."
 
 #. js-lingui-explicit-id
 #: src/lib/secondFactor.ts

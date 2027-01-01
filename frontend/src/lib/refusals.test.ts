@@ -17,6 +17,7 @@ const samples: Record<string, { value: number | string, shown: string }> = {
   current: { value: 9012, shown: '9,012' },
   count: { value: 3456, shown: '3,456' },
   hours: { value: 7890, shown: '7,890' },
+  place: { value: 4321, shown: '4,321' },
   date: { value: '2014-05-27', shown: 'May 27, 2014' },
 }
 const sampleParams = Object.fromEntries(Object.entries(samples).map(([name, s]) => [name, s.value]))

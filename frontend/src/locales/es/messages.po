@@ -724,6 +724,11 @@ msgstr "Esta dirección ya está en uso."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
+msgid "Something changed since. Delete these jobs from the history instead."
+msgstr "Algo ha cambiado desde entonces. Elimina mejor estas intervenciones desde el historial."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
 #: src/lib/signIn.ts
 msgid "Wrong username or password."
 msgstr "Nombre de usuario o contraseña incorrectos."
@@ -942,6 +947,101 @@ msgstr "La lectura no puede ser inferior a {hours}, la primera lectura del nuevo
 #: src/lib/refusals.ts
 msgid "Hours cannot be above {hours}, the old counter's last reading at the hour-meter replacement of {date}"
 msgstr "La lectura no puede ser superior a {hours}, la última lectura del antiguo horómetro en la sustitución del horómetro del {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Task not found"
+msgstr "Tarea no encontrada"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Give an interval in months or in hours."
+msgstr "Indica un intervalo en meses o en horas."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in months must be at least {min}."
+msgstr "El intervalo en meses debe ser de al menos {min}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in hours must be at least {min}."
+msgstr "El intervalo en horas debe ser de al menos {min}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "An interval in hours needs an equipment that tracks hours."
+msgstr "Un intervalo en horas necesita un equipo con seguimiento de horas."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in hours cannot be changed while the equipment does not track hours."
+msgstr "El intervalo en horas no se puede cambiar mientras el equipo no tenga seguimiento de horas."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Some tasks are refused: nothing is created."
+msgstr "Se rechazan algunas tareas: no se crea nada."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Give {min} to {max} tasks."
+msgstr "Indica de {min} a {max} tareas."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This equipment already has a task with this name."
+msgstr "Este equipo ya tiene una tarea con este nombre."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This name is twice in the list, first at place {place}."
+msgstr "Este nombre está dos veces en la lista, la primera en la posición {place}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Say what the task needs"
+msgstr "Di qué necesita la tarea"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Who or what takes at most {amount} character.} other {Who or what takes at most {amount} characters.}}"
+msgstr "{count, plural, one {La precisión no puede superar {amount} carácter.} many {La precisión no puede superar {amount} caracteres.} other {La precisión no puede superar {amount} caracteres.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The return date must be after today."
+msgstr "La fecha de regreso debe ser posterior a hoy."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The set-aside date cannot be after today."
+msgstr "La fecha de apartado no puede estar en el futuro."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The equipment is out of service."
+msgstr "El equipo está fuera de servicio."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Job not found"
+msgstr "Intervención no encontrada"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The date cannot be in the future."
+msgstr "La fecha no puede estar en el futuro."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A job on a task is on the task's equipment: pick another task instead."
+msgstr "Una intervención de una tarea es del equipo de la tarea: elige mejor otra tarea."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Log {min} to {max} jobs at a time."
+msgstr "Registra de {min} a {max} intervenciones a la vez."
 
 #. js-lingui-explicit-id
 #: src/lib/secondFactor.ts
