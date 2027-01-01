@@ -63,7 +63,7 @@ func attachmentError(ctx echo.Context, err error) error {
 	default:
 		return err
 	}
-	return ctx.JSON(status, map[string]string{"error": err.Error()})
+	return refuse(ctx, status, err)
 }
 
 // serveDocument streams the document of o named name, inline when the request

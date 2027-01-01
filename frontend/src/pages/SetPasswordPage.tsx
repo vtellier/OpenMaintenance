@@ -53,7 +53,7 @@ export function SetPasswordPage() {
   }
 
   if (link === null) return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
-  if (link.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{linkExpiredMessage}</div></AuthPage>
+  if (link.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{linkExpiredMessage()}</div></AuthPage>
   if (link.kind === 'failed') return <AuthPage><div className="flash flash--error" role="alert">{link.message}</div></AuthPage>
 
   if (savedWithCode) {

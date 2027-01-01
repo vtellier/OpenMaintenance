@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { InviteLookupRequest } from '@generated/api/models/InviteLookupRequest'
 import type { InviteLookupResponse } from '@generated/api/models/InviteLookupResponse'
 import type { SignInRequest } from '@generated/api/models/SignInRequest'
@@ -13,20 +14,16 @@ import type { SessionCodeChecker, SessionCreator } from '@/lib/signIn'
 // The invite page (doc/gui/sign-in.md, "Invite page"; the rules are in
 // doc/accounts.md, "Invite links").
 
-export const inviteExpiredMessage =
-  'This invite has expired or was already used. Ask the person who sent it for a new one.'
+export const inviteExpiredMessage = () =>
+  i18n._('This invite has expired or was already used. Ask the person who sent it for a new one.')
 
 /** The hint under the Username field. */
 export const usernameHint = '3 to 32 characters: a–z, 0–9, . _ -'
 
 const usernameProblemMessage = 'A username has 3 to 32 characters: a–z, 0–9, . _ -'
 
-const usernameTakenMessage = 'This username is taken.'
-
 /** The `code` the backend gives for a username that is taken. */
 const usernameTakenCode = 'username_taken'
-
-const httpsMessage = httpsRefusedMessage()
 
 // Whatever the case: the server stores the username in lower case.
 const usernameRe = /^[a-z0-9._-]{3,32}$/i
@@ -53,7 +50,7 @@ export async function lookupInvite(token: string, api: InviteLookup, signal?: Ab
     const found = await api.lookupInvite({ inviteLookupRequest: { token } }, { signal })
     return { kind: 'ready', spaceName: found?.spaceName ?? null }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not check this invite. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: 'Could not check this invite. Try again.', https: httpsRefusedMessage() })
     if (failure.status === 404) return { kind: 'expired' }
     return { kind: 'failed', message: failure.message }
   }
@@ -73,7 +70,7 @@ export function inviteLead(spaceName: string | null): InviteLead {
 }
 
 export function alreadyMemberMessage(spaceName: string): string {
-  return `You are already a member of ${spaceName}.`
+  return i18n._('You are already a member of {spaceName}.', { spaceName })
 }
 
 /** The part of the generated AccountsApi that the invite page reads the session through. */
@@ -121,9 +118,9 @@ export async function acceptInvite(token: string, form: InviteForm, api: InviteU
     await api.useInvite({ useInviteRequest: { token, username: form.username, password: form.password } })
     return { kind: 'created' }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not create the account. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: 'Could not create the account. Try again.', https: httpsRefusedMessage() })
     if (failure.status === 404) return { kind: 'expired' }
-    if (failure.code === usernameTakenCode) return { kind: 'failed', field: 'username', message: usernameTakenMessage }
+    if (failure.code === usernameTakenCode) return { kind: 'failed', field: 'username', message: failure.message }
     return { kind: 'failed', field: 'form', message: failure.message }
   }
 }

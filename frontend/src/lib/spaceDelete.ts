@@ -1,5 +1,6 @@
 import { formatNumber } from '@/lib/locale'
 import { failureOf } from '@/lib/accountFailure'
+import { ownersOnlyText } from '@/lib/refusals'
 import { spaceGone } from '@/lib/spaces'
 
 // The space's delete page (doc/gui/spaces.md, "Delete page"). The page only renders.
@@ -65,7 +66,7 @@ export async function deleteSpace(slug: string, api: SpaceDeleter): Promise<stri
     await api.deleteSpace({ slug })
     return null
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not delete the space. Try again.', byStatus: { 403: 'Only an owner can do this.' } })
+    const failure = await failureOf(err, { fallback: 'Could not delete the space. Try again.', byStatus: { 403: ownersOnlyText() } })
     return failure.status === 404 ? spaceGone : failure.message
   }
 }

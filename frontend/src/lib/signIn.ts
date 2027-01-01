@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { SecondFactorCodeRequest } from '@generated/api/models/SecondFactorCodeRequest'
 import type { SignInRequest } from '@generated/api/models/SignInRequest'
 import { failureOf, httpsRefusedMessage } from '@/lib/accountFailure'
@@ -92,8 +93,8 @@ export async function signIn(form: SignInRequest, api: SessionCreator): Promise<
   } catch (err: unknown) {
     const failure = await failureOf(err, {
       fallback: 'Could not sign in. Try again.',
-      https: httpsRefusedMessage(' to sign in'),
-      byStatus: { 401: 'Wrong username or password.' },
+      https: httpsRefusedMessage(true),
+      byStatus: { 401: i18n._('Wrong username or password.') },
       serverReason: false,
     })
     return { kind: 'failed', message: failure.message, clearPassword: failure.status === 401 }
@@ -105,7 +106,7 @@ const wrongCodeCode = 'wrong_code'
 
 // The API says "Wrong code." alone (doc/accounts.md). A code works once, so
 // the page adds what someone who has just used one needs to know.
-const wrongSignInCodeMessage = 'Wrong code. If you just used a code, wait for the next one.'
+const wrongSignInCodeMessage = () => i18n._('Wrong code. If you just used a code, wait for the next one.')
 
 /** The part of the generated AccountsApi that the sign-in code goes through. */
 export interface SessionCodeChecker {
@@ -113,7 +114,7 @@ export interface SessionCodeChecker {
 }
 
 /** What the password step says after a code step that is gone. */
-export const codeStepExpiredMessage = 'The code step expired. Sign in again.'
+export const codeStepExpiredMessage = () => i18n._('The code step expired. Sign in again.')
 
 export type VerifyCodeResult =
   | { kind: 'signed-in' }
@@ -135,7 +136,7 @@ export async function verifySessionCode(code: string, api: SessionCodeChecker): 
     const wrongCode = failure.code === wrongCodeCode
     return {
       kind: 'failed',
-      message: wrongCode ? wrongSignInCodeMessage : failure.message,
+      message: wrongCode ? wrongSignInCodeMessage() : failure.message,
       clearCode: wrongCode,
     }
   }

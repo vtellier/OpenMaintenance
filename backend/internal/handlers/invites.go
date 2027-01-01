@@ -6,6 +6,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
@@ -46,7 +47,7 @@ func (h *Handler) CreateInvite(ctx echo.Context) error {
 	return ctx.JSON(http.StatusCreated, generated.CreatedInvite{Id: int(id), Token: token, ExpiresAt: expiresAt})
 }
 
-const noSuchInvite = "No such pending invite."
+var errNoSuchInvite = apierror.New(generated.ErrorCodeNoSuchInvite, "No such pending invite.", nil)
 
 // DeleteInvite cancels an invite: the admin's, by an admin, or one into a
 // space, by an owner of that space. A pending invite the caller may not know
@@ -59,37 +60,36 @@ func (h *Handler) DeleteInvite(ctx echo.Context, id int) error {
 	now := h.now()
 	invite, err := db.GetPendingInvite(h.DB, int64(id), now)
 	if errors.Is(err, db.ErrInviteInvalid) {
-		return notFound(ctx, noSuchInvite)
+		return refuse(ctx, http.StatusNotFound, errNoSuchInvite)
 	}
 	if err != nil {
 		return err
 	}
 	if invite.Space == nil {
 		if !use.Account.Admin {
-			return notFound(ctx, noSuchInvite)
+			return refuse(ctx, http.StatusNotFound, errNoSuchInvite)
 		}
 	} else {
 		member, err := db.FindMemberSpace(h.DB, use.Account.ID, invite.Space.Slug)
 		if errors.Is(err, db.ErrSpaceNotFound) {
-			return notFound(ctx, noSuchInvite)
+			return refuse(ctx, http.StatusNotFound, errNoSuchInvite)
 		}
 		if err != nil {
 			return err
 		}
 		if member.Role != db.RoleOwner {
-			return ctx.JSON(http.StatusForbidden, errorBody(ownersOnly))
+			return refuse(ctx, http.StatusForbidden, errOwnersOnly)
 		}
 	}
 	if err := db.CancelInvite(h.DB, int64(id), now); errors.Is(err, db.ErrInviteInvalid) {
-		return notFound(ctx, noSuchInvite)
+		return refuse(ctx, http.StatusNotFound, errNoSuchInvite)
 	} else if err != nil {
 		return err
 	}
 	return ctx.NoContent(http.StatusNoContent)
 }
 
-// inviteInvalid is the answer to a token that names no pending invite.
-const inviteInvalid = "This invite has expired or was already used. Ask the person who sent it for a new one."
+var errInviteExpired = apierror.New(generated.ErrorCodeInviteExpired, "This invite has expired or was already used. Ask the person who sent it for a new one.", nil)
 
 func (h *Handler) LookupInvite(ctx echo.Context) error {
 	var in generated.InviteLookupRequest
@@ -106,7 +106,7 @@ func (h *Handler) LookupInvite(ctx echo.Context) error {
 		return err
 	}
 	if !ok {
-		return ctx.JSON(http.StatusNotFound, errorBody(inviteInvalid))
+		return refuse(ctx, http.StatusNotFound, errInviteExpired)
 	}
 	h.linkValid(reservation)
 	out := generated.InviteLookupResponse{}
@@ -116,9 +116,7 @@ func (h *Handler) LookupInvite(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, out)
 }
 
-// usernameTakenCode is the code of a taken username in Use invite
-// (doc/accounts.md).
-const usernameTakenCode = "username_taken"
+var errUsernameTaken = apierror.New(generated.ErrorCodeUsernameTaken, "This username is taken.", nil)
 
 func (h *Handler) UseInvite(ctx echo.Context) error {
 	if refused, err := h.refusePlainHTTP(ctx); refused {
@@ -139,15 +137,15 @@ func (h *Handler) UseInvite(ctx echo.Context) error {
 		return err
 	}
 	if !ok {
-		return ctx.JSON(http.StatusNotFound, errorBody(inviteInvalid))
+		return refuse(ctx, http.StatusNotFound, errInviteExpired)
 	}
 	h.linkValid(reservation)
 	username, err := accounts.NormalizeUsername(in.Username)
 	if err != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
+		return refuse(ctx, http.StatusBadRequest, err)
 	}
 	if err := accounts.ValidatePassword(username, in.Password); err != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
+		return refuse(ctx, http.StatusBadRequest, err)
 	}
 	hash, err := accounts.HashPassword(in.Password)
 	if errors.Is(err, accounts.ErrBusy) {
@@ -163,13 +161,12 @@ func (h *Handler) UseInvite(ctx echo.Context) error {
 	}
 	token, expiresAt, err := db.UseInvite(h.DB, found.ID, username, hash, hadSession, now)
 	if errors.Is(err, db.ErrUsernameTaken) {
-		code := usernameTakenCode
-		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{Error: "This username is taken.", Code: &code})
+		return refuse(ctx, http.StatusBadRequest, errUsernameTaken)
 	}
 	if errors.Is(err, db.ErrInviteInvalid) {
 		// Used up since it was looked up: the token was not valid after all.
 		h.linkFailed(ctx, now)
-		return ctx.JSON(http.StatusNotFound, errorBody(inviteInvalid))
+		return refuse(ctx, http.StatusNotFound, errInviteExpired)
 	}
 	if err != nil {
 		return err

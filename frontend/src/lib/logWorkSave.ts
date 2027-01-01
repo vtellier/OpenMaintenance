@@ -142,7 +142,7 @@ export async function saveBatch(slug: string, interventions: InterventionInput[]
 /** The reason of a failed batch, and the refused job's place when the answer carries it. */
 async function batchRefusalOf(err: unknown): Promise<{ index: number | null, reason: string }> {
   const failure = await writeFailureOf(err)
-  if (failure.kind === 'signed-out') return { index: null, reason: signedOutMessage }
+  if (failure.kind === 'signed-out') return { index: null, reason: signedOutMessage() }
   if (failure.kind === 'unknown') return { index: null, reason: unknownOutcomeMessage('the history') }
   return { index: failure.index, reason: failure.reason ?? 'Failed to save the jobs' }
 }
@@ -207,7 +207,7 @@ async function storedNameOf(key: string, interventionId: number, api: LogWorkPho
 /** Why a photo was not added: the server's reason, or that the browser is signed out; none when the server gives none or nothing answers. */
 async function photoRefusalOf(err: unknown): Promise<string | undefined> {
   const failure = await writeFailureOf(err)
-  if (failure.kind === 'signed-out') return signedOutMessage
+  if (failure.kind === 'signed-out') return signedOutMessage()
   return failure.kind === 'refused' ? failure.reason ?? undefined : undefined
 }
 

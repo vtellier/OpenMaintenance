@@ -520,6 +520,10 @@ export function formatFileSize(bytes: number | undefined, locale: Locale = activ
   return `${formatter.format(shown)}${NBSP}${units[unit]}`
 }
 
+export function formatMegabytes(megabytes: number, locale: Locale = activeLocale()): string {
+  return `${formatNumber(megabytes, locale)}${NBSP}${FILE_SIZE_UNITS[locale.language][2]}`
+}
+
 /**
  * Format hours using the region's number separators with a no-break space before "h".
  * Rounds to nearest integer.

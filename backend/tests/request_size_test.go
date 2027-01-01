@@ -41,14 +41,14 @@ func TestRequestSize_OverTheLimitGets413(t *testing.T) {
 		url         string
 		contentType string
 		body        []byte
-		wantError   string
+		wantBody    string
 	}{
 		{"JSON body over 1 MB", "/api/spaces/my-space/equipments", echo.MIMEApplicationJSON,
-			[]byte(jsonBody), "the request is too large: at most 1 MB"},
+			[]byte(jsonBody), `{"code":"request_too_large","error":"the request is too large: at most 1 MB","params":{"max":1}}`},
 		{"document over 50 MB + 1 MB", "/api/equipments/" + itoa(eqID) + "/files", docType,
-			docBody, "file exceeds the 50 MB limit"},
+			docBody, `{"code":"file_too_large","error":"file exceeds the 50 MB limit","params":{"max":50}}`},
 		{"photo over 10 MB + 1 MB", "/api/interventions/" + itoa(invID) + "/files", photoType,
-			photoBody, "file exceeds the 10 MB limit"},
+			photoBody, `{"code":"file_too_large","error":"file exceeds the 10 MB limit","params":{"max":10}}`},
 	}
 	for _, tt := range tests {
 		for _, declared := range []bool{true, false} {
@@ -74,9 +74,8 @@ func TestRequestSize_OverTheLimitGets413(t *testing.T) {
 				if rec.Code != http.StatusRequestEntityTooLarge {
 					t.Fatalf("got %d, want 413 (%.200s)", rec.Code, rec.Body.String())
 				}
-				want := `{"error":"` + tt.wantError + `"}`
-				if got := strings.TrimSpace(rec.Body.String()); got != want {
-					t.Errorf("body = %s, want %s", got, want)
+				if got := strings.TrimSpace(rec.Body.String()); got != tt.wantBody {
+					t.Errorf("body = %s, want %s", got, tt.wantBody)
 				}
 				left, err := os.ReadDir(tmp)
 				if err != nil {

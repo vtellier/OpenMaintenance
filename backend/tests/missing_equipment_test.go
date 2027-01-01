@@ -25,7 +25,7 @@ func assertEquipmentNotFound(t *testing.T, code int, body string) {
 	if code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d (%s)", code, body)
 	}
-	if want := `{"error":"equipment not found"}`; body != want+"\n" && body != want {
+	if want := `{"code":"equipment_not_found","error":"equipment not found"}`; body != want+"\n" && body != want {
 		t.Errorf("body = %q, want %s", body, want)
 	}
 }

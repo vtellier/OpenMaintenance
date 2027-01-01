@@ -6,13 +6,15 @@ import (
 	"strings"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-const (
-	errGroupNameTaken = "A group with this name already exists"
-	errGroupNotFound  = "Group not found"
+var (
+	errGroupNameTaken = apierror.New(generated.ErrorCodeGroupNameTaken, "A group with this name already exists", nil)
+	errGroupNotFound  = apierror.New(generated.ErrorCodeGroupNotFound, "Group not found", nil)
 )
 
 func (h *Handler) ListGroups(ctx echo.Context, slug string) error {
@@ -103,7 +105,7 @@ func (h *Handler) DeleteGroup(ctx echo.Context, id int) error {
 	}
 	if err := dbpackage.DeleteGroup(h.DB, id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(404, map[string]string{"error": errGroupNotFound})
+			return refuse(ctx, 404, errGroupNotFound)
 		}
 		return err
 	}
@@ -117,7 +119,7 @@ func (h *Handler) DeleteGroup(ctx echo.Context, id int) error {
 // refusal, a 500).
 func (h *Handler) checkGroupName(ctx echo.Context, spaceID int64, name string, exceptID int) (refused bool, err error) {
 	if name == "" {
-		return true, ctx.JSON(400, map[string]string{"error": "Name is required"})
+		return true, refuse(ctx, 400, errNameRequired)
 	}
 	groups, err := dbpackage.ListGroups(h.DB, spaceID)
 	if err != nil {
@@ -125,7 +127,7 @@ func (h *Handler) checkGroupName(ctx echo.Context, spaceID int64, name string, e
 	}
 	for _, g := range groups {
 		if g.ID != exceptID && strings.EqualFold(g.Name, name) {
-			return true, ctx.JSON(409, map[string]string{"error": errGroupNameTaken})
+			return true, refuse(ctx, 409, errGroupNameTaken)
 		}
 	}
 	return false, nil

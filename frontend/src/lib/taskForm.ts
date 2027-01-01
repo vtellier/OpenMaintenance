@@ -1,6 +1,7 @@
 import { TaskInput } from '@generated/api/models/TaskInput'
 import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { TaskRow } from '@/lib/rows'
+import { codedRefusal } from '@/lib/format'
 import { signedOutOr, unknownOutcomeMessage, writeFailureOf } from '@/lib/writeFailure'
 
 // The task form on Equipment detail (Add task and Edit task): its values, how
@@ -135,8 +136,9 @@ export interface TaskSaver {
 /** What a save of the task form resolves to. */
 export interface TaskSaveResult {
   /**
-   * Why the save failed, never the backend's reason, or that it is not known
-   * whether it saved; null when it saved.
+   * Why the save failed, in the app's words for a refusal it knows and never
+   * the backend's sentence, or that it is not known whether it saved; null
+   * when it saved.
    */
   failure: string | null
   /** The id of the task a new task created, whose page opens; null for an edit. */
@@ -159,10 +161,11 @@ export async function saveTask(form: TaskFormValues, ctx: TaskFormContext, slug:
     return { failure: null, newTaskId: null }
   } catch (err: unknown) {
     const isNew = taskId == null
+    const coded = await codedRefusal(err)
     if ((await writeFailureOf(err)).kind === 'unknown') {
       return { failure: unknownOutcomeMessage(isNew ? 'the maintenance program' : 'the task'), newTaskId: null }
     }
-    return { failure: signedOutOr(err, isNew ? 'Failed to add task' : 'Failed to update task'), newTaskId: null }
+    return { failure: signedOutOr(err, coded ?? (isNew ? 'Failed to add task' : 'Failed to update task')), newTaskId: null }
   }
 }
 
@@ -208,14 +211,15 @@ export interface TaskDeleter {
 
 /**
  * Deletes the task, with its interventions (the backend cascades). Resolves
- * to null on success, or to the message to show: "Failed to delete task"
- * whatever the backend says, or that the browser is signed out.
+ * to null on success, or to the message to show: the refusal when it
+ * carries a code, "Failed to delete task" otherwise, or that the browser is
+ * signed out.
  */
 export async function deleteTask(taskId: number, api: TaskDeleter): Promise<string | null> {
   try {
     await api.deleteTask({ id: taskId })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to delete task')
+    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete task')
   }
 }

@@ -2,7 +2,7 @@ import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
 import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { decommissioningDateAllowed } from '@/lib/decommissioning'
-import { extractErrorMessage, formatHours } from '@/lib/format'
+import { codedRefusal, extractErrorMessage, formatHours } from '@/lib/format'
 import { EquipmentRow, toTaskRow } from '@/lib/rows'
 import { signedOutOr, writeFailureMessage } from '@/lib/writeFailure'
 
@@ -240,15 +240,15 @@ export interface EquipmentDeleter {
 /**
  * Deletes the equipment, with its tasks, interventions and files (the
  * backend cascades). Resolves to null on success, or to the message to show:
- * "Failed to delete equipment" whatever the backend says, or that the browser
- * is signed out.
+ * the refusal when it carries a code, "Failed to delete equipment"
+ * otherwise, or that the browser is signed out.
  */
 export async function deleteEquipment(equipmentId: number, api: EquipmentDeleter): Promise<string | null> {
   try {
     await api.deleteEquipment({ id: equipmentId })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to delete equipment')
+    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete equipment')
   }
 }
 

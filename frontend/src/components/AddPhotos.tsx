@@ -33,7 +33,7 @@ export function useAddPhotos(owner: Pick<PhotoOwner, 'upload'>, reload: (afterFa
     // Reloaded even when every photo failed: an answer can be lost once the
     // photo is stored (#343). Not when signed out: a read answered 401 leaves
     // the page (#349).
-    if (!reasons.includes(signedOutMessage)) await reload(reasons.length > 0)
+    if (!reasons.includes(signedOutMessage())) await reload(reasons.length > 0)
     input.value = ''
   }
 

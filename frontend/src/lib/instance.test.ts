@@ -170,8 +170,8 @@ describe('setAdmin', () => {
   })
 
   it('says the instance needs an admin on a 409', async () => {
-    expect(await setAdmin('bob', true, api(answer(409, { error: 'x' })))).toBe(lastAdminMessage)
-    expect(lastAdminMessage).toBe('The instance needs at least one admin.')
+    expect(await setAdmin('bob', true, api(answer(409, { error: 'x' })))).toBe(lastAdminMessage())
+    expect(lastAdminMessage()).toBe('The instance needs at least one admin.')
   })
 
   it('says the account is gone on a 404, and gives the server reason otherwise', async () => {
@@ -214,7 +214,7 @@ describe('removeAccount', () => {
 
   it('says the instance needs an admin on a 409 that gives no reason', async () => {
     const refuse = { async deleteAccount(): Promise<never> { throw new ResponseError(new Response('', { status: 409 })) } }
-    expect(await removeAccount('alice', refuse)).toBe(lastAdminMessage)
+    expect(await removeAccount('alice', refuse)).toBe(lastAdminMessage())
   })
 })
 

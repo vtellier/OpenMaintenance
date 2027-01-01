@@ -3,12 +3,14 @@
 package spaces
 
 import (
-	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -71,15 +73,16 @@ func trimDash(s string) string { return strings.Trim(s, "-") }
 // nil: 2 to 40 characters, a-z, 0-9 and "-", not at the start or the end.
 func ValidateSlug(slug string) error {
 	if len(slug) < MinSlugLength || len(slug) > MaxSlugLength {
-		return errors.New("The address needs 2 to 40 characters.")
+		return apierror.New(generated.ErrorCodeSpaceAddressLength, fmt.Sprintf("The address needs %d to %d characters.", MinSlugLength, MaxSlugLength),
+			apierror.Params{"min": MinSlugLength, "max": MaxSlugLength})
 	}
 	for _, r := range slug {
 		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
-			return errors.New("The address can only have the letters a to z in lower case, digits and -.")
+			return apierror.New(generated.ErrorCodeSpaceAddressCharacters, "The address can only have the letters a to z in lower case, digits and -.", nil)
 		}
 	}
 	if slug[0] == '-' || slug[len(slug)-1] == '-' {
-		return errors.New("The address cannot start or end with -.")
+		return apierror.New(generated.ErrorCodeSpaceAddressDash, "The address cannot start or end with -.", nil)
 	}
 	return nil
 }
@@ -89,10 +92,10 @@ func ValidateSlug(slug string) error {
 func ValidateName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", errors.New("Name is required")
+		return "", apierror.New(generated.ErrorCodeSpaceNameRequired, "Name is required", nil)
 	}
 	if utf8.RuneCountInString(name) > MaxNameLength {
-		return "", errors.New("Name needs at most 100 characters.")
+		return "", apierror.New(generated.ErrorCodeSpaceNameTooLong, fmt.Sprintf("Name needs at most %d characters.", MaxNameLength), apierror.Params{"max": MaxNameLength})
 	}
 	return name, nil
 }

@@ -3,7 +3,7 @@ import { ResponseError } from '@generated/api/runtime'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
-import { UNDO_CHANGED_SINCE, nextDateText, resultLines, undoBatch } from '@/lib/logWorkResult'
+import { nextDateText, resultLines, undoBatch } from '@/lib/logWorkResult'
 import type { LogWorkUndoApi } from '@/lib/logWorkResult'
 
 // The rules of Log work's result and Undo (doc/gui/interventions.md, "The
@@ -112,8 +112,7 @@ describe('undoBatch: the token sent back as it is', () => {
         throw new ResponseError(new Response(JSON.stringify({ error: 'Something changed since' }), { status: 409 }))
       },
     }
-    expect(await undoBatch('my-space', token, api)).toBe(UNDO_CHANGED_SINCE)
-    expect(UNDO_CHANGED_SINCE).toBe('Something changed since. Delete these jobs from the history instead.')
+    expect(await undoBatch('my-space', token, api)).toBe('Something changed since. Delete these jobs from the history instead.')
   })
 
   it('gives the server\'s reason for another refusal, and a fallback when nothing answers', async () => {
