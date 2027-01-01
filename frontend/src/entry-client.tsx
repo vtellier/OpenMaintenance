@@ -7,17 +7,12 @@ import { routeToPage } from '@/page'
 import { getStoredTheme, applyTheme } from '@/theme'
 import { 
   getFirstPaintLocale, 
-  setStoredLanguage, 
-  setStoredRegion,
-  localeInLanguage,
   accountDiffersFromBrowser,
   copyAccountToBrowser,
   prepareAccountLanguageChange,
-  getEffectiveLocale,
   type Language,
   type Region,
   type AccountLocale,
-  type DetectedLocale,
 } from '@/lib/locale'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -33,20 +28,7 @@ const MESSAGES: Record<Language, Messages> = {
   es: esMessages,
 }
 
-// Global reference to the changeLanguage function (for testing)
-let changeLanguageGlobal: ((language: Language) => void) | null = null
-
-/**
- * Change the language without reload.
- * This function is exported for use by components that need to trigger language changes.
- */
-export function changeLanguage(language: Language): void {
-  if (changeLanguageGlobal) {
-    changeLanguageGlobal(language)
-  } else {
-    console.warn('changeLanguage called before app initialization')
-  }
-}
+let redrawApp: (() => void) | null = null
 
 const PUBLIC_PATHNAMES = new Set(['/sign-in', '/set-password', '/invite'])
 
@@ -80,16 +62,15 @@ async function activateAccountLocaleAfterPaint(): Promise<void> {
         // Prepare the new locale (updates html lang and returns locale)
         const newLocale = prepareAccountLanguageChange(accountLocale)
         
-        // Load and activate the new locale
-        const language = newLocale.language
-        i18n.loadAndActivate({
-          locale: newLocale.bcp47,
-          messages: MESSAGES[language],
-        })
-        
-        // Force re-render with new locale
-        if (changeLanguageGlobal) {
-          changeLanguageGlobal(language)
+        if (newLocale.bcp47 !== i18n.locale) {
+          // Load and activate the new locale
+          i18n.loadAndActivate({
+            locale: newLocale.bcp47,
+            messages: MESSAGES[newLocale.language],
+          })
+
+          // Force re-render with new locale
+          redrawApp?.()
         }
       }
     }
@@ -100,7 +81,7 @@ async function activateAccountLocaleAfterPaint(): Promise<void> {
 
 // Initialize Lingui i18n and render the app
 async function main(): Promise<void> {
-  // Get the locale for first paint (browser saved choice only)
+  // Get the locale for first paint (saved choice, else the browser's languages)
   const firstPaintLocale = getFirstPaintLocale()
 
   // Load and activate the initial locale with its messages
@@ -125,31 +106,14 @@ async function main(): Promise<void> {
   function AppWithLocale() {
     const [localeKey, setLocaleKey] = useState(0)
 
-    // Function to change language without reload
-    const changeLanguageFn = useCallback((language: Language) => {
-      // Update storage
-      setStoredLanguage(language)
-      
-      // Update html lang attribute
-      document.documentElement.lang = language
-      
-      // Load and activate the new locale, in the saved region
-      i18n.loadAndActivate({
-        locale: localeInLanguage(language).bcp47,
-        messages: MESSAGES[language],
-      })
-      
-      // Force re-render by changing the key
-      setLocaleKey(prev => prev + 1)
-    }, [])
+    const redraw = useCallback(() => setLocaleKey(prev => prev + 1), [])
 
-    // Set global reference for the changeLanguage function
     useEffect(() => {
-      changeLanguageGlobal = changeLanguageFn
+      redrawApp = redraw
       return () => {
-        changeLanguageGlobal = null
+        redrawApp = null
       }
-    }, [changeLanguageFn])
+    }, [redraw])
 
     return (
       <StrictMode>

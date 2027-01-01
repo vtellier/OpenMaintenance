@@ -209,87 +209,62 @@ describe('locale', () => {
   })
 
   describe('detectLocale', () => {
-    it('falls back to English when nothing is stored or detected', () => {
-      vi.stubGlobal('navigator', { languages: [] })
-      const locale = detectLocale([])
-      expect(locale.language).toBe('en')
-      expect(locale.region).toBe('US')
-      expect(locale.bcp47).toBe('en-US')
+    const cases: [string, string[], string][] = [
+      ['nothing listed', [], 'en-US'],
+      ['French', ['fr-FR'], 'fr-FR'],
+      ['a regional variant of French', ['fr-CA'], 'fr-CA'],
+      ['a regional variant of Spanish', ['es-MX', 'es'], 'es-MX'],
+      ['a language with no region', ['fr'], 'fr-FR'],
+      ['German then French', ['de', 'fr'], 'fr-FR'],
+      ['German with its region then French', ['de-DE', 'fr'], 'fr-DE'],
+      ['no language the app speaks', ['ja-JP'], 'en-JP'],
+      ['a tag with a numeric region', ['es-419'], 'es-ES'],
+      ['English with its region', ['en-GB', 'en'], 'en-GB'],
+    ]
+
+    it.each(cases)('follows the browser with no choice: %s', (_, languages, bcp47) => {
+      vi.stubGlobal('navigator', { languages })
+      expect(detectLocale().bcp47).toBe(bcp47)
+      expect(getFirstPaintLocale().bcp47).toBe(bcp47)
+      expect(getEffectiveLocale(null).bcp47).toBe(bcp47)
+      expect(getEffectiveLocale({ language: null, region: null }).bcp47).toBe(bcp47)
     })
 
-    it('uses saved language over browser detection (browser detection disabled in slice 1)', () => {
-      // Browser has French, but saved language is Spanish
+    it('saves nothing of what it detects', () => {
+      vi.stubGlobal('navigator', { languages: ['fr-CA'] })
+      getFirstPaintLocale()
+      getEffectiveLocale({ language: null, region: null })
+      expect(getStoredLanguage()).toBeNull()
+      expect(getStoredRegion()).toBeNull()
+    })
+
+    it('puts the saved language before the browser language', () => {
       vi.stubGlobal('navigator', { languages: ['fr-FR'] })
       setStoredLanguage('es')
-      const locale = detectLocale(['fr-FR'])
-      expect(locale.language).toBe('es') // Saved language takes priority
-      expect(locale.region).toBe('ES') // Default region for Spanish (no browser detection)
+      expect(detectLocale().bcp47).toBe('es-FR')
     })
 
-    it('uses English when no saved choice (browser detection disabled in slice 1)', () => {
-      vi.stubGlobal('navigator', { languages: ['fr-FR'] })
-      const locale = detectLocale(['fr-FR'])
-      expect(locale.language).toBe('en')
-      expect(locale.region).toBe('US')
-    })
-
-    it('uses saved region with English when no saved language', () => {
+    it('puts the saved region before the browser region', () => {
       vi.stubGlobal('navigator', { languages: ['fr-CA'] })
       setStoredRegion('FR')
-      const locale = detectLocale(['fr-CA'])
-      expect(locale.language).toBe('en')
-      expect(locale.region).toBe('FR')
+      expect(detectLocale().bcp47).toBe('fr-FR')
     })
 
-    it('uses English with default region when no saved choice (browser detection disabled in slice 1)', () => {
+    it('puts the account choice before the saved choice and the browser', () => {
       vi.stubGlobal('navigator', { languages: ['fr-CA'] })
-      const locale = detectLocale(['fr-CA'])
-      expect(locale.language).toBe('en')
-      expect(locale.region).toBe('US')
+      setStoredLanguage('en')
+      setStoredRegion('GB')
+      expect(getEffectiveLocale({ language: 'es', region: 'MX' }).bcp47).toBe('es-MX')
     })
 
-    it('uses English with default region when browser language has no region', () => {
-      vi.stubGlobal('navigator', { languages: ['fr'] })
-      const locale = detectLocale(['fr'])
-      expect(locale.language).toBe('en')
-      expect(locale.region).toBe('US')
+    it('completes an account that chose only its language from the browser', () => {
+      vi.stubGlobal('navigator', { languages: ['en-GB'] })
+      expect(getEffectiveLocale({ language: 'fr', region: null }).bcp47).toBe('fr-GB')
     })
 
-    it('uses English when browser languages are German then French (browser detection disabled in slice 1)', () => {
-      vi.stubGlobal('navigator', { languages: ['de-DE', 'fr-FR'] })
-      const locale = detectLocale(['de-DE', 'fr-FR'])
-      expect(locale.language).toBe('en')
-      expect(locale.region).toBe('US')
-    })
-
-    it('uses English when browser language is fr-CA (browser detection disabled in slice 1)', () => {
-      vi.stubGlobal('navigator', { languages: ['fr-CA'] })
-      const locale = detectLocale(['fr-CA'])
-      expect(locale.language).toBe('en')
-      expect(locale.region).toBe('US')
-    })
-
-    it('handles unknown language by falling back to English', () => {
-      vi.stubGlobal('navigator', { languages: ['de-DE', 'ja-JP'] })
-      const locale = detectLocale(['de-DE', 'ja-JP'])
-      expect(locale.language).toBe('en')
-      expect(locale.region).toBe('US')
-    })
-
-    it('combines saved language with default region (browser detection disabled in slice 1)', () => {
-      vi.stubGlobal('navigator', { languages: ['fr-CA'] })
-      setStoredLanguage('fr')
-      const locale = detectLocale(['fr-CA'])
-      expect(locale.language).toBe('fr')
-      expect(locale.region).toBe('FR') // Default region for French
-    })
-
-    it('combines English with saved region when no saved language', () => {
-      vi.stubGlobal('navigator', { languages: ['fr-FR'] })
-      setStoredRegion('CA')
-      const locale = detectLocale(['fr-FR'])
-      expect(locale.language).toBe('en')
-      expect(locale.region).toBe('CA')
+    it('completes an account that chose only its region from the browser', () => {
+      vi.stubGlobal('navigator', { languages: ['es-ES'] })
+      expect(getEffectiveLocale({ language: null, region: 'CA' }).bcp47).toBe('es-CA')
     })
   })
 
