@@ -1,5 +1,12 @@
+import { i18n } from '@lingui/core'
 import type { Task } from '@generated/api/models/Task'
 import type { CalendarDate } from '@/lib/calendar-date'
+import {
+  daysLateOnText, daysLateText, dueNowSentence, dueNowText, dueTodaySentence, dueTodayText, expiredOnText, expiredText,
+  expiresTodaySentence, expiresTodayText, hoursOverAtText, hoursOverText, noDateSentence, noDateText, totalHoursText,
+} from '@/lib/dueText'
+import { statusBadge } from '@/lib/equipmentGroups'
+import type { MissingValue } from '@/lib/incomplete'
 import { expiresOnDateText, expiresOnText, hoursLeftText, nextHoursText, nextOnText, spanOfDays } from '@/lib/durationText'
 import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import type { Locale } from '@/lib/locale'
@@ -43,14 +50,6 @@ export interface TimingOptions {
   locale?: Locale
 }
 
-// What an incomplete task lacks, in words (doc/gui/dashboard.md, "What a task
-// lacks"), in the API's order of `missing`.
-const LACKS_SENTENCE: Record<string, string> = {
-  expiry_date: "It may have expired: the app doesn't know its expiry date.",
-  date_baseline: "It may be overdue: the app doesn't know when it was last done.",
-  hours_reading: "It may be overdue: the app doesn't know the hour meter's reading.",
-}
-
 /**
  * The timing text of a task, or null when it has no due status: its equipment
  * is decommissioned, and its tasks are never due. An overdue task reads how
@@ -63,7 +62,7 @@ export function timingText(task: TimingInput, options: TimingOptions = {}): Timi
   if (status == null) return null
   const color: TimingColor = status === 'overdue' ? 'late' : status === 'ok' ? 'muted' : 'warning'
   if (status === 'incomplete') {
-    return { color, short: 'May be overdue', long: lacksSentences(task.missing) }
+    return { color, short: statusBadge('incomplete').label, long: lacksSentences(task.missing) }
   }
   return status === 'overdue' ? overdueText(task, color, options) : aheadText(task, color, options)
 }
@@ -76,22 +75,21 @@ function overdueText(task: TimingInput, color: TimingColor, options: TimingOptio
     // Overdue means the due date is reached: a positive amount cannot drive it.
     if (days == null || days > 0) return null
     if (task.dueTrigger === 'months') {
-      if (days === 0) return { color, short: 'Due today', long: 'Due today.' }
-      const late = countDays(-days) + ' late'
-      return { color, short: late, long: date ? `${late}. It was due on ${date}.` : late }
+      if (days === 0) return { color, short: dueTodayText(), long: dueTodaySentence() }
+      const late = daysLateText(-days)
+      return { color, short: late, long: date ? daysLateOnText(-days, date) : late }
     }
-    if (days === 0) return { color, short: 'Expires today', long: 'Expires today.' }
-    const expired = 'Expired ' + countDays(-days) + ' ago'
-    return { color, short: expired, long: date ? `${expired}, on ${date}.` : expired }
+    if (days === 0) return { color, short: expiresTodayText(), long: expiresTodaySentence() }
+    const expired = expiredText(-days)
+    return { color, short: expired, long: date ? expiredOnText(-days, date) : expired }
   }
   if (task.dueTrigger === 'hours') {
     if (task.dueInHours == null) return null
     const hours = Math.round(task.dueInHours)
     if (hours > 0) return null
-    const at = atHours(task.nextDueHours, options.totalHours)
-    if (hours === 0) return { color, short: 'Due now', long: at ? `Due now, at ${at}.` : 'Due now.' }
-    const over = formatHours(-hours) + ' over'
-    return { color, short: over, long: at ? `${over}. It was due at ${at}.` : over }
+    if (hours === 0) return { color, short: dueNowText(), long: dueNowSentence(task.nextDueHours, options.totalHours) }
+    const over = hoursOverText(-hours)
+    return { color, short: over, long: task.nextDueHours == null ? over : hoursOverAtText(-hours, task.nextDueHours, options.totalHours) }
   }
   return null
 }
@@ -100,7 +98,7 @@ function overdueText(task: TimingInput, color: TimingColor, options: TimingOptio
 function aheadText(task: TimingInput, color: TimingColor, options: TimingOptions): TimingText | null {
   // No driving trigger: a task counted in hours, done but never with a reading.
   if (task.dueTrigger == null) {
-    return { color, short: 'No date yet', long: "No date yet: log it once with the hour meter's reading." }
+    return { color, short: noDateText(), long: noDateSentence() }
   }
   const date = formatCalendarDate(task.nextDueDate, options.now, options.locale ?? detectLocale())
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
@@ -117,15 +115,19 @@ function aheadText(task: TimingInput, color: TimingColor, options: TimingOptions
 
 /** Everything an incomplete task lacks, one sentence after the other. */
 function lacksSentences(missing: Task['missing']): string {
-  return (missing ?? []).map(code => LACKS_SENTENCE[code] ?? '').join(' ')
+  return (missing ?? []).map(lackSentence).join(' ')
+}
+
+function lackSentence(code: MissingValue): string {
+  switch (code) {
+    case 'expiry_date': return i18n._("It may have expired: the app doesn't know its expiry date.")
+    case 'date_baseline': return i18n._("It may be overdue: the app doesn't know when it was last done.")
+    case 'hours_reading': return i18n._("It may be overdue: the app doesn't know the hour meter's reading.")
+  }
 }
 
 /** "480 h", in total hours and saying so on an equipment with a replacement; '' when unknown. */
 export function atHours(nextDueHours: number | null | undefined, totalHours: boolean | undefined): string {
   if (nextDueHours == null) return ''
-  return formatHours(nextDueHours) + (totalHours ? ' total' : '')
-}
-
-function countDays(days: number): string {
-  return days === 1 ? '1 day' : days + ' days'
+  return totalHours ? totalHoursText(nextDueHours) : formatHours(nextDueHours)
 }

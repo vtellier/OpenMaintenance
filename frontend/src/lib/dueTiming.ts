@@ -1,6 +1,6 @@
 import { Task } from '@generated/api/models/Task'
+import { daysLateText, dueNowText, dueTodayText, expiredText, expiresTodayText, hoursOverText } from '@/lib/dueText'
 import { dueInHoursText, dueInText, expiresInText, spanOfDays } from '@/lib/durationText'
-import { formatHours } from '@/lib/format'
 import { missingText } from '@/lib/incomplete'
 
 // Timing text of a task's due status (doc/gui/design.md, "Words on screen"
@@ -16,25 +16,21 @@ export function dueTimingText(task: Pick<Task, 'dueStatus' | 'missing' | 'dueTri
   if (task.dueTrigger === 'months') {
     const days = task.dueInDays
     if (days == null) return ''
-    if (days === 0) return 'Due today'
-    if (days < 0) return countDays(-days) + ' late'
+    if (days === 0) return dueTodayText()
+    if (days < 0) return daysLateText(-days)
     return dueInText(spanOfDays(days))
   }
   if (task.dueTrigger === 'expiry') {
     const days = task.dueInDays
     if (days == null) return ''
-    if (days === 0) return 'Expires today'
-    if (days < 0) return 'Expired ' + countDays(-days) + ' ago'
+    if (days === 0) return expiresTodayText()
+    if (days < 0) return expiredText(-days)
     return expiresInText(spanOfDays(days))
   }
   if (task.dueTrigger === 'hours' && task.dueInHours != null) {
     const hours = Math.round(task.dueInHours)
-    if (hours === 0) return 'Due now'
-    return hours < 0 ? formatHours(-hours) + ' over' : dueInHoursText(hours)
+    if (hours === 0) return dueNowText()
+    return hours < 0 ? hoursOverText(-hours) : dueInHoursText(hours)
   }
   return ''
-}
-
-function countDays(days: number): string {
-  return days === 1 ? '1 day' : days + ' days'
 }

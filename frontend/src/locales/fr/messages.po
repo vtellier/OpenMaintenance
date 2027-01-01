@@ -140,6 +140,96 @@ msgid "Delete {0}?"
 msgstr "Supprimer {0} ?"
 
 #. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} day late} other {{amount} days late}}"
+msgstr "{count, plural, one {{amount} jour en retard} many {{amount} de jours en retard} other {{amount} jours en retard}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} day late. It was due on {date}.} other {{amount} days late. It was due on {date}.}}"
+msgstr "{count, plural, one {{amount} jour en retard (échéance le {date}).} many {{amount} de jours en retard (échéance le {date}).} other {{amount} jours en retard (échéance le {date}).}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Expired {amount} day ago} other {Expired {amount} days ago}}"
+msgstr "{count, plural, one {Expiré il y a {amount} jour} many {Expiré il y a {amount} de jours} other {Expiré il y a {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Expired {amount} day ago, on {date}.} other {Expired {amount} days ago, on {date}.}}"
+msgstr "{count, plural, one {Expiré il y a {amount} jour (le {date}).} many {Expiré il y a {amount} de jours (le {date}).} other {Expiré il y a {amount} jours (le {date}).}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{hours} over} other {{hours} over}}"
+msgstr "{count, plural, one {{hours} en retard} many {{hours} en retard} other {{hours} en retard}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{hours} over. It was due at {reading} total.} other {{hours} over. It was due at {reading} total.}}"
+msgstr "{count, plural, one {{hours} en retard. Échéance à {reading} au total.} many {{hours} en retard. Échéance à {reading} au total.} other {{hours} en retard. Échéance à {reading} au total.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{hours} over. It was due at {reading}.} other {{hours} over. It was due at {reading}.}}"
+msgstr "{count, plural, one {{hours} en retard. Échéance à {reading}.} many {{hours} en retard. Échéance à {reading}.} other {{hours} en retard. Échéance à {reading}.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due today"
+msgstr "À faire aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due today."
+msgstr "À faire aujourd'hui."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Expires today"
+msgstr "Expire aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Expires today."
+msgstr "Expire aujourd'hui."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due now"
+msgstr "À faire maintenant"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due now."
+msgstr "À faire maintenant."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due now, at {reading} total."
+msgstr "À faire maintenant, à {reading} au total."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due now, at {reading}."
+msgstr "À faire maintenant, à {reading}."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{hours} total"
+msgstr "{hours} au total"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "No date yet"
+msgstr "Aucune date pour l'instant"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "No date yet: log it once with the hour meter's reading."
+msgstr "Aucune date pour l'instant : enregistrez-le une fois avec le relevé du compteur d'heures."
+
+#. js-lingui-explicit-id
 #: src/lib/durationText.ts
 msgid "never"
 msgstr "jamais"
@@ -380,9 +470,44 @@ msgid "{count, plural, one {Too many attempts. Try again in {amount} minute.} ot
 msgstr "{count, plural, one {Trop de tentatives. Réessayez dans {amount} minute.} many {Trop de tentatives. Réessayez dans {amount} de minutes.} other {Trop de tentatives. Réessayez dans {amount} minutes.}}"
 
 #. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+msgid "Overdue"
+msgstr "En retard"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+msgid "May be overdue"
+msgstr "Peut être en retard"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+msgid "Due soon"
+msgstr "Bientôt dû"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+msgid "OK"
+msgstr "OK"
+
+#. js-lingui-explicit-id
 #: src/lib/hourMeters.ts
 msgid "{name}, no reading yet"
 msgstr "{name}, pas encore de relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/incomplete.ts
+msgid "no expiry date"
+msgstr "pas de date d'expiration"
+
+#. js-lingui-explicit-id
+#: src/lib/incomplete.ts
+msgid "never done, no in-service date"
+msgstr "jamais fait, pas de date d'entrée en service"
+
+#. js-lingui-explicit-id
+#: src/lib/incomplete.ts
+msgid "no hour meter reading"
+msgstr "pas de relevé du compteur d'heures"
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts
@@ -393,6 +518,21 @@ msgstr "Espace introuvable."
 #: src/lib/spaces.ts
 msgid "This space does not exist, or you are not a member of it."
 msgstr "Cet espace n'existe pas ou vous n'en faites pas partie."
+
+#. js-lingui-explicit-id
+#: src/lib/timingText.ts
+msgid "It may have expired: the app doesn't know its expiry date."
+msgstr "Il peut avoir expiré : l'application ne connaît pas sa date d'expiration."
+
+#. js-lingui-explicit-id
+#: src/lib/timingText.ts
+msgid "It may be overdue: the app doesn't know when it was last done."
+msgstr "Il peut être en retard : l'application ne sait pas quand il a été fait la dernière fois."
+
+#. js-lingui-explicit-id
+#: src/lib/timingText.ts
+msgid "It may be overdue: the app doesn't know the hour meter's reading."
+msgstr "Il peut être en retard : l'application ne connaît pas le relevé du compteur d'heures."
 
 #. js-lingui-explicit-id
 #. placeholder {0}: path

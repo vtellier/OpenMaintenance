@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { Task } from '@generated/api/models/Task'
 
@@ -12,15 +13,17 @@ export type MissingValue = NonNullable<Task['missing']>[number]
 type MissingTask = Pick<Task, 'dueStatus' | 'missing'>
 type MissingEquipment = Pick<Equipment, 'missing'>
 
-const MISSING_TEXT: Record<MissingValue, string> = {
-  expiry_date: 'no expiry date',
-  date_baseline: 'never done, no in-service date',
-  hours_reading: 'no hour meter reading',
+function lackText(code: MissingValue): string {
+  switch (code) {
+    case 'expiry_date': return i18n._('no expiry date')
+    case 'date_baseline': return i18n._('never done, no in-service date')
+    case 'hours_reading': return i18n._('no hour meter reading')
+  }
 }
 
 /** Everything an incomplete task lacks, in the API's order: "never done, no in-service date · no hour meter reading". */
 export function missingText(task: Pick<Task, 'missing'>): string {
-  return (task.missing ?? []).map(code => MISSING_TEXT[code]).join(' · ')
+  return (task.missing ?? []).map(lackText).join(' · ')
 }
 
 /** Whether the equipment itself lacks its hour-meter reading. Never when it is decommissioned: the API then names nothing. */

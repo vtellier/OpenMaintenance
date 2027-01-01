@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { Equipment } from '@generated/api/models/Equipment'
 import { Group } from '@generated/api/models/Group'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
@@ -102,16 +103,25 @@ function compareNames(a: string | undefined, b: string | undefined): number {
 
 export type EquipmentStatus = 'overdue' | 'incomplete' | 'due_soon' | 'ok'
 
-const STATUS_BADGES: Record<EquipmentStatus, { label: string; className: string }> = {
-  overdue: { label: 'Overdue', className: 'due-indicator due-indicator--overdue' },
-  incomplete: { label: 'May be overdue', className: 'due-indicator due-indicator--incomplete' },
-  due_soon: { label: 'Due soon', className: 'due-indicator due-indicator--due-soon' },
-  ok: { label: 'OK', className: 'due-indicator due-indicator--ok' },
+const STATUS_CLASSES: Record<EquipmentStatus, string> = {
+  overdue: 'due-indicator due-indicator--overdue',
+  incomplete: 'due-indicator due-indicator--incomplete',
+  due_soon: 'due-indicator due-indicator--due-soon',
+  ok: 'due-indicator due-indicator--ok',
+}
+
+function statusLabel(status: EquipmentStatus): string {
+  switch (status) {
+    case 'overdue': return i18n._('Overdue')
+    case 'incomplete': return i18n._('May be overdue')
+    case 'due_soon': return i18n._('Due soon')
+    case 'ok': return i18n._('OK')
+  }
 }
 
 /** The badge a task's status shows on its row: its label and its class (its color). */
 export function statusBadge(status: EquipmentStatus): { label: string; className: string } {
-  return STATUS_BADGES[status]
+  return { label: statusLabel(status), className: STATUS_CLASSES[status] }
 }
 
 // A History equipment filter: one equipment, or every equipment of a group.

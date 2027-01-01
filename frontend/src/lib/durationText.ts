@@ -20,7 +20,7 @@ function activeLocale(): Locale {
   return { language, region: region && SUPPORTED_REGIONS.includes(region) ? region : LANGUAGE_REGION[language] }
 }
 
-function counted<V extends object>(count: number, values?: V): V & { count: number, amount: string } {
+export function counted<V extends object>(count: number, values?: V): V & { count: number, amount: string } {
   return { ...values as V, count, amount: formatNumber(count, activeLocale()) }
 }
 
