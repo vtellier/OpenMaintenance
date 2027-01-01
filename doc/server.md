@@ -106,7 +106,7 @@ The server sets the short values. The upload handlers extend both the read and t
 | Photo upload (`POST /api/interventions/{id}/files`, `POST /api/tasks/{id}/files`) | 10 MB + 1 MB |
 | Every other route | 1 MB |
 
-- **The limit is enforced while reading, before the form is parsed.** A larger body is cut off at the limit and gets `413`, e.g. `{"error": "file exceeds the 50 MB limit"}`.
+- **The limit is enforced while reading, before the form is parsed.** A larger body is cut off at the limit and gets `413`, e.g. `{"error": "file exceeds the 50 MB limit", "code": "file_too_large", "params": {"max": 50}}` ([localisation.md](./localisation.md#what-the-server-refuses)).
 - **No temp file is left behind.**
 - The checks of `attachments` on the file's own size stay as they are.
 
