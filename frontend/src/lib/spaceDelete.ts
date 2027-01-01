@@ -28,7 +28,6 @@ export function deleteCountsOf(
   }
 }
 
-/** Where a count sits in the delete sentence's list: absent, first, middle or last. */
 type ListPosition = 'none' | 'first' | 'middle' | 'last'
 
 function listPositions(counts: DeleteCounts): Record<keyof DeleteCounts, ListPosition> {
