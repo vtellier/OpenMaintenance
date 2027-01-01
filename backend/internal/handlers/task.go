@@ -18,17 +18,13 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-const (
-	// errEquipmentNotFound answers an equipment_id that matches no equipment.
-	errEquipmentNotFound = "equipment not found"
-	// errTaskNotFound answers a task_id that matches no task of the space.
-	errTaskNotFound    = "task not found"
-	maxAsideNoteLength = 100
-)
+const maxAsideNoteLength = 100
 
 var (
-	errUnknownEquipment       = apierror.New(generated.ErrorCodeEquipmentNotFound, errEquipmentNotFound, nil)
-	errUnknownTask            = apierror.New(generated.ErrorCodeTaskNotFound, errTaskNotFound, nil)
+	// errUnknownEquipment answers an equipment_id that matches no equipment.
+	errUnknownEquipment = apierror.New(generated.ErrorCodeEquipmentNotFound, "equipment not found", nil)
+	// errUnknownTask answers a task_id that matches no task of the space.
+	errUnknownTask            = apierror.New(generated.ErrorCodeTaskNotFound, "task not found", nil)
 	errHoursIntervalUntracked = apierror.New(generated.ErrorCodeHoursIntervalUntracked,
 		"hours_interval requires the equipment to have hour-meter tracking enabled", nil)
 	errIntervalRequired = apierror.New(generated.ErrorCodeTaskIntervalRequired,

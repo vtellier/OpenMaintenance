@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"errors"
 	"path/filepath"
 	"testing"
 
@@ -23,8 +22,7 @@ func TestValidateForTask_DatabaseFailureIsNotARefusal(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an error")
 	}
-	var r refusal
-	if err.Error() == errTaskNotFound || errors.As(err, &r) {
+	if isRefusal(err) {
 		t.Fatalf("a database failure answered as a refusal: %v", err)
 	}
 }

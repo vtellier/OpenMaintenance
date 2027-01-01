@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -78,7 +79,7 @@ func bodyLimit(baseURL string) echo.MiddlewareFunc {
 }
 
 var errRequestTooLarge = apierror.New(generated.ErrorCodeRequestTooLarge,
-	"the request is too large: at most 1 MB", apierror.Params{"max": maxRequestBody >> 20})
+	fmt.Sprintf("the request is too large: at most %d MB", maxRequestBody>>20), apierror.Params{"max": maxRequestBody >> 20})
 
 func refuseShared(ctx echo.Context, baseURL string, status int, err error) error {
 	if !strings.HasPrefix(ctx.Request().URL.Path, baseURL+"/") {

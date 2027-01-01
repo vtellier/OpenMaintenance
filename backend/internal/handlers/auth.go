@@ -109,7 +109,7 @@ var errSignInRequired = apierror.New(generated.ErrorCodeSignInRequired, "sign in
 
 var errCrossSite = apierror.New(generated.ErrorCodeCrossSite, "Request refused: it comes from another site.", nil)
 
-// adminOnly is the answer to an account that is not an admin on a route that
+// errAdminOnly is the answer to an account that is not an admin on a route that
 // is for admins (doc/accounts.md, Admins).
 var errAdminOnly = apierror.New(generated.ErrorCodeAdminOnly, "admin only", nil)
 
@@ -196,10 +196,10 @@ func errorBody(msg string) generated.ErrorResponse { return generated.ErrorRespo
 
 var errWrongCurrentPassword = apierror.New(generated.ErrorCodeWrongCurrentPassword, "The current password is wrong.", nil)
 
-// unsupportedLanguageCode is the code of an unsupported language in locale settings.
+// errUnsupportedLanguage refuses an unsupported language in locale settings.
 var errUnsupportedLanguage = apierror.New(generated.ErrorCodeUnsupportedLanguage, "Unsupported language. Choose from en, fr, es or null to clear.", nil)
 
-// unknownRegionCode is the code of an unknown region in locale settings.
+// errUnknownRegion refuses an unknown region in locale settings.
 var errUnknownRegion = apierror.New(generated.ErrorCodeUnknownRegion, "Unknown region. Provide a valid ISO 3166-1 alpha-2 code or null to clear.", nil)
 
 // supportedLanguages are the languages the app speaks (BCP 47 tags).

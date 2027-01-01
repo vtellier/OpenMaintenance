@@ -41,7 +41,7 @@ func (h *Handler) ListAccounts(ctx echo.Context) error {
 	return ctx.JSON(http.StatusOK, out)
 }
 
-// ownAccount is the answer to an admin who acts on their own account: Change
+// errOwnAccount is the answer to an admin who acts on their own account: Change
 // password and Sign out are the only ways (doc/accounts.md, Managing accounts).
 var errOwnAccount = apierror.New(generated.ErrorCodeOwnAccount, "You cannot do this to your own account.", nil)
 

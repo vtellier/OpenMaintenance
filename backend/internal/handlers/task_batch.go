@@ -19,8 +19,6 @@ const (
 	// maxBatchTasks is the most tasks one request creates (doc/data-model.md,
 	// "Several tasks at once").
 	maxBatchTasks        = 100
-	errTaskBatchRefused  = "Some tasks are refused: nothing is created"
-	errTaskNameTaken     = "This equipment already has a task with this name"
 	errTaskNameTwiceList = "This name is twice in the list, first at place %d"
 )
 
@@ -34,10 +32,10 @@ type taskRefusal struct {
 var errBatchRefused = errors.New("tasks refused")
 
 var (
-	errTasksRefused = apierror.New(generated.ErrorCodeTasksRefused, errTaskBatchRefused, nil)
+	errTasksRefused = apierror.New(generated.ErrorCodeTasksRefused, "Some tasks are refused: nothing is created", nil)
 	errTasksCount   = apierror.New(generated.ErrorCodeTasksCount,
 		fmt.Sprintf("tasks must list 1 to %d tasks", maxBatchTasks), apierror.Params{"min": 1, "max": maxBatchTasks})
-	errNameTaken = apierror.New(generated.ErrorCodeTaskNameTaken, errTaskNameTaken, nil)
+	errNameTaken = apierror.New(generated.ErrorCodeTaskNameTaken, "This equipment already has a task with this name", nil)
 )
 
 // CreateTaskBatch creates a maintenance program in one request, all or none
