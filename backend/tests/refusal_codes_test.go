@@ -2,6 +2,7 @@ package tests
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -229,4 +230,36 @@ func TestRefusalCodes_AccessTokens(t *testing.T) {
 		"too_many_tokens", "You have 20 access tokens already: revoke one first.", map[string]any{"max": 20.0})
 	expectRefusal(t, do(e, http.MethodDelete, "/api/account/tokens/999999", nil, alice),
 		http.StatusNotFound, "token_not_found", "Access token not found", nil)
+}
+
+func TestRefusalCodes_SpaceAccess(t *testing.T) {
+	w := newSpaceWorld(t)
+	invite := spaceInvite(t, w, w.bob, "our-boat")
+	w.addMember(t, "our-boat", "carol", "member")
+
+	for _, r := range []struct{ method, path string }{
+		{http.MethodGet, "/api/spaces/nowhere/members"},
+		{http.MethodGet, "/api/spaces/nowhere/equipments"},
+		{http.MethodDelete, "/api/spaces/nowhere"},
+	} {
+		expectRefusal(t, as(w.e, w.bob, r.method, r.path, nil), http.StatusNotFound, "space_not_found", "Space not found", nil)
+	}
+	for _, r := range []struct {
+		method, path string
+		body         any
+	}{
+		{http.MethodPut, "/api/spaces/our-boat", map[string]string{"name": "Boat", "slug": "boat"}},
+		{http.MethodDelete, "/api/spaces/our-boat", nil},
+		{http.MethodPut, "/api/spaces/our-boat/members/bob", map[string]string{"role": "member"}},
+		{http.MethodDelete, "/api/spaces/our-boat/members/bob", nil},
+		{http.MethodGet, "/api/spaces/our-boat/invites", nil},
+		{http.MethodPost, "/api/spaces/our-boat/invites", nil},
+		{http.MethodDelete, fmt.Sprintf("/api/invites/%d", invite.ID), nil},
+	} {
+		expectRefusal(t, as(w.e, w.carol, r.method, r.path, r.body), http.StatusForbidden, "owners_only", "owners only", nil)
+	}
+
+	open, _, _ := newTestServer(t)
+	expectRefusal(t, do(open, http.MethodGet, "/api/spaces/nowhere/equipments", nil),
+		http.StatusNotFound, "space_not_found", "Space not found", nil)
 }

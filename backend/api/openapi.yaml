@@ -3561,6 +3561,7 @@ components:
         - password_changed
         - token_not_found
         - space_not_found
+        - owners_only
         - already_member
         - reading_lower
         - reading_not_first

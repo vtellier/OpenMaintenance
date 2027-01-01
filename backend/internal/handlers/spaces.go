@@ -85,13 +85,11 @@ func (h *Handler) CreateSpace(ctx echo.Context) error {
 	return ctx.JSON(http.StatusCreated, spaceBody(created))
 }
 
-// ownersOnly is the answer to a member who is not an owner, on a route for
+// errOwnersOnly is the answer to a member who is not an owner, on a route for
 // owners: they already know the space exists.
-const ownersOnly = "owners only"
+var errOwnersOnly = apierror.New(generated.ErrorCodeOwnersOnly, "owners only", nil)
 
-const spaceNotFound = "Space not found"
-
-var errSpaceNotFound = apierror.New(generated.ErrorCodeSpaceNotFound, spaceNotFound, nil)
+var errSpaceNotFound = apierror.New(generated.ErrorCodeSpaceNotFound, "Space not found", nil)
 
 // callerSpace returns the signed-in account and the space with this slug if
 // the account is a member of it. Otherwise it has answered: 401 on an open
@@ -107,7 +105,7 @@ func (h *Handler) callerSpace(ctx echo.Context, slug string) (db.SessionUse, db.
 		space, err = db.MemberSpace{}, db.ErrSpaceNotFound
 	}
 	if errors.Is(err, db.ErrSpaceNotFound) {
-		return use, space, false, ctx.JSON(http.StatusNotFound, errorBody(spaceNotFound))
+		return use, space, false, refuse(ctx, http.StatusNotFound, errSpaceNotFound)
 	}
 	if err != nil {
 		return use, space, false, err
@@ -126,7 +124,7 @@ func (h *Handler) pathSpace(ctx echo.Context, slug string) (db.Space, bool, erro
 			return space, false, err
 		}
 		if err != nil || space.Slug != slug {
-			return space, false, ctx.JSON(http.StatusNotFound, errorBody(spaceNotFound))
+			return space, false, refuse(ctx, http.StatusNotFound, errSpaceNotFound)
 		}
 		return space, true, nil
 	}
@@ -142,7 +140,7 @@ func (h *Handler) ownedSpace(ctx echo.Context, slug string) (db.SessionUse, db.M
 		return use, space, false, err
 	}
 	if space.Role != db.RoleOwner {
-		return use, space, false, ctx.JSON(http.StatusForbidden, errorBody(ownersOnly))
+		return use, space, false, refuse(ctx, http.StatusForbidden, errOwnersOnly)
 	}
 	return use, space, true, nil
 }
@@ -251,7 +249,7 @@ func (h *Handler) RemoveSpaceMember(ctx echo.Context, slug string, username stri
 		return err
 	}
 	if name != use.Account.Username && space.Role != db.RoleOwner {
-		return ctx.JSON(http.StatusForbidden, errorBody(ownersOnly))
+		return refuse(ctx, http.StatusForbidden, errOwnersOnly)
 	}
 	if err := db.RemoveMember(h.DB, space.ID, name); err != nil {
 		return answerMemberError(ctx, err)

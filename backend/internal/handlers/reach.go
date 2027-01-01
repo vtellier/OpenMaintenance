@@ -138,7 +138,7 @@ func (h *Handler) loadIntervention(ctx echo.Context, id int) (*models.Interventi
 func answerStaleReference(ctx echo.Context, err error) error {
 	switch {
 	case errors.Is(err, db.ErrSpaceNotFound):
-		return notFound(ctx, spaceNotFound)
+		return refuse(ctx, http.StatusNotFound, errSpaceNotFound)
 	case errors.Is(err, db.ErrGroupNotInSpace):
 		return ctx.JSON(http.StatusBadRequest, errorBody(errGroupNotFound))
 	case errors.Is(err, db.ErrEquipmentNotInSpace):

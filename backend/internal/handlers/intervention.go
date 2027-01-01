@@ -259,7 +259,7 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 			return ctx.JSON(400, map[string]any{"error": refused.reason, "index": refused.index})
 		}
 		if errors.Is(err, dbpackage.ErrSpaceNotFound) {
-			return notFound(ctx, spaceNotFound)
+			return refuse(ctx, 404, errSpaceNotFound)
 		}
 		return err
 	}

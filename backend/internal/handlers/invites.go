@@ -78,7 +78,7 @@ func (h *Handler) DeleteInvite(ctx echo.Context, id int) error {
 			return err
 		}
 		if member.Role != db.RoleOwner {
-			return ctx.JSON(http.StatusForbidden, errorBody(ownersOnly))
+			return refuse(ctx, http.StatusForbidden, errOwnersOnly)
 		}
 	}
 	if err := db.CancelInvite(h.DB, int64(id), now); errors.Is(err, db.ErrInviteInvalid) {
