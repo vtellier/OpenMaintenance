@@ -19,8 +19,8 @@ function activeLocale(): Locale {
   return { language, region: region && SUPPORTED_REGIONS.includes(region) ? region : LANGUAGE_REGION[language] }
 }
 
-function counted(count: number): { count: number, amount: string } {
-  return { count, amount: formatNumber(count, activeLocale()) }
+function counted<V extends object>(count: number, values?: V): V & { count: number, amount: string } {
+  return { ...values as V, count, amount: formatNumber(count, activeLocale()) }
 }
 
 export function ageText(age: Age): string {
@@ -54,8 +54,8 @@ export function namedReadText(name: string, age: Age): string {
   switch (age.unit) {
     case 'never': return i18n._('{name}, read never', { name })
     case 'today': return i18n._('{name}, read today', { name })
-    case 'days': return i18n._('{count, plural, one {{name}, read {amount} day ago} other {{name}, read {amount} days ago}}', { name, ...counted(age.count) })
-    case 'months': return i18n._('{count, plural, one {{name}, read {amount} month ago} other {{name}, read {amount} months ago}}', { name, ...counted(age.count) })
+    case 'days': return i18n._('{count, plural, one {{name}, read {amount} day ago} other {{name}, read {amount} days ago}}', counted(age.count, { name }))
+    case 'months': return i18n._('{count, plural, one {{name}, read {amount} month ago} other {{name}, read {amount} months ago}}', counted(age.count, { name }))
   }
 }
 
@@ -63,8 +63,8 @@ export function sameNumberText(reading: string, age: Age): string {
   switch (age.unit) {
     case 'never': return i18n._('{reading}, read never. If it has not run since, save the same number.', { reading })
     case 'today': return i18n._('{reading}, read today. If it has not run since, save the same number.', { reading })
-    case 'days': return i18n._('{count, plural, one {{reading}, read {amount} day ago. If it has not run since, save the same number.} other {{reading}, read {amount} days ago. If it has not run since, save the same number.}}', { reading, ...counted(age.count) })
-    case 'months': return i18n._('{count, plural, one {{reading}, read {amount} month ago. If it has not run since, save the same number.} other {{reading}, read {amount} months ago. If it has not run since, save the same number.}}', { reading, ...counted(age.count) })
+    case 'days': return i18n._('{count, plural, one {{reading}, read {amount} day ago. If it has not run since, save the same number.} other {{reading}, read {amount} days ago. If it has not run since, save the same number.}}', counted(age.count, { reading }))
+    case 'months': return i18n._('{count, plural, one {{reading}, read {amount} month ago. If it has not run since, save the same number.} other {{reading}, read {amount} months ago. If it has not run since, save the same number.}}', counted(age.count, { reading }))
   }
 }
 
