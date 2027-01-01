@@ -307,6 +307,76 @@ msgid "{date} or {hours}"
 msgstr "{date} or {hours}"
 
 #. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} overdue} other {{amount} overdue}}"
+msgstr "{count, plural, one {{amount} overdue} other {{amount} overdue}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} may be overdue} other {{amount} may be overdue}}"
+msgstr "{count, plural, one {{amount} may be overdue} other {{amount} may be overdue}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} task may be overdue} other {{amount} tasks may be overdue}}"
+msgstr "{count, plural, one {{amount} task may be overdue} other {{amount} tasks may be overdue}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {See {amount} more overdue} other {See {amount} more overdue}}"
+msgstr "{count, plural, one {See {amount} more overdue} other {See {amount} more overdue}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Show fewer"
+msgstr "Show fewer"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Nothing late"
+msgstr "Nothing late"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} overdue by hours, in Do next} other {{amount} overdue by hours, in Do next}}"
+msgstr "{count, plural, one {{amount} overdue by hours, in Do next} other {{amount} overdue by hours, in Do next}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {and {amount} more within {hours}} other {and {amount} more within {hours}}}"
+msgstr "{count, plural, one {and {amount} more within {hours}} other {and {amount} more within {hours}}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Hour meter updated.} other {Hour meters updated.}}"
+msgstr "{count, plural, one {Hour meter updated.} other {Hour meters updated.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} more overdue.} other {{amount} more overdue.}}"
+msgstr "{count, plural, one {{amount} more overdue.} other {{amount} more overdue.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{name} is due for a reading. If it has run since, fewer hours are left than shown."
+msgstr "{name} is due for a reading. If it has run since, fewer hours are left than shown."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{name} is due for a reading."
+msgstr "{name} is due for a reading."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} is due for a reading. If it has run since, fewer hours are left than shown.} other {{amount} are due for a reading. If they have run since, fewer hours are left than shown.}}"
+msgstr "{count, plural, one {{amount} is due for a reading. If it has run since, fewer hours are left than shown.} other {{amount} are due for a reading. If they have run since, fewer hours are left than shown.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} is due for a reading.} other {{amount} are due for a reading.}}"
+msgstr "{count, plural, one {{amount} is due for a reading.} other {{amount} are due for a reading.}}"
+
+#. js-lingui-explicit-id
 #: src/lib/durationText.ts
 msgid "never"
 msgstr "never"

@@ -124,3 +124,55 @@ export function nextDateAndHoursText(date: string, hours: string): string {
 export function dateOrHoursText(date: string, hours: string): string {
   return i18n._('{date} or {hours}', { date, hours })
 }
+
+export function lateCountText(count: number): string {
+  return i18n._('{count, plural, one {{amount} overdue} other {{amount} overdue}}', counted(count))
+}
+
+export function mayBeOverdueCountText(count: number): string {
+  return i18n._('{count, plural, one {{amount} may be overdue} other {{amount} may be overdue}}', counted(count))
+}
+
+export function tasksMayBeOverdueText(count: number): string {
+  return i18n._('{count, plural, one {{amount} task may be overdue} other {{amount} tasks may be overdue}}', counted(count))
+}
+
+export function seeMoreOverdueText(count: number): string {
+  return i18n._('{count, plural, one {See {amount} more overdue} other {See {amount} more overdue}}', counted(count))
+}
+
+export function showFewerText(): string {
+  return i18n._('Show fewer')
+}
+
+export function nothingLateText(): string {
+  return i18n._('Nothing late')
+}
+
+export function overdueByHoursInDoNextText(count: number): string {
+  return i18n._('{count, plural, one {{amount} overdue by hours, in Do next} other {{amount} overdue by hours, in Do next}}', counted(count))
+}
+
+export function moreWithinHoursText(count: number, hours: number): string {
+  return i18n._('{count, plural, one {and {amount} more within {hours}} other {and {amount} more within {hours}}}', counted(count, { hours: formatHours(hours) }))
+}
+
+export function hourMetersUpdatedText(count: number): string {
+  return i18n._('{count, plural, one {Hour meter updated.} other {Hour meters updated.}}', { count })
+}
+
+export function moreOverdueText(count: number): string {
+  return i18n._('{count, plural, one {{amount} more overdue.} other {{amount} more overdue.}}', counted(count))
+}
+
+export function readingDueText(name: string, hoursLeftShown: boolean): string {
+  return hoursLeftShown
+    ? i18n._('{name} is due for a reading. If it has run since, fewer hours are left than shown.', { name })
+    : i18n._('{name} is due for a reading.', { name })
+}
+
+export function readingsDueText(count: number, hoursLeftShown: boolean): string {
+  return hoursLeftShown
+    ? i18n._('{count, plural, one {{amount} is due for a reading. If it has run since, fewer hours are left than shown.} other {{amount} are due for a reading. If they have run since, fewer hours are left than shown.}}', counted(count))
+    : i18n._('{count, plural, one {{amount} is due for a reading.} other {{amount} are due for a reading.}}', counted(count))
+}

@@ -3,6 +3,7 @@ import { i18n } from '@lingui/core'
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { doNextTasks } from '@/lib/doNext'
+import { hourMetersUpdatedText, moreOverdueText } from '@/lib/dueText'
 import { ageOfDays, namedReadText } from '@/lib/durationText'
 import type { Age } from '@/lib/durationText'
 import { extractErrorMessage } from '@/lib/format'
@@ -189,8 +190,8 @@ export function newlyOverdueByHoursCount(before: readonly TaskRow[], after: read
  * now in Do next, higher on the page.
  */
 export function readMetersMessage(saved: number, moreOverdue: number): string {
-  const base = saved === 1 ? 'Hour meter updated.' : 'Hour meters updated.'
-  return moreOverdue > 0 ? `${base} ${moreOverdue} more overdue.` : base
+  const base = hourMetersUpdatedText(saved)
+  return moreOverdue > 0 ? `${base} ${moreOverdueText(moreOverdue)}` : base
 }
 
 function updatedTime(eq: MeterEquipment): number {

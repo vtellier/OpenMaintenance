@@ -9,7 +9,14 @@ import { dueLine } from '@/lib/dashboard'
 import { dueTimingText } from '@/lib/dueTiming'
 import { formatHours } from '@/lib/format'
 import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { overdueCountText, seeMoreText } from '@/lib/doNext'
+import { cardDueSoonText, cardStatusLine, groupHeaderLine } from '@/lib/equipmentCard'
+import type { CardTask } from '@/lib/equipmentCard'
+import { moreWithinText, overdueByHoursText, reminderLineText } from '@/lib/hourMeterRows'
+import type { HourMeterRow } from '@/lib/hourMeterRows'
+import { readMetersMessage } from '@/lib/hourMeters'
 import { nextDateText } from '@/lib/logWorkResult'
+import { mayBeOverdueTitle } from '@/lib/mayBeOverdue'
 import type { TaskRow } from '@/lib/rows'
 import { buildTasksMarkdown } from '@/lib/taskExport'
 import { dueIndicator } from '@/lib/taskRow'
@@ -318,5 +325,150 @@ describe.each(COMPOSITES)('due texts inside another text in $locale', language =
     const task = { id: 1, name: 'A', dueStatus: 'ok', dueTrigger: 'months', dueInDays: 36, dueInHours: 40, nextDueDate: LATER } as const
     const { lines } = comingUpTimeline([task], { period: 3, today: TODAY, showLate: false, unfolded: false })
     expect(lines.map(line => line.text)).toEqual([language.dateOrHours])
+  })
+})
+
+const many = (task: CardTask, count: number): CardTask[] => Array<CardTask>(count).fill(task)
+const due = (count: number) => Array.from({ length: count }, (_, id) => ({ id, name: 'Volvo' }))
+
+interface Counts {
+  locale: string
+  messages: Messages
+  overdue: Forms
+  mayBeOverdue: Forms
+  title: Forms
+  seeMore: Forms
+  showFewer: string
+  byHours: Forms
+  within: Forms
+  updated: [string, string]
+  moreOverdue: Forms
+  dueForReading: [string, string]
+  reminder: [string, string]
+  countDue: [string, string]
+  dueSoon: string
+  nothingLate: string
+}
+
+const COUNT_LANGUAGES: Counts[] = [
+  {
+    locale: 'en-US',
+    messages: en,
+    overdue: ['1 overdue', '2 overdue', '1,000,000 overdue'],
+    mayBeOverdue: ['1 may be overdue', '2 may be overdue', '1,000,000 may be overdue'],
+    title: ['1 task may be overdue', '2 tasks may be overdue', '1,000,000 tasks may be overdue'],
+    seeMore: ['See 1 more overdue', 'See 2 more overdue', 'See 1,000,000 more overdue'],
+    showFewer: 'Show fewer',
+    byHours: ['1 overdue by hours, in Do next', '2 overdue by hours, in Do next', '1,000,000 overdue by hours, in Do next'],
+    within: [`and 1 more within ${h(10)}`, `and 2 more within ${h(10)}`, `and 1,000,000 more within ${h(10)}`],
+    updated: ['Hour meter updated.', 'Hour meters updated.'],
+    moreOverdue: ['1 more overdue.', '2 more overdue.', '1,000,000 more overdue.'],
+    dueForReading: ['Volvo is due for a reading.', 'Volvo is due for a reading. If it has run since, fewer hours are left than shown.'],
+    reminder: ['2 are due for a reading.', '2 are due for a reading. If they have run since, fewer hours are left than shown.'],
+    countDue: ['1,000,000 are due for a reading.', '1,000,000 are due for a reading. If they have run since, fewer hours are left than shown.'],
+    dueSoon: 'Due soon',
+    nothingLate: 'Nothing late',
+  },
+  {
+    locale: 'fr-FR',
+    messages: fr,
+    overdue: ['1 en retard', '2 en retard', '1\u202f000\u202f000 en retard'],
+    mayBeOverdue: ['1 peut être en retard', '2 peuvent être en retard', '1\u202f000\u202f000 peuvent être en retard'],
+    title: [
+      '1 tâche peut être en retard', '2 tâches peuvent être en retard', '1\u202f000\u202f000 de tâches peuvent être en retard',
+    ],
+    seeMore: ['Voir 1 autre en retard', 'Voir 2 autres en retard', 'Voir 1\u202f000\u202f000 d\u2019autres en retard'],
+    showFewer: 'Voir moins',
+    byHours: [
+      '1 en retard en heures, dans « À faire en priorité »', '2 en retard en heures, dans « À faire en priorité »',
+      '1\u202f000\u202f000 en retard en heures, dans « À faire en priorité »',
+    ],
+    within: [`et 1 autre d'ici ${h(10)}`, `et 2 autres d'ici ${h(10)}`, `et 1\u202f000\u202f000 d\u2019autres d'ici ${h(10)}`],
+    updated: ["Compteur d'heures mis à jour.", "Compteurs d'heures mis à jour."],
+    moreOverdue: ['1 de plus en retard.', '2 de plus en retard.', '1\u202f000\u202f000 de plus en retard.'],
+    dueForReading: ['Volvo attend un relevé.', "Volvo attend un relevé. S'il a tourné depuis, il reste moins d'heures qu'affiché."],
+    reminder: ['2 attendent un relevé.', "2 attendent un relevé. S'ils ont tourné depuis, il reste moins d'heures qu'affiché."],
+    countDue: [
+      '1\u202f000\u202f000 attendent un relevé.',
+      "1\u202f000\u202f000 attendent un relevé. S'ils ont tourné depuis, il reste moins d'heures qu'affiché.",
+    ],
+    dueSoon: 'Bientôt dû',
+    nothingLate: 'Rien en retard',
+  },
+  {
+    locale: 'es-ES',
+    messages: es,
+    overdue: ['1 en retraso', '2 en retraso', '1.000.000 en retraso'],
+    mayBeOverdue: ['1 puede estar en retraso', '2 pueden estar en retraso', '1.000.000 pueden estar en retraso'],
+    title: [
+      '1 tarea puede estar en retraso', '2 tareas pueden estar en retraso', '1.000.000 de tareas pueden estar en retraso',
+    ],
+    seeMore: ['Ver 1 más en retraso', 'Ver 2 más en retraso', 'Ver 1.000.000 más en retraso'],
+    showFewer: 'Ver menos',
+    byHours: [
+      '1 en retraso por horas, en «Lo primero»', '2 en retraso por horas, en «Lo primero»',
+      '1.000.000 en retraso por horas, en «Lo primero»',
+    ],
+    within: [`y 1 más en las próximas ${h(10)}`, `y 2 más en las próximas ${h(10)}`, `y 1.000.000 más en las próximas ${h(10)}`],
+    updated: ['Horómetro actualizado.', 'Horómetros actualizados.'],
+    moreOverdue: ['1 más en retraso.', '2 más en retraso.', '1.000.000 más en retraso.'],
+    dueForReading: ['Volvo necesita una lectura.', 'Volvo necesita una lectura. Si ha funcionado desde entonces, quedan menos horas de las indicadas.'],
+    reminder: ['2 necesitan una lectura.', '2 necesitan una lectura. Si han funcionado desde entonces, quedan menos horas de las indicadas.'],
+    countDue: [
+      '1.000.000 necesitan una lectura.',
+      '1.000.000 necesitan una lectura. Si han funcionado desde entonces, quedan menos horas de las indicadas.',
+    ],
+    dueSoon: 'Próximo a vencer',
+    nothingLate: 'Nada en retraso',
+  },
+]
+
+describe.each(COUNT_LANGUAGES)('due counts in $locale', language => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: language.locale, messages: language.messages })
+  })
+
+  const late: CardTask = { id: 1, name: 'A', dueStatus: 'overdue' }
+  const unknown: CardTask = { id: 2, name: 'B', dueStatus: 'incomplete' }
+
+  it('counts the late tasks of Do next, cards and group headers', () => {
+    expect(COUNTS.map(n => overdueCountText(n))).toEqual(language.overdue)
+    expect(COUNTS.map(n => cardStatusLine(many(late, n), {}, NOW).text)).toEqual(language.overdue)
+    expect(COUNTS.map(n => groupHeaderLine([{ tasks: many(late, n), equipment: {} }])?.text)).toEqual(language.overdue)
+    expect(COUNTS.map(n => seeMoreText(n, false))).toEqual(language.seeMore)
+    expect(seeMoreText(2, true)).toBe(language.showFewer)
+    expect(overdueCountText(0)).toBe('')
+  })
+
+  it('counts the tasks that may be overdue', () => {
+    expect(COUNTS.map(n => mayBeOverdueTitle(n))).toEqual(language.title)
+    expect(COUNTS.map(n => cardStatusLine(many(unknown, n), {}, NOW).text)).toEqual(language.mayBeOverdue)
+    expect(COUNTS.map(n => groupHeaderLine([{ tasks: many(unknown, n), equipment: {} }])?.text)).toEqual(language.mayBeOverdue)
+  })
+
+  it('says how an equipment with nothing late stands', () => {
+    const soon: CardTask = { id: 3, name: 'C', dueStatus: 'due_soon' }
+    expect(cardDueSoonText(soon, NOW)).toBe(language.dueSoon)
+    expect(groupHeaderLine([{ tasks: [soon], equipment: {} }])?.text).toBe(language.dueSoon)
+    expect(cardStatusLine([{ id: 4, name: 'D', dueStatus: 'ok' }], {}, NOW).text).toBe(language.nothingLate)
+  })
+
+  it('counts what the hour meter lines say is late or close', () => {
+    expect(COUNTS.map(n => overdueByHoursText(n))).toEqual(language.byHours)
+    expect(COUNTS.map(n => moreWithinText(n))).toEqual(language.within)
+    expect([overdueByHoursText(0), moreWithinText(0)]).toEqual(['', ''])
+  })
+
+  it('says what reading the meters changed', () => {
+    const [one, several] = language.updated
+    expect([readMetersMessage(1, 0), readMetersMessage(2, 0)]).toEqual([one, several])
+    expect(COUNTS.map(n => readMetersMessage(2, n))).toEqual(language.moreOverdue.map(text => `${several} ${text}`))
+  })
+
+  it('reminds of the readings that are due', () => {
+    const shownLeft = [{ equipmentId: 0, next: {} }] as HourMeterRow[]
+    expect([reminderLineText(due(1), []), reminderLineText(due(1), shownLeft)]).toEqual(language.dueForReading)
+    expect([reminderLineText(due(2), []), reminderLineText(due(2), shownLeft)]).toEqual(language.reminder)
+    expect([reminderLineText(due(1000000), []), reminderLineText(due(1000000), shownLeft)]).toEqual(language.countDue)
   })
 })

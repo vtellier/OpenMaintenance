@@ -4,7 +4,9 @@ import type { CalendarDate } from '@/lib/calendar-date'
 import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
+import { mayBeOverdueCountText, nothingLateText, lateCountText } from '@/lib/dueText'
 import { expiresOnDateText, hoursLeftText, nextOnDateText } from '@/lib/durationText'
+import { statusBadge } from '@/lib/equipmentGroups'
 import { lacksReading, NO_READING_TEXT } from '@/lib/incomplete'
 import type { SetAsideReason } from '@/lib/setAside'
 import { reasonNeed } from '@/lib/setAside'
@@ -47,9 +49,9 @@ export function cardStatusLine(tasks: CardTask[], equipment: CardEquipment, now:
     return { text: outOfServiceSinceText(equipment, now), color: 'muted' }
   }
   const overdue = tasks.filter(t => t.dueStatus === 'overdue' && t.setAside == null)
-  if (overdue.length > 0) return { text: overdue.length + ' overdue', color: 'late' }
+  if (overdue.length > 0) return { text: lateCountText(overdue.length), color: 'late' }
   const incomplete = tasks.filter(t => t.dueStatus === 'incomplete')
-  if (incomplete.length > 0) return { text: incomplete.length + ' may be overdue', color: 'warning' }
+  if (incomplete.length > 0) return { text: mayBeOverdueCountText(incomplete.length), color: 'warning' }
   if (lacksReading(equipment)) return { text: NO_READING_TEXT, color: 'warning' }
   const dueSoon = tasks.filter(t => t.dueStatus === 'due_soon' && t.setAside == null)
   if (dueSoon.length > 0) {
@@ -62,7 +64,7 @@ export function cardStatusLine(tasks: CardTask[], equipment: CardEquipment, now:
       ? { text: 'Needs ' + reasonNeed(aside[0].setAside!.reason), color: 'muted' }
       : { text: aside.length + ' set aside', color: 'muted' }
   }
-  if (tasks.length > 0) return { text: 'Nothing late', color: 'muted' }
+  if (tasks.length > 0) return { text: nothingLateText(), color: 'muted' }
   return { text: 'No maintenance program yet', color: 'muted' }
 }
 
@@ -76,13 +78,13 @@ export function cardStatusLine(tasks: CardTask[], equipment: CardEquipment, now:
 export function cardDueSoonText(task: CardTask, now: Date = new Date()): string {
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     const date = formatCalendarDate(task.nextDueDate, now, detectLocale())
-    if (!date) return 'Due soon'
+    if (!date) return statusBadge('due_soon').label
     return task.dueTrigger === 'months' ? nextOnDateText(date) : expiresOnDateText(date)
   }
   if (task.dueTrigger === 'hours' && task.dueInHours != null) {
     return hoursLeftText(task.dueInHours)
   }
-  return 'Due soon'
+  return statusBadge('due_soon').label
 }
 
 /** A card of a group's section, for the header's worst line. */
@@ -104,14 +106,14 @@ export function groupHeaderLine(cards: GroupCard[]): CardLine | null {
   const inService = cards.filter(c => !isDecommissioned(c.equipment))
   const tasks = inService.flatMap(c => c.tasks)
   const overdue = tasks.filter(t => t.dueStatus === 'overdue' && t.setAside == null).length
-  if (overdue > 0) return { text: overdue + ' overdue', color: 'late' }
+  if (overdue > 0) return { text: lateCountText(overdue), color: 'late' }
   const incomplete = tasks.filter(t => t.dueStatus === 'incomplete').length
-  if (incomplete > 0) return { text: incomplete + ' may be overdue', color: 'warning' }
+  if (incomplete > 0) return { text: mayBeOverdueCountText(incomplete), color: 'warning' }
   if (inService.some(c => lacksReading(c.equipment))) {
     return { text: NO_READING_TEXT, color: 'warning' }
   }
   if (tasks.some(t => t.dueStatus === 'due_soon' && t.setAside == null)) {
-    return { text: 'Due soon', color: 'warning' }
+    return { text: statusBadge('due_soon').label, color: 'warning' }
   }
   return null
 }

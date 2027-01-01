@@ -1,6 +1,7 @@
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { atMostHoursLeftText, hoursLeftText, readSuffixText } from '@/lib/durationText'
+import { moreWithinHoursText, overdueByHoursInDoNextText, readingDueText, readingsDueText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
 import { readingAge } from '@/lib/hourMeters'
 import { NO_READING_TEXT } from '@/lib/incomplete'
@@ -141,7 +142,7 @@ export function othersWithinTenHours(tasks: readonly HourTask[], next: HourTask)
 
 /** The text under the bar: "and 2 more within 10 h", '' when no other task comes within 10 h after it. */
 export function moreWithinText(count: number): string {
-  return count === 0 ? '' : `and ${count} more within ${MORE_WITHIN_HOURS} h`
+  return count === 0 ? '' : moreWithinHoursText(count, MORE_WITHIN_HOURS)
 }
 
 /**
@@ -156,7 +157,7 @@ export function overdueByHoursCount(tasks: readonly HourTask[]): number {
 
 /** "2 overdue by hours, in Do next", '' when none. */
 export function overdueByHoursText(count: number): string {
-  return count === 0 ? '' : `${count} overdue by hours, in Do next`
+  return count === 0 ? '' : overdueByHoursInDoNextText(count)
 }
 
 /** The next work of a row, with its bar. */
@@ -239,13 +240,9 @@ export function hourMeterRows(equipments: readonly MeterEquipment[], tasks: read
 export function reminderLineText(due: readonly Pick<EquipmentRow, 'id' | 'name'>[], rows: readonly HourMeterRow[]): string {
   const dueIds = new Set(due.map(eq => eq.id))
   const hoursLeftShown = rows.some(row => dueIds.has(row.equipmentId) && row.next != null)
-  const first = due.length === 1
-    ? `${due[0]?.name ?? ''} is due for a reading.`
-    : `${due.length} are due for a reading.`
-  if (!hoursLeftShown) return first
   return due.length === 1
-    ? `${first} If it has run since, fewer hours are left than shown.`
-    : `${first} If they have run since, fewer hours are left than shown.`
+    ? readingDueText(due[0]?.name ?? '', hoursLeftShown)
+    : readingsDueText(due.length, hoursLeftShown)
 }
 
 /**
