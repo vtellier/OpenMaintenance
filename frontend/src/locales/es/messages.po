@@ -123,8 +123,49 @@ msgid "Invite | OpenMaintenance"
 msgstr "Invitación | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Urgency"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Oldest intervention"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "e.g. boat name, serial number"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Move {name}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Move {name} up"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Move {name} down"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Report document"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/components/FullInterventionModal.tsx
 #: src/lib/pastWork.ts
+#: src/lib/search.ts
 #: src/lib/taskPage.ts
 #: src/pages/HistoryPage.tsx
 msgid "Equipment"
@@ -197,6 +238,18 @@ msgstr ""
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "More actions for {name}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/TopBarSearch.tsx
+#: src/lib/taskPage.ts
+#: src/pages/SearchPage.tsx
+msgid "Search"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/SearchPage.tsx
+msgid "Tasks, comments, documents"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -693,16 +746,19 @@ msgstr "{count, plural, one {Demasiados intentos. Vuelve a intentarlo en {amount
 #. js-lingui-explicit-id
 #: src/lib/equipmentGroups.ts
 #: src/lib/logWorkStep1.ts
+#: src/lib/taskExport.ts
 msgid "Overdue"
 msgstr "En retraso"
 
 #. js-lingui-explicit-id
 #: src/lib/equipmentGroups.ts
+#: src/lib/taskExport.ts
 msgid "May be overdue"
 msgstr "Puede estar en retraso"
 
 #. js-lingui-explicit-id
 #: src/lib/equipmentGroups.ts
+#: src/lib/taskExport.ts
 msgid "Due soon"
 msgstr "Próximo a vencer"
 
@@ -973,6 +1029,66 @@ msgid "The reading changed to {hours} since you opened this form. Check it, then
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/lib/report.ts
+msgid "Equipment not found."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/report.ts
+msgid "Failed to load the report"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/report.ts
+msgid "{total, plural, one {{selectedAmount} of {totalAmount} task selected} other {{selectedAmount} of {totalAmount} tasks selected}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/report.ts
+msgid "{count, plural, one {{amount} intervention} other {{amount} interventions}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Tasks"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Documents"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Past work"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Finds everything written in {name}: names, descriptions, comments on past work and document names."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Nothing found for “{q}”. Text inside PDFs and photos isn't searched."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Could not search. Try again."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "{count, plural, one {Show all {amount}} other {Show all {amount}}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "File missing on the server"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/lib/spaces.ts
 msgid "Space not found."
 msgstr "Espacio no encontrado."
@@ -981,6 +1097,78 @@ msgstr "Espacio no encontrado."
 #: src/lib/spaces.ts
 msgid "This space does not exist, or you are not a member of it."
 msgstr "Este espacio no existe o no eres miembro del mismo."
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/lib/taskExport.ts
+#: src/lib/taskPage.ts
+msgid "Task"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Description"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Trigger"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Status"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Next due"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Last done"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Hours at last"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Expiry date fitted"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Location"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Performed by"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Comments"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "{icon} {name} — maintenance tasks ({date})"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "All"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "None"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/taskForm.ts
@@ -1055,17 +1243,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/taskPage.ts
 msgid "History"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/taskPage.ts
-msgid "Search"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/components/FullInterventionModal.tsx
-#: src/lib/taskPage.ts
-msgid "Task"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -1255,6 +1432,11 @@ msgstr ""
 msgid "e.g. 100"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: src/components/TopBarSearch.tsx
+msgid "Search tasks, comments, documents"
+msgstr ""
+
 #: src/components/FullInterventionModal.tsx
 msgid "-- Select equipment --"
 msgstr ""
@@ -1352,6 +1534,10 @@ msgstr ""
 msgid "Delete equipment"
 msgstr "Eliminar equipo"
 
+#: src/pages/EquipmentReportPage.tsx
+msgid "Document"
+msgstr ""
+
 #: src/pages/LogWorkPage.tsx
 msgid "Done"
 msgstr ""
@@ -1408,11 +1594,17 @@ msgstr ""
 msgid "Keep the reading"
 msgstr ""
 
+#: src/pages/EquipmentReportPage.tsx
+msgid "Last interventions"
+msgstr ""
+
 #: src/components/TaskFormModal.tsx
 msgid "Leave empty if you don't know it yet. The app will remind you to give it."
 msgstr ""
 
+#: src/pages/EquipmentReportPage.tsx
 #: src/pages/HistoryPage.tsx
+#: src/pages/SearchPage.tsx
 msgid "Loading..."
 msgstr ""
 
@@ -1450,6 +1642,10 @@ msgstr ""
 
 #: src/pages/TaskPage.tsx
 msgid "No description yet."
+msgstr ""
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "No interventions yet."
 msgstr ""
 
 #: src/pages/LogWorkPage.tsx
@@ -1496,6 +1692,18 @@ msgstr ""
 msgid "Place"
 msgstr ""
 
+#: src/pages/EquipmentReportPage.tsx
+msgid "Print"
+msgstr ""
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Report language"
+msgstr ""
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Reset"
+msgstr ""
+
 #: src/components/LogWorkStep2.tsx
 msgid "Saving..."
 msgstr ""
@@ -1518,6 +1726,10 @@ msgstr ""
 msgid "Settings"
 msgstr "Configuración"
 
+#: src/pages/EquipmentReportPage.tsx
+msgid "Show comments"
+msgstr ""
+
 #: src/pages/HistoryPage.tsx
 msgid "Show more"
 msgstr ""
@@ -1526,8 +1738,20 @@ msgstr ""
 msgid "Something else?"
 msgstr ""
 
+#: src/pages/EquipmentReportPage.tsx
+msgid "Sort:"
+msgstr ""
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Subtitle"
+msgstr ""
+
 #: src/components/FullInterventionModal.tsx
 msgid "Task *"
+msgstr ""
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Tasks"
 msgstr ""
 
 #: src/components/LogWorkStep2.tsx
@@ -1546,6 +1770,10 @@ msgstr ""
 
 #: src/pages/LogWorkPage.tsx
 msgid "Tick everything you did. You give the date and place once."
+msgstr ""
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Title"
 msgstr ""
 
 #: src/pages/HistoryPage.tsx
