@@ -112,6 +112,42 @@ test('browser locale preserved after signing out', async ({ page, expectErrors }
   await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:language'))).resolves.toBe('fr')
 })
 
+test('first paint uses browser English before account French switch (issue #390)', async ({ page, context, expectErrors }) => {
+  const username = uniqueUsername('locale-first-paint')
+  await createAccountWithSpace(username)
+  await setAccountLocale(username, 'fr', 'FR')
+
+  // Set browser to English, sign in normally
+  await context.addInitScript(() => {
+    localStorage.setItem('openmaintenance:locale:language', 'en')
+    localStorage.setItem('openmaintenance:locale:region', 'US')
+  })
+  expectErrors(failedRequest('/api/session', 401))
+  await page.goto('/sign-in')
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Home', exact: true, level: 1 })).toBeVisible()
+
+  // Reset browser locale to English while keeping session
+  await page.evaluate(() => {
+    localStorage.setItem('openmaintenance:locale:language', 'en')
+    localStorage.setItem('openmaintenance:locale:region', 'US')
+  })
+
+  // Navigate to /settings - first paint must be English
+  const nav = page.goto('/settings')
+
+  // First paint must use browser English before session-based switch
+  // With old code: session fetch blocks before paint, so first paint is French (wrong)
+  // With fixed code: first paint is English, then switches to French (correct)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+
+  // Wait for navigation to complete and switch to French
+  await nav
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+})
+
 test('one account choice does not leak to another', async ({ page, expectErrors }) => {
   // Create two accounts with different locales
   const usernameFr = uniqueUsername('locale-leak-fr')
