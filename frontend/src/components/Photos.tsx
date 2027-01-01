@@ -146,7 +146,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
   ]
 
   let content: ReactNode
-  if (!loaded) content = <p className="photo-empty"><Trans>Loading...</Trans></p>
+  if (!loaded) content = <p className="photo-empty"><Trans id="Loading...">Loading...</Trans></p>
   else if (photos.length === 0) content = <p className="photo-empty"><Trans>No photos yet.</Trans></p>
   else {
     content = (
@@ -158,7 +158,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
               // (#122); it is deleted from its ⋯ (doc/gui/photos.md, "Photo grid").
               ? (
                 <>
-                  <div className="photo-thumb__missing" title={f.originalName}><Trans>Photo missing on the server</Trans></div>
+                  <div className="photo-thumb__missing" title={f.originalName}><Trans id="Photo missing on the server">Photo missing on the server</Trans></div>
                   <MoreMenu
                     label={i18n._('More actions for {name}', { name: f.originalName })}
                     items={[{ label: i18n._('Delete'), danger: true, onSelect: () => setConfirmDelete(f) }]}
@@ -200,7 +200,7 @@ export function Photos({ owner, ownerId, ownerName, equipmentId }: PhotosProps) 
           onDelete={onConfirmDelete}
         >
           {confirmDelete.missing
-            ? <div className="photo-confirm__preview photo-confirm__preview--missing"><Trans>Photo missing on the server</Trans></div>
+            ? <div className="photo-confirm__preview photo-confirm__preview--missing"><Trans id="Photo missing on the server">Photo missing on the server</Trans></div>
             : <img className="photo-confirm__preview" src={confirmDelete.url} alt={photoAltText(photos.findIndex(p => p.name === confirmDelete.name), ownerName)} />}
         </ConfirmDialog>
       )}

@@ -386,9 +386,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   let content: ReactNode
   let actions: ReactNode
-  if (!loaded) content = <p className="page__empty"><Trans>Loading...</Trans></p>
+  if (!loaded) content = <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
   else if (loadError) content = <LoadFailed message={loadError} onRetry={() => reload()} />
-  else if (!equipment) content = <p className="page__empty"><Trans>Equipment not found.</Trans></p>
+  else if (!equipment) content = <p className="page__empty"><Trans id="Equipment not found.">Equipment not found.</Trans></p>
   else {
     const eq = equipment
     const outOfService = isDecommissioned(eq)
@@ -525,7 +525,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                     {rows.map(t => <ProgramTaskRow key={t.id} slug={slug} task={t} equipment={eq} totalHours={hasReplacement} />)}
                   </div>
                   <div className="equipment-program__actions">
-                    <a className="button button--secondary" href={reportHref}><Icon name="print" /><Trans>Report</Trans></a>
+                    <a className="button button--secondary" href={reportHref}><Icon name="print" /><Trans id="Report">Report</Trans></a>
                     <button type="button" className="button button--secondary" onClick={openExport}><Trans>Export</Trans></button>
                   </div>
                 </>
@@ -553,7 +553,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                           // it is deleted from its ⋯ (doc/gui/photos.md, "Photo grid").
                           ? (
                             <>
-                              <div className="photo-thumb__missing" title={p.originalName}><Trans>Photo missing on the server</Trans></div>
+                              <div className="photo-thumb__missing" title={p.originalName}><Trans id="Photo missing on the server">Photo missing on the server</Trans></div>
                               <MoreMenu
                                 label={i18n._('More actions for {name}', { name: p.originalName })}
                                 items={[{ label: i18n._('Delete'), danger: true, onSelect: () => { setDeletePhotoTarget(p); setPhotoConfirmError(null) } }]}
@@ -592,7 +592,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               </div>
               {uploadError && <div className="flash flash--error">{uploadError}</div>}
               {!documentsLoaded ? (
-                <p className="page__empty"><Trans>Loading...</Trans></p>
+                <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
               ) : documentsError != null ? (
                 <div className="flash flash--error">{documentsError}</div>
               ) : documents.length === 0 ? (
@@ -726,7 +726,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             onDelete={onPhotoDeleted}
           >
             {deletePhotoTarget.missing
-              ? <div className="photo-confirm__preview photo-confirm__preview--missing"><Trans>Photo missing on the server</Trans></div>
+              ? <div className="photo-confirm__preview photo-confirm__preview--missing"><Trans id="Photo missing on the server">Photo missing on the server</Trans></div>
               : (
                 <img
                   className="photo-confirm__preview"

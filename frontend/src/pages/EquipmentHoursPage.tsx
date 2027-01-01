@@ -104,10 +104,10 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
           {readingNow != null && <p>{readingNow}</p>}
 
           <div className="form-field">
-            <label className="form-field__label"><Trans>Reading now</Trans></label>
+            <label className="form-field__label"><Trans id="Reading now">Reading now</Trans></label>
             <input
               type="number"
-              aria-label={t`Reading now`}
+              aria-label={i18n._('Reading now')}
               min={String(form.currentHours ?? 0)}
               value={form.newHours == null ? '' : String(form.newHours)}
               disabled={saving}

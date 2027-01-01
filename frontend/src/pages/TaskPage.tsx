@@ -505,7 +505,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                   <Trans>Bring back</Trans>
                 </button>
                 <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
-                  <Trans>Change</Trans>
+                  <Trans id="Change">Change</Trans>
                 </button>
               </div>
             </div>

@@ -175,7 +175,7 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   }
 
   let content: ReactNode
-  if (!loaded) content = <p className="page__empty"><Trans>Loading...</Trans></p>
+  if (!loaded) content = <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
   else if (!form) content = <div className="flash flash--error">{error}</div>
   else {
     content = (
@@ -321,7 +321,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         <p className="form-field__hint"><Trans>Shown in lists and on Home. Defaults to 🔧.</Trans></p>
       </div>
       <div className="form-field">
-        <label className="form-field__label"><Trans>Group</Trans></label>
+        <label className="form-field__label"><Trans id="Group">Group</Trans></label>
         <GroupPicker
           slug={slug}
           groups={groups}
@@ -331,13 +331,13 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         />
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="commissioned-at"><Trans>In service since</Trans></label>
+        <label className="form-field__label" htmlFor="commissioned-at"><Trans id="In service since">In service since</Trans></label>
         {/* "Set date" opens the form here. The form shows once loaded, too late for the browser to follow the hash itself. */}
         <input id="commissioned-at" type="date" autoFocus={window.location.hash === COMMISSIONED_AT_HASH} value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
         <p className="form-field__hint">{commissionedAtHint()}</p>
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="decommissioned-at"><Trans>Out of service since</Trans></label>
+        <label className="form-field__label" htmlFor="decommissioned-at"><Trans id="Out of service since">Out of service since</Trans></label>
         {/* "Set it out of service" on the delete page opens the form here. */}
         <input
           id="decommissioned-at"
@@ -352,7 +352,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         {decommissioningInvalid(form, today) && <p className="form-field__error"><Trans>Cannot be after today, nor before the in-service date.</Trans></p>}
       </div>
       <div className="toggle-row">
-        <span className="toggle-row__label"><Trans>It has an hour meter</Trans></span>
+        <span className="toggle-row__label"><Trans id="It has an hour meter">It has an hour meter</Trans></span>
         <label className="toggle-switch">
           <input
             type="checkbox"
@@ -365,7 +365,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
       </div>
       {turningOn(form) && (
         <div className="form-field">
-          <label className="form-field__label"><Trans>Reading now</Trans></label>
+          <label className="form-field__label"><Trans id="Reading now">Reading now</Trans></label>
           <input
             type="number"
             aria-label={i18n._('Reading now')}
@@ -378,7 +378,7 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         </div>
       )}
       <div className="form__actions">
-        <a href={backHref} className="button button--secondary"><Trans>Cancel</Trans></a>
+        <a href={backHref} className="button button--secondary"><Trans id="Cancel">Cancel</Trans></a>
         <button className="button button--main" onClick={onSubmit} disabled={saving || photoBusy != null || !canSaveEdit(form, today)}>
           {saving ? i18n._('Saving...') : i18n._('Save')}
         </button>
@@ -399,7 +399,7 @@ function ConfirmTracksModal({ onCancel, onEnable }: { onCancel: () => void, onEn
         <h2 className="modal__title"><Trans>Follow the hour meter?</Trans></h2>
         <p className="confirm-text"><Trans>This equipment has tasks with hour-based intervals. Enabling hour meter tracking will link those intervals to the equipment's hour meter.</Trans></p>
         <div className="modal__actions">
-          <button className="button button--secondary" onClick={onCancel}><Trans>Cancel</Trans></button>
+          <button className="button button--secondary" onClick={onCancel}><Trans id="Cancel">Cancel</Trans></button>
           <button className="button button--main" onClick={onEnable}><Trans>Enable</Trans></button>
         </div>
       </div>
@@ -420,7 +420,7 @@ function ConfirmTurnOffModal({ onCancel, onTurnOff }: { onCancel: () => void, on
         <h2 className="modal__title"><Trans>Stop following the hour meter?</Trans></h2>
         <p className="confirm-text"><Trans>This equipment has tasks with hour-based intervals. Turning off hour meter tracking will stop those intervals from counting until it is turned back on.</Trans></p>
         <div className="modal__actions">
-          <button className="button button--secondary" onClick={onCancel}><Trans>Cancel</Trans></button>
+          <button className="button button--secondary" onClick={onCancel}><Trans id="Cancel">Cancel</Trans></button>
           <button className="button button--main" onClick={onTurnOff}><Trans>Turn off</Trans></button>
         </div>
       </div>

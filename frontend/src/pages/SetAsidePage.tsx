@@ -1,5 +1,4 @@
 import { i18n } from '@lingui/core'
-import { t } from '@lingui/core/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EquipmentApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -91,7 +90,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
   return (
     <section className="page set-aside-page">
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
-      <PageTopBar back={{ href: spacePath(slug), label: t`Home` }} />
+      <PageTopBar back={{ href: spacePath(slug), label: i18n._('Home') }} />
       <h1>{cantDoYetTitle()}</h1>
       <p className="text-muted">{setAsidePageIntro()}</p>
       {sections.length === 0

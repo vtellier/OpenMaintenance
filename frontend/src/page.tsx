@@ -164,7 +164,7 @@ function spaceView(slug: string, page: SpacePageKind, rest: string, name: string
     case 'equipment':
       switch (page.view) {
         case 'detail': {
-          const label = name ?? `Equipment #${page.id}`
+          const label = name ?? i18n._('Equipment #{id}', { id: page.id })
           return { description: `${label} details`, title: i18n._("{0} | OpenMaintenance", { 0: label }), view: shell(<EquipmentDetailPage slug={slug} equipmentId={page.id} tab={page.tab} />) }
         }
         case 'edit':

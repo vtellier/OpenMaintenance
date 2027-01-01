@@ -247,7 +247,7 @@ export async function saveGivenDates(
       failures.push({
         kind: 'equipment',
         equipmentId: eq.id,
-        reason: await writeFailureMessage(err, i18n._('Failed to save the reading'), i18n._('the hour meter')),
+        reason: await writeFailureMessage(err, i18n._('Failed to save the reading'), 'the hour meter'),
       })
     }
   }
@@ -277,7 +277,7 @@ export async function saveGivenDates(
         failures.push({
           kind: 'task',
           taskId: task.id,
-          reason: await writeFailureMessage(err, i18n._('Failed to save the date'), i18n._('the history')),
+          reason: await writeFailureMessage(err, i18n._('Failed to save the date'), 'the history'),
         })
       }
     } else if (fields.expiryDate && expiryDate) {
@@ -288,7 +288,7 @@ export async function saveGivenDates(
         failures.push({
           kind: 'task',
           taskId: task.id,
-          reason: await writeFailureMessage(err, i18n._('Failed to save the expiry date'), i18n._('the task')),
+          reason: await writeFailureMessage(err, i18n._('Failed to save the expiry date'), 'the task'),
         })
       }
     }

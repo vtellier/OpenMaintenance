@@ -74,12 +74,12 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
   }
 
   let content: ReactNode
-  if (!loaded) content = <p className="page__empty"><Trans>Loading...</Trans></p>
+  if (!loaded) content = <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
   else if (loadError) content = <p className="page__empty">{loadError}</p>
   else {
     content = (
       <>
-        <h1><Trans>Delete equipment</Trans></h1>
+        <h1><Trans id="Delete equipment">Delete equipment</Trans></h1>
 
         {error && <div className="flash flash--error">{error}</div>}
 
@@ -90,7 +90,7 @@ export function EquipmentDeletePage({ slug, equipmentId }: { slug: string; equip
             {deleting ? i18n._('Deleting...') : i18n._('Delete')}
           </button>
           <a href={spacePath(slug, '/equipments/' + equipmentId + '/edit') + DECOMMISSIONED_AT_HASH} className="button button--secondary"><Trans>Set it out of service</Trans></a>
-          <a href={backHref} className="button button--secondary" ref={keepRef}><Trans>Keep it</Trans></a>
+          <a href={backHref} className="button button--secondary" ref={keepRef}><Trans id="Keep it">Keep it</Trans></a>
         </div>
       </>
     )

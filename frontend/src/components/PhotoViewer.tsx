@@ -191,7 +191,7 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
       {images.length > 1 && (
         <div className="photo-viewer__nav">
           <button type="button" className="photo-viewer__nav-button" onClick={() => go(index - 1)} disabled={index === 0}><Trans>Previous</Trans></button>
-          <button type="button" className="photo-viewer__nav-button" onClick={() => go(index + 1)} disabled={index === images.length - 1}><Trans>Next</Trans></button>
+          <button type="button" className="photo-viewer__nav-button" onClick={() => go(index + 1)} disabled={index === images.length - 1}><Trans id="Next">Next</Trans></button>
         </div>
       )}
     </div>

@@ -159,7 +159,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   return (
     <section className="page">
       <div className="page__header">
-        <h1><Trans>Equipment</Trans></h1>
+        <h1><Trans id="Equipment">Equipment</Trans></h1>
         <div className="page__header-actions">
           {decommissioned > 0 && (
             <label className="form-field__checkbox-label page__header-check">
@@ -182,7 +182,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
       {!loading && !error && equipments.length === 0 && groups.length === 0 && (
         <div className="page__empty">
           <p><Trans>Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents.</Trans></p>
-          <button className="button button--secondary" onClick={onAddClick}><Trans>Add your first equipment</Trans></button>
+          <button className="button button--secondary" onClick={onAddClick}><Trans id="Add your first equipment">Add your first equipment</Trans></button>
         </div>
       )}
 
@@ -329,7 +329,7 @@ function GroupSection({
               <div className="menu">
                 <button type="button" className="menu__item" onClick={() => onRename(group)}><Trans>Rename</Trans></button>
                 <IconPicker current={icon} onSelect={v => onChangeIcon(group, v)} variant="menuitem" defaultIcon={DEFAULT_GROUP_ICON} />
-                <button type="button" className="menu__item menu__item--danger" onClick={() => onDelete(group)}><Trans>Delete</Trans></button>
+                <button type="button" className="menu__item menu__item--danger" onClick={() => onDelete(group)}><Trans id="Delete">Delete</Trans></button>
               </div>
             </>
           )}
@@ -413,16 +413,16 @@ function AddEquipmentModal({ slug, groups, onGroupCreated, onClose, onSaved }: A
         <p className="form-field__hint"><Trans>Shown in lists and on Home. Defaults to 🔧.</Trans></p>
       </div>
       <div className="form-field">
-        <label className="form-field__label"><Trans>Group</Trans></label>
+        <label className="form-field__label"><Trans id="Group">Group</Trans></label>
         <GroupPicker slug={slug} groups={groups} current={form.groupId} onSelect={groupId => set({ groupId })} onCreated={onGroupCreated} />
       </div>
       <div className="form-field">
-        <label className="form-field__label"><Trans>In service since</Trans></label>
+        <label className="form-field__label"><Trans id="In service since">In service since</Trans></label>
         <input type="date" aria-label={i18n._('In service since')} value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
         <p className="form-field__hint">{commissionedAtHint()}</p>
       </div>
       <div className="toggle-row">
-        <span className="toggle-row__label"><Trans>It has an hour meter</Trans></span>
+        <span className="toggle-row__label"><Trans id="It has an hour meter">It has an hour meter</Trans></span>
         <label className="toggle-switch">
           <input
             type="checkbox"
@@ -435,7 +435,7 @@ function AddEquipmentModal({ slug, groups, onGroupCreated, onClose, onSaved }: A
       </div>
       {form.tracksHours && (
         <div className="form-field">
-          <label className="form-field__label"><Trans>Reading now</Trans></label>
+          <label className="form-field__label"><Trans id="Reading now">Reading now</Trans></label>
           <input type="number" min="0" aria-label={i18n._('Reading now')} value={form.hours == null ? '' : String(form.hours)} onChange={e => set({ hours: readingFromInput(e.target.value) })} />
           <p className="form-field__hint">{emptyReadingHint()}</p>
         </div>

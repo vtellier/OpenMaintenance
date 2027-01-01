@@ -86,7 +86,7 @@ export function MainPhotoChooser({ equipmentId, equipmentName, photos, reload, o
       onClick={e => { if (e.target === e.currentTarget && saving === null) onClose() }}
     >
       <div className="dialog dialog--sheet" role="dialog" aria-modal="true" aria-label={i18n._('Choose the main photo')} ref={panelRef} tabIndex={-1}>
-        <h2 className="dialog__title"><Trans>Choose the main photo</Trans></h2>
+        <h2 className="dialog__title"><Trans id="Choose the main photo">Choose the main photo</Trans></h2>
         <div className="dialog__body" inert={saving !== null}>
           <label className="photo-add">
             <Icon name="plus" />
@@ -111,7 +111,7 @@ export function MainPhotoChooser({ equipmentId, equipmentName, photos, reload, o
         </div>
         {error && <div className="flash flash--error">{error}</div>}
         <div className="dialog__actions">
-          <button type="button" className="button button--text" onClick={onClose} disabled={saving !== null}><Trans>Cancel</Trans></button>
+          <button type="button" className="button button--text" onClick={onClose} disabled={saving !== null}><Trans id="Cancel">Cancel</Trans></button>
         </div>
       </div>
       <LeaveGuard unsaved={saving === 'upload'} />

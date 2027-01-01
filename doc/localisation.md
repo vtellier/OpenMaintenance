@@ -1,6 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). Most screens are not translated yet.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). Other screens are not translated yet, and many messages have no French or Spanish wording yet.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
@@ -49,10 +49,20 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **Refusal codes** | ✅ Built | Every refusal a person can see carries a `code`, with `params` when its sentence holds values |
 | **Refusal words** | ✅ Built | The app words every code of the contract in the three languages, with values in the reader's formats; an unknown code shows `error` |
 
+### What shipped in #393
+
+| Feature | Status | Notes |
+|---|---|---|
+| **Home and its flows** | ✅ Built | Every text is a whole message, tile counts in the region's format |
+| **Equipment and groups** | ✅ Built | Screens, dialogs, messages and page titles; the export dialog of the equipment page is still in English |
+| **Photos and documents** | ✅ Built | Grids, viewer, dialogs and messages |
+| **Icon picker** | ✅ Built | The emoji data and the picker's labels follow the language |
+
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
-- Full translation of all screens, modals, messages
+- Translation of the screens, modals and messages that #393 does not cover
+- The French and Spanish wording of the messages that have none yet
 - Settings UI for language and region
 
 ## Two settings

@@ -1,5 +1,4 @@
 import { i18n } from '@lingui/core'
-import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -349,7 +348,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
               className="button button--secondary"
               onClick={() => setReadingMeters(sectionMeterEquipments(equipments, meterRows))}
             >
-              <Trans>Update</Trans>
+              <Trans id="Update">Update</Trans>
             </button>
           )}
         </div>
@@ -428,11 +427,15 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           <p className="cant-do-yet__subtitle">{cantDoYetSubtitle()}</p>
         </div>
         <div className="tiles">
-          {tiles.map(tile => (
-            <a key={tile.reason} className={'tile tile--' + tile.reason} href={spacePath(slug, '/set-aside')}>
-              <b>{tile.count}</b>{' '}{tile.need}
-            </a>
-          ))}
+          {tiles.map(tile => {
+            const amount = formatNumber(tile.count)
+            const [before, ...after] = tile.text.split(amount)
+            return (
+              <a key={tile.reason} className={'tile tile--' + tile.reason} href={spacePath(slug, '/set-aside')}>
+                {before}<b>{amount}</b>{after.join(amount)}
+              </a>
+            )
+          })}
         </div>
       </section>
     ) : null
@@ -446,13 +449,13 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     )
     const equipmentBlock = empty ? (
       <section className="home-equipment">
-        <h2><Trans>Equipment</Trans></h2>
+        <h2><Trans id="Equipment">Equipment</Trans></h2>
         <p className="home-equipment__empty">{emptyEquipmentText()}</p>
       </section>
     ) : equipmentCards.length > 0 ? (
       <section className="home-equipment">
         <div className="home-equipment__header">
-          <h2><Trans>Equipment</Trans></h2>
+          <h2><Trans id="Equipment">Equipment</Trans></h2>
           <a className="home-equipment__all" href={spacePath(slug, '/equipments')}>
             {seeAllText(equipments)}
           </a>
@@ -503,7 +506,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           </div>
           <HomeDrawing drawing={drawing} />
           {/* On a phone Settings is this gear; from 1024 px up it is a link of the top bar. */}
-          <a className="icon-button home-header__gear" href="/settings" aria-label={t`Settings`}>
+          <a className="icon-button home-header__gear" href="/settings" aria-label={i18n._('Settings')}>
             <Icon name="gear" />
           </a>
         </div>

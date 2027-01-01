@@ -111,7 +111,7 @@ export function SearchPage({ slug, spaceName }: { slug: string, spaceName: strin
 
   return (
     <section className="page search-page">
-      <h1><Trans>Search</Trans></h1>
+      <h1><Trans id="Search">Search</Trans></h1>
       <input
         type="search"
         className="search-page__field"
