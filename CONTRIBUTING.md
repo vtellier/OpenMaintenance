@@ -165,6 +165,7 @@ OpenMaintenance/
 │   ├── cmd/                  # seed (demo data), vulncheck (dependency check)
 │   ├── internal/
 │   │   ├── accounts/         # Account rules: username, password, hashing, guess limiter
+│   │   ├── apierror/         # Coded refusals: code, params, English sentence
 │   │   ├── attachments/      # Documents and photos: rows and files
 │   │   ├── cli/              # Server commands: `account …`
 │   │   ├── clientip/         # Client IP and HTTPS, through trusted proxies only

@@ -160,7 +160,7 @@ The deliberate way to fix a wrong reading, e.g. a mistyped one, including settin
 For a counter that was replaced (it failed) or reset while the equipment kept its running time (see [data-model.md](../data-model.md#hour-meter-replacement)). Reachable from the **⋯** menu of the equipment page (**Hour meter replaced**), only when the equipment tracks hours.
 
 1. The [intervention form](./interventions.md#hour-meter-replacement-mode) opens in replacement mode for that equipment: date today, *Old counter's last reading* prefilled with the current reading (empty when there is none), *New counter's first reading* `0`, label *"Hour meter replaced"*.
-2. The user adjusts them, e.g. a replacement made years ago, and saves. A refused save keeps the form open with the backend's reason.
+2. The user adjusts them, e.g. a replacement made years ago, and saves. A refused save keeps the form open and says why the server refused ([localisation.md](../localisation.md#what-the-server-refuses)).
 3. When the replacement is the equipment's latest and the reading is not the new counter's first reading, the page asks [which counter the reading is on](./interventions.md#which-counter-is-the-reading-on).
 4. The replacement appears under Done before; total hours appear in the hour meter block; hours-based task statuses are recomputed.
 

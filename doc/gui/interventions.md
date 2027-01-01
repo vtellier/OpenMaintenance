@@ -42,9 +42,9 @@ Everything is prefilled, so one job on today's date takes one tap.
 ## Saving
 
 - **A reading that changed elsewhere is not put back** ([below](#a-reading-that-changed-elsewhere)).
-- **All the jobs are saved together, or none** ([data-model.md](../data-model.md#logging-several-jobs)). A refused save keeps everything as typed and shows the server's reason under the job concerned.
+- **All the jobs are saved together, or none** ([data-model.md](../data-model.md#logging-several-jobs)). A refused save keeps everything as typed and says under the job concerned why the server refused ([localisation.md](../localisation.md#what-the-server-refuses)).
 - **When it is not known whether the jobs were saved** (no answer, or a 502, 503 or 504 without the server's reason, as a proxy gives), everything is kept as typed and the page says "No answer from the server. Check the history before saving again." It warns only: saving again can log the jobs twice.
-- **Then the photos are sent**: each once, and the server copies it to the other jobs. A photo that fails does not undo the jobs: the result says "1 photo could not be added", with the server's reason when it gives one, and **Try again**.
+- **Then the photos are sent**: each once, and the server copies it to the other jobs. A photo that fails does not undo the jobs: the result says "1 photo could not be added", with why the server refused ([localisation.md](../localisation.md#what-the-server-refuses)) when it says, and **Try again**.
 - **Try again** first reads which photos each job already has, and sends or copies only what is missing: a photo stored while its answer was lost is not stored twice. A photo is told by the upload key the browser made when it was chosen (#363), answered in each `File`'s `upload_key` — the stored photos are not downloaded for this.
 - **Leaving with something filled in** asks first: "Leave without saving?"
 

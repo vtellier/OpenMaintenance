@@ -90,5 +90,5 @@ A dialog, a full-screen sheet on a phone: "Choose the main photo".
   - an image opens in the viewer;
   - any other file is downloaded.
 - **⋯** on the row holds **Download** on the task and equipment pages, and **Delete** on the equipment page only ("Delete Engine manual.pdf? This can't be undone.").
-- **Add a document** on the equipment page: any type, up to 50 MB, with its progress. A refused upload shows the server's reason; "Could not add the document" when there is none. The list is reloaded after a failure too: a document stored while its answer was lost shows.
+- **Add a document** on the equipment page: any type, up to 50 MB, with its progress. A refused upload says why the server refused ([localisation.md](../localisation.md#what-the-server-refuses)); "Could not add the document" when there is none. The list is reloaded after a failure too: a document stored while its answer was lost shows.
 - **A document whose file is gone** shows "File missing on the server" in place of its size. It does not open and can still be deleted.
