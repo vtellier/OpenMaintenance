@@ -37,7 +37,7 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 
 ### Language and region
 
-**Not built yet** (#385). The app is in English and only the [report](./report.md) has a language picker. The section will hold:
+**Not built yet** (#385). The app follows the browser and only the [report](./report.md) has a language picker. The section will hold:
 
 - **Language**: Automatic (default) / English / Français / Español, each under its own name. Automatic names the language it gives: "Automatic (Français)".
 - **Region**: Automatic (default), then every region by its name in the language in use, in alphabetical order. An example of a date and a number stands below: "24 Apr 2027 · 12,500 h".
