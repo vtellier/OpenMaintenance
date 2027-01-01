@@ -3,7 +3,7 @@ import { i18n } from '@lingui/core'
 import { messages as en } from '@/locales/en/messages'
 import type { SearchItem, SearchResults } from '@generated/api'
 import {
-  SEARCH_KINDS, isSearchFocusKey, nothingFound, nothingFoundText, passageIsName, passagePiecesOf, searchDebounceMs, searchFailedText, searchHref,
+  searchKinds, isSearchFocusKey, nothingFound, nothingFoundText, passageIsName, passagePiecesOf, searchDebounceMs, searchFailedText, searchHref,
   searchIntroText, searchMaxQuery, searchMinChars, searchOpenHref, searchQueryOf, searchRowOf, searchSectionsOf, showAllText,
 } from '@/lib/search'
 
@@ -146,7 +146,7 @@ describe('searchRowOf', () => {
 
 describe('searchSectionsOf', () => {
   it('lists the four sections in the spec\'s order, with their headings, and skips the empty ones', () => {
-    expect(SEARCH_KINDS.map(k => k.heading)).toEqual(['Tasks', 'Equipment', 'Documents', 'Past work'])
+    expect(searchKinds().map(k => k.heading)).toEqual(['Tasks', 'Equipment', 'Documents', 'Past work'])
     const sections = searchSectionsOf(results({
       tasks: { total: 1, items: [item({ id: 1, name: 'T' })] },
       interventions: { total: 2, items: [item({ id: 2, name: 'P', date: new Date('2024-03-03T00:00:00Z') })] },

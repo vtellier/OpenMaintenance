@@ -88,7 +88,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
   const [prefs, setPrefs] = useState<ReportPrefs>(() => readReportPrefs(
     browserStorage,
     equipmentId,
-    defaultReportPrefs(equipment, tasks, navigator.language),
+    defaultReportPrefs(equipment, tasks),
     tasks,
     days.map(day => day.date),
   ))
@@ -111,7 +111,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
 
   function reset() {
     clearReportPrefs(browserStorage, equipmentId)
-    setPrefs(defaultReportPrefs(equipment, tasks, navigator.language))
+    setPrefs(defaultReportPrefs(equipment, tasks))
   }
 
   function toggleDay(day: CalendarDate) {
@@ -160,7 +160,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
             <legend>Tasks</legend>
             <p className="report-group__count">{reportSelectionText(prefs.selected.length, tasks.length)}</p>
             <div className="export-shortcuts">
-              {exportShortcuts.map(({ shortcut, label }) => (
+              {exportShortcuts().map(({ shortcut, label }) => (
                 <button
                   key={shortcut}
                   className="button button--secondary report-shortcut"

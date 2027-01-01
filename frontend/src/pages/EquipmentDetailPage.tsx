@@ -857,7 +857,7 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
       actionsStart={<span className="export-footer__count">{exportSelectionText(chosen.length)}</span>}
     >
       <div className="export-shortcuts">
-        {exportShortcuts.map(({ shortcut, label }) => (
+        {exportShortcuts().map(({ shortcut, label }) => (
           <button
             key={shortcut}
             type="button"

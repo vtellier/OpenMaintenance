@@ -261,7 +261,7 @@ describe('selectionFor', () => {
 
 describe('the Incomplete shortcut (#103)', () => {
   it('sits between Overdue and Due soon, and selects exactly the incomplete tasks', () => {
-    expect(exportShortcuts.map(s => s.label)).toEqual(['All', 'Overdue', 'May be overdue', 'Due soon', 'None'])
+    expect(exportShortcuts().map(s => s.label)).toEqual(['All', 'Overdue', 'May be overdue', 'Due soon', 'None'])
     const tasks = (['overdue', 'incomplete', 'due_soon', 'ok'] as const).map((dueStatus, id) => ({ id, dueStatus }))
     expect(selectionFor('incomplete', tasks)).toEqual([1])
     expect(selectionFor('overdue', tasks)).toEqual([0])
