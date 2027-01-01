@@ -3594,6 +3594,10 @@ components:
         - hours_interval_too_small
         - hours_interval_untracked
         - hidden_hours_interval
+        - tasks_refused
+        - tasks_count
+        - task_name_taken
+        - task_name_twice
       x-params:
         password_too_short: [min]
         password_too_long: [max]
@@ -3608,6 +3612,8 @@ components:
         hours_above_old_counter: [hours, date]
         months_interval_too_small: [min]
         hours_interval_too_small: [min]
+        tasks_count: [min, max]
+        task_name_twice: [place]
     AccountInfo:
       type: object
       required:
@@ -4391,6 +4397,12 @@ components:
         error:
           type: string
           description: The reason the batch is refused.
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        params:
+          type: object
+          additionalProperties: true
+          description: The values of the sentence, present when it holds some.
         refusals:
           type: array
           description: >-
@@ -4408,6 +4420,12 @@ components:
               error:
                 type: string
                 description: The reason this task is refused.
+              code:
+                $ref: '#/components/schemas/ErrorCode'
+              params:
+                type: object
+                additionalProperties: true
+                description: The values of the sentence, present when it holds some.
     SetAside:
       type: object
       description: >-

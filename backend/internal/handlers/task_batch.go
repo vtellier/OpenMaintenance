@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/models"
@@ -26,11 +27,18 @@ const (
 // taskRefusal is one task of a batch that cannot be created: its place in the
 // list, from 0, and why.
 type taskRefusal struct {
-	Index int    `json:"index"`
-	Error string `json:"error"`
+	Index int `json:"index"`
+	generated.ErrorResponse
 }
 
 var errBatchRefused = errors.New("tasks refused")
+
+var (
+	errTasksRefused = apierror.New(generated.ErrorCodeTasksRefused, errTaskBatchRefused, nil)
+	errTasksCount   = apierror.New(generated.ErrorCodeTasksCount,
+		fmt.Sprintf("tasks must list 1 to %d tasks", maxBatchTasks), apierror.Params{"min": 1, "max": maxBatchTasks})
+	errNameTaken = apierror.New(generated.ErrorCodeTaskNameTaken, errTaskNameTaken, nil)
+)
 
 // CreateTaskBatch creates a maintenance program in one request, all or none
 // (doc/data-model.md, "Several tasks at once"). Each task is checked by the
@@ -56,7 +64,7 @@ func (h *Handler) CreateTaskBatch(ctx echo.Context, slug string, params generate
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 	if len(in.Tasks) < 1 || len(in.Tasks) > maxBatchTasks {
-		return ctx.JSON(400, map[string]string{"error": fmt.Sprintf("tasks must list 1 to %d tasks", maxBatchTasks)})
+		return refuse(ctx, 400, errTasksCount)
 	}
 
 	tasks := make([]models.Task, len(in.Tasks))
@@ -66,9 +74,9 @@ func (h *Handler) CreateTaskBatch(ctx echo.Context, slug string, params generate
 		for i, raw := range in.Tasks {
 			task := &tasks[i]
 			reason := decodeTask(raw, task)
-			if reason == "" {
+			if reason == nil {
 				_, err := checkNewTask(tx, space.ID, task)
-				if reason, err = refusalReason(err); err != nil {
+				if reason, err = taskFault(err); err != nil {
 					return err
 				}
 			}
@@ -79,12 +87,12 @@ func (h *Handler) CreateTaskBatch(ctx echo.Context, slug string, params generate
 				if err != nil {
 					return err
 				}
-				if reason == "" {
+				if reason == nil {
 					reason = taken
 				}
 			}
-			if reason != "" {
-				refusals = append(refusals, taskRefusal{i, reason})
+			if reason != nil {
+				refusals = append(refusals, taskRefusal{i, refusalBody(reason)})
 			}
 		}
 		if refusals != nil {
@@ -98,7 +106,10 @@ func (h *Handler) CreateTaskBatch(ctx echo.Context, slug string, params generate
 		return nil
 	})
 	if errors.Is(err, errBatchRefused) {
-		return ctx.JSON(400, map[string]any{"error": errTaskBatchRefused, "refusals": refusals})
+		return ctx.JSON(400, struct {
+			generated.ErrorResponse
+			Refusals []taskRefusal `json:"refusals"`
+		}{refusalBody(errTasksRefused), refusals})
 	}
 	if err != nil {
 		return answerStaleReference(ctx, err)
@@ -113,29 +124,29 @@ func (h *Handler) CreateTaskBatch(ctx echo.Context, slug string, params generate
 }
 
 // decodeTask reads one task of the list, or says why it cannot.
-func decodeTask(raw json.RawMessage, task *models.Task) (reason string) {
+func decodeTask(raw json.RawMessage, task *models.Task) (reason error) {
 	err := json.Unmarshal(raw, task)
 	var wrong *json.UnmarshalTypeError
 	switch {
 	case err == nil:
-		return ""
+		return nil
 	case errors.As(err, &wrong):
 		field := wrong.Field[strings.LastIndex(wrong.Field, ".")+1:]
 		if field == "" {
 			field = "a task"
 		}
-		return field + " cannot be " + wrong.Value
+		return refusal(field + " cannot be " + wrong.Value)
 	}
-	return err.Error()
+	return refusal(err.Error())
 }
 
-// refusalReason tells a refusal of a task's fields from a failure of the
+// taskFault tells a refusal of a task's fields from a failure of the
 // server.
-func refusalReason(err error) (string, error) {
+func taskFault(err error) (reason, failure error) {
 	if isRefusal(err) {
-		return err.Error(), nil
+		return err, nil
 	}
-	return "", err
+	return nil, err
 }
 
 // batchNames finds the names a batch would repeat on an equipment.
@@ -154,23 +165,23 @@ type namedAt struct {
 // one of a task of its equipment, or of an earlier one in the list, ignoring
 // case as group names do. The names of an equipment of another space are not
 // read: the answer must not tell what they are.
-func (n *batchNames) add(spaceID int64, index int, task *models.Task) (string, error) {
+func (n *batchNames) add(spaceID int64, index int, task *models.Task) (taken, failure error) {
 	name := strings.TrimSpace(task.Name)
 	if name == "" {
-		return "", nil
+		return nil, nil
 	}
 	stored, read := n.stored[task.EquipmentID]
 	if !read {
 		of, err := dbpackage.EquipmentSpaceID(n.tx, task.EquipmentID)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && of != spaceID) {
-			return "", nil
+			return nil, nil
 		}
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		tasks, err := dbpackage.ListTasksByEquipment(n.tx, task.EquipmentID)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		stored = []string{}
 		for _, t := range tasks {
@@ -181,12 +192,13 @@ func (n *batchNames) add(spaceID int64, index int, task *models.Task) (string, e
 	listed := n.listed[task.EquipmentID]
 	n.listed[task.EquipmentID] = append(listed, namedAt{name, index})
 	if slices.ContainsFunc(stored, func(other string) bool { return strings.EqualFold(other, name) }) {
-		return errTaskNameTaken, nil
+		return errNameTaken, nil
 	}
 	for _, other := range listed {
 		if strings.EqualFold(other.name, name) {
-			return fmt.Sprintf(errTaskNameTwiceList, other.index), nil
+			return apierror.New(generated.ErrorCodeTaskNameTwice,
+				fmt.Sprintf(errTaskNameTwiceList, other.index), apierror.Params{"place": other.index}), nil
 		}
 	}
-	return "", nil
+	return nil, nil
 }

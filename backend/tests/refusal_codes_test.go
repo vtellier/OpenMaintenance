@@ -525,3 +525,59 @@ func TestRefusalCodes_Tasks(t *testing.T) {
 		expectRefusal(t, send(t, e, r.method, r.path, r.body), http.StatusNotFound, "task_not_found", "Task not found", nil)
 	}
 }
+
+func TestRefusalCodes_TaskBatch(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eq := seedEquipment(t, h)
+	create := func(tasks ...any) *httptest.ResponseRecorder {
+		return send(t, e, http.MethodPost, "/api/spaces/my-space/tasks/batch",
+			map[string]any{"tasks": tasks, "refuse_duplicate_names": true})
+	}
+	named := func(name string) map[string]any {
+		return map[string]any{"equipment_id": eq, "name": name, "months_interval": 6}
+	}
+	expectJSON(t, create(named("Grease")), http.StatusCreated, "create a task")
+
+	many := make([]any, 101)
+	for i := range many {
+		many[i] = named(fmt.Sprint(i))
+	}
+	for _, rec := range []*httptest.ResponseRecorder{create(), create(many...)} {
+		expectRefusal(t, rec, http.StatusBadRequest, "tasks_count", "tasks must list 1 to 100 tasks",
+			map[string]any{"min": 1.0, "max": 100.0})
+	}
+
+	rec := create(named("grease"), named("Oil"), named("oil"), map[string]any{"equipment_id": eq, "name": " "})
+	expectRefusal(t, rec, http.StatusBadRequest, "tasks_refused", "Some tasks are refused: nothing is created", nil)
+	var got struct {
+		Refusals []struct {
+			Index  int            `json:"index"`
+			Error  string         `json:"error"`
+			Code   string         `json:"code"`
+			Params map[string]any `json:"params"`
+		} `json:"refusals"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	want := []struct {
+		index   int
+		code    string
+		message string
+		params  map[string]any
+	}{
+		{0, "task_name_taken", "This equipment already has a task with this name", nil},
+		{2, "task_name_twice", "This name is twice in the list, first at place 1", map[string]any{"place": 1.0}},
+		{3, "name_required", "Name is required", nil},
+	}
+	if len(got.Refusals) != len(want) {
+		t.Fatalf("refusals = %+v, want %d", got.Refusals, len(want))
+	}
+	for i, w := range want {
+		r := got.Refusals[i]
+		expectListedInContract(t, w.code, w.params)
+		if r.Index != w.index || r.Code != w.code || r.Error != w.message || !reflect.DeepEqual(r.Params, w.params) {
+			t.Errorf("refusal %d = %+v, want %+v", i, r, w)
+		}
+	}
+}
