@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
@@ -104,7 +106,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // What the last export said: "Copied 2 tasks to the clipboard".
   const [exportNotice, setExportNotice] = useState<string | null>(null)
   // "Task deleted.", when the task page sent the browser here after a delete.
-  const [taskDeletedNotice] = useState<string | null>(() => (wasTaskDeleted(window.location.hash) ? 'Task deleted.' : null))
+  const [taskDeletedNotice] = useState<string | null>(() => (wasTaskDeleted(window.location.hash) ? i18n._('Task deleted.') : null))
 
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
@@ -384,9 +386,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   let content: ReactNode
   let actions: ReactNode
-  if (!loaded) content = <p className="page__empty">Loading...</p>
+  if (!loaded) content = <p className="page__empty"><Trans>Loading...</Trans></p>
   else if (loadError) content = <LoadFailed message={loadError} onRetry={() => reload()} />
-  else if (!equipment) content = <p className="page__empty">Equipment not found.</p>
+  else if (!equipment) content = <p className="page__empty"><Trans>Equipment not found.</Trans></p>
   else {
     const eq = equipment
     const outOfService = isDecommissioned(eq)
@@ -448,8 +450,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     })
     actions = (
       <>
-        <a href={editHref} className="icon-button" aria-label="Edit"><Icon name="edit" /></a>
-        <MoreMenu label={`More actions for ${eq.name ?? ''}`} items={menuItems} />
+        <a href={editHref} className="icon-button" aria-label={i18n._('Edit')}><Icon name="edit" /></a>
+        <MoreMenu label={i18n._('More actions for {name}', { name: eq.name ?? '' })} items={menuItems} />
       </>
     )
 
@@ -496,26 +498,26 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             {eq.tracksHours && (
               <div className="hour-meter">
                 <div>
-                  <span className="hour-meter__label">Hour meter</span>
+                  <span className="hour-meter__label"><Trans>Hour meter</Trans></span>
                   <span className="hour-meter__reading">{hourMeterReadingText(eq, hasReplacement)}</span>
                   {!noReading && <span className={hourMeterReadClassName(eq) || undefined}>{hourMeterReadText(eq)}</span>}
                 </div>
-                <a href={hoursHref} className="button button--secondary">{noReading ? 'Enter the reading' : 'Update'}</a>
+                <a href={hoursHref} className="button button--secondary">{noReading ? i18n._('Enter the reading') : i18n._('Update')}</a>
               </div>
             )}
             {/* Parts 4 and 5: the maintenance program, then Report and Export. */}
             <section className="equipment-part">
               <div className="equipment-part__head">
                 <div className="equipment-part__title">
-                  <h2>Maintenance program</h2>
-                  <p className="equipment-part__note">What the manufacturer asks for, and how often.</p>
+                  <h2><Trans>Maintenance program</Trans></h2>
+                  <p className="equipment-part__note"><Trans>What the manufacturer asks for, and how often.</Trans></p>
                 </div>
-                <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}><Icon name="plus" />Add</button>
+                <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}><Icon name="plus" /><Trans>Add</Trans></button>
               </div>
               {rows.length === 0 ? (
                 <>
-                  <p className="page__empty">Copy the maintenance schedule from its manual: one task per line, with its interval. The app then tells you when each one is due.</p>
-                  <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}>Add the first task</button>
+                  <p className="page__empty"><Trans>Copy the maintenance schedule from its manual: one task per line, with its interval. The app then tells you when each one is due.</Trans></p>
+                  <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}><Trans>Add the first task</Trans></button>
                 </>
               ) : (
                 <>
@@ -523,8 +525,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                     {rows.map(t => <ProgramTaskRow key={t.id} slug={slug} task={t} equipment={eq} totalHours={hasReplacement} />)}
                   </div>
                   <div className="equipment-program__actions">
-                    <a className="button button--secondary" href={reportHref}><Icon name="print" />Report</a>
-                    <button type="button" className="button button--secondary" onClick={openExport}>Export</button>
+                    <a className="button button--secondary" href={reportHref}><Icon name="print" /><Trans>Report</Trans></a>
+                    <button type="button" className="button button--secondary" onClick={openExport}><Trans>Export</Trans></button>
                   </div>
                 </>
               )}
@@ -606,11 +608,11 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                 page, where editing and deleting live. */}
             <section className="equipment-part" id="done-before">
               <div className="equipment-part__head">
-                <h2>Done before</h2>
-                <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId })}>Log work</a>
+                <h2><Trans>Done before</Trans></h2>
+                <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId })}><Trans>Log work</Trans></a>
               </div>
               {doneRows.length === 0 ? (
-                <p className="page__empty">Nothing logged yet.</p>
+                <p className="page__empty"><Trans>Nothing logged yet.</Trans></p>
               ) : (
                 <div>
                   {doneRows.map(inv => (
@@ -624,11 +626,11 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                   ))}
                 </div>
               )}
-              <p className="equipment-part__more"><a href={historyHref}>See all in the history</a></p>
+              <p className="equipment-part__more"><a href={historyHref}><Trans>See all in the history</Trans></a></p>
             </section>
             {/* Part 9: About. */}
             <section className="equipment-part" id="about">
-              <h2>About</h2>
+              <h2><Trans>About</Trans></h2>
               <div className="facts">
                 {aboutRows(eq, groupName, lacksCommissioningDate(tasks), commissioningHref).map(row => (
                   <div key={row.label} className="facts__row">
@@ -757,7 +759,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   return (
     <section className="page">
-      <PageTopBar back={{ href: back, label: taskBackLabel(back, listHref, 'Equipment') }}>
+      <PageTopBar back={{ href: back, label: taskBackLabel(back, listHref, i18n._('Equipment')) }}>
         {actions}
       </PageTopBar>
       {content}

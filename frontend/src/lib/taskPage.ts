@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { formatNumber } from '@/lib/locale'
 import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionRow } from '@/lib/rows'
@@ -34,15 +35,15 @@ export function taskBackLabel(href: string, equipmentHref: string, equipmentName
   const path = href.split(/[?#]/)[0]
   if (path === equipmentHref.split(/[?#]/)[0]) return equipmentName
   const rest = parseSpaceAddress(path)?.rest ?? path
-  if (rest === '/' || rest === '') return 'Home'
-  if (rest === '/set-aside') return "Can't do yet"
-  if (rest === '/equipments' || rest.startsWith('/equipments/')) return 'Equipment'
-  if (rest === '/history' || rest.startsWith('/history/')) return 'History'
-  if (rest === '/search') return 'Search'
-  if (rest.startsWith('/tasks/')) return 'Task'
-  if (rest === '/space' || rest.startsWith('/space/')) return 'Space settings'
-  if (path === '/settings' || path.startsWith('/settings/')) return 'Settings'
-  return 'Back'
+  if (rest === '/' || rest === '') return i18n._('Home')
+  if (rest === '/set-aside') return i18n._("Can't do yet")
+  if (rest === '/equipments' || rest.startsWith('/equipments/')) return i18n._('Equipment')
+  if (rest === '/history' || rest.startsWith('/history/')) return i18n._('History')
+  if (rest === '/search') return i18n._('Search')
+  if (rest.startsWith('/tasks/')) return i18n._('Task')
+  if (rest === '/space' || rest.startsWith('/space/')) return i18n._('Space settings')
+  if (path === '/settings' || path.startsWith('/settings/')) return i18n._('Settings')
+  return i18n._('Back')
 }
 
 /**

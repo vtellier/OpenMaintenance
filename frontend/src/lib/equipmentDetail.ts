@@ -54,7 +54,7 @@ type HourMeterEquipment = Pick<Equipment, 'tracksHours' | 'hours' | 'hoursTotal'
 export function hourMeterReadingText(eq: HourMeterEquipment, hasReplacement: boolean): string {
   if (hasNoReading(eq)) return noReadingText()
   const reading = formatHours(eq.hours)
-  return hasReplacement ? reading + ', ' + formatHours(eq.hoursTotal) + ' in total' : reading
+  return hasReplacement ? i18n._('{reading}, {total} in total', { reading, total: formatHours(eq.hoursTotal) }) : reading
 }
 
 /** When the reading was taken: "read 12 days ago". */
@@ -80,7 +80,7 @@ export function hourMeterReadClassName(eq: DecommissionableEquipment & { hoursUp
  */
 export function taskRowSubtitle(task: Pick<Task, 'kind' | 'hoursInterval' | 'monthsInterval'> & { setAside?: unknown }): string {
   const interval = triggerText(task)
-  return task.setAside != null ? interval + ' · set aside' : interval
+  return task.setAside != null ? i18n._('{interval} · set aside', { interval }) : interval
 }
 
 type RankedTask = Parameters<typeof byUrgency>[0]
@@ -200,17 +200,17 @@ export function aboutRows(
 ): AboutRow[] {
   const rows: AboutRow[] = []
   if (eq.commissionedAt != null && eq.commissionedAt !== '') {
-    rows.push({ label: 'In service since', value: formatCalendarDate(eq.commissionedAt) })
+    rows.push({ label: i18n._('In service since'), value: formatCalendarDate(eq.commissionedAt) })
   } else if (lacksStartingPoint) {
-    rows.push({ label: 'In service since', value: 'Not given', action: { label: 'Give the date', href: giveDateHref } })
+    rows.push({ label: i18n._('In service since'), value: i18n._('Not given'), action: { label: i18n._('Give the date'), href: giveDateHref } })
   }
   if (isDecommissioned(eq)) {
-    rows.push({ label: 'Out of service since', value: formatCalendarDate(eq.decommissionedAt) })
+    rows.push({ label: i18n._('Out of service since'), value: formatCalendarDate(eq.decommissionedAt) })
   }
   if (eq.groupId != null && groupName != null) {
-    rows.push({ label: 'Group', value: groupName })
+    rows.push({ label: i18n._('Group'), value: groupName })
   }
-  rows.push({ label: 'Added', value: formatTimestampDate(eq.createdAt) })
+  rows.push({ label: i18n._('Added'), value: formatTimestampDate(eq.createdAt) })
   return rows
 }
 
@@ -225,13 +225,15 @@ export interface EquipmentPageMenuEntry {
   label: string
 }
 
-const MENU_LABELS: Record<EquipmentPageMenuAction, string> = {
-  edit: 'Edit',
-  report: 'Report',
-  export: 'Export tasks',
-  correct: 'Correct the reading',
-  replacement: 'Hour meter replaced',
-  delete: 'Delete equipment',
+function menuLabel(action: EquipmentPageMenuAction): string {
+  switch (action) {
+    case 'edit': return i18n._('Edit')
+    case 'report': return i18n._('Report')
+    case 'export': return i18n._('Export tasks')
+    case 'correct': return i18n._('Correct the reading')
+    case 'replacement': return i18n._('Hour meter replaced')
+    case 'delete': return i18n._('Delete equipment')
+  }
 }
 
 /**
@@ -250,7 +252,7 @@ export function equipmentPageMenu(eq: Pick<Equipment, 'tracksHours' | 'hours'>, 
     actions.push('replacement')
   }
   actions.push('delete')
-  return actions.map(action => ({ action, label: MENU_LABELS[action] }))
+  return actions.map(action => ({ action, label: menuLabel(action) }))
 }
 
 /**

@@ -1,5 +1,7 @@
+import { i18n } from '@lingui/core'
 import { Group } from '@generated/api/models/Group'
 import { GroupInput } from '@generated/api/models/GroupInput'
+import { counted } from '@/lib/durationText'
 import { DEFAULT_GROUP_ICON } from '@/lib/equipmentGroups'
 import { extractErrorMessage } from '@/lib/format'
 import { GroupRow, toGroupRow } from '@/lib/rows'
@@ -39,7 +41,7 @@ export async function saveNewGroup(form: NewGroupValues, slug: string, api: Grou
     const group = await api.createGroup({ slug, groupInput: { name: form.name.trim(), icon: form.icon } })
     return { group: toGroupRow(group) }
   } catch (err: unknown) {
-    return { error: await extractErrorMessage(err, 'Failed to create group') }
+    return { error: await extractErrorMessage(err, i18n._('Failed to create group')) }
   }
 }
 
@@ -69,7 +71,7 @@ export async function renameGroup(group: Pick<GroupRow, 'id' | 'icon'>, name: st
     await api.updateGroup({ id: group.id!, groupInput: { name: name.trim(), icon: group.icon } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to rename group')
+    return extractErrorMessage(err, i18n._('Failed to rename group'))
   }
 }
 
@@ -91,7 +93,7 @@ export async function changeGroupIcon(group: Pick<GroupRow, 'id' | 'name'>, icon
     await api.updateGroup({ id: group.id!, groupInput: { name: group.name ?? '', icon } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to change the group icon')
+    return extractErrorMessage(err, i18n._('Failed to change the group icon'))
   }
 }
 
@@ -101,11 +103,12 @@ export async function changeGroupIcon(group: Pick<GroupRow, 'id' | 'name'>, icon
  */
 export function deleteGroupText(group: Pick<GroupRow, 'id' | 'name'>, equipments: { groupId?: number | null }[]): string {
   const n = equipments.filter(eq => eq.groupId === group.id).length
-  const question = 'Delete the group "' + (group.name ?? '') + '"? '
-  if (n === 0) return question + 'It has no equipment.'
-  return n === 1
-    ? question + 'Its 1 equipment is kept and no longer belongs to a group.'
-    : question + 'Its ' + n + ' equipment are kept and no longer belong to a group.'
+  const name = group.name ?? ''
+  if (n === 0) return i18n._('Delete the group "{name}"? It has no equipment.', { name })
+  return i18n._(
+    'Delete the group "{name}"? {count, plural, one {Its {amount} equipment is kept and no longer belongs to a group.} other {Its {amount} equipment are kept and no longer belong to a group.}}',
+    counted(n, { name }),
+  )
 }
 
 /**
@@ -117,6 +120,6 @@ export async function deleteGroup(group: Pick<GroupRow, 'id'>, api: GroupDeleter
     await api.deleteGroup({ id: group.id! })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to delete group')
+    return extractErrorMessage(err, i18n._('Failed to delete group'))
   }
 }
