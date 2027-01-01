@@ -19,7 +19,7 @@ import { apiToday, today } from '@/lib/calendar-date'
 import { formatCalendarDate } from '@/lib/locale'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
-import { responseOf, formatHours } from '@/lib/format'
+import { responseOf } from '@/lib/format'
 import {
   AT_HOURS_NEEDS_DATE, GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, asksMeterNow, atHoursLacksDate, canSaveGiveDates,
   completedTasks, giveDatesButtonLabel, giveDatesMessage, giveDatesTitle, neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
@@ -43,12 +43,13 @@ import type { SetAsideFormValues } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
 import {
-  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, doneRowSubtitle, outOfServiceText, readsTotalHours, taskBackLabel,
-  taskDeletedHash, taskPageTiming,
+  deleteTaskQuestion, descriptionParts, doneHeading, doneRowSubtitle, doneRowTitle, nextDateLabel, outOfServiceText, readsTotalHours,
+  taskBackLabel, taskDeletedHash, taskLoadError, taskPageTiming,
 } from '@/lib/taskPage'
 import { triggerText } from '@/lib/taskRow'
 import { atHours } from '@/lib/timingText'
 import { Trans } from '@lingui/react/macro'
+import { i18n } from '@lingui/core'
 
 const taskApi = new TaskApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -398,7 +399,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
       if (signal?.aborted || call !== reloads.current) return null
       // A task that is gone (404) says so; anything else is a load failure.
       if (responseOf(err)?.status === 404) setGone(true)
-      else setLoadError(TASK_LOAD_ERROR)
+      else setLoadError(taskLoadError())
       setLoaded(true)
       return null
     }
@@ -436,13 +437,13 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   // Bring back, Undo and their message, shared with the Can't do yet page.
   const { message, actionError, onBringBack, onSetAsideSaved, showMessage, clearMessage } = useSetAsideActions(applyRow)
 
-  if (!loaded) return <PageLoading title={nameHint ?? `Task #${taskId}`} />
+  if (!loaded) return <PageLoading title={nameHint ?? i18n._('Task #{id}', { id: taskId })} />
 
   if (gone) {
     return (
       <section className="page">
         <h1><Trans>Not here any more</Trans></h1>
-        <p><a className="button button--main" href={spacePath(slug)}>Go to Home</a></p>
+        <p><a className="button button--main" href={spacePath(slug)}><Trans>Go to Home</Trans></a></p>
       </section>
     )
   }
@@ -450,7 +451,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   if (loadError !== null || task === null || equipment === null || task.equipmentId == null || equipment.id == null) {
     return (
       <section className="page">
-        <LoadFailed message={loadError ?? TASK_LOAD_ERROR} onRetry={() => reload()} />
+        <LoadFailed message={loadError ?? taskLoadError()} onRetry={() => reload()} />
       </section>
     )
   }
@@ -469,8 +470,8 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   const back = backHref(document.referrer, window.location.origin, equipmentHref)
 
   const menuItems: MenuItem[] = [
-    { label: 'Edit', onSelect: () => setEditing(true) },
-    { label: 'Delete task', danger: true, onSelect: () => setConfirmingDelete(true) },
+    { label: i18n._('Edit'), onSelect: () => setEditing(true) },
+    { label: i18n._('Delete task'), danger: true, onSelect: () => setConfirmingDelete(true) },
   ]
 
   return (
@@ -478,10 +479,10 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
       {deleteError && <div className="flash flash--error" role="alert">{deleteError}</div>}
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
       <PageTopBar back={{ href: back, label: taskBackLabel(back, equipmentHref, eq.name ?? '') }}>
-        <button type="button" className="icon-button" aria-label="Edit" onClick={() => setEditing(true)}>
+        <button type="button" className="icon-button" aria-label={i18n._('Edit')} onClick={() => setEditing(true)}>
           <Icon name="edit" />
         </button>
-        <MoreMenu label={`More actions for ${task.name ?? ''}`} items={menuItems} />
+        <MoreMenu label={i18n._('More actions for {name}', { name: task.name ?? '' })} items={menuItems} />
       </PageTopBar>
 
       <div className="task-columns">
@@ -518,7 +519,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
               className={giveDatesFirst ? 'button button--secondary' : 'button button--main'}
               href={logWorkHref(slug, { taskId, equipmentId: null })}
             >
-              Log work
+              <Trans>Log work</Trans>
             </a>
             {!outOfService && task.setAside == null && (
               <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
@@ -527,9 +528,9 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
             )}
           </div>
           <section>
-            <h2>What to do</h2>
+            <h2><Trans>What to do</Trans></h2>
             {parts.length === 0
-              ? <p className="task-description text-muted">No description yet.</p>
+              ? <p className="task-description text-muted"><Trans>No description yet.</Trans></p>
               : (
                 <p className="task-description">
                   {parts.map(part => (part.href !== null
@@ -543,15 +544,15 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
 
         <div className="task-side">
           <div className="facts">
-            <div className="facts__row"><span>Maintenance program</span>{triggerText(task)}</div>
+            <div className="facts__row"><span><Trans>Maintenance program</Trans></span>{triggerText(task)}</div>
             {!outOfService && task.nextDueDate != null && (
               <div className="facts__row">
-                <span>{task.kind === 'expiry' ? 'Expires on' : 'Next by date'}</span>
+                <span>{nextDateLabel(task.kind)}</span>
                 {formatCalendarDate(task.nextDueDate)}
               </div>
             )}
             {!outOfService && task.nextDueHours != null && (
-              <div className="facts__row"><span>Next by hours</span>{atHours(task.nextDueHours, totalHours)}</div>
+              <div className="facts__row"><span><Trans>Next by hours</Trans></span>{atHours(task.nextDueHours, totalHours)}</div>
             )}
           </div>
 
@@ -576,7 +577,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                 </span>
                 <span className="list-row__text">
                   <span className="list-row__title">
-                    {formatCalendarDate(inv.date)}{inv.hoursAt != null ? ` at ${formatHours(inv.hoursAt)}` : ''}
+                    {doneRowTitle(inv)}
                   </span>
                   <span className="list-row__subtitle">{doneRowSubtitle(inv)}</span>
                 </span>
@@ -603,7 +604,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
 
       {confirmingDelete && (
         <ConfirmDialog
-          title="Delete task"
+          title={i18n._('Delete task')}
           text={deleteTaskQuestion(done.length)}
           busy={deleting}
           onKeep={() => setConfirmingDelete(false)}

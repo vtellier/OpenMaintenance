@@ -77,7 +77,7 @@ export function doneRowSubtitle(inv: { comments?: string | null; location?: stri
   return inv.comments || inv.location || i18n._('No comment')
 }
 
-export function doneRowTitle(inv: { date: CalendarDate, hoursAt?: number | null }, now?: Date): string {
+export function doneRowTitle(inv: { date?: CalendarDate, hoursAt?: number | null }, now?: Date): string {
   const date = formatCalendarDate(inv.date, now)
   if (inv.hoursAt == null) return date
   return i18n._('{date} at {hours}', { date, hours: formatHours(inv.hoursAt) })
