@@ -3,7 +3,7 @@ import { i18n } from '@lingui/core'
 import { messages as en } from '@/locales/en/messages'
 import { messages as fr } from '@/locales/fr/messages'
 import { messages as es } from '@/locales/es/messages'
-import { formatFileSize } from '@/lib/format'
+import { formatFileSize, formatHours, interventionReadingsText } from '@/lib/format'
 
 const CATALOGS = { en, fr, es }
 
@@ -33,5 +33,27 @@ describe('a file size in the language and region in use', () => {
     expect(formatFileSize(1023)).toBe('1,023\u00a0B')
     use('fr-FR')
     expect(formatFileSize(1023)).toBe('1\u202f023\u00a0o')
+  })
+})
+
+describe('hours in the language and region in use', () => {
+  it.each([
+    ['en-US', '12,500\u00a0h'],
+    ['en-GB', '12,500\u00a0h'],
+    ['en-FR', '12\u202f500\u00a0h'],
+    ['fr-FR', '12\u202f500\u00a0h'],
+    ['fr-CA', '12\u00a0500\u00a0h'],
+    ['fr-US', '12,500\u00a0h'],
+    ['es-ES', '12.500\u00a0h'],
+    ['es-MX', '12,500\u00a0h'],
+  ])('%s', (locale, expected) => {
+    use(locale)
+    expect(formatHours(12500)).toBe(expected)
+  })
+
+  it('writes both readings of a replacement and the total', () => {
+    use('fr-FR')
+    expect(interventionReadingsText({ hoursAt: 12500, meterStart: 0, hoursTotal: 12500 }, true))
+      .toBe('12\u202f500\u00a0h → 0\u00a0h (total 12\u202f500\u00a0h)')
   })
 })

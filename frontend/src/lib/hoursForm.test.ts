@@ -29,8 +29,8 @@ describe('Correct reading', () => {
 
   describe('currentReadingText', () => {
     it('shows the reading in hours, and says when there is none', () => {
-      expect(currentReadingText(512)).toBe('512 h')
-      expect(currentReadingText(0)).toBe('0 h')
+      expect(currentReadingText(512)).toBe('512\u00a0h')
+      expect(currentReadingText(0)).toBe('0\u00a0h')
       expect(currentReadingText(null)).toBe('No reading')
       expect(currentReadingText(undefined)).toBe('No reading')
     })
@@ -104,7 +104,7 @@ describe('Update hour meter', () => {
     it('reads the current reading, when it was taken, and that the same number confirms it', () => {
       // 12.5 days ago: whole days, whatever a timezone's DST shift does.
       const twelveDaysAgo = new Date(Date.now() - 12.5 * 24 * 60 * 60 * 1000).toISOString()
-      expect(readingNowText(512, twelveDaysAgo)).toBe('512 h, read 12 days ago. If it has not run since, save the same number.')
+      expect(readingNowText(512, twelveDaysAgo)).toBe('512\u00a0h, read 12 days ago. If it has not run since, save the same number.')
     })
 
     it('is null when there is no reading: there is nothing to confirm yet', () => {

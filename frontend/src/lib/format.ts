@@ -1,5 +1,5 @@
 import { Intervention } from '@generated/api/models/Intervention'
-import { formatFileSize } from '@/lib/locale'
+import { formatFileSize, formatHours } from '@/lib/locale'
 
 /**
  * The reading of an intervention: "512 h", or the two readings of an
@@ -14,16 +14,11 @@ export function interventionReadingsText(
   withTotal = false,
 ): string {
   if (inv.hoursAt == null) return ''
-  const readings = [inv.hoursAt, inv.meterStart].filter(h => h != null).map(formatHours).join(' → ')
+  const readings = [inv.hoursAt, inv.meterStart].filter(h => h != null).map(h => formatHours(h)).join(' → ')
   return withTotal && inv.hoursTotal != null ? `${readings} (total ${formatHours(inv.hoursTotal)})` : readings
 }
 
-export { formatFileSize }
-
-export function formatHours(hours: number | null | undefined): string {
-  if (hours == null) return ''
-  return Math.round(hours).toLocaleString() + ' h'
-}
+export { formatFileSize, formatHours }
 
 /** What a form says after a write answered 401: the page is kept, with what was typed (doc/gui/sign-in.md). */
 export const signedOutMessage = 'You are signed out. Sign in in another tab, then save again.'

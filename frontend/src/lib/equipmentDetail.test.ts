@@ -24,15 +24,15 @@ describe('partIdOfTab', () => {
 
 describe('hourMeterReadingText', () => {
   it('reads the reading, "No reading yet" without one', () => {
-    expect(hourMeterReadingText({ tracksHours: true, hours: 512 }, false)).toBe('512 h')
+    expect(hourMeterReadingText({ tracksHours: true, hours: 512 }, false)).toBe('512\u00a0h')
     expect(hourMeterReadingText({ tracksHours: true, hours: null }, false)).toBe('No reading yet')
     expect(hourMeterReadingText({ tracksHours: true }, false)).toBe('No reading yet')
   })
 
   it('follows the total once the equipment has an hour-meter replacement', () => {
-    expect(hourMeterReadingText({ tracksHours: true, hours: 1491, hoursTotal: 2925 }, true)).toBe('1,491 h, 2,925 h in total')
+    expect(hourMeterReadingText({ tracksHours: true, hours: 1491, hoursTotal: 2925 }, true)).toBe('1,491\u00a0h, 2,925\u00a0h in total')
     // Without a replacement, no total even when the API gives one.
-    expect(hourMeterReadingText({ tracksHours: true, hours: 1491, hoursTotal: 2925 }, false)).toBe('1,491 h')
+    expect(hourMeterReadingText({ tracksHours: true, hours: 1491, hoursTotal: 2925 }, false)).toBe('1,491\u00a0h')
   })
 })
 
@@ -69,7 +69,7 @@ describe('hourMeterReadText and hourMeterReadClassName', () => {
 
 describe('taskRowSubtitle', () => {
   it('reads the interval text', () => {
-    expect(taskRowSubtitle({ kind: 'interval', hoursInterval: 100, monthsInterval: 6 })).toBe('Every 100 h or 6 months')
+    expect(taskRowSubtitle({ kind: 'interval', hoursInterval: 100, monthsInterval: 6 })).toBe('Every 100\u00a0h or 6 months')
     expect(taskRowSubtitle({ kind: 'expiry' })).toBe('Replace before its expiry date')
   })
 

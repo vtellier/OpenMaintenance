@@ -29,12 +29,12 @@ const NOW = new Date('2026-06-24T12:00:00Z')
 describe('nextDateText: the right-hand text of a saved task', () => {
   it('reads the next date and the next hours, joined with "or"', () => {
     const t = task({ id: 1, name: 'Oil change', dueStatus: 'ok', dueTrigger: 'months', dueInDays: 30, nextDueDate: '2026-07-24', nextDueHours: 612 })
-    expect(nextDateText(t, NOW)).toBe('Next: Jul 24 or 612 h')
+    expect(nextDateText(t, NOW)).toBe('Next: Jul 24 or 612\u00a0h')
   })
 
   it('reads the next date alone, or the next hours alone', () => {
     expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueDate: '2026-07-24' }), NOW)).toBe('Next: Jul 24')
-    expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueHours: 612 }), NOW)).toBe('Next: 612 h')
+    expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueHours: 612 }), NOW)).toBe('Next: 612\u00a0h')
   })
 
   it('says how late a task logged with an old date still is', () => {
@@ -43,7 +43,7 @@ describe('nextDateText: the right-hand text of a saved task', () => {
     const dueToday = task({ id: 1, name: 'A', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: 0, nextDueDate: '2026-06-24' })
     expect(nextDateText(dueToday, NOW)).toBe('Still due today')
     const overHours = task({ id: 1, name: 'A', dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -5, nextDueHours: 507 })
-    expect(nextDateText(overHours, NOW)).toBe('Still 5 h over')
+    expect(nextDateText(overHours, NOW)).toBe('Still 5\u00a0h over')
   })
 
   it('falls back to the timing text when there is no next date, and to nothing for a task never due', () => {

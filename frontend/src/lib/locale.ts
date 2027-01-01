@@ -566,7 +566,7 @@ export function formatFileSize(bytes: number | undefined, locale: Locale = activ
  * Format hours using the region's number separators with a no-break space before "h".
  * Rounds to nearest integer.
  */
-export function formatHours(hours: number | null | undefined, locale: Locale): string {
+export function formatHours(hours: number | null | undefined, locale: Locale = activeLocale()): string {
   if (hours == null) return ''
   
   const rounded = Math.round(hours)

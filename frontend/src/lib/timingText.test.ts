@@ -28,17 +28,17 @@ describe('timingText, overdue', () => {
 
   it('hours, rounds below 0: "32 h over", and on the task page at how many hours', () => {
     expect(timingText({ dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32, nextDueHours: 480 }, { now }))
-      .toEqual({ color: 'late', short: '32 h over', long: '32 h over. It was due at 480 h.' })
+      .toEqual({ color: 'late', short: '32\u00a0h over', long: '32\u00a0h over. It was due at 480\u00a0h.' })
   })
 
   it('hours are rounded to the nearest whole hour', () => {
     expect(timingText({ dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32.4, nextDueHours: 480 }, { now })?.short)
-      .toBe('32 h over')
+      .toBe('32\u00a0h over')
   })
 
   it('hours, rounds to 0: "Due now", and on the task page at how many hours', () => {
     expect(timingText({ dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -0.4, nextDueHours: 480 }, { now }))
-      .toEqual({ color: 'late', short: 'Due now', long: 'Due now, at 480 h.' })
+      .toEqual({ color: 'late', short: 'Due now', long: 'Due now, at 480\u00a0h.' })
   })
 
   it('expiry, below 0: "Expired 3 days ago", and on the task page on which date', () => {
@@ -53,9 +53,9 @@ describe('timingText, overdue', () => {
 
   it('says "total" on the hours of an equipment with an hour-meter replacement', () => {
     expect(timingText({ dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32, nextDueHours: 3000 }, { now, totalHours: true })?.long)
-      .toBe('32 h over. It was due at 3,000 h total.')
+      .toBe('32\u00a0h over. It was due at 3,000\u00a0h total.')
     expect(timingText({ dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -0.4, nextDueHours: 3000 }, { now, totalHours: true })?.long)
-      .toBe('Due now, at 3,000 h total.')
+      .toBe('Due now, at 3,000\u00a0h total.')
   })
 })
 
@@ -109,14 +109,14 @@ describe('timingText, due soon and OK', () => {
 
   it('hours: the hours left, and on the task page at how many hours', () => {
     expect(timingText({ dueStatus: 'due_soon', dueTrigger: 'hours', dueInHours: 118, nextDueHours: 630 }, { now }))
-      .toEqual({ color: 'warning', short: '118 h left', long: 'Next at 630 h, 118 h left.' })
+      .toEqual({ color: 'warning', short: '118\u00a0h left', long: 'Next at 630\u00a0h, 118\u00a0h left.' })
     expect(timingText({ dueStatus: 'ok', dueTrigger: 'hours', dueInHours: 118.4, nextDueHours: 630 }, { now })?.short)
-      .toBe('118 h left')
+      .toBe('118\u00a0h left')
   })
 
   it('hours: says "total" on an equipment with an hour-meter replacement', () => {
     expect(timingText({ dueStatus: 'due_soon', dueTrigger: 'hours', dueInHours: 118, nextDueHours: 3000 }, { now, totalHours: true })?.long)
-      .toBe('Next at 3,000 h total, 118 h left.')
+      .toBe('Next at 3,000\u00a0h total, 118\u00a0h left.')
   })
 
   it('expiry: "Expires Jan 15", and on the task page the time left', () => {
@@ -151,9 +151,9 @@ describe('timingText, no due status', () => {
 
 describe('atHours', () => {
   it('reads "480 h", in total hours and saying so on an equipment with a replacement', () => {
-    expect(atHours(480, false)).toBe('480 h')
-    expect(atHours(480, true)).toBe('480 h total')
-    expect(atHours(3000, true)).toBe('3,000 h total')
+    expect(atHours(480, false)).toBe('480\u00a0h')
+    expect(atHours(480, true)).toBe('480\u00a0h total')
+    expect(atHours(3000, true)).toBe('3,000\u00a0h total')
   })
 
   it('is empty when the hours are unknown', () => {

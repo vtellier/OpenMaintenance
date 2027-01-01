@@ -44,20 +44,18 @@ describe('formatHours', () => {
   })
 
   it('rounds to whole hours', () => {
-    expect(formatHours(0)).toBe('0 h')
-    expect(formatHours(12.4)).toBe('12 h')
-    expect(formatHours(12.5)).toBe('13 h')
+    expect(formatHours(0)).toBe('0\u00a0h')
+    expect(formatHours(12.4)).toBe('12\u00a0h')
+    expect(formatHours(12.5)).toBe('13\u00a0h')
   })
 
-  it("groups thousands with the runtime locale's separator", () => {
-    // The separator depends on the locale (1,235 / 1 235 / 1.235), so the
-    // expectation is built with the same locale rather than hard-coded.
-    expect(formatHours(1234.6)).toBe(`${new Intl.NumberFormat().format(1235)} h`)
+  it("groups thousands with the region's separator", () => {
+    expect(formatHours(1234.6)).toBe('1,235\u00a0h')
   })
 })
 
 describe('interventionReadingsText: the reading of a row', () => {
-  const h = (n: number) => `${new Intl.NumberFormat().format(n)} h`
+  const h = (n: number) => `${new Intl.NumberFormat('en-US').format(n)}\u00a0h`
 
   it('is empty with no reading', () => {
     expect(interventionReadingsText({})).toBe('')

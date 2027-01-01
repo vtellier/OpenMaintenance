@@ -156,7 +156,7 @@ describe('comingUpTimeline, the dated lines', () => {
     expect(lines.map(l => l.id)).toEqual([1])
     expect(lines[0].kind).toBe('due')
     expect(lines[0].dot).toBe(17 / 92)
-    expect(lines[0].text).toBe('Apr 1 or 118 h')
+    expect(lines[0].text).toBe('Apr 1 or 118\u00a0h')
     expect(lines[0].color).toBe('warning')
   })
 
@@ -218,12 +218,12 @@ describe('comingUpTimeline, the late lines', () => {
     expect(dot.kind).toBe('late-dot')
     expect(dot.dot).toBe(45 / 137)
     expect(dot.textAt).toBe(45 / 137)
-    expect(dot.text).toBe('32 h over')
+    expect(dot.text).toBe('32\u00a0h over')
     expect(dot.color).toBe('late')
     // Overdue by its hours although it also carries a date ahead: a dot on today, no bar, no second line.
     expect(bothLate.kind).toBe('late-dot')
     expect(bothLate.dot).toBe(45 / 137)
-    expect(bothLate.text).toBe('10 h over')
+    expect(bothLate.text).toBe('10\u00a0h over')
     expect(due.kind).toBe('due')
     expect(due.dot).toBe(64 / 137)
     expect(due.text).toBe('Mar 20')

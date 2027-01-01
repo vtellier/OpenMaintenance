@@ -75,7 +75,7 @@ describe('the form in replacement mode', () => {
   it('never warns that the reading is lower than the current one', () => {
     expect(hoursWarning({ ...opened, hours: 5 }, ctx)).toBeNull()
     expect(hoursWarning({ equipmentId: 1, hours: 5, date: '2013-01-01' }, ctx)).toBeNull()
-    expect(hoursWarning({ equipmentId: 1, hours: 5, date: '2015-01-01' }, ctx)).toContain('1,491 h')
+    expect(hoursWarning({ equipmentId: 1, hours: 5, date: '2015-01-01' }, ctx)).toContain('1,491\u00a0h')
   })
 })
 
@@ -139,7 +139,7 @@ describe('the task export', () => {
   it('labels the next due hours of the export as a total', () => {
     const tasks = [{ id: 10, name: 'Oil', nextDueHours: 3000 }]
     const markdown = (interventions: typeof ctx.interventions) => buildTasksMarkdown({ equipment: engine, tasks, interventions, exportedOn: '2026-12-23' })
-    expect(markdown(ctx.interventions)).toContain('| 3,000 h total |')
-    expect(markdown([newOil])).toContain('| 3,000 h |')
+    expect(markdown(ctx.interventions)).toContain('| 3,000\u00a0h total |')
+    expect(markdown([newOil])).toContain('| 3,000\u00a0h |')
   })
 })

@@ -44,7 +44,7 @@ describe('buildTasksMarkdown', () => {
       '',
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
-      '| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
+      '| Oil change | 15W40 | Every 100\u00a0h or 6 months | Overdue, 3 days late | 2026-11-26 • 300\u00a0h | 2026-05-26 | 200\u00a0h | Marina X | Self | Filter changed too |',
     ])
   })
 
@@ -56,7 +56,7 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
-      '| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
+      '| Oil change | 15W40 | Every 100\u00a0h or 6 months | Overdue, 3 days late | 2026-11-26 • 300\u00a0h | 2026-05-26 | 200\u00a0h | Marina X | Self | Filter changed too |',
       '| Zinc anodes |  | Every 12 months | OK, Jan 10 | 2027-01-10 | never |  |  |  |  |',
     ])
   })
@@ -125,7 +125,7 @@ describe('buildTasksMarkdown', () => {
 
     const markdown = buildTasksMarkdown({ equipment, tasks: [oilChange], interventions: [older, other, oilChanged], exportedOn })
 
-    expect(markdown).toContain('| 2026-05-26 | 200 h | Marina X |')
+    expect(markdown).toContain('| 2026-05-26 | 200\u00a0h | Marina X |')
   })
 
   it('escapes a pipe and turns line breaks into <br>, so a cell cannot break the table', () => {

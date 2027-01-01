@@ -99,8 +99,8 @@ describe('the first three and See more', () => {
 
 describe('the reading line', () => {
   it('reads the reading and its age as two parts, or No reading yet', () => {
-    expect(readingLineParts(equipment({ hours: 1284, hoursUpdatedAt: daysAgo(12) }), NOW)).toEqual({ text: '1,284 h', age: ', read 12 days ago' })
-    expect(readingLineParts(equipment({ hours: 537, hoursUpdatedAt: daysAgo(2) }), NOW)).toEqual({ text: '537 h', age: ', read 2 days ago' })
+    expect(readingLineParts(equipment({ hours: 1284, hoursUpdatedAt: daysAgo(12) }), NOW)).toEqual({ text: '1,284\u00a0h', age: ', read 12 days ago' })
+    expect(readingLineParts(equipment({ hours: 537, hoursUpdatedAt: daysAgo(2) }), NOW)).toEqual({ text: '537\u00a0h', age: ', read 2 days ago' })
     expect(readingLineParts(equipment({ hours: null, hoursUpdatedAt: undefined }), NOW)).toEqual({ text: 'No reading yet', age: '' })
   })
 
@@ -145,8 +145,8 @@ describe('nextHourTask: the next work', () => {
 describe('hourBarOf: the bar', () => {
   it('reads the hours used of the interval and the hours left', () => {
     const bar = hourBarOf({ hoursInterval: 100, dueInHours: 41 }, false)
-    expect(bar?.usedText).toBe('59 of 100 h used')
-    expect(bar?.leftText).toBe('41 h left')
+    expect(bar?.usedText).toBe('59 of 100\u00a0h used')
+    expect(bar?.leftText).toBe('41\u00a0h left')
     expect(bar?.fill).toBeCloseTo(0.59, 10)
     expect(bar?.warning).toBe(false)
   })
@@ -163,15 +163,15 @@ describe('hourBarOf: the bar', () => {
 
   it('rounds the hours to the nearest whole hour', () => {
     const bar = hourBarOf({ hoursInterval: 100, dueInHours: 41.5 }, false)
-    expect(bar?.leftText).toBe('42 h left')
-    expect(bar?.usedText).toBe('58 of 100 h used')
+    expect(bar?.leftText).toBe('42\u00a0h left')
+    expect(bar?.usedText).toBe('58 of 100\u00a0h used')
   })
 
   it('never reads a negative hours used: a reading corrected below the baseline leaves more hours left than the interval', () => {
     // The due point moves past the interval, so the hours left exceed it:
     // the hours used clamp at 0, and the bar stays empty.
     const bar = hourBarOf({ hoursInterval: 100, dueInHours: 120 }, false)
-    expect(bar?.usedText).toBe('0 of 100 h used')
+    expect(bar?.usedText).toBe('0 of 100\u00a0h used')
     expect(bar?.fill).toBe(0)
   })
 
@@ -190,23 +190,23 @@ describe('hourBarOf: the bar', () => {
 
 describe('at most', () => {
   it('reads at most N h left with a reading older than 7 days', () => {
-    expect(hourBarOf({ hoursInterval: 100, dueInHours: 41 }, true)?.leftText).toBe('at most 41 h left')
-    expect(hourBarOf({ hoursInterval: 100, dueInHours: 41 }, false)?.leftText).toBe('41 h left')
+    expect(hourBarOf({ hoursInterval: 100, dueInHours: 41 }, true)?.leftText).toBe('at most 41\u00a0h left')
+    expect(hourBarOf({ hoursInterval: 100, dueInHours: 41 }, false)?.leftText).toBe('41\u00a0h left')
   })
 
   it('applies on the row from the age of the reading, not before 7 days are past', () => {
     const own = [task({ id: 1, equipmentId: 1, dueInHours: 41 })]
-    expect(hourMeterRows([equipment({ hoursUpdatedAt: daysAgo(12) })], own, NOW)[0].next?.leftText).toBe('at most 41 h left')
-    expect(hourMeterRows([equipment({ hoursUpdatedAt: daysAgo(7) })], own, NOW)[0].next?.leftText).toBe('41 h left')
-    expect(hourMeterRows([equipment({ hoursUpdatedAt: daysAgo(2) })], own, NOW)[0].next?.leftText).toBe('41 h left')
+    expect(hourMeterRows([equipment({ hoursUpdatedAt: daysAgo(12) })], own, NOW)[0].next?.leftText).toBe('at most 41\u00a0h left')
+    expect(hourMeterRows([equipment({ hoursUpdatedAt: daysAgo(7) })], own, NOW)[0].next?.leftText).toBe('41\u00a0h left')
+    expect(hourMeterRows([equipment({ hoursUpdatedAt: daysAgo(2) })], own, NOW)[0].next?.leftText).toBe('41\u00a0h left')
   })
 })
 
 describe('and N more within 10 h', () => {
   it('reads and N more within 10 h, or nothing', () => {
     expect(moreWithinText(0)).toBe('')
-    expect(moreWithinText(1)).toBe('and 1 more within 10 h')
-    expect(moreWithinText(2)).toBe('and 2 more within 10 h')
+    expect(moreWithinText(1)).toBe('and 1 more within 10\u00a0h')
+    expect(moreWithinText(2)).toBe('and 2 more within 10\u00a0h')
   })
 
   it('counts the other tasks that come within 10 h after the next work', () => {
@@ -264,7 +264,7 @@ describe('no bar, no reading yet', () => {
       task({ id: 1, equipmentId: 1, hoursInterval: undefined, monthsInterval: 6, dueInHours: undefined, dueTrigger: 'months' }),
     ], NOW)
     expect(rows[0].next).toBeNull()
-    expect(rows[0].readingText).toBe('1,284 h')
+    expect(rows[0].readingText).toBe('1,284\u00a0h')
     expect(rows[0].readingAge).toBe(', read 2 days ago')
     expect(rows[0].overdueText).toBe('')
   })
@@ -293,27 +293,27 @@ describe('hourMeterRows: as the spec draws the block', () => {
     ], NOW)
     expect(rows.map(r => r.name)).toEqual(['Main engine', 'Watermaker'])
     const [engine, watermaker] = rows
-    expect(engine.readingText).toBe('1,284 h')
+    expect(engine.readingText).toBe('1,284\u00a0h')
     expect(engine.readingAge).toBe(', read 12 days ago')
     expect(engine.readingWarning).toBe(true)
     expect(engine.next).toMatchObject({
       taskId: 11,
       name: 'Oil change',
-      usedText: '59 of 100 h used',
-      leftText: 'at most 41 h left',
-      moreText: 'and 2 more within 10 h',
+      usedText: '59 of 100\u00a0h used',
+      leftText: 'at most 41\u00a0h left',
+      moreText: 'and 2 more within 10\u00a0h',
       warning: false,
     })
     expect(engine.next?.fill).toBeCloseTo(0.59, 10)
     expect(engine.overdueText).toBe('')
-    expect(watermaker.readingText).toBe('537 h')
+    expect(watermaker.readingText).toBe('537\u00a0h')
     expect(watermaker.readingAge).toBe(', read 2 days ago')
     expect(watermaker.readingWarning).toBe(false)
     expect(watermaker.next).toMatchObject({
       taskId: 21,
       name: 'High-pressure pump seals',
-      usedText: '537 of 2,000 h used',
-      leftText: '1,463 h left',
+      usedText: '537 of 2,000\u00a0h used',
+      leftText: '1,463\u00a0h left',
       moreText: '',
       warning: false,
     })
@@ -322,7 +322,7 @@ describe('hourMeterRows: as the spec draws the block', () => {
 
 describe('reminderLineText: the reminder line at the top of the section', () => {
   const bar = {
-    taskId: 11, name: 'Oil change', usedText: '59 of 100 h used', leftText: '41 h left',
+    taskId: 11, name: 'Oil change', usedText: '59 of 100\u00a0h used', leftText: '41\u00a0h left',
     fill: 0.59, warning: false, moreText: '',
   }
 
@@ -330,7 +330,7 @@ describe('reminderLineText: the reminder line at the top of the section', () => 
     return {
       equipmentId: 1,
       name: 'Main engine',
-      readingText: '1,284 h',
+      readingText: '1,284\u00a0h',
       readingAge: ', read 12 days ago',
       readingWarning: true,
       next: null,
@@ -369,7 +369,7 @@ describe('sectionMeterEquipments: what Update opens the form for', () => {
     return {
       equipmentId,
       name: 'Meter',
-      readingText: '100 h',
+      readingText: '100\u00a0h',
       readingAge: ', read today',
       readingWarning: false,
       next: null,

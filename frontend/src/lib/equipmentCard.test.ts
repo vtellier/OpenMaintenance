@@ -69,15 +69,15 @@ describe('cardStatusLine', () => {
     expect(cardStatusLine([dueSoonMonths(1, 0.9)], inService, NOW))
       .toEqual({ text: 'Next on Jul 15', color: 'warning' })
     expect(cardStatusLine([dueSoonHours(1, 0.9)], inService, NOW))
-      .toEqual({ text: '118 h left', color: 'warning' })
+      .toEqual({ text: '118\u00a0h left', color: 'warning' })
     // The most urgent one wins.
     expect(cardStatusLine([dueSoonMonths(1, 0.9), dueSoonHours(2, 0.95, 5)], inService, NOW))
-      .toEqual({ text: '5 h left', color: 'warning' })
+      .toEqual({ text: '5\u00a0h left', color: 'warning' })
     // A due-soon task whose driving amount is missing falls back to Due soon.
     expect(cardStatusLine([dueSoonMonths(1, 0.9, null)], inService, NOW))
       .toEqual({ text: 'Due soon', color: 'warning' })
     expect(cardStatusLine([dueSoonHours(1, 0.9, 5)], inService, NOW))
-      .toEqual({ text: '5 h left', color: 'warning' })
+      .toEqual({ text: '5\u00a0h left', color: 'warning' })
     expect(cardStatusLine([{ ...dueSoonMonths(1, 0.9), setAside: aside('moment') }], inService, NOW))
       .toEqual({ text: 'Needs the right moment', color: 'muted' })
   })
@@ -107,9 +107,9 @@ describe('cardDueSoonText', () => {
   })
 
   it('reads an hours task as the hours left, rounded', () => {
-    expect(cardDueSoonText(dueSoonHours(1, 0.9, 118), NOW)).toBe('118 h left')
-    expect(cardDueSoonText(dueSoonHours(1, 0.9, 118.6), NOW)).toBe('119 h left')
-    expect(cardDueSoonText(dueSoonHours(1, 0.9, 1500), NOW)).toBe('1,500 h left')
+    expect(cardDueSoonText(dueSoonHours(1, 0.9, 118), NOW)).toBe('118\u00a0h left')
+    expect(cardDueSoonText(dueSoonHours(1, 0.9, 118.6), NOW)).toBe('119\u00a0h left')
+    expect(cardDueSoonText(dueSoonHours(1, 0.9, 1500), NOW)).toBe('1,500\u00a0h left')
   })
 
   it('reads an expiry task as Expires on its date', () => {

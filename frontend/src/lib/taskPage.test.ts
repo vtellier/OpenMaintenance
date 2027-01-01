@@ -56,8 +56,8 @@ describe('taskPageTiming', () => {
   })
 
   it('gives the long timing text otherwise, in total hours when they are read so', () => {
-    expect(taskPageTiming(overdue, false, false)?.long).toBe('32 h over. It was due at 3,000 h.')
-    expect(taskPageTiming(overdue, true, false)?.long).toBe('32 h over. It was due at 3,000 h total.')
+    expect(taskPageTiming(overdue, false, false)?.long).toBe('32\u00a0h over. It was due at 3,000\u00a0h.')
+    expect(taskPageTiming(overdue, true, false)?.long).toBe('32\u00a0h over. It was due at 3,000\u00a0h total.')
   })
 })
 

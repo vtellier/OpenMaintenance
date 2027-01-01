@@ -8,7 +8,7 @@ const NOW = new Date('2026-06-15T12:00:00Z')
 const ORIGIN = 'http://localhost:5173'
 
 /** Hours as formatHours reads them, whatever the locale. */
-const h = (n: number) => new Intl.NumberFormat().format(n) + ' h'
+const h = (n: number) => new Intl.NumberFormat('en-US').format(n) + '\u00a0h'
 
 describe('doneOnText', () => {
   it('reads "Done on Apr 24", with the year when it is not the current one', () => {

@@ -19,9 +19,9 @@ describe('dueTimingText', () => {
   })
 
   it('renders the hours of an hours-driven task', () => {
-    expect(dueTimingText({ dueTrigger: 'hours', dueInHours: -120 })).toBe('120 h over')
+    expect(dueTimingText({ dueTrigger: 'hours', dueInHours: -120 })).toBe('120\u00a0h over')
     expect(dueTimingText({ dueTrigger: 'hours', dueInHours: 0.2 })).toBe('Due now')
-    expect(dueTimingText({ dueTrigger: 'hours', dueInHours: 8 })).toBe('in 8 h')
+    expect(dueTimingText({ dueTrigger: 'hours', dueInHours: 8 })).toBe('in 8\u00a0h')
   })
 
   it('renders the days of an expiry-driven task', () => {
@@ -33,7 +33,7 @@ describe('dueTimingText', () => {
   })
 
   it('shows the driving amount even when the other rule has one too', () => {
-    expect(dueTimingText({ dueTrigger: 'hours', dueInHours: -500, dueInDays: 730 })).toBe('500 h over')
+    expect(dueTimingText({ dueTrigger: 'hours', dueInHours: -500, dueInDays: 730 })).toBe('500\u00a0h over')
   })
 
   // Issue #103: an incomplete task has no amount, so its text names what it
