@@ -59,7 +59,7 @@ func (h *Handler) JoinSpaceByInvite(ctx echo.Context) error {
 		return err
 	}
 	if !ok {
-		return ctx.JSON(http.StatusNotFound, errorBody(inviteInvalid))
+		return refuse(ctx, http.StatusNotFound, errInviteExpired)
 	}
 	h.linkValid(reservation)
 	if found.Space == nil {
@@ -74,7 +74,7 @@ func (h *Handler) JoinSpaceByInvite(ctx echo.Context) error {
 	case errors.Is(err, db.ErrInviteInvalid):
 		// Used up since it was looked up: the token was not valid after all.
 		h.linkFailed(ctx, now)
-		return ctx.JSON(http.StatusNotFound, errorBody(inviteInvalid))
+		return refuse(ctx, http.StatusNotFound, errInviteExpired)
 	case err != nil:
 		return err
 	}

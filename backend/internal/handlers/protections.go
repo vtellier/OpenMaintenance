@@ -17,6 +17,8 @@ import (
 
 var errPlainHTTP = apierror.New(generated.ErrorCodeHttpsRequired, "Use HTTPS to sign in: your password would cross the network unencrypted.", nil)
 
+var errTooBusy = apierror.New(generated.ErrorCodeTooBusy, "Too many requests at once. Try again in a moment.", nil)
+
 var errTooManyAttempts = apierror.New(generated.ErrorCodeTooManyAttempts, "Too many failed attempts. Try again later.", nil)
 
 // sharedAddressSpace is 100.64.0.0/10, which Tailscale uses: its traffic is
@@ -160,5 +162,5 @@ func (h *Handler) guessSucceeded(r accounts.Reservation) {
 // for a hash slot.
 func tooBusy(ctx echo.Context) error {
 	ctx.Response().Header().Set("Retry-After", strconv.Itoa(int(accounts.BusyRetryAfter.Seconds())))
-	return ctx.JSON(http.StatusTooManyRequests, errorBody("Too many requests at once. Try again in a moment."))
+	return refuse(ctx, http.StatusTooManyRequests, errTooBusy)
 }

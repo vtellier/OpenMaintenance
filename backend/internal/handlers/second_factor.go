@@ -78,10 +78,7 @@ func (h *Handler) checkCurrentPassword(ctx echo.Context, use db.SessionUse, type
 	}
 	if !verified {
 		h.guessFailed(g)
-		code := wrongCurrentPasswordCode
-		return true, ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
-			Error: "The current password is wrong.", Code: &code,
-		})
+		return true, refuse(ctx, http.StatusBadRequest, errWrongCurrentPassword)
 	}
 	h.guessSucceeded(reservation) // the current password was right
 	return false, nil

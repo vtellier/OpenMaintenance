@@ -153,7 +153,6 @@ const (
 	sessionCookieName = "om_session"
 	signedInKey       = "signed-in"
 	pendingSessionKey = "pending-session"
-	linkInvalid       = "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
 )
 
 // sessionCookie is the session cookie for a token whose session ends at
@@ -187,11 +186,11 @@ func tooLong(password string) bool {
 
 var errWrongCredentials = apierror.New(generated.ErrorCodeWrongCredentials, "Wrong username or password", nil)
 
+var errLinkExpired = apierror.New(generated.ErrorCodeLinkExpired, "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one.", nil)
+
 func errorBody(msg string) generated.ErrorResponse { return generated.ErrorResponse{Error: msg} }
 
-// wrongCurrentPasswordCode is the code of a wrong current password in Change
-// password (doc/accounts.md).
-const wrongCurrentPasswordCode = generated.ErrorCodeWrongCurrentPassword
+var errWrongCurrentPassword = apierror.New(generated.ErrorCodeWrongCurrentPassword, "The current password is wrong.", nil)
 
 // unsupportedLanguageCode is the code of an unsupported language in locale settings.
 const unsupportedLanguageCode = generated.ErrorCodeUnsupportedLanguage
@@ -358,12 +357,11 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 	}
 	if !verified {
 		h.guessFailed(g)
-		code := wrongCurrentPasswordCode
-		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{Error: "The current password is wrong.", Code: &code})
+		return refuse(ctx, http.StatusBadRequest, errWrongCurrentPassword)
 	}
 	h.guessSucceeded(reservation) // the current password was right
 	if err := accounts.ValidatePassword(use.Account.Username, in.NewPassword); err != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
+		return refuse(ctx, http.StatusBadRequest, err)
 	}
 	newHash, err := accounts.HashPassword(in.NewPassword)
 	if errors.Is(err, accounts.ErrBusy) {
@@ -472,7 +470,7 @@ func (h *Handler) LookupSetPasswordLink(ctx echo.Context) error {
 		return err
 	}
 	if !ok {
-		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
+		return refuse(ctx, http.StatusNotFound, errLinkExpired)
 	}
 	h.linkValid(reservation)
 	return ctx.JSON(http.StatusOK, generated.SetPasswordLookupResponse{Username: link.Account.Username})
@@ -496,11 +494,11 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 		return err
 	}
 	if !ok {
-		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
+		return refuse(ctx, http.StatusNotFound, errLinkExpired)
 	}
 	h.linkValid(reservation)
 	if err := accounts.ValidatePassword(link.Account.Username, in.Password); err != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(err.Error()))
+		return refuse(ctx, http.StatusBadRequest, err)
 	}
 	hash, err := accounts.HashPassword(in.Password)
 	if errors.Is(err, accounts.ErrBusy) {
@@ -513,7 +511,7 @@ func (h *Handler) SetPassword(ctx echo.Context) error {
 	if errors.Is(err, db.ErrLinkInvalid) {
 		// Used up since it was looked up: the token was not valid after all.
 		h.linkFailed(ctx, now)
-		return ctx.JSON(http.StatusNotFound, errorBody(linkInvalid))
+		return refuse(ctx, http.StatusNotFound, errLinkExpired)
 	}
 	if err != nil {
 		return err
