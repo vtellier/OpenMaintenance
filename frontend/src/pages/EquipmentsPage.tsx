@@ -154,7 +154,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   }
 
   const decommissioned = decommissionedCount(equipments)
-  const decommissionedShown = formatNumber(decommissioned)
+  const count = formatNumber(decommissioned)
 
   return (
     <section className="page">
@@ -163,7 +163,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
         <div className="page__header-actions">
           {decommissioned > 0 && (
             <label className="form-field__checkbox-label page__header-check">
-              <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> <Trans>Show out of service ({decommissionedShown})</Trans>
+              <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> <Trans>Show out of service ({count})</Trans>
             </label>
           )}
           <button className="button button--secondary" onClick={onAddClick}>

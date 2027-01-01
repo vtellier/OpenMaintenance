@@ -154,12 +154,15 @@ msgstr ""
 #: src/components/GiveDatesModal.tsx
 #: src/components/SetAsideFormModal.tsx
 #: src/pages/DashboardPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Save"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/components/FormDialog.tsx
+#: src/components/GroupPicker.tsx
 #: src/pages/EquipmentCorrectHoursPage.tsx
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Cancel"
@@ -168,8 +171,112 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/components/FormDialog.tsx
 #: src/pages/EquipmentCorrectHoursPage.tsx
+#: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Saving..."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Deleting..."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/ConfirmDialog.tsx
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Delete"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Task deleted."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Edit"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "More actions for {name}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Enter the reading"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Update"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Equipment"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "e.g. Main Engine"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Optional notes"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "It has an hour meter"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Reading now"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Failed to load the equipment"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Delete group"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Group actions"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Add equipment"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/pages/EquipmentsPage.tsx
+msgid "In service since"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Rename group"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Group name"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -880,12 +987,128 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/equipmentDetail.ts
+msgid "{reading}, {total} in total"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "{interval} · set aside"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Not given"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Give the date"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Out of service since"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+#: src/lib/equipmentDetail.ts
+msgid "Group"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Added"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Report"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Export tasks"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Correct the reading"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Hour meter replaced"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Delete equipment"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
 msgid "Equipment not found."
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/equipmentDetail.ts
 msgid "Failed to load equipment"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Failed to add equipment"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Last reading: {reading}. The hour meter cannot go backwards."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Leave empty if you don't know it yet. The app will remind you to give it."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "The app counts from this date for work never done."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Its tasks are no longer due; its history is kept."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Failed to save equipment"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Failed to delete equipment"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Delete {name}? All its past work, its photos and its documents go with it. This can't be undone. To keep its history, set it out of service instead."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Delete {name}? {count, plural, one {Its {amount} task, all its past work, its photos and its documents go with it.} other {Its {amount} tasks, all its past work, its photos and its documents go with it.}} This can't be undone. To keep its history, set it out of service instead."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+msgid "All the equipment of this group is out of service."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+msgid "No equipment in this group."
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -1001,6 +1224,36 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/giveDates.ts
 msgid "{count, plural, one {{amount} date saved. The app can now tell when it is due.} other {{amount} dates saved. The app can now tell when they are due.}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Failed to create group"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Failed to rename group"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Failed to change the group icon"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Delete the group \"{name}\"? It has no equipment."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Delete the group \"{name}\"? {count, plural, one {Its {amount} equipment is kept and no longer belongs to a group.} other {Its {amount} equipment are kept and no longer belong to a group.}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Failed to delete group"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -1714,6 +1967,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/setAside.ts
+#: src/lib/taskPage.ts
 msgid "Can't do yet"
 msgstr "Pas encore faisable"
 
@@ -1786,6 +2040,62 @@ msgstr "Espace introuvable."
 #: src/lib/spaces.ts
 msgid "This space does not exist, or you are not a member of it."
 msgstr "Cet espace n'existe pas ou vous n'en faites pas partie."
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Home"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "History"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Search"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Task"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Space settings"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Settings"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/Tour.tsx
+#: src/lib/taskPage.ts
+msgid "Back"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "Replace before its expiry date"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "Every {hours} or {count, plural, one {{amount} month} other {{amount} months}}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "Every {hours}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "{count, plural, one {Every {amount} month} other {Every {amount} months}}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/timingText.ts
@@ -1883,6 +2193,41 @@ msgid "No answer from the server. Check {where} before saving again."
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/components/ConfirmDialog.tsx
+msgid "Keep it"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "No group"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "+ New group"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "New group name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "e.g. Winches"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "Creating..."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "Create"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/components/LeaveWithoutSaving.tsx
 msgid "Leave"
 msgstr ""
@@ -1910,11 +2255,6 @@ msgstr "Rien ne se trouve à {0}"
 
 #. js-lingui-explicit-id
 #: src/components/Tour.tsx
-msgid "Back"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/components/Tour.tsx
 msgid "Skip"
 msgstr ""
 
@@ -1930,6 +2270,27 @@ msgstr ""
 msgid "<0>{firstName}</0> ({firstEquipment})."
 msgstr ""
 
+#: src/pages/EquipmentDetailPage.tsx
+msgid "About"
+msgstr ""
+
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Add"
+msgstr ""
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Add the first task"
+msgstr ""
+
+#: src/pages/EquipmentsPage.tsx
+msgid "Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents."
+msgstr ""
+
+#: src/pages/EquipmentsPage.tsx
+msgid "Add your first equipment"
+msgstr ""
+
 #: src/pages/AgentsPage.tsx
 msgid "AI agents"
 msgstr "Agents IA"
@@ -1937,6 +2298,14 @@ msgstr "Agents IA"
 #: src/pages/SetAsidePage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Bring back"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Cancel"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Cannot be after today, nor before the in-service date."
 msgstr ""
 
 #: src/pages/TaskPage.tsx
@@ -1949,6 +2318,10 @@ msgstr "Changer le mot de passe"
 
 #: src/pages/DashboardPage.tsx
 msgid "Coming up"
+msgstr ""
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Copy the maintenance schedule from its manual: one task per line, with its interval. The app then tells you when each one is due."
 msgstr ""
 
 #: src/pages/EquipmentCorrectHoursPage.tsx
@@ -1967,6 +2340,10 @@ msgstr ""
 msgid "Current reading"
 msgstr ""
 
+#: src/pages/EquipmentsPage.tsx
+msgid "Delete"
+msgstr ""
+
 #: src/pages/EquipmentDeletePage.tsx
 msgid "Delete equipment"
 msgstr "Supprimer l'équipement"
@@ -1975,15 +2352,40 @@ msgstr "Supprimer l'équipement"
 msgid "Do next"
 msgstr ""
 
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Done before"
+msgstr ""
+
 #: src/pages/EquipmentEditPage.tsx
 msgid "Edit equipment"
 msgstr "Modifier l'équipement"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Enable"
+msgstr ""
 
 #: src/components/NavBar.tsx
 #: src/pages/DashboardPage.tsx
 #: src/pages/EquipmentsPage.tsx
 msgid "Equipment"
 msgstr "Équipement"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Equipment not found."
+msgstr ""
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Export"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Follow the hour meter?"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Group"
+msgstr ""
 
 #: src/components/NavBar.tsx
 #: src/pages/HistoryPage.tsx
@@ -1995,8 +2397,31 @@ msgstr "Historique"
 msgid "Home"
 msgstr "Accueil"
 
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Hour meter"
+msgstr ""
+
 #: src/pages/DashboardPage.tsx
 msgid "Hour meters"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Icon"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "In service since"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "It has an hour meter"
+msgstr ""
+
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Keep it"
 msgstr ""
 
 #: src/pages/EquipmentCorrectHoursPage.tsx
@@ -2007,24 +2432,71 @@ msgstr ""
 msgid "Late tasks"
 msgstr ""
 
+#: src/pages/EquipmentsPage.tsx
+msgid "Loading equipment..."
+msgstr ""
+
+#: src/pages/EquipmentDeletePage.tsx
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+msgid "Loading..."
+msgstr ""
+
 #: src/components/LogWorkStep2.tsx
 #: src/components/NavBar.tsx
 #: src/pages/DashboardPage.tsx
+#: src/pages/EquipmentDetailPage.tsx
 #: src/pages/LogWorkPage.tsx
 msgid "Log work"
 msgstr "Saisir une intervention"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Maintenance program"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Name *"
+msgstr ""
+
+#: src/pages/EquipmentsPage.tsx
+msgid "No equipment in service."
+msgstr ""
 
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Not here any more"
 msgstr "Plus ici"
 
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Notes"
+msgstr ""
+
 #: src/pages/DashboardPage.tsx
 msgid "Nothing in this period."
 msgstr ""
 
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Nothing logged yet."
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Out of service since"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
 #: src/pages/EquipmentHoursPage.tsx
+#: src/pages/EquipmentsPage.tsx
 msgid "Reading now"
+msgstr ""
+
+#: src/pages/EquipmentsPage.tsx
+msgid "Rename"
+msgstr ""
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Report"
 msgstr ""
 
 #: src/components/NavBar.tsx
@@ -2036,10 +2508,18 @@ msgstr "Rechercher"
 msgid "Second factor"
 msgstr "Double facteur"
 
+#: src/pages/EquipmentDetailPage.tsx
+msgid "See all in the history"
+msgstr ""
+
 #: src/components/SetAsideFormModal.tsx
 #: src/pages/DashboardPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Set aside"
+msgstr ""
+
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Set it out of service"
 msgstr ""
 
 #: src/components/NavBar.tsx
@@ -2052,12 +2532,41 @@ msgstr "Paramètres"
 msgid "Show late tasks"
 msgstr ""
 
+#: src/pages/EquipmentsPage.tsx
+msgid "Show out of service ({count})"
+msgstr ""
+
+#: src/pages/EquipmentsPage.tsx
+#~ msgid "Show out of service ({decommissionedShown})"
+#~ msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Shown in lists and on Home. Defaults to 🔧."
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Stop following the hour meter?"
+msgstr ""
+
 #: src/pages/EquipmentCorrectHoursPage.tsx
 msgid "The reading becomes this value, even if it is lower than the current one."
 msgstr ""
 
+#: src/pages/EquipmentEditPage.tsx
+msgid "This equipment has tasks with hour-based intervals. Enabling hour meter tracking will link those intervals to the equipment's hour meter."
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "This equipment has tasks with hour-based intervals. Turning off hour meter tracking will stop those intervals from counting until it is turned back on."
+msgstr ""
+
 #: src/pages/DashboardPage.tsx
 msgid "To stay on your maintenance programs"
+msgstr ""
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Turn off"
 msgstr ""
 
 #: src/pages/DashboardPage.tsx
@@ -2070,4 +2579,8 @@ msgstr "Mettre à jour les heures"
 
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Updating hours for <0>{name}</0>"
+msgstr ""
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "What the manufacturer asks for, and how often."
 msgstr ""
