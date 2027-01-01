@@ -1,5 +1,6 @@
 import type { SpaceMember } from '@generated/api/models/SpaceMember'
 import type { SetSpaceMemberRoleRequest } from '@generated/api/models/SetSpaceMemberRoleRequest'
+import { i18n } from '@lingui/core'
 import { failureOf } from '@/lib/accountFailure'
 import { spaceGone } from '@/lib/spaces'
 
@@ -52,35 +53,37 @@ export interface MemberActionInfo {
   confirmation: MemberConfirmation | null
 }
 
-export const memberActionInfo: Record<MemberAction, MemberActionInfo> = {
-  'make-owner': {
-    label: 'Make owner',
-    danger: false,
-    confirmation: {
-      title: 'Make owner',
-      text: (username, spaceName) => `Make ${username} an owner of ${spaceName}? An owner invites and removes people, changes roles, renames the space and deletes it.`,
-      confirmLabel: 'Make owner',
-    },
-  },
-  'make-member': { label: 'Make member', danger: false, confirmation: null },
-  'step-down': {
-    label: 'Make member',
-    danger: false,
-    confirmation: {
-      title: 'Stop being an owner',
-      text: (_username, spaceName) => `Stop being an owner of ${spaceName}? You will no longer invite people, change roles, rename or delete the space. Another owner can make you one again.`,
-      confirmLabel: 'Make member',
-    },
-  },
-  remove: {
-    label: 'Remove',
-    danger: true,
-    confirmation: {
-      title: 'Remove member',
-      text: (username, spaceName) => `Remove ${username} from ${spaceName}? ${username} loses access to its data at once, on every device. The data stays.`,
-      confirmLabel: 'Remove',
-    },
-  },
+export function memberActionInfoOf(action: MemberAction): MemberActionInfo {
+  switch (action) {
+    case 'make-owner': return {
+      label: i18n._('Make owner'),
+      danger: false,
+      confirmation: {
+        title: i18n._('Make owner'),
+        text: (username, spaceName) => i18n._('Make {username} an owner of {spaceName}? An owner invites and removes people, changes roles, renames the space and deletes it.', { username, spaceName }),
+        confirmLabel: i18n._('Make owner'),
+      },
+    }
+    case 'make-member': return { label: i18n._('Make member'), danger: false, confirmation: null }
+    case 'step-down': return {
+      label: i18n._('Make member'),
+      danger: false,
+      confirmation: {
+        title: i18n._('Stop being an owner'),
+        text: (_username, spaceName) => i18n._('Stop being an owner of {spaceName}? You will no longer invite people, change roles, rename or delete the space. Another owner can make you one again.', { spaceName }),
+        confirmLabel: i18n._('Make member'),
+      },
+    }
+    case 'remove': return {
+      label: i18n._('Remove'),
+      danger: true,
+      confirmation: {
+        title: i18n._('Remove member'),
+        text: (username, spaceName) => i18n._('Remove {username} from {spaceName}? {username} loses access to its data at once, on every device. The data stays.', { username, spaceName }),
+        confirmLabel: i18n._('Remove'),
+      },
+    }
+  }
 }
 
 /** The part of the generated SpacesApi that changes and ends memberships. */
@@ -93,7 +96,7 @@ export interface MemberChanger {
 async function memberReason(err: unknown, fallback: string): Promise<string> {
   const failure = await failureOf(err, {
     fallback,
-    byStatus: { 403: 'Only an owner can do this.', 404: 'This account is no longer in the space.' },
+    byStatus: { 403: i18n._('Only an owner can do this.'), 404: i18n._('This account is no longer in the space.') },
   })
   return failure.message
 }
@@ -108,13 +111,15 @@ export async function runMemberAction(action: MemberAction, slug: string, userna
     else await api.setSpaceMemberRole({ slug, username, setSpaceMemberRoleRequest: { role: action === 'make-owner' ? 'owner' : 'member' } })
     return null
   } catch (err: unknown) {
-    return memberReason(err, 'Could not change the member. Try again.')
+    return memberReason(err, i18n._('Could not change the member. Try again.'))
   }
 }
 
 // ── Leaving ──
 
-export const lastOwnerLeaveMessage = 'You are the last owner. Make someone else an owner first, or delete the space.'
+export function lastOwnerLeaveMessage(): string {
+  return i18n._('You are the last owner. Make someone else an owner first, or delete the space.')
+}
 
 /** The part of the generated SpacesApi that removes a member. */
 export interface MemberRemover {
@@ -127,7 +132,7 @@ export async function leaveSpace(slug: string, me: string, api: MemberRemover): 
     await api.removeSpaceMember({ slug, username: me })
     return null
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not leave the space. Try again.', byStatus: { 409: lastOwnerLeaveMessage } })
+    const failure = await failureOf(err, { fallback: i18n._('Could not leave the space. Try again.'), byStatus: { 409: lastOwnerLeaveMessage() } })
     return failure.status === 404 ? spaceGone : failure.message
   }
 }

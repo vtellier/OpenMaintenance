@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import type { Space } from '@generated/api/models/Space'
 import {
-  DRAWING_OPTIONS,
   canCreateSpace,
+  drawingOptions,
   roleText,
   saveNewSpace,
   showSpacesSection,
@@ -81,6 +84,22 @@ describe('roleText', () => {
   })
 })
 
+describe('the space words in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('names the roles and the drawings in French', () => {
+    expect(roleText('owner')).toBe('propriétaire')
+    expect(roleText('member')).toBe('membre')
+    expect(drawingOptions().map(o => o.label)).toEqual(['Bateau', 'Voiture', 'Maison', 'Aucun'])
+  })
+})
+
 describe('canCreateSpace', () => {
   it('needs a name', () => {
     expect(canCreateSpace('')).toBe(false)
@@ -89,10 +108,10 @@ describe('canCreateSpace', () => {
   })
 })
 
-describe('DRAWING_OPTIONS', () => {
+describe('drawingOptions', () => {
   it('lists Boat, Car, House and None, None the default (doc/spaces.md, "Drawing")', () => {
-    expect(DRAWING_OPTIONS.map(o => o.value)).toEqual(['boat', 'car', 'house', 'none'])
-    expect(DRAWING_OPTIONS.map(o => o.label)).toEqual(['Boat', 'Car', 'House', 'None'])
+    expect(drawingOptions().map(o => o.value)).toEqual(['boat', 'car', 'house', 'none'])
+    expect(drawingOptions().map(o => o.label)).toEqual(['Boat', 'Car', 'House', 'None'])
   })
 })
 

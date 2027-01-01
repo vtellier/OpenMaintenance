@@ -1,6 +1,6 @@
 import type { SpaceDrawing } from '@generated/api/models/SpaceDrawing'
 import { DRAWINGS } from '@/components/HomeDrawing'
-import { DRAWING_OPTIONS } from '@/lib/spaces'
+import { drawingOptions } from '@/lib/spaces'
 
 // The drawing picker of the New space dialog and the space page
 // (doc/gui/spaces.md, "New space", "Space page"): Boat, Car, House or None,
@@ -39,7 +39,7 @@ function DrawingPreview({ drawing }: { drawing: SpaceDrawing }) {
 export function DrawingPicker({ value, onChange, label }: DrawingPickerProps) {
   return (
     <div className="drawing-picker" role="group" aria-label={label}>
-      {DRAWING_OPTIONS.map(o => (
+      {drawingOptions().map(o => (
         <button
           key={o.value}
           type="button"

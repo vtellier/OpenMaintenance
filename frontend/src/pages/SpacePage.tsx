@@ -198,7 +198,7 @@ export function SpacePage({ slug }: { slug: string }) {
                     onChange={e => setForm({ ...form, slug: e.target.value })}
                   />
                 </div>
-                <p className="form-field__hint">{addressHint}</p>
+                <p className="form-field__hint">{addressHint()}</p>
                 {addressError && <p className="form-field__error" role="alert">{addressError}</p>}
                 {warning && <div className="flash flash--warning">{warning}</div>}
               </div>

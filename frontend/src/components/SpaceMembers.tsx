@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { useEscapeToClose } from '@/hooks/useEscapeToClose'
-import { memberActionInfo, memberActions } from '@/lib/spaceMembers'
+import { memberActionInfoOf, memberActions } from '@/lib/spaceMembers'
 import type { MemberAction, MemberRow } from '@/lib/spaceMembers'
 
 /** An action that waits for the owner's confirmation, on one member. */
@@ -35,7 +35,7 @@ export function SpaceMembers({ spaceName, rows, iAmOwner, busy, onAction }: Spac
 
   function chooseAction(username: string, action: MemberAction) {
     setMenuFor(null)
-    if (memberActionInfo[action].confirmation) setPending({ action, username })
+    if (memberActionInfoOf(action).confirmation) setPending({ action, username })
     else onAction(action, username)
   }
 
@@ -46,7 +46,7 @@ export function SpaceMembers({ spaceName, rows, iAmOwner, busy, onAction }: Spac
     await onAction(action, username)
   }
 
-  const confirmation = pending ? memberActionInfo[pending.action].confirmation : null
+  const confirmation = pending ? memberActionInfoOf(pending.action).confirmation : null
 
   return (
     <>
@@ -77,10 +77,10 @@ export function SpaceMembers({ spaceName, rows, iAmOwner, busy, onAction }: Spac
                           <button
                             key={action}
                             type="button"
-                            className={'menu__item' + (memberActionInfo[action].danger ? ' menu__item--danger' : '')}
+                            className={'menu__item' + (memberActionInfoOf(action).danger ? ' menu__item--danger' : '')}
                             disabled={busy}
                             onClick={() => chooseAction(row.username, action)}
-                          >{memberActionInfo[action].label}</button>
+                          >{memberActionInfoOf(action).label}</button>
                         ))}
                       </div>
                     </>
@@ -96,7 +96,7 @@ export function SpaceMembers({ spaceName, rows, iAmOwner, busy, onAction }: Spac
           title={confirmation.title}
           text={confirmation.text(pending.username, spaceName)}
           confirmLabel={confirmation.confirmLabel}
-          danger={memberActionInfo[pending.action].danger}
+          danger={memberActionInfoOf(pending.action).danger}
           busy={busy}
           onCancel={() => setPending(null)}
           onConfirm={onConfirm}

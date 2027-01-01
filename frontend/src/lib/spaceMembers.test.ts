@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  lastOwnerLeaveMessage, leaveSpace, memberActionInfo, memberActions,
+  lastOwnerLeaveMessage, leaveSpace, memberActionInfoOf, memberActions,
   memberRowsOf, runMemberAction,
 } from '@/lib/spaceMembers'
 import type { MemberAction } from '@/lib/spaceMembers'
@@ -49,8 +52,8 @@ describe('memberActions', () => {
   })
 })
 
-describe('memberActionInfo', () => {
-  const info = (action: MemberAction) => memberActionInfo[action]
+describe('memberActionInfoOf', () => {
+  const info = (action: MemberAction) => memberActionInfoOf(action)
   it('confirms Make owner with what an owner can do', () => {
     expect(info('make-owner').confirmation?.text('bob', 'Our boat'))
       .toBe('Make bob an owner of Our boat? An owner invites and removes people, changes roles, renames the space and deletes it.')
@@ -69,6 +72,28 @@ describe('memberActionInfo', () => {
     expect(info('remove').confirmation?.confirmLabel).toBe('Remove')
     expect(info('remove').confirmation?.text('bob', 'Our boat'))
       .toBe('Remove bob from Our boat? bob loses access to its data at once, on every device. The data stays.')
+  })
+})
+
+describe('the member messages in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('says what each action does in French', () => {
+    expect(memberActionInfoOf('make-owner').confirmation?.text('bob', 'Our boat'))
+      .toBe("Faire de bob un propriétaire de Our boat ? Un propriétaire invite et retire des personnes, change les rôles, renomme l'espace et le supprime.")
+    expect(memberActionInfoOf('make-member').label).toBe('Faire membre')
+    expect(memberActionInfoOf('step-down').confirmation?.text('alice', 'Our boat'))
+      .toBe("Ne plus être propriétaire de Our boat ? Vous ne pourrez plus inviter de personnes, changer les rôles, renommer ni supprimer l'espace. Un autre propriétaire pourra vous redonner ce rôle.")
+    expect(memberActionInfoOf('remove').confirmation?.confirmLabel).toBe('Supprimer')
+    expect(memberActionInfoOf('remove').confirmation?.text('bob', 'Our boat'))
+      .toBe("Supprimer bob de Our boat ? bob perd l'accès aux données aussitôt, sur tous ses appareils. Les données sont conservées.")
+    expect(lastOwnerLeaveMessage()).toBe("Vous êtes le dernier propriétaire. Faites d'abord une autre personne propriétaire, ou supprimez l'espace.")
   })
 })
 
@@ -121,8 +146,8 @@ describe('leaveSpace', () => {
   })
   it('tells the last owner what to do first, on a 409', async () => {
     const api = { async removeSpaceMember(): Promise<never> { throw answer(409, { error: 'A space needs at least one owner.' }) } }
-    expect(await leaveSpace('our-boat', 'alice', api)).toBe(lastOwnerLeaveMessage)
-    expect(lastOwnerLeaveMessage).toBe('You are the last owner. Make someone else an owner first, or delete the space.')
+    expect(await leaveSpace('our-boat', 'alice', api)).toBe(lastOwnerLeaveMessage())
+    expect(lastOwnerLeaveMessage()).toBe('You are the last owner. Make someone else an owner first, or delete the space.')
   })
   it('says the space is gone on a 404, not that the account left: the address may have moved', async () => {
     expect(await leaveSpace('b', 'alice', { async removeSpaceMember(): Promise<never> { throw answer(404, { error: 'Space not found' }) } })).toBe(spaceGone)

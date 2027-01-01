@@ -961,6 +961,7 @@ msgstr "Restablecer la contraseña"
 
 #. js-lingui-explicit-id
 #: src/lib/instance.ts
+#: src/lib/spaceMembers.ts
 msgid "Remove"
 msgstr "Eliminar"
 
@@ -1021,11 +1022,13 @@ msgstr "Válido durante 7 días, una sola vez. Cualquiera con este enlace puede 
 
 #. js-lingui-explicit-id
 #: src/lib/instance.ts
+#: src/lib/spaceInvites.ts
 msgid "Could not create the invite. Try again."
 msgstr "No se pudo crear la invitación. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/lib/instance.ts
+#: src/lib/spaceInvites.ts
 msgid "Could not cancel the invite. Try again."
 msgstr "No se pudo cancelar la invitación. Vuelve a intentarlo."
 
@@ -1241,14 +1244,152 @@ msgid "Wrong code. If you just used a code, wait for the next one."
 msgstr "Código incorrecto. Si acabas de usar un código, espera al siguiente."
 
 #. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+msgid "The space is empty. {members, plural, one {Its {members} member loses access; their account stays.} other {Its {members} members lose access; their accounts stay.}} This cannot be undone."
+msgstr "El espacio está vacío. {members, plural, one {{members} miembro pierde el acceso; su cuenta se conserva.} many {{members} de miembros pierden el acceso; sus cuentas se conservan.} other {{members} miembros pierden el acceso; sus cuentas se conservan.}} Esta acción no se puede deshacer."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+msgid "This deletes {posEquipments, select, none {} other {{equipments, plural, one {{amountEquipments} equipment} other {{amountEquipments} equipment}}}}{posTasks, select, none {} other {{posTasks, select, first {} middle {, } last { and }}{tasks, plural, one {{amountTasks} task} other {{amountTasks} tasks}}}}{posInterventions, select, none {} other {{posInterventions, select, first {} middle {, } last { and }}{interventions, plural, one {{amountInterventions} job} other {{amountInterventions} jobs}}}}{posPhotos, select, none {} other {{posPhotos, select, first {} last { and }}{photos, plural, one {{amountPhotos} photo} other {{amountPhotos} photos}}}}, with the equipment's documents. {members, plural, one {Its {members} member loses access; their account stays.} other {Its {members} members lose access; their accounts stay.}} This cannot be undone."
+msgstr "Esto elimina {posEquipments, select, none {} other {{equipments, plural, one {{amountEquipments} equipo} many {{amountEquipments} de equipos} other {{amountEquipments} equipos}}}}{posTasks, select, none {} other {{posTasks, select, first {} middle {, } last { y }}{tasks, plural, one {{amountTasks} tarea} many {{amountTasks} de tareas} other {{amountTasks} tareas}}}}{posInterventions, select, none {} other {{posInterventions, select, first {} middle {, } last { y }}{interventions, plural, one {{amountInterventions} intervención} many {{amountInterventions} de intervenciones} other {{amountInterventions} intervenciones}}}}{posPhotos, select, none {} other {{posPhotos, select, first {} last { y }}{photos, plural, one {{amountPhotos} foto} many {{amountPhotos} de fotos} other {{amountPhotos} fotos}}}}, con los documentos del equipo. {members, plural, one {{members} miembro pierde el acceso; su cuenta se conserva.} many {{members} de miembros pierden el acceso; sus cuentas se conservan.} other {{members} miembros pierden el acceso; sus cuentas se conservan.}} Esta acción no se puede deshacer."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+msgid "Could not delete the space. Try again."
+msgstr "No se pudo eliminar el espacio. Vuelve a intentarlo."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+#: src/lib/spaceInvites.ts
+#: src/lib/spaceMembers.ts
+msgid "Only an owner can do this."
+msgstr "Solo un propietario puede hacer esto."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceInvites.ts
+msgid "Valid for 7 days, once. Anyone with this link can join {spaceName}, with their account or a new one."
+msgstr "Válido durante 7 días, una sola vez. Cualquiera con este enlace puede unirse a {spaceName}, con su cuenta o una nueva."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceInvites.ts
+#: src/lib/spaces.ts
+msgid "This space does not exist, or you are not a member of it."
+msgstr "Este espacio no existe o no eres miembro del mismo."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Make owner"
+msgstr "Hacer propietario"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Make {username} an owner of {spaceName}? An owner invites and removes people, changes roles, renames the space and deletes it."
+msgstr "¿Hacer de {username} un propietario de {spaceName}? Un propietario invita y retira personas, cambia los roles, renombra el espacio y lo elimina."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Make member"
+msgstr "Hacer miembro"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Stop being an owner"
+msgstr "Dejar de ser propietario"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Stop being an owner of {spaceName}? You will no longer invite people, change roles, rename or delete the space. Another owner can make you one again."
+msgstr "¿Dejar de ser propietario de {spaceName}? Ya no podrás invitar personas, cambiar roles, renombrar ni eliminar el espacio. Otro propietario podrá hacerte propietario de nuevo."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Remove member"
+msgstr "Eliminar el miembro"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Remove {username} from {spaceName}? {username} loses access to its data at once, on every device. The data stays."
+msgstr "¿Eliminar a {username} de {spaceName}? {username} pierde el acceso a los datos de inmediato, en todos sus dispositivos. Los datos se conservan."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "This account is no longer in the space."
+msgstr "Esta cuenta ya no está en el espacio."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Could not change the member. Try again."
+msgstr "No se pudo cambiar el miembro. Vuelve a intentarlo."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "You are the last owner. Make someone else an owner first, or delete the space."
+msgstr "Eres el último propietario. Haz primero propietario a otra persona, o elimina el espacio."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Could not leave the space. Try again."
+msgstr "No se pudo salir del espacio. Vuelve a intentarlo."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "2 to 40 characters: a–z, 0–9 and -, not at the start or the end."
+msgstr "De 2 a 40 caracteres: a–z, 0–9 y -, ni al principio ni al final."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "Links to this space's pages will stop working. Links to an equipment keep working."
+msgstr "Los enlaces a las páginas de este espacio dejarán de funcionar. Los enlaces a un equipo seguirán funcionando."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "Could not save the space. Try again."
+msgstr "No se pudo guardar el espacio. Vuelve a intentarlo."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "This address is taken."
+msgstr "Esta dirección ya está en uso."
+
+#. js-lingui-explicit-id
 #: src/lib/spaces.ts
 msgid "Space not found."
 msgstr "Espacio no encontrado."
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts
-msgid "This space does not exist, or you are not a member of it."
-msgstr "Este espacio no existe o no eres miembro del mismo."
+msgid "owner"
+msgstr "propietario"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "member"
+msgstr "miembro"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Boat"
+msgstr "Barco"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Car"
+msgstr "Coche"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "House"
+msgstr "Casa"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "None"
+msgstr "Ninguno"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Could not create the space. Try again."
+msgstr "No se pudo crear el espacio. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
 #: src/lib/timingText.ts
