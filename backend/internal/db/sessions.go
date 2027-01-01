@@ -95,7 +95,7 @@ func UseSession(db *sql.DB, token string, now time.Time) (use SessionUse, ok boo
 		SELECT s.id, s.last_used_at, s.expires_at, s.pending, a.id, a.username, a.admin, a.created_at, COALESCE(a.language, ''), COALESCE(a.region, '')
 		FROM sessions s JOIN accounts a ON a.id = s.account_id
 		WHERE s.token_hash = ?`, hash).
-		Scan(&use.ID, &lastUsed, &use.ExpiresAt, &pending, &use.Account.ID, &use.Account.Username, &use.Account.Admin, &use.Account.CreatedAt, &use.Account.Language, &use.Account.Region)
+		Scan(append([]any{&use.ID, &lastUsed, &use.ExpiresAt, &pending}, accountDest(&use.Account)...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SessionUse{}, false, nil
 	}
