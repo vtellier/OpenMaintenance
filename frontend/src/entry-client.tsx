@@ -48,21 +48,9 @@ export function changeLanguage(language: Language): void {
   }
 }
 
-/**
- * Public pages that do not require authentication.
- * These pages should not trigger a session request to avoid 401 errors.
- */
 const PUBLIC_PATHNAMES = new Set(['/sign-in', '/set-password', '/invite'])
 
-/**
- * Slice 3 of #390: Activate account locale after first paint.
- * 
- * This function:
- * - Checks if account locale differs from browser saved choice
- * - If it differs, copies account to browser and activates the new locale
- * - The switch happens at most once per page load, after initial render
- * - Only called for authenticated pages (not public pages)
- */
+// Activate account locale after first paint (slice 3 of #390)
 async function activateAccountLocaleAfterPaint(): Promise<void> {
   // Get the pathname to check if it's a public page
   const pathname = new URL(window.location.href).pathname
@@ -177,9 +165,7 @@ async function main(): Promise<void> {
 
   createRoot(document.getElementById('app')!).render(<AppWithLocale />)
 
-  // Start account locale activation in background - does NOT block first paint
-  // This implements #390: first paint with browser locale, at most one switch later
-  activateAccountLocaleAfterPaint().catch(err => {
+    activateAccountLocaleAfterPaint().catch(err => {
     console.error('Failed to activate account locale:', err)
   })
 
