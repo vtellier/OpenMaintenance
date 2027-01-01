@@ -88,7 +88,7 @@ describe('lowerReadingWarning: a reading below the current one', () => {
   const date: CalendarDate = '2026-06-24'
 
   it('warns that the equipment keeps its reading, and stays accepted', () => {
-    expect(lowerReadingWarning(500, 512, date, 10, [])).toBe('Lower than the current 512 h. The equipment keeps its reading.')
+    expect(lowerReadingWarning(500, 512, date, 10, [])).toBe('Lower than the current 512\u00a0h. The equipment keeps its reading.')
   })
 
   it('is null when the reading is not below, or there is nothing to compare with', () => {
@@ -102,9 +102,9 @@ describe('lowerReadingWarning: a reading below the current one', () => {
     const interventions = [replacement({ equipmentId: 10, date: '2026-06-01' })]
     expect(lowerReadingWarning(500, 512, '2026-05-01', 10, interventions)).toBeNull()
     // A date in the current counter period still warns.
-    expect(lowerReadingWarning(500, 512, '2026-06-24', 10, interventions)).toBe('Lower than the current 512 h. The equipment keeps its reading.')
+    expect(lowerReadingWarning(500, 512, '2026-06-24', 10, interventions)).toBe('Lower than the current 512\u00a0h. The equipment keeps its reading.')
     // The day of the replacement is on the new counter.
-    expect(lowerReadingWarning(500, 512, '2026-06-01', 10, interventions)).toBe('Lower than the current 512 h. The equipment keeps its reading.')
+    expect(lowerReadingWarning(500, 512, '2026-06-01', 10, interventions)).toBe('Lower than the current 512\u00a0h. The equipment keeps its reading.')
   })
 })
 

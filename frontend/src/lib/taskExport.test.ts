@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
+import { messages as es } from '@/locales/es/messages'
 import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { TaskRow, InterventionRow } from '@/lib/rows'
 
@@ -44,7 +48,7 @@ describe('buildTasksMarkdown', () => {
       '',
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
-      '| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
+      '| Oil change | 15W40 | Every 100\u00a0h or 6 months | Overdue, 3 days late | 2026-11-26 • 300\u00a0h | 2026-05-26 | 200\u00a0h | Marina X | Self | Filter changed too |',
     ])
   })
 
@@ -56,8 +60,8 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
-      '| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
-      '| Zinc anodes |  | Every 12 months | OK, 10 Jan | 2027-01-10 | never |  |  |  |  |',
+      '| Oil change | 15W40 | Every 100\u00a0h or 6 months | Overdue, 3 days late | 2026-11-26 • 300\u00a0h | 2026-05-26 | 200\u00a0h | Marina X | Self | Filter changed too |',
+      '| Zinc anodes |  | Every 12 months | OK, Jan 10 | 2027-01-10 | never |  |  |  |  |',
     ])
   })
 
@@ -90,11 +94,11 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Status | Next due | Last done | Expiry date fitted |',
       '|---|---|---|---|---|---|',
-      '| Flares | Replace before its expiry date | Due soon, Expires 19 Dec | 2026-12-19 | 2024-12-19 | 2026-12-19 |',
+      '| Flares | Replace before its expiry date | Due soon, Expires Dec 19 | 2026-12-19 | 2024-12-19 | 2026-12-19 |',
     ])
   })
 
-  it('reads a due-soon task as its status word and its timing text: "Due soon, 21 Dec"', () => {
+  it('reads a due-soon task as its status word and its timing text: "Due soon, Dec 21"', () => {
     const soon: TaskRow = { id: 8, name: 'Impeller', kind: 'interval', monthsInterval: 12, dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 22, nextDueDate: '2026-12-21' }
 
     const markdown = buildTasksMarkdown({ equipment, tasks: [soon], interventions: [], exportedOn })
@@ -102,7 +106,7 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Status | Next due | Last done |',
       '|---|---|---|---|---|',
-      '| Impeller | Every 12 months | Due soon, 21 Dec | 2026-12-21 | never |',
+      '| Impeller | Every 12 months | Due soon, Dec 21 | 2026-12-21 | never |',
     ])
   })
 
@@ -125,7 +129,7 @@ describe('buildTasksMarkdown', () => {
 
     const markdown = buildTasksMarkdown({ equipment, tasks: [oilChange], interventions: [older, other, oilChanged], exportedOn })
 
-    expect(markdown).toContain('| 2026-05-26 | 200 h | Marina X |')
+    expect(markdown).toContain('| 2026-05-26 | 200\u00a0h | Marina X |')
   })
 
   it('escapes a pipe and turns line breaks into <br>, so a cell cannot break the table', () => {
@@ -149,6 +153,35 @@ describe('buildTasksMarkdown', () => {
     const markdown = buildTasksMarkdown({ equipment: { name: 'Dinghy' }, tasks: [oilChange], interventions: [], exportedOn })
 
     expect(lines(markdown)[0]).toMatch(/^## \S+ Dinghy — maintenance tasks \(2026-11-29\)$/)
+  })
+})
+
+describe("the Markdown's dates, whatever the app's language and region", () => {
+  const catalogs = { en, fr, es }
+
+  function useApp(locale: string) {
+    const [language, region] = locale.split('-') as [keyof typeof catalogs, string]
+    const saved: Record<string, string> = { 'openmaintenance:locale:language': language, 'openmaintenance:locale:region': region }
+    vi.stubGlobal('localStorage', { getItem: (key: string) => saved[key] ?? null })
+    i18n.loadAndActivate({ locale, messages: catalogs[language] })
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it.each(['en-US', 'en-GB', 'en-FR', 'fr-FR', 'fr-CA', 'fr-US', 'es-ES', 'es-MX'])('keeps YYYY-MM-DD with the app in %s', locale => {
+    useApp(locale)
+    const flares: TaskRow = { id: 5, name: 'Flares', kind: 'expiry', dueStatus: 'overdue', dueTrigger: 'expiry', dueInDays: -3, nextDueDate: '2026-11-26' }
+    const fitted: InterventionRow = { id: 12, taskId: 5, date: '2025-05-06', expiryDate: '2026-11-26' }
+
+    const [heading, , titles, , values] = lines(buildTasksMarkdown({ equipment, tasks: [flares], interventions: [fitted], exportedOn }))
+    const columns = (line: string) => line.slice(2, -2).split(' | ')
+    const cell = (title: string) => columns(values)[columns(titles).indexOf(title)]
+
+    expect(heading).toBe('## 🔧 Main Engine — maintenance tasks (2026-11-29)')
+    expect([cell('Next due'), cell('Last done'), cell('Expiry date fitted')]).toEqual(['2026-11-26', '2025-05-06', '2026-11-26'])
   })
 })
 

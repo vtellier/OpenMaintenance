@@ -513,13 +513,13 @@ describe('showsHours', () => {
 describe('hoursWarning', () => {
   it("warns when the reading entered is lower than the equipment's current one", () => {
     expect(hoursWarning({ equipmentId: 1, hours: 100 }, ctx)).toBe(
-      'Lower than the current 120 h. The equipment keeps its reading.',
+      'Lower than the current 120\u00a0h. The equipment keeps its reading.',
     )
   })
 
   it('a reading of 0 is a reading: it warns too when the equipment has one', () => {
     expect(hoursWarning({ equipmentId: 1, hours: 0 }, ctx)).toBe(
-      'Lower than the current 120 h. The equipment keeps its reading.',
+      'Lower than the current 120\u00a0h. The equipment keeps its reading.',
     )
   })
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/locale'
 import { formatHours } from '@/lib/format'
 import { saveCorrection } from '@/lib/hoursForm'
 import type { CounterQuestion } from '@/lib/readingDoubt'

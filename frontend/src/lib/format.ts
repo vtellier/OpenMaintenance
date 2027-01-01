@@ -1,4 +1,5 @@
 import { Intervention } from '@generated/api/models/Intervention'
+import { formatFileSize, formatHours } from '@/lib/locale'
 
 /**
  * The reading of an intervention: "512 h", or the two readings of an
@@ -13,30 +14,11 @@ export function interventionReadingsText(
   withTotal = false,
 ): string {
   if (inv.hoursAt == null) return ''
-  const readings = [inv.hoursAt, inv.meterStart].filter(h => h != null).map(formatHours).join(' → ')
+  const readings = [inv.hoursAt, inv.meterStart].filter(h => h != null).map(h => formatHours(h)).join(' → ')
   return withTotal && inv.hoursTotal != null ? `${readings} (total ${formatHours(inv.hoursTotal)})` : readings
 }
 
-export function formatFileSize(bytes: number | undefined): string {
-  if (bytes == null) return ''
-  if (bytes < 1024) return bytes + ' B'
-  const kb = bytes / 1024
-  if (kb < 1024) {
-    // The size is rounded before display: a size that rounds to 1024 KB is
-    // a megabyte, and one that rounds to 10 KB shows no decimal (10 and up).
-    const rounded = Number(kb.toFixed(kb < 10 ? 1 : 0))
-    if (rounded >= 1024) return (rounded / 1024).toFixed(1) + ' MB'
-    return rounded.toFixed(rounded < 10 ? 1 : 0) + ' KB'
-  }
-  const mb = kb / 1024
-  const rounded = Number(mb.toFixed(mb < 10 ? 1 : 0))
-  return rounded.toFixed(rounded < 10 ? 1 : 0) + ' MB'
-}
-
-export function formatHours(hours: number | null | undefined): string {
-  if (hours == null) return ''
-  return Math.round(hours).toLocaleString() + ' h'
-}
+export { formatFileSize, formatHours }
 
 /** What a form says after a write answered 401: the page is kept, with what was typed (doc/gui/sign-in.md). */
 export const signedOutMessage = 'You are signed out. Sign in in another tab, then save again.'

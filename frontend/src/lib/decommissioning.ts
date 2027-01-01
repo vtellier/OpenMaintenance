@@ -1,5 +1,6 @@
 import { Equipment } from '@generated/api/models/Equipment'
-import { CalendarDate, formatCalendarDate } from '@/lib/calendar-date'
+import type { CalendarDate } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/locale'
 
 // Decommissioned equipment (doc/data-model.md, "Decommissioning"): an
 // equipment no longer in service, kept for its history. Its tasks are never
@@ -13,7 +14,7 @@ export function isDecommissioned(equipment: DecommissionableEquipment): boolean 
   return equipment.decommissionedAt != null && equipment.decommissionedAt !== ''
 }
 
-/** The line an out-of-service equipment shows where its name stands: "Out of service since 3 Mar 2024". */
+/** The line an out-of-service equipment shows where its name stands: "Out of service since Mar 3, 2024". */
 export function outOfServiceSinceText(equipment: DecommissionableEquipment, now: Date = new Date()): string {
   return 'Out of service since ' + formatCalendarDate(equipment.decommissionedAt, now)
 }

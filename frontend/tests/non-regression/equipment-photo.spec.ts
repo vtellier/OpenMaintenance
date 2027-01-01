@@ -56,8 +56,8 @@ function photosPart(page: Page) {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 function pastDateText(yyyyMmDd: string): string {
   const [year, month, day] = yyyyMmDd.split('-').map(Number)
-  const text = `${day} ${MONTHS[month - 1]}`
-  return year === new Date().getFullYear() ? text : `${text} ${year}`
+  const text = `${MONTHS[month - 1]} ${day}`
+  return year === new Date().getFullYear() ? text : `${text}, ${year}`
 }
 
 test('the page shows the emoji without a photo, and Add its photo sets one, saved at once', async ({ page }) => {

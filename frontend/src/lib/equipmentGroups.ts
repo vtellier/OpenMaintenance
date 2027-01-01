@@ -1,8 +1,10 @@
+import { i18n } from '@lingui/core'
 import { Equipment } from '@generated/api/models/Equipment'
 import { Group } from '@generated/api/models/Group'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { shownIcon } from '@/lib/equipmentForm'
 import { belongsTo, interventionOwner } from '@/lib/interventions'
+import { compareNames } from '@/lib/locale'
 
 // Groups organise the Equipments list (doc/data-model.md, "Group";
 // doc/gui/equipments.md, "Layout"). This module holds the rules the list
@@ -92,26 +94,30 @@ export function emptyGroupText(hidden: number): string {
 // byName orders groups or equipments alphabetically, ignoring case, then by
 // id: the order of the Equipments list, also used by the pickers.
 export function byName(a: { id?: number; name?: string }, b: { id?: number; name?: string }): number {
-  return compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0)
-}
-
-// compareNames orders names alphabetically, ignoring case.
-function compareNames(a: string | undefined, b: string | undefined): number {
-  return (a ?? '').localeCompare(b ?? '', undefined, { sensitivity: 'accent' })
+  return compareNames(a.name, b.name, { sensitivity: 'accent' }) || (a.id ?? 0) - (b.id ?? 0)
 }
 
 export type EquipmentStatus = 'overdue' | 'incomplete' | 'due_soon' | 'ok'
 
-const STATUS_BADGES: Record<EquipmentStatus, { label: string; className: string }> = {
-  overdue: { label: 'Overdue', className: 'due-indicator due-indicator--overdue' },
-  incomplete: { label: 'May be overdue', className: 'due-indicator due-indicator--incomplete' },
-  due_soon: { label: 'Due soon', className: 'due-indicator due-indicator--due-soon' },
-  ok: { label: 'OK', className: 'due-indicator due-indicator--ok' },
+const STATUS_CLASSES: Record<EquipmentStatus, string> = {
+  overdue: 'due-indicator due-indicator--overdue',
+  incomplete: 'due-indicator due-indicator--incomplete',
+  due_soon: 'due-indicator due-indicator--due-soon',
+  ok: 'due-indicator due-indicator--ok',
+}
+
+function statusLabel(status: EquipmentStatus): string {
+  switch (status) {
+    case 'overdue': return i18n._('Overdue')
+    case 'incomplete': return i18n._('May be overdue')
+    case 'due_soon': return i18n._('Due soon')
+    case 'ok': return i18n._('OK')
+  }
 }
 
 /** The badge a task's status shows on its row: its label and its class (its color). */
 export function statusBadge(status: EquipmentStatus): { label: string; className: string } {
-  return STATUS_BADGES[status]
+  return { label: statusLabel(status), className: STATUS_CLASSES[status] }
 }
 
 // A History equipment filter: one equipment, or every equipment of a group.

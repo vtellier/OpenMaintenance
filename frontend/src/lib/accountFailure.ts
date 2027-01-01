@@ -1,19 +1,19 @@
+import { tryAgainText } from '@/lib/durationText'
 import { extractErrorMessage, responseOf, serverUnreachableMessage, signedOutMessage } from '@/lib/format'
 
 // How the account requests (sign in, set a password, change it) turn a
 // failure into the text the page shows (doc/gui/sign-in.md, doc/gui/settings.md).
 
 /** The wait to show: `Retry-After` in seconds, rounded up to whole minutes. */
-function waitText(retryAfter: string | null): string {
+function waitMinutes(retryAfter: string | null): number | null {
   const seconds = retryAfter === null || retryAfter.trim() === '' ? NaN : Number(retryAfter)
-  if (!Number.isFinite(seconds) || seconds < 0) return 'later'
-  const minutes = Math.max(1, Math.ceil(seconds / 60))
-  return 'in ' + minutes + (minutes === 1 ? ' minute' : ' minutes')
+  if (!Number.isFinite(seconds) || seconds < 0) return null
+  return Math.max(1, Math.ceil(seconds / 60))
 }
 
 /** The message of a `429`, from its `Retry-After`. */
 export function tooManyAttemptsMessage(retryAfter: string | null): string {
-  return 'Too many attempts. Try again ' + waitText(retryAfter) + '.'
+  return tryAgainText(waitMinutes(retryAfter))
 }
 
 /** The message of a `403` (plain HTTP from a public address); `what` is " to sign in" where the page says so. */

@@ -17,8 +17,8 @@ const token: AccessToken = {
 describe('tokenRowOf', () => {
   it('says the access, the spaces, the end and the last use', () => {
     expect(tokenRowOf(token, now)).toEqual({
-      id: 3, name: 'Claude', ended: false, access: 'Read and change', spaces: 'Our boat, House',
-      end: 'Ends 24 Mar', lastUse: 'Last used 26 Dec',
+      id: 3, name: 'Claude', ended: false, access: 'Read and change', spaces: 'House, Our boat',
+      end: 'Ends Mar 24', lastUse: 'Last used Dec 26',
     })
   })
 
@@ -30,7 +30,7 @@ describe('tokenRowOf', () => {
   it('marks an ended token', () => {
     const row = tokenRowOf({ ...token, expiresAt: new Date(2025, 3, 1, 12), ended: true }, now)
     expect(row.ended).toBe(true)
-    expect(row.end).toBe('Ended 1 Apr 2025')
+    expect(row.end).toBe('Ended Apr 1, 2025')
   })
 
   it('says when there is no end, no use and no space left', () => {

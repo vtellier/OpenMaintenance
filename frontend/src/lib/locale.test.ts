@@ -13,7 +13,7 @@ import {
   setStoredLanguage,
   setStoredRegion,
   SUPPORTED_LANGUAGES,
-  SUPPORTED_REGIONS,
+  isRegion,
   wouldUseEnglish,
   getEffectiveLocale,
   accountDiffersFromBrowser,
@@ -79,13 +79,14 @@ describe('locale', () => {
     })
   })
 
-  describe('SUPPORTED_REGIONS', () => {
-    it('includes US, GB, FR, CA, ES', () => {
-      expect(SUPPORTED_REGIONS).toContain('US')
-      expect(SUPPORTED_REGIONS).toContain('GB')
-      expect(SUPPORTED_REGIONS).toContain('FR')
-      expect(SUPPORTED_REGIONS).toContain('CA')
-      expect(SUPPORTED_REGIONS).toContain('ES')
+  describe('isRegion', () => {
+    it('takes any ISO country code', () => {
+      for (const region of ['US', 'GB', 'FR', 'CA', 'ES', 'MX', 'DE', 'JP']) {
+        expect(isRegion(region)).toBe(true)
+      }
+      for (const value of ['', 'de', 'DEU', '419']) {
+        expect(isRegion(value)).toBe(false)
+      }
     })
   })
 
@@ -126,10 +127,12 @@ describe('locale', () => {
     it('returns the stored region when it is supported', () => {
       setStoredRegion('FR')
       expect(getStoredRegion()).toBe('FR')
+      setStoredRegion('DE')
+      expect(getStoredRegion()).toBe('DE')
     })
 
     it('returns null when the stored region is not supported', () => {
-      localStorage.setItem('openmaintenance:locale:region', 'DE')
+      localStorage.setItem('openmaintenance:locale:region', 'Germany')
       expect(getStoredRegion()).toBeNull()
     })
   })
@@ -190,9 +193,8 @@ describe('locale', () => {
       expect(detectBrowserRegion(['en-GB'])).toBe('GB')
     })
 
-    it('returns null when the region is not supported', () => {
-      vi.stubGlobal('navigator', { languages: ['fr-DE'] })
-      expect(detectBrowserRegion(['fr-DE'])).toBeNull()
+    it('returns null when the tag has no country code', () => {
+      expect(detectBrowserRegion(['es-419'])).toBeNull()
     })
 
     it('returns null when the tag has no region', () => {
@@ -200,9 +202,9 @@ describe('locale', () => {
       expect(detectBrowserRegion(['fr'])).toBeNull()
     })
 
-    it('ignores unsupported regions and finds a supported one later', () => {
-      vi.stubGlobal('navigator', { languages: ['de-DE', 'fr-CA', 'ja-JP'] })
-      expect(detectBrowserRegion(['de-DE', 'fr-CA', 'ja-JP'])).toBe('CA')
+    it('takes the region of the first tag that has one', () => {
+      expect(detectBrowserRegion(['de', 'fr-CA', 'ja-JP'])).toBe('CA')
+      expect(detectBrowserRegion(['de-DE', 'fr-CA'])).toBe('DE')
     })
   })
 

@@ -23,11 +23,11 @@ test('a Done N times row shows the comment, else the place, else No comment', as
   await page.goto(`/s/my-space/tasks/${task.id}`)
 
   // The comment when there is one, even with a place.
-  await expect(page.locator('.done-row').filter({ hasText: '3 Feb' }).locator('.list-row__subtitle')).toHaveText('DR Oil changed')
+  await expect(page.locator('.done-row').filter({ hasText: 'Feb 3' }).locator('.list-row__subtitle')).toHaveText('DR Oil changed')
   // The place when there is no comment.
-  await expect(page.locator('.done-row').filter({ hasText: '15 Jan' }).locator('.list-row__subtitle')).toHaveText('DR Marina')
+  await expect(page.locator('.done-row').filter({ hasText: 'Jan 15' }).locator('.list-row__subtitle')).toHaveText('DR Marina')
   // "No comment" when there is neither.
-  await expect(page.locator('.done-row').filter({ hasText: '10 Dec' }).locator('.list-row__subtitle')).toHaveText('No comment')
+  await expect(page.locator('.done-row').filter({ hasText: 'Dec 10' }).locator('.list-row__subtitle')).toHaveText('No comment')
 
   const res = await page.request.delete(`${API}/equipments/${eq.id}`)
   expect(res.ok(), `DELETE /equipments/${eq.id}: ${await res.text()}`).toBeTruthy()

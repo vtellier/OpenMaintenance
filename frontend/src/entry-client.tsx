@@ -9,7 +9,7 @@ import {
   getFirstPaintLocale, 
   setStoredLanguage, 
   setStoredRegion,
-  LANGUAGE_REGION, 
+  localeInLanguage,
   accountDiffersFromBrowser,
   copyAccountToBrowser,
   prepareAccountLanguageChange,
@@ -133,12 +133,9 @@ async function main(): Promise<void> {
       // Update html lang attribute
       document.documentElement.lang = language
       
-      // Use default region for the language
-      const region = LANGUAGE_REGION[language]
-      
-      // Load and activate the new locale
+      // Load and activate the new locale, in the saved region
       i18n.loadAndActivate({
-        locale: `${language}-${region}`,
+        locale: localeInLanguage(language).bcp47,
         messages: MESSAGES[language],
       })
       

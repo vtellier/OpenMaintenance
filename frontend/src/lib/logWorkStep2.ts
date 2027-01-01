@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/locale'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { today } from '@/lib/calendar-date'
 import { formatHours } from '@/lib/format'
@@ -146,7 +147,7 @@ export function canSaveDetails(
 
 /** The Save button's text: the count of jobs. */
 export function saveLabel(count: number): string {
-  return count === 1 ? 'Save 1 job' : `Save ${count} jobs`
+  return count === 1 ? 'Save 1 job' : `Save ${formatNumber(count)} jobs`
 }
 
 /** The common comment's label: for all jobs when there is more than one. */

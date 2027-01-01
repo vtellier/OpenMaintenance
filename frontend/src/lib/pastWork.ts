@@ -1,5 +1,5 @@
-import { formatCalendarDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/locale'
 import { interventionReadingsText } from '@/lib/format'
 import { backHref } from '@/lib/navigation'
 import { taskBackLabel } from '@/lib/taskPage'

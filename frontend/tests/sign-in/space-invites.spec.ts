@@ -99,7 +99,7 @@ test('Create invite shows its link once, and the pending list can cancel it with
   await expect(invites).toHaveCount(1)
   await expect(invites).toContainText(`by ${owner}`)
   await expect(invites).toContainText('expires in 7 days')
-  await expect(invites).toContainText(/created \d{1,2} [A-Z][a-z]{2}( \d{4})?/)
+  await expect(invites).toContainText(/created [A-Z][a-z]{2} \d{1,2}(, \d{4})?/)
   // exact: getByLabel matches substrings of every aria-label, and the members
   // list holds "Actions for <name>" buttons, so a name containing "link"
   // would match.

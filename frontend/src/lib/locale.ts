@@ -2,19 +2,30 @@
  * Locale detection and management for OpenMaintenance.
  */
 
+import { i18n } from '@lingui/core'
+import { isCalendarDate, type CalendarDate } from '@/lib/calendar-date'
+
 // The languages the app supports.
 export const SUPPORTED_LANGUAGES = ['en', 'fr', 'es'] as const
 export type Language = typeof SUPPORTED_LANGUAGES[number]
 
-// The regions the app supports.
-export const SUPPORTED_REGIONS = ['US', 'GB', 'FR', 'CA', 'ES'] as const
-export type Region = typeof SUPPORTED_REGIONS[number]
+// A region is an ISO 3166-1 alpha-2 code; the server refuses the ones that are not in the table.
+export type Region = string
+
+export function isRegion(value: string): boolean {
+  return /^[A-Z]{2}$/.test(value)
+}
 
 // The usual region for each language.
 export const LANGUAGE_REGION: Record<Language, Region> = {
   en: 'US',
   fr: 'FR',
   es: 'ES',
+}
+
+// The region's main language in CLDR, for the unknown-pair rule.
+function regionLanguage(region: Region): string {
+  return new Intl.Locale(`und-${region}`).maximize().language
 }
 
 // Storage keys for the browser's saved choices.
@@ -76,7 +87,7 @@ export function getStoredRegion(): Region | null {
   if (typeof localStorage === 'undefined') return null
   const stored = localStorage.getItem(REGION_STORAGE_KEY)
   if (stored === null) return null
-  return SUPPORTED_REGIONS.includes(stored as Region) ? (stored as Region) : null
+  return isRegion(stored) ? stored : null
 }
 
 /**
@@ -144,8 +155,8 @@ export function detectBrowserRegion(browserLanguages?: string[]): Region | null 
   const languages = browserLanguages ?? (typeof navigator !== 'undefined' ? navigator.languages : [])
   for (const tag of languages) {
     const region = getRegionFromTag(tag)
-    if (region && SUPPORTED_REGIONS.includes(region as Region)) {
-      return region as Region
+    if (region && isRegion(region)) {
+      return region
     }
   }
   return null
@@ -233,6 +244,12 @@ export function prepareLanguageChange(language: Language): void {
   if (typeof document !== 'undefined') {
     document.documentElement.lang = language
   }
+}
+
+// localeInLanguage returns the locale of a language with the saved region.
+export function localeInLanguage(language: Language): DetectedLocale {
+  const region = getStoredRegion() ?? LANGUAGE_REGION[language]
+  return { language, region, bcp47: `${language}-${region}` }
 }
 
 // getEffectiveLocale returns the locale to use, applying account/browser precedence.
@@ -330,4 +347,222 @@ export function prepareAccountLanguageChange(accountLocale: AccountLocale): Dete
     region,
     bcp47: `${language}-${region}`,
   }
+}
+
+/**
+ * Shared formatters for dates, times, numbers, file sizes, and hours.
+ * All formatters use native Intl APIs with CLDR data.
+ * 
+ * Unknown-pair rule: When Intl does not know the language-region pair (e.g., fr-US),
+ * - dates keep the language's words and order (using language-LANGUAGE_REGION)
+ * - numbers, times, file sizes, and hours use the region's own main locale (REGION_LANGUAGE-region)
+ */
+
+export function activeLocale(): Locale {
+  const [subtag, region] = i18n.locale.split('-')
+  const language = SUPPORTED_LANGUAGES.find(l => l === subtag) ?? 'en'
+  return { language, region: region !== undefined && isRegion(region) ? region : LANGUAGE_REGION[language] }
+}
+
+export function compareNames(a: string | null | undefined, b: string | null | undefined, options?: Intl.CollatorOptions): number {
+  return (a ?? '').localeCompare(b ?? '', activeLocale().language, options)
+}
+
+/**
+ * Whether Intl has the pair: it silently drops the region of one it does not
+ * know, such as fr-US.
+ */
+function isLocaleKnown(bcp47: string): boolean {
+  try {
+    const [language, region] = bcp47.split('-')
+    const resolved = new Intl.DateTimeFormat(bcp47).resolvedOptions().locale.split('-')
+    return resolved[0] === language && (region === undefined || resolved[1] !== undefined)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Get the effective locale for date formatting.
+ * For unknown pairs, dates keep the language's words and order.
+ */
+function dateLocale(locale: Locale): string {
+  const bcp47 = getLocaleString(locale)
+  if (isLocaleKnown(bcp47)) {
+    return bcp47
+  }
+  // Unknown pair: use language with its default region for dates
+  return `${locale.language}-${LANGUAGE_REGION[locale.language]}`
+}
+
+/**
+ * Get the effective locale for number/time formatting.
+ * For unknown pairs, use the region's own main locale.
+ */
+function numberLocale(locale: Locale): string {
+  const bcp47 = getLocaleString(locale)
+  if (isLocaleKnown(bcp47)) {
+    return bcp47
+  }
+  // Unknown pair: use region's main locale, in Latin digits
+  return `${regionLanguage(locale.region)}-${locale.region}-u-nu-latn`
+}
+
+/**
+ * Get the no-break space character.
+ * U+00A0 is the Unicode no-break space.
+ */
+export const NBSP = '\u00A0'
+
+/**
+ * A day, the month in letters and the year, in the locale's order. For a
+ * calendar date that may leave its year out, use formatCalendarDate.
+ */
+export function formatDate(date: Date, locale: Locale = activeLocale()): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC', // Calendar dates are timezone-safe
+  }).format(date)
+}
+
+/**
+ * Format a date with weekday, day, and full month name using the locale's conventions.
+ * Example: "Thursday, December 24" for en-US, "jeudi 24 décembre" for fr-FR.
+ * Calendar dates are timezone-safe (interpreted at UTC midnight).
+ */
+export function formatLongDate(date: Date, locale: Locale = activeLocale()): string {
+  const effectiveLocale = dateLocale(locale)
+  
+  const formatter = new Intl.DateTimeFormat(effectiveLocale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+  
+  return formatter.format(date)
+}
+
+export function formatMonth(date: Date, locale: Locale = activeLocale()): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), { month: 'short', timeZone: 'UTC' }).format(date)
+}
+
+/**
+ * Format a time using the locale's conventions.
+ */
+export function formatTime(date: Date, locale: Locale = activeLocale()): string {
+  const effectiveLocale = numberLocale(locale)
+  
+  // Use short time format which includes hours and minutes
+  const formatter = new Intl.DateTimeFormat(effectiveLocale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: undefined, // Let the locale decide
+  })
+  
+  return formatter.format(date)
+}
+
+/**
+ * Format a number using the region's separators.
+ */
+export function formatNumber(value: number, locale: Locale = activeLocale()): string {
+  const effectiveLocale = numberLocale(locale)
+  
+  // Maximum fraction digits based on the value
+  // For integers, no decimals. For values with decimals, preserve them.
+  const hasDecimals = !Number.isInteger(value)
+  const formatter = new Intl.NumberFormat(effectiveLocale, {
+    maximumFractionDigits: hasDecimals ? 2 : 0,
+    minimumFractionDigits: hasDecimals ? 1 : 0,
+  })
+  
+  return formatter.format(value)
+}
+
+/**
+ * Unit prefixes for file sizes in different locales.
+ * The same units as the equipment report (doc/gui/report.md).
+ * For English: KB, MB, GB
+ * For French: Ko, Mo, Go  
+ * For Spanish: KB, MB, GB (same as English, as per existing report)
+ */
+const FILE_SIZE_UNITS: Record<Language, string[]> = {
+  en: ['B', 'KB', 'MB', 'GB', 'TB'],
+  fr: ['o', 'Ko', 'Mo', 'Go', 'To'],
+  es: ['B', 'KB', 'MB', 'GB', 'TB'],
+}
+
+/**
+ * Format a file size in bytes using the region's number separators
+ * and a no-break space before the unit.
+ */
+export function formatFileSize(bytes: number | undefined, locale: Locale = activeLocale()): string {
+  if (bytes == null || bytes < 0) return ''
+
+  const units = FILE_SIZE_UNITS[locale.language]
+  const precise = (value: number) => Number(value.toFixed(value < 10 ? 1 : 0))
+  let value = bytes
+  let unit = 0
+  while (unit < units.length - 1 && (unit === 0 ? value : precise(value)) >= 1024) {
+    value /= 1024
+    unit++
+  }
+  const shown = unit === 0 ? value : precise(value)
+  const decimals = unit > 0 && shown < 10 ? 1 : 0
+  const formatter = new Intl.NumberFormat(numberLocale(locale), {
+    maximumFractionDigits: decimals,
+    minimumFractionDigits: decimals,
+  })
+
+  return `${formatter.format(shown)}${NBSP}${units[unit]}`
+}
+
+/**
+ * Format hours using the region's number separators with a no-break space before "h".
+ * Rounds to nearest integer.
+ */
+export function formatHours(hours: number | null | undefined, locale: Locale = activeLocale()): string {
+  if (hours == null) return ''
+  
+  const rounded = Math.round(hours)
+  const effectiveLocale = numberLocale(locale)
+  
+  const formatter = new Intl.NumberFormat(effectiveLocale, {
+    maximumFractionDigits: 0,
+  })
+  
+  const formattedNumber = formatter.format(rounded)
+  return `${formattedNumber}${NBSP}h`
+}
+
+/**
+ * Text shown for a calendar date using the locale's format and month names.
+ * The month is always in letters, in the locale's order, and the year follows
+ * the rule from gui/design.md: shown when the date is not in the current year,
+ * or when it is more than 120 days ahead across New Year. Calendar dates are
+ * timezone-safe: they are always interpreted at UTC midnight. '' when there
+ * is none.
+ */
+export function formatCalendarDate(
+  date: CalendarDate | null | undefined,
+  now: Date = new Date(),
+  locale: Locale = activeLocale(),
+): string {
+  if (date == null || !isCalendarDate(date)) return ''
+
+  const utcDate = new Date(date + 'T00:00:00Z')
+  // Whole days from the local today to the date
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const gap = Math.round((utcDate.getTime() - today) / (24 * 60 * 60 * 1000))
+  const showYear = utcDate.getUTCFullYear() !== now.getFullYear() && !(gap > 0 && gap <= 120)
+
+  return new Intl.DateTimeFormat(dateLocale(locale), {
+    day: 'numeric',
+    month: 'short',
+    year: showYear ? 'numeric' : undefined,
+    timeZone: 'UTC',
+  }).format(utcDate)
 }

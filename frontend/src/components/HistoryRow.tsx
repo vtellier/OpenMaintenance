@@ -1,6 +1,6 @@
 import { Icon } from '@/components/icons'
 import { PhotoCount } from '@/components/PhotoCount'
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/locale'
 import { photoThumbnailUrl } from '@/lib/photos'
 import type { InterventionRow } from '@/lib/rows'
 

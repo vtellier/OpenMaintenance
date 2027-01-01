@@ -58,8 +58,8 @@ describe('checkReadings: the readings read again just before a save', () => {
 
 describe('readingChangedNote: what is said under the field that took the new reading', () => {
   it('names the new reading, on a page or in a form', () => {
-    expect(readingChangedNote(500, 'page')).toBe('The reading changed to 500 h since you opened this page. Check it, then save again.')
-    expect(readingChangedNote(500, 'form')).toBe('The reading changed to 500 h since you opened this form. Check it, then save again.')
+    expect(readingChangedNote(500, 'page')).toBe('The reading changed to 500\u00a0h since you opened this page. Check it, then save again.')
+    expect(readingChangedNote(500, 'form')).toBe('The reading changed to 500\u00a0h since you opened this form. Check it, then save again.')
   })
 
   it('says so when the equipment has no reading any more', () => {

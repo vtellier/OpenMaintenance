@@ -1,4 +1,5 @@
 import { Task } from '@generated/api/models/Task'
+import { compareNames } from '@/lib/locale'
 
 type RankedTask = Pick<Task, 'id' | 'name' | 'dueStatus' | 'urgency'>
 
@@ -15,7 +16,7 @@ export function byUrgency(a: RankedTask, b: RankedTask): number {
   const urgencyA = a.urgency ?? -Infinity
   const urgencyB = b.urgency ?? -Infinity
   if (urgencyA !== urgencyB) return urgencyA > urgencyB ? -1 : 1
-  const name = (a.name ?? '').localeCompare(b.name ?? '')
+  const name = compareNames(a.name, b.name)
   if (name !== 0) return name
   return (a.id ?? 0) - (b.id ?? 0)
 }

@@ -1,4 +1,5 @@
 import type { Task } from '@generated/api/models/Task'
+import { tasksMayBeOverdueText } from '@/lib/dueText'
 import { byUrgency } from '@/lib/urgency'
 
 // The Tasks that may be overdue block of Home (doc/gui/dashboard.md, "Tasks
@@ -28,7 +29,7 @@ export function mayBeOverdueTasks<T extends IncompleteTask>(tasks: T[]): T[] {
 
 /** The block's title: "1 task may be overdue", "3 tasks may be overdue". */
 export function mayBeOverdueTitle(count: number): string {
-  return count === 1 ? '1 task may be overdue' : `${count} tasks may be overdue`
+  return tasksMayBeOverdueText(count)
 }
 
 /** How many of the block's tasks are named as links, the rest counting as "and N more". */

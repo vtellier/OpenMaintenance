@@ -9,11 +9,11 @@ afterEach(() => {
 
 describe('triggerText', () => {
   it('reads both intervals with one "Every"', () => {
-    expect(triggerText({ kind: 'interval', hoursInterval: 100, monthsInterval: 6 })).toBe('Every 100 h or 6 months')
+    expect(triggerText({ kind: 'interval', hoursInterval: 100, monthsInterval: 6 })).toBe('Every 100\u00a0h or 6 months')
   })
 
   it('reads an hours interval alone', () => {
-    expect(triggerText({ kind: 'interval', hoursInterval: 250 })).toBe('Every 250 h')
+    expect(triggerText({ kind: 'interval', hoursInterval: 250 })).toBe('Every 250\u00a0h')
   })
 
   it('reads a months interval alone', () => {
@@ -22,7 +22,7 @@ describe('triggerText', () => {
   })
 
   it('reads a task of no known kind as an interval task', () => {
-    expect(triggerText({ hoursInterval: 50, monthsInterval: 12 })).toBe('Every 50 h or 12 months')
+    expect(triggerText({ hoursInterval: 50, monthsInterval: 12 })).toBe('Every 50\u00a0h or 12 months')
   })
 
   it('reads an expiry task as "Replace before its expiry date", whatever intervals it holds', () => {
@@ -37,7 +37,7 @@ describe('triggerText', () => {
 describe('dueIndicator', () => {
   it('an overdue task is red, with its timing text', () => {
     expect(dueIndicator({ dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -32 }))
-      .toEqual({ className: 'due-indicator due-indicator--overdue', text: '32 h over' })
+      .toEqual({ className: 'due-indicator due-indicator--overdue', text: '32\u00a0h over' })
   })
 
   it('a task due soon is amber, with its timing text', () => {

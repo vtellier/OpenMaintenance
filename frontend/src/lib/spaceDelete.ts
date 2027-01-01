@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/locale'
 import { failureOf } from '@/lib/accountFailure'
 import { spaceGone } from '@/lib/spaces'
 
@@ -26,7 +27,7 @@ export function deleteCountsOf(
   }
 }
 
-const noun = (n: number, singular: string, plural = singular + 's') => `${n} ${n === 1 ? singular : plural}`
+const noun = (n: number, singular: string, plural = singular + 's') => `${formatNumber(n)} ${n === 1 ? singular : plural}`
 
 /**
  * The delete page's sentence: what is lost (a count of zero is left out), and

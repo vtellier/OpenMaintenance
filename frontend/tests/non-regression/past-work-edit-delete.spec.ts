@@ -108,7 +108,7 @@ test('Change can turn the job into a one-off repair', async ({ page }) => {
 
   // The page reloads on the job as a one-off repair, with its own label.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past Work Edit OneOff Replaced seal')
-  await expect(page.getByText('Done on 24 Apr · one-off repair', { exact: true })).toBeVisible()
+  await expect(page.getByText('Done on Apr 24 · one-off repair', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open the task' })).toHaveCount(0)
 })
 
@@ -135,7 +135,7 @@ test("an hour-meter replacement's edit form fixes the equipment, and saving the 
   // Saving the equipment's latest replacement asks which counter the reading is on.
   await modal.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('heading', { name: 'Which counter is the reading on?' })).toBeVisible()
-  await expect(page.locator('.modal')).toContainText('Was that read on the new hour meter, fitted on 27 May 2014?')
+  await expect(page.locator('.modal')).toContainText('Was that read on the new hour meter, fitted on May 27, 2014?')
   await page.getByRole('button', { name: 'Set it to 0 h' }).click()
   await expect(page.getByRole('heading', { name: 'Which counter is the reading on?' })).toHaveCount(0)
   expect((await (await page.request.get(`${API}/equipments/${eq.id}`)).json()).hours).toBe(0)
@@ -228,7 +228,7 @@ test.describe('on a 360 px wide phone', () => {
     const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24' })
 
     await page.goto(`/s/my-space/history/${inv.id}`)
-    await expect(page.getByText('Done on 24 Apr', { exact: true })).toBeVisible()
+    await expect(page.getByText('Done on Apr 24', { exact: true })).toBeVisible()
     const actions = page.locator('.topbar__actions').locator('.icon-button')
     await expect(actions).toHaveCount(2)
     for (const box of await actions.evaluateAll(all => all.map(el => el.getBoundingClientRect().right))) {

@@ -1,7 +1,7 @@
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { Task } from '@generated/api/models/Task'
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { compareNames, formatCalendarDate } from '@/lib/locale'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { responseOf, formatHours } from '@/lib/format'
@@ -10,7 +10,8 @@ import { newestFirst } from '@/lib/interventions'
 import { photoThumbnailUrl } from '@/lib/photos'
 import type { PhotoCopySize } from '@/lib/photos'
 import { triggerText } from '@/lib/taskRow'
-import { formatTimestampDate, isHoursStale, relativeTime, Timestamp } from '@/lib/timestamp'
+import { readText } from '@/lib/durationText'
+import { ageSince, formatTimestampDate, isHoursStale, Timestamp } from '@/lib/timestamp'
 import { byUrgency } from '@/lib/urgency'
 
 // The equipment page (doc/gui/equipments.md, "Equipment page"): everything
@@ -57,7 +58,7 @@ export function hourMeterReadingText(eq: HourMeterEquipment, hasReplacement: boo
 
 /** When the reading was taken: "read 12 days ago". */
 export function hourMeterReadText(eq: { hoursUpdatedAt?: Timestamp }): string {
-  return 'read ' + relativeTime(eq.hoursUpdatedAt)
+  return readText(ageSince(eq.hoursUpdatedAt))
 }
 
 /**
@@ -91,7 +92,7 @@ type RankedTask = Parameters<typeof byUrgency>[0]
 export function taskRowsInOrder<T extends RankedTask>(tasks: T[], outOfService: boolean): T[] {
   if (!outOfService) return [...tasks].sort(byUrgency)
   return [...tasks].sort((a, b) => {
-    const name = (a.name ?? '').localeCompare(b.name ?? '')
+    const name = compareNames(a.name, b.name)
     return name !== 0 ? name : (a.id ?? 0) - (b.id ?? 0)
   })
 }

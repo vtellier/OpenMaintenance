@@ -1,3 +1,4 @@
+import { lateCountText, seeMoreOverdueText, showFewerText } from '@/lib/dueText'
 import type { Task } from '@generated/api/models/Task'
 import { mayBeOverdue } from '@/lib/mayBeOverdue'
 import { byUrgency } from '@/lib/urgency'
@@ -22,7 +23,7 @@ export function doNextTasks<T extends NextTask>(tasks: T[]): T[] {
 
 /** The count on the right of Do next's title: "9 overdue", none when no task is late. */
 export function overdueCountText(count: number): string {
-  return count === 0 ? '' : `${count} overdue`
+  return count === 0 ? '' : lateCountText(count)
 }
 
 /** Whether some task may be overdue: incomplete, so the app cannot promise that nothing is late. A set-aside task still lacks its value. */
@@ -119,5 +120,5 @@ function setAsideInfo(allAside: number, lateAside: number): DoNextInfoMessage {
 
 /** The button under the cards that unfolds the other overdue tasks as rows, and folds them back. */
 export function seeMoreText(rest: number, unfolded: boolean): string {
-  return unfolded ? 'Show fewer' : `See ${rest} more overdue`
+  return unfolded ? showFewerText() : seeMoreOverdueText(rest)
 }

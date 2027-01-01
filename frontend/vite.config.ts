@@ -49,6 +49,7 @@ export default defineConfig({
   // Playwright specs live in tests/ and must stay out of Vitest's reach.
   test: {
     include: ['src/**/*.test.{ts,tsx}', '*.test.ts'],
+    setupFiles: ['src/test-setup.ts'],
     // Every unit test runs once in the machine's timezone ('local') and once
     // per timezone below, east and west of UTC, so date code cannot depend on
     // where it runs. TZ only takes effect for a whole process, hence the

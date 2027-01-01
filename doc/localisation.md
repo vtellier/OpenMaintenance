@@ -1,6 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. Only the [report's language](#the-report) existed before. Today the app speaks English by default; with a saved choice it speaks French or Spanish. Dates still read "24 Apr" ([gui/design.md](./gui/design.md#dates-and-numbers)), and numbers follow the browser.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). Most screens are not translated yet.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
@@ -30,10 +30,21 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **Sign-out persistence** | ✅ Built | Browser keeps its copy after sign-out; sign-in page stays in the same language |
 | **Access control** | ✅ Built | Route requires session cookie, not access token; access tokens cannot reach it; on open instance answers 401; account isolation enforced |
 
+### What shipped in #389
+
+| Feature | Status | Notes |
+|---|---|---|
+| **Dates** | ✅ Built | The locale's order with the month in letters, the year rule, Home's header and the timeline's months; calendar dates are read at UTC |
+| **Numbers, sizes, hours** | ✅ Built | The region's separators, a no-break space before the unit |
+| **Pair `Intl` does not know** | ✅ Built | Numbers and times take the region's main locale, dates the language's usual region |
+| **Ages, time left, due texts** | ✅ Built | Whole messages with plural forms, French and Spanish "many" included |
+| **Sorting** | ✅ Built | Names sort by the language in use |
+| **Report and Markdown export** | ✅ Built | The report keeps its own formats, the export keeps `YYYY-MM-DD` |
+| **Regions** | ✅ Built | Every ISO 3166-1 alpha-2 region is applied |
+
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
-- Region-based date/number formatting
 - Server refusal codes and translated messages
 - Full translation of all screens, modals, messages
 - Settings UI for language and region
@@ -106,7 +117,7 @@ Everything goes through the browser's `Intl`, with the locale above.
 - **Ages and time left** ("12 days ago") are messages with a plural, and keep the limits of gui/design.md: days up to 60, then months.
 - **Names are sorted** by the rules of the language in use.
 - **A calendar date** is never moved by a timezone ([data-model.md](./data-model.md#calendar-dates-and-timestamps)).
-- **When `Intl` does not know the pair**, such as French with the United States, it silently uses the language's usual region. Numbers and times then use the region's own main locale (`en-US`), and dates keep the language's words and order.
+- **When `Intl` does not know the pair**, such as French with the United States, it silently uses the language's usual region. Numbers and times then use the region's own main locale, that of its main language in CLDR (`en-US`, `en-CA` for Canada), in Latin digits, and dates keep the language's words and order.
 - **The browser's date and number fields** are drawn by the browser, in its own language. The app cannot change them.
 
 ## Words
@@ -188,6 +199,7 @@ Sources: [CONTEXT.md](../CONTEXT.md), [gui/design.md#words-on-screen](./gui/desi
 | **due_in_hours > 0** | dashboard.md | "in {n} h" | dans {n} h | en {n} h | report: `dueInHours` |
 | **Set aside** | data-model.md | Set aside | — | — | Domain action/state. Not in report strings. |
 | **Can't do yet** | dashboard.md | Can't do yet | — | — | Section title. Not in report strings. |
+| **Do next** | dashboard.md | Do next | — | — | Section title. Not in report strings. |
 | **Expired {n} days ago** | dashboard.md | Expired {n} days ago | — | — | On task page for expiry tasks. Source: [timing text](./gui/dashboard.md#timing-text). |
 | **Expires today** | dashboard.md | Expires today | — | — | On task page for expiry tasks. Source: [timing text](./gui/dashboard.md#timing-text). |
 | **Expires {date}** | dashboard.md | Expires {date} | — | — | On task page for expiry tasks. Source: [timing text](./gui/dashboard.md#timing-text). |
@@ -271,13 +283,14 @@ Each English term from the inventory above has exactly one French term for the a
 | **due_in_hours > 0** | dans {n} heures | dans {n} h | report: dans {n} h |
 | **Set aside** | Mis de côté | Reporté, en attente, bloqué, en pause, suspendu | Not in report |
 | **Can't do yet** | Pas encore réalisable | — | Not in report |
+| **Do next** | À faire en priorité | — | Not in report |
 | **Expired {n} days ago** | Expiré il y a {n} jours | — | Not in report |
 | **Expires today** | Expire aujourd'hui | — | Not in report |
 | **Expires {date}** | Expire le {date} | — | Not in report |
 | **No date yet** | Aucune date pour l'instant | — | Not in report |
 | **It may be overdue: the app doesn't know when it was last done** | Il peut être en retard : l'application ne sait pas quand il a été fait la dernière fois | — | Not in report |
 | **It may have expired: the app doesn't know its expiry date** | Il peut avoir expiré : l'application ne connaît pas sa date d'expiration | — | Not in report |
-| **It may be overdue: the app doesn't know the hour meter's reading** | Il peut être en retard : l'application ne connaît pas la lecture du compteur d'heures | — | Not in report |
+| **It may be overdue: the app doesn't know the hour meter's reading** | Il peut être en retard : l'application ne connaît pas le relevé du compteur d'heures | — | Not in report |
 
 **French words to avoid:**
 - **Tâche/Job**: in domain, avoid Travail or Job for Task; on screen Job = Intervention. In report, Task = Tâche.
@@ -354,6 +367,7 @@ Each English term from the inventory above has exactly one Spanish term for the 
 | **due_in_hours > 0** | en {n} h | en {n} h | report: en {n} h |
 | **Set aside** | Apartado | Pospuesto, aplazado, en espera, bloqueado, en pausa, suspendido | Not in report |
 | **Can't do yet** | No se puede hacer aún | — | Not in report |
+| **Do next** | Lo primero | — | Not in report |
 | **Expired {n} days ago** | Caducó hace {n} días | — | Not in report |
 | **Expires today** | Caduca hoy | — | Not in report |
 | **Expires {date}** | Caduca el {date} | — | Not in report |

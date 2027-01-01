@@ -51,14 +51,14 @@ describe('documentMetaText', () => {
   it("reads the file's type, size and upload date (#320, #357)", () => {
     // Noon on 24 December 2026, local time: the upload is of the same year.
     vi.useFakeTimers({ now: new Date(2026, 11, 24, 12) })
-    expect(documentMetaText({ size: 2048, uploadedAt, missing: false, mimeType: 'application/pdf', originalName: 'manual.pdf' })).toBe('PDF · 2.0 KB · 1 Nov')
-    expect(documentMetaText({ size: 25, uploadedAt, missing: false, mimeType: 'text/plain', originalName: 'notes.txt' })).toBe('TXT · 25 B · 1 Nov')
+    expect(documentMetaText({ size: 2048, uploadedAt, missing: false, mimeType: 'application/pdf', originalName: 'manual.pdf' })).toBe('PDF · 2.0\u00a0KB · Nov 1')
+    expect(documentMetaText({ size: 25, uploadedAt, missing: false, mimeType: 'text/plain', originalName: 'notes.txt' })).toBe('TXT · 25\u00a0B · Nov 1')
   })
 
   it('says a missing file is missing, in place of its size, never "0 B" (#122, #320)', () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 24, 12) })
     expect(documentMetaText({ size: 0, uploadedAt, missing: true, mimeType: 'application/pdf', originalName: 'manual.pdf' }))
-      .toBe('PDF · File missing on the server · 1 Nov')
+      .toBe('PDF · File missing on the server · Nov 1')
   })
 })
 

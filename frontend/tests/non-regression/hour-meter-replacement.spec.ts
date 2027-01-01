@@ -54,7 +54,7 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   await page.getByRole('button', { name: 'Save' }).click()
 
   await expect(page.getByRole('heading', { name: 'Which counter is the reading on?' })).toBeVisible()
-  await expect(page.locator('.modal')).toContainText('Was that read on the new hour meter, fitted on 27 May 2014?')
+  await expect(page.locator('.modal')).toContainText('Was that read on the new hour meter, fitted on May 27, 2014?')
   const keep = page.getByRole('button', { name: 'Yes, keep 1,491 h' })
   await expect(keep).toBeFocused()
   await keep.click()
@@ -82,7 +82,7 @@ test('a replacement made years ago is recorded, the reading is kept and the tota
   await page.getByRole('button', { name: 'Continue with 1 job' }).click()
   await expect(page.getByText('Reading of the hour meter in use on that date')).toHaveCount(0)
   await page.getByLabel('Date', { exact: true }).fill('2013-01-01')
-  await expect(page.getByText('Reading of the hour meter in use on that date, replaced on 27 May 2014 at 1,434 h.')).toBeVisible()
+  await expect(page.getByText('Reading of the hour meter in use on that date, replaced on May 27, 2014 at 1,434 h.')).toBeVisible()
 })
 
 test('a counter replaced today: the reading is set to the new counter\'s first one', async ({ page }) => {

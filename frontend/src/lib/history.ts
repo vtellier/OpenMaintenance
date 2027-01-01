@@ -1,5 +1,7 @@
 import { Equipment } from '@generated/api/models/Equipment'
-import { isCalendarDate, CalendarDate, dayMonthYearText } from '@/lib/calendar-date'
+import type { CalendarDate } from '@/lib/calendar-date'
+import { isCalendarDate, toApiDate } from '@/lib/calendar-date'
+import { formatDate } from '@/lib/locale'
 import { HistoryFilter, interventionsFor } from '@/lib/equipmentGroups'
 import { newestFirst } from '@/lib/interventions'
 import { spacePath } from '@/lib/spaceAddress'
@@ -117,9 +119,9 @@ export function historyHref(slug: string, { filter, from, to }: HistoryFilters):
  * both days with the two.
  */
 export function datesButtonText({ from, to }: HistoryFilters): string {
-  if (from !== '' && to !== '') return dayMonthYearText(from) + ' – ' + dayMonthYearText(to)
-  if (from !== '') return 'Since ' + dayMonthYearText(from)
-  if (to !== '') return 'Until ' + dayMonthYearText(to)
+  if (from !== '' && to !== '') return formatDate(toApiDate(from)) + ' – ' + formatDate(toApiDate(to))
+  if (from !== '') return 'Since ' + formatDate(toApiDate(from))
+  if (to !== '') return 'Until ' + formatDate(toApiDate(to))
   return 'Dates'
 }
 

@@ -3,7 +3,7 @@ import { ResponseError } from '@generated/api/runtime'
 import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import {
   READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue,
-  meterFieldLabel, meterMin, newReadMetersForm, newlyOverdueByHoursCount, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, readingAgeText,
+  meterFieldLabel, meterMin, newReadMetersForm, newlyOverdueByHoursCount, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage,
   saveReadMeters, withMeterReadings,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersValues } from '@/lib/hourMeters'
@@ -61,17 +61,19 @@ describe('hourMetersDue', () => {
   })
 })
 
-describe('readingAgeText', () => {
+describe('the age of a reading', () => {
+  const label = (overrides: Parameters<typeof equipment>[0]) => meterFieldLabel(equipment({ name: 'Main engine', ...overrides }), NOW)
+
   it('reads no reading yet, then the age in days', () => {
-    expect(readingAgeText(equipment({ hours: null, hoursUpdatedAt: undefined }), NOW)).toBe('no reading yet')
-    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(41) }), NOW)).toBe('41 days ago')
-    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(1) }), NOW)).toBe('1 day ago')
+    expect(label({ hours: null, hoursUpdatedAt: undefined })).toBe('Main engine, no reading yet')
+    expect(label({ hoursUpdatedAt: daysAgo(41) })).toBe('Main engine, read 41 days ago')
+    expect(label({ hoursUpdatedAt: daysAgo(1) })).toBe('Main engine, read 1 day ago')
   })
 
   it('reads the age in months past 60 days, as relativeTime does (doc/gui/design.md, "Dates and numbers")', () => {
-    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(60) }), NOW)).toBe('60 days ago')
-    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(61) }), NOW)).toBe('2 months ago')
-    expect(readingAgeText(equipment({ hoursUpdatedAt: daysAgo(95) }), NOW)).toBe('3 months ago')
+    expect(label({ hoursUpdatedAt: daysAgo(60) })).toBe('Main engine, read 60 days ago')
+    expect(label({ hoursUpdatedAt: daysAgo(61) })).toBe('Main engine, read 2 months ago')
+    expect(label({ hoursUpdatedAt: daysAgo(95) })).toBe('Main engine, read 3 months ago')
   })
 })
 

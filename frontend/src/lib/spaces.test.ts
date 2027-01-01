@@ -32,10 +32,10 @@ describe('showSwitcher', () => {
 })
 
 describe('switcherEntries', () => {
-  it('lists the spaces in the order given, the current one marked', () => {
+  it('lists the spaces by name, the current one marked', () => {
     expect(switcherEntries([boat, house], 'house')).toEqual([
-      { slug: 'our-boat', name: 'Our boat', hint: null, current: false },
       { slug: 'house', name: 'House', hint: null, current: true },
+      { slug: 'our-boat', name: 'Our boat', hint: null, current: false },
     ])
   })
   it('adds the address after a name that two spaces share', () => {

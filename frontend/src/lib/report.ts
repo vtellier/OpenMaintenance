@@ -13,6 +13,7 @@ import { isDue } from '@/lib/dashboard'
 import { isStatusShortcut, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { ExportShortcut } from '@/lib/taskExport'
 import { byUrgency } from '@/lib/urgency'
+import { compareNames } from '@/lib/locale'
 
 // The equipment report's rules (doc/gui/report.md): what is printed, in which
 // order and language, and what is remembered per browser. The page only
@@ -78,7 +79,7 @@ export function defaultReportPrefs(
 }
 
 function byName(a: Pick<TaskRow, 'id' | 'name'>, b: Pick<TaskRow, 'id' | 'name'>): number {
-  return (a.name ?? '').localeCompare(b.name ?? '') || (a.id ?? 0) - (b.id ?? 0)
+  return compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0)
 }
 
 function ids(tasks: Pick<TaskRow, 'id'>[]): number[] {

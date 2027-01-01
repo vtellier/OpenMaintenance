@@ -4,6 +4,7 @@ import type { Invite } from '@generated/api/models/Invite'
 import type { PasswordLink } from '@generated/api/models/PasswordLink'
 import type { SetAccountAdminRequest } from '@generated/api/models/SetAccountAdminRequest'
 import { failureOf } from '@/lib/accountFailure'
+import { ageOfDays, inviteExpiryText, lastSeenAgeText } from '@/lib/durationText'
 import type { AccountView } from '@/lib/passwordForm'
 import { formatTimestampDate } from '@/lib/timestamp'
 import { responseOf } from '@/lib/format'
@@ -48,12 +49,9 @@ function startOfDay(d: Date): number {
  * or "Never".
  */
 export function lastSeenText(lastSeenAt: Date | null, now: Date): string {
-  if (lastSeenAt === null) return 'Never'
+  if (lastSeenAt === null) return lastSeenAgeText({ unit: 'never' })
   const days = Math.round((startOfDay(now) - startOfDay(lastSeenAt)) / MS_PER_DAY)
-  if (days <= 0) return 'Last seen today'
-  if (days === 1) return 'Last seen yesterday'
-  if (days <= 60) return 'Last seen ' + days + ' days ago'
-  return 'Last seen ' + Math.floor(days / 30) + ' months ago'
+  return lastSeenAgeText(days === 1 ? { unit: 'yesterday' } : ageOfDays(days))
 }
 
 export interface AccountRow {
@@ -143,11 +141,9 @@ const MS_PER_HOUR = 60 * 60 * 1000
 /** When an invite expires, relative: "expires in 7 days", "in 5 hours", or "expired". Rounds up, so a fresh invite reads 7 days. */
 export function expiresText(expiresAt: Date, now: Date): string {
   const remaining = expiresAt.getTime() - now.getTime()
-  if (remaining <= 0) return 'expired'
+  if (remaining <= 0) return inviteExpiryText(null)
   const hours = Math.ceil(remaining / MS_PER_HOUR)
-  if (hours < 24) return 'expires in ' + hours + (hours === 1 ? ' hour' : ' hours')
-  const days = Math.ceil(hours / 24)
-  return 'expires in ' + days + (days === 1 ? ' day' : ' days')
+  return inviteExpiryText(hours < 24 ? { unit: 'hours', count: hours } : { unit: 'days', count: Math.ceil(hours / 24) })
 }
 
 export interface InviteRow {

@@ -1,9 +1,10 @@
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
-import { formatCalendarDate } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/locale'
+import { nextDateAndHoursText } from '@/lib/dueText'
 import { formatHours, responseOf, signedOutMessage } from '@/lib/format'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
-import { timingText } from '@/lib/timingText'
+import { stillOverdueText, timingText } from '@/lib/timingText'
 
 // The rules of Log work's result and Undo (doc/gui/interventions.md, "The
 // result" and "Undo"; doc/data-model.md, "Logging several jobs"): the lines of
@@ -82,18 +83,11 @@ function resultLineKey(intervention: Intervention): string {
  * nothing.
  */
 export function nextDateText(task: TaskRow, now: Date = new Date()): string | null {
-  const timing = timingText(task, { now })
-  if (task.dueStatus === 'overdue') {
-    return timing === null ? null : 'Still ' + lowerFirst(timing.short)
-  }
-  const parts = [formatCalendarDate(task.nextDueDate, now), formatHours(task.nextDueHours)].filter(part => part !== '')
-  if (parts.length > 0) return 'Next: ' + parts.join(' or ')
-  return timing?.short ?? null
-}
-
-/** The first letter lowered, so a timing text follows "Still ": "Still due today". */
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1)
+  if (task.dueStatus === 'overdue') return stillOverdueText(task)
+  const date = formatCalendarDate(task.nextDueDate, now)
+  const hours = formatHours(task.nextDueHours)
+  if (date !== '' || hours !== '') return nextDateAndHoursText(date, hours)
+  return timingText(task, { now })?.short ?? null
 }
 
 /** The part of the generated InterventionApi the undo goes through. */

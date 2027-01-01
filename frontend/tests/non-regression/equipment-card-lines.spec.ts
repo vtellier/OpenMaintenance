@@ -75,7 +75,7 @@ test('a card shows one line on how the equipment stands', async ({ page }) => {
   await expect(card(page, 'Lines Overdue Eq')).toContainText('2 overdue')
   await expect(card(page, 'Lines Incomplete Eq')).toContainText('1 may be overdue')
   await expect(card(page, 'Lines No Reading Eq')).toContainText('No reading yet')
-  await expect(card(page, 'Lines Due Soon Eq')).toContainText(/Next on \d{1,2} [A-Z][a-z]{2}/)
+  await expect(card(page, 'Lines Due Soon Eq')).toContainText(/Next on [A-Z][a-z]{2} \d{1,2}/)
   await expect(card(page, 'Lines Due Soon Hours Eq')).toContainText('5 h left')
   await expect(card(page, 'Lines Ok Eq')).toContainText('Nothing late')
   await expect(card(page, 'Lines Bare Eq')).toContainText('No maintenance program yet')
@@ -181,7 +181,7 @@ test('an out-of-service equipment is hidden until Show out of service, then dimm
 
   const old = card(page, 'Lines Old Dinghy')
   await expect(old).toBeVisible()
-  await expect(old).toContainText('Out of service since 3 Mar 2024')
+  await expect(old).toContainText('Out of service since Mar 3, 2024')
   await expect(old).toHaveClass(/card--dimmed/)
 
   // Remembered per browser.

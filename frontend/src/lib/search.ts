@@ -1,5 +1,7 @@
+import { formatNumber } from '@/lib/locale'
 import type { SearchItem, SearchPiece, SearchResults } from '@generated/api'
-import { formatCalendarDate, fromApiDate } from '@/lib/calendar-date'
+import { fromApiDate } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/locale'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
 import { documentOpenKind } from '@/lib/equipmentDocuments'
 import type { DocumentOpenKind } from '@/lib/equipmentDocuments'
@@ -96,7 +98,7 @@ export const searchDebounceMs = 200
 
 /** The button that opens a section's rows beyond the first twenty. */
 export function showAllText(total: number): string {
-  return `Show all ${total}`
+  return `Show all ${formatNumber(total)}`
 }
 
 /** Whether no section of the answer holds a row. */

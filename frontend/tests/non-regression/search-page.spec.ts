@@ -189,7 +189,7 @@ test('the results come by kind, in order, each row with its equipment, its passa
   const pastWork = section(page, 'Past work')
   const jobRow = pastWork.getByRole('link', { name: /Quokkaset Winch service/ })
   await expect(jobRow).toContainText('Quokkaset Engine')
-  await expect(jobRow).toContainText('3 Mar 2024')
+  await expect(jobRow).toContainText('Mar 3, 2024')
   await expect(jobRow.locator('mark')).toHaveText('Quokkaset')
 })
 
@@ -378,9 +378,9 @@ test('an out-of-service equipment and what belongs to it are found, marked', asy
   await field(page).fill('yarrow')
 
   await expect(section(page, 'Equipment').getByRole('link', { name: /Yarrow Old Dinghy/ }))
-    .toContainText('Out of service since 3 Mar 2024')
+    .toContainText('Out of service since Mar 3, 2024')
   await expect(section(page, 'Tasks').getByRole('link', { name: /Yarrow Hull check/ }))
-    .toContainText('Out of service since 3 Mar 2024')
+    .toContainText('Out of service since Mar 3, 2024')
 })
 
 test('a row whose name matches shows it once, highlighted in the title; a row found by another field keeps its passage line', async ({ page }) => {

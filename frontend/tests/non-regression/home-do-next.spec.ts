@@ -65,7 +65,7 @@ test("Home's header shows the space's drawing, and none gives a plain header", a
   await expect(drawingSvg).toHaveAttribute('aria-hidden', 'true')
   // The name and the date stay, next to the drawing.
   await expect(header).toContainText('My space')
-  await expect(header).toContainText(/\d{1,2} [A-Z][a-z]+/)
+  await expect(header).toContainText(/[A-Z][a-z]+ \d{1,2}/)
 
   drawing = 'car'
   await page.reload()

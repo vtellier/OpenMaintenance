@@ -1,6 +1,6 @@
-import { compareCalendarDates, formatCalendarDate } from '@/lib/calendar-date'
+import { compareCalendarDates } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
-import { formatHours } from '@/lib/format'
+import { formatCalendarDate, formatHours } from '@/lib/locale'
 import type { InterventionRow } from '@/lib/rows'
 
 // Hour-meter replacements: the exceptional interventions with a new counter's

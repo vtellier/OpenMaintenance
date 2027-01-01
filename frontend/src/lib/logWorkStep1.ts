@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/locale'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { spacePath } from '@/lib/spaceAddress'
@@ -85,7 +86,7 @@ export function jobCount(ticked: ReadonlySet<number>, tasks: ReadonlyArray<Pick<
 /** The Continue button's text: what to do at 0, the count of jobs otherwise. */
 export function continueLabel(count: number): string {
   if (count <= 0) return 'Tick at least one task'
-  return count === 1 ? 'Continue with 1 job' : `Continue with ${count} jobs`
+  return count === 1 ? 'Continue with 1 job' : `Continue with ${formatNumber(count)} jobs`
 }
 
 /** The way in, read from the address's query string (doc/gui/interventions.md, "Where it opens from"). */

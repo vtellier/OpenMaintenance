@@ -23,7 +23,7 @@ describe('dueLine', () => {
 
   it('a task due soon is amber, with its status label and timing text', () => {
     expect(dueLine({ dueStatus: 'due_soon', dueTrigger: 'hours', dueInHours: 80 }))
-      .toEqual({ className: 'due-indicator due-indicator--due-soon', text: 'Due soon — in 80 h' })
+      .toEqual({ className: 'due-indicator due-indicator--due-soon', text: 'Due soon — in 80\u00a0h' })
   })
 
   it('an incomplete task is not red, and names what it lacks (#103)', () => {

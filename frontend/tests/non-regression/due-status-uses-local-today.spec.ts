@@ -20,7 +20,7 @@ const utcDay = (offset: number) => new Date(Date.now() + offset * DAY).toISOStri
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 function shortDate(yyyyMmDd: string): string {
   const [, month, day] = yyyyMmDd.split('-')
-  return `${Number(day)} ${MONTHS[Number(month) - 1]}`
+  return `${MONTHS[Number(month) - 1]} ${Number(day)}`
 }
 
 test('the due status follows the date of the device, not the UTC date', async ({ page }) => {

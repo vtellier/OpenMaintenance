@@ -1,6 +1,7 @@
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
+import { compareNames } from '@/lib/locale'
 
 // The empty space of Home (doc/gui/dashboard.md, "Empty space"): a space with
 // no equipment yet, or no task yet, keeps its four sections, each with one
@@ -37,7 +38,7 @@ export function emptySpaceAdd(slug: string, equipments: EquipmentRow[]): EmptySp
   }
   const first = equipments
     .filter(e => e.id != null && !isDecommissioned(e))
-    .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '') || (a.id ?? 0) - (b.id ?? 0))[0]
+    .sort((a, b) => compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0))[0]
   return {
     label: 'Add a task',
     href: first != null ? spacePath(slug, '/equipments/' + first.id) : spacePath(slug, '/equipments'),

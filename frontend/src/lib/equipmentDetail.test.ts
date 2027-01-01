@@ -24,15 +24,15 @@ describe('partIdOfTab', () => {
 
 describe('hourMeterReadingText', () => {
   it('reads the reading, "No reading yet" without one', () => {
-    expect(hourMeterReadingText({ tracksHours: true, hours: 512 }, false)).toBe('512 h')
+    expect(hourMeterReadingText({ tracksHours: true, hours: 512 }, false)).toBe('512\u00a0h')
     expect(hourMeterReadingText({ tracksHours: true, hours: null }, false)).toBe('No reading yet')
     expect(hourMeterReadingText({ tracksHours: true }, false)).toBe('No reading yet')
   })
 
   it('follows the total once the equipment has an hour-meter replacement', () => {
-    expect(hourMeterReadingText({ tracksHours: true, hours: 1491, hoursTotal: 2925 }, true)).toBe('1,491 h, 2,925 h in total')
+    expect(hourMeterReadingText({ tracksHours: true, hours: 1491, hoursTotal: 2925 }, true)).toBe('1,491\u00a0h, 2,925\u00a0h in total')
     // Without a replacement, no total even when the API gives one.
-    expect(hourMeterReadingText({ tracksHours: true, hours: 1491, hoursTotal: 2925 }, false)).toBe('1,491 h')
+    expect(hourMeterReadingText({ tracksHours: true, hours: 1491, hoursTotal: 2925 }, false)).toBe('1,491\u00a0h')
   })
 })
 
@@ -69,7 +69,7 @@ describe('hourMeterReadText and hourMeterReadClassName', () => {
 
 describe('taskRowSubtitle', () => {
   it('reads the interval text', () => {
-    expect(taskRowSubtitle({ kind: 'interval', hoursInterval: 100, monthsInterval: 6 })).toBe('Every 100 h or 6 months')
+    expect(taskRowSubtitle({ kind: 'interval', hoursInterval: 100, monthsInterval: 6 })).toBe('Every 100\u00a0h or 6 months')
     expect(taskRowSubtitle({ kind: 'expiry' })).toBe('Replace before its expiry date')
   })
 
@@ -166,11 +166,11 @@ describe('aboutRows', () => {
   // the ones ahead (the same instant timestamp.test.ts pins).
   const ADDED_UTC = '2020-06-21T23:30:00.000Z'
   const ADDED_DAY: Record<string, string> = {
-    'UTC': '21 Jun 2020',
-    'Europe/Paris': '22 Jun 2020',
-    'Pacific/Kiritimati': '22 Jun 2020',
-    'America/New_York': '21 Jun 2020',
-    'Pacific/Pago_Pago': '21 Jun 2020',
+    'UTC': 'Jun 21, 2020',
+    'Europe/Paris': 'Jun 22, 2020',
+    'Pacific/Kiritimati': 'Jun 22, 2020',
+    'America/New_York': 'Jun 21, 2020',
+    'Pacific/Pago_Pago': 'Jun 21, 2020',
   }
   const addedDay = () => ADDED_DAY[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? null
 
@@ -184,7 +184,7 @@ describe('aboutRows', () => {
   it('lists in service since, the group and the day it was added', () => {
     const rows = aboutRows(eq, 'Winches', false, '/s/boat/equipments/7/edit#commissioned-at')
     expect(rows.map(r => [r.label, r.value])).toEqual([
-      ['In service since', '3 May 2009'],
+      ['In service since', 'May 3, 2009'],
       ['Group', 'Winches'],
       ['Added', rows[2].value],
     ])
@@ -199,7 +199,7 @@ describe('aboutRows', () => {
   it('adds out of service since on a decommissioned equipment', () => {
     const rows = aboutRows({ ...eq, decommissionedAt: '2024-03-03' }, 'Winches', false, '/x')
     expect(rows.map(r => r.label)).toEqual(['In service since', 'Out of service since', 'Group', 'Added'])
-    expect(rows[1].value).toBe('3 Mar 2024')
+    expect(rows[1].value).toBe('Mar 3, 2024')
   })
 
   it('leaves out a date that is not given, and the group when there is none', () => {

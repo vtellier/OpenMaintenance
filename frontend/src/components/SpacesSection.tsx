@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { SpacesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { NewSpaceModal } from '@/components/NewSpaceModal'
-import { spaceRowOf } from '@/lib/spaces'
+import { spaceRowsOf } from '@/lib/spaces'
 import type { SpaceRow } from '@/lib/spaces'
 
 const spacesApi = new SpacesApi(apiConfig)
@@ -24,7 +24,7 @@ export function SpacesSection() {
       try {
         const spaces = await spacesApi.listSpaces({ signal })
         if (signal.aborted) return
-        setRows(spaces.map(spaceRowOf))
+        setRows(spaceRowsOf(spaces))
       } catch {
         if (signal.aborted) return
         setLoadError('Could not load your spaces.')

@@ -2,7 +2,7 @@ import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
 import { apiToday, CalendarDate, optionalApiDate } from '@/lib/calendar-date'
 import { decommissioningDateAllowed } from '@/lib/decommissioning'
-import { extractErrorMessage } from '@/lib/format'
+import { extractErrorMessage, formatHours } from '@/lib/format'
 import { EquipmentRow, toTaskRow } from '@/lib/rows'
 import { signedOutOr, writeFailureMessage } from '@/lib/writeFailure'
 
@@ -143,7 +143,7 @@ export function turningOff(form: EquipmentEditValues): boolean {
  * reading is kept from an earlier tracking period; null when there is none.
  */
 export function lastReadingHint(form: Pick<EquipmentEditValues, 'minHours'>): string | null {
-  return form.minHours != null && form.minHours > 0 ? `Last reading: ${form.minHours} h. The hour meter cannot go backwards.` : null
+  return form.minHours != null && form.minHours > 0 ? `Last reading: ${formatHours(form.minHours)}. The hour meter cannot go backwards.` : null
 }
 
 /** What the reading field says when it may be left empty: no reading is kept from an earlier tracking period. */
