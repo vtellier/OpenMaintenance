@@ -47,7 +47,7 @@ test('a row shows its picture, what was done, its equipment and the start of its
   await expect(row).toHaveAttribute('href', `/s/my-space/history/${inv.id}`)
   await expect(row.locator('.history-item__title')).toHaveText('History Page Row Grease')
   await expect(row.locator('.history-item__subtitle')).toHaveText('History Page Row Winch · Greased the drum and the falls')
-  await expect(row.locator('.history-item__date')).toContainText('3 Feb')
+  await expect(row.locator('.history-item__date')).toContainText('Feb 3')
   // No photo: a check mark stands for the picture.
   await expect(row.locator('.history-item__check')).toBeVisible()
   await expect(row.locator('.history-item__photo')).toHaveCount(0)
@@ -168,7 +168,7 @@ test('the date range is in the address too', async ({ page }) => {
   await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}&from=2025-10-01`)
   const rows = page.locator('.history-item')
   await expect(rows).toHaveCount(2)
-  await expect(rows.filter({ hasText: '30 Sep' })).toHaveCount(0)
+  await expect(rows.filter({ hasText: 'Sep 30' })).toHaveCount(0)
 
   await page.getByLabel('To', { exact: true }).fill('2025-10-31')
   await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}&from=2025-10-01&to=2025-10-31`)
@@ -290,7 +290,7 @@ test('below 1024 px the reading, place and who are hidden, and the dates hide be
   await dates.click()
   await expect(page.getByLabel('From', { exact: true })).toBeVisible()
   await page.getByLabel('From', { exact: true }).fill('2025-01-01')
-  await expect(page.getByRole('button', { name: 'Since 1 Jan 2025' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Since Jan 1, 2025' })).toBeVisible()
   await expect(page).toHaveURL(`/s/my-space/history?equipment=${eq.id}&from=2025-01-01`)
 })
 

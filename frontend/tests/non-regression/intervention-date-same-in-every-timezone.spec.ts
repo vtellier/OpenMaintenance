@@ -40,13 +40,13 @@ async function logEditAndCheck(page: Page, label: string) {
   // A fresh load: everything comes from the database.
   await page.goto('/s/my-space/history')
   const historyRow = page.locator('.history-item').filter({ hasText: task })
-  await expect(historyRow.locator('.history-item__date')).toHaveText('25 Jun')
+  await expect(historyRow.locator('.history-item__date')).toHaveText('Jun 25')
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   // The program's rows no longer show the last-done date (doc/gui/tasks.md,
   // "Task row": picture, name, interval text, timing text); Done before
   // shows the job with its date instead.
   const doneBefore = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'Done before', level: 2 }) })
-  await expect(doneBefore.locator('.history-item').filter({ hasText: task }).locator('.history-item__date')).toHaveText('25 Jun')
+  await expect(doneBefore.locator('.history-item').filter({ hasText: task }).locator('.history-item__date')).toHaveText('Jun 25')
 
   // Edit it from Done before by opening the row's past-work page, where Edit
   // lives since #356 slice 3, and save without touching the date.
@@ -58,14 +58,14 @@ async function logEditAndCheck(page: Page, label: string) {
   await expect(form.getByLabel('Date', { exact: true })).toHaveValue('2026-06-25')
   await form.getByRole('button', { name: 'Save' }).click()
   await expect(form).toBeHidden()
-  await expect(page.locator('.past-work__done')).toContainText('25 Jun')
+  await expect(page.locator('.past-work__done')).toContainText('Jun 25')
 
   // Back on the equipment page, Done before still shows 25 Jun, after a
   // reload too.
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(doneBefore.locator('.history-item').filter({ hasText: task }).locator('.history-item__date')).toHaveText('25 Jun')
+  await expect(doneBefore.locator('.history-item').filter({ hasText: task }).locator('.history-item__date')).toHaveText('Jun 25')
   await page.reload()
-  await expect(doneBefore.locator('.history-item').filter({ hasText: task }).locator('.history-item__date')).toHaveText('25 Jun')
+  await expect(doneBefore.locator('.history-item').filter({ hasText: task }).locator('.history-item__date')).toHaveText('Jun 25')
 
   // One year after the 25th, in the same plain-date form.
   const stored = await page.request.get(`${API}/tasks/${taskId}`)

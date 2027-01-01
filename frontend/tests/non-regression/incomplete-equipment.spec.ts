@@ -92,7 +92,7 @@ test('an equipment added without a reading is incomplete until each value is fil
   // Back on the equipment page, the row no longer says may be overdue: it
   // shows when the task expires.
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(programRow(page, 'Incomplete Cartridge')).toContainText('Expires 31 Jan 2099')
+  await expect(programRow(page, 'Incomplete Cartridge')).toContainText('Expires Jan 31, 2099')
 
   // 2. The reading, from the hour-meter block's Enter the reading.
   await hourMeter.getByRole('link', { name: 'Enter the reading' }).click()

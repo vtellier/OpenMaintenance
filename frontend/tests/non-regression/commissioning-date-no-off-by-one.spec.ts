@@ -16,6 +16,6 @@ test('commissioning date displays without off-by-one in the About part', async (
   // The date shows in the About part (the detail header of before #322 is gone).
   const about = page.locator('.equipment-part').filter({ has: page.getByRole('heading', { name: 'About', level: 2 }) })
   await expect(about).toContainText('In service since')
-  await expect(about).toContainText('1 May 2003')
-  await expect(about).not.toContainText('30 Apr 2003')
+  await expect(about).toContainText('May 1, 2003')
+  await expect(about).not.toContainText('Apr 30, 2003')
 })

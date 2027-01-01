@@ -126,7 +126,7 @@ test('a reading of a counter replaced since shows the hint, and no lower warning
 
   // A date before the replacement: the reading is the one of the counter in use on that date.
   await page.getByLabel('Date', { exact: true }).fill('2014-01-15')
-  await expect(page.getByText('Reading of the hour meter in use on that date, replaced on 27 May 2014 at 1,434 h.')).toBeVisible()
+  await expect(page.getByText('Reading of the hour meter in use on that date, replaced on May 27, 2014 at 1,434 h.')).toBeVisible()
 
   // A value below today's reading is not compared with it on a replaced counter.
   await hours.fill('100')

@@ -60,7 +60,7 @@ test('the old History, Documents and Info addresses open the same page at their 
   const row = part(page, 'Done before').locator('.history-item').filter({ hasText: 'Tabs Detail Oil service' })
   // The row shows the job and its date; the reading it carried as meta text
   // is gone from Done before's rows since #356 slice 3 (it shows in History).
-  await expect(row).toContainText('3 Feb')
+  await expect(row).toContainText('Feb 3')
 
   // The old Documents address: the Documents part.
   await page.goto(`/s/my-space/equipments/${eq.id}/documents`)
@@ -75,7 +75,7 @@ test('the old History, Documents and Info addresses open the same page at their 
   await expect(page).toHaveURL(`/s/my-space/equipments/${eq.id}/info`)
   const about = part(page, 'About')
   await expect(about).toContainText('In service since')
-  await expect(about).toContainText('10 Mar 2024')
+  await expect(about).toContainText('Mar 10, 2024')
   await expect(page.getByText('Out of service since')).toHaveCount(0)
   await expect(page.locator('.equipment-notes')).toContainText('Tabs Detail backup power')
   await expect(page.locator('.equipment-picture')).toContainText('⚡')

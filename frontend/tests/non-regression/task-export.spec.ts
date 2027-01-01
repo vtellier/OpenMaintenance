@@ -70,7 +70,7 @@ test('the Export dialog selects tasks by shortcut and copies them as a Markdown 
   const rowOf = (name: string) => dialog.locator('.export-task').filter({ hasText: name })
   await expect(rowOf('Export Copy Eq Late').locator('span.text-late')).toHaveText(/^\d+ days late$/)
   await expect(rowOf('Export Copy Eq Soon').locator('span.text-warning')).toHaveText('5 h left')
-  await expect(rowOf('Export Copy Eq Fine').locator('span.text-muted')).toHaveText(/^\d{1,2} \w{3} \d{4}$/)
+  await expect(rowOf('Export Copy Eq Fine').locator('span.text-muted')).toHaveText(/^\w{3} \d{1,2}, \d{4}$/)
 
   // Each shortcut replaces the selection.
   await dialog.getByRole('button', { name: 'Overdue', exact: true }).click()

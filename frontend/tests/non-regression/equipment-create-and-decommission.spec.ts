@@ -80,7 +80,7 @@ test('the decommissioning date can be neither after today nor before commissioni
   await expect(save).toBeEnabled()
   await save.click()
   await page.waitForURL(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.getByText(/Out of service since 1 Jun 2025/)).toBeVisible()
+  await expect(page.getByText(/Out of service since Jun 1, 2025/)).toBeVisible()
   // No due status at all: the row shows its interval text and no timing text.
   const taskRow = program(page).locator('.list-row').filter({ hasText: 'Decom Rules Hull check' })
   await expect(taskRow).toContainText('Every 12 months')
@@ -104,7 +104,7 @@ test('on a decommissioned equipment, the task page keeps Edit, Delete and Log wo
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Decom Rows Flush', months_interval: 12 })
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
-  await expect(page.getByText(/Out of service since 1 Jun 2025/)).toBeVisible()
+  await expect(page.getByText(/Out of service since Jun 1, 2025/)).toBeVisible()
   // The program row carries no button and no timing text since #322: it opens the task page.
   const row = program(page).locator('.list-row').filter({ hasText: 'Decom Rows Flush' })
   await expect(row.locator('.list-row__value')).toHaveCount(0)
@@ -136,7 +136,7 @@ test('on a decommissioned equipment, the task page keeps Edit, Delete and Log wo
 
   // The job is logged: the task page lists it under Done once.
   await expect(page.getByRole('heading', { name: 'Done once' })).toBeVisible()
-  await expect(page.locator('.list-row')).toContainText('15 Jul 2025')
+  await expect(page.locator('.list-row')).toContainText('Jul 15, 2025')
   const interventions: { date: string }[] = await (await page.request.get(`${API}/tasks/${task.id}/interventions`)).json()
   expect(interventions).toHaveLength(1)
   expect(interventions[0].date).toMatch(/^2025-07-15/)

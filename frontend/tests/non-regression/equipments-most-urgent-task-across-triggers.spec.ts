@@ -60,6 +60,6 @@ test('a task due soon by months further through its interval outranks one by hou
 
   // The months task is further through its interval, so its timing text wins.
   const card = cardLine(page, 'Urgency Clock Hours Eq')
-  await expect(card).toContainText(/Next on \d{1,2} [A-Z][a-z]{2}/)
+  await expect(card).toContainText(/Next on [A-Z][a-z]{2} \d{1,2}/)
   await expect(card).not.toContainText('9 h left')
 })

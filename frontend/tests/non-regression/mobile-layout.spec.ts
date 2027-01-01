@@ -67,7 +67,7 @@ test('History shows each intervention as a row that wraps: its picture, what was
   await expect(row).toBeVisible()
   await expect(row.locator('.history-item__title')).toHaveText('Mobile History Grease')
   await expect(row.locator('.history-item__subtitle')).toHaveText('Mobile History Winch')
-  await expect(row.locator('.history-item__date')).toContainText('3 Feb')
+  await expect(row.locator('.history-item__date')).toContainText('Feb 3')
   // The date stays on the right, on the same line as the picture: it does not
   // drop under it when the row is too narrow for its text's basis.
   const thumbBox = await row.locator('.history-item__thumb').boundingBox()

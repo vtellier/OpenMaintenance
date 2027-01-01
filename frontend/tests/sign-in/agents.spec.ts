@@ -98,7 +98,7 @@ test('an ended token is marked, and a list that cannot be loaded offers Try agai
   fail = false
   await page.getByRole('button', { name: 'Try again' }).click()
 
-  await expect(row(page, 'Old one')).toContainText('Ended 1 Apr 2025')
+  await expect(row(page, 'Old one')).toContainText('Ended Apr 1, 2025')
   await expect(row(page, 'Old one').getByText('Ended', { exact: true })).toBeVisible()
   await expect(row(page, 'Old one')).toContainText('Read, change and delete')
   await expect(row(page, 'Old one')).toContainText('No space left')
