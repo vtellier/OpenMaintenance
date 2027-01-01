@@ -581,3 +581,68 @@ func TestRefusalCodes_TaskBatch(t *testing.T) {
 		}
 	}
 }
+
+func TestRefusalCodes_SetAside(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	eq := seedEquipment(t, h)
+	task := seedTask(t, h, eq)
+	path := "/api/tasks/" + itoa(task) + "/set-aside"
+	today := h.Now().UTC()
+	put := func(body map[string]any) *httptest.ResponseRecorder { return send(t, e, http.MethodPut, path, body) }
+
+	for _, c := range []struct {
+		fields        map[string]any
+		code, message string
+		params        map[string]any
+	}{
+		{map[string]any{"reason": "other", "note": " "}, "set_aside_note_required", "Say what the task needs", nil},
+		{map[string]any{"note": strings.Repeat("a", 101)}, "set_aside_note_too_long",
+			"note is longer than 100 characters", map[string]any{"max": 100.0}},
+		{map[string]any{"until": today.Format(time.DateOnly)}, "set_aside_until_past", "until must be after today", nil},
+		{map[string]any{"since": today.AddDate(0, 0, 1).Format(time.DateOnly)}, "set_aside_since_future",
+			"since cannot be after today", nil},
+	} {
+		body := map[string]any{"reason": "part"}
+		maps.Copy(body, c.fields)
+		expectRefusal(t, put(body), http.StatusBadRequest, c.code, c.message, c.params)
+	}
+
+	expectJSON(t, send(t, e, http.MethodPut, "/api/equipments/"+itoa(eq),
+		map[string]any{"name": "Engine", "decommissioned_at": today.AddDate(0, 0, -1).Format(time.DateOnly)}),
+		http.StatusOK, "decommission")
+	expectRefusal(t, put(map[string]any{"reason": "part"}), http.StatusBadRequest,
+		"equipment_out_of_service", "The equipment is out of service", nil)
+}
+
+func TestRefusalCodes_Undo(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	tracked := seedHourEquipment(t, h, 200, time.Hour)
+	task := seedTask(t, h, tracked)
+	const path = "/api/spaces/my-space/interventions"
+	batch := expectJSON(t, send(t, e, http.MethodPost, path+"/batch", map[string]any{"interventions": []any{
+		map[string]any{"task_id": task, "date": "2020-01-01", "hours_at": 210},
+	}}), http.StatusCreated, "batch")
+	undo := batch["undo"].(map[string]any)
+	with := func(key string, entry map[string]any) map[string]any {
+		changed := maps.Clone(undo)
+		changed[key] = []any{entry}
+		return changed
+	}
+	post := func(token any) *httptest.ResponseRecorder { return send(t, e, http.MethodPost, path+"/undo", token) }
+	first := func(key string) map[string]any { return maps.Clone(undo[key].([]any)[0].(map[string]any)) }
+
+	gone := first("tasks")
+	gone["id"] = 999
+	expectRefusal(t, post(with("tasks", gone)), http.StatusNotFound, "task_not_found", "Task not found", nil)
+	foreign := first("equipments")
+	foreign["id"] = 999
+	expectRefusal(t, post(with("equipments", foreign)), http.StatusNotFound, "equipment_not_found", "Equipment not found", nil)
+	negative := first("equipments")
+	negative["before"] = map[string]any{"hours": -1, "hours_updated_at": "2020-01-01T00:00:00Z"}
+	expectRefusal(t, post(with("equipments", negative)), http.StatusBadRequest, "hours_negative", "Hours cannot be negative", nil)
+
+	expectJSON(t, send(t, e, http.MethodPut, "/api/equipments/"+itoa(tracked)+"/hours", map[string]any{"hours": 300}),
+		http.StatusOK, "raise the reading")
+	expectRefusal(t, post(undo), http.StatusConflict, "changed_since", "Something changed since", nil)
+}

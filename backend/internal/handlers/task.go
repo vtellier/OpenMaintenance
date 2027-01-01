@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -21,7 +22,8 @@ const (
 	// errEquipmentNotFound answers an equipment_id that matches no equipment.
 	errEquipmentNotFound = "equipment not found"
 	// errTaskNotFound answers a task_id that matches no task of the space.
-	errTaskNotFound = "task not found"
+	errTaskNotFound    = "task not found"
+	maxAsideNoteLength = 100
 )
 
 var (
@@ -35,6 +37,12 @@ var (
 		"months_interval must be at least 1", apierror.Params{"min": 1})
 	errHoursIntervalTooSmall = apierror.New(generated.ErrorCodeHoursIntervalTooSmall,
 		"hours_interval must be at least 1", apierror.Params{"min": 1})
+	errAsideNoteRequired = apierror.New(generated.ErrorCodeSetAsideNoteRequired, "Say what the task needs", nil)
+	errAsideNoteTooLong  = apierror.New(generated.ErrorCodeSetAsideNoteTooLong,
+		fmt.Sprintf("note is longer than %d characters", maxAsideNoteLength), apierror.Params{"max": maxAsideNoteLength})
+	errAsideUntilPast   = apierror.New(generated.ErrorCodeSetAsideUntilPast, "until must be after today", nil)
+	errAsideSinceFuture = apierror.New(generated.ErrorCodeSetAsideSinceFuture, "since cannot be after today", nil)
+	errOutOfService     = apierror.New(generated.ErrorCodeEquipmentOutOfService, "The equipment is out of service", nil)
 )
 
 // clientToday is the date the due status of a request's tasks counts from: the
@@ -510,10 +518,10 @@ func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Eq
 		trimmed = strings.TrimSpace(*in.Note)
 	}
 	if reason == models.AsideReasonOther && trimmed == "" {
-		return "", nil, nil, nil, refusal("Say what the task needs")
+		return "", nil, nil, nil, errAsideNoteRequired
 	}
-	if utf8.RuneCountInString(trimmed) > 100 {
-		return "", nil, nil, nil, refusal("note is longer than 100 characters")
+	if utf8.RuneCountInString(trimmed) > maxAsideNoteLength {
+		return "", nil, nil, nil, errAsideNoteTooLong
 	}
 	if trimmed != "" {
 		note = &trimmed
@@ -524,7 +532,7 @@ func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Eq
 		}
 		untilDate, _ := time.Parse("2006-01-02", *in.Until)
 		if !untilDate.After(today) {
-			return "", nil, nil, nil, refusal("until must be after today")
+			return "", nil, nil, nil, errAsideUntilPast
 		}
 		until = in.Until
 	}
@@ -534,7 +542,7 @@ func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Eq
 		}
 		sinceDate, _ := time.Parse("2006-01-02", *in.Since)
 		if sinceDate.After(today) {
-			return "", nil, nil, nil, refusal("since cannot be after today")
+			return "", nil, nil, nil, errAsideSinceFuture
 		}
 		since = in.Since
 	} else if task.AsideSince != nil && logic.SetAsideInEffect(task, today) {
@@ -545,7 +553,7 @@ func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Eq
 		since = &d
 	}
 	if equipment.IsDecommissioned() {
-		return "", nil, nil, nil, refusal("The equipment is out of service")
+		return "", nil, nil, nil, errOutOfService
 	}
 	return reason, note, until, since, nil
 }

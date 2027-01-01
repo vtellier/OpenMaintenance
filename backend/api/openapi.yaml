@@ -3598,6 +3598,12 @@ components:
         - tasks_count
         - task_name_taken
         - task_name_twice
+        - set_aside_note_required
+        - set_aside_note_too_long
+        - set_aside_until_past
+        - set_aside_since_future
+        - equipment_out_of_service
+        - changed_since
       x-params:
         password_too_short: [min]
         password_too_long: [max]
@@ -3614,6 +3620,7 @@ components:
         hours_interval_too_small: [min]
         tasks_count: [min, max]
         task_name_twice: [place]
+        set_aside_note_too_long: [max]
     AccountInfo:
       type: object
       required:
