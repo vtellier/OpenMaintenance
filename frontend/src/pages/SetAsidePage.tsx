@@ -90,7 +90,7 @@ export function SetAsidePage({ slug }: { slug: string }) {
     <section className="page set-aside-page">
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
       <PageTopBar back={{ href: spacePath(slug), label: 'Home' }} />
-      <h1><Trans>Can't do yet</Trans></h1>
+      <h1><Trans id="Can't do yet">Can't do yet</Trans></h1>
       <p className="text-muted">{SET_ASIDE_PAGE_INTRO}</p>
       {sections.length === 0
         ? <p>{NOTHING_SET_ASIDE_TEXT}</p>

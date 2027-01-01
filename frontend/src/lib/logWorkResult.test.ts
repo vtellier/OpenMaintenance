@@ -5,8 +5,9 @@ import { ResponseError } from '@generated/api/runtime'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
-import { nextDateText, resultLines, undoBatch, undoChangedSinceText } from '@/lib/logWorkResult'
+import { nextDateText, resultLines, undoBatch } from '@/lib/logWorkResult'
 import type { LogWorkUndoApi } from '@/lib/logWorkResult'
+import { changedSinceText } from '@/lib/refusals'
 
 // The rules of Log work's result and Undo (doc/gui/interventions.md, "The
 // result" and "Undo"; doc/data-model.md, "Logging several jobs"): the lines of
@@ -114,8 +115,7 @@ describe('undoBatch: the token sent back as it is', () => {
         throw new ResponseError(new Response(JSON.stringify({ error: 'Something changed since' }), { status: 409 }))
       },
     }
-    expect(await undoBatch('my-space', token, api)).toBe(undoChangedSinceText())
-    expect(undoChangedSinceText()).toBe('Something changed since. Delete these jobs from the history instead.')
+    expect(await undoBatch('my-space', token, api)).toBe('Something changed since. Delete these jobs from the history instead.')
   })
 
   it('gives the server\'s reason for another refusal, and a fallback when nothing answers', async () => {
@@ -162,7 +162,7 @@ describe('the result texts resolve when called, so a language change changes the
       },
     }
     expect(await undoBatch('my-space', token, changed)).toBe('Quelque chose a changé depuis. Supprimez ces jobs depuis l’historique.')
-    expect(undoChangedSinceText()).toBe('Quelque chose a changé depuis. Supprimez ces jobs depuis l’historique.')
+    expect(changedSinceText()).toBe('Quelque chose a changé depuis. Supprimez ces jobs depuis l’historique.')
     const unreachable: LogWorkUndoApi = {
       undoInterventionBatch: async () => { throw new Error('network down') },
     }

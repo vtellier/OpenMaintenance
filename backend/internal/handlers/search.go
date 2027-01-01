@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
@@ -21,6 +23,13 @@ const (
 	searchMinQuery     = 2
 	searchMaxQuery     = 100
 	searchSectionLimit = 20
+)
+
+var (
+	errSearchTooShort = apierror.New(generated.ErrorCodeSearchTooShort,
+		fmt.Sprintf("Type at least %d characters", searchMinQuery), apierror.Params{"min": searchMinQuery})
+	errSearchTooLong = apierror.New(generated.ErrorCodeSearchTooLong,
+		fmt.Sprintf("Type at most %d characters", searchMaxQuery), apierror.Params{"max": searchMaxQuery})
 )
 
 // SearchSpace answers GET /api/spaces/{slug}/search: the rows of the space
@@ -44,9 +53,9 @@ func (h *Handler) SearchSpace(ctx echo.Context, slug string, params generated.Se
 	}
 	switch n := utf8.RuneCountInString(q); {
 	case n < searchMinQuery:
-		return ctx.JSON(http.StatusBadRequest, errorBody("Type at least 2 characters"))
+		return refuse(ctx, http.StatusBadRequest, errSearchTooShort)
 	case n > searchMaxQuery:
-		return ctx.JSON(http.StatusBadRequest, errorBody("Type at most 100 characters"))
+		return refuse(ctx, http.StatusBadRequest, errSearchTooLong)
 	}
 
 	// The section the parameter asks without the limit of 20; any other value

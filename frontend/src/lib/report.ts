@@ -49,9 +49,9 @@ export function storedTitle(typed: string, equipment: Pick<EquipmentRow, 'icon' 
   return typed.trim() === '' || typed === defaultReportTitle(equipment) ? null : typed
 }
 
-/** The report language for a browser language: its primary subtag when supported, else English. */
-export function reportLangOf(navigatorLanguage: string | null | undefined): ReportLang {
-  const subtag = (navigatorLanguage ?? '').split('-')[0].toLowerCase()
+/** The report language for a language tag: its primary subtag when supported, else English. */
+export function reportLangOf(language: string | null | undefined): ReportLang {
+  const subtag = (language ?? '').split('-')[0].toLowerCase()
   return REPORT_LANGS.find(lang => lang === subtag) ?? 'en'
 }
 
@@ -192,7 +192,7 @@ export function reportLoadError(err: unknown): string {
 /** The Tasks group's count, "3 of 20 tasks selected". */
 export function reportSelectionText(selected: number, total: number): string {
   return i18n._(
-    '{total, plural, one {{selectedAmount} of {totalAmount} task selected} other {{selectedAmount} of {totalAmount} tasks selected}}',
+    '{total, plural, one {{selectedAmount} of {totalAmount} tasks selected} other {{selectedAmount} of {totalAmount} tasks selected}}',
     { total, selectedAmount: formatNumber(selected), totalAmount: formatNumber(total) },
   )
 }

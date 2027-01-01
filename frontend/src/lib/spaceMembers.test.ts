@@ -121,8 +121,8 @@ describe('leaveSpace', () => {
   })
   it('tells the last owner what to do first, on a 409', async () => {
     const api = { async removeSpaceMember(): Promise<never> { throw answer(409, { error: 'A space needs at least one owner.' }) } }
-    expect(await leaveSpace('our-boat', 'alice', api)).toBe(lastOwnerLeaveMessage)
-    expect(lastOwnerLeaveMessage).toBe('You are the last owner. Make someone else an owner first, or delete the space.')
+    expect(await leaveSpace('our-boat', 'alice', api)).toBe(lastOwnerLeaveMessage())
+    expect(lastOwnerLeaveMessage()).toBe('You are the last owner. Make someone else an owner first, or delete the space.')
   })
   it('says the space is gone on a 404, not that the account left: the address may have moved', async () => {
     expect(await leaveSpace('b', 'alice', { async removeSpaceMember(): Promise<never> { throw answer(404, { error: 'Space not found' }) } })).toBe(spaceGone)

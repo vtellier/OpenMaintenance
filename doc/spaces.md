@@ -71,7 +71,7 @@ The routes that list or create rows take the space in their path:
 | `POST /api/spaces/{slug}/tasks/batch` | new in v3.4.0 ([data-model.md](./data-model.md#several-tasks-at-once)) |
 | `GET /api/spaces/{slug}/search` | new in v3.0.0 ([gui/search.md](./gui/search.md#api)) |
 
-- **A slug that is not one of the caller's spaces** answers `404 {"error": "Space not found"}`, whether such a space exists or not.
+- **A slug that is not one of the caller's spaces** answers `404 {"error": "Space not found", "code": "space_not_found"}`, whether such a space exists or not.
 - **A list returns only that space's rows.** The photo counts of the tasks and of the interventions count only that space's photos.
 - **A create puts the row in that space.** A `space` in the body is ignored.
 - **The routes they replace are removed.**
@@ -119,8 +119,8 @@ Unique within a space, ignoring case ([data-model.md](./data-model.md#group)). T
 | `GET /api/spaces/{slug}/invites` | owners | `200` with the pending invites into the space: `id`, `created_by` (a username), `created_at`, `expires_at`. |
 | `POST /api/spaces/{slug}/invites` | owners | `201 {id, token, expires_at}`. |
 
-- **A slug that is not one of the caller's spaces** answers `404 {"error": "Space not found"}`.
-- **A member who is not an owner** gets `403 {"error": "owners only"}` on the owners' routes: they already know the space exists.
+- **A slug that is not one of the caller's spaces** answers `404 {"error": "Space not found", "code": "space_not_found"}`.
+- **A member who is not an owner** gets `403 {"error": "owners only", "code": "owners_only"}` on the owners' routes: they already know the space exists.
 - **A username that is unknown, or not in the space,** answers `404`.
 - **On an open instance**, every route here but `GET /api/spaces` answers `401`.
 - **A change takes effect on the next request.** A removed member loses access at once, on every device. The space also leaves their [access tokens](./mcp.md#what-a-token-reaches) for good.
@@ -151,7 +151,7 @@ An owner invites someone with a link, as the admin does ([accounts.md](./account
 | `POST /api/invite/lookup` | public | `{token}`: `200 {}` for an admin's invite; `200 {"space_name": "Our boat"}` for an invite into a space; `404` when the invite is not valid. |
 | `POST /api/invite` | public | As for the admin's invite. An invite into a space also makes the new account a member of it. |
 | `POST /api/invite/join` | signed in | `{token}`, an invite into a space: makes the account a member, `200 {slug, name, role}`, so the app can open the space. `404` when the invite is not valid, or is the admin's (it creates an account: sign out to use it). `409` with `"code": "already_member"` and the space's `slug` when the account is already in the space; the invite stays valid. Invalid tokens count as for the lookup ([accounts.md](./accounts.md#set-password-links)). |
-| `DELETE /api/invites/{id}` | the admin, or an owner | Cancels an invite: `204`. The admin's invites, by an admin, as today. An invite into a space, by an owner of that space: `404` for anyone outside the space, the admin included, `403 {"error": "owners only"}` for a member who is not an owner. The admin's invites, for an account that is not an admin: `404`, as for an invite that does not exist, so nothing tells the two apart. `401` on an open instance. |
+| `DELETE /api/invites/{id}` | the admin, or an owner | Cancels an invite: `204`. The admin's invites, by an admin, as today. An invite into a space, by an owner of that space: `404` for anyone outside the space, the admin included, `403 {"error": "owners only", "code": "owners_only"}` for a member who is not an owner. The admin's invites, for an account that is not an admin: `404`, as for an invite that does not exist, so nothing tells the two apart. `401` on an open instance. |
 
 ## Removing an account
 

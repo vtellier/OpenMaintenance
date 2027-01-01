@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
@@ -73,7 +74,7 @@ const maxCopyTargets = 50
 // owning equipment or is outside the source's space: the answer a row that
 // does not exist gets (doc/file-storage.md, "One photo on several
 // interventions").
-var errCopyTargetNotFound = errors.New("intervention not found")
+var errCopyTargetNotFound = apierror.New(generated.ErrorCodeInterventionNotFound, "intervention not found", nil)
 
 // CopyInterventionFile copies one photo, sent once, to the other jobs of a
 // batch log (doc/file-storage.md, "One photo on several interventions"): the
@@ -102,7 +103,7 @@ func (h *Handler) CopyInterventionFile(ctx echo.Context, id int, filename string
 	for _, targetID := range in.InterventionIDs {
 		owner, err := h.copyTarget(spaceID, targetID)
 		if errors.Is(err, errCopyTargetNotFound) {
-			return ctx.JSON(http.StatusBadRequest, map[string]string{"error": errCopyTargetNotFound.Error()})
+			return refuse(ctx, http.StatusBadRequest, errCopyTargetNotFound)
 		}
 		if err != nil {
 			return err

@@ -383,7 +383,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
 
   return (
     <section className="page log-work">
-      <h1 ref={stepTitle} tabIndex={-1}><Trans>Log work</Trans></h1>
+      <h1 ref={stepTitle} tabIndex={-1}><Trans id="Log work">Log work</Trans></h1>
       <p className="log-work__lead"><Trans>Tick everything you did. You give the date and place once.</Trans></p>
       <input
         type="search"

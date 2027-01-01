@@ -65,12 +65,12 @@ function topEntry(e: NavEntry) {
   // This allows Lingui to extract the actual strings
   let content: ReactNode
   switch (e.label) {
-    case 'Home': content = <Trans>Home</Trans>; break
-    case 'Equipment': content = <Trans>Equipment</Trans>; break
-    case 'History': content = <Trans>History</Trans>; break
-    case 'Settings': content = <Trans>Settings</Trans>; break
-    case 'Log work': content = <Trans>Log work</Trans>; break
-    case 'Search': content = <Trans>Search</Trans>; break
+    case 'Home': content = <Trans id="Home">Home</Trans>; break
+    case 'Equipment': content = <Trans id="Equipment">Equipment</Trans>; break
+    case 'History': content = <Trans id="History">History</Trans>; break
+    case 'Settings': content = <Trans id="Settings">Settings</Trans>; break
+    case 'Log work': content = <Trans id="Log work">Log work</Trans>; break
+    case 'Search': content = <Trans id="Search">Search</Trans>; break
     default: content = e.label
   }
   
@@ -93,12 +93,12 @@ function tabEntry(e: NavEntry) {
   // Use a switch to translate each label with its actual string
   let content: ReactNode
   switch (e.label) {
-    case 'Home': content = <Trans>Home</Trans>; break
-    case 'Equipment': content = <Trans>Equipment</Trans>; break
-    case 'History': content = <Trans>History</Trans>; break
-    case 'Settings': content = <Trans>Settings</Trans>; break
-    case 'Log work': content = <Trans>Log work</Trans>; break
-    case 'Search': content = <Trans>Search</Trans>; break
+    case 'Home': content = <Trans id="Home">Home</Trans>; break
+    case 'Equipment': content = <Trans id="Equipment">Equipment</Trans>; break
+    case 'History': content = <Trans id="History">History</Trans>; break
+    case 'Settings': content = <Trans id="Settings">Settings</Trans>; break
+    case 'Log work': content = <Trans id="Log work">Log work</Trans>; break
+    case 'Search': content = <Trans id="Search">Search</Trans>; break
     default: content = e.label
   }
   

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
@@ -17,6 +19,9 @@ import (
 // these routes is declared by a tool: a token never reaches them.
 
 const maxTokenName = 100
+
+var errTokenName = apierror.New(generated.ErrorCodeTokenNameInvalid,
+	fmt.Sprintf("The name must be 1 to %d characters, on one line.", maxTokenName), apierror.Params{"min": 1, "max": maxTokenName})
 
 func (h *Handler) accessTokenBody(t db.AccessToken, now time.Time) generated.AccessToken {
 	spaces := make([]generated.AccessTokenSpace, 0, len(t.Spaces))
@@ -77,17 +82,17 @@ func (h *Handler) CreateAccessToken(ctx echo.Context) error {
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
-	refuse := func(msg string) error { return ctx.JSON(http.StatusBadRequest, errorBody(msg)) }
+	invalid := func(msg string) error { return ctx.JSON(http.StatusBadRequest, errorBody(msg)) }
 	name := strings.TrimSpace(in.Name)
 	if n := utf8.RuneCountInString(name); n < 1 || n > maxTokenName || strings.ContainsFunc(name, unicode.IsControl) {
-		return refuse("The name must be 1 to 100 characters, on one line.")
+		return refuse(ctx, http.StatusBadRequest, errTokenName)
 	}
 	level := generated.Change
 	if in.Level != nil {
 		level = *in.Level
 	}
 	if level != generated.Read && level != generated.Change && level != generated.Delete {
-		return refuse("The level must be read, change or delete.")
+		return invalid("The level must be read, change or delete.")
 	}
 	lifetime := "90d"
 	if in.Lifetime != nil {
@@ -96,10 +101,10 @@ func (h *Handler) CreateAccessToken(ctx echo.Context) error {
 	now := h.now()
 	end, known := tokenEnd(lifetime, now)
 	if !known {
-		return refuse("The lifetime must be 30d, 90d, 1y or none.")
+		return invalid("The lifetime must be 30d, 90d, 1y or none.")
 	}
 	if len(in.Spaces) == 0 {
-		return refuse("Choose at least one space.")
+		return invalid("Choose at least one space.")
 	}
 	// Read before the check: if it changes after, the token is not stored.
 	hash, err := db.PasswordHash(h.DB, use.Account.ID)
@@ -115,9 +120,9 @@ func (h *Handler) CreateAccessToken(ctx echo.Context) error {
 	}, now)
 	switch {
 	case errors.Is(err, db.ErrSpaceNotFound):
-		return refuse(spaceNotFound)
+		return refuse(ctx, http.StatusBadRequest, errSpaceNotFound)
 	case errors.Is(err, db.ErrTooManyTokens), errors.Is(err, db.ErrPasswordChanged):
-		return ctx.JSON(http.StatusConflict, errorBody(err.Error()))
+		return refuse(ctx, http.StatusConflict, err)
 	case err != nil:
 		return err
 	}
@@ -136,7 +141,7 @@ func (h *Handler) DeleteAccessToken(ctx echo.Context, id int) error {
 	}
 	err = db.DeleteAccessToken(h.DB, use.Account.ID, id)
 	if errors.Is(err, db.ErrTokenNotFound) {
-		return notFound(ctx, err.Error())
+		return refuse(ctx, http.StatusNotFound, err)
 	}
 	if err != nil {
 		return err

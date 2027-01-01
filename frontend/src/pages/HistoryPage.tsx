@@ -182,7 +182,7 @@ export function HistoryPage({ slug }: { slug: string }) {
           )}
           {empty.action === 'log-work' && (
             <a className="button button--secondary page__empty-action" href={logWorkHref(slug, { taskId: null, equipmentId: null })}>
-              <Trans>Log work</Trans>
+              <Trans id="Log work">Log work</Trans>
             </a>
           )}
           {empty.action === 'add-equipment' && (
@@ -228,7 +228,7 @@ export function HistoryPage({ slug }: { slug: string }) {
   return (
     <section className="page">
       <div className="page__header">
-        <h1><Trans>History</Trans></h1>
+        <h1><Trans id="History">History</Trans></h1>
         <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId: null })}><Trans>+ Log work</Trans></a>
       </div>
 

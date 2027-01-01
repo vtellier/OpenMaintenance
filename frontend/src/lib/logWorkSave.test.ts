@@ -436,6 +436,8 @@ describe('the save texts resolve when called, so a language change changes them'
     'No answer from the server. Check the history before saving again.':
       'Pas de réponse du serveur. Vérifiez l’historique avant de réenregistrer.',
     'Failed to save the jobs': 'Échec de l’enregistrement des jobs',
+    '{count, plural, one {{amount} photo could not be added} other {{amount} photos could not be added}}':
+      '{count, plural, one {{amount} photo non ajoutée} other {{amount} photos non ajoutées}}',
   }
 
   beforeAll(() => {
@@ -444,6 +446,11 @@ describe('the save texts resolve when called, so a language change changes them'
 
   afterAll(() => {
     i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the failed photos with their plural forms', () => {
+    expect(photoFailureText(1)).toBe('1 photo non ajoutée')
+    expect(photoFailureText(2)).toBe('2 photos non ajoutées')
   })
 
   it('resolves the result title with its plural forms', () => {

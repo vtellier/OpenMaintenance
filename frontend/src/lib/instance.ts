@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { Account } from '@generated/api/models/Account'
 import type { CreatedInvite } from '@generated/api/models/CreatedInvite'
 import type { Invite } from '@generated/api/models/Invite'
@@ -166,21 +167,21 @@ export function inviteRowOf(invite: Invite, now: Date): InviteRow {
 
 // ── The requests ──
 
-export const lastAdminMessage = 'The instance needs at least one admin.'
-const accountGoneMessage = 'This account no longer exists.'
-const inviteGoneMessage = 'This invite no longer exists.'
-const adminOnlyMessage = 'Only an admin can do this.'
+export const lastAdminMessage = () => i18n._('The instance needs at least one admin.')
+const accountGoneMessage = () => i18n._('This account no longer exists.')
+const inviteGoneMessage = () => i18n._('This invite no longer exists.')
+const adminOnlyMessage = () => i18n._('Only an admin can do this.')
 
 /** What a failed admin request says; the one place that maps their statuses to text. */
 async function reasonOf(err: unknown, fallback: string, byStatus: Record<number, string> = {}): Promise<string> {
   const failure = await failureOf(err, {
     fallback,
-    byStatus: { 403: adminOnlyMessage, ...byStatus },
+    byStatus: { 403: adminOnlyMessage(), ...byStatus },
   })
   return failure.message
 }
 
-const accountReasons = { 404: accountGoneMessage, 409: lastAdminMessage }
+const accountReasons = () => ({ 404: accountGoneMessage(), 409: lastAdminMessage() })
 
 /** The part of the generated AccountsApi that sets the admin flag. */
 export interface AdminSetter {
@@ -193,7 +194,7 @@ export async function setAdmin(username: string, admin: boolean, api: AdminSette
     await api.setAccountAdmin({ username, setAccountAdminRequest: { admin } })
     return null
   } catch (err: unknown) {
-    return reasonOf(err, 'Could not change the account. Try again.', accountReasons)
+    return reasonOf(err, 'Could not change the account. Try again.', accountReasons())
   }
 }
 
@@ -210,7 +211,7 @@ export async function resetPassword(username: string, origin: string, api: Passw
     const created = await api.createAccountPasswordLink({ username })
     return { link: setPasswordLink(origin, created.token) }
   } catch (err: unknown) {
-    return { message: await reasonOf(err, 'Could not reset the password. Try again.', accountReasons) }
+    return { message: await reasonOf(err, 'Could not reset the password. Try again.', accountReasons()) }
   }
 }
 
@@ -227,8 +228,8 @@ export async function removeAccount(username: string, api: AccountRemover): Prom
   } catch (err: unknown) {
     // A 409 has two reasons: the last admin, or the last owner of a space
     // (doc/spaces.md, "Removing an account"). The server says which.
-    const fallback = responseOf(err)?.status === 409 ? lastAdminMessage : 'Could not remove the account. Try again.'
-    return reasonOf(err, fallback, { 404: accountGoneMessage })
+    const fallback = responseOf(err)?.status === 409 ? lastAdminMessage() : 'Could not remove the account. Try again.'
+    return reasonOf(err, fallback, { 404: accountGoneMessage() })
   }
 }
 
@@ -261,7 +262,8 @@ export async function cancelInvite(id: number, api: InviteCanceller): Promise<st
     await api.deleteInvite({ id })
     return null
   } catch (err: unknown) {
-    const reason = await reasonOf(err, 'Could not cancel the invite. Try again.', { 404: inviteGoneMessage })
-    return reason === inviteGoneMessage ? null : reason
+    const gone = inviteGoneMessage()
+    const reason = await reasonOf(err, 'Could not cancel the invite. Try again.', { 404: gone })
+    return reason === gone ? null : reason
   }
 }

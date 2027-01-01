@@ -1,5 +1,5 @@
 import { i18n } from '@lingui/core'
-import { formatNumber } from '@/lib/locale'
+import { counted } from '@/lib/durationText'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { shownIcon } from '@/lib/equipmentForm'
 import { statusBadge } from '@/lib/equipmentGroups'
@@ -8,7 +8,7 @@ import { formatHours } from '@/lib/format'
 import { lastInterventionOfTask } from '@/lib/interventions'
 import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionRow, TaskRow } from '@/lib/rows'
-import { timingText } from '@/lib/timingText'
+import { atHours, timingText } from '@/lib/timingText'
 import { triggerText } from '@/lib/taskRow'
 
 // Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks"). The
@@ -72,14 +72,13 @@ export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn
 
 /** `inTotal`: the equipment has an hour-meter replacement, so the next due hours are no counter's reading and say "total". */
 function cells(task: TaskRow, last: InterventionRow | null, inTotal: boolean, now: Date): string[] {
-  const nextDueHours = formatHours(task.nextDueHours)
   return [
     task.name ?? '',
     task.description ?? '',
     triggerText(task),
     exportStatusText(task, now),
-    [task.nextDueDate ?? '', nextDueHours && inTotal ? nextDueHours + ' total' : nextDueHours].filter(Boolean).join(' • '),
-    last ? last.date ?? '' : 'never',
+    [task.nextDueDate ?? '', atHours(task.nextDueHours, inTotal)].filter(Boolean).join(' • '),
+    last ? last.date ?? '' : i18n._('never'),
     formatHours(last?.hoursAt),
     last?.expiryDate ?? '',
     last?.location ?? '',
@@ -169,7 +168,12 @@ export function shortcutDisabled(shortcut: ExportShortcut, decommissioned: boole
 
 /** The footer's count, "2 selected". */
 export function exportSelectionText(count: number): string {
-  return formatNumber(count) + ' selected'
+  return i18n._('{count, plural, one {{amount} selected} other {{amount} selected}}', counted(count))
+}
+
+/** The dialog's confirming button, "Copy (2)". */
+export function exportCopyLabel(count: number): string {
+  return i18n._('{count, plural, one {Copy ({amount})} other {Copy ({amount})}}', counted(count))
 }
 
 // ── Copy ──
@@ -204,9 +208,9 @@ export async function copyExport(
   try {
     if (!writeText) throw new Error('No clipboard')
     await writeText(markdown)
-    return `Copied ${formatNumber(count)} ${count === 1 ? 'task' : 'tasks'} to the clipboard`
+    return i18n._('{count, plural, one {Copied {amount} task to the clipboard} other {Copied {amount} tasks to the clipboard}}', counted(count))
   } catch {
     download(filename, markdown)
-    return `Clipboard unavailable — downloaded ${filename}`
+    return i18n._('Clipboard unavailable — downloaded {filename}', { filename })
   }
 }

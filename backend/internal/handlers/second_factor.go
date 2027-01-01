@@ -8,6 +8,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"rsc.io/qr"
@@ -18,21 +19,17 @@ import (
 // other slices. An open instance answers 401 to all of them, as to Change
 // password: there is no account to protect.
 
-const (
-	// wrongCodeMessage is the answer of a wrong code, used or expired: the
-	// same message, so nothing tells them apart (doc/accounts.md).
-	wrongCodeMessage = "Wrong code."
-	// noSetupOpen says the setup is gone: none, or past 15 minutes.
-	noSetupOpen = "No setup is open. Start again."
-	// secondFactorOnMessage answers a turn-on while it is already on.
-	secondFactorOnMessage = "The second factor is already on."
-	// secondFactorOffMessage answers the routes that need it on.
-	secondFactorOffMessage = "The second factor is off."
+var (
+	// errWrongCode is the answer of a wrong code, used or expired: the
+	// same refusal, so nothing tells them apart (doc/accounts.md).
+	errWrongCode = apierror.New(generated.ErrorCodeWrongCode, "Wrong code.", nil)
+	// errNoSetupOpen says the setup is gone: none, or past 15 minutes.
+	errNoSetupOpen = apierror.New(generated.ErrorCodeNoSetupOpen, "No setup is open. Start again.", nil)
+	// errSecondFactorOn answers a turn-on while it is already on.
+	errSecondFactorOn = apierror.New(generated.ErrorCodeSecondFactorOn, "The second factor is already on.", nil)
+	// errSecondFactorOff answers the routes that need it on.
+	errSecondFactorOff = apierror.New(generated.ErrorCodeSecondFactorOff, "The second factor is off.", nil)
 )
-
-// wrongCodeCode is the code of a wrong code in the answers of the code step
-// and of turning off (doc/accounts.md, API).
-const wrongCodeCode = "wrong_code"
 
 // secondFactorIssuer is the instance's name in an authenticator app:
 // OpenMaintenance, or OpenMaintenance (<the first host name>) when one is
@@ -49,7 +46,7 @@ func (h *Handler) secondFactorIssuer() string {
 func (h *Handler) signedIn(ctx echo.Context) (use db.SessionUse, ok bool, err error) {
 	use, signedIn := ctx.Get(signedInKey).(db.SessionUse)
 	if !signedIn {
-		return db.SessionUse{}, false, ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return db.SessionUse{}, false, refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	return use, true, nil
 }
@@ -78,10 +75,7 @@ func (h *Handler) checkCurrentPassword(ctx echo.Context, use db.SessionUse, type
 	}
 	if !verified {
 		h.guessFailed(g)
-		code := wrongCurrentPasswordCode
-		return true, ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
-			Error: "The current password is wrong.", Code: &code,
-		})
+		return true, refuse(ctx, http.StatusBadRequest, errWrongCurrentPassword)
 	}
 	h.guessSucceeded(reservation) // the current password was right
 	return false, nil
@@ -127,7 +121,7 @@ func (h *Handler) SetupSecondFactor(ctx echo.Context) error {
 		return err
 	}
 	if on && sf.ConfirmedAt != nil {
-		return ctx.JSON(http.StatusConflict, errorBody(secondFactorOnMessage))
+		return refuse(ctx, http.StatusConflict, errSecondFactorOn)
 	}
 
 	secret, err := accounts.NewTOTPSecret()
@@ -138,7 +132,7 @@ func (h *Handler) SetupSecondFactor(ctx echo.Context) error {
 	err = db.StartSecondFactorSetup(h.DB, use.Account.ID, secret, now)
 	if errors.Is(err, db.ErrSecondFactorOn) {
 		// Another request turned it on since the check above.
-		return ctx.JSON(http.StatusConflict, errorBody(secondFactorOnMessage))
+		return refuse(ctx, http.StatusConflict, errSecondFactorOn)
 	}
 	if err != nil {
 		return err
@@ -180,7 +174,7 @@ func (h *Handler) ConfirmSecondFactor(ctx echo.Context) error {
 	// on": a setup lasts 15 minutes).
 	if !exists || sf.ConfirmedAt != nil ||
 		h.now().Sub(sf.CreatedAt) > db.SecondFactorSetupValidity {
-		return ctx.JSON(http.StatusNotFound, errorBody(noSetupOpen))
+		return refuse(ctx, http.StatusNotFound, errNoSetupOpen)
 	}
 
 	g := h.guessOf(ctx.Request(), use.Account.Username)
@@ -191,10 +185,7 @@ func (h *Handler) ConfirmSecondFactor(ctx echo.Context) error {
 	okCode, step := accounts.VerifyTOTP(sf.Secret, in.Code, -1, h.now())
 	if !okCode {
 		h.guessFailedAt(g, "code")
-		code := wrongCodeCode
-		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
-			Error: wrongCodeMessage, Code: &code,
-		})
+		return refuse(ctx, http.StatusBadRequest, errWrongCode)
 	}
 	h.guessSucceeded(reservation) // the code was right
 
@@ -210,7 +201,7 @@ func (h *Handler) ConfirmSecondFactor(ctx echo.Context) error {
 	if errors.Is(err, db.ErrNoSetupOpen) {
 		// Another request confirmed the setup since the check above, and its
 		// recovery codes are the ones that work.
-		return ctx.JSON(http.StatusNotFound, errorBody(noSetupOpen))
+		return refuse(ctx, http.StatusNotFound, errNoSetupOpen)
 	}
 	if err != nil {
 		return err
@@ -240,7 +231,7 @@ func (h *Handler) RegenerateSecondFactorRecoveryCodes(ctx echo.Context) error {
 		return err
 	}
 	if !exists || sf.ConfirmedAt == nil {
-		return ctx.JSON(http.StatusNotFound, errorBody(secondFactorOffMessage))
+		return refuse(ctx, http.StatusNotFound, errSecondFactorOff)
 	}
 
 	codes, err := accounts.NewRecoveryCodes(10)
@@ -280,7 +271,7 @@ func (h *Handler) DisableSecondFactor(ctx echo.Context) error {
 		return err
 	}
 	if !exists || sf.ConfirmedAt == nil {
-		return ctx.JSON(http.StatusNotFound, errorBody(secondFactorOffMessage))
+		return refuse(ctx, http.StatusNotFound, errSecondFactorOff)
 	}
 
 	// The code is checked as the sign-in code step does, with the same
@@ -296,10 +287,7 @@ func (h *Handler) DisableSecondFactor(ctx echo.Context) error {
 	}
 	if !accepted {
 		h.guessFailedAt(g, "code")
-		code := wrongCodeCode
-		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
-			Error: wrongCodeMessage, Code: &code,
-		})
+		return refuse(ctx, http.StatusBadRequest, errWrongCode)
 	}
 	h.guessSucceeded(reservation) // the code was right
 
@@ -318,7 +306,7 @@ func (h *Handler) SecondFactorCode(ctx echo.Context) error {
 	}
 	use, ok := ctx.Get(pendingSessionKey).(db.SessionUse)
 	if !ok {
-		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	var in generated.SecondFactorCodeRequest
 	if err := ctx.Bind(&in); err != nil {
@@ -330,7 +318,7 @@ func (h *Handler) SecondFactorCode(ctx echo.Context) error {
 	}
 	if !on || sf.ConfirmedAt == nil {
 		// The factor was removed since the password step: nothing to check.
-		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 
 	g := h.guessOf(ctx.Request(), use.Account.Username)
@@ -350,10 +338,7 @@ func (h *Handler) SecondFactorCode(ctx echo.Context) error {
 		if _, err := db.FailPendingCode(h.DB, use.ID); err != nil {
 			return err
 		}
-		code := wrongCodeCode
-		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
-			Error: wrongCodeMessage, Code: &code,
-		})
+		return refuse(ctx, http.StatusBadRequest, errWrongCode)
 	}
 	h.guessSucceeded(reservation) // the code was right
 

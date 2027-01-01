@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
@@ -53,7 +54,7 @@ import { toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } f
 import type { EquipmentRow, FileRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 import { descriptionParts, taskBackLabel, wasTaskDeleted } from '@/lib/taskPage'
-import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { buildTasksMarkdown, copyExport, exportedTasks, exportCopyLabel, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import { timingText } from '@/lib/timingText'
 
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -305,7 +306,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     // Reloaded after a failure too: the answer can be lost once the document
     // is stored (#343). Not when signed out: a read answered 401 leaves the
     // page (#349).
-    if (failure !== signedOutMessage) await reloadDocuments(undefined, failure !== null)
+    if (failure !== signedOutMessage()) await reloadDocuments(undefined, failure !== null)
     setUploading(false)
     input.value = ''
   }
@@ -844,13 +845,13 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
 
   return (
     <FormDialog
-      title="Export tasks"
+      title={i18n._('Export tasks')}
       // The export saves nothing: the same selection is passed as the opening
       // and the current values, so closing never asks to leave without saving
       // (doc/gui/tasks.md, "Export dialog": Cancel closes it without copying).
       initialValues={selected}
       values={selected}
-      saveLabel={`Copy (${chosen.length})`}
+      saveLabel={exportCopyLabel(chosen.length)}
       saveDisabled={copying || chosen.length === 0}
       onSave={onCopy}
       onClose={onCancel}

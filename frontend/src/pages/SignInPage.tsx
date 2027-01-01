@@ -78,7 +78,7 @@ export function SignInPage() {
       // The pending session is gone: back to the password, as a reload does.
       setAskingCode(false)
       setForm(f => ({ ...f, password: '' }))
-      setError(codeStepExpiredMessage)
+      setError(codeStepExpiredMessage())
       setSigningIn(false)
       return
     }

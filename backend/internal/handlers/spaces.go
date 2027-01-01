@@ -6,6 +6,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/spaces"
@@ -17,7 +18,7 @@ import (
 func requireAccount(ctx echo.Context) (db.SessionUse, bool, error) {
 	use, signedIn := ctx.Get(signedInKey).(db.SessionUse)
 	if !signedIn {
-		return db.SessionUse{}, false, ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
+		return db.SessionUse{}, false, refuse(ctx, http.StatusUnauthorized, errSignInRequired)
 	}
 	return use, true, nil
 }
@@ -68,7 +69,7 @@ func (h *Handler) CreateSpace(ctx echo.Context) error {
 	}
 	name, nerr := spaces.ValidateName(in.Name)
 	if nerr != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(nerr.Error()))
+		return refuse(ctx, http.StatusBadRequest, nerr)
 	}
 	drawing := spaces.DrawingNone
 	if in.Drawing != nil {
@@ -84,11 +85,11 @@ func (h *Handler) CreateSpace(ctx echo.Context) error {
 	return ctx.JSON(http.StatusCreated, spaceBody(created))
 }
 
-// ownersOnly is the answer to a member who is not an owner, on a route for
+// errOwnersOnly is the answer to a member who is not an owner, on a route for
 // owners: they already know the space exists.
-const ownersOnly = "owners only"
+var errOwnersOnly = apierror.New(generated.ErrorCodeOwnersOnly, "owners only", nil)
 
-const spaceNotFound = "Space not found"
+var errSpaceNotFound = apierror.New(generated.ErrorCodeSpaceNotFound, "Space not found", nil)
 
 // callerSpace returns the signed-in account and the space with this slug if
 // the account is a member of it. Otherwise it has answered: 401 on an open
@@ -104,7 +105,7 @@ func (h *Handler) callerSpace(ctx echo.Context, slug string) (db.SessionUse, db.
 		space, err = db.MemberSpace{}, db.ErrSpaceNotFound
 	}
 	if errors.Is(err, db.ErrSpaceNotFound) {
-		return use, space, false, ctx.JSON(http.StatusNotFound, errorBody(spaceNotFound))
+		return use, space, false, refuse(ctx, http.StatusNotFound, errSpaceNotFound)
 	}
 	if err != nil {
 		return use, space, false, err
@@ -123,7 +124,7 @@ func (h *Handler) pathSpace(ctx echo.Context, slug string) (db.Space, bool, erro
 			return space, false, err
 		}
 		if err != nil || space.Slug != slug {
-			return space, false, ctx.JSON(http.StatusNotFound, errorBody(spaceNotFound))
+			return space, false, refuse(ctx, http.StatusNotFound, errSpaceNotFound)
 		}
 		return space, true, nil
 	}
@@ -139,7 +140,7 @@ func (h *Handler) ownedSpace(ctx echo.Context, slug string) (db.SessionUse, db.M
 		return use, space, false, err
 	}
 	if space.Role != db.RoleOwner {
-		return use, space, false, ctx.JSON(http.StatusForbidden, errorBody(ownersOnly))
+		return use, space, false, refuse(ctx, http.StatusForbidden, errOwnersOnly)
 	}
 	return use, space, true, nil
 }
@@ -155,10 +156,10 @@ func (h *Handler) UpdateSpace(ctx echo.Context, slug string) error {
 	}
 	name, nerr := spaces.ValidateName(in.Name)
 	if nerr != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(nerr.Error()))
+		return refuse(ctx, http.StatusBadRequest, nerr)
 	}
 	if serr := spaces.ValidateSlug(in.Slug); serr != nil {
-		return ctx.JSON(http.StatusBadRequest, errorBody(serr.Error()))
+		return refuse(ctx, http.StatusBadRequest, serr)
 	}
 	// Without a drawing, the space keeps its own.
 	drawing := space.Drawing
@@ -169,7 +170,7 @@ func (h *Handler) UpdateSpace(ctx echo.Context, slug string) error {
 		drawing = string(*in.Drawing)
 	}
 	if err := db.UpdateSpace(h.DB, space.ID, name, in.Slug, drawing, h.now()); errors.Is(err, db.ErrSlugTaken) {
-		return ctx.JSON(http.StatusConflict, errorBody(err.Error()))
+		return refuse(ctx, http.StatusConflict, err)
 	} else if err != nil {
 		return err
 	}
@@ -193,16 +194,16 @@ func (h *Handler) ListSpaceMembers(ctx echo.Context, slug string) error {
 	return ctx.JSON(http.StatusOK, out)
 }
 
-const noSuchMember = "No such member."
+var errNoSuchMember = apierror.New(generated.ErrorCodeNoSuchMember, "No such member.", nil)
 
 // answerMemberError answers the errors of the membership changes that are not
 // a 500.
 func answerMemberError(ctx echo.Context, err error) error {
 	switch {
 	case errors.Is(err, db.ErrNotMember):
-		return ctx.JSON(http.StatusNotFound, errorBody(noSuchMember))
+		return refuse(ctx, http.StatusNotFound, errNoSuchMember)
 	case errors.Is(err, db.ErrLastOwner):
-		return ctx.JSON(http.StatusConflict, errorBody(err.Error()))
+		return refuse(ctx, http.StatusConflict, err)
 	}
 	return err
 }
@@ -212,7 +213,7 @@ func answerMemberError(ctx echo.Context, err error) error {
 func memberUsername(ctx echo.Context, username string) (string, bool, error) {
 	name, err := accounts.NormalizeUsername(username)
 	if err != nil {
-		return "", false, ctx.JSON(http.StatusNotFound, errorBody(noSuchMember))
+		return "", false, refuse(ctx, http.StatusNotFound, errNoSuchMember)
 	}
 	return name, true, nil
 }
@@ -248,7 +249,7 @@ func (h *Handler) RemoveSpaceMember(ctx echo.Context, slug string, username stri
 		return err
 	}
 	if name != use.Account.Username && space.Role != db.RoleOwner {
-		return ctx.JSON(http.StatusForbidden, errorBody(ownersOnly))
+		return refuse(ctx, http.StatusForbidden, errOwnersOnly)
 	}
 	if err := db.RemoveMember(h.DB, space.ID, name); err != nil {
 		return answerMemberError(ctx, err)

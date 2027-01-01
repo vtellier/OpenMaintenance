@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { SecondFactorSetupResponse } from '@generated/api/models/SecondFactorSetupResponse'
 import type { SecondFactorSetupRequest } from '@generated/api/models/SecondFactorSetupRequest'
 import type { SecondFactorConfirmRequest } from '@generated/api/models/SecondFactorConfirmRequest'
@@ -9,8 +10,6 @@ import type { AccountView } from '@/lib/passwordForm'
 // The second factor's turn-on and its recovery codes (doc/gui/settings.md,
 // "Second factor page"; the rules are in doc/accounts.md).
 
-const httpsMessage = httpsRefusedMessage()
-
 /** The `code` the backend gives a wrong code with. */
 const wrongCodeCode = 'wrong_code'
 
@@ -18,7 +17,7 @@ const wrongCodeCode = 'wrong_code'
 const wrongPasswordCode = 'wrong_current_password'
 
 /** What a wrong code says, turning the second factor on as turning it off. */
-const wrongCodeMessage = "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
+const wrongCodeMessage = () => i18n._("Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right.")
 
 /** The status line of Settings → Account: Off, or On with the codes left. */
 export function secondFactorLine(view: Extract<AccountView, { kind: 'signed-in' }>): { text: string, warning: boolean } {
@@ -99,7 +98,7 @@ export async function startSetup(currentPassword: string, api: SecondFactorSetup
     const setup = await api.setupSecondFactor({ secondFactorSetupRequest: { currentPassword } })
     return { kind: 'setup', setup }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not start the setup. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: 'Could not start the setup. Try again.', https: httpsRefusedMessage() })
     return { kind: 'failed', message: failure.message, clearPassword: failure.code === wrongPasswordCode }
   }
 }
@@ -121,12 +120,12 @@ export async function confirmSetup(code: string, api: SecondFactorConfirmer): Pr
   } catch (err: unknown) {
     const failure = await failureOf(err, {
       fallback: 'Could not check the code. Try again.',
-      byStatus: { 404: 'The setup expired. Start again.' },
+      byStatus: { 404: i18n._('The setup expired. Start again.') },
     })
     if (failure.code === wrongCodeCode) {
       return {
         kind: 'failed',
-        message: wrongCodeMessage,
+        message: wrongCodeMessage(),
         clearCode: true,
         restart: false,
       }
@@ -150,7 +149,7 @@ export async function makeRecoveryCodes(currentPassword: string, api: RecoveryCo
     const answer = await api.regenerateSecondFactorRecoveryCodes({ secondFactorSetupRequest: { currentPassword } })
     return { kind: 'codes', codes: answer.recoveryCodes }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not make new codes. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: 'Could not make new codes. Try again.', https: httpsRefusedMessage() })
     return { kind: 'failed', message: failure.message, clearPassword: failure.code === wrongPasswordCode }
   }
 }
@@ -174,11 +173,11 @@ export async function disableSecondFactor(currentPassword: string, code: string,
     await api.disableSecondFactor({ secondFactorDisableRequest: { currentPassword, code } })
     return { kind: 'off' }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not turn it off. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: 'Could not turn it off. Try again.', https: httpsRefusedMessage() })
     const wrongCode = failure.code === wrongCodeCode
     return {
       kind: 'failed',
-      message: wrongCode ? wrongCodeMessage : failure.message,
+      message: wrongCode ? wrongCodeMessage() : failure.message,
       clearCode: wrongCode,
       clearPassword: failure.code === wrongPasswordCode,
     }

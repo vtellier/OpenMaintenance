@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
@@ -59,7 +60,7 @@ func (h *Handler) attachEquipmentPhotos(equipments []models.Equipment) {
 // errPhotoNotOnEquipment is the answer to a PUT whose "from" names anything
 // else than a photo of this equipment (doc/file-storage.md, "Equipment
 // photos").
-const errPhotoNotOnEquipment = "Photo not found on this equipment"
+var errPhotoNotOnEquipment = apierror.New(generated.ErrorCodePhotoNotOnEquipment, "Photo not found on this equipment", nil)
 
 // PutEquipmentPhoto sets the equipment's main photo (doc/file-storage.md,
 // "Equipment photos"): an upload, as the "file" part of a multipart form, or,
@@ -105,15 +106,15 @@ func (h *Handler) putEquipmentPhotoFrom(ctx echo.Context, id int) error {
 		From string `json:"from"`
 	}
 	if err := ctx.Bind(&in); err != nil {
-		return ctx.JSON(400, errorBody(errPhotoNotOnEquipment))
+		return refuse(ctx, 400, errPhotoNotOnEquipment)
 	}
 	source, name, ok := h.photoSourceOf(id, in.From)
 	if !ok {
-		return ctx.JSON(400, errorBody(errPhotoNotOnEquipment))
+		return refuse(ctx, 400, errPhotoNotOnEquipment)
 	}
 	a, err := h.attachments().SetMainFrom(source, name, attachments.EquipmentPhotoOwner(id))
 	if errors.Is(err, attachments.ErrNotFound) {
-		return ctx.JSON(400, errorBody(errPhotoNotOnEquipment))
+		return refuse(ctx, 400, errPhotoNotOnEquipment)
 	}
 	if err != nil {
 		return attachmentError(ctx, err)
@@ -202,7 +203,7 @@ func (h *Handler) AddEquipmentPhoto(ctx echo.Context, id int) error {
 
 // errPhotosChanged is the answer to an order drawn up before the photos
 // changed (doc/file-storage.md, "Equipment photos").
-const errPhotosChanged = "The photos have changed. Close and try again."
+var errPhotosChanged = apierror.New(generated.ErrorCodePhotosChanged, "The photos have changed. Close and try again.", nil)
 
 // OrderEquipmentPhotos sets the order of the equipment's own photos, and
 // answers 204. An order that does not name each of them exactly once answers
@@ -217,7 +218,7 @@ func (h *Handler) OrderEquipmentPhotos(ctx echo.Context, id int) error {
 	}
 	err := h.attachments().Reorder(attachments.EquipmentPhotoOwner(id), in.Names)
 	if errors.Is(err, attachments.ErrOrderOutdated) {
-		return ctx.JSON(409, errorBody(errPhotosChanged))
+		return refuse(ctx, 409, errPhotosChanged)
 	}
 	if err != nil {
 		return err

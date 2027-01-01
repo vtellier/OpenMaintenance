@@ -1,4 +1,5 @@
 import { responseOf, signedOutMessage } from '@/lib/format'
+import { refusalReason } from '@/lib/refusals'
 
 // What a failed write (a save) came to: refused by the server, not known
 // whether it was saved, or signed out. A save can go through while its answer
@@ -9,7 +10,7 @@ import { responseOf, signedOutMessage } from '@/lib/format'
 // another tab (doc/gui/sign-in.md, "Signed out from elsewhere").
 
 export type WriteFailure =
-  /** Not saved: the server's reason, null when it gave none, and the place of a batch's refused job, from 0. */
+  /** Not saved: why the server refused, null when it did not say, and the place of a batch's refused job, from 0. */
   | { kind: 'refused', reason: string | null, index: number | null }
   /** Not known whether it was saved. */
   | { kind: 'unknown' }
@@ -31,7 +32,7 @@ export async function writeFailureOf(err: unknown): Promise<WriteFailure> {
   try {
     const body = await response.json() as { error?: unknown, index?: unknown } | null
     if (typeof body?.error === 'string') {
-      return { kind: 'refused', reason: body.error, index: typeof body.index === 'number' ? body.index : null }
+      return { kind: 'refused', reason: refusalReason(body), index: typeof body.index === 'number' ? body.index : null }
     }
   } catch { /* not the API's answer */ }
   if (gatewayStatuses.includes(response.status)) return { kind: 'unknown' }
@@ -46,12 +47,12 @@ export function unknownOutcomeMessage(whereToCheck: string): string {
 /** What a form says after a failed write: the server's reason, `fallback` without one, where to check, or that it is signed out. */
 export async function writeFailureMessage(err: unknown, fallback: string, whereToCheck: string): Promise<string> {
   const failure = await writeFailureOf(err)
-  if (failure.kind === 'signed-out') return signedOutMessage
+  if (failure.kind === 'signed-out') return signedOutMessage()
   if (failure.kind === 'unknown') return unknownOutcomeMessage(whereToCheck)
   return failure.reason ?? fallback
 }
 
-/** `message`, the fixed one of a write that shows no reason of the server's; a 401 still says it is signed out. */
+/** `message`, the one a write already chose; a 401 still says it is signed out. */
 export function signedOutOr(err: unknown, message: string): string {
-  return responseOf(err)?.status === 401 ? signedOutMessage : message
+  return responseOf(err)?.status === 401 ? signedOutMessage() : message
 }

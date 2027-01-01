@@ -236,22 +236,22 @@ export function FullInterventionModal({ slug, source, equipments, tasks, interve
       {isExpiryTask(form, ctx) && <ExpiryDateField value={form.expiryDate} onChange={expiryDate => set({ expiryDate })} />}
 
       <div className="form-field">
-        <label className="form-field__label"><Trans>Place</Trans></label>
+        <label className="form-field__label"><Trans id="Place">Place</Trans></label>
         <input placeholder={i18n._('e.g. Marina X, Home garage')} aria-label={i18n._('Place')} value={form.location} onChange={e => set({ location: e.target.value })} />
       </div>
 
       <div className="form-field">
-        <label className="form-field__label"><Trans>Done by</Trans></label>
+        <label className="form-field__label"><Trans id="Done by">Done by</Trans></label>
         <input placeholder={i18n._('e.g. Self, Garage du Port')} value={form.performedBy} onChange={e => set({ performedBy: e.target.value })} />
       </div>
 
       <div className="form-field">
-        <label className="form-field__label"><Trans>Comment</Trans></label>
+        <label className="form-field__label"><Trans id="Comment">Comment</Trans></label>
         <textarea placeholder={i18n._('Optional notes')} value={form.comments} onChange={e => set({ comments: e.target.value })}></textarea>
       </div>
 
       {/* Photos are added on the job's past-work page, not in the form. */}
-      {form.editId == null && <p className="photo-hint">Save the job to attach photos.</p>}
+      {form.editId == null && <p className="photo-hint"><Trans>Save the job to attach photos.</Trans></p>}
     </FormDialog>
   )
 }

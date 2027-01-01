@@ -92,7 +92,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 
   return (
     <section className="page log-work">
-      <h1 ref={titleRef} tabIndex={-1}><Trans>Log work</Trans></h1>
+      <h1 ref={titleRef} tabIndex={-1}><Trans id="Log work">Log work</Trans></h1>
       <div className="log-work__jobs">
         {jobs.map((job, index) => (
           <JobRow
@@ -114,7 +114,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 
       <div className="log-work__pair">
         <div className="form-field">
-          <label className="form-field__label" htmlFor="log-work-date"><Trans>Date</Trans></label>
+          <label className="form-field__label" htmlFor="log-work-date"><Trans id="Date">Date</Trans></label>
           <input
             id="log-work-date"
             type="date"
@@ -181,7 +181,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
         )}
         <label className="photo-add">
           <Icon name="plus" />
-          Add photos
+          <Trans>Add photos</Trans>
           <input
             type="file"
             accept="image/*"
@@ -210,7 +210,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 
       <div className="log-work__pair">
         <div className="form-field">
-          <label className="form-field__label" htmlFor="log-work-place"><Trans>Place</Trans></label>
+          <label className="form-field__label" htmlFor="log-work-place"><Trans id="Place">Place</Trans></label>
           <input
             id="log-work-place"
             type="text"
@@ -220,7 +220,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
           />
         </div>
         <div className="form-field">
-          <label className="form-field__label" htmlFor="log-work-done-by"><Trans>Done by</Trans></label>
+          <label className="form-field__label" htmlFor="log-work-done-by"><Trans id="Done by">Done by</Trans></label>
           <input
             id="log-work-done-by"
             type="text"

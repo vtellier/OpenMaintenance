@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core'
 import { Equipment } from '@generated/api/models/Equipment'
 import { InterventionInput } from '@generated/api/models/InterventionInput'
 import { Task } from '@generated/api/models/Task'
-import { formatHours, signedOutMessage } from '@/lib/format'
+import { codedRefusal, formatHours, signedOutMessage } from '@/lib/format'
 import { CalendarDate, today, toApiDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
 import { pastReadingHint } from '@/lib/logWorkStep2'
@@ -369,7 +369,7 @@ export async function save(form: InterventionFormValues, ctx: InterventionFormCo
     return null
   } catch (err: unknown) {
     const failure = await writeFailureOf(err)
-    if (failure.kind === 'signed-out') return signedOutMessage
+    if (failure.kind === 'signed-out') return signedOutMessage()
     if (failure.kind === 'unknown') return i18n._('No answer from the server. Check the history before saving again.')
     return failure.reason ?? i18n._('Failed to save job')
   }
@@ -422,9 +422,9 @@ export interface InterventionDeleter {
 /**
  * Deletes the intervention. Resolves to the doubt the delete leaves on its
  * equipment's reading (readingDoubt, computed from the data as it was before
- * the delete), or to the message to show: "Failed to delete job" whatever the
- * backend says, or that the browser is signed out. Call only for a saved
- * intervention (one with an id).
+ * the delete), or to the message to show: the refusal when it carries a
+ * code, "Failed to delete job" otherwise, or that the browser is signed out.
+ * Call only for a saved intervention (one with an id).
  */
 export async function deleteIntervention(
   intervention: InterventionReading,
@@ -436,6 +436,6 @@ export async function deleteIntervention(
     await api.deleteIntervention({ id: intervention.id! })
     return { doubt }
   } catch (err: unknown) {
-    return { error: signedOutOr(err, i18n._('Failed to delete job')) }
+    return { error: signedOutOr(err, await codedRefusal(err) ?? i18n._('Failed to delete job')) }
   }
 }

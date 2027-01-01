@@ -161,7 +161,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
             </div>
           </fieldset>
           <fieldset className="report-group">
-            <legend><Trans>Tasks</Trans></legend>
+            <legend><Trans id="Tasks">Tasks</Trans></legend>
             <p className="report-group__count">{reportSelectionText(prefs.selected.length, tasks.length)}</p>
             <div className="export-shortcuts">
               {exportShortcuts().map(({ shortcut, label }) => (

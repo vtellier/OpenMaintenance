@@ -3,12 +3,14 @@ package handlers
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/attachments"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
@@ -16,11 +18,27 @@ import (
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
-const (
-	// errEquipmentNotFound answers an equipment_id that matches no equipment.
-	errEquipmentNotFound = "equipment not found"
-	// errTaskNotFound answers a task_id that matches no task of the space.
-	errTaskNotFound = "task not found"
+const maxAsideNoteLength = 100
+
+var (
+	// errUnknownEquipment answers an equipment_id that matches no equipment.
+	errUnknownEquipment = apierror.New(generated.ErrorCodeEquipmentNotFound, "equipment not found", nil)
+	// errUnknownTask answers a task_id that matches no task of the space.
+	errUnknownTask            = apierror.New(generated.ErrorCodeTaskNotFound, "task not found", nil)
+	errHoursIntervalUntracked = apierror.New(generated.ErrorCodeHoursIntervalUntracked,
+		"hours_interval requires the equipment to have hour-meter tracking enabled", nil)
+	errIntervalRequired = apierror.New(generated.ErrorCodeTaskIntervalRequired,
+		"at least one of hours_interval or months_interval must be set", nil)
+	errMonthsIntervalTooSmall = apierror.New(generated.ErrorCodeMonthsIntervalTooSmall,
+		"months_interval must be at least 1", apierror.Params{"min": 1})
+	errHoursIntervalTooSmall = apierror.New(generated.ErrorCodeHoursIntervalTooSmall,
+		"hours_interval must be at least 1", apierror.Params{"min": 1})
+	errAsideNoteRequired = apierror.New(generated.ErrorCodeSetAsideNoteRequired, "Say what the task needs", nil)
+	errAsideNoteTooLong  = apierror.New(generated.ErrorCodeSetAsideNoteTooLong,
+		fmt.Sprintf("note is longer than %d characters", maxAsideNoteLength), apierror.Params{"max": maxAsideNoteLength})
+	errAsideUntilPast   = apierror.New(generated.ErrorCodeSetAsideUntilPast, "until must be after today", nil)
+	errAsideSinceFuture = apierror.New(generated.ErrorCodeSetAsideSinceFuture, "since cannot be after today", nil)
+	errOutOfService     = apierror.New(generated.ErrorCodeEquipmentOutOfService, "The equipment is out of service", nil)
 )
 
 // clientToday is the date the due status of a request's tasks counts from: the
@@ -234,7 +252,8 @@ func (h *Handler) UpdateTask(ctx echo.Context, id int, params generated.UpdateTa
 	return h.editTask(ctx, spaceID, existing, task, today)
 }
 
-const errHiddenHoursInterval = "hours_interval cannot be changed while the equipment does not track hours"
+var errHiddenHoursInterval = apierror.New(generated.ErrorCodeHiddenHoursInterval,
+	"hours_interval cannot be changed while the equipment does not track hours", nil)
 
 // PatchTask changes the fields the request sends and keeps the others, by the
 // rules of UpdateTask.
@@ -262,7 +281,7 @@ func (h *Handler) PatchTask(ctx echo.Context, id int, params generated.PatchTask
 	if !equipment.TracksHours {
 		// The hidden hours interval is not the request's: editTask keeps it.
 		if _, sent := changes["hours_interval"]; sent {
-			return ctx.JSON(400, map[string]string{"error": errHiddenHoursInterval})
+			return refuse(ctx, 400, errHiddenHoursInterval)
 		}
 		current.HoursInterval = nil
 	}
@@ -333,11 +352,16 @@ func (r refusal) Error() string { return string(r) }
 // answerInvalidTask answers what validateTask returned: a 400 for a refusal,
 // the error itself (a 500) for anything else.
 func answerInvalidTask(ctx echo.Context, err error) error {
-	var r refusal
-	if errors.As(err, &r) {
-		return ctx.JSON(400, map[string]string{"error": r.Error()})
+	if isRefusal(err) {
+		return refuse(ctx, 400, err)
 	}
 	return err
+}
+
+func isRefusal(err error) bool {
+	var sentence refusal
+	var coded *apierror.Error
+	return errors.As(err, &sentence) || errors.As(err, &coded)
 }
 
 // checkNewTask checks a task to create, alone or in a batch: it names an
@@ -363,13 +387,13 @@ func validateTask(db dbReader, spaceID int64, task *models.Task) (*models.Equipm
 
 	equipment, err := dbpackage.GetEquipment(db, task.EquipmentID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && equipment.SpaceID != spaceID) {
-		return nil, refusal(errEquipmentNotFound)
+		return nil, errUnknownEquipment
 	}
 	if err != nil {
 		return nil, err
 	}
 	if task.HoursInterval != nil && !equipment.TracksHours {
-		return nil, refusal("hours_interval requires the equipment to have hour-meter tracking enabled")
+		return nil, errHoursIntervalUntracked
 	}
 	return equipment, nil
 }
@@ -410,14 +434,14 @@ func isCalendarDate(s string) bool {
 
 func validateTaskIntervals(task *models.Task) error {
 	if task.HoursInterval == nil && task.MonthsInterval == nil {
-		return refusal("at least one of hours_interval or months_interval must be set")
+		return errIntervalRequired
 	}
 
 	if task.MonthsInterval != nil && *task.MonthsInterval < 1 {
-		return refusal("months_interval must be at least 1")
+		return errMonthsIntervalTooSmall
 	}
 	if task.HoursInterval != nil && *task.HoursInterval < 1 {
-		return refusal("hours_interval must be at least 1")
+		return errHoursIntervalTooSmall
 	}
 
 	return nil
@@ -440,7 +464,7 @@ func (h *Handler) DeleteTask(ctx echo.Context, id int, params generated.DeleteTa
 	}
 	if err := dbpackage.DeleteTask(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(404, map[string]string{"error": "Task not found"})
+			return notFound(ctx, errTaskRowNotFound)
 		}
 		return err
 	}
@@ -490,10 +514,10 @@ func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Eq
 		trimmed = strings.TrimSpace(*in.Note)
 	}
 	if reason == models.AsideReasonOther && trimmed == "" {
-		return "", nil, nil, nil, refusal("Say what the task needs")
+		return "", nil, nil, nil, errAsideNoteRequired
 	}
-	if utf8.RuneCountInString(trimmed) > 100 {
-		return "", nil, nil, nil, refusal("note is longer than 100 characters")
+	if utf8.RuneCountInString(trimmed) > maxAsideNoteLength {
+		return "", nil, nil, nil, errAsideNoteTooLong
 	}
 	if trimmed != "" {
 		note = &trimmed
@@ -504,7 +528,7 @@ func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Eq
 		}
 		untilDate, _ := time.Parse("2006-01-02", *in.Until)
 		if !untilDate.After(today) {
-			return "", nil, nil, nil, refusal("until must be after today")
+			return "", nil, nil, nil, errAsideUntilPast
 		}
 		until = in.Until
 	}
@@ -514,7 +538,7 @@ func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Eq
 		}
 		sinceDate, _ := time.Parse("2006-01-02", *in.Since)
 		if sinceDate.After(today) {
-			return "", nil, nil, nil, refusal("since cannot be after today")
+			return "", nil, nil, nil, errAsideSinceFuture
 		}
 		since = in.Since
 	} else if task.AsideSince != nil && logic.SetAsideInEffect(task, today) {
@@ -525,7 +549,7 @@ func validateSetAside(in *setAsideInput, task *models.Task, equipment *models.Eq
 		since = &d
 	}
 	if equipment.IsDecommissioned() {
-		return "", nil, nil, nil, refusal("The equipment is out of service")
+		return "", nil, nil, nil, errOutOfService
 	}
 	return reason, note, until, since, nil
 }

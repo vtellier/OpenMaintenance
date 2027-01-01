@@ -1,6 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). Most screens are not translated yet.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). Most screens are not translated yet.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
@@ -42,18 +42,24 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **Report and Markdown export** | ✅ Built | The report keeps its own formats, the export keeps `YYYY-MM-DD` |
 | **Regions** | ✅ Built | Every ISO 3166-1 alpha-2 region is applied |
 
+### What shipped in #391
+
+| Feature | Status | Notes |
+|---|---|---|
+| **Refusal codes** | ✅ Built | Every refusal a person can see carries a `code`, with `params` when its sentence holds values |
+| **Refusal words** | ✅ Built | The app words every code of the contract in the three languages, with values in the reader's formats; an unknown code shows `error` |
+
 ### What shipped in #394
 
 | Feature | Status | Notes |
 |---|---|---|
-| **Task page and task form** | ✅ Built | Every text is one whole message with its values and plural forms; fr/es fall back to English until translated |
-| **Log work, history and past work** | ✅ Built | Every text is one whole message with its values and plural forms; fr/es fall back to English until translated |
+| **Task page and task form** | ✅ Built | Their texts are whole messages with values and plural forms, except the set-aside and give-dates texts, which #393 covers; fr/es fall back to English until translated |
+| **Log work, history and past work** | ✅ Built | Their texts, photo texts of these screens included, are whole messages with values and plural forms; the shared photo, document and dialog parts are left to #393; fr/es fall back to English until translated |
 | **Search, report controls and Markdown export** | ✅ Built | The screens' texts and the export's headings are whole messages; the report document keeps its four languages and the export its `YYYY-MM-DD` dates; fr/es fall back to English until translated |
 
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
-- Server refusal codes and translated messages
 - Full translation of all screens, modals, messages
 - Settings UI for language and region
 
@@ -391,7 +397,14 @@ Each English term from the inventory above has exactly one Spanish term for the 
 
 ### What the server refuses
 
-A refusal that a person can see carries a stable `code`, and `params` when its sentence holds values. The app words it in the reader's language, with their formats. `error` stays, in English: for other clients, for the MCP server, and for a code the app does not know.
+A refusal that a person can see carries a stable `code`, and `params` when its sentence holds values. The app words it in the reader's language, with their formats. `error` stays, in English: for other clients, for the MCP server, and for a code the app does not know. The codes and their params are listed in `ErrorCode` of [openapi.yaml](../backend/api/openapi.yaml).
+
+These carry no code:
+
+- what only a faulty client can cause, such as a body that cannot be read or a value no screen can send;
+- a failure of the server, `500` ([server.md](./server.md#errors));
+- the answers of the [MCP server](./mcp.md)'s endpoint;
+- a host name the instance does not answer to ([server.md](./server.md#host-names-227)), where the app cannot load.
 
 ### What is not translated
 
@@ -401,7 +414,7 @@ A refusal that a person can see carries a stable `code`, and `params` when its s
 
 ## The report
 
-The [equipment report](./gui/report.md) has its own language, chosen on its page, because the professional who reads it may read another one than the user: English, French, Spanish or German. It exists today and starts in the browser's language; with #385 it starts in the app's. Its dates and numbers follow the report's language, never the region.
+The [equipment report](./gui/report.md) has its own language, chosen on its page, because the professional who reads it may read another one than the user: English, French, Spanish or German. It starts in the app's language, and a language chosen on the page is remembered. Its dates and numbers follow the report's language, never the region.
 
 The [Markdown export](./gui/tasks.md) is in the app's language, with its dates as `YYYY-MM-DD`.
 

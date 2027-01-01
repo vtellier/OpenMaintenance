@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import { formatFileSize, formatHours, interventionReadingsText, responseOf, serverUnreachableMessage } from '@/lib/format'
 
@@ -79,6 +81,20 @@ describe('interventionReadingsText: the reading of a row', () => {
   it('leaves the total out unless asked, or when the server gives none', () => {
     expect(interventionReadingsText({ hoursAt: 2, hoursTotal: 1436 })).toBe(h(2))
     expect(interventionReadingsText({ hoursAt: 2 }, true)).toBe(h(2))
+  })
+})
+
+describe('the readings with the total are one message', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: { '{readings} (total {hours})': '{readings} (au total {hours})' } })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves in the language in use', () => {
+    expect(interventionReadingsText({ hoursAt: 2, hoursTotal: 1436 }, true)).toBe(`${formatHours(2)} (au total ${formatHours(1436)})`)
   })
 })
 

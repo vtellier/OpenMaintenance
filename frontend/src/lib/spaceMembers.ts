@@ -1,6 +1,8 @@
+import { i18n } from '@lingui/core'
 import type { SpaceMember } from '@generated/api/models/SpaceMember'
 import type { SetSpaceMemberRoleRequest } from '@generated/api/models/SetSpaceMemberRoleRequest'
 import { failureOf } from '@/lib/accountFailure'
+import { noSuchMemberText, ownersOnlyText } from '@/lib/refusals'
 import { spaceGone } from '@/lib/spaces'
 
 // The space page's members and leaving (doc/gui/spaces.md, "Members",
@@ -93,7 +95,7 @@ export interface MemberChanger {
 async function memberReason(err: unknown, fallback: string): Promise<string> {
   const failure = await failureOf(err, {
     fallback,
-    byStatus: { 403: 'Only an owner can do this.', 404: 'This account is no longer in the space.' },
+    byStatus: { 403: ownersOnlyText(), 404: noSuchMemberText() },
   })
   return failure.message
 }
@@ -114,7 +116,7 @@ export async function runMemberAction(action: MemberAction, slug: string, userna
 
 // ── Leaving ──
 
-export const lastOwnerLeaveMessage = 'You are the last owner. Make someone else an owner first, or delete the space.'
+export const lastOwnerLeaveMessage = () => i18n._('You are the last owner. Make someone else an owner first, or delete the space.')
 
 /** The part of the generated SpacesApi that removes a member. */
 export interface MemberRemover {
@@ -127,7 +129,7 @@ export async function leaveSpace(slug: string, me: string, api: MemberRemover): 
     await api.removeSpaceMember({ slug, username: me })
     return null
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not leave the space. Try again.', byStatus: { 409: lastOwnerLeaveMessage } })
+    const failure = await failureOf(err, { fallback: 'Could not leave the space. Try again.', byStatus: { 409: lastOwnerLeaveMessage() } })
     return failure.status === 404 ? spaceGone : failure.message
   }
 }

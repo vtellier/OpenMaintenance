@@ -519,7 +519,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
               className={giveDatesFirst ? 'button button--secondary' : 'button button--main'}
               href={logWorkHref(slug, { taskId, equipmentId: null })}
             >
-              <Trans>Log work</Trans>
+              <Trans id="Log work">Log work</Trans>
             </a>
             {!outOfService && task.setAside == null && (
               <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>

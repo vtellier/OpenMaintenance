@@ -3,7 +3,7 @@ import { i18n } from '@lingui/core'
 import { messages as en } from '@/locales/en/messages'
 import { messages as fr } from '@/locales/fr/messages'
 import { messages as es } from '@/locales/es/messages'
-import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { buildTasksMarkdown, copyExport, exportedTasks, exportCopyLabel, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { TaskRow, InterventionRow } from '@/lib/rows'
 
 // Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks").
@@ -296,6 +296,60 @@ describe('exportSelectionText', () => {
   it('counts the selected tasks', () => {
     expect(exportSelectionText(2)).toBe('2 selected')
     expect(exportSelectionText(0)).toBe('0 selected')
+  })
+})
+
+describe('exportCopyLabel', () => {
+  it('names the number of tasks on the Copy button', () => {
+    expect(exportCopyLabel(1)).toBe('Copy (1)')
+    expect(exportCopyLabel(3)).toBe('Copy (3)')
+  })
+})
+
+describe('the export texts are whole messages', () => {
+  const FR = {
+    'never': 'jamais',
+    '{hours} total': '{hours} au total',
+    '{count, plural, one {{amount} selected} other {{amount} selected}}':
+      '{count, plural, one {{amount} sélectionnée} other {{amount} sélectionnées}}',
+    '{count, plural, one {Copy ({amount})} other {Copy ({amount})}}':
+      '{count, plural, one {Copier ({amount})} other {Copier ({amount})}}',
+    '{count, plural, one {Copied {amount} task to the clipboard} other {Copied {amount} tasks to the clipboard}}':
+      '{count, plural, one {{amount} tâche copiée} other {{amount} tâches copiées}}',
+    'Clipboard unavailable — downloaded {filename}': 'Presse-papiers indisponible : {filename} téléchargé',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('translates the footer count and the Copy button with their plural forms', () => {
+    expect(exportSelectionText(1)).toBe('1 sélectionnée')
+    expect(exportSelectionText(2)).toBe('2 sélectionnées')
+    expect(exportCopyLabel(2)).toBe('Copier (2)')
+  })
+
+  it('translates the messages after copying or downloading', async () => {
+    const download = () => {}
+    expect(await copyExport({ markdown: '', count: 1, filename: 'a.md' }, { writeText: async () => {}, download }))
+      .toBe('1 tâche copiée')
+    expect(await copyExport({ markdown: '', count: 2, filename: 'a.md' }, { writeText: async () => {}, download }))
+      .toBe('2 tâches copiées')
+    expect(await copyExport({ markdown: '', count: 2, filename: 'a.md' }, { writeText: undefined, download }))
+      .toBe('Presse-papiers indisponible : a.md téléchargé')
+  })
+
+  it('translates "never" and the total hours of the table', () => {
+    const replacement: InterventionRow = { id: 11, date: '2026-01-01', hoursAt: 10, meterStart: 0 }
+    const fresh: TaskRow = { id: 2, name: 'Zinc', kind: 'interval', hoursInterval: 100, nextDueHours: 300 }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [fresh], interventions: [replacement], exportedOn })
+
+    expect(lines(markdown).pop()).toContain('| 300\u00a0h au total | jamais |')
   })
 })
 

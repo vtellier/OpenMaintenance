@@ -1,6 +1,5 @@
 import { i18n } from '@lingui/core'
 import { counted } from '@/lib/durationText'
-import { formatNumber } from '@/lib/locale'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { InterventionBatchResult } from '@generated/api/models/InterventionBatchResult'
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
@@ -144,7 +143,7 @@ export async function saveBatch(slug: string, interventions: InterventionInput[]
 /** The reason of a failed batch, and the refused job's place when the answer carries it. */
 async function batchRefusalOf(err: unknown): Promise<{ index: number | null, reason: string }> {
   const failure = await writeFailureOf(err)
-  if (failure.kind === 'signed-out') return { index: null, reason: signedOutMessage }
+  if (failure.kind === 'signed-out') return { index: null, reason: signedOutMessage() }
   if (failure.kind === 'unknown') return { index: null, reason: i18n._('No answer from the server. Check the history before saving again.') }
   return { index: failure.index, reason: failure.reason ?? i18n._('Failed to save the jobs') }
 }
@@ -209,7 +208,7 @@ async function storedNameOf(key: string, interventionId: number, api: LogWorkPho
 /** Why a photo was not added: the server's reason, or that the browser is signed out; none when the server gives none or nothing answers. */
 async function photoRefusalOf(err: unknown): Promise<string | undefined> {
   const failure = await writeFailureOf(err)
-  if (failure.kind === 'signed-out') return signedOutMessage
+  if (failure.kind === 'signed-out') return signedOutMessage()
   return failure.kind === 'refused' ? failure.reason ?? undefined : undefined
 }
 
@@ -220,7 +219,7 @@ export function photoFailureReasons(failed: PendingPhoto[]): string[] {
 
 /** What the result says when photos failed: "1 photo could not be added". */
 export function photoFailureText(count: number): string {
-  return count === 1 ? '1 photo could not be added' : `${formatNumber(count)} photos could not be added`
+  return i18n._('{count, plural, one {{amount} photo could not be added} other {{amount} photos could not be added}}', counted(count))
 }
 
 /** The result's title: "3 jobs logged". */

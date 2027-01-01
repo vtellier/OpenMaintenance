@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { ChangePasswordRequest } from '@generated/api/models/ChangePasswordRequest'
 import type { SessionInfo } from '@generated/api/models/SessionInfo'
 import type { SetPasswordLookupRequest } from '@generated/api/models/SetPasswordLookupRequest'
@@ -15,10 +16,8 @@ const minPasswordLength = 12
 /** The hint under the new-password fields. */
 export const passwordHint = 'At least ' + minPasswordLength + ' characters.'
 
-export const linkExpiredMessage =
-  'This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one.'
-
-const httpsMessage = httpsRefusedMessage()
+export const linkExpiredMessage = () =>
+  i18n._('This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one.')
 
 /** The `code` the backend gives when Change password's current password is not the account's. */
 const wrongCurrentPasswordCode = 'wrong_current_password'
@@ -58,7 +57,7 @@ export async function lookupLink(token: string, api: LinkLookup): Promise<LinkLo
     const found = await api.lookupSetPasswordLink({ setPasswordLookupRequest: { token } })
     return { kind: 'ready', username: found.username }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not check this link. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: 'Could not check this link. Try again.', https: httpsRefusedMessage() })
     if (failure.status === 404) return { kind: 'expired' }
     return { kind: 'failed', message: failure.message }
   }
@@ -86,8 +85,8 @@ export async function saveNewPassword(token: string, form: SetPasswordForm, api:
   } catch (err: unknown) {
     const failure = await failureOf(err, {
       fallback: 'Could not save the password. Try again.',
-      https: httpsMessage,
-      byStatus: { 404: linkExpiredMessage },
+      https: httpsRefusedMessage(),
+      byStatus: { 404: linkExpiredMessage() },
     })
     return { kind: 'failed', message: failure.message }
   }
@@ -130,7 +129,7 @@ export async function changePassword(form: ChangePasswordForm, api: PasswordChan
     await api.changePassword({ changePasswordRequest: { currentPassword: form.currentPassword, newPassword: form.newPassword } })
     return { kind: 'changed' }
   } catch (err: unknown) {
-    const { message, code } = await failureOf(err, { fallback: 'Could not change the password. Try again.', https: httpsMessage })
+    const { message, code } = await failureOf(err, { fallback: 'Could not change the password. Try again.', https: httpsRefusedMessage() })
     return { kind: 'failed', message, clearCurrent: code === wrongCurrentPasswordCode }
   }
 }
@@ -191,7 +190,7 @@ export async function loadPasswordChangeAccount(api: AccountLoader, signal?: Abo
     const view = accountViewOf(await api.getSession({ signal }))
     return view?.kind === 'signed-in' ? { kind: 'ready', username: view.username } : { kind: 'none' }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not load your account. Try again.', https: httpsMessage })
+    const failure = await failureOf(err, { fallback: 'Could not load your account. Try again.', https: httpsRefusedMessage() })
     return { kind: 'failed', message: failure.message }
   }
 }

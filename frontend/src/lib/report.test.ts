@@ -863,6 +863,8 @@ describe('reportSelectionText', () => {
   it('counts the selected tasks out of all of them', () => {
     expect(reportSelectionText(3, 20)).toBe('3 of 20 tasks selected')
     expect(reportSelectionText(0, 3)).toBe('0 of 3 tasks selected')
+    expect(reportSelectionText(1, 1)).toBe('1 of 1 tasks selected')
+    expect(reportSelectionText(0, 1)).toBe('0 of 1 tasks selected')
   })
 })
 
@@ -911,7 +913,7 @@ describe('the report page texts resolve when called, so a language change change
   const FR = {
     'Equipment not found.': 'Équipement introuvable.',
     'Failed to load the report': 'Impossible de charger le rapport',
-    '{total, plural, one {{selectedAmount} of {totalAmount} task selected} other {{selectedAmount} of {totalAmount} tasks selected}}':
+    '{total, plural, one {{selectedAmount} of {totalAmount} tasks selected} other {{selectedAmount} of {totalAmount} tasks selected}}':
       '{total, plural, one {{selectedAmount} sur {totalAmount} tâche sélectionnée} other {{selectedAmount} sur {totalAmount} tâches sélectionnées}}',
     '{count, plural, one {{amount} intervention} other {{amount} interventions}}':
       '{count, plural, one {intervention : {amount}} other {interventions : {amount}}}',

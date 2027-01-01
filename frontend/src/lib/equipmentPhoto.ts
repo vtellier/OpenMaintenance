@@ -3,7 +3,7 @@ import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { PhotoSource } from '@generated/api/models/PhotoSource'
 import { fromApiDate } from '@/lib/calendar-date'
 import { formatCalendarDate } from '@/lib/locale'
-import { extractErrorMessage } from '@/lib/format'
+import { codedRefusal, extractErrorMessage } from '@/lib/format'
 import type { PhotoOwner } from '@/lib/photos'
 import { signedOutOr } from '@/lib/writeFailure'
 
@@ -56,15 +56,15 @@ export interface MainPhotoUnmarker {
 /**
  * Stops using the main photo, which is kept among the equipment's photos
  * (DELETE /equipments/{id}/photo). Resolves to null on success, or to the
- * message to show: "Failed to stop using the main photo" whatever the backend
- * says, or that the browser is signed out.
+ * message to show: the refusal when it carries a code, "Failed to stop using
+ * the main photo" otherwise, or that the browser is signed out.
  */
 export async function stopUsingMainPhoto(equipmentId: number, api: MainPhotoUnmarker): Promise<string | null> {
   try {
     await api.deleteEquipmentPhoto({ id: equipmentId })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to stop using the main photo')
+    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to stop using the main photo')
   }
 }
 
@@ -88,8 +88,8 @@ export interface SourcedPhotoDeleter {
  * Deletes one photo of the equipment page's grid from where it comes from —
  * the equipment's own photo, a task's or an intervention's (doc/gui/photos.md,
  * "Viewer": Delete photo). Resolves to null on success, or to the message to
- * show: "Failed to delete photo" whatever the backend says, or that the
- * browser is signed out.
+ * show: the refusal when it carries a code, "Failed to delete photo"
+ * otherwise, or that the browser is signed out.
  */
 export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPhotoDeleter): Promise<string | null> {
   try {
@@ -106,7 +106,7 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
     }
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to delete photo')
+    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete photo')
   }
 }
 
