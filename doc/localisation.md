@@ -383,7 +383,7 @@ Each English term from the inventory above has exactly one Spanish term for the 
 
 ### What the server refuses
 
-A refusal that a person can see carries a stable `code`, and `params` when its sentence holds values. The app words it in the reader's language, with their formats. `error` stays, in English: for other clients, for the MCP server, and for a code the app does not know.
+A refusal that a person can see carries a stable `code`, and `params` when its sentence holds values. The app words it in the reader's language, with their formats. `error` stays, in English: for other clients, for the MCP server, and for a code the app does not know. The codes and their params are listed in `ErrorCode` of [openapi.yaml](../backend/api/openapi.yaml).
 
 ### What is not translated
 

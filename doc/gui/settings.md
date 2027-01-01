@@ -266,7 +266,7 @@ A [form](./design.md#common-parts) with:
 
 **Create token** waits for a name, one space at least and the password, then sends `POST /api/account/tokens`. An account in no space reads "An agent needs a space: you are not in any yet." and cannot create one.
 
-A refusal keeps the dialog open with what was typed and shows the server's reason. A wrong current password also clears that field. `429` reads "Too many attempts. Try again in N minutes."
+A refusal keeps the dialog open with what was typed and says why the server refused ([localisation.md](../localisation.md#what-the-server-refuses)). A wrong current password also clears that field. `429` reads "Too many attempts. Try again in N minutes."
 
 ### After a token is created
 
