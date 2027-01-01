@@ -142,6 +142,26 @@ msgid "Delete {0}?"
 msgstr "Delete {0}?"
 
 #. js-lingui-explicit-id
+#: src/pages/TaskPage.tsx
+msgid "Task #{id}"
+msgstr "Task #{id}"
+
+#. js-lingui-explicit-id
+#: src/pages/TaskPage.tsx
+msgid "Edit"
+msgstr "Edit"
+
+#. js-lingui-explicit-id
+#: src/pages/TaskPage.tsx
+msgid "Delete task"
+msgstr "Delete task"
+
+#. js-lingui-explicit-id
+#: src/pages/TaskPage.tsx
+msgid "More actions for {name}"
+msgstr "More actions for {name}"
+
+#. js-lingui-explicit-id
 #: src/lib/dueText.ts
 msgid "{count, plural, one {{amount} day late} other {{amount} days late}}"
 msgstr "{count, plural, one {{amount} day late} other {{amount} days late}}"
@@ -667,6 +687,171 @@ msgid "This space does not exist, or you are not a member of it."
 msgstr "This space does not exist, or you are not a member of it."
 
 #. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "A whole number, 1 or more."
+msgstr "A whole number, 1 or more."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "No answer from the server. Check the maintenance program before saving again."
+msgstr "No answer from the server. Check the maintenance program before saving again."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "No answer from the server. Check the task before saving again."
+msgstr "No answer from the server. Check the task before saving again."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Failed to add task"
+msgstr "Failed to add task"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Failed to update task"
+msgstr "Failed to update task"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "New task in the program"
+msgstr "New task in the program"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Edit task"
+msgstr "Edit task"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "How often the manufacturer asks for it. If you give both, the first one reached counts."
+msgstr "How often the manufacturer asks for it. If you give both, the first one reached counts."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "How often the manufacturer asks for it."
+msgstr "How often the manufacturer asks for it."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Expiry task"
+msgstr "Expiry task"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Interval task"
+msgstr "Interval task"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Failed to delete task"
+msgstr "Failed to delete task"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Could not load the task. Try again."
+msgstr "Could not load the task. Try again."
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Home"
+msgstr "Home"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Can't do yet"
+msgstr "Can't do yet"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Equipment"
+msgstr "Equipment"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "History"
+msgstr "History"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Search"
+msgstr "Search"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Task"
+msgstr "Task"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Space settings"
+msgstr "Space settings"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Settings"
+msgstr "Settings"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Back"
+msgstr "Back"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "{count, plural, =0 {Delete this task? All its photos go with it. This can't be undone.} one {Delete this task? Its {amount} logged job and all photos go with it. This can't be undone.} other {Delete this task? Its {amount} logged jobs and all photos go with it. This can't be undone.}}"
+msgstr "{count, plural, =0 {Delete this task? All its photos go with it. This can't be undone.} one {Delete this task? Its {amount} logged job and all photos go with it. This can't be undone.} other {Delete this task? Its {amount} logged jobs and all photos go with it. This can't be undone.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "{count, plural, =0 {Never logged} one {Done once} other {Done {amount} times}}"
+msgstr "{count, plural, =0 {Never logged} one {Done once} other {Done {amount} times}}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "No comment"
+msgstr "No comment"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "{date} at {hours}"
+msgstr "{date} at {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "{name} is out of service: this task is no longer due."
+msgstr "{name} is out of service: this task is no longer due."
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Expires on"
+msgstr "Expires on"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Next by date"
+msgstr "Next by date"
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "Replace before its expiry date"
+msgstr "Replace before its expiry date"
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "{count, plural, one {Every {hours} or {amount} month} other {Every {hours} or {amount} months}}"
+msgstr "{count, plural, one {Every {hours} or {amount} month} other {Every {hours} or {amount} months}}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "Every {hours}"
+msgstr "Every {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "{count, plural, one {Every {amount} month} other {Every {amount} months}}"
+msgstr "{count, plural, one {Every {amount} month} other {Every {amount} months}}"
+
+#. js-lingui-explicit-id
 #: src/lib/timingText.ts
 msgid "It may have expired: the app doesn't know its expiry date."
 msgstr "It may have expired: the app doesn't know its expiry date."
@@ -687,6 +872,35 @@ msgstr "It may be overdue: the app doesn't know the hour meter's reading."
 msgid "Nothing lives at {0}"
 msgstr "Nothing lives at {0}"
 
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+msgid "Save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+msgid "e.g. Oil change"
+msgstr "e.g. Oil change"
+
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+msgid "Optional"
+msgstr "Optional"
+
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+msgid "e.g. 6"
+msgstr "e.g. 6"
+
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+msgid "e.g. 100"
+msgstr "e.g. 100"
+
+#: src/components/TaskFormModal.tsx
+msgid "After a time or a number of hours"
+msgstr "After a time or a number of hours"
+
 #: src/pages/AgentsPage.tsx
 msgid "AI agents"
 msgstr "AI agents"
@@ -698,6 +912,10 @@ msgstr "Can't do yet"
 #: src/pages/ChangePasswordPage.tsx
 msgid "Change password"
 msgstr "Change password"
+
+#: src/components/TaskFormModal.tsx
+msgid "Copy it from the maintenance schedule in the manual."
+msgstr "Copy it from the maintenance schedule in the manual."
 
 #: src/pages/EquipmentCorrectHoursPage.tsx
 msgid "Correct reading"
@@ -716,6 +934,18 @@ msgstr "Edit equipment"
 msgid "Equipment"
 msgstr "Equipment"
 
+#: src/components/TaskFormModal.tsx
+msgid "Every, in months"
+msgstr "Every, in months"
+
+#: src/components/TaskFormModal.tsx
+msgid "Expiry date printed on it"
+msgstr "Expiry date printed on it"
+
+#: src/pages/TaskPage.tsx
+msgid "Go to Home"
+msgstr "Go to Home"
+
 #: src/components/NavBar.tsx
 #: src/pages/HistoryPage.tsx
 msgid "History"
@@ -725,16 +955,45 @@ msgstr "History"
 msgid "Home"
 msgstr "Home"
 
+#: src/components/TaskFormModal.tsx
+msgid "Leave empty if you don't know it yet. The app will remind you to give it."
+msgstr "Leave empty if you don't know it yet. The app will remind you to give it."
+
 #: src/components/LogWorkStep2.tsx
 #: src/components/NavBar.tsx
 #: src/pages/LogWorkPage.tsx
+#: src/pages/TaskPage.tsx
 msgid "Log work"
 msgstr "Log work"
+
+#: src/pages/TaskPage.tsx
+msgid "Maintenance program"
+msgstr "Maintenance program"
+
+#: src/components/TaskFormModal.tsx
+msgid "Name *"
+msgstr "Name *"
+
+#: src/pages/TaskPage.tsx
+msgid "Next by hours"
+msgstr "Next by hours"
+
+#: src/pages/TaskPage.tsx
+msgid "No description yet."
+msgstr "No description yet."
 
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Not here any more"
 msgstr "Not here any more"
+
+#: src/components/TaskFormModal.tsx
+msgid "On the date printed on it"
+msgstr "On the date printed on it"
+
+#: src/components/TaskFormModal.tsx
+msgid "Or every, in hours"
+msgstr "Or every, in hours"
 
 #: src/components/NavBar.tsx
 #: src/pages/SearchPage.tsx
@@ -753,3 +1012,12 @@ msgstr "Settings"
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Update hours"
 msgstr "Update hours"
+
+#: src/components/TaskFormModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "What to do"
+msgstr "What to do"
+
+#: src/components/TaskFormModal.tsx
+msgid "When is it due?"
+msgstr "When is it due?"
