@@ -3515,12 +3515,61 @@ components:
           type: string
           description: Why the request was refused
         code:
-          type: string
+          $ref: '#/components/schemas/ErrorCode'
+        params:
+          type: object
+          additionalProperties: true
           description: >
-            A machine-readable reason, for the few errors a client acts on.
-            Absent otherwise. Known codes: `wrong_current_password`, `wrong_code`, `username_taken`,
-            `already_member`, `reading_lower` (an hour-meter reading below the current one),
-            `reading_not_first` (a reading sent with the other fields of an equipment whose hour-meter is on).
+            The values of the sentence, present when it holds some. `x-params`
+            of `ErrorCode` names them for each code.
+    ErrorCode:
+      type: string
+      description: >
+        A machine-readable reason of a refusal. The app words it in the
+        reader's language, with the values of `params`; `error` says it in
+        English, for other clients. Absent on a refusal that only a faulty
+        client can cause. `reading_lower` is an hour-meter reading below the
+        current one, `reading_not_first` a reading sent with the other fields
+        of an equipment whose hour-meter is on.
+      enum:
+        - wrong_credentials
+        - https_required
+        - too_many_attempts
+        - too_busy
+        - wrong_current_password
+        - password_too_short
+        - password_too_long
+        - password_is_username
+        - password_too_common
+        - username_invalid
+        - username_taken
+        - link_expired
+        - invite_expired
+        - wrong_code
+        - second_factor_on
+        - second_factor_off
+        - no_setup_open
+        - unsupported_language
+        - unknown_region
+        - admin_only
+        - own_account
+        - no_such_account
+        - last_admin
+        - no_such_invite
+        - token_name_invalid
+        - too_many_tokens
+        - password_changed
+        - token_not_found
+        - space_not_found
+        - already_member
+        - reading_lower
+        - reading_not_first
+      x-params:
+        password_too_short: [min]
+        password_too_long: [max]
+        username_invalid: [min, max]
+        token_name_invalid: [min, max]
+        too_many_tokens: [max]
     AccountInfo:
       type: object
       required:

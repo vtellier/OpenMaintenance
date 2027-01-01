@@ -69,7 +69,7 @@ func (h *Handler) JoinSpaceByInvite(ctx echo.Context) error {
 	switch {
 	case errors.Is(err, db.ErrAlreadyMember):
 		return ctx.JSON(http.StatusConflict, generated.AlreadyMemberResponse{
-			Error: alreadyMember, Code: generated.AlreadyMember, Slug: found.Space.Slug,
+			Error: alreadyMember, Code: generated.AlreadyMemberResponseCodeAlreadyMember, Slug: found.Space.Slug,
 		})
 	case errors.Is(err, db.ErrInviteInvalid):
 		// Used up since it was looked up: the token was not valid after all.

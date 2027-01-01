@@ -11,9 +11,13 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
-const plainHTTPRefused = "Use HTTPS to sign in: your password would cross the network unencrypted."
+var errPlainHTTP = apierror.New(generated.ErrorCodeHttpsRequired, "Use HTTPS to sign in: your password would cross the network unencrypted.", nil)
+
+var errTooManyAttempts = apierror.New(generated.ErrorCodeTooManyAttempts, "Too many failed attempts. Try again later.", nil)
 
 // sharedAddressSpace is 100.64.0.0/10, which Tailscale uses: its traffic is
 // already encrypted.
@@ -33,7 +37,7 @@ func (h *Handler) refusePlainHTTP(ctx echo.Context) (bool, error) {
 	if !h.crossesInClear(ctx.Request()) {
 		return false, nil
 	}
-	return true, ctx.JSON(http.StatusForbidden, errorBody(plainHTTPRefused))
+	return true, refuse(ctx, http.StatusForbidden, errPlainHTTP)
 }
 
 // crossesInClear reports whether a secret in this request crossed a public
@@ -88,7 +92,7 @@ func (h *Handler) reserveOn(ctx echo.Context, l *accounts.GuessLimiter, keys ...
 		return reservation, false, nil
 	}
 	ctx.Response().Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
-	return accounts.Reservation{}, true, ctx.JSON(http.StatusTooManyRequests, errorBody("Too many failed attempts. Try again later."))
+	return accounts.Reservation{}, true, refuse(ctx, http.StatusTooManyRequests, errTooManyAttempts)
 }
 
 // linkCounter is the counter of the link routes (set-password links, invite

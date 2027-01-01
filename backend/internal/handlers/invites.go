@@ -118,7 +118,7 @@ func (h *Handler) LookupInvite(ctx echo.Context) error {
 
 // usernameTakenCode is the code of a taken username in Use invite
 // (doc/accounts.md).
-const usernameTakenCode = "username_taken"
+const usernameTakenCode = generated.ErrorCodeUsernameTaken
 
 func (h *Handler) UseInvite(ctx echo.Context) error {
 	if refused, err := h.refusePlainHTTP(ctx); refused {

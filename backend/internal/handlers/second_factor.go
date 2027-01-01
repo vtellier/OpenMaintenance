@@ -32,7 +32,7 @@ const (
 
 // wrongCodeCode is the code of a wrong code in the answers of the code step
 // and of turning off (doc/accounts.md, API).
-const wrongCodeCode = "wrong_code"
+const wrongCodeCode = generated.ErrorCodeWrongCode
 
 // secondFactorIssuer is the instance's name in an authenticator app:
 // OpenMaintenance, or OpenMaintenance (<the first host name>) when one is

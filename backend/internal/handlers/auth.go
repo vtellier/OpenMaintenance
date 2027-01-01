@@ -11,6 +11,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
@@ -152,7 +153,6 @@ const (
 	sessionCookieName = "om_session"
 	signedInKey       = "signed-in"
 	pendingSessionKey = "pending-session"
-	wrongCredentials  = "Wrong username or password"
 	linkInvalid       = "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
 )
 
@@ -185,17 +185,19 @@ func tooLong(password string) bool {
 	return utf8.RuneCountInString(password) > accounts.MaxPasswordLength
 }
 
+var errWrongCredentials = apierror.New(generated.ErrorCodeWrongCredentials, "Wrong username or password", nil)
+
 func errorBody(msg string) generated.ErrorResponse { return generated.ErrorResponse{Error: msg} }
 
 // wrongCurrentPasswordCode is the code of a wrong current password in Change
 // password (doc/accounts.md).
-const wrongCurrentPasswordCode = "wrong_current_password"
+const wrongCurrentPasswordCode = generated.ErrorCodeWrongCurrentPassword
 
 // unsupportedLanguageCode is the code of an unsupported language in locale settings.
-const unsupportedLanguageCode = "unsupported_language"
+const unsupportedLanguageCode = generated.ErrorCodeUnsupportedLanguage
 
 // unknownRegionCode is the code of an unknown region in locale settings.
-const unknownRegionCode = "unknown_region"
+const unknownRegionCode = generated.ErrorCodeUnknownRegion
 
 // supportedLanguages are the languages the app speaks (BCP 47 tags).
 var supportedLanguages = map[string]bool{"en": true, "fr": true, "es": true}
@@ -272,7 +274,7 @@ func (h *Handler) CreateSession(ctx echo.Context) error {
 	}
 	if !verified || !found {
 		h.guessFailed(g)
-		return ctx.JSON(http.StatusUnauthorized, errorBody(wrongCredentials))
+		return refuse(ctx, http.StatusUnauthorized, errWrongCredentials)
 	}
 	h.guessSucceeded(reservation)
 	if accounts.NeedsRehash(hash) {
