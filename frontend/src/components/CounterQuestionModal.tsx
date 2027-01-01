@@ -1,3 +1,4 @@
+import { Trans } from '@lingui/react/macro'
 import { useState } from 'react'
 import { EquipmentApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -41,19 +42,22 @@ export function CounterQuestionModal({ question, onKeep, onSet }: CounterQuestio
   }
 
   const { equipmentName, reading, meterStart } = question
+  const hours = formatHours(reading)
+  const date = formatCalendarDate(question.date)
+  const startHours = formatHours(meterStart)
   return (
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onKeep() }}>
       <div className="modal" role="dialog" aria-modal="true">
-        <h2 className="modal__title">Which counter is the reading on?</h2>
+        <h2 className="modal__title"><Trans>Which counter is the reading on?</Trans></h2>
         {error && <div className="flash flash--error">{error}</div>}
         {reading == null
-          ? <p className="confirm-text"><strong>{equipmentName}</strong> has no reading yet.</p>
-          : <p className="confirm-text"><strong>{equipmentName}</strong> reads {formatHours(reading)}. Was that read on the new hour meter, fitted on {formatCalendarDate(question.date)}?</p>}
+          ? <p className="confirm-text"><Trans><strong>{equipmentName}</strong> has no reading yet.</Trans></p>
+          : <p className="confirm-text"><Trans><strong>{equipmentName}</strong> reads {hours}. Was that read on the new hour meter, fitted on {date}?</Trans></p>}
         <div className="modal__actions">
-          <button className="button button--secondary" onClick={onSetReading} disabled={saving}>Set it to {formatHours(meterStart)}</button>
+          <button className="button button--secondary" onClick={onSetReading} disabled={saving}><Trans>Set it to {startHours}</Trans></button>
           {/* Keep is the default: focused when the modal opens. */}
           <button className="button button--main" onClick={onKeep} autoFocus>
-            {reading == null ? 'Not now' : `Yes, keep ${formatHours(reading)}`}
+            {reading == null ? <Trans>Not now</Trans> : <Trans>Yes, keep {hours}</Trans>}
           </button>
         </div>
       </div>

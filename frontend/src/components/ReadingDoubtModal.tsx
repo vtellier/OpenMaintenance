@@ -1,3 +1,4 @@
+import { Trans } from '@lingui/react/macro'
 import { formatHours } from '@/lib/format'
 import { correctReadingHref } from '@/lib/readingDoubt'
 import type { ReadingDoubt } from '@/lib/readingDoubt'
@@ -23,17 +24,18 @@ export function ReadingDoubtModal({ slug, doubt, onKeep }: ReadingDoubtModalProp
     window.location.href = correctReadingHref(slug, doubt)
   }
 
+  const hours = formatHours(doubt.reading)
   return (
     <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onKeep() }}>
       <div className="modal" role="dialog" aria-modal="true">
-        <h2 className="modal__title">Keep the hour meter reading?</h2>
+        <h2 className="modal__title"><Trans>Keep the hour meter reading?</Trans></h2>
         {doubt.replacement
-          ? <p className="confirm-text">This replacement started the counter <strong>{doubt.equipmentName}</strong>&apos;s reading, {formatHours(doubt.reading)}, was read on.</p>
-          : <p className="confirm-text">This job recorded {formatHours(doubt.reading)}, the current reading of <strong>{doubt.equipmentName}</strong>. The reading may have come from it.</p>}
+          ? <p className="confirm-text"><Trans>This replacement started the counter <strong>{doubt.equipmentName}</strong>'s reading, {hours}, was read on.</Trans></p>
+          : <p className="confirm-text"><Trans>This job recorded {hours}, the current reading of <strong>{doubt.equipmentName}</strong>. The reading may have come from it.</Trans></p>}
         <div className="modal__actions">
-          <button className="button button--secondary" onClick={onCorrect}>Correct the reading</button>
+          <button className="button button--secondary" onClick={onCorrect}><Trans>Correct the reading</Trans></button>
           {/* Keep is the default: focused when the modal opens. */}
-          <button className="button button--main reading-doubt__keep" onClick={onKeep} autoFocus>Keep the reading</button>
+          <button className="button button--main reading-doubt__keep" onClick={onKeep} autoFocus><Trans>Keep the reading</Trans></button>
         </div>
       </div>
     </div>

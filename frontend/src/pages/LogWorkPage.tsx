@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
@@ -19,7 +20,7 @@ import { logWorkUnsaved } from '@/lib/logWorkLeave'
 import type { LogWorkDraft } from '@/lib/logWorkLeave'
 import { droppedPhotoUrls } from '@/lib/logWorkPhotos'
 import {
-  continueLabel, jobCount, logWorkEntry, logWorkSections,
+  continueLabel, jobCount, logWorkEntry, logWorkLoadError, logWorkSections,
 } from '@/lib/logWorkStep1'
 import { canSaveDetails, expiryTasksOf, initialDetailsValues, step2Jobs } from '@/lib/logWorkStep2'
 import type { LogWorkDetailsValues } from '@/lib/logWorkStep2'
@@ -147,7 +148,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
       setLoaded(true)
     } catch {
       if (signal?.aborted || call !== reloads.current) return
-      setLoadError('Could not load the tasks. Try again.')
+      setLoadError(logWorkLoadError())
       setLoaded(true)
     }
   }, [slug, entry.equipmentId, entry.taskId])
@@ -243,7 +244,7 @@ export function LogWorkPage({ slug }: { slug: string }) {
     })
   }
 
-  if (!loaded) return <PageLoading title="Log work" />
+  if (!loaded) return <PageLoading title={i18n._('Log work')} />
 
   if (loadError !== null) {
     return (
@@ -383,17 +384,17 @@ export function LogWorkPage({ slug }: { slug: string }) {
   return (
     <section className="page log-work">
       <h1 ref={stepTitle} tabIndex={-1}><Trans>Log work</Trans></h1>
-      <p className="log-work__lead">Tick everything you did. You give the date and place once.</p>
+      <p className="log-work__lead"><Trans>Tick everything you did. You give the date and place once.</Trans></p>
       <input
         type="search"
         className="log-work__filter"
-        aria-label="Filter tasks"
-        placeholder="Filter by task or equipment"
+        aria-label={i18n._('Filter tasks')}
+        placeholder={i18n._('Filter by task or equipment')}
         value={filter}
         onChange={e => setFilter(e.target.value)}
       />
       {sections.length === 0 ? (
-        <p className="page__empty">No task matches.</p>
+        <p className="page__empty"><Trans>No task matches.</Trans></p>
       ) : (
         sections.map(section => {
           const folded = section.id === 'out-of-service'
@@ -426,20 +427,20 @@ export function LogWorkPage({ slug }: { slug: string }) {
         })
       )}
       <section className="log-work__section">
-        <h2>Something else?</h2>
+        <h2><Trans>Something else?</Trans></h2>
         <div className="log-work__one-off">
           <div className="form-field">
-            <label className="form-field__label" htmlFor="log-work-one-off">One-off repair</label>
+            <label className="form-field__label" htmlFor="log-work-one-off"><Trans>One-off repair</Trans></label>
             <input
               id="log-work-one-off"
               type="text"
-              placeholder="What did you fix?"
+              placeholder={i18n._('What did you fix?')}
               value={oneOffText}
               onChange={e => setOneOffText(e.target.value)}
             />
           </div>
           <div className="form-field">
-            <label className="form-field__label" htmlFor="log-work-one-off-equipment">On</label>
+            <label className="form-field__label" htmlFor="log-work-one-off-equipment"><Trans>On</Trans></label>
             <select
               id="log-work-one-off-equipment"
               value={oneOffEquipment === null ? '' : String(oneOffEquipment)}
@@ -525,16 +526,16 @@ function LogWorkResult({ title, lines, photoFailures, photoReasons, retrying, on
           <div className="flash flash--error">
             {photoFailureText(photoFailures)}{' '}
             <button type="button" className="button button--text" onClick={onRetry} disabled={retrying || undoing}>
-              {retrying ? 'Trying again...' : 'Try again'}
+              {retrying ? <Trans>Trying again...</Trans> : <Trans>Try again</Trans>}
             </button>
             {photoReasons.map(reason => <div key={reason}>{reason}</div>)}
           </div>
         )}
         {undoRefusal !== null && <div className="flash flash--error">{undoRefusal}</div>}
         <div className="modal__actions">
-          <button type="button" className="button button--main" onClick={onDone} disabled={retrying || undoing}>Done</button>
+          <button type="button" className="button button--main" onClick={onDone} disabled={retrying || undoing}><Trans>Done</Trans></button>
           <button type="button" className="button button--secondary" onClick={onUndo} disabled={undoing || retrying}>
-            {undoing ? 'Undoing...' : 'Undo'}
+            {undoing ? <Trans>Undoing...</Trans> : <Trans>Undo</Trans>}
           </button>
         </div>
       </div>
