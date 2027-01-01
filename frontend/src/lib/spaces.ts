@@ -4,6 +4,7 @@ import type { SpaceDrawing } from '@generated/api/models/SpaceDrawing'
 import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import { extractErrorMessage } from '@/lib/format'
 import type { AccountView } from '@/lib/passwordForm'
+import { compareNames } from '@/lib/locale'
 import { parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
 import { i18n } from '@lingui/core'
 
@@ -43,9 +44,13 @@ export interface SwitcherEntry {
   current: boolean
 }
 
-/** The switcher's menu lines, in the order given: the current space marked, and the address added where two names are alike. */
+export function spacesByName<S extends { name: string }>(spaces: ReadonlyArray<S>): S[] {
+  return [...spaces].sort((a, b) => compareNames(a.name, b.name, { sensitivity: 'accent' }))
+}
+
+/** The switcher's menu lines, by name: the current space marked, and the address added where two names are alike. */
 export function switcherEntries(spaces: ReadonlyArray<Space>, currentSlug: string | null): SwitcherEntry[] {
-  return spaces.map(s => ({
+  return spacesByName(spaces).map(s => ({
     slug: s.slug,
     name: s.name,
     hint: spaces.filter(other => other.name === s.name).length > 1 ? s.slug : null,
@@ -91,6 +96,10 @@ export interface SpaceRow {
 
 export function spaceRowOf(space: Space): SpaceRow {
   return { slug: space.slug, name: space.name, role: roleText(space.role), href: spaceSettingsPath(space.slug) }
+}
+
+export function spaceRowsOf(spaces: ReadonlyArray<Space>): SpaceRow[] {
+  return spacesByName(spaces).map(spaceRowOf)
 }
 
 /** A name is all the New space dialog requires; the browser's `maxLength` keeps it to 100 characters. */

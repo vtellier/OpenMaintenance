@@ -3,6 +3,8 @@ import { i18n } from '@lingui/core'
 import { messages as en } from '@/locales/en/messages'
 import { messages as fr } from '@/locales/fr/messages'
 import { messages as es } from '@/locales/es/messages'
+import { loadAgents } from '@/lib/agentTokens'
+import type { AgentsApis } from '@/lib/agentTokens'
 import { comingUpTimeline } from '@/lib/comingUp'
 import { emptySpaceAdd } from '@/lib/emptySpace'
 import { taskRowsInOrder } from '@/lib/equipmentDetail'
@@ -12,6 +14,7 @@ import { formatFileSize, formatHours, interventionReadingsText } from '@/lib/for
 import { homeEquipmentCards } from '@/lib/homeEquipment'
 import { hourBarOf, hourMeterRows, nextHourTask } from '@/lib/hourMeterRows'
 import { defaultReportPrefs, sortedOrder } from '@/lib/report'
+import { spaceRowsOf, switcherEntries } from '@/lib/spaces'
 import { byUrgency } from '@/lib/urgency'
 
 const CATALOGS = { en, fr, es }
@@ -128,5 +131,33 @@ describe('names sorted by the rules of the language in use', () => {
   it('ignores case in the Equipments list, then follows the order of creation', () => {
     const entries = equipmentList([], [{ id: 2, name: 'winch' }, { id: 1, name: 'Winch' }, { id: 3, name: 'Équipet' }, { id: 4, name: 'Fridge' }])
     expect(entries.map(e => e.kind === 'equipment' && e.equipment.id)).toEqual([3, 4, 1, 2])
+  })
+})
+
+describe('space names, which the server orders without knowing the language', () => {
+  const spaces = ['Fridge', 'Winch', 'Équipet'].map(name => ({ slug: name.toLowerCase(), name, role: 'owner' as const }))
+  const sorted = ['Équipet', 'Fridge', 'Winch']
+
+  it('are sorted in the switcher and in Settings', () => {
+    expect(switcherEntries(spaces, null).map(e => e.name)).toEqual(sorted)
+    expect(spaceRowsOf(spaces).map(r => r.name)).toEqual(sorted)
+  })
+
+  it('are sorted on the AI agents page, for a token and for a new one', async () => {
+    const token = { id: 1, name: 'Claude', level: 'read', spaces, expiresAt: null, ended: false, lastUsedOn: null }
+    const loaded = await loadAgents({
+      accounts: {
+        getSession: async () => ({ open: false, account: { username: 'alice', mcpEnabled: true } }),
+        listAccessTokens: async () => [token],
+      },
+      spaces: { listSpaces: async () => spaces },
+    } as unknown as AgentsApis)
+    expect(loaded.kind === 'ready' && loaded.tokens[0].spaces).toBe(sorted.join(', '))
+    expect(loaded.kind === 'ready' && loaded.spaces.map(s => s.name)).toEqual(sorted)
+  })
+
+  it("keep the server's order between names that differ only by case", () => {
+    const alike = [{ slug: 'boat', name: 'Boat', role: 'owner' as const }, { slug: 'boat-2', name: 'boat', role: 'owner' as const }]
+    expect(switcherEntries(alike, null).map(e => e.slug)).toEqual(['boat', 'boat-2'])
   })
 })

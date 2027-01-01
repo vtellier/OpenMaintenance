@@ -6,6 +6,7 @@ import type { SessionInfo } from '@generated/api/models/SessionInfo'
 import type { Space } from '@generated/api/models/Space'
 import { failureOf } from '@/lib/accountFailure'
 import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { spacesByName } from '@/lib/spaces'
 import { formatTimestampDate } from '@/lib/timestamp'
 
 // Settings → AI agents (doc/gui/settings.md, "AI agents page"; the rules of
@@ -38,7 +39,7 @@ export function tokenRowOf(token: AccessToken, now: Date = new Date()): TokenRow
     name: token.name,
     ended: token.ended,
     access: levelLabels[token.level],
-    spaces: token.spaces.length === 0 ? 'No space left' : token.spaces.map(s => s.name).join(', '),
+    spaces: token.spaces.length === 0 ? 'No space left' : spacesByName(token.spaces).map(s => s.name).join(', '),
     end,
     lastUse: token.lastUsedOn === null ? 'Never used' : 'Last used ' + formatCalendarDate(token.lastUsedOn, now, detectLocale()),
   }
@@ -75,7 +76,7 @@ export async function loadAgents({ accounts, spaces }: AgentsApis, signal?: Abor
       username: session.account.username,
       mcpEnabled: session.account.mcpEnabled,
       tokens: tokens.map(t => tokenRowOf(t)),
-      spaces: mine.map(s => ({ slug: s.slug, name: s.name })),
+      spaces: spacesByName(mine).map(s => ({ slug: s.slug, name: s.name })),
     }
   } catch {
     return { kind: 'failed' }

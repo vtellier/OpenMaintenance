@@ -17,7 +17,7 @@ const token: AccessToken = {
 describe('tokenRowOf', () => {
   it('says the access, the spaces, the end and the last use', () => {
     expect(tokenRowOf(token, now)).toEqual({
-      id: 3, name: 'Claude', ended: false, access: 'Read and change', spaces: 'Our boat, House',
+      id: 3, name: 'Claude', ended: false, access: 'Read and change', spaces: 'House, Our boat',
       end: 'Ends Mar 24', lastUse: 'Last used Dec 26',
     })
   })

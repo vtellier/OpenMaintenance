@@ -356,14 +356,12 @@ export function prepareAccountLanguageChange(accountLocale: AccountLocale): Dete
  * - numbers, times, file sizes, and hours use the region's own main locale (REGION_LANGUAGE-region)
  */
 
-/** The locale of the language in use, as the messages are activated. */
 export function activeLocale(): Locale {
   const [subtag, region] = i18n.locale.split('-')
   const language = SUPPORTED_LANGUAGES.find(l => l === subtag) ?? 'en'
   return { language, region: SUPPORTED_REGIONS.find(r => r === region) ?? LANGUAGE_REGION[language] }
 }
 
-/** Orders two names by the rules of the language in use. */
 export function compareNames(a: string | null | undefined, b: string | null | undefined, options?: Intl.CollatorOptions): number {
   return (a ?? '').localeCompare(b ?? '', activeLocale().language, options)
 }
