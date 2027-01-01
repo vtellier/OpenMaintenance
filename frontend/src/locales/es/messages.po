@@ -21,6 +21,12 @@ msgid "History | OpenMaintenance"
 msgstr "Historial | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#: src/page.tsx
+#: src/pages/PastWorkPage.tsx
+msgid "Job #{id}"
+msgstr ""
+
+#. js-lingui-explicit-id
 #. placeholder {0}: label
 #: src/page.tsx
 msgid "{0} | OpenMaintenance"
@@ -35,6 +41,12 @@ msgstr "Configuración del espacio | OpenMaintenance"
 #: src/page.tsx
 msgid "Delete space | OpenMaintenance"
 msgstr "Eliminar espacio | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+#: src/pages/TaskPage.tsx
+msgid "Task #{id}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/page.tsx
@@ -278,6 +290,7 @@ msgstr ""
 #: src/components/Photos.tsx
 #: src/components/SearchDocumentViewer.tsx
 #: src/pages/EquipmentDetailPage.tsx
+#: src/pages/TaskPage.tsx
 msgid "Download"
 msgstr ""
 
@@ -495,11 +508,6 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: src/pages/PastWorkPage.tsx
-msgid "Job #{id}"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/pages/PastWorkPage.tsx
 msgid "Delete this job"
 msgstr ""
 
@@ -626,11 +634,6 @@ msgstr ""
 #: src/components/GiveDatesModal.tsx
 #: src/pages/TaskPage.tsx
 msgid "Hour meter now"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/pages/TaskPage.tsx
-msgid "Task #{id}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3837,6 +3840,10 @@ msgstr "Apariencia"
 msgid "Arrange"
 msgstr ""
 
+#: src/components/NotFound.tsx
+msgid "Back home"
+msgstr ""
+
 #: src/pages/InvitePage.tsx
 msgid "Back to the password"
 msgstr "Volver a la contraseña"
@@ -4071,6 +4078,7 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/search.ts
 #: src/pages/EquipmentDetailPage.tsx
+#: src/pages/TaskPage.tsx
 msgid "Documents"
 msgstr ""
 
@@ -4368,6 +4376,11 @@ msgstr "¿Perdiste tu teléfono? Introduce uno de tus códigos de recuperación.
 
 #: src/components/MainPhotoChooser.tsx
 #: src/pages/EquipmentDetailPage.tsx
+msgid "Main"
+msgstr ""
+
+#: src/components/NavBar.tsx
+msgctxt "navigation"
 msgid "Main"
 msgstr ""
 

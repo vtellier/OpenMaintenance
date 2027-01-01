@@ -6,6 +6,7 @@ import { TopBarSearch } from '@/components/TopBarSearch'
 import { bottomTabEntries, logWorkPageOpen, topBarEntries } from '@/lib/navigation'
 import type { NavEntry } from '@/lib/navigation'
 import { showSwitcher } from '@/lib/spaces'
+import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 
 interface NavBarProps {
@@ -45,14 +46,14 @@ export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
       <header className="navbar-desktop">
         <div className="navbar-desktop__inner">
           {switcher}
-          <nav className="navbar__links" aria-label="Main">
+          <nav className="navbar__links" aria-label={t({ message: 'Main', context: 'navigation' })}>
             {top.filter(e => !e.logWork).map(e => topEntry(e))}
             {slug !== null && <TopBarSearch slug={slug} />}
             {logEntry !== undefined && topEntry(logEntry)}
           </nav>
         </div>
       </header>
-      <nav className="navbar-mobile" aria-label="Main">
+      <nav className="navbar-mobile" aria-label={t({ message: 'Main', context: 'navigation' })}>
         {tabs.map(e => tabEntry(e))}
       </nav>
     </div>

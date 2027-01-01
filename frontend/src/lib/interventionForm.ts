@@ -114,7 +114,7 @@ export function prefill(source: InterventionFormSource, ctx: InterventionFormCon
     return {
       ...newLog(source.replacement.equipmentId, null, ctx),
       isExceptional: true,
-      exceptionalLabel: 'Hour meter replaced',
+      exceptionalLabel: i18n._('Hour meter replaced'),
       replacement: { meterStart: 0 },
     }
   }

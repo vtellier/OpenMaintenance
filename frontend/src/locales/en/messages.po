@@ -23,6 +23,12 @@ msgid "History | OpenMaintenance"
 msgstr "History | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#: src/page.tsx
+#: src/pages/PastWorkPage.tsx
+msgid "Job #{id}"
+msgstr "Job #{id}"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: label
 #: src/page.tsx
 msgid "{0} | OpenMaintenance"
@@ -37,6 +43,12 @@ msgstr "Space settings | OpenMaintenance"
 #: src/page.tsx
 msgid "Delete space | OpenMaintenance"
 msgstr "Delete space | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+#: src/pages/TaskPage.tsx
+msgid "Task #{id}"
+msgstr "Task #{id}"
 
 #. js-lingui-explicit-id
 #: src/page.tsx
@@ -280,6 +292,7 @@ msgstr "Used as main photo."
 #: src/components/Photos.tsx
 #: src/components/SearchDocumentViewer.tsx
 #: src/pages/EquipmentDetailPage.tsx
+#: src/pages/TaskPage.tsx
 msgid "Download"
 msgstr "Download"
 
@@ -497,11 +510,6 @@ msgstr "Job deleted."
 
 #. js-lingui-explicit-id
 #: src/pages/PastWorkPage.tsx
-msgid "Job #{id}"
-msgstr "Job #{id}"
-
-#. js-lingui-explicit-id
-#: src/pages/PastWorkPage.tsx
 msgid "Delete this job"
 msgstr "Delete this job"
 
@@ -629,11 +637,6 @@ msgstr "Hour meter now ({name})"
 #: src/pages/TaskPage.tsx
 msgid "Hour meter now"
 msgstr "Hour meter now"
-
-#. js-lingui-explicit-id
-#: src/pages/TaskPage.tsx
-msgid "Task #{id}"
-msgstr "Task #{id}"
 
 #. js-lingui-explicit-id
 #: src/pages/TaskPage.tsx
@@ -3839,6 +3842,10 @@ msgstr "Appearance"
 msgid "Arrange"
 msgstr "Arrange"
 
+#: src/components/NotFound.tsx
+msgid "Back home"
+msgstr "Back home"
+
 #: src/pages/InvitePage.tsx
 msgid "Back to the password"
 msgstr "Back to the password"
@@ -4073,6 +4080,7 @@ msgstr "Document"
 #. js-lingui-explicit-id
 #: src/lib/search.ts
 #: src/pages/EquipmentDetailPage.tsx
+#: src/pages/TaskPage.tsx
 msgid "Documents"
 msgstr "Documents"
 
@@ -4370,6 +4378,11 @@ msgstr "Lost your phone? Enter one of your recovery codes instead. If you have n
 
 #: src/components/MainPhotoChooser.tsx
 #: src/pages/EquipmentDetailPage.tsx
+msgid "Main"
+msgstr "Main"
+
+#: src/components/NavBar.tsx
+msgctxt "navigation"
 msgid "Main"
 msgstr "Main"
 
