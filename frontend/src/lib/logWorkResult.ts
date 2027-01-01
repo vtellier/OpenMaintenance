@@ -110,7 +110,7 @@ export async function undoBatch(slug: string, undo: InterventionUndo, api: LogWo
   } catch (err: unknown) {
     const response = responseOf(err)
     if (response?.status === 409) return changedSinceText()
-    if (response?.status === 401) return signedOutMessage
+    if (response?.status === 401) return signedOutMessage()
     if (response !== null) {
       try {
         const reason = refusalReason(await response.json())

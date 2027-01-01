@@ -647,6 +647,11 @@ msgid "OK"
 msgstr "OK"
 
 #. js-lingui-explicit-id
+#: src/lib/format.ts
+msgid "You are signed out. Sign in in another tab, then save again."
+msgstr "Se ha cerrado tu sesión. Inicia sesión en otra pestaña y vuelve a guardar."
+
+#. js-lingui-explicit-id
 #: src/lib/hourMeters.ts
 msgid "{name}, no reading yet"
 msgstr "{name}, sin lectura todavía"
@@ -841,7 +846,7 @@ msgstr "El nombre es obligatorio"
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
 msgid "{count, plural, one {Name needs at most {amount} character.} other {Name needs at most {amount} characters.}}"
-msgstr "{count, plural, one {El nombre no puede superar {amount} carácter.} other {El nombre no puede superar {amount} caracteres.}}"
+msgstr "{count, plural, one {El nombre no puede superar {amount} carácter.} many {El nombre no puede superar {amount} caracteres.} other {El nombre no puede superar {amount} caracteres.}}"
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
@@ -881,12 +886,12 @@ msgstr "Ya eres miembro de este espacio."
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
 msgid "hours cannot be lower than the current reading ({current})"
-msgstr "las horas no pueden ser inferiores a la lectura actual ({current})"
+msgstr "Las horas no pueden ser inferiores a la lectura actual ({current})"
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
 msgid "hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app."
-msgstr "las horas solo sirven para la primera lectura de un horómetro que se activa: no se ha cambiado nada. Una lectura posterior se aumenta o se confirma por separado, y una lectura errónea se corrige en la aplicación."
+msgstr "Las horas solo sirven para la primera lectura de un horómetro que se activa: no se ha cambiado nada. Una lectura posterior se aumenta o se confirma por separado, y una lectura errónea se corrige en la aplicación."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
@@ -1045,8 +1050,8 @@ msgstr "Registra de {min} a {max} intervenciones a la vez."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
-msgid "file exceeds the {max} MB limit"
-msgstr "El archivo supera el límite de {max} MB"
+msgid "file exceeds the {size} limit"
+msgstr "El archivo supera el límite de {size}"
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
@@ -1070,8 +1075,8 @@ msgstr "Archivo no encontrado"
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
-msgid "the request is too large: at most {max} MB"
-msgstr "La solicitud es demasiado grande: {max} MB como máximo"
+msgid "the request is too large: at most {size}"
+msgstr "La solicitud es demasiado grande: {size} como máximo"
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts

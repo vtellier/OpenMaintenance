@@ -240,7 +240,7 @@ export interface EquipmentDeleter {
 /**
  * Deletes the equipment, with its tasks, interventions and files (the
  * backend cascades). Resolves to null on success, or to the message to show:
- * the refusal when the app knows its code, "Failed to delete equipment"
+ * the refusal when it carries a code, "Failed to delete equipment"
  * otherwise, or that the browser is signed out.
  */
 export async function deleteEquipment(equipmentId: number, api: EquipmentDeleter): Promise<string | null> {

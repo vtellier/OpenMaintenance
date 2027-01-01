@@ -305,7 +305,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     // Reloaded after a failure too: the answer can be lost once the document
     // is stored (#343). Not when signed out: a read answered 401 leaves the
     // page (#349).
-    if (failure !== signedOutMessage) await reloadDocuments(undefined, failure !== null)
+    if (failure !== signedOutMessage()) await reloadDocuments(undefined, failure !== null)
     setUploading(false)
     input.value = ''
   }

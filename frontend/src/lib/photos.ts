@@ -1,6 +1,6 @@
 import { formatNumber } from '@/lib/locale'
 import type { FileInfo } from '@generated/api/models/FileInfo'
-import { extractErrorMessage, signedOutMessage } from '@/lib/format'
+import { codedRefusal, extractErrorMessage, signedOutMessage } from '@/lib/format'
 import { signedOutOr } from '@/lib/writeFailure'
 import { refusalReason } from '@/lib/refusals'
 import { withQuery } from '@/lib/url'
@@ -124,15 +124,15 @@ export function photoAltText(index: number, ownerName: string): string {
 
 /**
  * Deletes one photo, by its stored file name. Resolves to null on success, or
- * to the message to show: "Failed to delete photo" whatever the backend says,
- * or that the browser is signed out.
+ * to the message to show: the refusal when it carries a code, "Failed to
+ * delete photo" otherwise, or that the browser is signed out.
  */
 export async function deletePhoto(filename: string, owner: PhotoOwner): Promise<string | null> {
   try {
     await owner.remove(filename)
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to delete photo')
+    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete photo')
   }
 }
 
@@ -188,7 +188,7 @@ export async function setMainPhotoFrom(
   } catch {
     return { kind: 'error', message: 'Could not use the photo' }
   }
-  if (response.status === 401) return { kind: 'error', message: signedOutMessage }
+  if (response.status === 401) return { kind: 'error', message: signedOutMessage() }
   try {
     const reason = refusalReason(await response.json())
     if (reason !== null) return { kind: 'error', message: reason }

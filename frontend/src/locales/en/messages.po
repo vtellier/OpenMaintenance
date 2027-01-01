@@ -649,6 +649,11 @@ msgid "OK"
 msgstr "OK"
 
 #. js-lingui-explicit-id
+#: src/lib/format.ts
+msgid "You are signed out. Sign in in another tab, then save again."
+msgstr "You are signed out. Sign in in another tab, then save again."
+
+#. js-lingui-explicit-id
 #: src/lib/hourMeters.ts
 msgid "{name}, no reading yet"
 msgstr "{name}, no reading yet"
@@ -1047,8 +1052,8 @@ msgstr "Log {min} to {max} jobs at a time."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
-msgid "file exceeds the {max} MB limit"
-msgstr "file exceeds the {max} MB limit"
+msgid "file exceeds the {size} limit"
+msgstr "file exceeds the {size} limit"
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
@@ -1072,8 +1077,8 @@ msgstr "File not found"
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
-msgid "the request is too large: at most {max} MB"
-msgstr "the request is too large: at most {max} MB"
+msgid "the request is too large: at most {size}"
+msgstr "the request is too large: at most {size}"
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts

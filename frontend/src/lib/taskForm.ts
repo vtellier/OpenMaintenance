@@ -211,8 +211,8 @@ export interface TaskDeleter {
 
 /**
  * Deletes the task, with its interventions (the backend cascades). Resolves
- * to null on success, or to the message to show: the app's words for a
- * refusal it knows, "Failed to delete task" otherwise, or that the browser is
+ * to null on success, or to the message to show: the refusal when it
+ * carries a code, "Failed to delete task" otherwise, or that the browser is
  * signed out.
  */
 export async function deleteTask(taskId: number, api: TaskDeleter): Promise<string | null> {

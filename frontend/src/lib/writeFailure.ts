@@ -47,12 +47,12 @@ export function unknownOutcomeMessage(whereToCheck: string): string {
 /** What a form says after a failed write: the server's reason, `fallback` without one, where to check, or that it is signed out. */
 export async function writeFailureMessage(err: unknown, fallback: string, whereToCheck: string): Promise<string> {
   const failure = await writeFailureOf(err)
-  if (failure.kind === 'signed-out') return signedOutMessage
+  if (failure.kind === 'signed-out') return signedOutMessage()
   if (failure.kind === 'unknown') return unknownOutcomeMessage(whereToCheck)
   return failure.reason ?? fallback
 }
 
-/** `message`, the fixed one of a write that shows no reason of the server's; a 401 still says it is signed out. */
+/** `message`, the one a write already chose; a 401 still says it is signed out. */
 export function signedOutOr(err: unknown, message: string): string {
-  return responseOf(err)?.status === 401 ? signedOutMessage : message
+  return responseOf(err)?.status === 401 ? signedOutMessage() : message
 }

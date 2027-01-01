@@ -1,4 +1,4 @@
-import { extractErrorMessage, formatFileSize } from '@/lib/format'
+import { codedRefusal, extractErrorMessage, formatFileSize } from '@/lib/format'
 import { formatTimestampDate, Timestamp } from '@/lib/timestamp'
 import { withQuery } from '@/lib/url'
 import { signedOutOr } from '@/lib/writeFailure'
@@ -126,14 +126,14 @@ export async function uploadDocument(equipmentId: number, file: Blob, api: Docum
 
 /**
  * Deletes one document, by its stored file name. Resolves to null on
- * success, or to the message to show: always "Failed to delete document",
- * whatever the backend says.
+ * success, or to the message to show: the refusal when it carries a code,
+ * "Failed to delete document" otherwise, or that the browser is signed out.
  */
 export async function deleteDocument(equipmentId: number, filename: string, api: DocumentDeleter): Promise<string | null> {
   try {
     await api.deleteEquipmentFile({ equipmentId, filename })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to delete document')
+    return signedOutOr(err, await codedRefusal(err) ?? 'Failed to delete document')
   }
 }

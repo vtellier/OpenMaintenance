@@ -32,7 +32,7 @@ export interface FailureOptions {
   https?: string
   /** Text for a status, which wins over the common ones below. */
   byStatus?: Record<number, string>
-  /** Whether the server's own reason is shown for any other status (default: yes). */
+  /** Whether the server's own reason is shown for a refusal without a code (default: yes). */
   serverReason?: boolean
 }
 
@@ -61,13 +61,13 @@ export async function failureOf(err: unknown, options: FailureOptions): Promise<
   const { status } = response
   const chosen = options.byStatus?.[status]
   if (chosen !== undefined) return { status, message: chosen, code: null }
-  if (status === 401) return { status, message: signedOutMessage, code: null }
+  if (status === 401) return { status, message: signedOutMessage(), code: null }
   if (status === 429) return { status, message: tooManyAttemptsMessage(response.headers.get('Retry-After')), code: null }
   const { code, params } = await refusalOf(response) // before the message: reading that one uses up the body
   if (status === 403 && options.https !== undefined && (code === null || code === 'https_required')) {
     return { status, message: options.https, code: null }
   }
   const message = refusalText(code, params)
-    ?? (options.serverReason === false ? options.fallback : await extractErrorMessage(err, options.fallback))
+    ?? (options.serverReason === false && code === null ? options.fallback : await extractErrorMessage(err, options.fallback))
   return { status, message, code }
 }

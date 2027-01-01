@@ -410,8 +410,8 @@ export interface InterventionDeleter {
 /**
  * Deletes the intervention. Resolves to the doubt the delete leaves on its
  * equipment's reading (readingDoubt, computed from the data as it was before
- * the delete), or to the message to show: the app's words for a refusal it
- * knows, "Failed to delete job" otherwise, or that the browser is signed out.
+ * the delete), or to the message to show: the refusal when it carries a
+ * code, "Failed to delete job" otherwise, or that the browser is signed out.
  * Call only for a saved intervention (one with an id).
  */
 export async function deleteIntervention(

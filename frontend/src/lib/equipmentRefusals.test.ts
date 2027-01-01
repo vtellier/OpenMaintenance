@@ -47,7 +47,7 @@ describe('the equipment screens, in French', () => {
 
   it('the readings, in the reader\'s formats', async () => {
     const lower = { updateEquipmentHours: refuses(400, 'reading_lower', { current: 12500 }) }
-    const text = 'les heures ne peuvent pas être inférieures au relevé actuel (12\u202f500\u00a0h)'
+    const text = 'Les heures ne peuvent pas être inférieures au relevé actuel (12\u202f500\u00a0h)'
     expect(await saveHoursUpdate({ currentHours: 1, newHours: 2 }, 1, lower)).toBe(text)
     expect((await saveReadMeters({ readings: { 1: '2' } }, [{ id: 1 }], lower)).failures)
       .toEqual([{ equipmentId: 1, reason: text }])

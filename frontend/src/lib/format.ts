@@ -1,6 +1,7 @@
+import { i18n } from '@lingui/core'
 import { Intervention } from '@generated/api/models/Intervention'
 import { formatFileSize, formatHours } from '@/lib/locale'
-import { refusalReason, refusalText } from '@/lib/refusals'
+import { refusalReason } from '@/lib/refusals'
 
 /**
  * The reading of an intervention: "512 h", or the two readings of an
@@ -22,11 +23,11 @@ export function interventionReadingsText(
 export { formatFileSize, formatHours }
 
 /** What a form says after a write answered 401: the page is kept, with what was typed (doc/gui/sign-in.md). */
-export const signedOutMessage = 'You are signed out. Sign in in another tab, then save again.'
+export const signedOutMessage = () => i18n._('You are signed out. Sign in in another tab, then save again.')
 
 /** The reason of a failed write: that the browser is signed out, the refusal the server gave, or `fallback` without one. */
 export async function extractErrorMessage(err: unknown, fallback: string): Promise<string> {
-  if (responseOf(err)?.status === 401) return signedOutMessage
+  if (responseOf(err)?.status === 401) return signedOutMessage()
   if (err && typeof err === 'object' && 'response' in err) {
     try {
       const reason = refusalReason(await (err as { response: Response }).response.json())
@@ -36,11 +37,11 @@ export async function extractErrorMessage(err: unknown, fallback: string): Promi
   return fallback
 }
 
-/** The app's wording of the refusal a failed request carries, null without a code the app knows. */
+/** The refusal a failed request carries with a code: the app's words, or the server's sentence for a code the app does not know. Null without a code. */
 export async function codedRefusal(err: unknown): Promise<string | null> {
   try {
-    const body = await responseOf(err)?.clone().json() as { code?: unknown, params?: Record<string, unknown> } | undefined
-    return refusalText(body?.code, body?.params)
+    const body = await responseOf(err)?.clone().json() as { code?: unknown } | undefined
+    return typeof body?.code === 'string' ? refusalReason(body) : null
   } catch {
     return null
   }

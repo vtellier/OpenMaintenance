@@ -9,8 +9,13 @@ import { extractErrorMessage } from '@/lib/format'
 import { cancelInvite, createInvite, removeAccount, setAdmin } from '@/lib/instance'
 import { acceptInvite } from '@/lib/inviteForm'
 import { changePassword, saveNewPassword } from '@/lib/passwordForm'
+import { deleteEquipment } from '@/lib/equipmentForm'
+import { deleteIntervention } from '@/lib/interventionForm'
+import type { InterventionReading } from '@/lib/readingDoubt'
 import { confirmSetup, disableSecondFactor } from '@/lib/secondFactor'
 import { signIn, verifySessionCode } from '@/lib/signIn'
+import { cancelSpaceInvite } from '@/lib/spaceInvites'
+import { deleteTask, newTaskForm, saveTask } from '@/lib/taskForm'
 import { writeFailureOf } from '@/lib/writeFailure'
 
 beforeEach(() => i18n.loadAndActivate({ locale: 'fr-FR', messages: fr }))
@@ -38,6 +43,21 @@ describe('the shared failure readers', () => {
     expect(await extractErrorMessage(unknown(), 'x')).toBe('The server sentence.')
     expect(await writeFailureOf(unknown())).toMatchObject({ reason: 'The server sentence.' })
     expect(await failureOf(unknown(), { fallback: 'x' })).toMatchObject({ message: 'The server sentence.' })
+    expect(await failureOf(unknown(), { fallback: 'x', serverReason: false })).toMatchObject({ message: 'The server sentence.' })
+    expect(await failureOf(refusal(400), { fallback: 'x', serverReason: false })).toMatchObject({ message: 'x' })
+  })
+
+  it("show the server's sentence for a code the app does not know on the writes with a fixed text", async () => {
+    const unknown = () => refuses(refusal(409, 'a_code_of_tomorrow'))
+    const server = 'The server sentence.'
+    expect(await saveTask(newTaskForm(), { equipmentId: 1, taskId: null, tracksHours: false }, 's', { createTask: unknown(), updateTask: unknown() }))
+      .toMatchObject({ failure: server })
+    expect(await deleteTask(1, { deleteTask: unknown() })).toBe(server)
+    expect(await deleteEquipment(1, { deleteEquipment: unknown() })).toBe(server)
+    expect(await deleteIntervention({ id: 1 } as InterventionReading, { equipments: [], tasks: [], interventions: [] }, { deleteIntervention: unknown() }))
+      .toEqual({ error: server })
+    expect(await cancelSpaceInvite(1, { deleteInvite: unknown() })).toBe(server)
+    expect(await signIn({ username: 'a', password: 'b' }, { createSession: unknown() })).toMatchObject({ message: server })
   })
 
   it('keep the sentence of the page for plain HTTP, and word another 403 by its code', async () => {
