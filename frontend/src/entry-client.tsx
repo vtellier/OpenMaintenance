@@ -6,6 +6,7 @@ import { routeToPage } from '@/page'
 import { getStoredTheme, applyTheme } from '@/theme'
 import { activateLocale } from '@/activateLocale'
 import { languageChosenHere } from '@/lib/languageChoice'
+import { regionChosenHere } from '@/lib/regionChoice'
 import { 
   getFirstPaintLocale, 
   accountDiffersFromBrowser,
@@ -42,7 +43,7 @@ async function activateAccountLocaleAfterPaint(): Promise<void> {
     if (session.account) {
       const accountLocale: AccountLocale = {
         language: languageChosenHere() ? null : session.account.language as Language | null ?? null,
-        region: session.account.region as Region | null ?? null,
+        region: regionChosenHere() ? null : session.account.region as Region | null ?? null,
       }
       
       // Check if account locale differs from browser

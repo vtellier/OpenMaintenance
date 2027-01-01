@@ -2660,6 +2660,11 @@ msgid "{count, plural, one {Type at most {amount} character} other {Type at most
 msgstr "{count, plural, one {Type at most {amount} character} other {Type at most {amount} characters}}"
 
 #. js-lingui-explicit-id
+#: src/lib/regionChoice.ts
+msgid "Automatic ({region})"
+msgstr "Automatic ({region})"
+
+#. js-lingui-explicit-id
 #: src/lib/report.ts
 msgid "Failed to load the report"
 msgstr "Failed to load the report"
@@ -4646,6 +4651,10 @@ msgstr "Reading now"
 #: src/components/AccountSection.tsx
 msgid "Recovery codes"
 msgstr "Recovery codes"
+
+#: src/components/LanguageSection.tsx
+msgid "Region"
+msgstr "Region"
 
 #. js-lingui-explicit-id
 #: src/lib/spaceMembers.ts
