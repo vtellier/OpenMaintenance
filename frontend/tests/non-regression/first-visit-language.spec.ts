@@ -43,3 +43,24 @@ test.describe('with a browser in French and English saved', () => {
     await expect(page.getByRole('navigation').getByRole('link', { name: 'Home', exact: true })).toBeVisible()
   })
 })
+
+test.describe('with a browser in French, what is downloaded', () => {
+  test.use({ locale: 'fr-FR' })
+
+  test('only the language in use is loaded, and another when it is chosen', async ({ page }) => {
+    const scripts: Promise<string>[] = []
+    page.on('response', response => {
+      if (response.request().resourceType() === 'script') scripts.push(response.text())
+    })
+    const downloaded = async () => (await Promise.all(scripts)).join('\n')
+
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { name: 'Paramètres', level: 1 })).toBeVisible()
+    expect(await downloaded()).toContain('Choisissez un mot de passe')
+    expect(await downloaded()).not.toContain('Nombre de usuario')
+
+    await page.locator('#language').selectOption('es')
+    await expect(page.getByRole('heading', { name: 'Configuración', level: 1 })).toBeVisible()
+    expect(await downloaded()).toContain('Nombre de usuario')
+  })
+})
