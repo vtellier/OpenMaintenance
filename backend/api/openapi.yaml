@@ -3582,6 +3582,7 @@ components:
         - hours_negative
         - decommissioning_future
         - decommissioning_before_commissioning
+        - hours_not_tracked
       x-params:
         password_too_short: [min]
         password_too_long: [max]

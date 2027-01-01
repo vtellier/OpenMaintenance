@@ -2,6 +2,7 @@ package tests
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/hourmeter"
+	"github.com/vtellier/OpenMaintenance/internal/models"
 	"gopkg.in/yaml.v3"
 )
 
@@ -374,5 +378,42 @@ func TestRefusalCodes_Equipment(t *testing.T) {
 	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodDelete} {
 		expectRefusal(t, send(t, e, method, "/api/equipments/999", map[string]any{"name": "x"}),
 			http.StatusNotFound, "equipment_not_found", "Equipment not found", nil)
+	}
+}
+
+func TestRefusalCodes_Readings(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	tracked := seedHourEquipment(t, h, 200, time.Hour)
+	untracked := seedEquipment(t, h)
+	reading := func(id int, path string, hours float64) *httptest.ResponseRecorder {
+		return send(t, e, http.MethodPut, "/api/equipments/"+itoa(id)+path, map[string]any{"hours": hours})
+	}
+
+	expectRefusal(t, reading(tracked, "/hours", 150), http.StatusBadRequest,
+		"reading_lower", "hours cannot be lower than the current reading (200 h)", map[string]any{"current": 200.0})
+	for _, path := range []string{"/hours", "/hours/correction"} {
+		expectRefusal(t, reading(untracked, path, 5), http.StatusBadRequest,
+			"hours_not_tracked", "equipment does not track hours", nil)
+		expectRefusal(t, reading(tracked, path, -1), http.StatusBadRequest,
+			"hours_negative", "Hours cannot be negative", nil)
+	}
+	expectRefusal(t, send(t, e, http.MethodPatch, "/api/equipments/"+itoa(tracked), map[string]any{"hours": 300}),
+		http.StatusBadRequest, "reading_not_first",
+		"hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app.", nil)
+}
+
+func TestRefusalCodes_ReadingRaisedMeanwhile(t *testing.T) {
+	_, h, _ := newTestServer(t)
+	id := seedHourEquipment(t, h, 200, time.Hour)
+	stale := 10.0
+	err := hourmeter.Confirm(h.DB, &models.Equipment{ID: id, TracksHours: true, Hours: &stale}, 50)
+
+	var refused *apierror.Error
+	if !errors.As(err, &refused) {
+		t.Fatalf("got %v, want a refusal", err)
+	}
+	if refused.Code != "reading_lower" || refused.Error() != "hours cannot be lower than the current reading" ||
+		!reflect.DeepEqual(refused.Params, apierror.Params{"current": 200.0}) {
+		t.Errorf("got %q %q %v", refused.Code, refused.Error(), refused.Params)
 	}
 }

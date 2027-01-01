@@ -35,10 +35,7 @@ var (
 	ErrEquipmentNotFound = errors.New("equipment not found")
 	// ErrNotTracked is returned when confirming the reading of an equipment
 	// that does not track hours.
-	ErrNotTracked = errors.New("equipment does not track hours")
-	// ErrBackwards is returned when an explicit reading is lower than the
-	// current one.
-	ErrBackwards = errors.New("hours cannot be lower than the current reading")
+	ErrNotTracked = apierror.New(generated.ErrorCodeHoursNotTracked, "equipment does not track hours", nil)
 	// ErrNegative is returned for a reading below zero.
 	ErrNegative = apierror.New(generated.ErrorCodeHoursNegative, "Hours cannot be negative", nil)
 )
@@ -176,14 +173,26 @@ func confirm(db *sql.DB, eq *models.Equipment, hours float64) error {
 		return err
 	}
 	if eq.Hours != nil && hours < *eq.Hours {
-		return fmt.Errorf("%w (%s h)", ErrBackwards, hoursText(*eq.Hours))
+		return backwards(fmt.Sprintf("%s (%s h)", backwardsText, hoursText(*eq.Hours)), eq.Hours)
 	}
 	return write(db, eq, hours)
 }
 
+const backwardsText = "hours cannot be lower than the current reading"
+
+// backwards is the refusal of an explicit reading lower than the current one,
+// which is given to the app when it is known.
+func backwards(message string, current *float64) error {
+	var params apierror.Params
+	if current != nil {
+		params = apierror.Params{"current": *current}
+	}
+	return apierror.New(generated.ErrorCodeReadingLower, message, params)
+}
+
 // write persists the reading as of now and mirrors it on eq. The database
 // refuses to lower the stored reading, so a request racing with one that
-// raised it meanwhile gets ErrBackwards instead of moving the meter back.
+// raised it meanwhile is refused instead of moving the meter back.
 func write(db *sql.DB, eq *models.Equipment, hours float64) error {
 	now := time.Now()
 	written, err := dbpackage.SetEquipmentHours(db, eq.ID, hours, now)
@@ -191,7 +200,11 @@ func write(db *sql.DB, eq *models.Equipment, hours float64) error {
 		return err
 	}
 	if !written {
-		return ErrBackwards
+		var current *float64
+		if stored, err := dbpackage.GetEquipment(db, eq.ID); err == nil {
+			current = stored.Hours
+		}
+		return backwards(backwardsText, current)
 	}
 	eq.Hours = &hours
 	eq.HoursUpdatedAt = &now
