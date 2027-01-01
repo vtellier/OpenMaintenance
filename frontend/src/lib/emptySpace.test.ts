@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  EMPTY_CANT_DO_YET_TEXT, EMPTY_COMING_UP_TEXT, EMPTY_DO_NEXT_TEXT, EMPTY_EQUIPMENT_TEXT,
+  emptyCantDoYetText, emptyComingUpText, emptyDoNextText, emptyEquipmentText,
   emptySpaceAdd, isEmptySpace,
 } from '@/lib/emptySpace'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
@@ -30,10 +30,10 @@ describe('isEmptySpace', () => {
 
 describe('the lines of an empty space', () => {
   it('says what each section will hold, in the spec\'s words', () => {
-    expect(EMPTY_DO_NEXT_TEXT).toBe('The most urgent work of your maintenance programs will be here.')
-    expect(EMPTY_COMING_UP_TEXT).toBe('What is due in the next months will show on a timeline.')
-    expect(EMPTY_CANT_DO_YET_TEXT).toBe('Work that needs a professional or a part first can wait here.')
-    expect(EMPTY_EQUIPMENT_TEXT).toBe("Your boat's engine, your car, your boiler: each with its maintenance program, photos and documents.")
+    expect(emptyDoNextText()).toBe('The most urgent work of your maintenance programs will be here.')
+    expect(emptyComingUpText()).toBe('What is due in the next months will show on a timeline.')
+    expect(emptyCantDoYetText()).toBe('Work that needs a professional or a part first can wait here.')
+    expect(emptyEquipmentText()).toBe("Your boat's engine, your car, your boiler: each with its maintenance program, photos and documents.")
   })
 })
 

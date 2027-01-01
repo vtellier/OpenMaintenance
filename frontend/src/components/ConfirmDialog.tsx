@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useRef, type ReactNode, type RefObject } from 'react'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { useEscapeToClose } from '@/hooks/useEscapeToClose'
@@ -29,7 +30,7 @@ interface ConfirmDialogProps {
  * Escape and a click outside keep the thing, except while the delete runs.
  * The dialog keeps the focus inside and gives it back.
  */
-export function ConfirmDialog({ title, text, overlayClassName, children, error, busy = false, confirmLabel = 'Delete', replacementRef, onKeep, onDelete }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, text, overlayClassName, children, error, busy = false, confirmLabel, replacementRef, onKeep, onDelete }: ConfirmDialogProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
   useDialogFocus(overlayRef, true, replacementRef)
   // While the delete runs, nothing closes the dialog.
@@ -48,10 +49,10 @@ export function ConfirmDialog({ title, text, overlayClassName, children, error, 
         {error && <div className="flash flash--error">{error}</div>}
         <div className="dialog__actions">
           <button type="button" className="button button--danger" onClick={onDelete} disabled={busy}>
-            {confirmLabel}
+            {confirmLabel ?? i18n._('Delete')}
           </button>
           <button type="button" className="button button--secondary" onClick={onKeep} disabled={busy} autoFocus>
-            Keep it
+            {i18n._('Keep it')}
           </button>
         </div>
       </div>

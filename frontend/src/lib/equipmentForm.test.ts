@@ -3,7 +3,7 @@ import { ResponseError } from '@generated/api/runtime'
 import { EquipmentInput } from '@generated/api/models/EquipmentInput'
 import { Task } from '@generated/api/models/Task'
 import {
-  canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, deleteEquipmentQuestion, editFormOf, EMPTY_READING_HINT, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
+  canAddEquipment, canSaveEdit, decommissioningInvalid, deleteEquipment, deleteEquipmentQuestion, editFormOf, emptyReadingHint, EquipmentCreator, EquipmentDeleter, EquipmentEditApi, EquipmentEditValues,
   hasHoursInterval, hoursTooLow, lastReadingHint, newEquipmentForm, NewEquipmentValues, saveEdit,
   saveNewEquipment, shownIcon, toEquipmentEditInput, toNewEquipmentInput, turningOff, turningOn,
 } from '@/lib/equipmentForm'
@@ -178,9 +178,9 @@ describe('lastReadingHint', () => {
   })
 })
 
-describe('EMPTY_READING_HINT', () => {
+describe('emptyReadingHint', () => {
   it('says the app will remind the user to give the reading (doc/gui/equipments.md, "Flow: Add or edit an equipment")', () => {
-    expect(EMPTY_READING_HINT).toBe("Leave empty if you don't know it yet. The app will remind you to give it.")
+    expect(emptyReadingHint()).toBe("Leave empty if you don't know it yet. The app will remind you to give it.")
   })
 })
 

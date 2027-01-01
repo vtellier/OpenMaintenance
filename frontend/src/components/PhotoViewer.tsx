@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
 import { Icon } from '@/components/icons'
@@ -162,9 +164,9 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
         )}
         {error && <div className="flash flash--error">{error}</div>}
         {menuItems != null && menuItems.length > 0 && (
-          <MoreMenu label={`More actions for ${current.originalName}`} items={menuItems} onOpenChange={setMenuOpen} />
+          <MoreMenu label={i18n._('More actions for {name}', { name: current.originalName })} items={menuItems} onOpenChange={setMenuOpen} />
         )}
-        <button type="button" className="icon-button" aria-label="Close" onClick={requestClose}>
+        <button type="button" className="icon-button" aria-label={i18n._('Close')} onClick={requestClose}>
           <Icon name="x" />
         </button>
       </div>
@@ -188,8 +190,8 @@ export function PhotoViewer({ images, index, onIndexChange, onClose, menuItems, 
       </div>
       {images.length > 1 && (
         <div className="photo-viewer__nav">
-          <button type="button" className="photo-viewer__nav-button" onClick={() => go(index - 1)} disabled={index === 0}>Previous</button>
-          <button type="button" className="photo-viewer__nav-button" onClick={() => go(index + 1)} disabled={index === images.length - 1}>Next</button>
+          <button type="button" className="photo-viewer__nav-button" onClick={() => go(index - 1)} disabled={index === 0}><Trans>Previous</Trans></button>
+          <button type="button" className="photo-viewer__nav-button" onClick={() => go(index + 1)} disabled={index === images.length - 1}><Trans id="Next">Next</Trans></button>
         </div>
       )}
     </div>

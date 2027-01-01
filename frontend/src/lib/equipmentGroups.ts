@@ -88,7 +88,7 @@ export function listBlocks<G extends NamedGroup, E extends GroupedEquipment>(ent
  * decommissioned and hidden (`hidden` of them), or it has none.
  */
 export function emptyGroupText(hidden: number): string {
-  return hidden > 0 ? 'All the equipment of this group is out of service.' : 'No equipment in this group.'
+  return hidden > 0 ? i18n._('All the equipment of this group is out of service.') : i18n._('No equipment in this group.')
 }
 
 // byName orders groups or equipments alphabetically, ignoring case, then by

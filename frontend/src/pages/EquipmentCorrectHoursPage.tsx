@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { t } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
@@ -65,7 +67,7 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
   }
 
   let content: ReactNode
-  if (!loaded) content = <p className="page__empty">Loading...</p>
+  if (!loaded) content = <p className="page__empty">{i18n._('Loading...')}</p>
   else if (error && !name) content = <div className="flash flash--error">{error}</div>
   else {
     content = (
@@ -75,22 +77,22 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
         {error && <div className="flash flash--error">{error}</div>}
 
         <div className="form-page">
-          <p className="confirm-text">Correcting the hour meter reading of <strong>{name}</strong>.</p>
+          <p className="confirm-text"><Trans>Correcting the hour meter reading of <strong>{name}</strong>.</Trans></p>
 
           <div className="form-field">
-            <label className="form-field__label">Current reading</label>
+            <label className="form-field__label"><Trans>Current reading</Trans></label>
             <p>{currentReadingText(currentHours)}</p>
           </div>
 
           {lastUpdated && (
             <div className="form-field">
-              <label className="form-field__label">Last updated</label>
+              <label className="form-field__label"><Trans>Last updated</Trans></label>
               <p>{formatTimestampDate(lastUpdated)}</p>
             </div>
           )}
 
           <div className="form-field">
-            <label className="form-field__label" htmlFor="corrected-reading">Corrected reading</label>
+            <label className="form-field__label" htmlFor="corrected-reading"><Trans>Corrected reading</Trans></label>
             <input
               id="corrected-reading"
               type="number"
@@ -100,12 +102,12 @@ export function EquipmentCorrectHoursPage({ slug, equipmentId }: { slug: string;
             />
           </div>
 
-          <p className="confirm-text">The reading becomes this value, even if it is lower than the current one.</p>
+          <p className="confirm-text"><Trans>The reading becomes this value, even if it is lower than the current one.</Trans></p>
 
           <div className="form__actions">
-            <a href={backHref} className="button button--secondary">Cancel</a>
+            <a href={backHref} className="button button--secondary">{i18n._('Cancel')}</a>
             <button className="button button--main" onClick={onSubmit} disabled={!canSave}>
-              {saving ? 'Saving...' : 'Correct reading'}
+              {saving ? i18n._('Saving...') : t`Correct reading`}
             </button>
           </div>
         </div>

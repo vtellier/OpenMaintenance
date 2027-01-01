@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useCallback, useState } from 'react'
 import { EquipmentApi } from '@generated/api'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
@@ -52,10 +53,10 @@ export function ArrangePhotos({ equipmentId, equipmentName, photos, reload, onCl
 
   return (
     <FormDialog
-      title="Arrange the photos"
+      title={i18n._('Arrange the photos')}
       initialValues={initialNames}
       values={names}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saving={saving}
       onSave={onSave}
       onClose={onClose}
@@ -67,17 +68,17 @@ export function ArrangePhotos({ equipmentId, equipmentName, photos, reload, onCl
           const photo = opened[index]
           return (
             <div key={name} {...order.rowProps(name, 'arrange-row')}>
-              <button type="button" className="arrange-row__handle" aria-label={`Move ${photo.originalName}`} {...order.handleProps(name)}>
+              <button type="button" className="arrange-row__handle" aria-label={i18n._('Move {name}', { name: photo.originalName })} {...order.handleProps(name)}>
                 &#8942;&#8942;
               </button>
               {photo.missing
-                ? <div className="arrange-row__thumb arrange-row__thumb--missing" title="Photo missing on the server" />
+                ? <div className="arrange-row__thumb arrange-row__thumb--missing" title={i18n._('Photo missing on the server')} />
                 : <img className="arrange-row__thumb" src={photoThumbnailUrl(photo.url, 'small')} alt={photoAltText(index, equipmentName)} />}
               <span className="arrange-row__name">{photo.originalName}</span>
-              <button type="button" className="button button--text arrange-row__move" aria-label={`Move ${photo.originalName} up`} {...order.moveProps(name, -1)}>
+              <button type="button" className="button button--text arrange-row__move" aria-label={i18n._('Move {name} up', { name: photo.originalName })} {...order.moveProps(name, -1)}>
                 &uarr;
               </button>
-              <button type="button" className="button button--text arrange-row__move" aria-label={`Move ${photo.originalName} down`} {...order.moveProps(name, 1)}>
+              <button type="button" className="button button--text arrange-row__move" aria-label={i18n._('Move {name} down', { name: photo.originalName })} {...order.moveProps(name, 1)}>
                 &darr;
               </button>
             </div>

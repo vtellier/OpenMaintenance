@@ -260,10 +260,10 @@ From `EquipmentHoursPage.tsx`:
 
 `IconPicker` renders `<emoji-picker>`, the custom element of `emoji-picker-element`, defined by `import 'emoji-picker-element'`. React 19 supports custom elements (react.dev, "Custom HTML elements"):
 
-- **Attributes or properties.** React sets a prop as a property when the element's class has a property of that name once constructed, and as an attribute otherwise. `data-source` is no property (the property is `dataSource`), so `data-source={emojiDataUrl}` is written as the attribute, and the element reads it through `observedAttributes`.
+- **Attributes or properties.** React sets a prop as a property when the element's class has a property of that name once constructed, and as an attribute otherwise. `data-source` is no property (the property is `dataSource`), so `data-source={picker.dataSource}` is written as the attribute, and the element reads it through `observedAttributes`.
 - **Events.** A custom element's `CustomEvent` is listened to with `on` followed by the event's name, its case and dashes kept: `onemoji-click={onEmojiClick}` for `emoji-click`. React adds the listener to the element, and swaps it when the handler changes.
 - **Types.** TSX knows no custom tag. Declare it once, in the file of the component that renders it, by augmenting `JSX.IntrinsicElements` in `declare module 'react'` (see `IconPicker.tsx`), and type the event with the library's own type (`EmojiClickEvent` from `emoji-picker-element/shared`).
-- **Data offline.** The emoji data is bundled (`emoji-picker-element-data/…/data.json?url`), so the picker never fetches the default CDN: the suite blocks any request that leaves `localhost`.
+- **Data offline.** The emoji data of each language is bundled (`emoji-picker-element-data/…/data.json?url`, chosen with the labels in `src/lib/emojiPicker.ts`), so the picker never fetches the default CDN: the suite blocks any request that leaves `localhost`.
 - The grid lives in the element's shadow DOM, which `style.css` and the specs do not reach: `style.css` themes it through its CSS variables, and the specs use the Reset button.
 
 ## Modals

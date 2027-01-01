@@ -2,11 +2,11 @@
 // a computer, a full-screen sheet on a phone, with Save always in view.
 // Closing it with changes asks first: "Leave without saving?".
 import { describe, expect, test } from 'vitest'
-import { isDirty, LEAVE_WITHOUT_SAVING } from './formDialog'
+import { isDirty, leaveWithoutSavingText } from './formDialog'
 
 describe('the rules of the form dialog', () => {
   test('the question is the one of the spec', () => {
-    expect(LEAVE_WITHOUT_SAVING).toBe('Leave without saving?')
+    expect(leaveWithoutSavingText()).toBe('Leave without saving?')
   })
 
   test('the same values in another object are not dirty', () => {

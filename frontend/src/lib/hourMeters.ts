@@ -45,12 +45,17 @@ export function readingAge(eq: Pick<EquipmentRow, 'hoursUpdatedAt'>, now: Date =
 
 /** The button that opens the form: "Read it", "Read them". */
 export function readMetersButtonLabel(count: number): string {
-  return count === 1 ? 'Read it' : 'Read them'
+  return count === 1 ? i18n._('Read it') : i18n._('Read them')
 }
 
 /** The title and the hint of the form (doc/gui/dashboard.md, "Hour meters"). */
-export const READ_METERS_TITLE = 'Read the hour meters'
-export const READ_METERS_HINT = 'Leave the number as it is when it has not run since.'
+export function readMetersTitle(): string {
+  return i18n._('Read the hour meters')
+}
+
+export function readMetersHint(): string {
+  return i18n._('Leave the number as it is when it has not run since.')
+}
 
 /** A field's label: the equipment and the age of its reading, or that there is none yet. */
 export function meterFieldLabel(eq: MeterEquipment, now: Date = new Date()): string {
@@ -165,7 +170,7 @@ export async function saveReadMeters(
       await api.updateEquipmentHours({ id: eq.id, equipmentHoursInput: { hours: value } })
       saved += 1
     } catch (err: unknown) {
-      failures.push({ equipmentId: eq.id, reason: await extractErrorMessage(err, 'Failed to update the reading') })
+      failures.push({ equipmentId: eq.id, reason: await extractErrorMessage(err, i18n._('Failed to update the reading')) })
     }
   }
   return { saved, failures }

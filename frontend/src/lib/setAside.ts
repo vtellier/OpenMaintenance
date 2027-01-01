@@ -1,7 +1,9 @@
+import { i18n } from '@lingui/core'
 import type { SetAsideInput, SetAsideInputReasonEnum } from '@generated/api/models/SetAsideInput'
 import type { Task } from '@generated/api/models/Task'
 import { apiToday, optionalApiDate, toApiDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { counted } from '@/lib/durationText'
 import { formatCalendarDate } from '@/lib/locale'
 import { extractErrorMessage } from '@/lib/format'
 import type { SetAsideRow, TaskRow } from '@/lib/rows'
@@ -20,26 +22,31 @@ export const SET_ASIDE_REASONS: readonly SetAsideReason[] = ['professional', 'pa
 /** The reason as a choice of the form, and as who or what when a row has none. */
 export function reasonLabel(reason: SetAsideReason): string {
   switch (reason) {
-    case 'professional': return 'A professional'
-    case 'part': return 'A part'
-    case 'moment': return 'The right moment'
-    case 'other': return 'Something else'
+    case 'professional': return i18n._('A professional')
+    case 'part': return i18n._('A part')
+    case 'moment': return i18n._('The right moment')
+    case 'other': return i18n._('Something else')
   }
 }
 
 /** The reason as what the task needs: "needs a professional". */
 export function reasonNeed(reason: SetAsideReason): string {
   switch (reason) {
-    case 'professional': return 'a professional'
-    case 'part': return 'a part'
-    case 'moment': return 'the right moment'
-    case 'other': return 'something else'
+    case 'professional': return i18n._('a professional')
+    case 'part': return i18n._('a part')
+    case 'moment': return i18n._('the right moment')
+    case 'other': return i18n._('something else')
   }
 }
 
 /** The title of the set-aside note on the task page (doc/gui/tasks.md, "Task page"). */
 export function setAsideNoteTitle(reason: SetAsideReason): string {
-  return "Can't do yet: needs " + reasonNeed(reason)
+  switch (reason) {
+    case 'professional': return i18n._("Can't do yet: needs a professional")
+    case 'part': return i18n._("Can't do yet: needs a part")
+    case 'moment': return i18n._("Can't do yet: needs the right moment")
+    case 'other': return i18n._("Can't do yet: needs something else")
+  }
 }
 
 /**
@@ -47,15 +54,21 @@ export function setAsideNoteTitle(reason: SetAsideReason): string {
  * ("Rigger, back on 22 Feb"), each only when there is one.
  */
 export function setAsideNoteDetail(aside: SetAsideRow, now: Date = new Date()): string {
-  const parts: string[] = []
-  if (aside.note) parts.push(aside.note)
-  if (aside.until) parts.push('back on ' + formatCalendarDate(aside.until, now))
-  return parts.join(', ')
+  const date = aside.until != null ? formatCalendarDate(aside.until, now) : ''
+  if (aside.note && date !== '') return i18n._('{note}, back on {date}', { note: aside.note, date })
+  if (aside.note) return aside.note
+  if (date !== '') return i18n._('back on {date}', { date })
+  return ''
 }
 
 /** The heading of a Can't do yet section: "Needs a professional". */
 export function setAsideSectionHeading(reason: SetAsideReason): string {
-  return 'Needs ' + reasonNeed(reason)
+  switch (reason) {
+    case 'professional': return i18n._('Needs a professional')
+    case 'part': return i18n._('Needs a part')
+    case 'moment': return i18n._('Needs the right moment')
+    case 'other': return i18n._('Needs something else')
+  }
 }
 
 // ── The Set aside form ──
@@ -81,7 +94,7 @@ export function setAsideFormOf(aside: SetAsideRow): SetAsideFormValues {
 
 /** The lead of the form: what setting the task aside means (doc/gui/tasks.md, "Set aside"). */
 export function setAsideLead(taskName: string): string {
-  return `${taskName} leaves “Do next” and moves to “Can't do yet”.`
+  return i18n._('{name} leaves “Do next” and moves to “Can\'t do yet”.', { name: taskName })
 }
 
 /**
@@ -90,7 +103,7 @@ export function setAsideLead(taskName: string): string {
  * maxlength, and the backend refuses a longer note all the same.
  */
 export function setAsideNoteError(form: SetAsideFormValues): string | null {
-  if (form.reason === 'other' && form.note.trim() === '') return 'Say what the task needs'
+  if (form.reason === 'other' && form.note.trim() === '') return i18n._('Say what the task needs')
   return null
 }
 
@@ -157,7 +170,7 @@ export async function saveSetAside(taskId: number, input: SetAsideInput, api: Se
     const task = await api.setTaskAside({ id: taskId, today: apiToday(), setAsideInput: input })
     return { failure: null, task }
   } catch (err: unknown) {
-    return { failure: await extractErrorMessage(err, 'Failed to set the task aside'), task: null }
+    return { failure: await extractErrorMessage(err, i18n._('Failed to set the task aside')), task: null }
   }
 }
 
@@ -170,25 +183,33 @@ export async function bringBack(taskId: number, api: SetAsideApi): Promise<SetAs
     const task = await api.bringBackTask({ id: taskId, today: apiToday() })
     return { failure: null, task }
   } catch (err: unknown) {
-    return { failure: await extractErrorMessage(err, 'Failed to bring the task back'), task: null }
+    return { failure: await extractErrorMessage(err, i18n._('Failed to bring the task back')), task: null }
   }
 }
 
 // ── The messages ──
 
 /** What saving the form shows, with Undo (doc/gui/tasks.md, "Set aside"). */
-export const SET_ASIDE_MESSAGE = 'Set aside.'
+export function setAsideMessage(): string {
+  return i18n._('Set aside.')
+}
 
 /** What Bring back shows, with Undo (doc/gui/tasks.md, "Set aside"). */
-export const BRING_BACK_MESSAGE = 'Back with your other tasks.'
+export function bringBackMessage(): string {
+  return i18n._('Back with your other tasks.')
+}
 
 // ── The Can't do yet page ──
 
 /** The line under the page's title (doc/gui/tasks.md, "Can't do yet page"). */
-export const SET_ASIDE_PAGE_INTRO = 'Each of these needs something first. They come back to “Do next” on their date, or when you bring them back.'
+export function setAsidePageIntro(): string {
+  return i18n._('Each of these needs something first. They come back to “Do next” on their date, or when you bring them back.')
+}
 
 /** What the page shows when no task is set aside. */
-export const NOTHING_SET_ASIDE_TEXT = 'Nothing is set aside.'
+export function nothingSetAsideText(): string {
+  return i18n._('Nothing is set aside.')
+}
 
 /** One reason's section of the Can't do yet page. */
 export interface SetAsideSection {
@@ -221,16 +242,26 @@ export function setAsideSections(tasks: readonly TaskRow[]): SetAsideSection[] {
  * name the list could not give is left out.
  */
 export function setAsideRowSubtitle(aside: SetAsideRow, equipmentName: string, now: Date = new Date()): string {
-  const parts = [equipmentName, aside.note || reasonLabel(aside.reason)].filter(part => part !== '')
-  if (aside.until) parts.push('back on ' + formatCalendarDate(aside.until, now))
-  return parts.join(' · ')
+  const who = aside.note || reasonLabel(aside.reason)
+  const date = aside.until != null ? formatCalendarDate(aside.until, now) : ''
+  if (equipmentName !== '' && date !== '') {
+    return i18n._('{equipment} · {who} · back on {date}', { equipment: equipmentName, who, date })
+  }
+  if (equipmentName !== '') return i18n._('{equipment} · {who}', { equipment: equipmentName, who })
+  if (date !== '') return i18n._('{who} · back on {date}', { who, date })
+  return who
 }
 
 // ── Home's Can't do yet section ──
 
 /** The title and subtitle of Home's Can't do yet section (doc/gui/dashboard.md, "Can't do yet"). */
-export const CANT_DO_YET_TITLE = "Can't do yet"
-export const CANT_DO_YET_SUBTITLE = 'Set aside until you have what they need.'
+export function cantDoYetTitle(): string {
+  return i18n._("Can't do yet")
+}
+
+export function cantDoYetSubtitle(): string {
+  return i18n._('Set aside until you have what they need.')
+}
 
 /** One tile of Home's Can't do yet section: a reason that has tasks, and how many. */
 export interface CantDoYetTile {
@@ -252,9 +283,34 @@ export function cantDoYetTiles(tasks: readonly TaskRow[]): CantDoYetTile[] {
   for (const reason of SET_ASIDE_REASONS) {
     const count = tasks.filter(t => t.setAside?.reason === reason).length
     if (count > 0) {
-      const need = `${count === 1 ? 'needs' : 'need'} ${reasonNeed(reason)}`
-      tiles.push({ reason, count, need, text: `${count} ${need}` })
+      const { need, text } = cantDoYetTileText(reason, count)
+      tiles.push({ reason, count, need, text })
     }
   }
   return tiles
+}
+
+function cantDoYetTileText(reason: SetAsideReason, count: number): { need: string; text: string } {
+  switch (reason) {
+    case 'professional':
+      return {
+        need: i18n._('{count, plural, one {needs a professional} other {need a professional}}', { count }),
+        text: i18n._('{count, plural, one {{amount} needs a professional} other {{amount} need a professional}}', counted(count)),
+      }
+    case 'part':
+      return {
+        need: i18n._('{count, plural, one {needs a part} other {need a part}}', { count }),
+        text: i18n._('{count, plural, one {{amount} needs a part} other {{amount} need a part}}', counted(count)),
+      }
+    case 'moment':
+      return {
+        need: i18n._('{count, plural, one {needs the right moment} other {need the right moment}}', { count }),
+        text: i18n._('{count, plural, one {{amount} needs the right moment} other {{amount} need the right moment}}', counted(count)),
+      }
+    case 'other':
+      return {
+        need: i18n._('{count, plural, one {needs something else} other {need something else}}', { count }),
+        text: i18n._('{count, plural, one {{amount} needs something else} other {{amount} need something else}}', counted(count)),
+      }
+  }
 }

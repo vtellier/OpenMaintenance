@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Icon } from '@/components/icons'
@@ -47,7 +48,7 @@ export function AddPhotos({ adding, refusals, onChange }: ReturnType<typeof useA
       {refusals.map((reason, i) => <div key={`${i}-${reason}`} className="flash flash--error">{reason}</div>)}
       <label className="photo-add">
         <Icon name="plus" />
-        {adding === null ? 'Add a photo' : addingText(adding)}
+        {adding === null ? i18n._('Add a photo') : addingText(adding)}
         <input type="file" accept="image/*" multiple className="visually-hidden" onChange={onChange} disabled={adding !== null} />
       </label>
     </>

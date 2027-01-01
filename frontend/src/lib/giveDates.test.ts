@@ -4,9 +4,8 @@ import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursIn
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
 import type { TaskInput } from '@generated/api/models/TaskInput'
 import {
-  GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, STARTING_POINT_COMMENT,
-  asksMeterNow, canSaveGiveDates, completedTasks, giveDatesButtonLabel, giveDatesMessage, giveDatesTitle,
-  neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
+  asksMeterNow, canSaveGiveDates, completedTasks, giveDatesButtonLabel, giveDatesHint, giveDatesMessage, giveDatesTitle,
+  neverDoneHref, neverDoneLabel, neverDoneLinkText, newGiveDatesForm, saveGivenDates, startingPointComment, taskDateFields,
 } from '@/lib/giveDates'
 import type { GiveDatesApi, GiveDatesValues } from '@/lib/giveDates'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
@@ -54,7 +53,7 @@ describe('the form title and hint', () => {
   })
 
   it('hints that a rough date is enough and the unknown ones stay on the list', () => {
-    expect(GIVE_DATES_HINT).toBe("A rough date is enough. Leave empty the ones you don't know, they stay on the list.")
+    expect(giveDatesHint()).toBe("A rough date is enough. Leave empty the ones you don't know, they stay on the list.")
   })
 })
 
@@ -99,8 +98,8 @@ describe('the Hour meter now field, once per equipment', () => {
 
 describe('Never done?', () => {
   it('leads to the equipment edit form at In service since', () => {
-    expect(NEVER_DONE_LABEL).toBe('Never done?')
-    expect(NEVER_DONE_LINK_TEXT).toBe('Give the date the equipment entered service instead')
+    expect(neverDoneLabel()).toBe('Never done?')
+    expect(neverDoneLinkText()).toBe('Give the date the equipment entered service instead')
     expect(neverDoneHref('my-space', 10)).toBe('/s/my-space/equipments/10/edit#commissioned-at')
   })
 })
@@ -172,10 +171,10 @@ describe('saveGivenDates', () => {
       name: 'createIntervention',
       arg: {
         slug: 'my-space',
-        interventionInput: { taskId: 1, date: new Date('2026-12-01T00:00:00Z'), hoursAt: undefined, comments: STARTING_POINT_COMMENT },
+        interventionInput: { taskId: 1, date: new Date('2026-12-01T00:00:00Z'), hoursAt: undefined, comments: startingPointComment() },
       },
     }])
-    expect(STARTING_POINT_COMMENT).toBe('Starting point.')
+    expect(startingPointComment()).toBe('Starting point.')
   })
 
   it('sends the hours given at the Last done, when the field shows', async () => {
