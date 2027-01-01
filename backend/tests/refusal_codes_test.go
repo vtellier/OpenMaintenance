@@ -766,3 +766,23 @@ func TestRefusalCodes_Shared(t *testing.T) {
 		expectRefusal(t, do(e, method, path, body), http.StatusUnauthorized, "sign_in_required", "sign in required", nil)
 	}
 }
+
+func TestRefusalCodes_Photos(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eqID := seedEquipment(t, h)
+	invID := seedIntervention(t, h, eqID, seedTask(t, h, eqID))
+	base := "/api/equipments/" + itoa(eqID)
+	photo := decodePutFile(t, uploadEquipmentPhoto(t, e, eqID, "a.png", pngBytes))
+
+	for _, from := range []any{"/api/equipments/999/photo/a.png", base + "/photo/none.png", 3} {
+		expectRefusal(t, do(e, http.MethodPut, base+"/photo", map[string]any{"from": from}), http.StatusBadRequest,
+			"photo_not_on_equipment", "Photo not found on this equipment", nil)
+	}
+	expectRefusal(t, putPhotoOrder(t, e, eqID, photo.Name, "none.png"), http.StatusConflict,
+		"photos_changed", "The photos have changed. Close and try again.", nil)
+
+	source := decode[map[string]any](t, uploadPhoto(t, e, invID, "b.png", pngBytes), http.StatusCreated)
+	expectRefusal(t, do(e, http.MethodPost, "/api/interventions/"+itoa(invID)+"/files/"+source["name"].(string)+"/copy",
+		map[string]any{"intervention_ids": []int{999}}), http.StatusBadRequest,
+		"intervention_not_found", "intervention not found", nil)
+}

@@ -1084,6 +1084,16 @@ msgid "Sign in to continue."
 msgstr "Connectez-vous pour continuer."
 
 #. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Photo not found on this equipment"
+msgstr "Photo introuvable sur cet équipement"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The photos have changed. Close and try again."
+msgstr "Les photos ont changé. Fermez et réessayez."
+
+#. js-lingui-explicit-id
 #: src/lib/secondFactor.ts
 msgid "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
 msgstr "Code incorrect. Vérifiez que l'application affiche OpenMaintenance et que l'horloge de votre téléphone est à l'heure."

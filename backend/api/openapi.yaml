@@ -3616,6 +3616,8 @@ components:
         - request_too_large
         - cross_site
         - sign_in_required
+        - photo_not_on_equipment
+        - photos_changed
       x-params:
         password_too_short: [min]
         password_too_long: [max]

@@ -126,6 +126,8 @@ const wordings: Record<ErrorCode, (params: Params) => string | null> = {
     i18n._('the request is too large: at most {max} MB', { max: formatNumber(max) })),
   cross_site: () => i18n._('Request refused: it comes from another site.'),
   sign_in_required: () => i18n._('Sign in to continue.'),
+  photo_not_on_equipment: () => i18n._('Photo not found on this equipment'),
+  photos_changed: () => i18n._('The photos have changed. Close and try again.'),
 }
 
 export function refusalText(code: unknown, params: Params = {}): string | null {
