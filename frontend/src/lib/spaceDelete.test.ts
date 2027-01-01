@@ -73,15 +73,15 @@ describe('deleteSummary in French', () => {
 
   it('says what is deleted, with the documents and the members', () => {
     expect(deleteSummary({ equipments: 12, tasks: 48, interventions: 230, photos: 85 }, 3))
-      .toBe("Cela supprime 12 équipements, 48 tâches, 230 interventions et 85 photos, avec les documents de l'équipement. 3 membres y perdent accès ; leurs comptes sont conservés. Cette action est irréversible.")
+      .toBe("Cela supprime 12 équipements, 48 tâches, 230 interventions et 85 photos, avec les documents des équipements. 3 membres y perdent accès\u00a0; leurs comptes sont conservés. Cette action est irréversible.")
   })
   it('uses the singular and leaves a count of zero out', () => {
     expect(deleteSummary({ equipments: 1, tasks: 1, interventions: 0, photos: 0 }, 2))
-      .toBe("Cela supprime 1 équipement et 1 tâche, avec les documents de l'équipement. 2 membres y perdent accès ; leurs comptes sont conservés. Cette action est irréversible.")
+      .toBe("Cela supprime 1 équipement et 1 tâche, avec les documents des équipements. 2 membres y perdent accès\u00a0; leurs comptes sont conservés. Cette action est irréversible.")
   })
   it('says the space is empty when it has no equipment', () => {
     expect(deleteSummary({ equipments: 0, tasks: 0, interventions: 0, photos: 0 }, 1))
-      .toBe("L'espace est vide. 1 membre y perd accès ; son compte est conservé. Cette action est irréversible.")
+      .toBe("L'espace est vide. 1 membre y perd accès\u00a0; son compte est conservé. Cette action est irréversible.")
   })
 })
 

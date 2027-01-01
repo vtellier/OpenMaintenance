@@ -76,12 +76,12 @@ export function memberActionInfoOf(action: MemberAction): MemberActionInfo {
       },
     }
     case 'remove': return {
-      label: i18n._('Remove'),
+      label: i18n._('members.remove', {}, { message: 'Remove' }),
       danger: true,
       confirmation: {
         title: i18n._('Remove member'),
         text: (username, spaceName) => i18n._('Remove {username} from {spaceName}? {username} loses access to its data at once, on every device. The data stays.', { username, spaceName }),
-        confirmLabel: i18n._('Remove'),
+        confirmLabel: i18n._('members.remove', {}, { message: 'Remove' }),
       },
     }
   }

@@ -271,8 +271,8 @@ describe('the instance messages in French', () => {
   })
 
   it('says what each action does in French', () => {
-    expect(makeAdminText('bob')).toBe('Faire de bob un administrateur ? Un administrateur gère tous les comptes, invite des personnes et voit les sauvegardes.')
-    expect(removeText('alice')).toBe('Supprimer alice ? Le compte est déconnecté partout et ne peut plus se connecter. Les données sont conservées.')
+    expect(makeAdminText('bob')).toBe('Faire de bob un administrateur\u00a0? Un administrateur gère tous les comptes, invite des personnes et voit les sauvegardes.')
+    expect(removeText('alice')).toBe('Supprimer alice\u00a0? Le compte est déconnecté partout et ne peut plus se connecter. Les données sont conservées.')
     expect(lastAdminMessage()).toBe("L'instance a besoin d'au moins un administrateur.")
   })
 })
