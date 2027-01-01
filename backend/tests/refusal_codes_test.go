@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"reflect"
 	"slices"
@@ -130,4 +131,102 @@ func TestRefusalCodes_Links(t *testing.T) {
 		http.StatusNotFound, "invite_expired", inviteText, nil)
 	expectRefusal(t, useInvite(e, unknown, "carol", goodPassword),
 		http.StatusNotFound, "invite_expired", inviteText, nil)
+}
+
+func TestRefusalCodes_SecondFactorAndLocale(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	freezeClock(h)
+	seedAccount(t, h, "alice", goodPassword, true)
+	cookie := signIn(t, e, "alice", goodPassword)
+	call := func(method, path string, body map[string]string) *httptest.ResponseRecorder {
+		return do(e, method, "/api/account/"+path, body, cookie)
+	}
+	password := map[string]string{"current_password": goodPassword}
+	wrongPassword := map[string]string{"current_password": "not the password"}
+
+	expectRefusal(t, call(http.MethodPost, "second-factor/setup", wrongPassword),
+		http.StatusBadRequest, "wrong_current_password", "The current password is wrong.", nil)
+	expectRefusal(t, call(http.MethodPost, "second-factor/confirm", map[string]string{"code": "000000"}),
+		http.StatusNotFound, "no_setup_open", "No setup is open. Start again.", nil)
+	expectRefusal(t, call(http.MethodPost, "second-factor/recovery-codes", password),
+		http.StatusNotFound, "second_factor_off", "The second factor is off.", nil)
+	expectRefusal(t, call(http.MethodPost, "second-factor/disable", map[string]string{"current_password": goodPassword, "code": "000000"}),
+		http.StatusNotFound, "second_factor_off", "The second factor is off.", nil)
+
+	if rec := call(http.MethodPost, "second-factor/setup", password); rec.Code != http.StatusOK {
+		t.Fatalf("setup: %d %s", rec.Code, rec.Body.String())
+	}
+	expectRefusal(t, call(http.MethodPost, "second-factor/confirm", map[string]string{"code": "not a code"}),
+		http.StatusBadRequest, "wrong_code", "Wrong code.", nil)
+	if _, err := h.DB.Exec(`UPDATE second_factors SET confirmed_at = created_at`); err != nil {
+		t.Fatalf("confirm the setup: %v", err)
+	}
+	expectRefusal(t, call(http.MethodPost, "second-factor/setup", password),
+		http.StatusConflict, "second_factor_on", "The second factor is already on.", nil)
+	expectRefusal(t, call(http.MethodPost, "second-factor/disable", map[string]string{"current_password": goodPassword, "code": "not a code"}),
+		http.StatusBadRequest, "wrong_code", "Wrong code.", nil)
+
+	expectRefusal(t, call(http.MethodPut, "locale", map[string]string{"language": "de"}),
+		http.StatusBadRequest, "unsupported_language", "Unsupported language. Choose from en, fr, es or null to clear.", nil)
+	expectRefusal(t, call(http.MethodPut, "locale", map[string]string{"region": "ZZ"}),
+		http.StatusBadRequest, "unknown_region", "Unknown region. Provide a valid ISO 3166-1 alpha-2 code or null to clear.", nil)
+}
+
+func TestRefusalCodes_AccountsAndInvites(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	seedAccount(t, h, "bob", goodPassword, false)
+	alice := signIn(t, e, "alice", goodPassword)
+	bob := signIn(t, e, "bob", goodPassword)
+
+	expectRefusal(t, do(e, http.MethodGet, "/api/accounts", nil, bob),
+		http.StatusForbidden, "admin_only", "admin only", nil)
+	expectRefusal(t, do(e, http.MethodPost, "/api/invites", nil, bob),
+		http.StatusForbidden, "admin_only", "admin only", nil)
+	expectRefusal(t, do(e, http.MethodDelete, "/api/accounts/alice", nil, alice),
+		http.StatusBadRequest, "own_account", "You cannot do this to your own account.", nil)
+	for _, name := range []string{"nobody", "a b"} {
+		expectRefusal(t, do(e, http.MethodDelete, "/api/accounts/"+url.PathEscape(name), nil, alice),
+			http.StatusNotFound, "no_such_account", "No such account.", nil)
+	}
+	expectRefusal(t, do(e, http.MethodPost, "/api/accounts/nobody/password-link", nil, alice),
+		http.StatusNotFound, "no_such_account", "No such account.", nil)
+	expectRefusal(t, do(e, http.MethodDelete, "/api/invites/999", nil, alice),
+		http.StatusNotFound, "no_such_invite", "No such pending invite.", nil)
+}
+
+func TestRefusalCodes_AccessTokens(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+	alice := signIn(t, e, "alice", goodPassword)
+	var spaces []struct {
+		Slug string `json:"slug"`
+	}
+	if rec := do(e, http.MethodPost, "/api/spaces", map[string]string{"name": "Our boat"}, alice); rec.Code != http.StatusCreated {
+		t.Fatalf("create a space: %d %s", rec.Code, rec.Body.String())
+	}
+	if err := json.Unmarshal(do(e, http.MethodGet, "/api/spaces", nil, alice).Body.Bytes(), &spaces); err != nil || len(spaces) == 0 {
+		t.Fatalf("list spaces: %v", err)
+	}
+	create := func(name, space, password string) *httptest.ResponseRecorder {
+		return do(e, http.MethodPost, "/api/account/tokens",
+			map[string]any{"name": name, "spaces": []string{space}, "current_password": password}, alice)
+	}
+	slug := spaces[0].Slug
+
+	expectRefusal(t, create(strings.Repeat("a", 101), slug, goodPassword), http.StatusBadRequest,
+		"token_name_invalid", "The name must be 1 to 100 characters, on one line.", map[string]any{"min": 1.0, "max": 100.0})
+	expectRefusal(t, create("agent", slug, "not the password"), http.StatusBadRequest,
+		"wrong_current_password", "The current password is wrong.", nil)
+	expectRefusal(t, create("agent", "no-such-space", goodPassword), http.StatusBadRequest,
+		"space_not_found", "Space not found", nil)
+	for i := 0; i < 20; i++ {
+		if rec := create("agent", slug, goodPassword); rec.Code != http.StatusCreated {
+			t.Fatalf("token %d: %d %s", i, rec.Code, rec.Body.String())
+		}
+	}
+	expectRefusal(t, create("agent", slug, goodPassword), http.StatusConflict,
+		"too_many_tokens", "You have 20 access tokens already: revoke one first.", map[string]any{"max": 20.0})
+	expectRefusal(t, do(e, http.MethodDelete, "/api/account/tokens/999999", nil, alice),
+		http.StatusNotFound, "token_not_found", "Access token not found", nil)
 }

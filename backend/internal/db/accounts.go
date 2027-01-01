@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // accountColumns are the columns of an accounts row that make an Account, in
@@ -195,7 +197,7 @@ func ListAccounts(db *sql.DB) ([]AccountSummary, error) {
 }
 
 // ErrLastAdmin says a change would leave the instance with no admin.
-var ErrLastAdmin = errors.New("The instance needs at least one admin.")
+var ErrLastAdmin = apierror.New(generated.ErrorCodeLastAdmin, "The instance needs at least one admin.", nil)
 
 // requireAnAdminRemains is the last step of a change that can remove an admin:
 // it fails if the change, as the transaction sees it, left none. Every such

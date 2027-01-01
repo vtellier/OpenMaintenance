@@ -47,7 +47,7 @@ func (h *Handler) CreateInvite(ctx echo.Context) error {
 	return ctx.JSON(http.StatusCreated, generated.CreatedInvite{Id: int(id), Token: token, ExpiresAt: expiresAt})
 }
 
-const noSuchInvite = "No such pending invite."
+var errNoSuchInvite = apierror.New(generated.ErrorCodeNoSuchInvite, "No such pending invite.", nil)
 
 // DeleteInvite cancels an invite: the admin's, by an admin, or one into a
 // space, by an owner of that space. A pending invite the caller may not know
@@ -60,19 +60,19 @@ func (h *Handler) DeleteInvite(ctx echo.Context, id int) error {
 	now := h.now()
 	invite, err := db.GetPendingInvite(h.DB, int64(id), now)
 	if errors.Is(err, db.ErrInviteInvalid) {
-		return notFound(ctx, noSuchInvite)
+		return refuse(ctx, http.StatusNotFound, errNoSuchInvite)
 	}
 	if err != nil {
 		return err
 	}
 	if invite.Space == nil {
 		if !use.Account.Admin {
-			return notFound(ctx, noSuchInvite)
+			return refuse(ctx, http.StatusNotFound, errNoSuchInvite)
 		}
 	} else {
 		member, err := db.FindMemberSpace(h.DB, use.Account.ID, invite.Space.Slug)
 		if errors.Is(err, db.ErrSpaceNotFound) {
-			return notFound(ctx, noSuchInvite)
+			return refuse(ctx, http.StatusNotFound, errNoSuchInvite)
 		}
 		if err != nil {
 			return err
@@ -82,7 +82,7 @@ func (h *Handler) DeleteInvite(ctx echo.Context, id int) error {
 		}
 	}
 	if err := db.CancelInvite(h.DB, int64(id), now); errors.Is(err, db.ErrInviteInvalid) {
-		return notFound(ctx, noSuchInvite)
+		return refuse(ctx, http.StatusNotFound, errNoSuchInvite)
 	} else if err != nil {
 		return err
 	}

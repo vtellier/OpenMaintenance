@@ -6,6 +6,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/spaces"
@@ -89,6 +90,8 @@ func (h *Handler) CreateSpace(ctx echo.Context) error {
 const ownersOnly = "owners only"
 
 const spaceNotFound = "Space not found"
+
+var errSpaceNotFound = apierror.New(generated.ErrorCodeSpaceNotFound, spaceNotFound, nil)
 
 // callerSpace returns the signed-in account and the space with this slug if
 // the account is a member of it. Otherwise it has answered: 401 on an open

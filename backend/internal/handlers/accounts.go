@@ -6,6 +6,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/db"
 	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
@@ -42,9 +43,9 @@ func (h *Handler) ListAccounts(ctx echo.Context) error {
 
 // ownAccount is the answer to an admin who acts on their own account: Change
 // password and Sign out are the only ways (doc/accounts.md, Managing accounts).
-const ownAccount = "You cannot do this to your own account."
+var errOwnAccount = apierror.New(generated.ErrorCodeOwnAccount, "You cannot do this to your own account.", nil)
 
-const noSuchAccount = "No such account."
+var errNoSuchAccount = apierror.New(generated.ErrorCodeNoSuchAccount, "No such account.", nil)
 
 // targetUsername returns the normalized username of the account an admin
 // route acts on (the username in the path, in any case). It has answered
@@ -53,10 +54,10 @@ const noSuchAccount = "No such account."
 func targetUsername(ctx echo.Context, admin db.SessionUse, username string) (name string, ok bool, err error) {
 	name, nerr := accounts.NormalizeUsername(username)
 	if nerr != nil {
-		return "", false, ctx.JSON(http.StatusNotFound, errorBody(noSuchAccount))
+		return "", false, refuse(ctx, http.StatusNotFound, errNoSuchAccount)
 	}
 	if name == admin.Account.Username {
-		return "", false, ctx.JSON(http.StatusBadRequest, errorBody(ownAccount))
+		return "", false, refuse(ctx, http.StatusBadRequest, errOwnAccount)
 	}
 	return name, true, nil
 }
@@ -66,9 +67,9 @@ func targetUsername(ctx echo.Context, admin db.SessionUse, username string) (nam
 func answerAccountError(ctx echo.Context, err error) error {
 	switch {
 	case errors.Is(err, db.ErrAccountNotFound):
-		return ctx.JSON(http.StatusNotFound, errorBody(noSuchAccount))
+		return refuse(ctx, http.StatusNotFound, errNoSuchAccount)
 	case errors.Is(err, db.ErrLastAdmin), errors.Is(err, db.ErrLastOwnerOfSpace):
-		return ctx.JSON(http.StatusConflict, errorBody(err.Error()))
+		return refuse(ctx, http.StatusConflict, err)
 	}
 	return err
 }

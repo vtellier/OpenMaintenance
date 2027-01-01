@@ -107,7 +107,7 @@ func (h *Handler) gate(baseURL string) echo.MiddlewareFunc {
 
 // adminOnly is the answer to an account that is not an admin on a route that
 // is for admins (doc/accounts.md, Admins).
-const adminOnly = "admin only"
+var errAdminOnly = apierror.New(generated.ErrorCodeAdminOnly, "admin only", nil)
 
 // refuseNonAdmin answers 403 to a signed-in account that is not an admin, and
 // reports that it did. On an open instance the request has no account and
@@ -132,7 +132,7 @@ func checkAdmin(ctx echo.Context, openInstanceOK bool) (use db.SessionUse, ok bo
 		return db.SessionUse{}, false, ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 	}
 	if !use.Account.Admin {
-		return db.SessionUse{}, false, ctx.JSON(http.StatusForbidden, errorBody(adminOnly))
+		return db.SessionUse{}, false, refuse(ctx, http.StatusForbidden, errAdminOnly)
 	}
 	return use, true, nil
 }
@@ -193,10 +193,10 @@ func errorBody(msg string) generated.ErrorResponse { return generated.ErrorRespo
 var errWrongCurrentPassword = apierror.New(generated.ErrorCodeWrongCurrentPassword, "The current password is wrong.", nil)
 
 // unsupportedLanguageCode is the code of an unsupported language in locale settings.
-const unsupportedLanguageCode = generated.ErrorCodeUnsupportedLanguage
+var errUnsupportedLanguage = apierror.New(generated.ErrorCodeUnsupportedLanguage, "Unsupported language. Choose from en, fr, es or null to clear.", nil)
 
 // unknownRegionCode is the code of an unknown region in locale settings.
-const unknownRegionCode = generated.ErrorCodeUnknownRegion
+var errUnknownRegion = apierror.New(generated.ErrorCodeUnknownRegion, "Unknown region. Provide a valid ISO 3166-1 alpha-2 code or null to clear.", nil)
 
 // supportedLanguages are the languages the app speaks (BCP 47 tags).
 var supportedLanguages = map[string]bool{"en": true, "fr": true, "es": true}
@@ -420,21 +420,13 @@ func (h *Handler) SetAccountLocale(ctx echo.Context) error {
 	// Validate language if present
 	if in.LanguageSet {
 		if in.Language != nil && !supportedLanguages[*in.Language] {
-			code := unsupportedLanguageCode
-			return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
-				Error: "Unsupported language. Choose from en, fr, es or null to clear.",
-				Code:  &code,
-			})
+			return refuse(ctx, http.StatusBadRequest, errUnsupportedLanguage)
 		}
 	}
 	// Validate region if present
 	if in.RegionSet {
 		if in.Region != nil && !knownRegions[*in.Region] {
-			code := unknownRegionCode
-			return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
-				Error: "Unknown region. Provide a valid ISO 3166-1 alpha-2 code or null to clear.",
-				Code:  &code,
-			})
+			return refuse(ctx, http.StatusBadRequest, errUnknownRegion)
 		}
 	}
 	// Pass presence info to DB: nil pointer = clear, non-nil = set value, presence bool = whether to update
