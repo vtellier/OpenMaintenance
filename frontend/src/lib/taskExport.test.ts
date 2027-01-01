@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@lingui/core'
 import { messages as en } from '@/locales/en/messages'
 import { messages as fr } from '@/locales/fr/messages'
@@ -182,6 +182,51 @@ describe("the Markdown's dates, whatever the app's language and region", () => {
 
     expect(heading).toBe('## 🔧 Main Engine — maintenance tasks (2026-11-29)')
     expect([cell('Next due'), cell('Last done'), cell('Expiry date fitted')]).toEqual(['2026-11-26', '2025-05-06', '2026-11-26'])
+  })
+})
+
+describe('the Markdown export headings resolve when called, so a language change changes them', () => {
+  const FR = {
+    '{icon} {name} — maintenance tasks ({date})': '{icon} {name} — tâches de maintenance ({date})',
+    'Task': 'Tâche',
+    'Description': 'Description',
+    'Trigger': 'Déclencheur',
+    'Status': 'Statut',
+    'Next due': 'Prochaine échéance',
+    'Last done': 'Dernier fait',
+    'Hours at last': 'Heures au dernier',
+    'Expiry date fitted': 'Date d’expiration posée',
+    'Location': 'Lieu',
+    'Performed by': 'Fait par',
+    'Comments': 'Commentaires',
+    'All': 'Tous',
+    'Overdue': 'En retard',
+    'May be overdue': 'Peut être en retard',
+    'Due soon': 'Bientôt dû',
+    'None': 'Aucun',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('writes the heading and the column titles in the language in use, and keeps the dates as YYYY-MM-DD', () => {
+    const markdown = buildTasksMarkdown({ equipment, tasks: [oilChange], interventions: [oilChanged], exportedOn })
+    const [heading, , titles, , values] = lines(markdown)
+    const columns = (line: string) => line.slice(2, -2).split(' | ')
+
+    expect(heading).toBe('## 🔧 Main Engine — tâches de maintenance (2026-11-29)')
+    expect(titles).toBe('| Tâche | Description | Déclencheur | Statut | Prochaine échéance | Dernier fait | Heures au dernier | Lieu | Fait par | Commentaires |')
+    expect(columns(values)[columns(titles).indexOf('Prochaine échéance')]).toContain('2026-11-26')
+    expect(columns(values)[columns(titles).indexOf('Dernier fait')]).toBe('2026-05-26')
+  })
+
+  it('resolves the shortcut labels in the language in use', () => {
+    expect(exportShortcuts().map(s => s.label)).toEqual(['Tous', 'En retard', 'Peut être en retard', 'Bientôt dû', 'Aucun'])
   })
 })
 
