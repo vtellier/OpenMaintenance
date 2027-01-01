@@ -1,4 +1,4 @@
-import { expect, test } from '../fixtures'
+import { expect, failedRequest, test } from '../fixtures'
 import { createAccountWithSpace, PASSWORD, uniqueUsername, setAccountLocale } from './instance'
 
 /**
@@ -13,11 +13,12 @@ import { createAccountWithSpace, PASSWORD, uniqueUsername, setAccountLocale } fr
  * Issue: #390
  */
 
-test('account locale follows the signed-in account (French) over browser saved English', async ({ page }) => {
+test('account locale follows the signed-in account (French) over browser saved English', async ({ page, expectErrors }) => {
   // Create an account with French locale
   const username = uniqueUsername('locale-fr')
   const slug = await createAccountWithSpace(username)
   await setAccountLocale(username, 'fr', 'FR')
+  expectErrors(failedRequest('/api/session', 401))
 
   // Start with browser set to English (no saved choice, so defaults to English)
   // Clear any existing locale storage
@@ -44,11 +45,12 @@ test('account locale follows the signed-in account (French) over browser saved E
   await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:region'))).resolves.toBe('FR')
 })
 
-test('account locale with no choice follows the browser saved choice', async ({ page }) => {
+test('account locale with no choice follows the browser saved choice', async ({ page, expectErrors }) => {
   // Create an account with no locale choice (null)
   const username = uniqueUsername('locale-null')
   const slug = await createAccountWithSpace(username)
   // Don't set any locale - it should be null by default
+  expectErrors(failedRequest('/api/session', 401))
 
   // Set browser to French
   await page.goto('/sign-in')
@@ -73,11 +75,12 @@ test('account locale with no choice follows the browser saved choice', async ({ 
   await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:region'))).resolves.toBe('FR')
 })
 
-test('browser locale preserved after signing out', async ({ page }) => {
+test('browser locale preserved after signing out', async ({ page, expectErrors }) => {
   // Create an account with French locale
   const username = uniqueUsername('locale-signout')
   const slug = await createAccountWithSpace(username)
   await setAccountLocale(username, 'fr', 'FR')
+  expectErrors(failedRequest('/api/session', 401))
 
   // Start fresh
   await page.goto('/sign-in')
@@ -98,7 +101,8 @@ test('browser locale preserved after signing out', async ({ page }) => {
   await expect(page.evaluate(() => document.documentElement.lang)).resolves.toBe('fr')
   await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:language'))).resolves.toBe('fr')
 
-  // Sign out
+  // Sign out: navigate to Settings first where the Sign out button is visible
+  await page.goto('/settings')
   await page.getByRole('button', { name: /sign out/i }).click()
 
   // Wait for sign out to complete
@@ -108,7 +112,7 @@ test('browser locale preserved after signing out', async ({ page }) => {
   await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:language'))).resolves.toBe('fr')
 })
 
-test('one account choice does not leak to another', async ({ page }) => {
+test('one account choice does not leak to another', async ({ page, expectErrors }) => {
   // Create two accounts with different locales
   const usernameFr = uniqueUsername('locale-leak-fr')
   const usernameEn = uniqueUsername('locale-leak-en')
@@ -116,6 +120,7 @@ test('one account choice does not leak to another', async ({ page }) => {
   await createAccountWithSpace(usernameEn)
   await setAccountLocale(usernameFr, 'fr', 'FR')
   await setAccountLocale(usernameEn, 'en', 'US')
+  expectErrors(failedRequest('/api/session', 401))
 
   // Start fresh
   await page.goto('/sign-in')
@@ -132,7 +137,8 @@ test('one account choice does not leak to another', async ({ page }) => {
   await expect(page.evaluate(() => document.documentElement.lang)).resolves.toBe('fr')
   await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:language'))).resolves.toBe('fr')
 
-  // Sign out
+  // Sign out: navigate to Settings first where the Sign out button is visible
+  await page.goto('/settings')
   await page.getByRole('button', { name: /sign out/i }).click()
   await expect(page).toHaveURL(/\/sign-in$/) 
 
