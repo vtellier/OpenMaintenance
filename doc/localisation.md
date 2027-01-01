@@ -277,7 +277,7 @@ Each English term from the inventory above has exactly one French term for the a
 | **No date yet** | Aucune date pour l'instant | — | Not in report |
 | **It may be overdue: the app doesn't know when it was last done** | Il peut être en retard : l'application ne sait pas quand il a été fait la dernière fois | — | Not in report |
 | **It may have expired: the app doesn't know its expiry date** | Il peut avoir expiré : l'application ne connaît pas sa date d'expiration | — | Not in report |
-| **It may be overdue: the app doesn't know the hour meter's reading** | Il peut être en retard : l'application ne connaît pas la lecture du compteur d'heures | — | Not in report |
+| **It may be overdue: the app doesn't know the hour meter's reading** | Il peut être en retard : l'application ne connaît pas le relevé du compteur d'heures | — | Not in report |
 
 **French words to avoid:**
 - **Tâche/Job**: in domain, avoid Travail or Job for Task; on screen Job = Intervention. In report, Task = Tâche.
