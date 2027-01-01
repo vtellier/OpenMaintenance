@@ -139,7 +139,7 @@ export function InvitePage() {
       // The pending session is gone: the credentials form starts again.
       setAskingCode(false)
       setForm(f => ({ ...f, password: '' }))
-      setError(codeStepExpiredMessage)
+      setError(codeStepExpiredMessage())
       setSaving(false)
       return
     }
@@ -148,7 +148,7 @@ export function InvitePage() {
   }
 
   if (invite === null) return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
-  if (invite.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{inviteExpiredMessage}</div></AuthPage>
+  if (invite.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{inviteExpiredMessage()}</div></AuthPage>
   if (invite.kind === 'failed') return <AuthPage><div className="flash flash--error" role="alert">{invite.message}</div></AuthPage>
 
   const { spaceName } = invite

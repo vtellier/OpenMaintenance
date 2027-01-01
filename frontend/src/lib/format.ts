@@ -1,5 +1,6 @@
 import { Intervention } from '@generated/api/models/Intervention'
 import { formatFileSize, formatHours } from '@/lib/locale'
+import { refusalReason } from '@/lib/refusals'
 
 /**
  * The reading of an intervention: "512 h", or the two readings of an
@@ -23,13 +24,13 @@ export { formatFileSize, formatHours }
 /** What a form says after a write answered 401: the page is kept, with what was typed (doc/gui/sign-in.md). */
 export const signedOutMessage = 'You are signed out. Sign in in another tab, then save again.'
 
-/** The reason of a failed write: that the browser is signed out, the server's own, or `fallback` without one. */
+/** The reason of a failed write: that the browser is signed out, the refusal the server gave, or `fallback` without one. */
 export async function extractErrorMessage(err: unknown, fallback: string): Promise<string> {
   if (responseOf(err)?.status === 401) return signedOutMessage
   if (err && typeof err === 'object' && 'response' in err) {
     try {
-      const json = await (err as { response: Response }).response.json()
-      if (typeof json.error === 'string') return json.error
+      const reason = refusalReason(await (err as { response: Response }).response.json())
+      if (reason !== null) return reason
     } catch { /* ignore */ }
   }
   return fallback

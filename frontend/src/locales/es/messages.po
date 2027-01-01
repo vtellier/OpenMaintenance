@@ -140,6 +140,17 @@ msgid "Delete {0}?"
 msgstr "¿Eliminar {0}?"
 
 #. js-lingui-explicit-id
+#: src/lib/accountFailure.ts
+msgid "Use HTTPS to sign in: your password would cross the network unencrypted."
+msgstr "Usa HTTPS para iniciar sesión: tu contraseña cruzaría la red sin cifrar."
+
+#. js-lingui-explicit-id
+#: src/lib/accountFailure.ts
+#: src/lib/refusals.ts
+msgid "Use HTTPS: your password would cross the network unencrypted."
+msgstr "Usa HTTPS: tu contraseña cruzaría la red sin cifrar."
+
+#. js-lingui-explicit-id
 #: src/lib/dueText.ts
 msgid "{count, plural, one {{amount} day late} other {{amount} days late}}"
 msgstr "{count, plural, one {{amount} día de retraso} many {{amount} de días de retraso} other {{amount} días de retraso}}"
@@ -656,14 +667,46 @@ msgid "no hour meter reading"
 msgstr "sin lectura del horómetro"
 
 #. js-lingui-explicit-id
+#: src/lib/instance.ts
 #: src/lib/refusals.ts
-msgid "Wrong username or password."
-msgstr "Nombre de usuario o contraseña incorrectos."
+msgid "The instance needs at least one admin."
+msgstr "La instancia necesita al menos un administrador."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/refusals.ts
+msgid "This account no longer exists."
+msgstr "Esta cuenta ya no existe."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/refusals.ts
+msgid "This invite no longer exists."
+msgstr "Esta invitación ya no existe."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/refusals.ts
+msgid "Only an admin can do this."
+msgstr "Solo un administrador puede hacer esto."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+#: src/lib/refusals.ts
+msgid "This invite has expired or was already used. Ask the person who sent it for a new one."
+msgstr "Esta invitación ha caducado o ya se ha usado. Pide una nueva a la persona que la envió."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+#: src/lib/refusals.ts
+msgid "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
+msgstr "Este enlace ha caducado o ya se ha usado. Pide uno nuevo a la persona que gestiona este OpenMaintenance."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
-msgid "Use HTTPS: your password would cross the network unencrypted."
-msgstr "Usa HTTPS: tu contraseña cruzaría la red sin cifrar."
+#: src/lib/signIn.ts
+msgid "Wrong username or password."
+msgstr "Nombre de usuario o contraseña incorrectos."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
@@ -707,16 +750,6 @@ msgstr "Este nombre de usuario ya está en uso."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
-msgid "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
-msgstr "Este enlace ha caducado o ya se ha usado. Pide uno nuevo a la persona que gestiona este OpenMaintenance."
-
-#. js-lingui-explicit-id
-#: src/lib/refusals.ts
-msgid "This invite has expired or was already used. Ask the person who sent it for a new one."
-msgstr "Esta invitación ha caducado o ya se ha usado. Pide una nueva a la persona que la envió."
-
-#. js-lingui-explicit-id
-#: src/lib/refusals.ts
 msgid "Wrong code."
 msgstr "Código incorrecto."
 
@@ -747,28 +780,8 @@ msgstr "Esta región no se conoce."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
-msgid "Only an admin can do this."
-msgstr "Solo un administrador puede hacer esto."
-
-#. js-lingui-explicit-id
-#: src/lib/refusals.ts
 msgid "You cannot do this to your own account."
 msgstr "No puedes hacer esto con tu propia cuenta."
-
-#. js-lingui-explicit-id
-#: src/lib/refusals.ts
-msgid "This account no longer exists."
-msgstr "Esta cuenta ya no existe."
-
-#. js-lingui-explicit-id
-#: src/lib/refusals.ts
-msgid "The instance needs at least one admin."
-msgstr "La instancia necesita al menos un administrador."
-
-#. js-lingui-explicit-id
-#: src/lib/refusals.ts
-msgid "This invite no longer exists."
-msgstr "Esta invitación ya no existe."
 
 #. js-lingui-explicit-id
 #: src/lib/refusals.ts
@@ -809,6 +822,26 @@ msgstr "las horas no pueden ser inferiores a la lectura actual ({current})"
 #: src/lib/refusals.ts
 msgid "hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app."
 msgstr "las horas solo sirven para la primera lectura de un horómetro que se activa: no se ha cambiado nada. Una lectura posterior se aumenta o se confirma por separado, y una lectura errónea se corrige en la aplicación."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
+msgstr "Código incorrecto. Comprueba que la aplicación muestra OpenMaintenance y que el reloj de tu teléfono está en hora."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "The setup expired. Start again."
+msgstr "La configuración ha caducado. Empieza de nuevo."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "Wrong code. If you just used a code, wait for the next one."
+msgstr "Código incorrecto. Si acabas de usar un código, espera al siguiente."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "The code step expired. Sign in again."
+msgstr "El paso del código ha caducado. Vuelve a iniciar sesión."
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts

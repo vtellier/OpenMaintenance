@@ -24,7 +24,7 @@ describe('usernameProblem', () => {
 
 describe('inviteExpiredMessage', () => {
   it('is the text of the spec', () => {
-    expect(inviteExpiredMessage).toBe('This invite has expired or was already used. Ask the person who sent it for a new one.')
+    expect(inviteExpiredMessage()).toBe('This invite has expired or was already used. Ask the person who sent it for a new one.')
   })
 })
 
