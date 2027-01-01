@@ -101,6 +101,13 @@ export function getStoredRegion(): Region | null {
   return isRegion(stored) ? stored : null
 }
 
+const regionListeners = new Set<() => void>()
+
+export function subscribeStoredRegion(listener: () => void): () => void {
+  regionListeners.add(listener)
+  return () => { regionListeners.delete(listener) }
+}
+
 /**
  * Save the region choice in the browser.
  * Use null to clear (Automatic).
@@ -112,6 +119,7 @@ export function setStoredRegion(region: Region | null): void {
   } else {
     localStorage.setItem(REGION_STORAGE_KEY, region)
   }
+  regionListeners.forEach(listener => listener())
 }
 
 /**
@@ -308,7 +316,11 @@ function numberLocale(locale: Locale): string {
     return bcp47
   }
   // Unknown pair: use region's main locale, in Latin digits
-  return `${regionLanguage(locale.region)}-${locale.region}-u-nu-latn`
+  const main = `${regionLanguage(locale.region)}-${locale.region}-u-nu-latn`
+  if (Intl.NumberFormat.supportedLocalesOf(main).length > 0) {
+    return main
+  }
+  return `${locale.language}-${LANGUAGE_REGION[locale.language]}`
 }
 
 /**

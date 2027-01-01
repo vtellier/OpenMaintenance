@@ -42,13 +42,17 @@ export interface AccountLanguageSaver {
   setAccountLocale(req: { setAccountLocaleRequest: SetAccountLocaleRequest }): Promise<unknown>
 }
 
-export async function saveAccountLanguage(language: Language | null, view: AccountView | null, api: AccountLanguageSaver): Promise<boolean> {
+export async function saveAccountChoice(choice: SetAccountLocaleRequest, view: AccountView | null, api: AccountLanguageSaver): Promise<boolean> {
   if (view?.kind === 'open') return true
   try {
     if (view === null && !(await api.getSession()).account) return true
-    await api.setAccountLocale({ setAccountLocaleRequest: { language } })
+    await api.setAccountLocale({ setAccountLocaleRequest: choice })
     return true
   } catch {
     return false
   }
+}
+
+export function saveAccountLanguage(language: Language | null, view: AccountView | null, api: AccountLanguageSaver): Promise<boolean> {
+  return saveAccountChoice({ language }, view, api)
 }
