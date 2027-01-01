@@ -58,7 +58,7 @@ describe('accountRowOf', () => {
 
   it('reads a member who has never signed in', () => {
     expect(accountRowOf(AccountFromJSON({ ...json, password_set: false }), 'alice', now)).toEqual({
-      username: 'bob', admin: false, roleSuffix: '', you: false, createdAt: 'Created 1 Jun', lastSeen: 'Never', passwordNotChosen: true,
+      username: 'bob', admin: false, roleSuffix: '', you: false, createdAt: 'Created Jun 1', lastSeen: 'Never', passwordNotChosen: true,
     })
   })
 
@@ -149,7 +149,7 @@ describe('inviteRowOf', () => {
   it('says who made it, when, and when it expires', () => {
     const row = inviteRowOf(InviteFromJSON(json), new Date('2026-06-23T08:00:00Z'))
     expect(row).toMatchObject({ id: 4, createdBy: 'by alice', expires: 'expires in 6 days' })
-    expect(row.createdAt).toMatch(/^created \d{1,2} [A-Z][a-z]{2}$/)
+    expect(row.createdAt).toMatch(/^created [A-Z][a-z]{2} \d{1,2}$/)
   })
 
   it('says a removed account made it when its creator is gone', () => {

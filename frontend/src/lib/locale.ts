@@ -358,6 +358,24 @@ export function formatDate(date: Date, locale: Locale): string {
 }
 
 /**
+ * Format a date with weekday, day, and full month name using the locale's conventions.
+ * Example: "Thursday, December 24" for en-US, "jeudi 24 décembre" for fr-FR.
+ * Calendar dates are timezone-safe (interpreted at UTC midnight).
+ */
+export function formatLongDate(date: Date, locale: Locale): string {
+  const effectiveLocale = dateLocale(locale)
+  
+  const formatter = new Intl.DateTimeFormat(effectiveLocale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+  
+  return formatter.format(date)
+}
+
+/**
  * Format a time using the locale's conventions.
  */
 export function formatTime(date: Date, locale: Locale): string {

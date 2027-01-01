@@ -1,5 +1,7 @@
 import { Equipment } from '@generated/api/models/Equipment'
-import { isCalendarDate, CalendarDate, dayMonthYearText } from '@/lib/calendar-date'
+import type { CalendarDate } from '@/lib/calendar-date'
+import { isCalendarDate, toApiDate } from '@/lib/calendar-date'
+import { detectLocale, formatDate } from '@/lib/locale'
 import { HistoryFilter, interventionsFor } from '@/lib/equipmentGroups'
 import { newestFirst } from '@/lib/interventions'
 import { spacePath } from '@/lib/spaceAddress'
@@ -114,12 +116,13 @@ export function historyHref(slug: string, { filter, from, to }: HistoryFilters):
 /**
  * What the Dates button says it holds on a phone: "Dates" with no date set,
  * "Since 1 Jan 2025" with a from date, "Until 31 Dec 2025" with a to date,
- * both days with the two.
+ * both days with the two. Uses locale-aware date formatting (issue #389).
  */
 export function datesButtonText({ from, to }: HistoryFilters): string {
-  if (from !== '' && to !== '') return dayMonthYearText(from) + ' – ' + dayMonthYearText(to)
-  if (from !== '') return 'Since ' + dayMonthYearText(from)
-  if (to !== '') return 'Until ' + dayMonthYearText(to)
+  const locale = detectLocale()
+  if (from !== '' && to !== '') return formatDate(toApiDate(from), locale) + ' – ' + formatDate(toApiDate(to), locale)
+  if (from !== '') return 'Since ' + formatDate(toApiDate(from), locale)
+  if (to !== '') return 'Until ' + formatDate(toApiDate(to), locale)
   return 'Dates'
 }
 

@@ -180,15 +180,15 @@ describe('datesButtonText: what the Dates button says it holds', () => {
   })
 
   it('says "Since <day>" with a from date', () => {
-    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '' })).toBe('Since 1 Jan 2025')
+    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '' })).toBe('Since Jan 1, 2025')
   })
 
   it('says "Until <day>" with a to date', () => {
-    expect(datesButtonText({ filter: null, from: '', to: '2025-12-31' })).toBe('Until 31 Dec 2025')
+    expect(datesButtonText({ filter: null, from: '', to: '2025-12-31' })).toBe('Until Dec 31, 2025')
   })
 
   it('says both days with a from and a to date', () => {
-    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '2025-12-31' })).toBe('1 Jan 2025 – 31 Dec 2025')
+    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '2025-12-31' })).toBe('Jan 1, 2025 – Dec 31, 2025')
   })
 })
 

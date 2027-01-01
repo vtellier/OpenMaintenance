@@ -57,7 +57,7 @@ describe('buildTasksMarkdown', () => {
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
       '| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
-      '| Zinc anodes |  | Every 12 months | OK, 10 Jan | 2027-01-10 | never |  |  |  |  |',
+      '| Zinc anodes |  | Every 12 months | OK, Jan 10 | 2027-01-10 | never |  |  |  |  |',
     ])
   })
 
@@ -90,11 +90,11 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Status | Next due | Last done | Expiry date fitted |',
       '|---|---|---|---|---|---|',
-      '| Flares | Replace before its expiry date | Due soon, Expires 19 Dec | 2026-12-19 | 2024-12-19 | 2026-12-19 |',
+      '| Flares | Replace before its expiry date | Due soon, Expires Dec 19 | 2026-12-19 | 2024-12-19 | 2026-12-19 |',
     ])
   })
 
-  it('reads a due-soon task as its status word and its timing text: "Due soon, 21 Dec"', () => {
+  it('reads a due-soon task as its status word and its timing text: "Due soon, Dec 21"', () => {
     const soon: TaskRow = { id: 8, name: 'Impeller', kind: 'interval', monthsInterval: 12, dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 22, nextDueDate: '2026-12-21' }
 
     const markdown = buildTasksMarkdown({ equipment, tasks: [soon], interventions: [], exportedOn })
@@ -102,7 +102,7 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Status | Next due | Last done |',
       '|---|---|---|---|---|',
-      '| Impeller | Every 12 months | Due soon, 21 Dec | 2026-12-21 | never |',
+      '| Impeller | Every 12 months | Due soon, Dec 21 | 2026-12-21 | never |',
     ])
   })
 
