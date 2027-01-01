@@ -72,10 +72,10 @@ type Lateness =
   | { kind: 'due-today' | 'expires-today' | 'due-now' }
   | { kind: 'days-late' | 'expired' | 'hours-over', amount: number }
 
-// Overdue means the due point is reached: a positive amount cannot drive it.
 function latenessOf(task: TimingInput): Lateness | null {
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     const days = task.dueInDays
+    // Overdue means the due date is reached: a positive amount cannot drive it.
     if (days == null || days > 0) return null
     if (task.dueTrigger === 'months') return days === 0 ? { kind: 'due-today' } : { kind: 'days-late', amount: -days }
     return days === 0 ? { kind: 'expires-today' } : { kind: 'expired', amount: -days }
@@ -113,7 +113,6 @@ function overdueText(task: TimingInput, color: TimingColor, options: TimingOptio
   }
 }
 
-/** "Still 12 days late": how late a task just logged still is; null when the driving amount gives nothing. */
 export function stillOverdueText(task: TimingInput): string | null {
   const late = latenessOf(task)
   if (late === null) return null
