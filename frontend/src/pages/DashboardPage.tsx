@@ -1,3 +1,6 @@
+import { i18n } from '@lingui/core'
+import { t } from '@lingui/core/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Space } from '@generated/api/models/Space'
@@ -17,7 +20,7 @@ import { SetAsideFormModal } from '@/components/SetAsideFormModal'
 import { SpaceSwitcher } from '@/components/SpaceSwitcher'
 import { Tour } from '@/components/Tour'
 import { apiToday, today, toApiDate } from '@/lib/calendar-date'
-import { formatLongDate } from '@/lib/locale'
+import { formatLongDate, formatNumber } from '@/lib/locale'
 import { comingUpLineLabel, comingUpTimeline, namedAxisMonths, textSideOf } from '@/lib/comingUp'
 import type { ComingUp, ComingUpAxis, ComingUpLine, ComingUpPeriod, ComingUpTask } from '@/lib/comingUp'
 import {
@@ -25,7 +28,7 @@ import {
 } from '@/lib/comingUpPrefs'
 import { DO_NEXT_CARDS, doNextEmptyCounts, doNextEmptyMessages, doNextTasks, overdueCountText, seeMoreText } from '@/lib/doNext'
 import {
-  EMPTY_CANT_DO_YET_TEXT, EMPTY_COMING_UP_TEXT, EMPTY_DO_NEXT_TEXT, EMPTY_EQUIPMENT_TEXT, emptySpaceAdd, isEmptySpace,
+  emptyCantDoYetText, emptyComingUpText, emptyDoNextText, emptyEquipmentText, emptySpaceAdd, isEmptySpace,
 } from '@/lib/emptySpace'
 import { equipmentThumbnail } from '@/lib/equipmentDetail'
 import { shownIcon } from '@/lib/equipmentForm'
@@ -37,8 +40,8 @@ import {
 import { HOUR_METER_ROWS_SHOWN, hourMeterRows, hourMetersSeeMoreText, reminderLineText, sectionMeterEquipments } from '@/lib/hourMeterRows'
 import type { HourMeterRow } from '@/lib/hourMeterRows'
 import {
-  READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue, meterFieldLabel, meterMin, newReadMetersForm,
-  newlyOverdueByHoursCount, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage, saveReadMeters, withMeterReadings,
+  canSaveReadMeters, hourMetersDue, meterFieldLabel, meterMin, newReadMetersForm, newlyOverdueByHoursCount,
+  readMetersButtonLabel, readMetersFieldsOf, readMetersHint, readMetersMessage, readMetersTitle, saveReadMeters, withMeterReadings,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersFailure, ReadMetersValues } from '@/lib/hourMeters'
 import { keepOnlyFailed } from '@/lib/keepOnlyFailed'
@@ -49,7 +52,7 @@ import type { ReadingNow } from '@/lib/readingChanged'
 import { toEquipmentRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, SetAsideRow, TaskRow } from '@/lib/rows'
 import {
-  CANT_DO_YET_SUBTITLE, CANT_DO_YET_TITLE, SET_ASIDE_MESSAGE, bringBack, cantDoYetTiles, saveSetAside, setAsideInputOfRow,
+  bringBack, cantDoYetSubtitle, cantDoYetTiles, cantDoYetTitle, saveSetAside, setAsideInputOfRow, setAsideMessage,
 } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { showSwitcher } from '@/lib/spaces'
@@ -141,7 +144,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       return rows
     } catch {
       if (signal?.aborted || call !== reloads.current) return null
-      setLoadError('Failed to load data')
+      setLoadError(i18n._('Failed to load data'))
       setLoaded(true)
       return null
     }
@@ -189,7 +192,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   async function onSetAsideSaved(saved: TaskRow, previous: SetAsideRow | null) {
     setSetAsideTarget(null)
     setActionError(null)
-    setMessage({ text: SET_ASIDE_MESSAGE, onUndo: () => { void restoreSetAside(saved, previous) } })
+    setMessage({ text: setAsideMessage(), onUndo: () => { void restoreSetAside(saved, previous) } })
     // The list around the card changes too (the count, the cards after it):
     // reload, as after the page's other saves.
     await reload()
@@ -204,7 +207,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       ? await bringBack(task.id, taskApi)
       : await saveSetAside(task.id, setAsideInputOfRow(previous), taskApi)
     if (result.task == null) {
-      setActionError(result.failure ?? 'Failed to undo')
+      setActionError(result.failure ?? i18n._('Failed to undo'))
       return
     }
     setMessage(null)
@@ -231,7 +234,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
   }
 
   let content: ReactNode
-  if (!loaded) content = <p className="page__empty">Loading...</p>
+  if (!loaded) content = <p className="page__empty">{i18n._('Loading...')}</p>
   else if (loadError) content = <LoadFailed message={loadError} onRetry={() => reload()} />
   else {
     // Do next: the overdue tasks not set aside, most urgent first; the first
@@ -251,10 +254,10 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       <section className="do-next" data-tour={TOUR_TARGET.doNext}>
         <div className="do-next__header">
           <div>
-            <h2>Do next</h2>
+            <h2><Trans>Do next</Trans></h2>
           </div>
         </div>
-        <p className="do-next__empty">{EMPTY_DO_NEXT_TEXT}</p>
+        <p className="do-next__empty">{emptyDoNextText()}</p>
         <a className="button button--secondary do-next__add" href={add.href}>
           {add.label}
         </a>
@@ -263,8 +266,8 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       <section className="do-next" data-tour={TOUR_TARGET.doNext}>
         <div className="do-next__header">
           <div>
-            <h2>Do next</h2>
-            <p className="do-next__subtitle">To stay on your maintenance programs</p>
+            <h2><Trans>Do next</Trans></h2>
+            <p className="do-next__subtitle"><Trans>To stay on your maintenance programs</Trans></p>
           </div>
           <span className="do-next__count">{overdueCountText(overdue.length)}</span>
         </div>
@@ -311,23 +314,15 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     // counting as "and N more", then what is missing over all of them, and
     // one button that opens one form for all of them (doc/gui/dashboard.md,
     // "Tasks that may be overdue").
-    const named = incomplete.slice(0, MAY_BE_OVERDUE_LINKS)
-    const more = incomplete.length - named.length
-    const links: ReactNode[] = []
-    named.forEach((task, index) => {
-      if (index > 0) links.push(index === named.length - 1 && more === 0 ? ' and ' : ', ')
-      links.push(
-        <a key={task.id ?? task.name} href={spacePath(slug, '/tasks/' + task.id)}>{task.name}</a>,
-        ` (${equipmentOf(task)?.name ?? ''})`,
-      )
-    })
-    if (more > 0) links.push(` and ${more} more`)
     const mayBeOverdueBlock = incomplete.length > 0 && (
       <section className="may-be-overdue">
         <Icon name="warn" />
         <div className="may-be-overdue__text">
           <h2>{mayBeOverdueTitle(incomplete.length)}</h2>
-          <p>{links}{'. ' + mayBeOverdueMissingText(incomplete)}</p>
+          <p>
+            <MayBeOverdueNames slug={slug} tasks={incomplete} equipments={equipments} />
+            {' '}{mayBeOverdueMissingText(incomplete)}
+          </p>
         </div>
         <button type="button" className="button button--dark" onClick={() => setGivingDates(true)}>
           {giveDatesButtonLabel(incomplete)}
@@ -347,14 +342,14 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     const hourMetersBlock = meterRows.length > 0 && (
       <section className="hour-meters">
         <div className="hour-meters__header">
-          <h2 className="hour-meters__title">Hour meters</h2>
+          <h2 className="hour-meters__title"><Trans>Hour meters</Trans></h2>
           {meters.length === 0 && (
             <button
               type="button"
               className="button button--secondary"
               onClick={() => setReadingMeters(sectionMeterEquipments(equipments, meterRows))}
             >
-              Update
+              <Trans>Update</Trans>
             </button>
           )}
         </div>
@@ -402,8 +397,8 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     const timeline = comingUpTimeline(comingUpTasks, { period: comingUpPeriod, today: today(), showLate, unfolded })
     const comingUpBlock = empty ? (
       <section className="coming-up" data-tour={TOUR_TARGET.comingUp}>
-        <h2>Coming up</h2>
-        <p className="coming-up__empty">{EMPTY_COMING_UP_TEXT}</p>
+        <h2><Trans>Coming up</Trans></h2>
+        <p className="coming-up__empty">{emptyComingUpText()}</p>
       </section>
     ) : (
       <ComingUpSection
@@ -423,14 +418,14 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     const tiles = cantDoYetTiles(tasks)
     const cantDoYetBlock = empty ? (
       <section className="cant-do-yet">
-        <h2>{CANT_DO_YET_TITLE}</h2>
-        <p className="cant-do-yet__empty">{EMPTY_CANT_DO_YET_TEXT}</p>
+        <h2>{cantDoYetTitle()}</h2>
+        <p className="cant-do-yet__empty">{emptyCantDoYetText()}</p>
       </section>
     ) : tiles.length > 0 ? (
       <section className="cant-do-yet">
         <div className="cant-do-yet__header">
-          <h2>{CANT_DO_YET_TITLE}</h2>
-          <p className="cant-do-yet__subtitle">{CANT_DO_YET_SUBTITLE}</p>
+          <h2>{cantDoYetTitle()}</h2>
+          <p className="cant-do-yet__subtitle">{cantDoYetSubtitle()}</p>
         </div>
         <div className="tiles">
           {tiles.map(tile => (
@@ -451,13 +446,13 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     )
     const equipmentBlock = empty ? (
       <section className="home-equipment">
-        <h2>Equipment</h2>
-        <p className="home-equipment__empty">{EMPTY_EQUIPMENT_TEXT}</p>
+        <h2><Trans>Equipment</Trans></h2>
+        <p className="home-equipment__empty">{emptyEquipmentText()}</p>
       </section>
     ) : equipmentCards.length > 0 ? (
       <section className="home-equipment">
         <div className="home-equipment__header">
-          <h2>Equipment</h2>
+          <h2><Trans>Equipment</Trans></h2>
           <a className="home-equipment__all" href={spacePath(slug, '/equipments')}>
             {seeAllText(equipments)}
           </a>
@@ -508,7 +503,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           </div>
           <HomeDrawing drawing={drawing} />
           {/* On a phone Settings is this gear; from 1024 px up it is a link of the top bar. */}
-          <a className="icon-button home-header__gear" href="/settings" aria-label="Settings">
+          <a className="icon-button home-header__gear" href="/settings" aria-label={t`Settings`}>
             <Icon name="gear" />
           </a>
         </div>
@@ -557,6 +552,39 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
       </main>
       {tourOpen && <Tour onClose={closeTour} />}
     </>
+  )
+}
+
+interface MayBeOverdueNamesProps {
+  slug: string
+  tasks: TaskRow[]
+  equipments: EquipmentRow[]
+}
+
+function MayBeOverdueNames({ slug, tasks, equipments }: MayBeOverdueNamesProps) {
+  const [first, second] = tasks.slice(0, MAY_BE_OVERDUE_LINKS).map(task => ({
+    name: task.name,
+    href: spacePath(slug, '/tasks/' + task.id),
+    equipment: equipments.find(e => e.id === task.equipmentId)?.name ?? '',
+  }))
+  const { name: firstName, href: firstHref, equipment: firstEquipment } = first
+  if (second === undefined) {
+    return <Trans><a href={firstHref}>{firstName}</a> ({firstEquipment}).</Trans>
+  }
+  const { name: secondName, href: secondHref, equipment: secondEquipment } = second
+  const more = tasks.length - MAY_BE_OVERDUE_LINKS
+  if (more <= 0) {
+    return (
+      <Trans>
+        <a href={firstHref}>{firstName}</a> ({firstEquipment}) and <a href={secondHref}>{secondName}</a> ({secondEquipment}).
+      </Trans>
+    )
+  }
+  const amount = formatNumber(more)
+  return (
+    <Trans>
+      <a href={firstHref}>{firstName}</a> ({firstEquipment}), <a href={secondHref}>{secondName}</a> ({secondEquipment}) <Plural value={more} one={`and ${amount} more.`} other={`and ${amount} more.`} />
+    </Trans>
   )
 }
 
@@ -632,7 +660,7 @@ function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps
       line={<>{equipment?.name ?? ''} · <span className={'text-' + (timing?.color ?? 'muted')}>{timing?.short ?? ''}</span></>}
     >
       <a className={(main ? 'button button--main' : 'button button--secondary') + ' do-next__log'} href={logWorkHref(slug, { taskId: task.id, equipmentId: null })}>
-        Log work
+        <Trans>Log work</Trans>
       </a>
       <button
         type="button"
@@ -640,7 +668,7 @@ function DoNextCard({ slug, task, equipment, main, onSetAside }: DoNextCardProps
         data-tour={main ? TOUR_TARGET.setAsideButton : undefined}
         onClick={() => onSetAside(task)}
       >
-        Set aside
+        <Trans>Set aside</Trans>
       </button>
     </Card>
   )
@@ -760,15 +788,15 @@ function ComingUpSection({ slug, timeline, period, showLate, isPhone, onChoosePe
   return (
     <section className="coming-up" data-tour={TOUR_TARGET.comingUp}>
       <div className="coming-up__header">
-        <h2>Coming up</h2>
+        <h2><Trans>Coming up</Trans></h2>
         <div className="coming-up__choices">
           {/* The label reads "Late tasks" on a phone, "Show late tasks" elsewhere. */}
           <label className="coming-up__late">
             <input type="checkbox" checked={showLate} onChange={onToggleLate} />
-            <span className="coming-up__late-wide">Show late tasks</span>
-            <span className="coming-up__late-phone">Late tasks</span>
+            <span className="coming-up__late-wide"><Trans>Show late tasks</Trans></span>
+            <span className="coming-up__late-phone"><Trans>Late tasks</Trans></span>
           </label>
-          <div className="coming-up__periods" role="group" aria-label="How far ahead">
+          <div className="coming-up__periods" role="group" aria-label={i18n._('How far ahead')}>
             {COMING_UP_PERIODS.map(option => (
               <button
                 key={option.value}
@@ -777,14 +805,14 @@ function ComingUpSection({ slug, timeline, period, showLate, isPhone, onChoosePe
                 aria-pressed={period === option.value}
                 onClick={() => onChoosePeriod(option.value)}
               >
-                {option.label}
+                {option.label()}
               </button>
             ))}
           </div>
         </div>
       </div>
       {lines.length === 0 ? (
-        <p className="coming-up__empty">Nothing in this period.</p>
+        <p className="coming-up__empty"><Trans>Nothing in this period.</Trans></p>
       ) : (
         <>
           <div className="coming-up__timeline" aria-hidden="true">
@@ -955,16 +983,16 @@ function ReadMetersModal({ equipments, onClose, onSaved }: ReadMetersModalProps)
 
   return (
     <FormDialog
-      title={READ_METERS_TITLE}
+      title={readMetersTitle()}
       initialValues={baseline}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canSaveReadMeters(form, meters)}
       onSave={onSave}
       saving={saving}
       onClose={dismiss}
     >
-      <p className="form-field__hint">{READ_METERS_HINT}</p>
+      <p className="form-field__hint">{readMetersHint()}</p>
       {checkError !== null && <div className="flash flash--error">{checkError}</div>}
       {meters.map(eq => {
         if (eq.id == null) return null

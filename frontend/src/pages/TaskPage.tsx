@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { t } from '@lingui/core/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -21,8 +23,8 @@ import { isDecommissioned } from '@/lib/decommissioning'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
 import { responseOf, formatHours } from '@/lib/format'
 import {
-  AT_HOURS_NEEDS_DATE, GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, asksMeterNow, atHoursLacksDate, canSaveGiveDates,
-  completedTasks, giveDatesButtonLabel, giveDatesMessage, giveDatesTitle, neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
+  asksMeterNow, atHoursLacksDate, atHoursNeedsDate, canSaveGiveDates, completedTasks, giveDatesButtonLabel, giveDatesHint,
+  giveDatesMessage, giveDatesTitle, neverDoneHref, neverDoneLabel, neverDoneLinkText, newGiveDatesForm, saveGivenDates, taskDateFields,
 } from '@/lib/giveDates'
 import type { FilledValue, GiveDatesApi, GiveDatesFailure, GiveDatesValues } from '@/lib/giveDates'
 import { equipmentInterventions, newestFirst, taskInterventions } from '@/lib/interventions'
@@ -96,7 +98,7 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
     setError(null)
     const result = await saveSetAside(task.id, toSetAsideInput(form), taskApi)
     if (result.task == null) {
-      setError(result.failure ?? 'Failed to set the task aside')
+      setError(result.failure ?? i18n._('Failed to set the task aside'))
       setSaving(false)
       return
     }
@@ -105,10 +107,10 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
 
   return (
     <FormDialog
-      title="Set aside"
+      title={t`Set aside`}
       initialValues={initialForm}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canSaveSetAside(form, now)}
       onSave={onSave}
       saving={saving}
@@ -117,7 +119,7 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
       <p className="form-field__hint">{setAsideLead(task.name ?? '')}</p>
       {error && <div className="flash flash--error">{error}</div>}
       <fieldset className="form-field form-field--choices">
-        <legend className="form-field__label">What does it need first?</legend>
+        <legend className="form-field__label">{i18n._('What does it need first?')}</legend>
         {SET_ASIDE_REASONS.map(reason => (
           <label key={reason} className="form-field__checkbox-label">
             <input type="radio" name="set-aside-reason" value={reason} checked={form.reason === reason} onChange={() => set({ reason })} /> {reasonLabel(reason)}
@@ -125,11 +127,11 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
         ))}
       </fieldset>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="set-aside-note">Who or what</label>
+        <label className="form-field__label" htmlFor="set-aside-note">{i18n._('Who or what')}</label>
         <input
           id="set-aside-note"
           maxLength={100}
-          placeholder="Optional, such as Rigger or Spring haul-out"
+          placeholder={i18n._('Optional, such as Rigger or Spring haul-out')}
           value={form.note}
           onChange={e => set({ note: e.target.value })}
           aria-invalid={noteError ? 'true' : undefined}
@@ -138,7 +140,7 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
         {noteError && <p className="form-field__error" id="set-aside-note-error">{noteError}</p>}
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="set-aside-until">Bring it back on</label>
+        <label className="form-field__label" htmlFor="set-aside-until">{i18n._('Bring it back on')}</label>
         <input
           id="set-aside-until"
           type="date"
@@ -146,7 +148,7 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
           value={form.until}
           onChange={e => set({ until: e.target.value })}
         />
-        <p className="form-field__hint">Without a date, it stays there until you bring it back.</p>
+        <p className="form-field__hint">{i18n._('Without a date, it stays there until you bring it back.')}</p>
       </div>
     </FormDialog>
   )
@@ -235,13 +237,13 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
       title={title}
       initialValues={newGiveDatesForm()}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canSaveGiveDates(form, tasks, equipments, now)}
       onSave={onSave}
       saving={saving}
       onClose={dismiss}
     >
-      <p className="form-field__hint">{GIVE_DATES_HINT}</p>
+      <p className="form-field__hint">{giveDatesHint()}</p>
       {tasks.map(task => {
         if (task.id == null) return null
         const taskId = task.id
@@ -259,7 +261,7 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
             {failure && <div className="flash flash--error">{failure}</div>}
             {fields.lastDone && task.equipmentId != null && (
               <div className="form-field">
-                <label className="form-field__label" htmlFor={`last-done-${taskId}`}>Last done</label>
+                <label className="form-field__label" htmlFor={`last-done-${taskId}`}>{i18n._('Last done')}</label>
                 <input
                   id={`last-done-${taskId}`}
                   type="date"
@@ -268,14 +270,14 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
                   onChange={e => setLastDone(taskId, e.target.value)}
                 />
                 <p className="form-field__hint">
-                  {NEVER_DONE_LABEL}{' '}
-                  <a href={neverDoneHref(slug, task.equipmentId)}>{NEVER_DONE_LINK_TEXT}</a>
+                  {neverDoneLabel()}{' '}
+                  <a href={neverDoneHref(slug, task.equipmentId)}>{neverDoneLinkText()}</a>
                 </p>
               </div>
             )}
             {fields.atHours && (
               <div className="form-field">
-                <label className="form-field__label" htmlFor={`at-hours-${taskId}`}>At how many hours</label>
+                <label className="form-field__label" htmlFor={`at-hours-${taskId}`}>{i18n._('At how many hours')}</label>
                 <input
                   id={`at-hours-${taskId}`}
                   type="number"
@@ -284,12 +286,12 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
                   value={form.atHours[taskId] ?? ''}
                   onChange={e => setAtHours(taskId, e.target.value)}
                 />
-                {atHoursLacksDate(form, taskId) && <p className="form-field__error">{AT_HOURS_NEEDS_DATE}</p>}
+                {atHoursLacksDate(form, taskId) && <p className="form-field__error">{atHoursNeedsDate()}</p>}
               </div>
             )}
             {fields.expiryDate && (
               <div className="form-field">
-                <label className="form-field__label" htmlFor={`expiry-date-${taskId}`}>Expiry date printed on it</label>
+                <label className="form-field__label" htmlFor={`expiry-date-${taskId}`}>{i18n._('Expiry date printed on it')}</label>
                 <input
                   id={`expiry-date-${taskId}`}
                   type="date"
@@ -308,7 +310,7 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
         return (
           <div className="form-field" key={equipmentId}>
             <label className="form-field__label" htmlFor={`meter-now-${equipmentId}`}>
-              {severalMeters ? `Hour meter now (${eq.name ?? ''})` : 'Hour meter now'}
+              {severalMeters ? i18n._('Hour meter now ({name})', { name: eq.name ?? '' }) : i18n._('Hour meter now')}
             </label>
             <input
               id={`meter-now-${equipmentId}`}
@@ -500,10 +502,10 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
               )}
               <div className="set-aside-note__actions">
                 <button type="button" className="button button--secondary" onClick={() => void onBringBack(task)}>
-                  Bring back
+                  <Trans>Bring back</Trans>
                 </button>
                 <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
-                  Change
+                  <Trans>Change</Trans>
                 </button>
               </div>
             </div>
@@ -522,7 +524,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
             </a>
             {!outOfService && task.setAside == null && (
               <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
-                Set aside
+                <Trans>Set aside</Trans>
               </button>
             )}
           </div>

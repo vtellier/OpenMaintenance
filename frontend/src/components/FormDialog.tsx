@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LeaveWithoutSaving } from '@/components/LeaveWithoutSaving'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
@@ -107,10 +108,10 @@ export function FormDialog<T>({
         <div className="dialog__actions">
           {actionsStart}
           <button type="button" className="button button--text" onClick={requestClose} disabled={saving}>
-            Cancel
+            {i18n._('Cancel')}
           </button>
           <button type="button" className="button button--main" onClick={() => onSave(release)} disabled={saving || saveDisabled}>
-            {saving ? 'Saving...' : saveLabel}
+            {saving ? i18n._('Saving...') : saveLabel}
           </button>
         </div>
       </div>

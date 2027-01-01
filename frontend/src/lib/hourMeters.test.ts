@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ResponseError } from '@generated/api/runtime'
 import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import {
-  READ_METERS_HINT, READ_METERS_TITLE, canSaveReadMeters, hourMetersDue,
-  meterFieldLabel, meterMin, newReadMetersForm, newlyOverdueByHoursCount, readMetersButtonLabel, readMetersFieldsOf, readMetersMessage,
+  canSaveReadMeters, hourMetersDue,
+  meterFieldLabel, meterMin, newReadMetersForm, newlyOverdueByHoursCount, readMetersButtonLabel, readMetersFieldsOf, readMetersHint, readMetersMessage, readMetersTitle,
   saveReadMeters, withMeterReadings,
 } from '@/lib/hourMeters'
 import type { ReadMetersApi, ReadMetersValues } from '@/lib/hourMeters'
@@ -86,8 +86,8 @@ describe('readMetersButtonLabel', () => {
 
 describe('the form', () => {
   it('is titled Read the hour meters, with its hint', () => {
-    expect(READ_METERS_TITLE).toBe('Read the hour meters')
-    expect(READ_METERS_HINT).toBe('Leave the number as it is when it has not run since.')
+    expect(readMetersTitle()).toBe('Read the hour meters')
+    expect(readMetersHint()).toBe('Leave the number as it is when it has not run since.')
   })
 
   it('labels each field with the equipment and the age of its reading', () => {

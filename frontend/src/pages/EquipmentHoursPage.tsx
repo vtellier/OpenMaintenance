@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { t } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi } from '@generated/api'
@@ -84,7 +86,7 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
   }
 
   let content: ReactNode
-  if (!loaded) content = <p className="page__empty">Loading...</p>
+  if (!loaded) content = <p className="page__empty">{i18n._('Loading...')}</p>
   else if (error && !name) content = <div className="flash flash--error">{error}</div>
   else {
     // The current reading and when it was taken; saving the same number
@@ -97,15 +99,15 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
         {error && <div className="flash flash--error">{error}</div>}
 
         <div className="form-page">
-          <p className="confirm-text">Updating hours for <strong>{name}</strong></p>
+          <p className="confirm-text"><Trans>Updating hours for <strong>{name}</strong></Trans></p>
 
           {readingNow != null && <p>{readingNow}</p>}
 
           <div className="form-field">
-            <label className="form-field__label">Reading now</label>
+            <label className="form-field__label"><Trans>Reading now</Trans></label>
             <input
               type="number"
-              aria-label="Reading now"
+              aria-label={t`Reading now`}
               min={String(form.currentHours ?? 0)}
               value={form.newHours == null ? '' : String(form.newHours)}
               disabled={saving}
@@ -118,9 +120,9 @@ export function EquipmentHoursPage({ slug, equipmentId }: { slug: string; equipm
           </div>
 
           <div className="form__actions">
-            <a href={backHref} className="button button--secondary">Cancel</a>
+            <a href={backHref} className="button button--secondary">{i18n._('Cancel')}</a>
             <button className="button button--main" onClick={onSubmit} disabled={saving || !canUpdateHours(form)}>
-              {saving ? 'Saving...' : 'Update hours'}
+              {saving ? i18n._('Saving...') : t`Update hours`}
             </button>
           </div>
         </div>

@@ -26,10 +26,10 @@ const refusingStorage: PrefsStorage = {
 
 describe('COMING_UP_PERIODS', () => {
   it('offers 3 months, 6 months and 1 year, and starts on 3 months', () => {
-    expect(COMING_UP_PERIODS).toEqual([
-      { value: 3, label: '3 months' },
-      { value: 6, label: '6 months' },
-      { value: 12, label: '1 year' },
+    expect(COMING_UP_PERIODS.map(p => [p.value, p.label()])).toEqual([
+      [3, '3 months'],
+      [6, '6 months'],
+      [12, '1 year'],
     ])
   })
 })

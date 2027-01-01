@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { addDays, addMonths, compareCalendarDates, dayNumber, firstOfMonth, toApiDate } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DO_NEXT_CARDS, doNextTasks } from '@/lib/doNext'
@@ -147,7 +148,7 @@ export function comingUpTimeline(tasks: ComingUpTask[], options: ComingUpOptions
             kind: 'return',
             dot: position(until),
             textAt: position(until),
-            text: formatCalendarDate(until, now) + ', back on your list',
+            text: i18n._('{date}, back on your list', { date: formatCalendarDate(until, now) }),
             color: 'muted',
           },
         })
@@ -272,6 +273,6 @@ export function textSideOf(textAt: number): 'left' | 'right' {
 /** A line as a screen reader hears it: the task, its equipment and its text. */
 export function comingUpLineLabel(line: ComingUpLine): string {
   return line.equipmentName === ''
-    ? `${line.name}, ${line.text}`
-    : `${line.name} (${line.equipmentName}), ${line.text}`
+    ? i18n._('{name}, {text}', { name: line.name, text: line.text })
+    : i18n._('{name} ({equipment}), {text}', { name: line.name, equipment: line.equipmentName, text: line.text })
 }

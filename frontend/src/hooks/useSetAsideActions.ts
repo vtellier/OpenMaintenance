@@ -1,10 +1,11 @@
+import { i18n } from '@lingui/core'
 import { useState } from 'react'
 import { TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { toTaskRow } from '@/lib/rows'
 import type { SetAsideRow, TaskRow } from '@/lib/rows'
 import {
-  BRING_BACK_MESSAGE, SET_ASIDE_MESSAGE, bringBack, saveSetAside, setAsideInputOfRow,
+  bringBack, bringBackMessage, saveSetAside, setAsideInputOfRow, setAsideMessage,
 } from '@/lib/setAside'
 
 const taskApi = new TaskApi(apiConfig)
@@ -42,7 +43,7 @@ export function useSetAsideActions(applyRow: (row: TaskRow) => void): SetAsideAc
       ? await bringBack(taskId, taskApi)
       : await saveSetAside(taskId, setAsideInputOfRow(previous), taskApi)
     if (result.task == null) {
-      setActionError(result.failure ?? 'Failed to undo')
+      setActionError(result.failure ?? i18n._('Failed to undo'))
       return
     }
     applyRow(toTaskRow(result.task))
@@ -56,17 +57,17 @@ export function useSetAsideActions(applyRow: (row: TaskRow) => void): SetAsideAc
     setActionError(null)
     const result = await bringBack(taskId, taskApi)
     if (result.task == null) {
-      setActionError(result.failure ?? 'Failed to bring the task back')
+      setActionError(result.failure ?? i18n._('Failed to bring the task back'))
       return
     }
     applyRow(toTaskRow(result.task))
-    setMessage({ text: BRING_BACK_MESSAGE, onUndo: () => { void restoreSetAside(taskId, previous) } })
+    setMessage({ text: bringBackMessage(), onUndo: () => { void restoreSetAside(taskId, previous) } })
   }
 
   function onSetAsideSaved(taskId: number, row: TaskRow, previous: SetAsideRow | null) {
     setActionError(null)
     applyRow(row)
-    setMessage({ text: SET_ASIDE_MESSAGE, onUndo: () => { void restoreSetAside(taskId, previous) } })
+    setMessage({ text: setAsideMessage(), onUndo: () => { void restoreSetAside(taskId, previous) } })
   }
 
   return {

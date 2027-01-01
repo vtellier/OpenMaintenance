@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { Task } from '@generated/api/models/Task'
 import { tasksMayBeOverdueText } from '@/lib/dueText'
 import { byUrgency } from '@/lib/urgency'
@@ -45,12 +46,12 @@ export function mayBeOverdueMissingText(tasks: readonly Pick<Task, 'missing'>[])
   if (codes.size === 1) {
     switch ([...codes][0]) {
       case 'date_baseline':
-        return "The app doesn't know when they were last done."
+        return i18n._("The app doesn't know when they were last done.")
       case 'expiry_date':
-        return "The app doesn't know their expiry date."
+        return i18n._("The app doesn't know their expiry date.")
       case 'hours_reading':
-        return "The app doesn't know the hour meter's reading."
+        return i18n._("The app doesn't know the hour meter's reading.")
     }
   }
-  return 'The app needs a date or a reading to follow them.'
+  return i18n._('The app needs a date or a reading to follow them.')
 }

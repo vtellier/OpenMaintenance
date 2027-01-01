@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { Task } from '@generated/api/models/Task'
@@ -5,7 +6,7 @@ import { compareNames, formatCalendarDate } from '@/lib/locale'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { responseOf, formatHours } from '@/lib/format'
-import { hasNoReading, NO_READING_TEXT } from '@/lib/incomplete'
+import { hasNoReading, noReadingText } from '@/lib/incomplete'
 import { newestFirst } from '@/lib/interventions'
 import { photoThumbnailUrl } from '@/lib/photos'
 import type { PhotoCopySize } from '@/lib/photos'
@@ -51,7 +52,7 @@ type HourMeterEquipment = Pick<Equipment, 'tracksHours' | 'hours' | 'hoursTotal'
  * "1,491 h, 2,925 h in total".
  */
 export function hourMeterReadingText(eq: HourMeterEquipment, hasReplacement: boolean): string {
-  if (hasNoReading(eq)) return NO_READING_TEXT
+  if (hasNoReading(eq)) return noReadingText()
   const reading = formatHours(eq.hours)
   return hasReplacement ? reading + ', ' + formatHours(eq.hoursTotal) + ' in total' : reading
 }
@@ -258,5 +259,5 @@ export function equipmentPageMenu(eq: Pick<Equipment, 'tracksHours' | 'hours'>, 
  * for both), or the load failed.
  */
 export function equipmentLoadError(err: unknown): string {
-  return responseOf(err)?.status === 404 ? 'Equipment not found.' : 'Failed to load equipment'
+  return responseOf(err)?.status === 404 ? i18n._('Equipment not found.') : i18n._('Failed to load equipment')
 }

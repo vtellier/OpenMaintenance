@@ -1,11 +1,12 @@
+import { i18n } from '@lingui/core'
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
-import { atMostHoursLeftText, hoursLeftText, readingLineText } from '@/lib/durationText'
-import { moreWithinHoursText, overdueByHoursInDoNextText, readingDueText, readingsDueText } from '@/lib/dueText'
+import { atMostHoursLeftText, counted, hoursLeftText, readingLineText } from '@/lib/durationText'
+import { moreWithinHoursText, overdueByHoursInDoNextText, readingDueText, readingsDueText, showFewerText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
 import { compareNames, formatNumber } from '@/lib/locale'
 import { readingAge } from '@/lib/hourMeters'
-import { NO_READING_TEXT } from '@/lib/incomplete'
+import { noReadingText } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { isHoursStale } from '@/lib/timestamp'
 
@@ -31,7 +32,9 @@ const MORE_WITHIN_HOURS = 10
 
 /** The button under the first rows that unfolds the others, and folds them back. */
 export function hourMetersSeeMoreText(rest: number, unfolded: boolean): string {
-  return unfolded ? 'Show fewer' : `See ${formatNumber(rest)} more`
+  return unfolded
+    ? showFewerText()
+    : i18n._('{count, plural, one {See {amount} more} other {See {amount} more}}', counted(rest))
 }
 
 /**
@@ -43,7 +46,7 @@ export function hourMetersSeeMoreText(rest: number, unfolded: boolean): string {
  * color after 7 days, never the reading.
  */
 export function readingLineParts(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): { text: string; age: string; after?: string } {
-  if (eq.hours == null) return { text: NO_READING_TEXT, age: '' }
+  if (eq.hours == null) return { text: noReadingText(), age: '' }
   const [text, age, after] = readingLineText(formatHours(eq.hours), readingAge(eq, now)).split(/<\/?0>/)
   return after ? { text, age, after } : { text, age }
 }
@@ -91,7 +94,7 @@ export function hourBarOf(task: Pick<TaskRow, 'hoursInterval' | 'dueInHours'>, r
   const used = Math.max(0, task.hoursInterval - left)
   const fill = (task.hoursInterval - task.dueInHours) / task.hoursInterval
   return {
-    usedText: `${formatNumber(used)} of ${formatHours(task.hoursInterval)} used`,
+    usedText: i18n._('{used} of {interval} used', { used: formatNumber(used), interval: formatHours(task.hoursInterval) }),
     leftText: readingStale ? atMostHoursLeftText(left) : hoursLeftText(left),
     fill: Math.min(1, Math.max(0, fill)),
     warning: hoursLeftInDueSoonWindow(task.dueInHours, task.hoursInterval),

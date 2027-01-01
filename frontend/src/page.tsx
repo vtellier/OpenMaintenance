@@ -200,7 +200,7 @@ function spacesUnreadablePage(pathname: string): Page {
     view: (
       <App currentPath={pathname} slug={null} spaces={null}>
         <section className="page">
-          <div className="flash flash--error" role="alert">Could not load your spaces. Try again.</div>
+          <div className="flash flash--error" role="alert">{i18n._('Could not load your spaces. Try again.')}</div>
         </section>
       </App>
     ),
