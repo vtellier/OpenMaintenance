@@ -5,7 +5,7 @@ import type { CreatedAccessToken } from '@generated/api/models/CreatedAccessToke
 import type { SessionInfo } from '@generated/api/models/SessionInfo'
 import type { Space } from '@generated/api/models/Space'
 import { failureOf } from '@/lib/accountFailure'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { formatCalendarDate } from '@/lib/locale'
 import { spacesByName } from '@/lib/spaces'
 import { formatTimestampDate } from '@/lib/timestamp'
 
@@ -41,7 +41,7 @@ export function tokenRowOf(token: AccessToken, now: Date = new Date()): TokenRow
     access: levelLabels[token.level],
     spaces: token.spaces.length === 0 ? 'No space left' : spacesByName(token.spaces).map(s => s.name).join(', '),
     end,
-    lastUse: token.lastUsedOn === null ? 'Never used' : 'Last used ' + formatCalendarDate(token.lastUsedOn, now, detectLocale()),
+    lastUse: token.lastUsedOn === null ? 'Never used' : 'Last used ' + formatCalendarDate(token.lastUsedOn, now),
   }
 }
 

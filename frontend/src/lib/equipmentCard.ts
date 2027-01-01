@@ -1,7 +1,7 @@
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { Task } from '@generated/api/models/Task'
 import type { CalendarDate } from '@/lib/calendar-date'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { formatCalendarDate } from '@/lib/locale'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { isDecommissioned, outOfServiceSinceText } from '@/lib/decommissioning'
 import { mayBeOverdueCountText, nothingLateText, lateCountText } from '@/lib/dueText'
@@ -77,7 +77,7 @@ export function cardStatusLine(tasks: CardTask[], equipment: CardEquipment, now:
  */
 export function cardDueSoonText(task: CardTask, now: Date = new Date()): string {
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
-    const date = formatCalendarDate(task.nextDueDate, now, detectLocale())
+    const date = formatCalendarDate(task.nextDueDate, now)
     if (!date) return statusBadge('due_soon').label
     return task.dueTrigger === 'months' ? nextOnDateText(date) : expiresOnDateText(date)
   }

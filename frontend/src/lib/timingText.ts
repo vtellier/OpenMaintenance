@@ -9,8 +9,7 @@ import {
 import { statusBadge } from '@/lib/equipmentGroups'
 import type { MissingValue } from '@/lib/incomplete'
 import { expiresOnDateText, expiresOnText, hoursLeftText, nextHoursText, nextOnText, spanOfDays } from '@/lib/durationText'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
-import type { Locale } from '@/lib/locale'
+import { formatCalendarDate } from '@/lib/locale'
 import { formatHours } from '@/lib/format'
 
 // The timing texts of a task (doc/gui/dashboard.md, "Timing text"): how a
@@ -47,8 +46,6 @@ export interface TimingOptions {
   totalHours?: boolean
   /** The reader's now, for the year a date shows; today when absent. */
   now?: Date
-  /** The locale for formatting; detected when absent. */
-  locale?: Locale
 }
 
 /**
@@ -92,7 +89,7 @@ function latenessOf(task: TimingInput): Lateness | null {
 function overdueText(task: TimingInput, color: TimingColor, options: TimingOptions): TimingText | null {
   const late = latenessOf(task)
   if (late === null) return null
-  const date = formatCalendarDate(task.nextDueDate, options.now, options.locale ?? detectLocale())
+  const date = formatCalendarDate(task.nextDueDate, options.now)
   switch (late.kind) {
     case 'due-today': return { color, short: dueTodayText(), long: dueTodaySentence() }
     case 'expires-today': return { color, short: expiresTodayText(), long: expiresTodaySentence() }
@@ -132,7 +129,7 @@ function aheadText(task: TimingInput, color: TimingColor, options: TimingOptions
   if (task.dueTrigger == null) {
     return { color, short: noDateText(), long: noDateSentence() }
   }
-  const date = formatCalendarDate(task.nextDueDate, options.now, options.locale ?? detectLocale())
+  const date = formatCalendarDate(task.nextDueDate, options.now)
   if (task.dueTrigger === 'months' || task.dueTrigger === 'expiry') {
     if (!date) return null
     const left = task.dueInDays == null ? null : spanOfDays(task.dueInDays)

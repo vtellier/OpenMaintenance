@@ -6,20 +6,12 @@
 
 import { describe, expect, it } from 'vitest'
 import {
-  formatDate,
   formatTime,
   formatNumber,
   formatFileSize,
   formatHours,
   type Locale,
 } from '@/lib/locale'
-
-// Helper to run a formatter with a specific locale
-function withLocale<T>(locale: Locale, fn: () => T): T {
-  // These tests verify the formatter API, not the detection logic
-  // The formatters should accept a Locale parameter
-  return fn()
-}
 
 // Test locales
 const TEST_LOCALES: Locale[] = [
@@ -33,68 +25,8 @@ const TEST_LOCALES: Locale[] = [
   { language: 'es', region: 'MX' },
 ]
 
-// Test date: April 24, 2025 (a Thursday)
-const TEST_DATE = new Date('2025-04-24T12:30:00Z')
-
 // Test time: 14:30 (2:30 PM)
-const TEST_TIME = new Date('2025-04-24T14:30:00Z')
-
-describe('formatDate', () => {
-  it('formats dates with month in letters for all 8 locales', () => {
-    // en-US: Apr 24, 2025 (month first)
-    // en-GB: 24 Apr 2025 (day first)
-    // en-FR: Apr 24, 2025 (English language, France region - uses language order)
-    // fr-FR: 24 avr. 2025 (day first, French month)
-    // fr-CA: 24 avr. 2025 (day first, French month)
-    // fr-US: 24 avr. 2025 (unknown pair - date keeps language words, English order? No - French order)
-    // es-ES: 24 abr 2025 (day first, Spanish month)
-    // es-MX: 24 abr 2025 (day first, Spanish month)
-    
-    // Test that all locales produce a string
-    for (const locale of TEST_LOCALES) {
-      const result = formatDate(TEST_DATE, locale)
-      expect(typeof result).toBe('string')
-      expect(result.length).toBeGreaterThan(0)
-      // Should contain month letters (not numeric)
-      expect(result).toMatch(/[A-Za-z]/)
-    }
-  })
-
-  it('formats en-US as month-first with abbreviated month', () => {
-    const result = formatDate(TEST_DATE, { language: 'en', region: 'US' })
-    // Should be like "Apr 24, 2025" or "April 24, 2025"
-    expect(result).toMatch(/^Apr\s+24/)
-  })
-
-  it('formats fr-FR with day-first and French month', () => {
-    const result = formatDate(TEST_DATE, { language: 'fr', region: 'FR' })
-    // Should be like "24 avr. 2025"
-    expect(result).toMatch(/^24\s+avr/)
-  })
-
-  it('formats es-ES with day-first and Spanish month', () => {
-    const result = formatDate(TEST_DATE, { language: 'es', region: 'ES' })
-    // Should be like "24 abr 2025"
-    expect(result).toMatch(/^24\s+abr/)
-  })
-
-  it('handles unknown pair fr-US: keeps French words with French order', () => {
-    const result = formatDate(TEST_DATE, { language: 'fr', region: 'US' })
-    // For unknown pair, date keeps the language's words and order
-    // French order is day-first, French month
-    expect(result).toMatch(/^24\s+avr/)
-  })
-
-  it('formats en-FR with valid output', () => {
-    const result = formatDate(TEST_DATE, { language: 'en', region: 'FR' })
-    // en-FR is a known locale in modern Intl, uses French date order (day-first)
-    expect(typeof result).toBe('string')
-    expect(result.length).toBeGreaterThan(0)
-    expect(result).toMatch(/[A-Za-z]/)
-    expect(result).toMatch(/24/)
-    expect(result).toMatch(/Apr/)
-  })
-})
+const TEST_TIME = new Date(2025, 3, 24, 14, 30)
 
 describe('formatTime', () => {
   it('formats times for all 8 locales', () => {
@@ -103,6 +35,10 @@ describe('formatTime', () => {
       expect(typeof result).toBe('string')
       expect(result.length).toBeGreaterThan(0)
     }
+  })
+
+  it('shows a time in the user\'s timezone', () => {
+    expect(formatTime(new Date(2025, 3, 24, 9, 5), { language: 'en', region: 'US' })).toMatch(/^9:05\sAM$/)
   })
 
   it('formats en-US time (12-hour format)', () => {
@@ -130,14 +66,22 @@ describe('formatTime', () => {
 
 describe('formatNumber', () => {
   it('formats numbers with region separators for all 8 locales', () => {
-    const testNumber = 1234567.89
-    for (const locale of TEST_LOCALES) {
-      const result = formatNumber(testNumber, locale)
-      expect(typeof result).toBe('string')
-      expect(result.length).toBeGreaterThan(0)
-      // Should contain digits
-      expect(result).toMatch(/\d/)
-    }
+    expect(TEST_LOCALES.map(locale => formatNumber(1234567.89, locale))).toEqual([
+      '1,234,567.89',
+      '1,234,567.89',
+      '1\u202f234\u202f567,89',
+      '1\u202f234\u202f567,89',
+      '1\u00a0234\u00a0567,89',
+      '1,234,567.89',
+      '1.234.567,89',
+      '1,234,567.89',
+    ])
+  })
+
+  it('takes a region outside the six of the menus from its main language when the pair is unknown', () => {
+    expect(formatNumber(12500, { language: 'es', region: 'CA' })).toBe('12,500')
+    expect(formatNumber(12500, { language: 'en', region: 'DE' })).toBe('12.500')
+    expect(formatNumber(12500, { language: 'fr', region: 'EG' })).toBe('12,500')
   })
 
   it('formats en-US with comma separator', () => {
@@ -147,7 +91,7 @@ describe('formatNumber', () => {
 
   it('formats fr-FR with space separator', () => {
     const result = formatNumber(1234567.89, { language: 'fr', region: 'FR' })
-    expect(result).toMatch(/1[\s\u00A0]234[\s\u00A0]567/)
+    expect(result).toBe('1\u202f234\u202f567,89')
   })
 
   it('formats es-ES with dot separator', () => {
@@ -165,26 +109,17 @@ describe('formatNumber', () => {
   it('handles unknown pair en-FR: uses region main locale (fr-FR) for number', () => {
     const result = formatNumber(1234567.89, { language: 'en', region: 'FR' })
     // Should use FR format (space separator)
-    expect(result).toMatch(/1[\s\u00A0]234[\s\u00A0]567/)
+    expect(result).toBe('1\u202f234\u202f567,89')
   })
 })
 
 describe('formatFileSize', () => {
   it('formats file sizes with no-break space before unit for all 8 locales', () => {
-    const testSizes = [
-      { bytes: 1024, expected: 'KB' },
-      { bytes: 1024 * 1024, expected: 'MB' },
-      { bytes: 1024 * 1024 * 1024, expected: 'GB' },
-    ]
-
+    const units = { en: ['KB', 'MB', 'GB'], fr: ['Ko', 'Mo', 'Go'], es: ['KB', 'MB', 'GB'] }
     for (const locale of TEST_LOCALES) {
-      for (const { bytes } of testSizes) {
-        const result = formatFileSize(bytes, locale)
-        expect(typeof result).toBe('string')
-        expect(result.length).toBeGreaterThan(0)
-        // Should contain a number and unit
-        expect(result).toMatch(/\d/)
-      }
+      units[locale.language].forEach((unit, i) => {
+        expect(formatFileSize(1024 ** (i + 1), locale)).toMatch(new RegExp(`^1[.,]0\u00a0${unit}$`))
+      })
     }
   })
 
@@ -206,9 +141,7 @@ describe('formatFileSize', () => {
   })
 
   it('handles unknown pair fr-US: uses region main locale for file size number', () => {
-    const result = formatFileSize(1024 * 1024, { language: 'fr', region: 'US' })
-    // Should use US format for the number part
-    expect(result).toMatch(/1/)
+    expect(formatFileSize(1024 * 1024, { language: 'fr', region: 'US' })).toBe('1.0\u00a0Mo')
   })
 })
 
@@ -237,14 +170,14 @@ describe('formatHours', () => {
     const result = formatHours(1234.5, { language: 'en', region: 'US' })
     expect(result).toMatch(/1,235/)
     // Uses no-break space before h
-    expect(result).toMatch(/[\s\u00A0]h/)
+    expect(result).toMatch(/\u00a0h$/)
   })
 
   it('formats fr-FR with space separator for thousands', () => {
     const result = formatHours(1234.5, { language: 'fr', region: 'FR' })
     expect(result).toMatch(/1[\s\u00A0]235/)
     // No-break space before h
-    expect(result).toMatch(/[\s\u00A0]h/)
+    expect(result).toMatch(/\u00a0h$/)
   })
 
   it('formats es-ES with dot separator for thousands', () => {
@@ -252,14 +185,14 @@ describe('formatHours', () => {
     // 1234.5 rounds to 1235, which is < 10000 so no thousands separator in es-ES
     expect(result).toMatch(/1235/)
     // Uses no-break space before h
-    expect(result).toMatch(/[\s\u00A0]h/)
+    expect(result).toMatch(/\u00a0h$/)
   })
 
   it('formats es-ES with dot separator for larger thousands', () => {
     const result = formatHours(12345.5, { language: 'es', region: 'ES' })
     // 12345.5 rounds to 12346, which should have dot separator
     expect(result).toMatch(/12\.346/)
-    expect(result).toMatch(/[\s\u00A0]h/)
+    expect(result).toMatch(/\u00a0h$/)
   })
 
   it('handles unknown pair fr-US: uses region main locale (en-US) for hour number', () => {
@@ -282,15 +215,9 @@ describe('formatHours', () => {
 
 describe('unknown-pair rule', () => {
   // The unknown-pair rule: for a pair Intl does not know (e.g., fr-US):
-  // - numbers and times use the region's own main locale
-  // - dates keep the language's words and order
+  // - numbers and times use the region's own main locale; the dates are in
+  //   calendar-date-locale.test.ts
   
-  it('fr-US pair: date keeps French words (avr) and French order (day-first)', () => {
-    const dateResult = formatDate(TEST_DATE, { language: 'fr', region: 'US' })
-    expect(dateResult).toMatch(/^24/)
-    expect(dateResult).toMatch(/avr/)
-  })
-
   it('fr-US pair: number uses US format (comma)', () => {
     const numberResult = formatNumber(1234567, { language: 'fr', region: 'US' })
     expect(numberResult).toMatch(/1,234,567/)
@@ -303,9 +230,7 @@ describe('unknown-pair rule', () => {
   })
 
   it('fr-US pair: file size number uses US format', () => {
-    const sizeResult = formatFileSize(1024 * 1024, { language: 'fr', region: 'US' })
-    // Should use US number format
-    expect(sizeResult).toMatch(/1/)
+    expect(formatFileSize(1536, { language: 'fr', region: 'US' })).toBe('1.5\u00a0Ko')
   })
 
   it('fr-US pair: hours number uses US format', () => {
@@ -313,21 +238,7 @@ describe('unknown-pair rule', () => {
     expect(hoursResult).toMatch(/1,234/)
   })
 
-  it('en-FR pair: produces valid output (en-FR is known)', () => {
-    // en-FR is a known locale in modern Intl implementations
-    const dateResult = formatDate(TEST_DATE, { language: 'en', region: 'FR' })
-    expect(typeof dateResult).toBe('string')
-    expect(dateResult.length).toBeGreaterThan(0)
-    // en-FR with known locale uses French date order (day-first)
-    expect(dateResult).toMatch(/24/)
-    expect(dateResult).toMatch(/Apr/)
-  })
-
-  it('en-FR pair: number uses valid format', () => {
-    // en-FR is known, so it uses its own format
-    const numberResult = formatNumber(1234567, { language: 'en', region: 'FR' })
-    expect(typeof numberResult).toBe('string')
-    expect(numberResult.length).toBeGreaterThan(0)
-    expect(numberResult).toMatch(/\d/)
+  it('en-FR pair: numbers are written as in France', () => {
+    expect(formatNumber(1234567, { language: 'en', region: 'FR' })).toBe('1\u202f234\u202f567')
   })
 })

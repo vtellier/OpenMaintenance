@@ -8,7 +8,7 @@ import { comingUpTimeline } from '@/lib/comingUp'
 import { dueLine } from '@/lib/dashboard'
 import { dueTimingText } from '@/lib/dueTiming'
 import { formatHours } from '@/lib/format'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { formatCalendarDate } from '@/lib/locale'
 import { overdueCountText, seeMoreText } from '@/lib/doNext'
 import { cardDueSoonText, cardStatusLine, groupHeaderLine } from '@/lib/equipmentCard'
 import type { CardTask } from '@/lib/equipmentCard'
@@ -153,10 +153,8 @@ describe.each(LANGUAGES)('due texts in $locale', language => {
     i18n.loadAndActivate({ locale: language.locale, messages: language.messages })
   })
 
-  const [lang, region] = language.locale.split('-')
-  const locale = { language: lang, region } as NonNullable<Parameters<typeof timingText>[1]>['locale']
   const overdue = (task: TimingInput, totalHours = false) =>
-    timingText({ dueStatus: 'overdue', nextDueDate: DATE, ...task }, { now: NOW, locale, totalHours })
+    timingText({ dueStatus: 'overdue', nextDueDate: DATE, ...task }, { now: NOW, totalHours })
 
   it('says how many days late a task is, with its plural forms', () => {
     expect(COUNTS.map(n => dueTimingText({ dueTrigger: 'months', dueInDays: -n }))).toEqual(language.daysLate)
@@ -212,7 +210,7 @@ describe.each(LANGUAGES)('due texts in $locale', language => {
 
 const TODAY = '2026-03-15'
 const LATER = '2026-04-20'
-const shown = (date: string) => formatCalendarDate(date, NOW, detectLocale())
+const later = (language: 'en' | 'fr' | 'es', region: string) => formatCalendarDate(LATER, NOW, { language, region })
 
 interface Composite {
   locale: string
@@ -235,12 +233,12 @@ const COMPOSITES: Composite[] = [
     dueSoonLine: `Due soon — in ${h(80)}`,
     incompleteLine: 'May be overdue — no expiry date',
     okLine: 'OK',
-    statuses: ['Overdue, 3 days late', `Due soon, Expires ${shown(LATER)}`, 'May be overdue', `OK, ${shown(LATER)}`],
+    statuses: ['Overdue, 3 days late', `Due soon, Expires ${later('en', 'US')}`, 'May be overdue', `OK, ${later('en', 'US')}`],
     stillDaysLate: ['Still 1 day late', 'Still 2 days late', 'Still 1,000,000 days late'],
     stillExpired: ['Still expired 1 day ago', 'Still expired 2 days ago', 'Still expired 1,000,000 days ago'],
     still: ['Still due today', 'Still expires today', `Still ${h(5)} over`, 'Still due now'],
-    next: [`Next: ${shown(LATER)} or ${h(612)}`, `Next: ${shown(LATER)}`, `Next: ${h(612)}`],
-    dateOrHours: `${shown(LATER)} or ${h(40)}`,
+    next: [`Next: ${later('en', 'US')} or ${h(612)}`, `Next: ${later('en', 'US')}`, `Next: ${h(612)}`],
+    dateOrHours: `${later('en', 'US')} or ${h(40)}`,
   },
   {
     locale: 'fr-FR',
@@ -248,14 +246,14 @@ const COMPOSITES: Composite[] = [
     dueSoonLine: `Bientôt dû — dans ${h(80)}`,
     incompleteLine: "Peut être en retard — pas de date d'expiration",
     okLine: 'OK',
-    statuses: ['En retard, 3 jours en retard', `Bientôt dû, Expire le ${shown(LATER)}`, 'Peut être en retard', `OK, ${shown(LATER)}`],
+    statuses: ['En retard, 3 jours en retard', `Bientôt dû, Expire le ${later('fr', 'FR')}`, 'Peut être en retard', `OK, ${later('fr', 'FR')}`],
     stillDaysLate: ['Toujours en retard de 1 jour', 'Toujours en retard de 2 jours', 'Toujours en retard de 1\u202f000\u202f000 de jours'],
     stillExpired: ['Toujours expiré depuis 1 jour', 'Toujours expiré depuis 2 jours', 'Toujours expiré depuis 1\u202f000\u202f000 de jours'],
     still: ["Toujours à faire aujourd'hui", "Expire toujours aujourd'hui", `Toujours en retard de ${h(5)}`, 'Toujours à faire maintenant'],
     next: [
-      `Prochaine échéance : ${shown(LATER)} ou ${h(612)}`, `Prochaine échéance : ${shown(LATER)}`, `Prochaine échéance : ${h(612)}`,
+      `Prochaine échéance : ${later('fr', 'FR')} ou ${h(612)}`, `Prochaine échéance : ${later('fr', 'FR')}`, `Prochaine échéance : ${h(612)}`,
     ],
-    dateOrHours: `${shown(LATER)} ou ${h(40)}`,
+    dateOrHours: `${later('fr', 'FR')} ou ${h(40)}`,
   },
   {
     locale: 'es-ES',
@@ -263,14 +261,14 @@ const COMPOSITES: Composite[] = [
     dueSoonLine: `Próximo a vencer — en ${h(80)}`,
     incompleteLine: 'Puede estar en retraso — sin fecha de caducidad',
     okLine: 'OK',
-    statuses: ['En retraso, 3 días de retraso', `Próximo a vencer, Caduca el ${shown(LATER)}`, 'Puede estar en retraso', `OK, ${shown(LATER)}`],
+    statuses: ['En retraso, 3 días de retraso', `Próximo a vencer, Caduca el ${later('es', 'ES')}`, 'Puede estar en retraso', `OK, ${later('es', 'ES')}`],
     stillDaysLate: ['Todavía 1 día de retraso', 'Todavía 2 días de retraso', 'Todavía 1.000.000 de días de retraso'],
     stillExpired: ['Sigue caducado desde hace 1 día', 'Sigue caducado desde hace 2 días', 'Sigue caducado desde hace 1.000.000 de días'],
     still: ['Todavía vence hoy', 'Todavía caduca hoy', `Todavía ${h(5)} de retraso`, 'Todavía vence ahora'],
     next: [
-      `Próximo vencimiento: ${shown(LATER)} o ${h(612)}`, `Próximo vencimiento: ${shown(LATER)}`, `Próximo vencimiento: ${h(612)}`,
+      `Próximo vencimiento: ${later('es', 'ES')} o ${h(612)}`, `Próximo vencimiento: ${later('es', 'ES')}`, `Próximo vencimiento: ${h(612)}`,
     ],
-    dateOrHours: `${shown(LATER)} o ${h(40)}`,
+    dateOrHours: `${later('es', 'ES')} o ${h(40)}`,
   },
 ]
 

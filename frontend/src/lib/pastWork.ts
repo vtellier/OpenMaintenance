@@ -1,5 +1,5 @@
 import type { CalendarDate } from '@/lib/calendar-date'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { formatCalendarDate } from '@/lib/locale'
 import { interventionReadingsText } from '@/lib/format'
 import { backHref } from '@/lib/navigation'
 import { taskBackLabel } from '@/lib/taskPage'
@@ -18,7 +18,7 @@ export const PAST_WORK_LOAD_ERROR = 'Could not load the job. Try again.'
  * (doc/gui/history.md, "Past-work page").
  */
 export function doneOnText(inv: { taskId?: number | null, date?: CalendarDate | null }, now: Date = new Date()): string {
-  const done = 'Done on ' + formatCalendarDate(inv.date, now, detectLocale())
+  const done = 'Done on ' + formatCalendarDate(inv.date, now)
   return inv.taskId == null ? done + ' · one-off repair' : done
 }
 
@@ -46,7 +46,7 @@ export function pastWorkFacts(
   if (reading !== '') facts.push({ label: 'Hour meter', value: reading })
   if (inv.location) facts.push({ label: 'Place', value: inv.location })
   if (inv.performedBy) facts.push({ label: 'Done by', value: inv.performedBy })
-  if (inv.expiryDate) facts.push({ label: 'New expiry date', value: formatCalendarDate(inv.expiryDate, now, detectLocale()) })
+  if (inv.expiryDate) facts.push({ label: 'New expiry date', value: formatCalendarDate(inv.expiryDate, now) })
   return facts
 }
 

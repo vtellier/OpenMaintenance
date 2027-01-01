@@ -3,14 +3,18 @@
  */
 
 import { i18n } from '@lingui/core'
+import { isCalendarDate, type CalendarDate } from '@/lib/calendar-date'
 
 // The languages the app supports.
 export const SUPPORTED_LANGUAGES = ['en', 'fr', 'es'] as const
 export type Language = typeof SUPPORTED_LANGUAGES[number]
 
-// The regions the app supports.
-export const SUPPORTED_REGIONS = ['US', 'GB', 'FR', 'CA', 'ES', 'MX'] as const
-export type Region = typeof SUPPORTED_REGIONS[number]
+// A region is an ISO 3166-1 alpha-2 code; the server refuses the ones that are not in the table.
+export type Region = string
+
+export function isRegion(value: string): boolean {
+  return /^[A-Z]{2}$/.test(value)
+}
 
 // The usual region for each language.
 export const LANGUAGE_REGION: Record<Language, Region> = {
@@ -19,17 +23,9 @@ export const LANGUAGE_REGION: Record<Language, Region> = {
   es: 'ES',
 }
 
-// The region's own main locale for the unknown-pair rule.
-// For a region, the main locale is the language associated with that region.
-// Conservative choice: use the region's most common language.
-// US -> en, GB -> en, FR -> fr, CA -> fr (French Canada), ES -> es, MX -> es
-export const REGION_LANGUAGE: Record<Region, Language> = {
-  US: 'en',
-  GB: 'en',
-  FR: 'fr',
-  CA: 'fr',
-  ES: 'es',
-  MX: 'es',
+// The region's main language in CLDR, for the unknown-pair rule.
+function regionLanguage(region: Region): string {
+  return new Intl.Locale(`und-${region}`).maximize().language
 }
 
 // Storage keys for the browser's saved choices.
@@ -91,7 +87,7 @@ export function getStoredRegion(): Region | null {
   if (typeof localStorage === 'undefined') return null
   const stored = localStorage.getItem(REGION_STORAGE_KEY)
   if (stored === null) return null
-  return SUPPORTED_REGIONS.includes(stored as Region) ? (stored as Region) : null
+  return isRegion(stored) ? stored : null
 }
 
 /**
@@ -159,8 +155,8 @@ export function detectBrowserRegion(browserLanguages?: string[]): Region | null 
   const languages = browserLanguages ?? (typeof navigator !== 'undefined' ? navigator.languages : [])
   for (const tag of languages) {
     const region = getRegionFromTag(tag)
-    if (region && SUPPORTED_REGIONS.includes(region as Region)) {
-      return region as Region
+    if (region && isRegion(region)) {
+      return region
     }
   }
   return null
@@ -248,6 +244,12 @@ export function prepareLanguageChange(language: Language): void {
   if (typeof document !== 'undefined') {
     document.documentElement.lang = language
   }
+}
+
+// localeInLanguage returns the locale of a language with the saved region.
+export function localeInLanguage(language: Language): DetectedLocale {
+  const region = getStoredRegion() ?? LANGUAGE_REGION[language]
+  return { language, region, bcp47: `${language}-${region}` }
 }
 
 // getEffectiveLocale returns the locale to use, applying account/browser precedence.
@@ -359,7 +361,7 @@ export function prepareAccountLanguageChange(accountLocale: AccountLocale): Dete
 export function activeLocale(): Locale {
   const [subtag, region] = i18n.locale.split('-')
   const language = SUPPORTED_LANGUAGES.find(l => l === subtag) ?? 'en'
-  return { language, region: SUPPORTED_REGIONS.find(r => r === region) ?? LANGUAGE_REGION[language] }
+  return { language, region: region !== undefined && isRegion(region) ? region : LANGUAGE_REGION[language] }
 }
 
 export function compareNames(a: string | null | undefined, b: string | null | undefined, options?: Intl.CollatorOptions): number {
@@ -367,51 +369,14 @@ export function compareNames(a: string | null | undefined, b: string | null | un
 }
 
 /**
- * Check if a BCP 47 locale tag is known/supported by Intl.
- * Returns true if the locale is supported, false if Intl silently falls back.
- * 
- * Conservative approach: a locale is "known" if Intl resolves it to the same
- * language-region pair (or keeps the region). If the region is dropped or
- * the language changes, it's not a known pair.
+ * Whether Intl has the pair: it silently drops the region of one it does not
+ * know, such as fr-US.
  */
 function isLocaleKnown(bcp47: string): boolean {
   try {
-    const formatter = new Intl.DateTimeFormat(bcp47, { year: 'numeric', month: 'numeric', day: 'numeric' })
-    const resolved = formatter.resolvedOptions().locale
-    
-    // Parse the requested locale
-    const requestedParts = bcp47.split('-')
-    const requestedLang = requestedParts[0]
-    const requestedRegion = requestedParts.length > 1 ? requestedParts[1] : null
-    
-    // Parse the resolved locale
-    const resolvedParts = resolved.split('-')
-    const resolvedLang = resolvedParts[0]
-    const resolvedRegion = resolvedParts.length > 1 ? resolvedParts[1] : null
-    
-    // The locale is known if:
-    // 1. The language matches, AND
-    // 2. Either no region was requested, OR the resolved locale has a region
-    //    (it may be different due to canonicalization, but as long as there's a region, it's known)
-    // 
-    // Actually, for our purposes, we need to detect when Intl silently substitutes
-    // a different region's conventions. The spec says: "When Intl does not know the pair"
-    // 
-    // Conservative choice: check if the resolved locale has the same language AND
-    // if a region was requested, check if the resolved locale also has a region.
-    // If the region is dropped (e.g., fr-US -> fr), it's not known.
-    
-    if (requestedLang !== resolvedLang) {
-      return false
-    }
-    
-    // If we requested a region but the resolved locale doesn't have one,
-    // the pair is not known (Intl fell back to language-only)
-    if (requestedRegion !== null && resolvedRegion === null) {
-      return false
-    }
-    
-    return true
+    const [language, region] = bcp47.split('-')
+    const resolved = new Intl.DateTimeFormat(bcp47).resolvedOptions().locale.split('-')
+    return resolved[0] === language && (region === undefined || resolved[1] !== undefined)
   } catch {
     return false
   }
@@ -439,9 +404,8 @@ function numberLocale(locale: Locale): string {
   if (isLocaleKnown(bcp47)) {
     return bcp47
   }
-  // Unknown pair: use region's main locale
-  const regionLang = REGION_LANGUAGE[locale.region]
-  return `${regionLang}-${locale.region}`
+  // Unknown pair: use region's main locale, in Latin digits
+  return `${regionLanguage(locale.region)}-${locale.region}-u-nu-latn`
 }
 
 /**
@@ -451,28 +415,16 @@ function numberLocale(locale: Locale): string {
 export const NBSP = '\u00A0'
 
 /**
- * Format a date with month in letters, using the locale's order.
- * The year is included following the existing year rule from gui/design.md:
- * - Year is shown when the date is not in the current year
- * - Year is shown for dates in the next 120 days across New Year
- * 
- * However, for this slice, we keep it simple: always show day and month with letters.
- * The existing year rule is applied at a higher level.
+ * A day, the month in letters and the year, in the locale's order. For a
+ * calendar date that may leave its year out, use formatCalendarDate.
  */
-export function formatDate(date: Date, locale: Locale): string {
-  const effectiveLocale = dateLocale(locale)
-  
-  // Use month: 'short' for abbreviated month name (Apr, avr., abr)
-  // Use day: 'numeric' for day of month
-  // We want the format to follow the locale's order
-  const formatter = new Intl.DateTimeFormat(effectiveLocale, {
+export function formatDate(date: Date, locale: Locale = activeLocale()): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC', // Calendar dates are timezone-safe
-  })
-  
-  return formatter.format(date)
+  }).format(date)
 }
 
 /**
@@ -480,7 +432,7 @@ export function formatDate(date: Date, locale: Locale): string {
  * Example: "Thursday, December 24" for en-US, "jeudi 24 décembre" for fr-FR.
  * Calendar dates are timezone-safe (interpreted at UTC midnight).
  */
-export function formatLongDate(date: Date, locale: Locale): string {
+export function formatLongDate(date: Date, locale: Locale = activeLocale()): string {
   const effectiveLocale = dateLocale(locale)
   
   const formatter = new Intl.DateTimeFormat(effectiveLocale, {
@@ -500,7 +452,7 @@ export function formatMonth(date: Date, locale: Locale = activeLocale()): string
 /**
  * Format a time using the locale's conventions.
  */
-export function formatTime(date: Date, locale: Locale): string {
+export function formatTime(date: Date, locale: Locale = activeLocale()): string {
   const effectiveLocale = numberLocale(locale)
   
   // Use short time format which includes hours and minutes
@@ -508,7 +460,6 @@ export function formatTime(date: Date, locale: Locale): string {
     hour: 'numeric',
     minute: '2-digit',
     hour12: undefined, // Let the locale decide
-    timeZone: 'UTC',
   })
   
   return formatter.format(date)
@@ -533,7 +484,7 @@ export function formatNumber(value: number, locale: Locale = activeLocale()): st
 
 /**
  * Unit prefixes for file sizes in different locales.
- * Conservative choice: use standard IEC prefixes.
+ * The same units as the equipment report (doc/gui/report.md).
  * For English: KB, MB, GB
  * For French: Ko, Mo, Go  
  * For Spanish: KB, MB, GB (same as English, as per existing report)
@@ -588,94 +539,30 @@ export function formatHours(hours: number | null | undefined, locale: Locale = a
 }
 
 /**
- * Calendar date type: a day on the calendar as 'YYYY-MM-DD'.
- * This is imported here to avoid circular dependencies with calendar-date.ts.
- */
-export type CalendarDate = string
-
-/**
  * Text shown for a calendar date using the locale's format and month names.
  * The month is always in letters, in the locale's order, and the year follows
  * the rule from gui/design.md: shown when the date is not in the current year,
  * or when it is more than 120 days ahead across New Year. Calendar dates are
  * timezone-safe: they are always interpreted at UTC midnight. '' when there
  * is none.
- * 
- * This is the locale-aware version for slice 2A of issue #389.
- * 
- * @param date - The calendar date as 'YYYY-MM-DD'
- * @param now - The reference date for determining the current year (defaults to now)
- * @param locale - The locale to use for formatting (defaults to English/US if not provided)
- * @returns The formatted date string
  */
 export function formatCalendarDate(
   date: CalendarDate | null | undefined,
   now: Date = new Date(),
-  locale?: Locale,
+  locale: Locale = activeLocale(),
 ): string {
-  // Default to English/US if no locale provided
-  const effectiveLocale: Locale = locale ?? { language: 'en', region: 'US' }
-  if (date == null || !isValidCalendarDate(date)) return ''
-  
-  // Convert calendar date to Date at UTC midnight for timezone safety
+  if (date == null || !isCalendarDate(date)) return ''
+
   const utcDate = new Date(date + 'T00:00:00Z')
-  
-  // Get the effective locale string for date formatting
-  const effectiveLocaleString = dateLocale(effectiveLocale)
-  
-  // Get the year from the calendar date (UTC to ensure timezone safety)
-  const dateYear = utcDate.getUTCFullYear()
-  const nowYear = now.getFullYear()
-  
-  // Check if the date is in the current calendar year
-  if (dateYear === nowYear) {
-    // Same year - don't show year
-    const formatter = new Intl.DateTimeFormat(effectiveLocaleString, {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    })
-    return formatter.format(utcDate)
-  }
-  
-  // Different year - check the 120-day rule
-  // Count whole days from the local today (using UTC to avoid timezone shifts)
-  const nowAtMidnight = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
-  const dateAtMidnight = Date.UTC(dateYear, utcDate.getUTCMonth(), utcDate.getUTCDate())
-  const gap = Math.round((dateAtMidnight - nowAtMidnight) / (24 * 60 * 60 * 1000))
-  
-  if (gap > 0 && gap <= 120) {
-    // Date is within the next 120 days across New Year - don't show year
-    const formatter = new Intl.DateTimeFormat(effectiveLocaleString, {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    })
-    return formatter.format(utcDate)
-  }
-  
-  // Show year
-  const formatter = new Intl.DateTimeFormat(effectiveLocaleString, {
+  // Whole days from the local today to the date
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const gap = Math.round((utcDate.getTime() - today) / (24 * 60 * 60 * 1000))
+  const showYear = utcDate.getUTCFullYear() !== now.getFullYear() && !(gap > 0 && gap <= 120)
+
+  return new Intl.DateTimeFormat(dateLocale(locale), {
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
+    year: showYear ? 'numeric' : undefined,
     timeZone: 'UTC',
-  })
-  return formatter.format(utcDate)
-}
-
-/**
- * Check if a string is a valid calendar date in 'YYYY-MM-DD' format.
- */
-function isValidCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
-  const d = new Date(value + 'T00:00:00Z')
-  return !isNaN(d.getTime()) && formatCalendarDateAsString(d) === value
-}
-
-/**
- * Format a Date at UTC midnight as 'YYYY-MM-DD'.
- */
-function formatCalendarDateAsString(d: Date): string {
-  return d.toISOString().substring(0, 10)
+  }).format(utcDate)
 }

@@ -76,10 +76,9 @@ describe('time left in French', () => {
   })
 
   it('says when a task that is not due comes next', () => {
-    const locale = { language: 'fr', region: 'FR' } as const
     const task = { dueStatus: 'ok', dueTrigger: 'months', dueInDays: 12, nextDueDate: '2026-07-04' } as const
-    expect(timingText(task, { now: NOW, locale })).toMatchObject({ short: '4 juil.', long: 'Prochaine échéance le 4 juil., dans 12 jours.' })
-    expect(timingText({ ...task, dueTrigger: 'expiry', dueInDays: 90 }, { now: NOW, locale }))
+    expect(timingText(task, { now: NOW })).toMatchObject({ short: '4 juil.', long: 'Prochaine échéance le 4 juil., dans 12 jours.' })
+    expect(timingText({ ...task, dueTrigger: 'expiry', dueInDays: 90 }, { now: NOW }))
       .toMatchObject({ short: 'Expire le 4 juil.', long: 'Expire le 4 juil., dans 3 mois.' })
     expect(timingText({ dueStatus: 'ok', dueTrigger: 'hours', dueInHours: 2, nextDueHours: 630 }, { totalHours: true }))
       .toMatchObject({

@@ -1,6 +1,6 @@
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { formatCalendarDate } from '@/lib/locale'
 import { nextDateAndHoursText } from '@/lib/dueText'
 import { formatHours, responseOf, signedOutMessage } from '@/lib/format'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
@@ -84,7 +84,7 @@ function resultLineKey(intervention: Intervention): string {
  */
 export function nextDateText(task: TaskRow, now: Date = new Date()): string | null {
   if (task.dueStatus === 'overdue') return stillOverdueText(task)
-  const date = formatCalendarDate(task.nextDueDate, now, detectLocale())
+  const date = formatCalendarDate(task.nextDueDate, now)
   const hours = formatHours(task.nextDueHours)
   if (date !== '' || hours !== '') return nextDateAndHoursText(date, hours)
   return timingText(task, { now })?.short ?? null

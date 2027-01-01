@@ -1,6 +1,6 @@
 import { Icon } from '@/components/icons'
 import { PhotoCount } from '@/components/PhotoCount'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { formatCalendarDate } from '@/lib/locale'
 import { photoThumbnailUrl } from '@/lib/photos'
 import type { InterventionRow } from '@/lib/rows'
 
@@ -49,7 +49,7 @@ export function HistoryRow({ inv, title, subtitle, reading, place, by, href, onO
       {reading !== undefined && <span className="history-item__reading">{reading}</span>}
       {place !== undefined && <span className="history-item__place">{place}</span>}
       {by !== undefined && <span className="history-item__by">{by}</span>}
-      <span className="history-item__date">{formatCalendarDate(inv.date, undefined, detectLocale())}</span>
+      <span className="history-item__date">{formatCalendarDate(inv.date)}</span>
     </a>
   )
 }

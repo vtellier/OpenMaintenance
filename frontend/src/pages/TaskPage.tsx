@@ -16,7 +16,7 @@ import { Photos } from '@/components/Photos'
 import { TaskFormModal } from '@/components/TaskFormModal'
 import { useSetAsideActions } from '@/hooks/useSetAsideActions'
 import { apiToday, today } from '@/lib/calendar-date'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { formatCalendarDate } from '@/lib/locale'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
 import { responseOf, formatHours } from '@/lib/format'
@@ -547,7 +547,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
             {!outOfService && task.nextDueDate != null && (
               <div className="facts__row">
                 <span>{task.kind === 'expiry' ? 'Expires on' : 'Next by date'}</span>
-                {formatCalendarDate(task.nextDueDate, undefined, detectLocale())}
+                {formatCalendarDate(task.nextDueDate)}
               </div>
             )}
             {!outOfService && task.nextDueHours != null && (
@@ -576,7 +576,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                 </span>
                 <span className="list-row__text">
                   <span className="list-row__title">
-                    {formatCalendarDate(inv.date, undefined, detectLocale())}{inv.hoursAt != null ? ` at ${formatHours(inv.hoursAt)}` : ''}
+                    {formatCalendarDate(inv.date)}{inv.hoursAt != null ? ` at ${formatHours(inv.hoursAt)}` : ''}
                   </span>
                   <span className="list-row__subtitle">{doneRowSubtitle(inv)}</span>
                 </span>

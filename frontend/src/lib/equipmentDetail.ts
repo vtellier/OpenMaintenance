@@ -1,7 +1,7 @@
 import type { Equipment } from '@generated/api/models/Equipment'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { Task } from '@generated/api/models/Task'
-import { compareNames, detectLocale, formatCalendarDate } from '@/lib/locale'
+import { compareNames, formatCalendarDate } from '@/lib/locale'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, isDecommissioned } from '@/lib/decommissioning'
 import { responseOf, formatHours } from '@/lib/format'
@@ -199,12 +199,12 @@ export function aboutRows(
 ): AboutRow[] {
   const rows: AboutRow[] = []
   if (eq.commissionedAt != null && eq.commissionedAt !== '') {
-    rows.push({ label: 'In service since', value: formatCalendarDate(eq.commissionedAt, undefined, detectLocale()) })
+    rows.push({ label: 'In service since', value: formatCalendarDate(eq.commissionedAt) })
   } else if (lacksStartingPoint) {
     rows.push({ label: 'In service since', value: 'Not given', action: { label: 'Give the date', href: giveDateHref } })
   }
   if (isDecommissioned(eq)) {
-    rows.push({ label: 'Out of service since', value: formatCalendarDate(eq.decommissionedAt, undefined, detectLocale()) })
+    rows.push({ label: 'Out of service since', value: formatCalendarDate(eq.decommissionedAt) })
   }
   if (eq.groupId != null && groupName != null) {
     rows.push({ label: 'Group', value: groupName })

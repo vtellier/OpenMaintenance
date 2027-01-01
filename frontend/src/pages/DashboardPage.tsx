@@ -17,7 +17,7 @@ import { SetAsideFormModal } from '@/components/SetAsideFormModal'
 import { SpaceSwitcher } from '@/components/SpaceSwitcher'
 import { Tour } from '@/components/Tour'
 import { apiToday, today, toApiDate } from '@/lib/calendar-date'
-import { detectLocale, formatLongDate } from '@/lib/locale'
+import { formatLongDate } from '@/lib/locale'
 import { comingUpLineLabel, comingUpTimeline, namedAxisMonths, textSideOf } from '@/lib/comingUp'
 import type { ComingUp, ComingUpAxis, ComingUpLine, ComingUpPeriod, ComingUpTask } from '@/lib/comingUp'
 import {
@@ -504,7 +504,7 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
           <div className="home-header__title">
             {spaceName !== null && <h1 className="home-header__name">{spaceName}</h1>}
             {headerSwitcher}
-            <p className="home-header__date">{formatLongDate(toApiDate(today()), detectLocale())}</p>
+            <p className="home-header__date">{formatLongDate(toApiDate(today()))}</p>
           </div>
           <HomeDrawing drawing={drawing} />
           {/* On a phone Settings is this gear; from 1024 px up it is a link of the top bar. */}

@@ -40,12 +40,11 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **Ages, time left, due texts** | ✅ Built | Whole messages with plural forms, French and Spanish "many" included |
 | **Sorting** | ✅ Built | Names sort by the language in use |
 | **Report and Markdown export** | ✅ Built | The report keeps its own formats, the export keeps `YYYY-MM-DD` |
-| **Regions** | Partly built | The app applies US, GB, FR, CA, ES and MX; any other region is read as the language's usual one |
+| **Regions** | ✅ Built | Every ISO 3166-1 alpha-2 region is applied |
 
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
-- The formats of the other regions
 - Server refusal codes and translated messages
 - Full translation of all screens, modals, messages
 - Settings UI for language and region
@@ -118,7 +117,7 @@ Everything goes through the browser's `Intl`, with the locale above.
 - **Ages and time left** ("12 days ago") are messages with a plural, and keep the limits of gui/design.md: days up to 60, then months.
 - **Names are sorted** by the rules of the language in use.
 - **A calendar date** is never moved by a timezone ([data-model.md](./data-model.md#calendar-dates-and-timestamps)).
-- **When `Intl` does not know the pair**, such as French with the United States, it silently uses the language's usual region. Numbers and times then use the region's own main locale (`en-US`), and dates keep the language's words and order.
+- **When `Intl` does not know the pair**, such as French with the United States, it silently uses the language's usual region. Numbers and times then use the region's own main locale, that of its main language in CLDR (`en-US`, `en-CA` for Canada), in Latin digits, and dates keep the language's words and order.
 - **The browser's date and number fields** are drawn by the browser, in its own language. The app cannot change them.
 
 ## Words

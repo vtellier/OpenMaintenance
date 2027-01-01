@@ -1,6 +1,6 @@
 import { compareCalendarDates } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
-import { detectLocale, formatCalendarDate, formatHours } from '@/lib/locale'
+import { formatCalendarDate, formatHours } from '@/lib/locale'
 import type { InterventionRow } from '@/lib/rows'
 
 // Hour-meter replacements: the exceptional interventions with a new counter's
@@ -40,6 +40,5 @@ export function replacementAfter<I extends ReplacementFields>(interventions: I[]
 /** The hint under Hours when the counter in use on the date was replaced since; null otherwise. */
 export function counterHint(interventions: (ReplacementFields & Pick<InterventionRow, 'hoursAt'>)[], equipmentId: number | null, date: CalendarDate | ''): string | null {
   const end = replacementAfter(interventions, equipmentId, date)
-  const locale = detectLocale()
-  return end && `Reading of the hour meter in use on that date, replaced on ${formatCalendarDate(end.date, undefined, locale)} at ${formatHours(end.hoursAt, locale)}.`
+  return end && `Reading of the hour meter in use on that date, replaced on ${formatCalendarDate(end.date)} at ${formatHours(end.hoursAt)}.`
 }

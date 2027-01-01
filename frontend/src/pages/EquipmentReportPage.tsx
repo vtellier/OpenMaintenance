@@ -4,7 +4,7 @@ import { apiConfig } from '@/api/config'
 import { useReorder } from '@/hooks/useReorder'
 import { browserStorage } from '@/lib/browserStorage'
 import { apiToday, today } from '@/lib/calendar-date'
-import { detectLocale, formatCalendarDate } from '@/lib/locale'
+import { formatCalendarDate } from '@/lib/locale'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { equipmentInterventions } from '@/lib/interventions'
 import { buildReport, clearReportPrefs, defaultReportPrefs, defaultReportTitle, interventionCountText, interventionDays, readReportPrefs, reportLoadError, reportSelectionText, reportShortcutDisabled, sortedOrder, storedTitle, writeReportPrefs } from '@/lib/report'
@@ -239,7 +239,7 @@ function ReportView({ slug, equipmentId, equipment, tasks, interventions }: Repo
                 {days.map(day => (
                   <label key={day.date} className="report-day">
                     <input type="checkbox" checked={prefs.days.includes(day.date)} onChange={() => toggleDay(day.date)} />
-                    <span className="export-task__name">{formatCalendarDate(day.date, undefined, detectLocale())}</span>
+                    <span className="export-task__name">{formatCalendarDate(day.date)}</span>
                     <span className="report-day__detail">{interventionCountText(day.count)}</span>
                     {day.labels && <span className="report-day__detail">{day.labels}</span>}
                   </label>
