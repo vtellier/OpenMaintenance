@@ -19,7 +19,7 @@
     "test:unit": "vitest run",
     "lingui:extract": "lingui extract",
     "lingui:compile": "lingui compile",
-    "lingui:check": "lingui check sync"
+    "lingui:check": "lingui check sync && node scripts/check-translations.mjs fr"
   },
   "dependencies": {
     "@lingui/core": "^6.0.0",

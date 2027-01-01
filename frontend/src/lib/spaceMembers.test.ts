@@ -86,13 +86,13 @@ describe('the member messages in French', () => {
 
   it('says what each action does in French', () => {
     expect(memberActionInfoOf('make-owner').confirmation?.text('bob', 'Our boat'))
-      .toBe("Faire de bob un propriétaire de Our boat ? Un propriétaire invite et retire des personnes, change les rôles, renomme l'espace et le supprime.")
+      .toBe("Faire de bob un propriétaire de Our boat\u00a0? Un propriétaire invite et retire des personnes, change les rôles, renomme l'espace et le supprime.")
     expect(memberActionInfoOf('make-member').label).toBe('Faire membre')
     expect(memberActionInfoOf('step-down').confirmation?.text('alice', 'Our boat'))
-      .toBe("Ne plus être propriétaire de Our boat ? Vous ne pourrez plus inviter de personnes, changer les rôles, renommer ni supprimer l'espace. Un autre propriétaire pourra vous redonner ce rôle.")
-    expect(memberActionInfoOf('remove').confirmation?.confirmLabel).toBe('Supprimer')
+      .toBe("Ne plus être propriétaire de Our boat\u00a0? Vous ne pourrez plus inviter de personnes, changer les rôles, renommer ni supprimer l'espace. Un autre propriétaire pourra vous redonner ce rôle.")
+    expect(memberActionInfoOf('remove').confirmation?.confirmLabel).toBe('Retirer')
     expect(memberActionInfoOf('remove').confirmation?.text('bob', 'Our boat'))
-      .toBe("Supprimer bob de Our boat ? bob perd l'accès aux données aussitôt, sur tous ses appareils. Les données sont conservées.")
+      .toBe("Retirer bob de Our boat\u00a0? bob perd l'accès aux données aussitôt, sur tous ses appareils. Les données sont conservées.")
     expect(lastOwnerLeaveMessage()).toBe("Vous êtes le dernier propriétaire. Nommez d'abord un autre propriétaire, ou supprimez l'espace.")
   })
 })

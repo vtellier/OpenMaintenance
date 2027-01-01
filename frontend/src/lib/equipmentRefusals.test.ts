@@ -25,9 +25,9 @@ describe('the equipment screens, in French', () => {
     const edit = (code: string) => saveEdit(editFormOf({ name: 'x' }), 1,
       { equipments: { updateEquipment: refuses(400, code) }, tasks: { listTasksByEquipment: async () => [] } }, true)
     expect(await edit('decommissioning_future'))
-      .toEqual({ error: 'La date « Hors service depuis » ne peut pas être dans le futur.' })
+      .toEqual({ error: 'La date «\u00a0Hors service depuis\u00a0» ne peut pas être dans le futur.' })
     expect(await edit('decommissioning_before_commissioning'))
-      .toEqual({ error: 'La date « Hors service depuis » ne peut pas précéder la date « En service depuis ».' })
+      .toEqual({ error: 'La date «\u00a0Hors service depuis\u00a0» ne peut pas précéder la date «\u00a0En service depuis\u00a0».' })
     expect(await edit('group_not_found')).toEqual({ error: 'Groupe introuvable' })
   })
 

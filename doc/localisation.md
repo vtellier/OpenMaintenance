@@ -1,6 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Sign-in, the account screens, Settings, spaces and AI agents became translatable in #392. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). Other screens are not translated yet, and many messages have no French or Spanish wording yet.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Sign-in, the account screens, Settings, spaces and AI agents became translatable in #392. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). French is complete since #395; many messages have no Spanish wording yet.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
@@ -76,11 +76,19 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 | **Spaces** | ✅ Built | The space page, members, invites and the delete page |
 | **AI agents** | ✅ Built | The access tokens and the steps to connect an agent |
 
+### What shipped in #395
+
+| Feature | Status | Notes |
+|---|---|---|
+| **French** | ✅ Built | Every message has its French wording, with no-break spaces before `: ; ? ! %` and inside « » |
+| **CI** | ✅ Built | Fails when a French message is missing or a plural lacks a French category |
+| **Phone layout** | ✅ Built | A browser test checks that nothing is cut off or overflows in French on the main screens, at 360 and 412 px |
+
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
 - Translation of the screens, modals and messages that #392, #393 and #394 do not cover
-- The French and Spanish wording of the messages that have none yet
+- The Spanish wording of the messages that have none yet
 - Settings UI for language and region
 
 ## Two settings
@@ -322,9 +330,9 @@ Each English term from the inventory above has exactly one French term for the a
 | **Expires today** | Expire aujourd'hui | — | Not in report |
 | **Expires {date}** | Expire le {date} | — | Not in report |
 | **No date yet** | Aucune date pour l'instant | — | Not in report |
-| **It may be overdue: the app doesn't know when it was last done** | Il peut être en retard : l'application ne sait pas quand il a été fait la dernière fois | — | Not in report |
-| **It may have expired: the app doesn't know its expiry date** | Il peut avoir expiré : l'application ne connaît pas sa date d'expiration | — | Not in report |
-| **It may be overdue: the app doesn't know the hour meter's reading** | Il peut être en retard : l'application ne connaît pas le relevé du compteur d'heures | — | Not in report |
+| **It may be overdue: the app doesn't know when it was last done** | Elle peut être en retard : l'application ne sait pas quand elle a été faite la dernière fois | — | Not in report |
+| **It may have expired: the app doesn't know its expiry date** | Elle peut avoir expiré : l'application ne connaît pas sa date d'expiration | — | Not in report |
+| **It may be overdue: the app doesn't know the hour meter's reading** | Elle peut être en retard : l'application ne connaît pas le relevé du compteur d'heures | — | Not in report |
 
 **French words to avoid:**
 - **Tâche/Job**: in domain, avoid Travail or Job for Task; on screen Job = Intervention. In report, Task = Tâche.

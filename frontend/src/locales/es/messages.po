@@ -1852,7 +1852,6 @@ msgstr "Restablecer la contraseña"
 
 #. js-lingui-explicit-id
 #: src/lib/instance.ts
-#: src/lib/spaceMembers.ts
 msgid "Remove"
 msgstr "Eliminar"
 
@@ -3102,7 +3101,6 @@ msgstr "Casa"
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts
-#: src/lib/taskExport.ts
 msgid "None"
 msgstr "Ninguno"
 
@@ -3166,11 +3164,6 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/lib/taskExport.ts
 msgid "{icon} {name} — maintenance tasks ({date})"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/lib/taskExport.ts
-msgid "All"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3815,6 +3808,11 @@ msgstr "Agentes de IA"
 #: src/components/AccountSection.tsx
 msgid "AI agents, such as Claude or Mistral, need an account to connect."
 msgstr "Los agentes de IA, como Claude o Mistral, necesitan una cuenta para conectarse."
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "tasks.all"
+msgstr ""
 
 #: src/pages/HistoryPage.tsx
 msgid "All equipment"
@@ -4497,6 +4495,11 @@ msgstr ""
 msgid "No token yet."
 msgstr "Aún no hay ningún token."
 
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "tasks.none"
+msgstr "Ninguno"
+
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Not here any more"
@@ -4620,6 +4623,11 @@ msgstr ""
 #: src/components/AccountSection.tsx
 msgid "Recovery codes"
 msgstr "Códigos de recuperación"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "members.remove"
+msgstr "Eliminar"
 
 #: src/pages/EquipmentsPage.tsx
 msgid "Rename"

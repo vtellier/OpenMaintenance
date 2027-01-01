@@ -124,7 +124,7 @@ describe('the update-check messages in French', () => {
     expect(checkMessageOf(status({ latest_version: '', update_available: false, cached: true })))
       .toEqual({ text: "Déjà vérifié il y a moins d'une minute.", failed: false })
     expect(checkMessageOf(status({ latest_version: '', update_available: false, error: 'unreachable' })))
-      .toEqual({ text: '⚠ Impossible de contacter GitHub. Le serveur est-il hors ligne ?', failed: true })
+      .toEqual({ text: '⚠ Impossible de contacter GitHub. Le serveur est-il hors ligne\u00a0?', failed: true })
     expect(checkMessageOf(status({ latest_version: '', update_available: false, error: 'rate_limited' })))
       .toEqual({ text: '⚠ La limite de débit de GitHub est atteinte. Réessayez plus tard.', failed: true })
   })

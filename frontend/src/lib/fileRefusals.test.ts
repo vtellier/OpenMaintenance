@@ -23,7 +23,7 @@ describe('photos and documents, in French', () => {
     expect(await uploadPhotos([new Blob(['x'])], { upload: refuses(413, 'file_too_large', { max: 10 }) }))
       .toEqual(['Le fichier dépasse la limite de 10\u00a0Mo'])
     expect(await uploadDocument(7, new Blob(['x']), { uploadEquipmentFile: refuses(413, 'request_too_large', { max: 1 }) }))
-      .toBe('La requête est trop volumineuse : 1\u00a0Mo au maximum')
+      .toBe('La requête est trop volumineuse\u00a0: 1\u00a0Mo au maximum')
   })
 
   it('the photos that changed before their order was saved', async () => {
