@@ -1,102 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Sign-in, the account screens, Settings, spaces and AI agents became translatable in #392. Only the [report's language](#the-report) existed before. Today the app speaks English with the formats of the United States by default; with a saved choice it uses French or Spanish and another region ([gui/design.md](./gui/design.md#dates-and-numbers)). French is complete since #395 and Spanish since #396.
-
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
-
-### What shipped in #387
-
-| Feature | Status | Notes |
-|---|---|---|
-| **Lingui 6 foundation** | ✅ Built | Vite native macro transform, English source, PO catalogs for fr/es |
-| **Locale module** | ✅ Built | Detection rules written and tested; saved browser choice |
-| **Catalog freshness** | ✅ Built | CI fails when catalogs are out of sync with code |
-| **Navigation** | ✅ Built | All navigation labels show in chosen language |
-| **Page titles** | ✅ Built | Browser document titles and visible h1 headings translated |
-| **`<html lang>`** | ✅ Built | Language in use set from first paint |
-| **Live language change** | ✅ Built | Changing language works without page reload |
-| **Playwright locale** | ✅ Built | Fixed to English, independent of machine locale |
-| **Bundle licenses** | ✅ Built | Frontend bundle license texts generated and linked from About |
-| **Detection order** | ✅ Built & tested | Unit tests cover: browser saved choice, `fr-CA`, German then French, unknown language |
-
-### What shipped in #390
-
-| Feature | Status | Notes |
-|---|---|---|
-| **Account locale storage** | ✅ Built | Schema version 22 adds nullable `language` and `region` columns to `accounts`; existing accounts start with both NULL (Automatic) |
-| **Session response** | ✅ Built | `GET /api/session` carries `language` and `region` in `account`, null when not chosen |
-| **Account locale route** | ✅ Built | `PUT /api/account/locale` sets or clears the signed-in account's language and/or region with validation |
-| **Account/browser precedence** | ✅ Built | Account choice wins, copied to browser on session read; at most one page switch; account with no choice follows browser; detection never saved |
-| **Sign-out persistence** | ✅ Built | Browser keeps its copy after sign-out; sign-in page stays in the same language |
-| **Access control** | ✅ Built | Route requires session cookie, not access token; access tokens cannot reach it; on open instance answers 401; account isolation enforced |
-
-### What shipped in #389
-
-| Feature | Status | Notes |
-|---|---|---|
-| **Dates** | ✅ Built | The locale's order with the month in letters, the year rule, Home's header and the timeline's months; calendar dates are read at UTC |
-| **Numbers, sizes, hours** | ✅ Built | The region's separators, a no-break space before the unit |
-| **Pair `Intl` does not know** | ✅ Built | Numbers and times take the region's main locale, dates the language's usual region |
-| **Ages, time left, due texts** | ✅ Built | Whole messages with plural forms, French and Spanish "many" included |
-| **Sorting** | ✅ Built | Names sort by the language in use |
-| **Report and Markdown export** | ✅ Built | The report keeps its own formats, the export keeps `YYYY-MM-DD` |
-| **Regions** | ✅ Built | Every ISO 3166-1 alpha-2 region is applied |
-
-### What shipped in #391
-
-| Feature | Status | Notes |
-|---|---|---|
-| **Refusal codes** | ✅ Built | Every refusal a person can see carries a `code`, with `params` when its sentence holds values |
-| **Refusal words** | ✅ Built | The app words every code of the contract in the three languages, with values in the reader's formats; an unknown code shows `error` |
-
-### What shipped in #394
-
-| Feature | Status | Notes |
-|---|---|---|
-| **Task page and task form** | ✅ Built | Their texts are whole messages with values and plural forms, the set-aside and give-dates texts being covered by #393; fr/es fall back to English until translated |
-| **Log work, history and past work** | ✅ Built | Their texts, photo texts of these screens included, are whole messages with values and plural forms; the shared photo, document and dialog parts being covered by #393; fr/es fall back to English until translated |
-| **Search, report controls and Markdown export** | ✅ Built | The screens' texts and the export's headings are whole messages; the report document keeps its four languages and the export its `YYYY-MM-DD` dates; fr/es fall back to English until translated |
-
-### What shipped in #393
-
-| Feature | Status | Notes |
-|---|---|---|
-| **Home and its flows** | ✅ Built | Every text is a whole message, tile counts in the region's format |
-| **Equipment and groups** | ✅ Built | Screens, dialogs, messages and page titles; the export dialog of the equipment page is covered by #394 |
-| **Photos and documents** | ✅ Built | Grids, viewer, dialogs and messages |
-| **Icon picker** | ✅ Built | The emoji data and the picker's labels follow the language |
-
-### What shipped in #392
-
-| Feature | Status | Notes |
-|---|---|---|
-| **Sign-in** | ✅ Built | Sign-in and its code step, set-password, invite and change password |
-| **Second factor** | ✅ Built | Its screens and messages, recovery codes included |
-| **Settings** | ✅ Built | Settings with its instance section |
-| **Spaces** | ✅ Built | The space page, members, invites and the delete page |
-| **AI agents** | ✅ Built | The access tokens and the steps to connect an agent |
-
-### What shipped in #395
-
-| Feature | Status | Notes |
-|---|---|---|
-| **French** | ✅ Built | Every message has its French wording, with no-break spaces before `: ; ? ! %` and inside « » |
-| **CI** | ✅ Built | Fails when a French message is missing or a plural lacks a French category |
-| **Phone layout** | ✅ Built | A browser test checks that nothing is cut off or overflows in French on the main screens, at 360 and 412 px |
-
-### What shipped in #396
-
-| Feature | Status | Notes |
-|---|---|---|
-| **Spanish** | ✅ Built | Every message has its Spanish wording |
-| **CI** | ✅ Built | Fails when a Spanish message is missing or a plural lacks a Spanish category |
-| **Phone layout** | ✅ Built | The phone test of #395 runs in Spanish too |
-
-### What remains planned (#385)
-
-The following parts of the spec are **not yet built**:
-- Translation of the screens, modals and messages that #392, #393 and #394 do not cover
-- Settings UI for language and region
 
 ## Two settings
 
@@ -136,6 +40,8 @@ The first of these that gives one:
 3. the region of the first tag of the browser's list that has one: `fr-CA` gives Canada;
 4. the usual region of the language in use: United States for English, France for French, Spain for Spanish.
 
+A region is an ISO 3166-1 alpha-2 code of the table the [account API](./accounts.md#language-and-region) accepts. A code outside it, from the browser or from storage, is not applied.
+
 The language and the region together make the locale given to `Intl`, a BCP 47 tag such as `en-FR`.
 
 ## Where the choice is kept
@@ -166,7 +72,7 @@ Everything goes through the browser's `Intl`, with the locale above.
 - **Ages and time left** ("12 days ago") are messages with a plural, and keep the limits of gui/design.md: days up to 60, then months.
 - **Names are sorted** by the rules of the language in use.
 - **A calendar date** is never moved by a timezone ([data-model.md](./data-model.md#calendar-dates-and-timestamps)).
-- **When `Intl` does not know the pair**, such as French with the United States, it silently uses the language's usual region. Numbers and times then use the region's own main locale, that of its main language in CLDR (`en-US`, `en-CA` for Canada), in Latin digits, and dates keep the language's words and order.
+- **When `Intl` does not know the pair**, such as French with the United States, it silently uses the language's usual region. Numbers and times then use the region's own main locale, that of its main language in CLDR (`en-US`, `en-CA` for Canada), in Latin digits, and dates keep the language's words and order. A browser that has no data for that main locale, as Chromium for Iceland's, writes numbers as the language's usual region does, never as the machine does.
 - **The browser's date and number fields** are drawn by the browser, in its own language. The app cannot change them.
 
 ## Words
@@ -174,6 +80,7 @@ Everything goes through the browser's `Intl`, with the locale above.
 - **Everything the app says is translated**: screens, page titles, messages, confirmations, the [tour](./gui/dashboard.md#tour), the labels read by screen readers, and the emoji picker with its search.
 - **A sentence is one message**, with its values inside and its plural forms. It is never joined from pieces.
 - **Tone**: "vous" in French, "tú" in Spanish. Spanish is neutral, based on Spain's usage.
+- **French punctuation** takes a no-break space before `: ; ? ! %` and inside « ».
 - **Terms** follow a glossary in the three languages, made from [CONTEXT.md](../CONTEXT.md) and the [words on screen](./gui/design.md#words-on-screen). It is written before the translations, and lives here.
 - **`<html lang>`** holds the language in use from the first paint.
 - **Browser document titles** are translated for every page, with user-created names (equipment, task, intervention labels) passed as values inside the message. The app name "OpenMaintenance" remains unchanged in all languages.
@@ -457,5 +364,5 @@ The [Markdown export](./gui/tasks.md) is in the app's language, with its dates a
 
 - English is written in the code. French and Spanish are PO files, which translation tools open. Messages use ICU MessageFormat.
 - French and Spanish have three plural forms: one, many (millions) and other.
-- CI fails when a translation is missing, or when the files are not up to date with the code.
+- CI fails when a translation is missing, when a plural lacks a category of its language, or when the files are not up to date with the code.
 - Adding a language takes a new file and an entry in the list of languages.

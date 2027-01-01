@@ -2038,6 +2038,11 @@ msgid "Could not join the space. Try again."
 msgstr "Could not join the space. Try again."
 
 #. js-lingui-explicit-id
+#: src/lib/languageChoice.ts
+msgid "Automatic ({language})"
+msgstr "Automatic ({language})"
+
+#. js-lingui-explicit-id
 #: src/lib/logWorkResult.ts
 msgid "In the history"
 msgstr "In the history"
@@ -2653,6 +2658,11 @@ msgstr "{count, plural, one {Type at least {amount} character} other {Type at le
 #: src/lib/refusals.ts
 msgid "{count, plural, one {Type at most {amount} character} other {Type at most {amount} characters}}"
 msgstr "{count, plural, one {Type at most {amount} character} other {Type at most {amount} characters}}"
+
+#. js-lingui-explicit-id
+#: src/lib/regionChoice.ts
+msgid "Automatic ({region})"
+msgstr "Automatic ({region})"
 
 #. js-lingui-explicit-id
 #: src/lib/report.ts
@@ -4313,6 +4323,14 @@ msgstr "Keep the hour meter reading?"
 msgid "Keep the reading"
 msgstr "Keep the reading"
 
+#: src/components/LanguageSection.tsx
+msgid "Language"
+msgstr "Language"
+
+#: src/components/LanguageSection.tsx
+msgid "Language and region"
+msgstr "Language and region"
+
 #: src/pages/EquipmentReportPage.tsx
 msgid "Last interventions"
 msgstr "Last interventions"
@@ -4634,6 +4652,10 @@ msgstr "Reading now"
 msgid "Recovery codes"
 msgstr "Recovery codes"
 
+#: src/components/LanguageSection.tsx
+msgid "Region"
+msgstr "Region"
+
 #. js-lingui-explicit-id
 #: src/lib/spaceMembers.ts
 msgid "members.remove"
@@ -4675,6 +4697,10 @@ msgstr "Save the job to attach photos."
 #: src/pages/SecondFactorPage.tsx
 msgid "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
 msgstr "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
+
+#: src/components/LanguageSection.tsx
+msgid "Saved on this device only."
+msgstr "Saved on this device only."
 
 #: src/pages/SpacePage.tsx
 msgid "Saved."

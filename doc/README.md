@@ -16,7 +16,7 @@ This folder contains the **features, specifications and the security guide** of 
 - [configuration.md](./configuration.md) — `config.yaml`, backups, moving the data
 - [db-migration.md](./db-migration.md) — Schema versions and the startup flow
 - [file-storage.md](./file-storage.md) — File attachment storage design (pictures, documents, photos)
-- [localisation.md](./localisation.md) — Language and region: detection, formats, translations (planned)
+- [localisation.md](./localisation.md) — Language and region: detection, formats, translations
 - **GUI specs** ([./gui](./gui))
   - [design.md](./gui/design.md) — Principles, words on screen, colors, common parts
   - [navigation.md](./gui/navigation.md) — App shell, navigation pattern, responsive layout

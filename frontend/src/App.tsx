@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useLingui } from '@lingui/react'
 import type { Space } from '@generated/api/models/Space'
 import { Message } from '@/components/Message'
 import { NavBar } from '@/components/NavBar'
@@ -28,6 +29,7 @@ export function App({ currentPath, slug, spaces, children }: ShellProps) {
  * whose `main.not-found` sets its own width and padding.
  */
 export function AppShell({ currentPath, slug, spaces, children }: ShellProps) {
+  useLingui()
   // A message stashed before a full page load (a delete that leaves its page):
   // the shell shows it on the page landed on, then clears the stash.
   const [flash, setFlash] = useState<string | null>(() => stashedMessage())

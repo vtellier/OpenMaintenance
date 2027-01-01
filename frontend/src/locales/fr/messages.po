@@ -2036,6 +2036,11 @@ msgid "Could not join the space. Try again."
 msgstr "Impossible de rejoindre l'espace. Réessayez."
 
 #. js-lingui-explicit-id
+#: src/lib/languageChoice.ts
+msgid "Automatic ({language})"
+msgstr "Automatique ({language})"
+
+#. js-lingui-explicit-id
 #: src/lib/logWorkResult.ts
 msgid "In the history"
 msgstr "Dans l'historique"
@@ -2651,6 +2656,11 @@ msgstr "{count, plural, one {Saisissez au moins {amount} caractère} many {Saisi
 #: src/lib/refusals.ts
 msgid "{count, plural, one {Type at most {amount} character} other {Type at most {amount} characters}}"
 msgstr "{count, plural, one {Saisissez au plus {amount} caractère} many {Saisissez au plus {amount} de caractères} other {Saisissez au plus {amount} caractères}}"
+
+#. js-lingui-explicit-id
+#: src/lib/regionChoice.ts
+msgid "Automatic ({region})"
+msgstr "Automatique ({region})"
 
 #. js-lingui-explicit-id
 #: src/lib/report.ts
@@ -4311,6 +4321,14 @@ msgstr "Garder le relevé du compteur d'heures ?"
 msgid "Keep the reading"
 msgstr "Garder le relevé"
 
+#: src/components/LanguageSection.tsx
+msgid "Language"
+msgstr "Langue"
+
+#: src/components/LanguageSection.tsx
+msgid "Language and region"
+msgstr "Langue et région"
+
 #: src/pages/EquipmentReportPage.tsx
 msgid "Last interventions"
 msgstr "Dernières interventions"
@@ -4632,6 +4650,10 @@ msgstr "Relevé actuel"
 msgid "Recovery codes"
 msgstr "Codes de récupération"
 
+#: src/components/LanguageSection.tsx
+msgid "Region"
+msgstr "Région"
+
 #. js-lingui-explicit-id
 #: src/lib/spaceMembers.ts
 msgid "members.remove"
@@ -4673,6 +4695,10 @@ msgstr "Enregistrez l'intervention pour y joindre des photos."
 #: src/pages/SecondFactorPage.tsx
 msgid "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
 msgstr "Sauvegardez ces codes de récupération. Chacun vous connecte une fois si vous perdez votre téléphone. Ils ne sont montrés que maintenant."
+
+#: src/components/LanguageSection.tsx
+msgid "Saved on this device only."
+msgstr "Enregistré sur cet appareil uniquement."
 
 #: src/pages/SpacePage.tsx
 msgid "Saved."

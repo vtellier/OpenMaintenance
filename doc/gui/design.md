@@ -40,7 +40,7 @@ The printed [report](./report.md) keeps its own words: it is read by someone who
 
 ### Dates and numbers
 
-Dates, numbers, file sizes and hours follow the reader's language and region ([localisation.md](../localisation.md#formats)). With no saved choice, the app is in English with the formats of the United States. The other specs write their examples in English, and some write a date "24 Apr": the app writes it in the order of the locale.
+Dates, numbers, file sizes and hours follow the reader's language and region ([localisation.md](../localisation.md#formats)). With no saved choice, both follow the browser ([localisation.md](../localisation.md#which-language-is-used)). The other specs write their examples in English, and some write a date "24 Apr": the app writes it in the order of the locale.
 
 - **A date** reads "Apr 24" in the United States, "24 Apr" in the United Kingdom, "24 avr." in French and "24 abr" in Spanish. The month is always in letters, so the date cannot be misread, whatever the reader's country.
 - **Its year** shows when it is not this year's: "Apr 24, 2027". A date in the next 120 days leaves its year out even across New Year. The **Dates** button of [History](./history.md) always shows it.

@@ -31,12 +31,12 @@ In scope:
 - Printable equipment report ([gui/report.md](./gui/report.md))
 - Shared spaces, keeping several owners' data apart (v2.1.0, [spaces.md](./spaces.md))
 - Optional second factor (v2.3.0)
+- The app in English, French and Spanish, with a choice of language and region ([localisation.md](./localisation.md))
 
 Out of scope (for now):
 - Open sign-up and email (not planned: invites cover it, #235)
 - A guided start for new users (planned, #312)
 - Part numbers and other references as fields of their own, captions on photos, importance levels, a report covering a whole space
-- The app in French and Spanish (planned, #385, [localisation.md](./localisation.md))
 - CSV export (planned)
 - Notifications / reminders by email or push (planned)
 - Native mobile apps (long-term plan, ADR 0005; until then the web app is the mobile experience)

@@ -4,6 +4,7 @@
 
 import { i18n } from '@lingui/core'
 import { isCalendarDate, type CalendarDate } from '@/lib/calendar-date'
+import { REGION_CODES } from '@/lib/regions'
 
 // The languages the app supports.
 export const SUPPORTED_LANGUAGES = ['en', 'fr', 'es'] as const
@@ -12,8 +13,10 @@ export type Language = typeof SUPPORTED_LANGUAGES[number]
 // A region is an ISO 3166-1 alpha-2 code; the server refuses the ones that are not in the table.
 export type Region = string
 
+const KNOWN_REGIONS = new Set(REGION_CODES)
+
 export function isRegion(value: string): boolean {
-  return /^[A-Z]{2}$/.test(value)
+  return KNOWN_REGIONS.has(value)
 }
 
 // The usual region for each language.
@@ -67,6 +70,13 @@ export function getStoredLanguage(): Language | null {
   return SUPPORTED_LANGUAGES.includes(stored as Language) ? (stored as Language) : null
 }
 
+const languageListeners = new Set<() => void>()
+
+export function subscribeStoredLanguage(listener: () => void): () => void {
+  languageListeners.add(listener)
+  return () => { languageListeners.delete(listener) }
+}
+
 /**
  * Save the language choice in the browser.
  * Use null to clear (Automatic).
@@ -78,6 +88,7 @@ export function setStoredLanguage(language: Language | null): void {
   } else {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
   }
+  languageListeners.forEach(listener => listener())
 }
 
 /**
@@ -88,6 +99,13 @@ export function getStoredRegion(): Region | null {
   const stored = localStorage.getItem(REGION_STORAGE_KEY)
   if (stored === null) return null
   return isRegion(stored) ? stored : null
+}
+
+const regionListeners = new Set<() => void>()
+
+export function subscribeStoredRegion(listener: () => void): () => void {
+  regionListeners.add(listener)
+  return () => { regionListeners.delete(listener) }
 }
 
 /**
@@ -101,6 +119,7 @@ export function setStoredRegion(region: Region | null): void {
   } else {
     localStorage.setItem(REGION_STORAGE_KEY, region)
   }
+  regionListeners.forEach(listener => listener())
 }
 
 /**
@@ -135,7 +154,7 @@ function getRegionFromTag(tag: string): string | null {
  * Returns the first supported language based on primary subtag.
  * Returns null if none match.
  */
-export function detectBrowserLanguage(browserLanguages?: string[]): Language | null {
+export function detectBrowserLanguage(browserLanguages?: readonly string[]): Language | null {
   const languages = browserLanguages ?? (typeof navigator !== 'undefined' ? navigator.languages : [])
   for (const tag of languages) {
     const primary = getPrimarySubtag(tag)
@@ -148,10 +167,10 @@ export function detectBrowserLanguage(browserLanguages?: string[]): Language | n
 
 /**
  * Detect the region from the browser's Accept-Language header.
- * Returns the first region from a supported language tag.
+ * Returns the region of the first tag that has one.
  * Returns null if none found.
  */
-export function detectBrowserRegion(browserLanguages?: string[]): Region | null {
+export function detectBrowserRegion(browserLanguages?: readonly string[]): Region | null {
   const languages = browserLanguages ?? (typeof navigator !== 'undefined' ? navigator.languages : [])
   for (const tag of languages) {
     const region = getRegionFromTag(tag)
@@ -162,43 +181,8 @@ export function detectBrowserRegion(browserLanguages?: string[]): Region | null 
   return null
 }
 
-/**
- * Detect the locale based on saved choices only.
- * For slice 1 of #387, browser detection is not active (see #397).
- * 
- * Order of detection for language:
- * 1. Saved choice in browser (if not Automatic)
- * 2. English (fallback)
- * 
- * Order of detection for region:
- * 1. Saved choice in browser (if not Automatic)
- * 2. Usual region for the detected language
- * 
- * @param browserLanguages - Optional browser languages for testing (unused in slice 1).
- *   If not provided, uses navigator.languages when available.
- */
-export function detectLocale(browserLanguages?: string[]): DetectedLocale {
-  // Detect language: saved choice or English only (no browser fallback until #397)
-  let language: Language = 'en'
-  const storedLanguage = getStoredLanguage()
-  if (storedLanguage !== null) {
-    language = storedLanguage
-  }
-  // No browser language detection for slice 1 - falls back to English
-
-  // Detect region: saved choice or default for language (no browser fallback until #397)
-  let region: Region = LANGUAGE_REGION[language]
-  const storedRegion = getStoredRegion()
-  if (storedRegion !== null) {
-    region = storedRegion
-  }
-  // No browser region detection for slice 1 - falls back to language's usual region
-
-  return {
-    language,
-    region,
-    bcp47: `${language}-${region}`,
-  }
+export function detectLocale(browserLanguages?: readonly string[]): DetectedLocale {
+  return getEffectiveLocale(null, browserLanguages)
 }
 
 /**
@@ -209,10 +193,6 @@ export function getLocaleString(locale: Locale): string {
   return `${locale.language}-${locale.region}`
 }
 
-/**
- * Check if a locale detection result would result in English.
- * This is used for slice 1 where detection is written but not switched on.
- */
 export function wouldUseEnglish(browserLanguages?: string[]): boolean {
   const storedLanguage = getStoredLanguage()
   if (storedLanguage !== null) {
@@ -225,69 +205,15 @@ export function wouldUseEnglish(browserLanguages?: string[]): boolean {
   return true // Fallback is English
 }
 
-/**
- * Change the language and activate it without reload.
- * This function:
- * - Saves the language choice in localStorage
- * - Updates the html lang attribute
- * - Loads and activates the new language's catalog
- * - Returns a function to call to force React to re-render with the new language
- * 
- * Note: For slice 1 of #387, region is set to the default for the language.
- * Full region support will be added in a later slice.
- */
-export function prepareLanguageChange(language: Language): void {
-  // Save the language choice
-  setStoredLanguage(language)
-  
-  // Update the html lang attribute immediately (only in browser environment)
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = language
-  }
-}
-
-// localeInLanguage returns the locale of a language with the saved region.
-export function localeInLanguage(language: Language): DetectedLocale {
-  const region = getStoredRegion() ?? LANGUAGE_REGION[language]
+// getEffectiveLocale returns the locale to use: the account's choice, else the
+// browser's saved choice, else what the browser asks for.
+export function getEffectiveLocale(
+  accountLocale: AccountLocale | null,
+  browserLanguages?: readonly string[],
+): DetectedLocale {
+  const language = accountLocale?.language ?? getStoredLanguage() ?? detectBrowserLanguage(browserLanguages) ?? 'en'
+  const region = accountLocale?.region ?? getStoredRegion() ?? detectBrowserRegion(browserLanguages) ?? LANGUAGE_REGION[language]
   return { language, region, bcp47: `${language}-${region}` }
-}
-
-// getEffectiveLocale returns the locale to use, applying account/browser precedence.
-export function getEffectiveLocale(accountLocale: AccountLocale | null): DetectedLocale {
-  let language: Language
-  let region: Region
-
-  // If signed in and account has choices, they win
-  if (accountLocale !== null) {
-    if (accountLocale.language !== null) {
-      language = accountLocale.language
-    } else {
-      // Account has no language choice - follow browser saved choice
-      const storedLang = getStoredLanguage()
-      language = storedLang ?? 'en'
-    }
-    
-    if (accountLocale.region !== null) {
-      region = accountLocale.region
-    } else {
-      // Account has no region choice - follow browser saved choice
-      const storedRegion = getStoredRegion()
-      region = storedRegion ?? LANGUAGE_REGION[language]
-    }
-  } else {
-    // Not signed in - use browser saved choice
-    const storedLang = getStoredLanguage()
-    language = storedLang ?? 'en'
-    
-    const storedRegion = getStoredRegion()
-    region = storedRegion ?? LANGUAGE_REGION[language]
-  }
-
-  return {
-    language,
-    region,
-    bcp47: `${language}-${region}`,
-  }
 }
 
 // accountDiffersFromBrowser returns true if account locale differs from browser storage.
@@ -317,36 +243,21 @@ export function copyAccountToBrowser(accountLocale: AccountLocale): void {
   }
 }
 
-// getFirstPaintLocale returns the locale for first paint (browser saved choice only).
+// getFirstPaintLocale returns the locale for first paint, before the session is read.
 export function getFirstPaintLocale(): DetectedLocale {
-  const storedLang = getStoredLanguage()
-  const language: Language = storedLang ?? 'en'
-  
-  const storedRegion = getStoredRegion()
-  const region: Region = storedRegion ?? LANGUAGE_REGION[language]
-  
-  return {
-    language,
-    region,
-    bcp47: `${language}-${region}`,
-  }
+  return getEffectiveLocale(null)
 }
 
 // prepareAccountLanguageChange updates html lang and returns the locale to activate.
 export function prepareAccountLanguageChange(accountLocale: AccountLocale): DetectedLocale {
-  const language = accountLocale.language ?? getStoredLanguage() ?? 'en'
-  const region = accountLocale.region ?? getStoredRegion() ?? LANGUAGE_REGION[language]
-  
+  const locale = getEffectiveLocale(accountLocale)
+
   // Update html lang attribute (only in browser environment)
   if (typeof document !== 'undefined') {
-    document.documentElement.lang = language
+    document.documentElement.lang = locale.language
   }
-  
-  return {
-    language,
-    region,
-    bcp47: `${language}-${region}`,
-  }
+
+  return locale
 }
 
 /**
@@ -405,7 +316,11 @@ function numberLocale(locale: Locale): string {
     return bcp47
   }
   // Unknown pair: use region's main locale, in Latin digits
-  return `${regionLanguage(locale.region)}-${locale.region}-u-nu-latn`
+  const main = `${regionLanguage(locale.region)}-${locale.region}-u-nu-latn`
+  if (Intl.NumberFormat.supportedLocalesOf(main).length > 0) {
+    return main
+  }
+  return `${locale.language}-${LANGUAGE_REGION[locale.language]}`
 }
 
 /**

@@ -67,7 +67,10 @@ for (const { name, code, boat, aside: setAside, next, save } of languages) for (
     test.use({ viewport: { width, height: 800 } })
 
     test('nothing is cut off or overflows on the main screens', async ({ page }) => {
-      await page.addInitScript(language => localStorage.setItem('openmaintenance:locale:language', language), code)
+      await page.addInitScript(([language, region]) => {
+        localStorage.setItem('openmaintenance:locale:language', language)
+        localStorage.setItem('openmaintenance:locale:region', region)
+      }, [code, code.toUpperCase()])
       const equipment = await apiPost(page, '/spaces/my-space/equipments', { name: `${boat} ${width}`, commissioned_at: '2020-01-01', tracks_hours: true, hours: 1612 })
       const task = (data: Record<string, unknown>) => apiPost(page, '/spaces/my-space/tasks', { equipment_id: equipment.id, ...data })
       const late = await task({ name: 'Engine oil and filter change', months_interval: 12, hours_interval: 250 })

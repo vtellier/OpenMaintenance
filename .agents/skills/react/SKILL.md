@@ -34,6 +34,7 @@ Where to look for working code:
 | `src/hooks/use<Name>.ts` | A hook that two or more components share (`useNewSpace`: the New space dialog and Create your first space; `useEscapeToClose`: the switcher's menu and a member's menu). A hook one component uses stays in that component's file |
 | `src/lib/*.ts` | The rules, plain TypeScript with no React import, each with a `*.test.ts` |
 | `src/theme.ts`, `src/api/config.ts` | Browser helpers that hold no rule: the theme in `localStorage` and on `<html>`, the API client's base path |
+| `src/activateLocale.ts` | Browser helper that holds no rule: loads the language's catalog, activates the locale and sets `<html lang>` |
 | `src/download.ts` | Browser helper that holds no rule: hands a Markdown text to the user as a file (the export's fallback) |
 | `src/style.css` | The one global stylesheet |
 | `generated/api/` | The API client generated from `backend/api/openapi.yaml` (never edit) |
@@ -460,7 +461,7 @@ import { Trans } from '@lingui/react/macro'
 
 ### Testing i18n
 
-Unit tests test i18n-aware functions through their public API. Playwright specs fix the locale to English via `tests/fixtures.ts`.
+Unit tests test i18n-aware functions through their public API. The Playwright configs (`playwright.config.ts`, `playwright.sign-in.config.ts`) set the browser language to `en-US`; a spec picks another one with `test.use({ locale })`.
 
 ### References
 

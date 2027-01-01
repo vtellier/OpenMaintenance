@@ -9,7 +9,7 @@ import { API } from '../target'
  * First paint uses the browser copy; if the account differs, the page switches once.
  * After signing out, the browser keeps its copy.
  * An account with no choice follows the browser.
- * No detected values are saved (browser detection inactive until #397).
+ * No detected values are saved.
  * 
  * Issue: #390
  */
@@ -212,4 +212,43 @@ test("an account's region that is not its language's usual one writes dates and 
   await expect.poll(() => page.evaluate(() => localStorage.getItem('openmaintenance:locale:region'))).toBe('FR')
   await expect(page.locator('.home-header__date')).toHaveText(/^[A-Z][a-z]+day,? \d{1,2} [A-Z][a-z]+$/)
   await expect(page.locator('.hour-meters__reading')).toHaveText(/^12\u202f500\u00a0h/)
+})
+
+test('an account that chose only its region leaves the language unsaved', async ({ page, expectErrors }) => {
+  const username = uniqueUsername('locale-region-only')
+  await createAccountWithSpace(username)
+  await setAccountLocale(username, null, 'FR')
+  expectErrors(failedRequest('/api/session', 401))
+
+  await page.goto('/sign-in')
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('openmaintenance:locale:region'))).toBe('FR')
+  await expect(page.locator('.home-header__date')).toHaveText(/^[A-Z][a-z]+day,? \d{1,2} [A-Z][a-z]+$/)
+  await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:language'))).resolves.toBeNull()
+})
+
+test('an account that chose only its language keeps the browser region and leaves it unsaved', async ({ page, expectErrors }) => {
+  const username = uniqueUsername('locale-language-only')
+  const slug = await createAccountWithSpace(username)
+  await setAccountLocale(username, 'fr', null)
+  const created = await fetch(`${API}/spaces/${slug}/equipments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: await sessionCookie(username) },
+    body: JSON.stringify({ name: 'Volvo', tracks_hours: true, hours: 12500 }),
+  })
+  expect(created.status).toBe(201)
+  expectErrors(failedRequest('/api/session', 401))
+
+  await page.goto('/sign-in')
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(page.locator('.hour-meters__reading')).toHaveText(/^12,500\u00a0h/)
+  await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:language'))).resolves.toBe('fr')
+  await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:region'))).resolves.toBeNull()
 })
