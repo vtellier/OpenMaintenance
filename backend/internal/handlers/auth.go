@@ -223,10 +223,10 @@ func (h *Handler) GetSession(ctx echo.Context) error {
 		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 	}
 	info := generated.AccountInfo{
-		Username: use.Account.Username,
-		Admin:    use.Account.Admin,
+		Username:     use.Account.Username,
+		Admin:        use.Account.Admin,
 		SecondFactor: false,
-		McpEnabled: !h.MCPDisabled,
+		McpEnabled:   !h.MCPDisabled,
 	}
 	// Language and region are carried through as null when unset (empty string).
 	if use.Account.Language != "" {

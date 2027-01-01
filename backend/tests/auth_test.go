@@ -768,7 +768,7 @@ func TestSession_LanguageAndRegionAreNullWhenUnset(t *testing.T) {
 		t.Fatalf("GET /api/session: got %d (%s), want 200", rec.Code, rec.Body.String())
 	}
 	var resp struct {
-		Open    bool   `json:"open"`
+		Open    bool `json:"open"`
 		Account struct {
 			Username string  `json:"username"`
 			Admin    bool    `json:"admin"`
@@ -810,7 +810,7 @@ func TestSession_LanguageAndRegionAreReturnedWhenSet(t *testing.T) {
 		t.Fatalf("GET /api/session: got %d (%s), want 200", rec.Code, rec.Body.String())
 	}
 	var resp struct {
-		Open    bool   `json:"open"`
+		Open    bool `json:"open"`
 		Account struct {
 			Username string  `json:"username"`
 			Admin    bool    `json:"admin"`
