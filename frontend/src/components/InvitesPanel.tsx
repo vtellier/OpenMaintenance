@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import type { Invite } from '@generated/api/models/Invite'
 import { LinkModal } from '@/components/LinkModal'
 import { inviteRowOf } from '@/lib/instance'
@@ -50,7 +52,7 @@ export function InvitesPanel({ source, heading, note, className }: InvitesPanelP
       setLoadError(null)
     } catch {
       if (signal?.aborted || call !== reloads.current) return
-      setLoadError('Could not load the invites.')
+      setLoadError(i18n._('Could not load the invites.'))
     }
   }, [source])
 
@@ -88,10 +90,10 @@ export function InvitesPanel({ source, heading, note, className }: InvitesPanelP
     <div className={className}>
       <div className="settings-subsection__header">
         {heading}
-        <button type="button" className="button button--secondary" onClick={onCreate} disabled={busy}>Create invite</button>
+        <button type="button" className="button button--secondary" onClick={onCreate} disabled={busy}><Trans>Create invite</Trans></button>
       </div>
       {loadError && <div className="flash flash--error" role="alert">{loadError}</div>}
-      {rows && rows.length === 0 && <p className="backup-files__empty">No pending invites.</p>}
+      {rows && rows.length === 0 && <p className="backup-files__empty"><Trans>No pending invites.</Trans></p>}
       {rows && rows.length > 0 && (
         <div className="instance-list">
           {rows.map(row => (
@@ -101,13 +103,13 @@ export function InvitesPanel({ source, heading, note, className }: InvitesPanelP
                 <span className="instance-row__meta">{row.createdAt}</span>
                 <span className="instance-row__meta">{row.expires}</span>
               </div>
-              <button type="button" className="button button--secondary" onClick={() => cancelPending(row.id)} disabled={busy}>Cancel</button>
+              <button type="button" className="button button--secondary" onClick={() => cancelPending(row.id)} disabled={busy}><Trans>Cancel</Trans></button>
             </div>
           ))}
         </div>
       )}
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
-      {link && <LinkModal title="Invite link" link={link} note={note} onClose={() => setLink(null)} />}
+      {link && <LinkModal title={i18n._('Invite link')} link={link} note={note} onClose={() => setLink(null)} />}
     </div>
   )
 }

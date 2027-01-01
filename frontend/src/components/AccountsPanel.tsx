@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { ConfirmModal } from '@/components/ConfirmModal'
@@ -47,7 +49,7 @@ export function AccountsPanel({ me }: { me: string }) {
       setLoadError(null)
     } catch {
       if (signal?.aborted || call !== reloads.current) return
-      setLoadError('Could not load the accounts.')
+      setLoadError(i18n._('Could not load the accounts.'))
     }
   }, [me])
 
@@ -100,7 +102,7 @@ export function AccountsPanel({ me }: { me: string }) {
   return (
     <div className="settings-subsection">
       <div className="settings-subsection__header">
-        <h3 className="settings-subsection__title">Accounts</h3>
+        <h3 className="settings-subsection__title"><Trans>Accounts</Trans></h3>
       </div>
       {loadError && <div className="flash flash--error" role="alert">{loadError}</div>}
       {rows && (
@@ -110,7 +112,7 @@ export function AccountsPanel({ me }: { me: string }) {
               <div className="instance-row__main">
                 <span className="instance-row__name">{accountNameText(row)}</span>
                 <span className="instance-row__meta">{row.createdAt}</span>
-                {row.passwordNotChosen && <span className="instance-row__meta">Password not chosen yet</span>}
+                {row.passwordNotChosen && <span className="instance-row__meta"><Trans>Password not chosen yet</Trans></span>}
                 <span className="instance-row__meta">{row.lastSeen}</span>
               </div>
               {!row.you && (
@@ -118,7 +120,7 @@ export function AccountsPanel({ me }: { me: string }) {
                   <button
                     type="button"
                     className="icon-button"
-                    aria-label={'Actions for ' + row.username}
+                    aria-label={i18n._('Actions for {username}', { username: row.username })}
                     aria-expanded={menuFor === row.username}
                     onClick={() => setMenuFor(menuFor === row.username ? null : row.username)}
                   >{'⋯'}</button>
@@ -157,9 +159,9 @@ export function AccountsPanel({ me }: { me: string }) {
       )}
       {resetLink && (
         <LinkModal
-          title={'Password link for ' + resetLink.username}
+          title={i18n._('Password link for {username}', { username: resetLink.username })}
           link={resetLink.link}
-          note="Valid for 24 hours, once."
+          note={i18n._('Valid for 24 hours, once.')}
           onClose={() => setResetLink(null)}
         />
       )}

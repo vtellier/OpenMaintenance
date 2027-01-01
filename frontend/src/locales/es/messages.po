@@ -123,9 +123,76 @@ msgid "Invite | OpenMaintenance"
 msgstr "Invitación | OpenMaintenance"
 
 #. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Connect an agent"
+msgstr "Conectar un agente"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Could not load your tokens."
+msgstr "No se pudieron cargar tus tokens."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Revoke {name}?"
+msgstr "¿Revocar {name}?"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "The agent that uses this token loses its access at once. This cannot be undone."
+msgstr "El agente que usa este token pierde su acceso de inmediato. Esto no se puede deshacer."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Revoke"
+msgstr "Revocar"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Create token"
+msgstr "Crear token"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
 #: src/pages/ChangePasswordPage.tsx
+#: src/pages/SecondFactorPage.tsx
 msgid "Current password"
 msgstr "Contraseña actual"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Copy {label}"
+msgstr "Copiar {label}"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Copied."
+msgstr "Copiado."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Could not copy. Select it and copy it."
+msgstr "No se pudo copiar. Selecciona el texto y cópialo."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Your new token"
+msgstr "Tu nuevo token"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Server address"
+msgstr "Dirección del servidor"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Token"
+msgstr "Token"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Tokens"
+msgstr "Tokens"
 
 #. js-lingui-explicit-id
 #: src/pages/ChangePasswordPage.tsx
@@ -156,6 +223,32 @@ msgstr "Bienvenido."
 #: src/pages/NoSpacePage.tsx
 msgid "Welcome, {0}."
 msgstr "Bienvenido, {0}."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+#: src/pages/SecondFactorPage.tsx
+msgid "Could not load your account. Try again."
+msgstr "No se pudo cargar tu cuenta. Vuelve a intentarlo."
+
+#. js-lingui-explicit-id
+#: src/pages/SecondFactorPage.tsx
+msgid "QR code of the setup key"
+msgstr "Código QR de la clave de configuración"
+
+#. js-lingui-explicit-id
+#: src/pages/SettingsPage.tsx
+msgid "Auto"
+msgstr "Automático"
+
+#. js-lingui-explicit-id
+#: src/pages/SettingsPage.tsx
+msgid "Light"
+msgstr "Claro"
+
+#. js-lingui-explicit-id
+#: src/pages/SettingsPage.tsx
+msgid "Dark"
+msgstr "Oscuro"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: space.name
@@ -1037,11 +1130,6 @@ msgid "Could not sign out. Try again."
 msgstr "No se pudo cerrar sesión. Vuelve a intentarlo."
 
 #. js-lingui-explicit-id
-#: src/lib/passwordForm.ts
-msgid "Could not load your account. Try again."
-msgstr "No se pudo cargar tu cuenta. Vuelve a intentarlo."
-
-#. js-lingui-explicit-id
 #: src/lib/secondFactor.ts
 msgid "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
 msgstr "Código incorrecto. Comprueba que la aplicación muestre OpenMaintenance y que el reloj de tu teléfono esté en hora."
@@ -1203,6 +1291,36 @@ msgid "Checked just now."
 msgstr "Comprobado ahora mismo."
 
 #. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Could not load the accounts."
+msgstr "No se pudieron cargar las cuentas."
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Actions for {username}"
+msgstr "Acciones para {username}"
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Password link for {username}"
+msgstr "Enlace de contraseña para {username}"
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Valid for 24 hours, once."
+msgstr "Válido durante 24 horas, una sola vez."
+
+#. js-lingui-explicit-id
+#: src/components/InvitesPanel.tsx
+msgid "Could not load the invites."
+msgstr "No se pudieron cargar las invitaciones."
+
+#. js-lingui-explicit-id
+#: src/components/InvitesPanel.tsx
+msgid "Invite link"
+msgstr "Enlace de invitación"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: path
 #: src/components/NotFound.tsx
 msgid "Nothing lives at {0}"
@@ -1218,23 +1336,97 @@ msgstr "Ocultar la contraseña"
 msgid "Show password"
 msgstr "Mostrar la contraseña"
 
+#: src/pages/AgentsPage.tsx
 #: src/pages/ChangePasswordPage.tsx
+#: src/pages/SecondFactorPage.tsx
 #: src/pages/SignInPage.tsx
 msgid "← Back"
 msgstr "← Volver"
 
+#. placeholder {0}: line.currentVersion
+#: src/components/UpdateCheck.tsx
+msgid "✓ Up to date ({0})"
+msgstr "✓ Actualizado ({0})"
+
+#. placeholder {0}: line.latestVersion
+#: src/components/UpdateCheck.tsx
+msgid "⬆ {0} available — Release notes ↗"
+msgstr "⬆ {0} disponible — Notas de la versión ↗"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "1. Scan this QR code with your authenticator app."
+msgstr "1. Escanea este código QR con tu aplicación de autenticación."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "2. Enter the code the app shows."
+msgstr "2. Introduce el código que muestra la aplicación."
+
+#: src/pages/SettingsPage.tsx
+msgid "About"
+msgstr "Acerca de"
+
+#: src/pages/AgentsPage.tsx
+msgid "Access"
+msgstr "Acceso"
+
+#: src/components/AccountSection.tsx
+msgid "Account"
+msgstr "Cuenta"
+
+#: src/components/AccountsPanel.tsx
+msgid "Accounts"
+msgstr "Cuentas"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "After your password, sign-in will also ask for a 6-digit code from an authenticator app on your phone (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Someone who learns your password still cannot sign in."
+msgstr "Después de tu contraseña, el inicio de sesión también pedirá un código de 6 dígitos de una aplicación de autenticación en tu teléfono (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Alguien que conozca tu contraseña aún no puede iniciar sesión."
+
+#: src/components/AccountSection.tsx
 #: src/pages/AgentsPage.tsx
 msgid "AI agents"
 msgstr "Agentes de IA"
+
+#: src/components/AccountSection.tsx
+msgid "AI agents, such as Claude or Mistral, need an account to connect."
+msgstr "Los agentes de IA, como Claude o Mistral, necesitan una cuenta para conectarse."
+
+#: src/pages/AgentsPage.tsx
+msgid "An agent needs a space: you are not in any yet."
+msgstr "Un agente necesita un espacio: aún no perteneces a ninguno."
+
+#: src/pages/AgentsPage.tsx
+msgid "An AI agent such as Claude or Mistral can read and change your data, within what you choose here. It uses a token, never your password."
+msgstr "Un agente de IA como Claude o Mistral puede leer y modificar tus datos, dentro de lo que elijas aquí. Usa un token, nunca tu contraseña."
+
+#: src/components/AccountSection.tsx
+msgid "Anyone who can reach this app can use it. To require sign-in, create an account on the server: <0>{accountAddCommand}</0>."
+msgstr "Cualquiera que pueda acceder a esta aplicación puede usarla. Para exigir inicio de sesión, crea una cuenta en el servidor: <0>{accountAddCommand}</0>."
+
+#: src/pages/SettingsPage.tsx
+msgid "Appearance"
+msgstr "Apariencia"
 
 #: src/pages/InvitePage.tsx
 msgid "Back to the password"
 msgstr "Volver a la contraseña"
 
+#: src/components/BackupPanel.tsx
+msgid "Backup"
+msgstr "Copia de seguridad"
+
 #: src/pages/SetAsidePage.tsx
 msgid "Can't do yet"
 msgstr "No se puede hacer aún"
 
+#: src/pages/SecondFactorPage.tsx
+msgid "Can't scan it? Enter this key: <0>{key}</0>"
+msgstr "¿No puedes escanearlo? Introduce esta clave: <0>{key}</0>"
+
+#: src/components/InvitesPanel.tsx
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/components/AccountSection.tsx
 #: src/pages/ChangePasswordPage.tsx
 msgid "Change password"
 msgstr "Cambiar contraseña"
@@ -1243,7 +1435,13 @@ msgstr "Cambiar contraseña"
 msgid "Changing your password also ends the access of your connected AI agents."
 msgstr "Cambiar tu contraseña también termina el acceso de tus agentes de IA conectados."
 
+#: src/components/UpdateCheck.tsx
+msgid "Check for updates"
+msgstr "Buscar actualizaciones"
+
+#: src/components/UpdateCheck.tsx
 #: src/pages/InvitePage.tsx
+#: src/pages/SecondFactorPage.tsx
 #: src/pages/SignInPage.tsx
 msgid "Checking…"
 msgstr "Comprobando…"
@@ -1253,10 +1451,32 @@ msgstr "Comprobando…"
 msgid "Choose a password for <0>{0}</0>"
 msgstr "Elige una contraseña para <0>{0}</0>"
 
+#: src/pages/AgentsPage.tsx
+msgid "Claude needs the address to be public, on port 443."
+msgstr "Claude necesita que la dirección sea pública, en el puerto 443."
+
+#: src/pages/AgentsPage.tsx
+msgid "Claude's and Mistral's online apps cannot reach this address: they need a public HTTPS address. An agent that runs on your computer may still reach it."
+msgstr "Las aplicaciones en línea de Claude y Mistral no pueden alcanzar esta dirección: necesitan una dirección HTTPS pública. Un agente que se ejecute en tu ordenador aún puede alcanzarla."
+
 #: src/pages/InvitePage.tsx
+#: src/pages/SecondFactorPage.tsx
 #: src/pages/SignInPage.tsx
 msgid "Code"
 msgstr "Código"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Code from your app, or a recovery code"
+msgstr "Código de tu aplicación, o un código de recuperación"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Continue"
+msgstr "Continuar"
+
+#: src/pages/AgentsPage.tsx
+#: src/pages/SecondFactorPage.tsx
+msgid "Copy"
+msgstr "Copiar"
 
 #: src/pages/EquipmentCorrectHoursPage.tsx
 msgid "Correct reading"
@@ -1270,6 +1490,10 @@ msgstr "Crear cuenta"
 msgid "Create an account instead"
 msgstr "Crear una cuenta en su lugar"
 
+#: src/components/InvitesPanel.tsx
+msgid "Create invite"
+msgstr "Crear invitación"
+
 #: src/pages/InvitePage.tsx
 msgid "Creating..."
 msgstr "Creando..."
@@ -1278,9 +1502,30 @@ msgstr "Creando..."
 msgid "Delete equipment"
 msgstr "Eliminar equipo"
 
+#. placeholder {0}: backups.directory
+#: src/components/BackupPanel.tsx
+msgid "Directory: {0}"
+msgstr "Directorio: {0}"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Download"
+msgstr "Descargar"
+
 #: src/pages/EquipmentEditPage.tsx
 msgid "Edit equipment"
 msgstr "Editar equipo"
+
+#: src/pages/AgentsPage.tsx
+msgid "Ended"
+msgstr "Terminado"
+
+#: src/pages/AgentsPage.tsx
+msgid "Ends after"
+msgstr "Termina después de"
+
+#: src/pages/AgentsPage.tsx
+msgid "Enter a name without spaces, such as <0>OpenMaintenance</0>, and paste the server address as the <1>Server URL</1>."
+msgstr "Introduce un nombre sin espacios, como <0>OpenMaintenance</0>, y pega la dirección del servidor como <1>Server URL</1>."
 
 #: src/pages/InvitePage.tsx
 #: src/pages/SignInPage.tsx
@@ -1291,6 +1536,10 @@ msgstr "Introduce el código de 6 dígitos de tu aplicación de autenticación."
 #: src/pages/EquipmentsPage.tsx
 msgid "Equipment"
 msgstr "Equipo"
+
+#: src/pages/AgentsPage.tsx
+msgid "For the sign-in, choose <0>API key</0>, paste the token and send it as <1>Authorization: Bearer</1>. With no <2>API key</2> choice, choose <3>No sign-in</3> and add, under <4>Request headers</4>, <5>authorization</5> with the value <6>Bearer</6>, a space, then the token."
+msgstr "Para el inicio de sesión, elige <0>API key</0>, pega el token y envíalo como <1>Authorization: Bearer</1>. Sin opción <2>API key</2>, elige <3>No sign-in</3> y añade, en <4>Request headers</4>, <5>authorization</5> con el valor <6>Bearer</6>, un espacio, luego el token."
 
 #: src/pages/SignInPage.tsx
 msgid "Forgot your password? Ask the person who runs this OpenMaintenance."
@@ -1313,6 +1562,26 @@ msgstr "Inicio"
 msgid "I already have an account"
 msgstr "Ya tengo una cuenta"
 
+#: src/pages/SecondFactorPage.tsx
+msgid "I have saved them"
+msgstr "Los he guardado"
+
+#: src/pages/AgentsPage.tsx
+msgid "In Claude, open <0>Connectors</0>, select <1>Add</1>, then <2>Add custom connector</2>."
+msgstr "En Claude, abre <0>Connectors</0>, selecciona <1>Add</1>, luego <2>Add custom connector</2>."
+
+#: src/pages/AgentsPage.tsx
+msgid "In Mistral, open <0>Connectors</0>, select <1>+ Add Connector</1>, then the <2>Custom MCP Connector</2> tab."
+msgstr "En Mistral, abre <0>Connectors</0>, selecciona <1>+ Add Connector</1>, luego la pestaña <2>Custom MCP Connector</2>."
+
+#: src/components/InstanceSection.tsx
+msgid "Instance"
+msgstr "Instancia"
+
+#: src/components/AdminInvites.tsx
+msgid "Invites"
+msgstr "Invitaciones"
+
 #: src/pages/InvitePage.tsx
 msgid "Join {spaceName}"
 msgstr "Unirse a {spaceName}"
@@ -1321,8 +1590,10 @@ msgstr "Unirse a {spaceName}"
 msgid "Joining..."
 msgstr "Uniéndose..."
 
+#: src/pages/AgentsPage.tsx
 #: src/pages/ChangePasswordPage.tsx
 #: src/pages/InvitePage.tsx
+#: src/pages/SecondFactorPage.tsx
 #: src/pages/SetPasswordPage.tsx
 #: src/pages/SignInPage.tsx
 msgid "Loading..."
@@ -1339,6 +1610,38 @@ msgstr "Registrar trabajo"
 msgid "Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance."
 msgstr "¿Perdiste tu teléfono? Introduce uno de tus códigos de recuperación. Si no te queda ninguno, pregunta a la persona que gestiona esta instancia de OpenMaintenance."
 
+#: src/pages/SecondFactorPage.tsx
+msgid "Make new codes"
+msgstr "Crear nuevos códigos"
+
+#: src/pages/SettingsPage.tsx
+msgid "MIT License"
+msgstr "Licencia MIT"
+
+#: src/pages/AgentsPage.tsx
+msgid "Name"
+msgstr "Nombre"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "New codes replace every one you had before. Make sure you still hold the ones you want."
+msgstr "Los códigos nuevos sustituyen a todos los anteriores. Asegúrate de conservar los que quieras."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "New recovery codes"
+msgstr "Nuevos códigos de recuperación"
+
+#: src/components/BackupPanel.tsx
+msgid "No backups yet."
+msgstr "Aún no hay copias de seguridad."
+
+#: src/components/InvitesPanel.tsx
+msgid "No pending invites."
+msgstr "No hay invitaciones pendientes."
+
+#: src/pages/AgentsPage.tsx
+msgid "No token yet."
+msgstr "Aún no hay ningún token."
+
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Not here any more"
@@ -1348,18 +1651,51 @@ msgstr "Ya no está aquí"
 msgid "Not you? Sign out"
 msgstr "¿No eres tú? Cierra sesión"
 
+#: src/pages/SecondFactorPage.tsx
+msgid "On a phone? <0>Open in your authenticator app</0>."
+msgstr "¿En un teléfono? <0>Abrir en tu aplicación de autenticación</0>."
+
+#: src/pages/AgentsPage.tsx
+msgid "On a Team or Enterprise plan, an Owner adds the connector in <0>Organization settings > Connectors</0>, for the whole organization, and everyone there then acts with your token."
+msgstr "Con un plan Team o Enterprise, un Owner añade el conector en <0>Organization settings > Connectors</0>, para toda la organización, y todos allí actúan con tu token."
+
+#: src/pages/AgentsPage.tsx
+msgid "Only an administrator can add a connector. On the Free, Pro and Max plans, that is the account's owner."
+msgstr "Solo un administrador puede añadir un conector. En los planes Free, Pro y Max, es el propietario de la cuenta."
+
 #: src/pages/InvitePage.tsx
 msgid "Open {spaceName}"
 msgstr "Abrir {spaceName}"
+
+#: src/components/AccountsPanel.tsx
+msgid "Password not chosen yet"
+msgstr "Contraseña aún no elegida"
 
 #: src/pages/SetPasswordPage.tsx
 msgid "Password saved. Sign in with it and a code from your app."
 msgstr "Contraseña guardada. Inicia sesión con ella y un código de tu aplicación."
 
+#: src/pages/AgentsPage.tsx
+msgid "Paste the server address, then select <0>Continue</0>."
+msgstr "Pega la dirección del servidor, luego selecciona <0>Continue</0>."
+
+#: src/components/AccountSection.tsx
+msgid "Recovery codes"
+msgstr "Códigos de recuperación"
+
+#. placeholder {0}: backups.retention
+#: src/components/BackupPanel.tsx
+msgid "Retention: {0}"
+msgstr "Retención: {0}"
+
 #: src/pages/ChangePasswordPage.tsx
 #: src/pages/SetPasswordPage.tsx
 msgid "Save"
 msgstr "Guardar"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
+msgstr "Guarda estos códigos de recuperación. Cada uno te permite iniciar sesión una vez si pierdes tu teléfono. Solo se muestran ahora."
 
 #: src/pages/ChangePasswordPage.tsx
 #: src/pages/SetPasswordPage.tsx
@@ -1375,6 +1711,19 @@ msgstr "Buscar"
 msgid "Second factor"
 msgstr "Segundo factor"
 
+#. placeholder {0}: factor.text
+#: src/components/AccountSection.tsx
+msgid "Second factor: <0>{0}</0>"
+msgstr "Segundo factor: <0>{0}</0>"
+
+#: src/pages/AgentsPage.tsx
+msgid "Select <0>Add</0>, then <1>Connect</1> if it shows."
+msgstr "Selecciona <0>Add</0>, luego <1>Connect</1> si aparece."
+
+#: src/pages/AgentsPage.tsx
+msgid "Select <0>Connect</0>. When Mistral asks how to sign in, choose <1>HTTP Bearer Token</1> and paste the token."
+msgstr "Selecciona <0>Connect</0>. Cuando Mistral pregunte cómo iniciar sesión, elige <1>HTTP Bearer Token</1> y pega el token."
+
 #: src/components/NavBar.tsx
 #: src/pages/SettingsPage.tsx
 msgid "Settings"
@@ -1383,6 +1732,10 @@ msgstr "Configuración"
 #: src/components/PasswordField.tsx
 msgid "Show"
 msgstr "Mostrar"
+
+#: src/pages/SettingsPage.tsx
+msgid "Show the tour"
+msgstr "Mostrar el tour"
 
 #: src/pages/SetPasswordPage.tsx
 #: src/pages/SignInPage.tsx
@@ -1393,9 +1746,20 @@ msgstr "Iniciar sesión"
 msgid "Sign in and join"
 msgstr "Iniciar sesión y unirse"
 
+#: src/components/AccountSection.tsx
 #: src/pages/InvitePage.tsx
 msgid "Sign out"
 msgstr "Cerrar sesión"
+
+#. placeholder {0}: signedIn.username
+#: src/components/AccountSection.tsx
+msgid "Signed in as <0>{0}</0>"
+msgstr "Sesión iniciada como <0>{0}</0>"
+
+#. placeholder {0}: signedIn.username
+#: src/components/AccountSection.tsx
+msgid "Signed in as <0>{0}</0> · admin"
+msgstr "Sesión iniciada como <0>{0}</0> · administrador"
 
 #: src/pages/InvitePage.tsx
 msgid "Signing in..."
@@ -1404,6 +1768,51 @@ msgstr "Iniciando sesión..."
 #: src/pages/SignInPage.tsx
 msgid "Signing in…"
 msgstr "Iniciando sesión…"
+
+#: src/pages/AgentsPage.tsx
+msgid "Spaces"
+msgstr "Espacios"
+
+#. placeholder {0}: backups.status
+#: src/components/BackupPanel.tsx
+msgid "Status: {0}"
+msgstr "Estado: {0}"
+
+#: src/pages/AgentsPage.tsx
+msgid "The person who runs this OpenMaintenance turned the connection of AI agents off."
+msgstr "La persona que administra esta instancia de OpenMaintenance desactivó la conexión de los agentes de IA."
+
+#: src/pages/AgentsPage.tsx
+msgid "The token is shown only once. Copy it now: leaving this page, or connecting another agent, loses it."
+msgstr "El token solo se muestra una vez. Cópialo ahora: salir de esta página, o conectar otro agente, lo hace perder."
+
+#: src/pages/SettingsPage.tsx
+msgid "Theme"
+msgstr "Tema"
+
+#: src/pages/SettingsPage.tsx
+msgid "Third-party licenses"
+msgstr "Licencias de terceros"
+
+#: src/pages/AgentsPage.tsx
+msgid "To tell your agents apart, such as Claude or Mistral."
+msgstr "Para distinguir tus agentes, como Claude o Mistral."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Turn off"
+msgstr "Desactivar"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Turn on"
+msgstr "Activar"
+
+#: src/components/AccountSection.tsx
+msgid "Turn on second factor"
+msgstr "Activar el segundo factor"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Turning it off, your password alone signs you in again."
+msgstr "Al desactivarlo, solo tu contraseña te permite iniciar sesión de nuevo."
 
 #: src/pages/EquipmentHoursPage.tsx
 msgid "Update hours"
@@ -1426,3 +1835,7 @@ msgstr "Has iniciado sesión como <0>{signedInAs}</0>."
 #: src/pages/InvitePage.tsx
 msgid "You are signed in as <0>{signedInAs}</0>. Sign out to use this invite."
 msgstr "Has iniciado sesión como <0>{signedInAs}</0>. Cierra sesión para usar esta invitación."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Your old recovery codes no longer work."
+msgstr "Tus códigos de recuperación anteriores ya no funcionan."
