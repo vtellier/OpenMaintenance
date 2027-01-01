@@ -360,6 +360,174 @@ func TestSetAccountLocale_AccountIsolation(t *testing.T) {
 	}
 }
 
+// TestSetAccountLocale_PartialUpdatePreservesOtherField tests that omitting a field
+// preserves its current value (fix for review finding 2 on PR #403)
+func TestSetAccountLocale_PartialUpdatePreservesOtherField(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", "password123", true)
+	cookie := signInAs(t, e, h, "alice", "password123")
+
+	// First set both language and region
+	body, _ := json.Marshal(map[string]string{"language": "fr", "region": "FR"})
+	req := httptest.NewRequest(http.MethodPut, "/api/account/locale", bytes.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req.RemoteAddr = localClient
+	req.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("setup: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	// Now update only language - region should be preserved
+	body, _ = json.Marshal(map[string]string{"language": "es"})
+	req = httptest.NewRequest(http.MethodPut, "/api/account/locale", bytes.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req.RemoteAddr = localClient
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	// Verify language changed but region preserved
+	req = httptest.NewRequest(http.MethodGet, "/api/session", nil)
+	req.RemoteAddr = localClient
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	var resp struct {
+		Account struct {
+			Language *string `json:"language"`
+			Region   *string `json:"region"`
+		} `json:"account"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("GET /session: unmarshal: %v", err)
+	}
+	if resp.Account.Language == nil || *resp.Account.Language != "es" {
+		t.Errorf("Account.Language = %v, want 'es'", resp.Account.Language)
+	}
+	if resp.Account.Region == nil || *resp.Account.Region != "FR" {
+		t.Errorf("Account.Region = %v, want 'FR' (preserved)", resp.Account.Region)
+	}
+}
+
+// TestSetAccountLocale_ExplicitNullClearsOnlyThatField tests that explicit null
+// clears only that field (fix for review finding 2 on PR #403)
+func TestSetAccountLocale_ExplicitNullClearsOnlyThatField(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", "password123", true)
+	cookie := signInAs(t, e, h, "alice", "password123")
+
+	// First set both
+	body, _ := json.Marshal(map[string]string{"language": "fr", "region": "FR"})
+	req := httptest.NewRequest(http.MethodPut, "/api/account/locale", bytes.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req.RemoteAddr = localClient
+	req.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("setup: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	// Now clear only region with explicit null - language should be preserved
+	body, _ = json.Marshal(map[string]interface{}{"region": nil})
+	req = httptest.NewRequest(http.MethodPut, "/api/account/locale", bytes.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req.RemoteAddr = localClient
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	// Verify language preserved, region cleared
+	req = httptest.NewRequest(http.MethodGet, "/api/session", nil)
+	req.RemoteAddr = localClient
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	var resp struct {
+		Account struct {
+			Language *string `json:"language"`
+			Region   *string `json:"region"`
+		} `json:"account"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("GET /session: unmarshal: %v", err)
+	}
+	if resp.Account.Language == nil || *resp.Account.Language != "fr" {
+		t.Errorf("Account.Language = %v, want 'fr' (preserved)", resp.Account.Language)
+	}
+	if resp.Account.Region != nil {
+		t.Errorf("Account.Region = %v, want nil (cleared)", resp.Account.Region)
+	}
+}
+
+// TestSetAccountLocale_EmptyObjectPreservesBoth tests that empty object preserves both
+// (fix for review finding 2 on PR #403)
+func TestSetAccountLocale_EmptyObjectPreservesBoth(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", "password123", true)
+	cookie := signInAs(t, e, h, "alice", "password123")
+
+	// First set both
+	body, _ := json.Marshal(map[string]string{"language": "fr", "region": "FR"})
+	req := httptest.NewRequest(http.MethodPut, "/api/account/locale", bytes.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req.RemoteAddr = localClient
+	req.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("setup: expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	// Now send empty object - both should be preserved
+	body, _ = json.Marshal(map[string]interface{}{})
+	req = httptest.NewRequest(http.MethodPut, "/api/account/locale", bytes.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req.RemoteAddr = localClient
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("expected 204, got %d (%s)", rec.Code, rec.Body.String())
+	}
+
+	// Verify both preserved
+	req = httptest.NewRequest(http.MethodGet, "/api/session", nil)
+	req.RemoteAddr = localClient
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	var resp struct {
+		Account struct {
+			Language *string `json:"language"`
+			Region   *string `json:"region"`
+		} `json:"account"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("GET /session: unmarshal: %v", err)
+	}
+	if resp.Account.Language == nil || *resp.Account.Language != "fr" {
+		t.Errorf("Account.Language = %v, want 'fr' (preserved)", resp.Account.Language)
+	}
+	if resp.Account.Region == nil || *resp.Account.Region != "FR" {
+		t.Errorf("Account.Region = %v, want 'FR' (preserved)", resp.Account.Region)
+	}
+}
+
 // signInAs is a helper to sign in as a specific user
 func signInAs(t *testing.T, e *echo.Echo, h *handlers.Handler, username, password string) *http.Cookie {
 	t.Helper()

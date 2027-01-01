@@ -217,7 +217,7 @@ An account keeps the language and the region its person chose in Settings, or ne
   ```json
   {"language": "fr" | null, "region": "FR" | null}
   ```
-  Language must be one of "en", "fr", "es", or null to clear. Region must be a known ISO 3166-1 alpha-2 code (e.g. "US", "FR", "ES"), or null to clear. Both are validated: an unsupported language or unknown region refuses the entire request with `400` and nothing is stored (atomic). A `204` on success.
+  Language must be one of "en", "fr", "es", or null to clear. Region must be a known ISO 3166-1 alpha-2 code (e.g. "US", "FR", "ES"), or null to clear. Both are validated: an unsupported language or unknown region refuses the entire request with `400` and nothing is stored (atomic). **Field presence semantics**: an omitted field preserves its current value; an explicit null clears only that field; an empty object `{}` preserves both; invalid input leaves both unchanged. A `204` on success.
 - The route requires a session cookie (`om_session`), not an access token. Access tokens work only on `/mcp`; their bearers cannot reach this route (`401` or `403` depending on the gate). On an open instance (no account) it answers `401`.
 - They are the account's own: one account cannot change another, and an admin neither sees nor changes them. The account isolation is enforced by the session: the request can only change the account of the session's cookie.
 

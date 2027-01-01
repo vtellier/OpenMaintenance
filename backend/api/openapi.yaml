@@ -2208,9 +2208,11 @@ paths:
         be a valid ISO 3166-1 alpha-2 country code (e.g. "US", "FR", "ES") or
         null to clear. Both fields are validated atomically: if either is
         invalid, the entire request is refused with 400 and nothing is stored.
-        The session answer reflects the stored values. Access tokens cannot
-        reach this route (they work only on `/mcp`); on an open instance (no
-        account) it answers 401. One account cannot change another; admin
+        **Field presence semantics**: an omitted field preserves its current value;
+        an explicit null clears only that field; an empty object `{}` preserves both;
+        invalid input leaves both unchanged. The session answer reflects the stored values.
+        Access tokens cannot reach this route (they work only on `/mcp`); on an open
+        instance (no account) it answers 401. One account cannot change another; admin
         views cannot see this choice.
       tags:
         - Accounts
