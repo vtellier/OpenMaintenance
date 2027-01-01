@@ -84,7 +84,7 @@ describe('locale', () => {
       for (const region of ['US', 'GB', 'FR', 'CA', 'ES', 'MX', 'DE', 'JP']) {
         expect(isRegion(region)).toBe(true)
       }
-      for (const value of ['', 'de', 'DEU', '419']) {
+      for (const value of ['', 'de', 'DEU', '419', 'ZZ', 'XK', 'EU']) {
         expect(isRegion(value)).toBe(false)
       }
     })
@@ -134,6 +134,12 @@ describe('locale', () => {
     it('returns null when the stored region is not supported', () => {
       localStorage.setItem('openmaintenance:locale:region', 'Germany')
       expect(getStoredRegion()).toBeNull()
+    })
+
+    it('does not apply a stored code outside the table', () => {
+      localStorage.setItem('openmaintenance:locale:region', 'ZZ')
+      expect(getStoredRegion()).toBeNull()
+      expect(detectLocale().bcp47).toBe('en-US')
     })
   })
 
@@ -218,6 +224,8 @@ describe('locale', () => {
       ['German then French', ['de', 'fr'], 'fr-FR'],
       ['German with its region then French', ['de-DE', 'fr'], 'fr-DE'],
       ['no language the app speaks', ['ja-JP'], 'en-JP'],
+      ['a region outside the table', ['fr-XK'], 'fr-FR'],
+      ['a region outside the table before one in it', ['en-ZZ', 'fr-CA'], 'en-CA'],
       ['a tag with a numeric region', ['es-419'], 'es-ES'],
       ['English with its region', ['en-GB', 'en'], 'en-GB'],
     ]

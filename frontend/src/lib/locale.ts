@@ -4,6 +4,7 @@
 
 import { i18n } from '@lingui/core'
 import { isCalendarDate, type CalendarDate } from '@/lib/calendar-date'
+import { REGION_CODES } from '@/lib/regions'
 
 // The languages the app supports.
 export const SUPPORTED_LANGUAGES = ['en', 'fr', 'es'] as const
@@ -12,8 +13,10 @@ export type Language = typeof SUPPORTED_LANGUAGES[number]
 // A region is an ISO 3166-1 alpha-2 code; the server refuses the ones that are not in the table.
 export type Region = string
 
+const KNOWN_REGIONS = new Set(REGION_CODES)
+
 export function isRegion(value: string): boolean {
-  return /^[A-Z]{2}$/.test(value)
+  return KNOWN_REGIONS.has(value)
 }
 
 // The usual region for each language.
