@@ -31,9 +31,9 @@ describe('cardStatusLine', () => {
   it("reads an out-of-service equipment's date, whatever its tasks", () => {
     vi.useFakeTimers({ now: NOW })
     expect(cardStatusLine([], { decommissionedAt: '2024-03-03' }, NOW))
-      .toEqual({ text: 'Out of service since 3 Mar 2024', color: 'muted' })
+      .toEqual({ text: 'Out of service since Mar 3, 2024', color: 'muted' })
     expect(cardStatusLine([overdue(1)], { decommissionedAt: '2026-06-01' }, NOW))
-      .toEqual({ text: 'Out of service since 1 Jun', color: 'muted' })
+      .toEqual({ text: 'Out of service since Jun 1', color: 'muted' })
   })
 
   it('counts the overdue tasks, not set aside', () => {
@@ -67,7 +67,7 @@ describe('cardStatusLine', () => {
   it("reads the most urgent due-soon task's timing text, not set aside", () => {
     vi.useFakeTimers({ now: NOW })
     expect(cardStatusLine([dueSoonMonths(1, 0.9)], inService, NOW))
-      .toEqual({ text: 'Next on 15 Jul', color: 'warning' })
+      .toEqual({ text: 'Next on Jul 15', color: 'warning' })
     expect(cardStatusLine([dueSoonHours(1, 0.9)], inService, NOW))
       .toEqual({ text: '118 h left', color: 'warning' })
     // The most urgent one wins.
@@ -102,8 +102,8 @@ describe('cardStatusLine', () => {
 describe('cardDueSoonText', () => {
   it('reads a months task as Next on its date, with the year of another year', () => {
     vi.useFakeTimers({ now: NOW })
-    expect(cardDueSoonText(dueSoonMonths(1, 0.9, '2026-07-15'), NOW)).toBe('Next on 15 Jul')
-    expect(cardDueSoonText(dueSoonMonths(1, 0.9, '2027-01-15'), NOW)).toBe('Next on 15 Jan 2027')
+    expect(cardDueSoonText(dueSoonMonths(1, 0.9, '2026-07-15'), NOW)).toBe('Next on Jul 15')
+    expect(cardDueSoonText(dueSoonMonths(1, 0.9, '2027-01-15'), NOW)).toBe('Next on Jan 15, 2027')
   })
 
   it('reads an hours task as the hours left, rounded', () => {
@@ -115,7 +115,7 @@ describe('cardDueSoonText', () => {
   it('reads an expiry task as Expires on its date', () => {
     vi.useFakeTimers({ now: NOW })
     expect(cardDueSoonText({ id: 1, dueStatus: 'due_soon', dueTrigger: 'expiry', dueInDays: 23, nextDueDate: '2026-07-15', urgency: 0.9 }, NOW))
-      .toBe('Expires 15 Jul')
+      .toBe('Expires Jul 15')
   })
 
   it('falls back to Due soon when the driving amount is missing', () => {
