@@ -21,7 +21,7 @@ import (
 var (
 	errEquipmentRowNotFound    = apierror.New(generated.ErrorCodeEquipmentNotFound, "Equipment not found", nil)
 	errTaskRowNotFound         = apierror.New(generated.ErrorCodeTaskNotFound, "Task not found", nil)
-	errInterventionRowNotFound = errors.New("Intervention not found")
+	errInterventionRowNotFound = apierror.New(generated.ErrorCodeInterventionNotFound, "Intervention not found", nil)
 )
 
 // inCallerSpaces reports whether the space is one of the caller's: one the

@@ -646,3 +646,59 @@ func TestRefusalCodes_Undo(t *testing.T) {
 		http.StatusOK, "raise the reading")
 	expectRefusal(t, post(undo), http.StatusConflict, "changed_since", "Something changed since", nil)
 }
+
+func TestRefusalCodes_Interventions(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	eq := seedEquipment(t, h)
+	task := seedTask(t, h, eq)
+	const path = "/api/spaces/my-space/interventions"
+	work := map[string]any{"equipment_id": eq, "exceptional_label": "Repair", "date": "2020-01-01"}
+	logged := expectJSON(t, send(t, e, http.MethodPost, path, work), http.StatusCreated, "log")
+	one := "/api/interventions/" + itoa(int(logged["id"].(float64)))
+	future := time.Now().AddDate(0, 0, 3).Format(time.DateOnly)
+	const futureText = "intervention date cannot be in the future"
+	const taskText = "equipment_id of an intervention on a task is the task's: change task_id instead"
+
+	for _, c := range []struct {
+		fields        map[string]any
+		code, message string
+	}{
+		{map[string]any{"date": future}, "intervention_date_future", futureText},
+		{map[string]any{"equipment_id": 999}, "equipment_not_found", "equipment not found"},
+		{map[string]any{"task_id": 999, "exceptional_label": nil}, "task_not_found", "task not found"},
+	} {
+		body := maps.Clone(work)
+		maps.Copy(body, c.fields)
+		expectRefusal(t, send(t, e, http.MethodPost, path, body), http.StatusBadRequest, c.code, c.message, nil)
+		expectRefusal(t, send(t, e, http.MethodPut, one, body), http.StatusBadRequest, c.code, c.message, nil)
+		expectRefusal(t, send(t, e, http.MethodPatch, one, c.fields), http.StatusBadRequest, c.code, c.message, nil)
+		rec := send(t, e, http.MethodPost, path+"/batch", map[string]any{"interventions": []any{work, body}})
+		expectRefusal(t, rec, http.StatusBadRequest, c.code, c.message, nil)
+		if got := expectJSON(t, rec, http.StatusBadRequest, "batch"); got["index"] != 1.0 {
+			t.Errorf("index = %v, want 1", got["index"])
+		}
+	}
+
+	onTask := expectJSON(t, send(t, e, http.MethodPost, path, map[string]any{"task_id": task, "date": "2020-01-01"}),
+		http.StatusCreated, "log on the task")
+	expectRefusal(t, send(t, e, http.MethodPatch, "/api/interventions/"+itoa(int(onTask["id"].(float64))), map[string]any{"equipment_id": 999}),
+		http.StatusBadRequest, "task_equipment_fixed", taskText, nil)
+	expectRefusal(t, send(t, e, http.MethodPost, path+"/batch", map[string]any{
+		"interventions":          []any{map[string]any{"task_id": task, "equipment_id": 999, "date": "2020-01-01"}},
+		"refuse_other_equipment": true,
+	}), http.StatusBadRequest, "task_equipment_fixed", taskText, nil)
+
+	many := make([]any, 51)
+	for i := range many {
+		many[i] = work
+	}
+	for _, jobs := range [][]any{{}, many} {
+		expectRefusal(t, send(t, e, http.MethodPost, path+"/batch", map[string]any{"interventions": jobs}),
+			http.StatusBadRequest, "jobs_count", "interventions must list 1 to 50 jobs", map[string]any{"min": 1.0, "max": 50.0})
+	}
+
+	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodPatch, http.MethodDelete} {
+		expectRefusal(t, send(t, e, method, "/api/interventions/999", work),
+			http.StatusNotFound, "intervention_not_found", "Intervention not found", nil)
+	}
+}

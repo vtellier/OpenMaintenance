@@ -156,6 +156,9 @@ func (h *Handler) CreateIntervention(ctx echo.Context, slug string) error {
 // several jobs").
 const maxBatchJobs = 50
 
+var errJobsCount = apierror.New(generated.ErrorCodeJobsCount,
+	fmt.Sprintf("interventions must list 1 to %d jobs", maxBatchJobs), apierror.Params{"min": 1, "max": maxBatchJobs})
+
 // batchJobRefusal is a job of a batch refused at index: the batch answers 400
 // with the reason and the job's place in the list, from 0, and stores nothing.
 type batchJobRefusal struct {
@@ -174,7 +177,7 @@ func refuseBatchJob(index int, err error) error {
 	case isRefusal(err):
 		return &batchJobRefusal{index, err}
 	case errors.Is(err, dbpackage.ErrTaskNotInSpace):
-		return &batchJobRefusal{index, refusal(errTaskNotFound)}
+		return &batchJobRefusal{index, errUnknownTask}
 	case errors.Is(err, dbpackage.ErrEquipmentNotInSpace):
 		return &batchJobRefusal{index, errUnknownEquipment}
 	case errors.Is(err, dbpackage.ErrGroupNotInSpace):
@@ -202,7 +205,7 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 		return ctx.JSON(400, map[string]string{"error": err.Error()})
 	}
 	if len(in.Interventions) < 1 || len(in.Interventions) > maxBatchJobs {
-		return ctx.JSON(400, map[string]string{"error": fmt.Sprintf("interventions must list 1 to %d jobs", maxBatchJobs)})
+		return refuse(ctx, 400, errJobsCount)
 	}
 
 	// Each job is checked and stored in the list's order, inside the one
@@ -228,7 +231,7 @@ func (h *Handler) CreateInterventionBatch(ctx echo.Context, slug string) error {
 			}
 			// The task's equipment has overwritten the one sent.
 			if in.RefuseOtherEquipment && asked != nil && *asked != *job.EquipmentID {
-				return &batchJobRefusal{i, refusal(errTaskEquipmentChanged)}
+				return &batchJobRefusal{i, errTaskEquipmentChanged}
 			}
 			if err := checkInterventionEquipment(tx, space.ID, job); err != nil {
 				return refuseBatchJob(i, err)
@@ -324,7 +327,8 @@ type equipmentReading struct {
 	Hours       float64 `json:"hours"`
 }
 
-const errTaskEquipmentChanged = "equipment_id of an intervention on a task is the task's: change task_id instead"
+var errTaskEquipmentChanged = apierror.New(generated.ErrorCodeTaskEquipmentFixed,
+	"equipment_id of an intervention on a task is the task's: change task_id instead", nil)
 
 // PatchIntervention changes the fields the request sends and keeps the others,
 // by the rules of UpdateIntervention, and says when the change leaves the
@@ -353,7 +357,7 @@ func (h *Handler) PatchIntervention(ctx echo.Context, id int) error {
 		asked, probe := intervention.EquipmentID, *intervention
 		// Any other fault of the intervention is answered below.
 		if err := validateForTask(h.DB, spaceID, &probe); err == nil && (asked == nil || *asked != *probe.EquipmentID) {
-			return ctx.JSON(400, map[string]string{"error": errTaskEquipmentChanged})
+			return refuse(ctx, 400, errTaskEquipmentChanged)
 		}
 	}
 
@@ -404,7 +408,7 @@ func (h *Handler) editIntervention(ctx echo.Context, spaceID int64, before, inte
 		}
 		if errors.Is(err, sql.ErrNoRows) {
 			// Deleted since the lookup above.
-			return false, ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+			return false, notFound(ctx, errInterventionRowNotFound)
 		}
 		return false, answerRefusedSave(ctx, err)
 	}
@@ -433,7 +437,7 @@ func (h *Handler) DeleteIntervention(ctx echo.Context, id int, params generated.
 	}
 	if err := dbpackage.DeleteIntervention(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(404, map[string]string{"error": "Intervention not found"})
+			return notFound(ctx, errInterventionRowNotFound)
 		}
 		return err
 	}
@@ -483,13 +487,16 @@ func (h *Handler) saveIntervention(spaceID int64, before, inv *models.Interventi
 	)
 }
 
+var errDateInFuture = apierror.New(generated.ErrorCodeInterventionDateFuture,
+	"intervention date cannot be in the future", nil)
+
 func validateIntervention(intervention *models.Intervention, now time.Time) error {
 	date, err := time.Parse(time.DateOnly, intervention.Date)
 	if err != nil {
 		return fmt.Errorf("date must be a YYYY-MM-DD date")
 	}
 	if date.After(latestAcceptedDate(now)) {
-		return fmt.Errorf("intervention date cannot be in the future")
+		return errDateInFuture
 	}
 	if intervention.HoursAt != nil {
 		if err := hourmeter.CheckReading(*intervention.HoursAt); err != nil {
@@ -613,7 +620,7 @@ func validateForTask(db dbReader, spaceID int64, intervention *models.Interventi
 			taskSpace, err = equipmentSpace(db, task.EquipmentID)
 		}
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && taskSpace != spaceID) {
-			return refusal(errTaskNotFound)
+			return errUnknownTask
 		}
 		if err != nil {
 			return err

@@ -3604,6 +3604,10 @@ components:
         - set_aside_since_future
         - equipment_out_of_service
         - changed_since
+        - intervention_not_found
+        - intervention_date_future
+        - task_equipment_fixed
+        - jobs_count
       x-params:
         password_too_short: [min]
         password_too_long: [max]
@@ -3621,6 +3625,7 @@ components:
         tasks_count: [min, max]
         task_name_twice: [place]
         set_aside_note_too_long: [max]
+        jobs_count: [min, max]
     AccountInfo:
       type: object
       required:
