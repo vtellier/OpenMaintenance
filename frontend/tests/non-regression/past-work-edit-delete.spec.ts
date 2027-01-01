@@ -91,6 +91,7 @@ test('the edit form of an expiry task asks the New expiry date', async ({ page }
 })
 
 test('Change can turn the job into a one-off repair', async ({ page }) => {
+  await page.clock.setFixedTime('2026-06-21T12:00:00Z')
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Past Work Edit OneOff Boat' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Past Work Edit OneOff Service', months_interval: 12 })
   const inv = await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-04-24' })
@@ -217,6 +218,7 @@ test.describe('on a 360 px wide phone', () => {
   test.use({ viewport: { width: 360, height: 740 } })
 
   test('the top bar\'s Edit and ⋯ fit, and nothing scrolls sideways', async ({ page }) => {
+    await page.clock.setFixedTime('2026-06-21T12:00:00Z')
     const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Past Work Edit Phone Boat' })
     const task = await apiPost(page, '/spaces/my-space/tasks', {
       equipment_id: eq.id,
