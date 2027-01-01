@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
+import { messages as es } from '@/locales/es/messages'
 import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { TaskRow, InterventionRow } from '@/lib/rows'
 
@@ -149,6 +153,35 @@ describe('buildTasksMarkdown', () => {
     const markdown = buildTasksMarkdown({ equipment: { name: 'Dinghy' }, tasks: [oilChange], interventions: [], exportedOn })
 
     expect(lines(markdown)[0]).toMatch(/^## \S+ Dinghy — maintenance tasks \(2026-11-29\)$/)
+  })
+})
+
+describe("the Markdown's dates, whatever the app's language and region", () => {
+  const catalogs = { en, fr, es }
+
+  function useApp(locale: string) {
+    const [language, region] = locale.split('-') as [keyof typeof catalogs, string]
+    const saved: Record<string, string> = { 'openmaintenance:locale:language': language, 'openmaintenance:locale:region': region }
+    vi.stubGlobal('localStorage', { getItem: (key: string) => saved[key] ?? null })
+    i18n.loadAndActivate({ locale, messages: catalogs[language] })
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it.each(['en-US', 'en-GB', 'en-FR', 'fr-FR', 'fr-CA', 'fr-US', 'es-ES', 'es-MX'])('keeps YYYY-MM-DD with the app in %s', locale => {
+    useApp(locale)
+    const flares: TaskRow = { id: 5, name: 'Flares', kind: 'expiry', dueStatus: 'overdue', dueTrigger: 'expiry', dueInDays: -3, nextDueDate: '2026-11-26' }
+    const fitted: InterventionRow = { id: 12, taskId: 5, date: '2025-05-06', expiryDate: '2026-11-26' }
+
+    const [heading, , titles, , values] = lines(buildTasksMarkdown({ equipment, tasks: [flares], interventions: [fitted], exportedOn }))
+    const columns = (line: string) => line.slice(2, -2).split(' | ')
+    const cell = (title: string) => columns(values)[columns(titles).indexOf(title)]
+
+    expect(heading).toBe('## 🔧 Main Engine — maintenance tasks (2026-11-29)')
+    expect([cell('Next due'), cell('Last done'), cell('Expiry date fitted')]).toEqual(['2026-11-26', '2025-05-06', '2026-11-26'])
   })
 })
 

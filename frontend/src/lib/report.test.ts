@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
+import { messages as es } from '@/locales/es/messages'
 import {
   buildReport,
   clearReportPrefs,
@@ -884,5 +888,66 @@ describe('interventionCountText', () => {
   it('counts the interventions of a day, in the singular for one', () => {
     expect(interventionCountText(1)).toBe('1 intervention')
     expect(interventionCountText(18)).toBe('18 interventions')
+  })
+})
+
+describe("the document's formats, whatever the app's language and region", () => {
+  const catalogs = { en, fr, es }
+
+  function useApp(locale: string) {
+    const [language, region] = locale.split('-') as [keyof typeof catalogs, string]
+    const saved = fakeStorage({ 'openmaintenance:locale:language': language, 'openmaintenance:locale:region': region })
+    vi.stubGlobal('localStorage', saved)
+    i18n.loadAndActivate({ locale, messages: catalogs[language] })
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  const oilChange = task(1, 'Oil change', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -1234 })
+  const impeller = task(2, 'Impeller', { dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -1500 })
+  const interventions: InterventionRow[] = [
+    { id: 1, equipmentId: 7, date: '2014-05-27', exceptionalLabel: 'Hour-meter replaced', hoursAt: 10000, meterStart: 0, hoursTotal: 10000 },
+    interventionOn(2, 1, '2025-05-26', { equipmentId: 7, hoursAt: 2000, hoursTotal: 12000 }),
+    interventionOn(3, 2, '2025-05-26', { equipmentId: 7 }),
+  ]
+
+  function printed(lang: ReportPrefs['lang']) {
+    const doc = documentOf([oilChange, impeller], {
+      equipment: { ...equipment, hours: 2773, hoursTotal: 12773 },
+      interventions,
+      prefs: { lang, days: ['2025-05-26'] },
+    })
+    return {
+      meta: doc.meta,
+      replacements: doc.replacements,
+      history: doc.history?.lines.map(line => [line.date, line.hours]),
+      rows: doc.rows.map(row => [row.overdue.text, row.lastDate, row.hours.text]),
+    }
+  }
+
+  it.each(['en-US', 'en-GB', 'en-FR', 'fr-FR', 'fr-CA', 'fr-US', 'es-ES', 'es-MX'])("keeps the report language's dates and numbers with the app in %s", locale => {
+    useApp(locale)
+
+    expect(printed('en')).toEqual({
+      meta: 'Hour-meter 2,773\u00a0h · total 12,773\u00a0h · As of Dec 9, 2026',
+      replacements: ['Hour-meter replaced on May 27, 2014 (10,000\u00a0h → 0\u00a0h)'],
+      history: [['May 26, 2025', '12,000\u00a0h']],
+      rows: [['1,234\u00a0d', 'May 26, 2025', '12,000\u00a0h'], ['1,500\u00a0h', 'May 26, 2025', 'unknown']],
+    })
+    expect(printed('fr')).toEqual({
+      meta: 'Compteur 2\u202f773\u00a0h · total 12\u202f773\u00a0h · État au 9 déc. 2026',
+      replacements: ['Compteur remplacé le 27 mai 2014 (10\u202f000\u00a0h → 0\u00a0h)'],
+      history: [['26 mai 2025', '12\u202f000\u00a0h']],
+      rows: [['1\u202f234\u00a0j', '26 mai 2025', '12\u202f000\u00a0h'], ['1\u202f500\u00a0h', '26 mai 2025', 'inconnu']],
+    })
+    expect(printed('de')).toEqual({
+      meta: 'Betriebsstunden 2.773\u00a0h · gesamt 12.773\u00a0h · Stand: 9. Dez. 2026',
+      replacements: ['Stundenzähler ersetzt am 27. Mai 2014 (10.000\u00a0h → 0\u00a0h)'],
+      history: [['26. Mai 2025', '12.000\u00a0h']],
+      rows: [['1.234\u00a0T', '26. Mai 2025', '12.000\u00a0h'], ['1.500\u00a0h', '26. Mai 2025', 'unbekannt']],
+    })
   })
 })
