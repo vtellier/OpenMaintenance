@@ -1,6 +1,6 @@
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
-import { atMostHoursLeftText, hoursLeftText, readSuffixText } from '@/lib/durationText'
+import { atMostHoursLeftText, hoursLeftText, readingLineText } from '@/lib/durationText'
 import { moreWithinHoursText, overdueByHoursInDoNextText, readingDueText, readingsDueText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
 import { compareNames, formatNumber } from '@/lib/locale'
@@ -31,19 +31,21 @@ const MORE_WITHIN_HOURS = 10
 
 /** The button under the first rows that unfolds the others, and folds them back. */
 export function hourMetersSeeMoreText(rest: number, unfolded: boolean): string {
-  return unfolded ? 'Show fewer' : `See ${rest} more`
+  return unfolded ? 'Show fewer' : `See ${formatNumber(rest)} more`
 }
 
 /**
- * An equipment's reading and the age of it, as the two parts of its line
+ * An equipment's reading and the age of it, as the parts of its line
  * (doc/gui/dashboard.md, "Hour meters"): the reading — "1,284 h", or "No
- * reading yet" in place of it while there is none —, and the age that
- * follows it — ", read 12 days ago", '' with no reading yet. The age alone
- * takes the warning color after 7 days, never the reading.
+ * reading yet" in place of it while there is none —, and the age — ", read
+ * 12 days ago", '' with no reading yet. The line is one message, so a
+ * translation may put words `after` the age. The age alone takes the warning
+ * color after 7 days, never the reading.
  */
-export function readingLineParts(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): { text: string; age: string } {
+export function readingLineParts(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): { text: string; age: string; after?: string } {
   if (eq.hours == null) return { text: NO_READING_TEXT, age: '' }
-  return { text: formatHours(eq.hours), age: readSuffixText(readingAge(eq, now)) }
+  const [text, age, after] = readingLineText(formatHours(eq.hours), readingAge(eq, now)).split(/<\/?0>/)
+  return after ? { text, age, after } : { text, age }
 }
 
 /** Whether the reading's age takes the warning color: older than 7 days (`hours_updated_at`). No reading, no age. */
@@ -179,6 +181,8 @@ export interface HourMeterRow {
   readingText: string
   /** The age that follows the reading: ", read 12 days ago", '' with no reading yet. It alone takes the warning color. */
   readingAge: string
+  /** What a translation puts after the age, if anything. */
+  readingAfter?: string
   /** The reading's age takes the warning color after 7 days. */
   readingWarning: boolean
   /** The next work and its bar; null when no task has hours left to show: no bar. */
@@ -220,6 +224,7 @@ export function hourMeterRows(equipments: readonly MeterEquipment[], tasks: read
       name: eq.name ?? '',
       readingText: reading.text,
       readingAge: reading.age,
+      readingAfter: reading.after,
       readingWarning: readingAgeWarning(eq, now),
       next:
         next == null || bar == null

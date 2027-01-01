@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/locale'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import { extractErrorMessage, signedOutMessage } from '@/lib/format'
 import { signedOutOr } from '@/lib/writeFailure'
@@ -101,13 +102,13 @@ export function photoCountOnPicture(count: number | null | undefined): number | 
  * "Where they show"): the row's name says "2 photos", not a bare "2".
  */
 export function photoCountWords(count: number): string {
-  return count === 1 ? '1 photo' : `${count} photos`
+  return count === 1 ? '1 photo' : `${formatNumber(count)} photos`
 }
 
 /** What the Add a photo control says while the chosen photos upload: the photo in flight, among the several chosen. */
 export function addingText(adding: { finished: number; total: number }): string {
   return adding.total > 1
-    ? `Adding ${Math.min(adding.finished + 1, adding.total)} of ${adding.total}...`
+    ? `Adding ${formatNumber(Math.min(adding.finished + 1, adding.total))} of ${formatNumber(adding.total)}...`
     : 'Adding...'
 }
 
@@ -140,7 +141,7 @@ export async function deletePhoto(filename: string, owner: PhotoOwner): Promise<
  * shows no position and no Previous or Next.
  */
 export function viewerPositionText(index: number, total: number): string | null {
-  return total > 1 ? `${index + 1} of ${total}` : null
+  return total > 1 ? `${formatNumber(index + 1)} of ${formatNumber(total)}` : null
 }
 
 /**

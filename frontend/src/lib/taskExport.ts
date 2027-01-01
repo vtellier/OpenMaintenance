@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/locale'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { shownIcon } from '@/lib/equipmentForm'
 import { statusBadge } from '@/lib/equipmentGroups'
@@ -156,7 +157,7 @@ export function shortcutDisabled(shortcut: ExportShortcut, decommissioned: boole
 
 /** The footer's count, "2 selected". */
 export function exportSelectionText(count: number): string {
-  return count + ' selected'
+  return formatNumber(count) + ' selected'
 }
 
 // ── Copy ──
@@ -191,7 +192,7 @@ export async function copyExport(
   try {
     if (!writeText) throw new Error('No clipboard')
     await writeText(markdown)
-    return `Copied ${count} ${count === 1 ? 'task' : 'tasks'} to the clipboard`
+    return `Copied ${formatNumber(count)} ${count === 1 ? 'task' : 'tasks'} to the clipboard`
   } catch {
     download(filename, markdown)
     return `Clipboard unavailable — downloaded ${filename}`

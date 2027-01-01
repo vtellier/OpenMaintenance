@@ -199,6 +199,7 @@ Sources: [CONTEXT.md](../CONTEXT.md), [gui/design.md#words-on-screen](./gui/desi
 | **due_in_hours > 0** | dashboard.md | "in {n} h" | dans {n} h | en {n} h | report: `dueInHours` |
 | **Set aside** | data-model.md | Set aside | — | — | Domain action/state. Not in report strings. |
 | **Can't do yet** | dashboard.md | Can't do yet | — | — | Section title. Not in report strings. |
+| **Do next** | dashboard.md | Do next | — | — | Section title. Not in report strings. |
 | **Expired {n} days ago** | dashboard.md | Expired {n} days ago | — | — | On task page for expiry tasks. Source: [timing text](./gui/dashboard.md#timing-text). |
 | **Expires today** | dashboard.md | Expires today | — | — | On task page for expiry tasks. Source: [timing text](./gui/dashboard.md#timing-text). |
 | **Expires {date}** | dashboard.md | Expires {date} | — | — | On task page for expiry tasks. Source: [timing text](./gui/dashboard.md#timing-text). |
@@ -282,6 +283,7 @@ Each English term from the inventory above has exactly one French term for the a
 | **due_in_hours > 0** | dans {n} heures | dans {n} h | report: dans {n} h |
 | **Set aside** | Mis de côté | Reporté, en attente, bloqué, en pause, suspendu | Not in report |
 | **Can't do yet** | Pas encore réalisable | — | Not in report |
+| **Do next** | À faire en priorité | — | Not in report |
 | **Expired {n} days ago** | Expiré il y a {n} jours | — | Not in report |
 | **Expires today** | Expire aujourd'hui | — | Not in report |
 | **Expires {date}** | Expire le {date} | — | Not in report |
@@ -365,6 +367,7 @@ Each English term from the inventory above has exactly one Spanish term for the 
 | **due_in_hours > 0** | en {n} h | en {n} h | report: en {n} h |
 | **Set aside** | Apartado | Pospuesto, aplazado, en espera, bloqueado, en pausa, suspendido | Not in report |
 | **Can't do yet** | No se puede hacer aún | — | Not in report |
+| **Do next** | Lo primero | — | Not in report |
 | **Expired {n} days ago** | Caducó hace {n} días | — | Not in report |
 | **Expires today** | Caduca hoy | — | Not in report |
 | **Expires {date}** | Caduca el {date} | — | Not in report |

@@ -707,6 +707,7 @@ function HourMeterRowView({ slug, row, equipment }: HourMeterRowViewProps) {
           {row.readingAge !== '' && (
             <span className={row.readingWarning ? 'text-warning' : undefined}>{row.readingAge}</span>
           )}
+          {row.readingAfter}
         </span>
       </a>
       {row.next != null && (

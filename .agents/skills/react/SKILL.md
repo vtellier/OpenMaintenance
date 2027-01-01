@@ -357,7 +357,7 @@ import { Trans } from '@lingui/react/macro'
 
 // With explicit plural forms
 <p>
-  <Trans>{count, plural, one {# item} other {# items}}</Trans>
+  <Trans>{count, plural, one {{amount} item} other {{amount} items}}</Trans>
 </p>
 ```
 
@@ -385,6 +385,14 @@ import { i18n } from '@lingui/core'
 export function equipmentLoadError(err: unknown): string {
   return i18n._('Failed to load equipment: {0}', { 0: String(err) })
 }
+```
+
+### Numbers and dates in messages
+
+Every number, date, hour and file size comes from `@/lib/locale`, passed to the message as a value. Never write `#` in a plural: Lingui formats it with `i18n.locale` itself, which skips the rule for a pair `Intl` does not know (French with the United States would read "12 500" where the rest of the screen reads "12,500"). Pass the formatted count as `{amount}`; in `lib/durationText.ts`, `counted()` gives both `count` and `amount`:
+
+```ts
+i18n._('{count, plural, one {{amount} day ago} other {{amount} days ago}}', counted(days))
 ```
 
 ### Extracting and updating translations
@@ -416,7 +424,7 @@ frontend/src/locales/
 
 Lingui uses [ICU MessageFormat](https://formatjs.io/docs/core-concepts/icu-syntax/) for plurals and selectors:
 
-- **Plurals:** `{count, plural, one {# item} other {# items}}`
+- **Plurals:** `{count, plural, one {{amount} item} other {{amount} items}}`, with `amount` the formatted count: never `#`
 - **Select:** `{gender, select, male {He} female {She} other {They}}`
 
 French and Spanish require a third plural form "many" for millions.

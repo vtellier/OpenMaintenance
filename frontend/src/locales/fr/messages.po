@@ -416,23 +416,23 @@ msgstr "{count, plural, one {relevé il y a {amount} mois} many {relevé il y a 
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid ", read never"
-msgstr ", jamais relevé"
+msgid "{reading}<0>, read never</0>"
+msgstr "{reading}<0>, jamais relevé</0>"
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid ", read today"
-msgstr ", relevé aujourd'hui"
+msgid "{reading}<0>, read today</0>"
+msgstr "{reading}<0>, relevé aujourd'hui</0>"
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid "{count, plural, one {, read {amount} day ago} other {, read {amount} days ago}}"
-msgstr "{count, plural, one {, relevé il y a {amount} jour} many {, relevé il y a {amount} de jours} other {, relevé il y a {amount} jours}}"
+msgid "{count, plural, one {{reading}<0>, read {amount} day ago</0>} other {{reading}<0>, read {amount} days ago</0>}}"
+msgstr "{count, plural, one {{reading}<0>, relevé il y a {amount} jour</0>} many {{reading}<0>, relevé il y a {amount} de jours</0>} other {{reading}<0>, relevé il y a {amount} jours</0>}}"
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid "{count, plural, one {, read {amount} month ago} other {, read {amount} months ago}}"
-msgstr "{count, plural, one {, relevé il y a {amount} mois} many {, relevé il y a {amount} de mois} other {, relevé il y a {amount} mois}}"
+msgid "{count, plural, one {{reading}<0>, read {amount} month ago</0>} other {{reading}<0>, read {amount} months ago</0>}}"
+msgstr "{count, plural, one {{reading}<0>, relevé il y a {amount} mois</0>} many {{reading}<0>, relevé il y a {amount} de mois</0>} other {{reading}<0>, relevé il y a {amount} mois</0>}}"
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts

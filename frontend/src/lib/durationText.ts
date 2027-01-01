@@ -36,12 +36,12 @@ export function readText(age: Age): string {
   }
 }
 
-export function readSuffixText(age: Age): string {
+export function readingLineText(reading: string, age: Age): string {
   switch (age.unit) {
-    case 'never': return i18n._(', read never')
-    case 'today': return i18n._(', read today')
-    case 'days': return i18n._('{count, plural, one {, read {amount} day ago} other {, read {amount} days ago}}', counted(age.count))
-    case 'months': return i18n._('{count, plural, one {, read {amount} month ago} other {, read {amount} months ago}}', counted(age.count))
+    case 'never': return i18n._('{reading}<0>, read never</0>', { reading })
+    case 'today': return i18n._('{reading}<0>, read today</0>', { reading })
+    case 'days': return i18n._('{count, plural, one {{reading}<0>, read {amount} day ago</0>} other {{reading}<0>, read {amount} days ago</0>}}', counted(age.count, { reading }))
+    case 'months': return i18n._('{count, plural, one {{reading}<0>, read {amount} month ago</0>} other {{reading}<0>, read {amount} months ago</0>}}', counted(age.count, { reading }))
   }
 }
 

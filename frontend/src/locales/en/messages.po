@@ -418,23 +418,23 @@ msgstr "{count, plural, one {read {amount} month ago} other {read {amount} month
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid ", read never"
-msgstr ", read never"
+msgid "{reading}<0>, read never</0>"
+msgstr "{reading}<0>, read never</0>"
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid ", read today"
-msgstr ", read today"
+msgid "{reading}<0>, read today</0>"
+msgstr "{reading}<0>, read today</0>"
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid "{count, plural, one {, read {amount} day ago} other {, read {amount} days ago}}"
-msgstr "{count, plural, one {, read {amount} day ago} other {, read {amount} days ago}}"
+msgid "{count, plural, one {{reading}<0>, read {amount} day ago</0>} other {{reading}<0>, read {amount} days ago</0>}}"
+msgstr "{count, plural, one {{reading}<0>, read {amount} day ago</0>} other {{reading}<0>, read {amount} days ago</0>}}"
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts
-msgid "{count, plural, one {, read {amount} month ago} other {, read {amount} months ago}}"
-msgstr "{count, plural, one {, read {amount} month ago} other {, read {amount} months ago}}"
+msgid "{count, plural, one {{reading}<0>, read {amount} month ago</0>} other {{reading}<0>, read {amount} months ago</0>}}"
+msgstr "{count, plural, one {{reading}<0>, read {amount} month ago</0>} other {{reading}<0>, read {amount} months ago</0>}}"
 
 #. js-lingui-explicit-id
 #: src/lib/durationText.ts

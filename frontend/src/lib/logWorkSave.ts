@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/locale'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { InterventionBatchResult } from '@generated/api/models/InterventionBatchResult'
 import type { InterventionInput } from '@generated/api/models/InterventionInput'
@@ -217,12 +218,12 @@ export function photoFailureReasons(failed: PendingPhoto[]): string[] {
 
 /** What the result says when photos failed: "1 photo could not be added". */
 export function photoFailureText(count: number): string {
-  return count === 1 ? '1 photo could not be added' : `${count} photos could not be added`
+  return count === 1 ? '1 photo could not be added' : `${formatNumber(count)} photos could not be added`
 }
 
 /** The result's title: "3 jobs logged". */
 export function resultTitle(count: number): string {
-  return count === 1 ? '1 job logged' : `${count} jobs logged`
+  return count === 1 ? '1 job logged' : `${formatNumber(count)} jobs logged`
 }
 
 /**

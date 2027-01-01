@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/locale'
 import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionRow } from '@/lib/rows'
 import { parseSpaceAddress } from '@/lib/spaceAddress'
@@ -54,14 +55,14 @@ export function deleteTaskQuestion(jobCount: number): string {
     ? 'All its photos go with it.'
     : jobCount === 1
       ? 'Its 1 logged job and all photos go with it.'
-      : `Its ${jobCount} logged jobs and all photos go with it.`
+      : `Its ${formatNumber(jobCount)} logged jobs and all photos go with it.`
   return `Delete this task? ${what} This can't be undone.`
 }
 
 /** The heading of the task's logged jobs (doc/gui/tasks.md, "Task page"). */
 export function doneHeading(count: number): string {
   if (count === 0) return 'Never logged'
-  return count === 1 ? 'Done once' : `Done ${count} times`
+  return count === 1 ? 'Done once' : `Done ${formatNumber(count)} times`
 }
 
 /**

@@ -7,7 +7,7 @@ import { messages as es } from '@/locales/es/messages'
 import {
   ageOfDays, ageText, atMostHoursLeftText, dueInHoursText, dueInText, expiresInText, expiresOnDateText, expiresOnText,
   hoursLeftText, inviteExpiryText, lastSeenAgeText, namedReadText, nextHoursText, nextOnDateText, nextOnText,
-  readSuffixText, readText, sameNumberText, spanOfDays, tryAgainText,
+  readingLineText, readText, sameNumberText, spanOfDays, tryAgainText,
 } from '@/lib/durationText'
 import type { Age, Span } from '@/lib/durationText'
 import { formatHours } from '@/lib/format'
@@ -29,7 +29,7 @@ interface Language {
 const TEXTS: Record<string, (age: Age) => string> = {
   age: age => ageText(age),
   read: age => readText(age),
-  readSuffix: age => readSuffixText(age),
+  readSuffix: age => readingLineText('512 h', age).split(/<\/?0>/)[1],
   namedRead: age => namedReadText('Volvo', age),
   sameNumber: age => sameNumberText('512 h', age),
 }
