@@ -6,7 +6,9 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	"github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
@@ -17,7 +19,7 @@ import (
 // handler then returns the error it gives, nil once the 404 is written.
 
 var (
-	errEquipmentRowNotFound    = errors.New("Equipment not found")
+	errEquipmentRowNotFound    = apierror.New(generated.ErrorCodeEquipmentNotFound, "Equipment not found", nil)
 	errTaskRowNotFound         = errors.New("Task not found")
 	errInterventionRowNotFound = errors.New("Intervention not found")
 )

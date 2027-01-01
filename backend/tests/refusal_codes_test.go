@@ -342,3 +342,37 @@ func TestRefusalCodes_Groups(t *testing.T) {
 			http.StatusNotFound, "group_not_found", "Group not found", nil)
 	}
 }
+
+func TestRefusalCodes_Equipment(t *testing.T) {
+	e, _, _ := newTestServer(t)
+	create := func(body map[string]any) *httptest.ResponseRecorder {
+		return send(t, e, http.MethodPost, "/api/spaces/my-space/equipments", body)
+	}
+	eq := expectJSON(t, create(map[string]any{"name": "Engine"}), http.StatusCreated, "create an equipment")
+	path := "/api/equipments/" + itoa(int(eq["id"].(float64)))
+	tomorrow := time.Now().AddDate(0, 0, 3).Format(time.DateOnly)
+
+	for _, c := range []struct {
+		fields        map[string]any
+		code, message string
+	}{
+		{map[string]any{"name": "  "}, "name_required", "Name is required"},
+		{map[string]any{"name": "Engine", "hours": -1}, "hours_negative", "Hours cannot be negative"},
+		{map[string]any{"name": "Engine", "tracks_hours": true, "hours": -1}, "hours_negative", "Hours cannot be negative"},
+		{map[string]any{"name": "Engine", "group_id": 999}, "group_not_found", "Group not found"},
+		{map[string]any{"name": "Engine", "decommissioned_at": tomorrow},
+			"decommissioning_future", "Decommissioning date cannot be in the future"},
+		{map[string]any{"name": "Engine", "commissioned_at": "2020-01-02", "decommissioned_at": "2020-01-01"},
+			"decommissioning_before_commissioning", "Decommissioning date cannot be before the commissioning date"},
+	} {
+		expectRefusal(t, create(c.fields), http.StatusBadRequest, c.code, c.message, nil)
+		expectRefusal(t, send(t, e, http.MethodPut, path, c.fields), http.StatusBadRequest, c.code, c.message, nil)
+		if _, reading := c.fields["hours"]; !reading {
+			expectRefusal(t, send(t, e, http.MethodPatch, path, c.fields), http.StatusBadRequest, c.code, c.message, nil)
+		}
+	}
+	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodDelete} {
+		expectRefusal(t, send(t, e, method, "/api/equipments/999", map[string]any{"name": "x"}),
+			http.StatusNotFound, "equipment_not_found", "Equipment not found", nil)
+	}
+}

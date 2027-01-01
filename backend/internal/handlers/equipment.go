@@ -39,8 +39,8 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 
 	// Checked before the equipment is stored so that a rejected request
 	// creates nothing.
-	if err := requireName(&input.Name); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	if requireName(&input.Name) != nil {
+		return refuse(ctx, 400, errNameRequired)
 	}
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
@@ -49,10 +49,10 @@ func (h *Handler) CreateEquipment(ctx echo.Context, slug string) error {
 		return err
 	}
 	if err := checkCommissioning(input); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 
 	equipment := equipmentMetadata(input)
@@ -138,8 +138,8 @@ func (h *Handler) PatchEquipment(ctx echo.Context, id int) error {
 // The caller holds h.rowEdits.
 func (h *Handler) editEquipment(ctx echo.Context, existing *models.Equipment, input *models.Equipment) error {
 	id := existing.ID
-	if err := requireName(&input.Name); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+	if requireName(&input.Name) != nil {
+		return refuse(ctx, 400, errNameRequired)
 	}
 	if err := checkInputHours(input); err != nil {
 		return hourMeterError(ctx, err)
@@ -148,10 +148,10 @@ func (h *Handler) editEquipment(ctx echo.Context, existing *models.Equipment, in
 		return err
 	}
 	if err := checkCommissioning(input); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 	if err := checkDecommissioning(input, time.Now()); err != nil {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 
 	// Recorded before the metadata so that a rejected reading changes nothing.
@@ -236,7 +236,7 @@ func (h *Handler) DeleteEquipment(ctx echo.Context, id int) error {
 	}
 	if err := dbpackage.DeleteEquipment(h.DB, h.attachments(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return ctx.JSON(404, map[string]string{"error": "Equipment not found"})
+			return refuse(ctx, 404, errEquipmentRowNotFound)
 		}
 		return err
 	}
@@ -314,6 +314,13 @@ func checkCommissioning(in *models.Equipment) error {
 	return nil
 }
 
+var (
+	errDecommissioningFuture = apierror.New(generated.ErrorCodeDecommissioningFuture,
+		"Decommissioning date cannot be in the future", nil)
+	errDecommissioningBeforeCommissioning = apierror.New(generated.ErrorCodeDecommissioningBeforeCommissioning,
+		"Decommissioning date cannot be before the commissioning date", nil)
+)
+
 // checkDecommissioning checks a create or edit request's decommissioning
 // date (doc/data-model.md, "Decommissioning"). An empty one is none: it is
 // cleared, so the equipment is in service. Otherwise it must be a YYYY-MM-DD
@@ -331,11 +338,11 @@ func checkDecommissioning(in *models.Equipment, now time.Time) error {
 		return errors.New("Decommissioning date must be a YYYY-MM-DD date")
 	}
 	if decommissioned.After(latestAcceptedDate(now)) {
-		return errors.New("Decommissioning date cannot be in the future")
+		return errDecommissioningFuture
 	}
 	if in.CommissionedAt != nil {
 		if commissioned, err := time.Parse("2006-01-02", *in.CommissionedAt); err == nil && decommissioned.Before(commissioned) {
-			return errors.New("Decommissioning date cannot be before the commissioning date")
+			return errDecommissioningBeforeCommissioning
 		}
 	}
 	return nil
@@ -367,7 +374,7 @@ func hourMeterError(ctx echo.Context, err error) error {
 	}
 	if errors.Is(err, hourmeter.ErrNotTracked) ||
 		errors.Is(err, hourmeter.ErrNegative) {
-		return ctx.JSON(400, map[string]string{"error": err.Error()})
+		return refuse(ctx, 400, err)
 	}
 	return err
 }

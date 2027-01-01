@@ -3578,6 +3578,10 @@ components:
         - name_required
         - group_name_taken
         - group_not_found
+        - equipment_not_found
+        - hours_negative
+        - decommissioning_future
+        - decommissioning_before_commissioning
       x-params:
         password_too_short: [min]
         password_too_long: [max]

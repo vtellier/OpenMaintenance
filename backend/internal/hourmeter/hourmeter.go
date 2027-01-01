@@ -22,7 +22,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
 
@@ -38,7 +40,7 @@ var (
 	// current one.
 	ErrBackwards = errors.New("hours cannot be lower than the current reading")
 	// ErrNegative is returned for a reading below zero.
-	ErrNegative = errors.New("Hours cannot be negative")
+	ErrNegative = apierror.New(generated.ErrorCodeHoursNegative, "Hours cannot be negative", nil)
 )
 
 // CheckReading rejects a negative reading. Every value entered as a reading
