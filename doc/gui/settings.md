@@ -37,7 +37,7 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 
 ### Language and region
 
-Built (#397). The section holds:
+The section holds:
 
 - **Language**: Automatic (default) / English / Français / Español, each under its own name. Automatic names the language it gives: "Automatic (Français)".
 - **Region**: Automatic (default), then every region by its name in the language in use, in alphabetical order. Automatic names the region it gives: "Automatic (United States)". An example of a date and a number stands below, always of 24 April 2027 and 12,500 hours: "24 Apr 2027 · 12,500 h".
@@ -66,6 +66,7 @@ A change applies at once, without a reload. It is saved in the browser, and in t
   - A failed check leaves the status line on the last successful result. When the reused result (`cached: true`) is a failure, the failure message is shown.
 - Link to the project repository.
 - License.
+- **Third-party licenses**: a link to `/licenses.txt`, the license texts of the packages in the frontend bundle, written by the build.
 
 #### How the update check works
 
@@ -352,6 +353,7 @@ Under the steps: "Only an administrator can add a connector. On the Free, Pro an
 |    [ Check for updates ]  Checked just now.          |
 |    github.com/vtellier/OpenMaintenance               |
 |    MIT License                                       |
+|    Third-party licenses                              |
 |                                                      |
 +------------------------------------------------------+
 ```

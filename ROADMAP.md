@@ -99,15 +99,15 @@ _Depends on Milestone 6 (quick-log must work, `hours_updated_at` must be set, da
 
 - [x] Foundation, shown on the navigation (#387)
 - [x] Glossary in the three languages (#388)
-- [ ] Dates, numbers, ages and due texts by language and region (#389)
+- [x] Dates, numbers, ages and due texts by language and region (#389)
 - [x] Language and region on the account (#390)
-- [ ] Refusals carry a code and are worded by the app (#391)
-- [ ] Translatable screens: sign-in, Settings, spaces, AI agents (#392)
-- [ ] Translatable screens: Home, equipment, groups, photos (#393)
-- [ ] Translatable screens: tasks, log work, history, search, report (#394)
-- [ ] French (#395)
-- [ ] Spanish (#396)
-- [ ] Language and Region in Settings, and the browser's language on a first visit (#397)
+- [x] Refusals carry a code and are worded by the app (#391)
+- [x] Translatable screens: sign-in, Settings, spaces, AI agents (#392)
+- [x] Translatable screens: Home, equipment, groups, photos (#393)
+- [x] Translatable screens: tasks, log work, history, search, report (#394)
+- [x] French (#395)
+- [x] Spanish (#396)
+- [x] Language and Region in Settings, and the browser's language on a first visit (#397)
 
 ## Milestone 12 — Deployment Configuration
 
