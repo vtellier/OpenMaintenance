@@ -1,6 +1,8 @@
+import { i18n } from '@lingui/core'
 import type { PrefsStorage } from '@/lib/browserStorage'
 import { compareCalendarDates } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
+import { counted } from '@/lib/durationText'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { responseOf } from '@/lib/format'
 import { shownIcon } from '@/lib/equipmentForm'
@@ -13,6 +15,7 @@ import { isDue } from '@/lib/dashboard'
 import { isStatusShortcut, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { ExportShortcut } from '@/lib/taskExport'
 import { byUrgency } from '@/lib/urgency'
+import { activeLocale, compareNames, formatNumber } from '@/lib/locale'
 
 // The equipment report's rules (doc/gui/report.md): what is printed, in which
 // order and language, and what is remembered per browser. The page only
@@ -46,9 +49,9 @@ export function storedTitle(typed: string, equipment: Pick<EquipmentRow, 'icon' 
   return typed.trim() === '' || typed === defaultReportTitle(equipment) ? null : typed
 }
 
-/** The report language for a browser language: its primary subtag when supported, else English. */
-export function reportLangOf(navigatorLanguage: string | null | undefined): ReportLang {
-  const subtag = (navigatorLanguage ?? '').split('-')[0].toLowerCase()
+/** The report language for a language tag: its primary subtag when supported, else English. */
+export function reportLangOf(language: string | null | undefined): ReportLang {
+  const subtag = (language ?? '').split('-')[0].toLowerCase()
   return REPORT_LANGS.find(lang => lang === subtag) ?? 'en'
 }
 
@@ -60,14 +63,13 @@ export function reportLangOf(navigatorLanguage: string | null | undefined): Repo
 export function defaultReportPrefs(
   equipment: Pick<EquipmentRow, 'decommissionedAt'>,
   sortedTasks: TaskRow[],
-  navigatorLanguage: string | null | undefined,
 ): ReportPrefs {
   const decommissioned = isDecommissioned(equipment)
   const tasks = [...sortedTasks].sort(decommissioned ? byName : byUrgency)
   const order = ids(tasks)
   const selected = decommissioned ? order : ids(tasks.filter(isDue))
   return {
-    lang: reportLangOf(navigatorLanguage),
+    lang: reportLangOf(activeLocale().language),
     title: null,
     subtitle: '',
     order,
@@ -78,7 +80,7 @@ export function defaultReportPrefs(
 }
 
 function byName(a: Pick<TaskRow, 'id' | 'name'>, b: Pick<TaskRow, 'id' | 'name'>): number {
-  return (a.name ?? '').localeCompare(b.name ?? '') || (a.id ?? 0) - (b.id ?? 0)
+  return compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0)
 }
 
 function ids(tasks: Pick<TaskRow, 'id'>[]): number[] {
@@ -184,12 +186,15 @@ export function clearReportPrefs(storage: PrefsStorage, equipmentId: number): vo
 
 /** What the report page says when its data could not be read: not found on a 404 (the equipment, or its tasks), else that the report failed to load. */
 export function reportLoadError(err: unknown): string {
-  return responseOf(err)?.status === 404 ? 'Equipment not found.' : 'Failed to load the report'
+  return responseOf(err)?.status === 404 ? i18n._('Equipment not found.') : i18n._('Failed to load the report')
 }
 
 /** The Tasks group's count, "3 of 20 tasks selected". */
 export function reportSelectionText(selected: number, total: number): string {
-  return `${selected} of ${total} tasks selected`
+  return i18n._(
+    '{total, plural, one {{selectedAmount} of {totalAmount} tasks selected} other {{selectedAmount} of {totalAmount} tasks selected}}',
+    { total, selectedAmount: formatNumber(selected), totalAmount: formatNumber(total) },
+  )
 }
 
 /**
@@ -276,7 +281,7 @@ const MAX_DAY_LABELS = 60
 
 /** The count of a day's interventions, "3 interventions". */
 export function interventionCountText(count: number): string {
-  return count === 1 ? '1 intervention' : `${count} interventions`
+  return i18n._('{count, plural, one {{amount} intervention} other {{amount} interventions}}', counted(count))
 }
 
 /** The days with an intervention, newest first. An intervention with no date is left out. `tasks` are the equipment's. */

@@ -1,7 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursLabel, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, readingFieldsOf, readingHint, save,
+  canSave, dateAfterToday, deleteIntervention, doubtLeftByEdit, equipmentChoices, formTitle, hoursFieldLabel, hoursLabel, hoursWarning, InterventionDeleter, InterventionFormValues, isExpiryTask, prefill, readingFieldsOf, readingHint, save,
   selectEquipment, showsHours, taskChoices, toRequest, whatWasDoneMode, whatWasDoneText, withExceptional, withReadingNow,
 } from '@/lib/interventionForm'
 import type { InterventionRow } from '@/lib/rows'
@@ -513,13 +515,13 @@ describe('showsHours', () => {
 describe('hoursWarning', () => {
   it("warns when the reading entered is lower than the equipment's current one", () => {
     expect(hoursWarning({ equipmentId: 1, hours: 100 }, ctx)).toBe(
-      'Lower than the current 120 h. The equipment keeps its reading.',
+      'Lower than the current 120\u00a0h. The equipment keeps its reading.',
     )
   })
 
   it('a reading of 0 is a reading: it warns too when the equipment has one', () => {
     expect(hoursWarning({ equipmentId: 1, hours: 0 }, ctx)).toBe(
-      'Lower than the current 120 h. The equipment keeps its reading.',
+      'Lower than the current 120\u00a0h. The equipment keeps its reading.',
     )
   })
 
@@ -672,5 +674,75 @@ describe('deleteIntervention', () => {
     const { api } = fakeApi(new ResponseError(response))
 
     expect(await deleteIntervention(logged, doubtCtx, api)).toEqual({ error: 'Failed to delete job' })
+  })
+})
+
+describe('the form texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'Edit this job': 'Modifier ce job',
+    'Log work': 'Enregistrer du travail',
+    'Edit the hour meter replacement': 'Modifier le remplacement du compteur horaire',
+    'Hour meter replaced': 'Compteur horaire remplacé',
+    'Hours': 'Heures',
+    'Hour meter': 'Compteur horaire',
+    "Old counter's last reading": 'Dernière lecture de l’ancien compteur',
+    "Old counter's last reading *": 'Dernière lecture de l’ancien compteur *',
+    'one-off repair': 'réparation ponctuelle',
+    '{equipment} · one-off repair': '{equipment} · réparation ponctuelle',
+    'Lower than the current {hours}. The equipment keeps its reading.':
+      'Inférieur à la lecture actuelle {hours}. L’équipement garde sa lecture.',
+    'No answer from the server. Check the history before saving again.':
+      'Pas de réponse du serveur. Vérifiez l’historique avant de réenregistrer.',
+    'Failed to save job': 'Échec de l’enregistrement du job',
+    'Failed to delete job': 'Échec de la suppression du job',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the form title in the language in use', () => {
+    expect(formTitle({ editId: 7 })).toBe('Modifier ce job')
+    expect(formTitle({ editId: null })).toBe('Enregistrer du travail')
+    expect(formTitle({ editId: 7, replacement: { meterStart: 0 } })).toBe('Modifier le remplacement du compteur horaire')
+    expect(formTitle({ editId: null, replacement: { meterStart: 0 } })).toBe('Compteur horaire remplacé')
+  })
+
+  it('resolves the reading field labels in the language in use', () => {
+    expect(hoursLabel({ editId: null })).toBe('Heures')
+    expect(hoursLabel({ editId: 7 })).toBe('Compteur horaire')
+    expect(hoursLabel({ editId: null, replacement: { meterStart: 0 } })).toBe('Dernière lecture de l’ancien compteur')
+    expect(hoursFieldLabel({ editId: null, replacement: { meterStart: 0 } })).toBe('Dernière lecture de l’ancien compteur *')
+    expect(hoursFieldLabel({ editId: 7 })).toBe('Compteur horaire')
+  })
+
+  it('resolves what was done on a one-off repair as one message', () => {
+    expect(whatWasDoneText({ equipmentId: 1, taskId: null, isExceptional: true }, ctx)).toBe('Engine · réparation ponctuelle')
+    expect(whatWasDoneText({ equipmentId: null, taskId: null, isExceptional: true }, ctx)).toBe('réparation ponctuelle')
+  })
+
+  it('resolves the hours warning with its value inside', () => {
+    expect(hoursWarning({ equipmentId: 1, hours: 100 }, ctx))
+      .toBe('Inférieur à la lecture actuelle 120\u00a0h. L’équipement garde sa lecture.')
+  })
+
+  it('resolves the save and delete failures in the language in use', async () => {
+    const dropped = {
+      createIntervention: async () => { throw new Error('network') },
+      updateIntervention: async () => { throw new Error('network') },
+    }
+    expect(await save(standard, ctx, 'our-boat', dropped)).toBe('Pas de réponse du serveur. Vérifiez l’historique avant de réenregistrer.')
+    const refused = {
+      createIntervention: async () => { throw new ResponseError(new Response('oops', { status: 500 })) },
+      updateIntervention: async () => { throw new ResponseError(new Response('oops', { status: 500 })) },
+    }
+    expect(await save(standard, ctx, 'our-boat', refused)).toBe('Échec de l’enregistrement du job')
+    const api: InterventionDeleter = { deleteIntervention: async () => { throw new Error('network') } }
+    expect(await deleteIntervention({ id: 7, taskId: 10, equipmentId: 1, hoursAt: 120 }, { ...ctx, interventions: [] }, api))
+      .toEqual({ error: 'Échec de la suppression du job' })
   })
 })

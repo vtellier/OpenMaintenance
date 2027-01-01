@@ -1,7 +1,11 @@
 import type { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
+import { i18n } from '@lingui/core'
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { doNextTasks } from '@/lib/doNext'
+import { hourMetersUpdatedText, moreOverdueText } from '@/lib/dueText'
+import { ageOfDays, namedReadText } from '@/lib/durationText'
+import type { Age } from '@/lib/durationText'
 import { extractErrorMessage } from '@/lib/format'
 import { asksMeterNow } from '@/lib/giveDates'
 import { readingFromInput } from '@/lib/hoursForm'
@@ -34,35 +38,30 @@ export function hourMetersDue<E extends MeterEquipment>(equipments: E[], tasks: 
     .sort((a, b) => Number(hasNoReading(b)) - Number(hasNoReading(a)) || updatedTime(a) - updatedTime(b))
 }
 
-/**
- * The age of an equipment's reading in words: "no reading yet", "today",
- * "1 day ago", "41 days ago", and in months past 60 days, "3 months ago"
- * (doc/gui/design.md, "Dates and numbers", as relativeTime reads it).
- */
-export function readingAgeText(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): string {
-  if (hasNoReading(eq)) return 'no reading yet'
+export function readingAge(eq: Pick<EquipmentRow, 'hoursUpdatedAt'>, now: Date = new Date()): Age {
   const then = eq.hoursUpdatedAt == null ? NaN : new Date(eq.hoursUpdatedAt).getTime()
-  const days = Number.isFinite(then) ? Math.max(0, Math.floor((now.getTime() - then) / MS_PER_DAY)) : 0
-  if (days === 0) return 'today'
-  if (days === 1) return '1 day ago'
-  if (days <= 60) return `${days} days ago`
-  return `${Math.floor(days / 30)} months ago`
+  return ageOfDays(Number.isFinite(then) ? Math.floor((now.getTime() - then) / MS_PER_DAY) : 0)
 }
 
 /** The button that opens the form: "Read it", "Read them". */
 export function readMetersButtonLabel(count: number): string {
-  return count === 1 ? 'Read it' : 'Read them'
+  return count === 1 ? i18n._('Read it') : i18n._('Read them')
 }
 
 /** The title and the hint of the form (doc/gui/dashboard.md, "Hour meters"). */
-export const READ_METERS_TITLE = 'Read the hour meters'
-export const READ_METERS_HINT = 'Leave the number as it is when it has not run since.'
+export function readMetersTitle(): string {
+  return i18n._('Read the hour meters')
+}
+
+export function readMetersHint(): string {
+  return i18n._('Leave the number as it is when it has not run since.')
+}
 
 /** A field's label: the equipment and the age of its reading, or that there is none yet. */
 export function meterFieldLabel(eq: MeterEquipment, now: Date = new Date()): string {
   return hasNoReading(eq)
-    ? `${eq.name ?? ''}, no reading yet`
-    : `${eq.name ?? ''}, read ${readingAgeText(eq, now)}`
+    ? i18n._('{name}, no reading yet', { name: eq.name ?? '' })
+    : namedReadText(eq.name ?? '', readingAge(eq, now))
 }
 
 /** The values of the Read the hour meters form, each field as typed, by equipment id. */
@@ -171,7 +170,7 @@ export async function saveReadMeters(
       await api.updateEquipmentHours({ id: eq.id, equipmentHoursInput: { hours: value } })
       saved += 1
     } catch (err: unknown) {
-      failures.push({ equipmentId: eq.id, reason: await extractErrorMessage(err, 'Failed to update the reading') })
+      failures.push({ equipmentId: eq.id, reason: await extractErrorMessage(err, i18n._('Failed to update the reading')) })
     }
   }
   return { saved, failures }
@@ -196,8 +195,8 @@ export function newlyOverdueByHoursCount(before: readonly TaskRow[], after: read
  * now in Do next, higher on the page.
  */
 export function readMetersMessage(saved: number, moreOverdue: number): string {
-  const base = saved === 1 ? 'Hour meter updated.' : 'Hour meters updated.'
-  return moreOverdue > 0 ? `${base} ${moreOverdue} more overdue.` : base
+  const base = hourMetersUpdatedText(saved)
+  return moreOverdue > 0 ? `${base} ${moreOverdueText(moreOverdue)}` : base
 }
 
 function updatedTime(eq: MeterEquipment): number {

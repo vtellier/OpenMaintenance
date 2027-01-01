@@ -334,9 +334,11 @@ a { color: var(--link); }
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex: 1;
   gap: 2px;
+  min-width: 0;
+  padding: 5px 1px 0;
   min-height: 58px;
   border: 0;
   background: none;
@@ -374,7 +376,8 @@ a { color: var(--link); }
 }
 
 .tabbar__label {
-  line-height: 1;
+  line-height: 1.1;
+  text-align: center;
 }
 
 /* While the Log work page is open, the tabs hide on a phone, so its own
@@ -1528,6 +1531,17 @@ code {
 @media (max-width: 640px) {
   .tile {
     padding: 12px 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .tiles {
+    gap: 8px;
+  }
+
+  .tile {
+    padding: 12px 6px;
+    font-size: 13px;
   }
 }
 
@@ -4496,6 +4510,7 @@ div.doc-row__open {
    (section { gap: 12px }; #357). */
 .equipment-part__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;
@@ -4503,7 +4518,7 @@ div.doc-row__open {
 
 .equipment-part__head h2 {
   margin: 0;
-  flex: 1;
+  flex: 1 0 auto;
   font-size: var(--text-section-title);
   font-weight: 800;
 }
@@ -4657,6 +4672,7 @@ div.doc-row__open {
    its name and equipment, and what comes next of it on the right. */
 .log-work__result-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 12px;
   padding: 8px 0;
@@ -4667,9 +4683,11 @@ div.doc-row__open {
   border-bottom: 0;
 }
 
+.log-work__result-line .list-row__text {
+  flex: 1 1 12em;
+}
+
 .log-work__result-next {
-  flex: none;
-  white-space: nowrap;
   font-size: var(--text-secondary);
   color: var(--muted);
 }

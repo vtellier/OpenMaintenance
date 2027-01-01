@@ -37,10 +37,10 @@ Shown after Spaces. Its content depends on whether the instance has accounts ([a
 
 ### Language and region
 
-**Not built yet** (#385). The app is in English and only the [report](./report.md) has a language picker. The section will hold:
+The section holds:
 
 - **Language**: Automatic (default) / English / Français / Español, each under its own name. Automatic names the language it gives: "Automatic (Français)".
-- **Region**: Automatic (default), then every region by its name in the language in use, in alphabetical order. An example of a date and a number stands below: "24 Apr 2027 · 12,500 h".
+- **Region**: Automatic (default), then every region by its name in the language in use, in alphabetical order. Automatic names the region it gives: "Automatic (United States)". An example of a date and a number stands below, always of 24 April 2027 and 12,500 hours: "24 Apr 2027 · 12,500 h".
 
 A change applies at once, without a reload. It is saved in the browser, and in the account when signed in. When the account cannot be reached, the section says "Saved on this device only." The rules are in [localisation.md](../localisation.md).
 
@@ -66,6 +66,7 @@ A change applies at once, without a reload. It is saved in the browser, and in t
   - A failed check leaves the status line on the last successful result. When the reused result (`cached: true`) is a failure, the failure message is shown.
 - Link to the project repository.
 - License.
+- **Third-party licenses**: a link to `/licenses.txt`, the license texts of the packages in the frontend bundle, written by the build.
 
 #### How the update check works
 
@@ -266,7 +267,7 @@ A [form](./design.md#common-parts) with:
 
 **Create token** waits for a name, one space at least and the password, then sends `POST /api/account/tokens`. An account in no space reads "An agent needs a space: you are not in any yet." and cannot create one.
 
-A refusal keeps the dialog open with what was typed and shows the server's reason. A wrong current password also clears that field. `429` reads "Too many attempts. Try again in N minutes."
+A refusal keeps the dialog open with what was typed and says why the server refused ([localisation.md](../localisation.md#what-the-server-refuses)). A wrong current password also clears that field. `429` reads "Too many attempts. Try again in N minutes."
 
 ### After a token is created
 
@@ -326,7 +327,7 @@ Under the steps: "Only an administrator can add a connector. On the Free, Pro an
 |    Theme   ( ) Auto   ( ) Light   ( ) Dark           |
 |    [ Show the tour ]                                 |
 |                                                      |
-|  Language and region (not built yet)                 |
+|  Language and region                                 |
 |    Language   [ Automatic (English)       v ]        |
 |    Region     [ Automatic (United States) v ]        |
 |    Apr 24, 2027 · 12,500 h                           |
@@ -352,6 +353,7 @@ Under the steps: "Only an administrator can add a connector. On the Free, Pro an
 |    [ Check for updates ]  Checked just now.          |
 |    github.com/vtellier/OpenMaintenance               |
 |    MIT License                                       |
+|    Third-party licenses                              |
 |                                                      |
 +------------------------------------------------------+
 ```

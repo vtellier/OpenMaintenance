@@ -27,6 +27,7 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: APP_URL,
+    locale: 'en-US',
     trace: 'retain-on-failure',
   },
   projects: [

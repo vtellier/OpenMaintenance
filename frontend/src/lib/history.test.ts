@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import {
   datesButtonText, filterValue, hasFilter, HISTORY_PAGE_SIZE, historyCommentStart, historyEmptyState, historyFiltersOf, historyHref,
-  historyItemSubtitle, historyList, type HistoryFilters, historyYearSections, inDateRange,
+  historyItemSubtitle, historyList, type HistoryFilters, historyLoadError, historyYearSections, inDateRange,
   parseFilterValue, sameFilters, stashHistoryView, stashedHistoryView, clearStashedHistoryView, visibleHistoryRows,
 } from '@/lib/history'
 
@@ -180,15 +182,15 @@ describe('datesButtonText: what the Dates button says it holds', () => {
   })
 
   it('says "Since <day>" with a from date', () => {
-    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '' })).toBe('Since 1 Jan 2025')
+    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '' })).toBe('Since Jan 1, 2025')
   })
 
   it('says "Until <day>" with a to date', () => {
-    expect(datesButtonText({ filter: null, from: '', to: '2025-12-31' })).toBe('Until 31 Dec 2025')
+    expect(datesButtonText({ filter: null, from: '', to: '2025-12-31' })).toBe('Until Dec 31, 2025')
   })
 
   it('says both days with a from and a to date', () => {
-    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '2025-12-31' })).toBe('1 Jan 2025 – 31 Dec 2025')
+    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '2025-12-31' })).toBe('Jan 1, 2025 – Dec 31, 2025')
   })
 })
 
@@ -383,5 +385,43 @@ describe('sameFilters: whether two filter sets name the same equipment or group 
     expect(sameFilters({ filter: { equipmentId: 4 }, from: '', to: '' }, { filter: { groupId: 4 }, from: '', to: '' })).toBe(false)
     expect(sameFilters({ filter: null, from: '2026-01-01', to: '' }, none)).toBe(false)
     expect(sameFilters(none, { filter: null, from: '', to: '2026-01-01' })).toBe(false)
+  })
+})
+
+describe('the History texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'Dates': 'Dates',
+    'Since {date}': 'Depuis le {date}',
+    'Until {date}': 'Jusqu’au {date}',
+    '{from} – {to}': 'Du {from} au {to}',
+    'Nothing matches these filters.': 'Aucun job ne correspond à ces filtres.',
+    'Nothing logged yet. Work you log appears here.': 'Rien d’enregistré pour le moment. Le travail enregistré apparaîtra ici.',
+    'Failed to load history': 'Échec du chargement de l’historique',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the Dates button text with its values inside', () => {
+    expect(datesButtonText({ filter: null, from: '', to: '' })).toBe('Dates')
+    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '' })).toBe('Depuis le 1 janv. 2025')
+    expect(datesButtonText({ filter: null, from: '', to: '2025-12-31' })).toBe('Jusqu’au 31 déc. 2025')
+    expect(datesButtonText({ filter: null, from: '2025-01-01', to: '2025-12-31' })).toBe('Du 1 janv. 2025 au 31 déc. 2025')
+  })
+
+  it('resolves the empty states in the language in use', () => {
+    expect(historyEmptyState({ interventionCount: 0, equipmentCount: 0, filters: { filter: null, from: '', to: '' } }))
+      .toEqual({ text: 'Rien d’enregistré pour le moment. Le travail enregistré apparaîtra ici.', action: 'add-equipment' })
+    expect(historyEmptyState({ interventionCount: 0, equipmentCount: 3, filters: { filter: { groupId: 2 }, from: '', to: '' } }))
+      .toEqual({ text: 'Aucun job ne correspond à ces filtres.', action: 'clear-filters' })
+  })
+
+  it('resolves the load error in the language in use', () => {
+    expect(historyLoadError()).toBe('Échec du chargement de l’historique')
   })
 })

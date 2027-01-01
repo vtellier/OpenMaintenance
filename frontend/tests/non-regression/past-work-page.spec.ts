@@ -17,6 +17,7 @@ const PNG = Buffer.from(
 )
 
 test('a standard job reads: what was done, the comment with its line breaks, the facts, and the ways on', async ({ page }) => {
+  await page.clock.setFixedTime('2026-06-21T12:00:00Z')
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Past Work Read Engine', tracks_hours: true, hours: 600 })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Past Work Read Oil change', months_interval: 12 })
   const inv = await apiPost(page, '/spaces/my-space/interventions', {
@@ -27,7 +28,7 @@ test('a standard job reads: what was done, the comment with its line breaks, the
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past Work Read Oil change')
-  await expect(page.getByText('Done on 24 Apr', { exact: true })).toBeVisible()
+  await expect(page.getByText('Done on Apr 24', { exact: true })).toBeVisible()
 
   // The comment keeps its line breaks.
   const comment = page.locator('.past-work__comment')
@@ -58,6 +59,7 @@ test('a standard job reads: what was done, the comment with its line breaks, the
 })
 
 test('a one-off repair reads with its own label, no task, and no comment', async ({ page }) => {
+  await page.clock.setFixedTime('2026-06-21T12:00:00Z')
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Past Work OneOff Pump' })
   const inv = await apiPost(page, '/spaces/my-space/interventions', {
     equipment_id: eq.id, exceptional_label: 'Past Work OneOff Replaced pawl', date: '2026-04-24',
@@ -65,7 +67,7 @@ test('a one-off repair reads with its own label, no task, and no comment', async
 
   await page.goto(`/s/my-space/history/${inv.id}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past Work OneOff Replaced pawl')
-  await expect(page.getByText('Done on 24 Apr · one-off repair', { exact: true })).toBeVisible()
+  await expect(page.getByText('Done on Apr 24 · one-off repair', { exact: true })).toBeVisible()
   await expect(page.getByText('No comment.', { exact: true })).toBeVisible()
 
   // Only the facts that have a value: the equipment, and nothing else.
@@ -94,7 +96,7 @@ test('an hour-meter replacement reads its two readings with the total, as in the
 
   await page.goto(`/s/my-space/history/${replacement.id}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past Work Total Meter swap')
-  await expect(page.getByText('Done on 27 May 2014 · one-off repair', { exact: true })).toBeVisible()
+  await expect(page.getByText('Done on May 27, 2014 · one-off repair', { exact: true })).toBeVisible()
   const facts = page.locator('.facts__row')
   await expect(facts.nth(1).locator('.facts__label')).toHaveText('Hour meter')
   await expect(facts.nth(1)).toContainText('1,434 h → 0 h (total 1,434 h)')
@@ -111,7 +113,7 @@ test('a new expiry date shows in the facts', async ({ page }) => {
   const facts = page.locator('.facts__row')
   await expect(facts).toHaveCount(2)
   await expect(facts.nth(1).locator('.facts__label')).toHaveText('New expiry date')
-  await expect(facts.nth(1)).toContainText('24 Apr 2028')
+  await expect(facts.nth(1)).toContainText('Apr 24, 2028')
 })
 
 test('a photo added on the page is saved at once and shows in the grid', async ({ page }) => {
@@ -193,6 +195,7 @@ test.describe('on a 360 px wide phone', () => {
   test.use({ viewport: { width: 360, height: 740 } })
 
   test('no title is cut: it wraps, and nothing scrolls sideways', async ({ page }) => {
+    await page.clock.setFixedTime('2026-06-21T12:00:00Z')
     const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Past Work Phone Boat' })
     const task = await apiPost(page, '/spaces/my-space/tasks', {
       equipment_id: eq.id,
@@ -204,7 +207,7 @@ test.describe('on a 360 px wide phone', () => {
     await page.goto(`/s/my-space/history/${inv.id}`)
     // Wait for the loaded page — its Done on line — before measuring the
     // title: the loading state already shows the job's name as its title.
-    await expect(page.getByText('Done on 24 Apr', { exact: true })).toBeVisible()
+    await expect(page.getByText('Done on Apr 24', { exact: true })).toBeVisible()
     const title = page.getByRole('heading', { level: 1 })
     await expect(title).toHaveText('Past Work Phone Check the port winch drum, the falls, the blocks and the shackles before every season')
     const metrics = await title.evaluate(el => ({

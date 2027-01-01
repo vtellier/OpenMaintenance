@@ -1,5 +1,7 @@
+import { i18n } from '@lingui/core'
 import { Equipment } from '@generated/api/models/Equipment'
-import { CalendarDate, formatCalendarDate } from '@/lib/calendar-date'
+import type { CalendarDate } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/locale'
 
 // Decommissioned equipment (doc/data-model.md, "Decommissioning"): an
 // equipment no longer in service, kept for its history. Its tasks are never
@@ -13,9 +15,9 @@ export function isDecommissioned(equipment: DecommissionableEquipment): boolean 
   return equipment.decommissionedAt != null && equipment.decommissionedAt !== ''
 }
 
-/** The line an out-of-service equipment shows where its name stands: "Out of service since 3 Mar 2024". */
+/** The line an out-of-service equipment shows where its name stands: "Out of service since Mar 3, 2024". */
 export function outOfServiceSinceText(equipment: DecommissionableEquipment, now: Date = new Date()): string {
-  return 'Out of service since ' + formatCalendarDate(equipment.decommissionedAt, now)
+  return i18n._('Out of service since {date}', { date: formatCalendarDate(equipment.decommissionedAt, now) })
 }
 
 /** How many of the equipments are decommissioned: the count "Show decommissioned (2)" gives. */
@@ -26,7 +28,7 @@ export function decommissionedCount(equipments: DecommissionableEquipment[]): nu
 /** Names an equipment in a picker: an out-of-service one is marked, e.g. "Old dinghy (out of service)". */
 export function equipmentLabel(equipment: Pick<Equipment, 'name'> & DecommissionableEquipment): string {
   const name = equipment.name ?? ''
-  return isDecommissioned(equipment) ? name + ' (out of service)' : name
+  return isDecommissioned(equipment) ? i18n._('{name} (out of service)', { name }) : name
 }
 
 /**

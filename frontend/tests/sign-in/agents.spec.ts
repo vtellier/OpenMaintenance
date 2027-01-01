@@ -46,7 +46,7 @@ test('Account leads to AI agents, which lists the tokens and revokes one after a
 
   await expect(row(page, 'Claude')).toContainText('Read and change')
   await expect(row(page, 'Claude')).toContainText('Our boat')
-  await expect(row(page, 'Claude')).toContainText(/Ends \d{1,2} \w{3}/)
+  await expect(row(page, 'Claude')).toContainText(/Ends \w{3} \d{1,2}/)
   await expect(row(page, 'Claude')).toContainText('Never used')
   await expect(row(page, 'Mistral')).toContainText('No end date')
   await expect(row(page, 'Mistral').getByText('Read', { exact: true })).toBeVisible()
@@ -62,7 +62,7 @@ test('Account leads to AI agents, which lists the tokens and revokes one after a
 
   // Used today, as the list says once loaded again.
   await page.reload()
-  await expect(row(page, 'Claude')).toContainText(/Last used \d{1,2} \w{3}/)
+  await expect(row(page, 'Claude')).toContainText(/Last used \w{3} \d{1,2}/)
 
   await row(page, 'Claude').getByRole('button', { name: 'Revoke' }).click()
   await dialog.getByRole('button', { name: 'Revoke' }).click()
@@ -98,7 +98,7 @@ test('an ended token is marked, and a list that cannot be loaded offers Try agai
   fail = false
   await page.getByRole('button', { name: 'Try again' }).click()
 
-  await expect(row(page, 'Old one')).toContainText('Ended 1 Apr 2025')
+  await expect(row(page, 'Old one')).toContainText('Ended Apr 1, 2025')
   await expect(row(page, 'Old one').getByText('Ended', { exact: true })).toBeVisible()
   await expect(row(page, 'Old one')).toContainText('Read, change and delete')
   await expect(row(page, 'Old one')).toContainText('No space left')

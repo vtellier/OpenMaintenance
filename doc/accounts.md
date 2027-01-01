@@ -13,7 +13,7 @@ How access to an instance works. The decision is [ADR 0006](./adr/0006-accounts-
 
 Once sign-in is on:
 
-- Every `/api` route answers `401` (`{"error": "sign in required"}`) without a valid session, except the routes marked public under [API](#api).
+- Every `/api` route answers `401` (`{"error": "sign in required", "code": "sign_in_required"}`) without a valid session, except the routes marked public under [API](#api).
 - The web UI's files (HTML, scripts, styles, icons) stay public: they hold no data. The UI sends anyone who is not signed in to the sign-in page.
 - Once signed in, an account sees and changes the data of the spaces it is a member of ([spaces.md](./spaces.md)). In v2.0.0, every account saw all the data.
 
@@ -210,11 +210,16 @@ What it buys: someone who has the password gets 4 free codes, then about one eve
 
 ## Language and region
 
-**Not built yet** (#385). An account keeps the language and the region its person chose in Settings, or neither. The rules are in [localisation.md](./localisation.md#where-the-choice-is-kept).
+An account keeps the language and the region its person chose in Settings, or neither. The rules are in [localisation.md](./localisation.md#where-the-choice-is-kept).
 
 - `GET /api/session` gives both in `account`, null when not chosen.
-- A new route of the signed-in account sets or clears them. It refuses a language the app does not speak and an unknown region.
-- They are the account's own: an admin neither sees nor changes them.
+- `PUT /api/account/locale` sets or clears the language and/or region of the signed-in account. Request body:
+  ```json
+  {"language": "fr" | null, "region": "FR" | null}
+  ```
+  Language must be one of "en", "fr", "es", or null to clear. Region must be a known ISO 3166-1 alpha-2 code (e.g. "US", "FR", "ES"), or null to clear. Both are validated: an unsupported language or unknown region refuses the entire request with `400` and nothing is stored (atomic). **Field presence semantics**: an omitted field preserves its current value; an explicit null clears only that field; an empty object `{}` preserves both; invalid input leaves both unchanged. A `204` on success.
+- The route requires a session cookie (`om_session`), not an access token. Access tokens work only on `/mcp`; their bearers cannot reach this route (`401` or `403` depending on the gate). On an open instance (no account) it answers `401`.
+- They are the account's own: one account cannot change another, and an admin neither sees nor changes them. The account isolation is enforced by the session: the request can only change the account of the session's cookie.
 
 ## Plain HTTP
 
@@ -316,7 +321,7 @@ An admin acts on their own account only through Change password, the [second fac
 
 ### Instance routes
 
-`GET /api/backups`, `GET /api/update-status` and `POST /api/update-status/check` answer `403` (`{"error": "admin only"}`) to an account that is not an admin. On an open instance they answer as before.
+`GET /api/backups`, `GET /api/update-status` and `POST /api/update-status/check` answer `403` (`{"error": "admin only", "code": "admin_only"}`) to an account that is not an admin. On an open instance they answer as before.
 
 ## API
 
@@ -324,7 +329,7 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 
 | Route | Public | What it does |
 |---|---|---|
-| `GET /api/session` | yes | Open instance: `200 {"open": true}`. Signed in: `200 {"open": false, "account": {"username": "alice", "admin": true, "second_factor": true, "recovery_codes_left": 7, "mcp_enabled": true}}` (`recovery_codes_left` is null without a second factor; `mcp_enabled` is false when the operator turned the [MCP server](./mcp.md) off). Otherwise `401`, a pending session included. |
+| `GET /api/session` | yes | Open instance: `200 {"open": true}`. Signed in: `200 {"open": false, "account": {"username": "alice", "admin": true, "second_factor": true, "recovery_codes_left": 7, "mcp_enabled": true, "language": "fr" | null, "region": "FR" | null}}` (`recovery_codes_left` is null without a second factor; `mcp_enabled` is false when the operator turned the [MCP server](./mcp.md) off; `language` and `region` are null when not chosen). Otherwise `401`, a pending session included. |
 | `POST /api/session` | yes | Sign in with `{username, password}`. `204` and the cookie on success; `200 {"second_factor": true}` and a pending session's cookie when the account has a second factor. Errors: `401` for wrong credentials, `429` while waiting or when too many password checks are queued (`Retry-After`), `403` for plain HTTP from a public address. |
 | `DELETE /api/session` | yes | Sign out: ends this session, if any, and clears the cookie. Always `204`. |
 | `POST /api/session/second-factor` | pending session | The code step: `{code}`, a code from the app or a recovery code. `204` and a new session's cookie. Errors: `400` "Wrong code." with `"code": "wrong_code"`; `401` without a pending session, or when it expired or reached 5 wrong codes; `429` while waiting (`Retry-After`); `403` for plain HTTP from a public address. |
@@ -333,7 +338,8 @@ The contract goes into `backend/api/openapi.yaml` with the implementation. "Publ
 | `POST /api/account/second-factor/disable` | no | `{current_password, code}`, the code from the app or a recovery code: `204`. Errors: `400` with `"code": "wrong_current_password"` or `"wrong_code"`; `404` when it is off; `429`; `403` for plain HTTP from a public address. |
 | `POST /api/account/second-factor/recovery-codes` | no | `{current_password}`: `200 {"recovery_codes": [10 codes]}`, which replace the old ones. Errors: `400` with `"code": "wrong_current_password"`; `404` when the second factor is off; `429`; `403` for plain HTTP from a public address. |
 | `GET`, `POST /api/account/tokens`, `DELETE /api/account/tokens/{id}` | no | The account's access tokens ([mcp.md](./mcp.md#api)). |
-| `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions and all its [access tokens](./mcp.md#how-a-token-ends). Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which means the session has ended: the UI would say the user is signed out): that one carries `"code": "wrong_current_password"` beside `error`, and the UI checks the code, not the text; `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
+| `PUT /api/account/password` | no | Change password with `{current_password, new_password}`. `204` on success; it ends the account's other sessions and all its [access tokens](./mcp.md#how-a-token-ends). Errors: `400` with the reason when a rule fails, or when the current password is wrong (not `401`, which means the session has ended: the UI would say the user is signed out): the UI tells it apart by its `code`, `wrong_current_password`, not by the text. Every refusal here carries a `code` ([what the server refuses](./localisation.md#what-the-server-refuses)); `429` while waiting or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
+| `PUT /api/account/locale` | no | Set or clear the account's language and region with `{language, region}`. Language must be one of "en", "fr", "es" or null; region must be a known ISO 3166-1 alpha-2 code or null. Both validated atomically: an unsupported language or unknown region refuses with `400` and nothing is stored. `204` on success. Access tokens cannot reach this route; on an open instance it answers `401`. |
 | `POST /api/set-password/lookup` | yes | `{token}`: `200 {"username": "alice"}`; `404` when the link is expired, used or cancelled; `429` while the client IP waits after invalid tokens (`Retry-After`). |
 | `POST /api/set-password` | yes | `{token, password}`: sets the password, ends the account's sessions and signs this browser in: `204`. For an account with a second factor, it does not sign in: `200 {"second_factor": true}`, no cookie. Errors: `400` with the reason when a rule fails; `404` when the link is not valid; `429` while the client IP waits after invalid tokens, or when too many password checks are queued (`Retry-After`); `403` for plain HTTP from a public address. |
 | `GET /api/accounts` | admin | `200` with every account, by username: `username`, `admin`, `created_at`, `last_seen_at` (or null), `password_set`, `second_factor`. |

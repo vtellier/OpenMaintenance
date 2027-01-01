@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { t } from '@lingui/core/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -15,13 +17,14 @@ import { PhotoViewer } from '@/components/PhotoViewer'
 import { Photos } from '@/components/Photos'
 import { TaskFormModal } from '@/components/TaskFormModal'
 import { useSetAsideActions } from '@/hooks/useSetAsideActions'
-import { apiToday, formatCalendarDate, today } from '@/lib/calendar-date'
+import { apiToday, today } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/locale'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { documentViewUrl } from '@/lib/equipmentDocuments'
-import { responseOf, formatHours } from '@/lib/format'
+import { responseOf } from '@/lib/format'
 import {
-  AT_HOURS_NEEDS_DATE, GIVE_DATES_HINT, NEVER_DONE_LABEL, NEVER_DONE_LINK_TEXT, asksMeterNow, atHoursLacksDate, canSaveGiveDates,
-  completedTasks, giveDatesButtonLabel, giveDatesMessage, giveDatesTitle, neverDoneHref, newGiveDatesForm, saveGivenDates, taskDateFields,
+  asksMeterNow, atHoursLacksDate, atHoursNeedsDate, canSaveGiveDates, completedTasks, giveDatesButtonLabel, giveDatesHint,
+  giveDatesMessage, giveDatesTitle, neverDoneHref, neverDoneLabel, neverDoneLinkText, newGiveDatesForm, saveGivenDates, taskDateFields,
 } from '@/lib/giveDates'
 import type { FilledValue, GiveDatesApi, GiveDatesFailure, GiveDatesValues } from '@/lib/giveDates'
 import { equipmentInterventions, newestFirst, taskInterventions } from '@/lib/interventions'
@@ -42,11 +45,12 @@ import type { SetAsideFormValues } from '@/lib/setAside'
 import { spacePath } from '@/lib/spaceAddress'
 import { deleteTask } from '@/lib/taskForm'
 import {
-  TASK_LOAD_ERROR, deleteTaskQuestion, descriptionParts, doneHeading, doneRowSubtitle, outOfServiceText, readsTotalHours, taskBackLabel,
-  taskDeletedHash, taskPageTiming,
+  deleteTaskQuestion, descriptionParts, doneHeading, doneRowSubtitle, doneRowTitle, nextDateLabel, outOfServiceText, readsTotalHours,
+  taskBackLabel, taskDeletedHash, taskLoadError, taskPageTiming,
 } from '@/lib/taskPage'
 import { triggerText } from '@/lib/taskRow'
 import { atHours } from '@/lib/timingText'
+import { Trans } from '@lingui/react/macro'
 
 const taskApi = new TaskApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -94,7 +98,7 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
     setError(null)
     const result = await saveSetAside(task.id, toSetAsideInput(form), taskApi)
     if (result.task == null) {
-      setError(result.failure ?? 'Failed to set the task aside')
+      setError(result.failure ?? i18n._('Failed to set the task aside'))
       setSaving(false)
       return
     }
@@ -103,10 +107,10 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
 
   return (
     <FormDialog
-      title="Set aside"
+      title={t`Set aside`}
       initialValues={initialForm}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canSaveSetAside(form, now)}
       onSave={onSave}
       saving={saving}
@@ -115,7 +119,7 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
       <p className="form-field__hint">{setAsideLead(task.name ?? '')}</p>
       {error && <div className="flash flash--error">{error}</div>}
       <fieldset className="form-field form-field--choices">
-        <legend className="form-field__label">What does it need first?</legend>
+        <legend className="form-field__label">{i18n._('What does it need first?')}</legend>
         {SET_ASIDE_REASONS.map(reason => (
           <label key={reason} className="form-field__checkbox-label">
             <input type="radio" name="set-aside-reason" value={reason} checked={form.reason === reason} onChange={() => set({ reason })} /> {reasonLabel(reason)}
@@ -123,11 +127,11 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
         ))}
       </fieldset>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="set-aside-note">Who or what</label>
+        <label className="form-field__label" htmlFor="set-aside-note">{i18n._('Who or what')}</label>
         <input
           id="set-aside-note"
           maxLength={100}
-          placeholder="Optional, such as Rigger or Spring haul-out"
+          placeholder={i18n._('Optional, such as Rigger or Spring haul-out')}
           value={form.note}
           onChange={e => set({ note: e.target.value })}
           aria-invalid={noteError ? 'true' : undefined}
@@ -136,7 +140,7 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
         {noteError && <p className="form-field__error" id="set-aside-note-error">{noteError}</p>}
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="set-aside-until">Bring it back on</label>
+        <label className="form-field__label" htmlFor="set-aside-until">{i18n._('Bring it back on')}</label>
         <input
           id="set-aside-until"
           type="date"
@@ -144,7 +148,7 @@ function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalProps) {
           value={form.until}
           onChange={e => set({ until: e.target.value })}
         />
-        <p className="form-field__hint">Without a date, it stays there until you bring it back.</p>
+        <p className="form-field__hint">{i18n._('Without a date, it stays there until you bring it back.')}</p>
       </div>
     </FormDialog>
   )
@@ -233,13 +237,13 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
       title={title}
       initialValues={newGiveDatesForm()}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canSaveGiveDates(form, tasks, equipments, now)}
       onSave={onSave}
       saving={saving}
       onClose={dismiss}
     >
-      <p className="form-field__hint">{GIVE_DATES_HINT}</p>
+      <p className="form-field__hint">{giveDatesHint()}</p>
       {tasks.map(task => {
         if (task.id == null) return null
         const taskId = task.id
@@ -257,7 +261,7 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
             {failure && <div className="flash flash--error">{failure}</div>}
             {fields.lastDone && task.equipmentId != null && (
               <div className="form-field">
-                <label className="form-field__label" htmlFor={`last-done-${taskId}`}>Last done</label>
+                <label className="form-field__label" htmlFor={`last-done-${taskId}`}>{i18n._('Last done')}</label>
                 <input
                   id={`last-done-${taskId}`}
                   type="date"
@@ -266,14 +270,14 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
                   onChange={e => setLastDone(taskId, e.target.value)}
                 />
                 <p className="form-field__hint">
-                  {NEVER_DONE_LABEL}{' '}
-                  <a href={neverDoneHref(slug, task.equipmentId)}>{NEVER_DONE_LINK_TEXT}</a>
+                  {neverDoneLabel()}{' '}
+                  <a href={neverDoneHref(slug, task.equipmentId)}>{neverDoneLinkText()}</a>
                 </p>
               </div>
             )}
             {fields.atHours && (
               <div className="form-field">
-                <label className="form-field__label" htmlFor={`at-hours-${taskId}`}>At how many hours</label>
+                <label className="form-field__label" htmlFor={`at-hours-${taskId}`}>{i18n._('At how many hours')}</label>
                 <input
                   id={`at-hours-${taskId}`}
                   type="number"
@@ -282,12 +286,12 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
                   value={form.atHours[taskId] ?? ''}
                   onChange={e => setAtHours(taskId, e.target.value)}
                 />
-                {atHoursLacksDate(form, taskId) && <p className="form-field__error">{AT_HOURS_NEEDS_DATE}</p>}
+                {atHoursLacksDate(form, taskId) && <p className="form-field__error">{atHoursNeedsDate()}</p>}
               </div>
             )}
             {fields.expiryDate && (
               <div className="form-field">
-                <label className="form-field__label" htmlFor={`expiry-date-${taskId}`}>Expiry date printed on it</label>
+                <label className="form-field__label" htmlFor={`expiry-date-${taskId}`}>{i18n._('Expiry date printed on it')}</label>
                 <input
                   id={`expiry-date-${taskId}`}
                   type="date"
@@ -306,7 +310,7 @@ function GiveDatesModal({ slug, tasks, equipments, onClose, onSaved }: GiveDates
         return (
           <div className="form-field" key={equipmentId}>
             <label className="form-field__label" htmlFor={`meter-now-${equipmentId}`}>
-              {severalMeters ? `Hour meter now (${eq.name ?? ''})` : 'Hour meter now'}
+              {severalMeters ? i18n._('Hour meter now ({name})', { name: eq.name ?? '' }) : i18n._('Hour meter now')}
             </label>
             <input
               id={`meter-now-${equipmentId}`}
@@ -396,7 +400,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
       if (signal?.aborted || call !== reloads.current) return null
       // A task that is gone (404) says so; anything else is a load failure.
       if (responseOf(err)?.status === 404) setGone(true)
-      else setLoadError(TASK_LOAD_ERROR)
+      else setLoadError(taskLoadError())
       setLoaded(true)
       return null
     }
@@ -434,13 +438,13 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   // Bring back, Undo and their message, shared with the Can't do yet page.
   const { message, actionError, onBringBack, onSetAsideSaved, showMessage, clearMessage } = useSetAsideActions(applyRow)
 
-  if (!loaded) return <PageLoading title={nameHint ?? `Task #${taskId}`} />
+  if (!loaded) return <PageLoading title={nameHint ?? i18n._('Task #{id}', { id: taskId })} />
 
   if (gone) {
     return (
       <section className="page">
-        <h1>Not here any more</h1>
-        <p><a className="button button--main" href={spacePath(slug)}>Go to Home</a></p>
+        <h1><Trans>Not here any more</Trans></h1>
+        <p><a className="button button--main" href={spacePath(slug)}><Trans>Go to Home</Trans></a></p>
       </section>
     )
   }
@@ -448,7 +452,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   if (loadError !== null || task === null || equipment === null || task.equipmentId == null || equipment.id == null) {
     return (
       <section className="page">
-        <LoadFailed message={loadError ?? TASK_LOAD_ERROR} onRetry={() => reload()} />
+        <LoadFailed message={loadError ?? taskLoadError()} onRetry={() => reload()} />
       </section>
     )
   }
@@ -467,8 +471,8 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
   const back = backHref(document.referrer, window.location.origin, equipmentHref)
 
   const menuItems: MenuItem[] = [
-    { label: 'Edit', onSelect: () => setEditing(true) },
-    { label: 'Delete task', danger: true, onSelect: () => setConfirmingDelete(true) },
+    { label: i18n._('Edit'), onSelect: () => setEditing(true) },
+    { label: i18n._('Delete task'), danger: true, onSelect: () => setConfirmingDelete(true) },
   ]
 
   return (
@@ -476,10 +480,10 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
       {deleteError && <div className="flash flash--error" role="alert">{deleteError}</div>}
       {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
       <PageTopBar back={{ href: back, label: taskBackLabel(back, equipmentHref, eq.name ?? '') }}>
-        <button type="button" className="icon-button" aria-label="Edit" onClick={() => setEditing(true)}>
+        <button type="button" className="icon-button" aria-label={i18n._('Edit')} onClick={() => setEditing(true)}>
           <Icon name="edit" />
         </button>
-        <MoreMenu label={`More actions for ${task.name ?? ''}`} items={menuItems} />
+        <MoreMenu label={i18n._('More actions for {name}', { name: task.name ?? '' })} items={menuItems} />
       </PageTopBar>
 
       <div className="task-columns">
@@ -498,10 +502,10 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
               )}
               <div className="set-aside-note__actions">
                 <button type="button" className="button button--secondary" onClick={() => void onBringBack(task)}>
-                  Bring back
+                  <Trans>Bring back</Trans>
                 </button>
                 <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
-                  Change
+                  <Trans id="Change">Change</Trans>
                 </button>
               </div>
             </div>
@@ -516,18 +520,18 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
               className={giveDatesFirst ? 'button button--secondary' : 'button button--main'}
               href={logWorkHref(slug, { taskId, equipmentId: null })}
             >
-              Log work
+              <Trans id="Log work">Log work</Trans>
             </a>
             {!outOfService && task.setAside == null && (
               <button type="button" className="button button--secondary" onClick={() => setSettingAside(true)}>
-                Set aside
+                <Trans>Set aside</Trans>
               </button>
             )}
           </div>
           <section>
-            <h2>What to do</h2>
+            <h2><Trans>What to do</Trans></h2>
             {parts.length === 0
-              ? <p className="task-description text-muted">No description yet.</p>
+              ? <p className="task-description text-muted"><Trans>No description yet.</Trans></p>
               : (
                 <p className="task-description">
                   {parts.map(part => (part.href !== null
@@ -541,21 +545,21 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
 
         <div className="task-side">
           <div className="facts">
-            <div className="facts__row"><span>Maintenance program</span>{triggerText(task)}</div>
+            <div className="facts__row"><span><Trans>Maintenance program</Trans></span>{triggerText(task)}</div>
             {!outOfService && task.nextDueDate != null && (
               <div className="facts__row">
-                <span>{task.kind === 'expiry' ? 'Expires on' : 'Next by date'}</span>
+                <span>{nextDateLabel(task.kind)}</span>
                 {formatCalendarDate(task.nextDueDate)}
               </div>
             )}
             {!outOfService && task.nextDueHours != null && (
-              <div className="facts__row"><span>Next by hours</span>{atHours(task.nextDueHours, totalHours)}</div>
+              <div className="facts__row"><span><Trans>Next by hours</Trans></span>{atHours(task.nextDueHours, totalHours)}</div>
             )}
           </div>
 
           {documents.length > 0 && (
             <section>
-              <h2>Documents</h2>
+              <h2><Trans id="Documents">Documents</Trans></h2>
               <div className="doc-list">
                 {documents.map(f => <DocumentRow key={f.name} file={f} onOpen={() => setViewing(f)} />)}
               </div>
@@ -574,7 +578,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
                 </span>
                 <span className="list-row__text">
                   <span className="list-row__title">
-                    {formatCalendarDate(inv.date)}{inv.hoursAt != null ? ` at ${formatHours(inv.hoursAt)}` : ''}
+                    {doneRowTitle(inv)}
                   </span>
                   <span className="list-row__subtitle">{doneRowSubtitle(inv)}</span>
                 </span>
@@ -601,7 +605,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
 
       {confirmingDelete && (
         <ConfirmDialog
-          title="Delete task"
+          title={i18n._('Delete task')}
           text={deleteTaskQuestion(done.length)}
           busy={deleting}
           onKeep={() => setConfirmingDelete(false)}
@@ -615,7 +619,7 @@ export function TaskPage({ slug, taskId, nameHint }: TaskPageProps) {
           index={0}
           onIndexChange={() => {}}
           onClose={() => setViewing(null)}
-          menuItems={[{ label: 'Download', href: viewing.url, download: viewing.originalName }]}
+          menuItems={[{ label: i18n._('Download'), href: viewing.url, download: viewing.originalName }]}
         />
       )}
 

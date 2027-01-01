@@ -1,8 +1,12 @@
+import { i18n } from '@lingui/core'
 import { isDecommissioned } from '@/lib/decommissioning'
 import type { DecommissionableEquipment } from '@/lib/decommissioning'
+import { atMostHoursLeftText, counted, hoursLeftText, readingLineText } from '@/lib/durationText'
+import { moreWithinHoursText, overdueByHoursInDoNextText, readingDueText, readingsDueText, showFewerText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
-import { readingAgeText } from '@/lib/hourMeters'
-import { NO_READING_TEXT } from '@/lib/incomplete'
+import { compareNames, formatNumber } from '@/lib/locale'
+import { readingAge } from '@/lib/hourMeters'
+import { noReadingText } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { isHoursStale } from '@/lib/timestamp'
 
@@ -28,19 +32,23 @@ const MORE_WITHIN_HOURS = 10
 
 /** The button under the first rows that unfolds the others, and folds them back. */
 export function hourMetersSeeMoreText(rest: number, unfolded: boolean): string {
-  return unfolded ? 'Show fewer' : `See ${rest} more`
+  return unfolded
+    ? showFewerText()
+    : i18n._('{count, plural, one {See {amount} more} other {See {amount} more}}', counted(rest))
 }
 
 /**
- * An equipment's reading and the age of it, as the two parts of its line
+ * An equipment's reading and the age of it, as the parts of its line
  * (doc/gui/dashboard.md, "Hour meters"): the reading — "1,284 h", or "No
- * reading yet" in place of it while there is none —, and the age that
- * follows it — ", read 12 days ago", '' with no reading yet. The age alone
- * takes the warning color after 7 days, never the reading.
+ * reading yet" in place of it while there is none —, and the age — ", read
+ * 12 days ago", '' with no reading yet. The line is one message, so a
+ * translation may put words `after` the age. The age alone takes the warning
+ * color after 7 days, never the reading.
  */
-export function readingLineParts(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): { text: string; age: string } {
-  if (eq.hours == null) return { text: NO_READING_TEXT, age: '' }
-  return { text: formatHours(eq.hours), age: `, read ${readingAgeText(eq, now)}` }
+export function readingLineParts(eq: Pick<EquipmentRow, 'tracksHours' | 'hours' | 'hoursUpdatedAt'>, now: Date = new Date()): { text: string; age: string; after?: string } {
+  if (eq.hours == null) return { text: noReadingText(), age: '' }
+  const [text, age, after] = readingLineText(formatHours(eq.hours), readingAge(eq, now)).split(/<\/?0>/)
+  return after ? { text, age, after } : { text, age }
 }
 
 /** Whether the reading's age takes the warning color: older than 7 days (`hours_updated_at`). No reading, no age. */
@@ -86,8 +94,8 @@ export function hourBarOf(task: Pick<TaskRow, 'hoursInterval' | 'dueInHours'>, r
   const used = Math.max(0, task.hoursInterval - left)
   const fill = (task.hoursInterval - task.dueInHours) / task.hoursInterval
   return {
-    usedText: `${used.toLocaleString()} of ${formatHours(task.hoursInterval)} used`,
-    leftText: (readingStale ? 'at most ' : '') + formatHours(left) + ' left',
+    usedText: i18n._('{used} of {interval} used', { used: formatNumber(used), interval: formatHours(task.hoursInterval) }),
+    leftText: readingStale ? atMostHoursLeftText(left) : hoursLeftText(left),
     fill: Math.min(1, Math.max(0, fill)),
     warning: hoursLeftInDueSoonWindow(task.dueInHours, task.hoursInterval),
   }
@@ -120,7 +128,7 @@ export function nextHourTask(tasks: readonly HourTask[]): HourTaskWithId | null 
 }
 
 function compareHoursLeft(a: HourTask, b: HourTask): number {
-  return (a.dueInHours ?? 0) - (b.dueInHours ?? 0) || (a.name ?? '').localeCompare(b.name ?? '') || (a.id ?? 0) - (b.id ?? 0)
+  return (a.dueInHours ?? 0) - (b.dueInHours ?? 0) || compareNames(a.name, b.name) || (a.id ?? 0) - (b.id ?? 0)
 }
 
 /**
@@ -140,7 +148,7 @@ export function othersWithinTenHours(tasks: readonly HourTask[], next: HourTask)
 
 /** The text under the bar: "and 2 more within 10 h", '' when no other task comes within 10 h after it. */
 export function moreWithinText(count: number): string {
-  return count === 0 ? '' : `and ${count} more within ${MORE_WITHIN_HOURS} h`
+  return count === 0 ? '' : moreWithinHoursText(count, MORE_WITHIN_HOURS)
 }
 
 /**
@@ -155,7 +163,7 @@ export function overdueByHoursCount(tasks: readonly HourTask[]): number {
 
 /** "2 overdue by hours, in Do next", '' when none. */
 export function overdueByHoursText(count: number): string {
-  return count === 0 ? '' : `${count} overdue by hours, in Do next`
+  return count === 0 ? '' : overdueByHoursInDoNextText(count)
 }
 
 /** The next work of a row, with its bar. */
@@ -176,6 +184,8 @@ export interface HourMeterRow {
   readingText: string
   /** The age that follows the reading: ", read 12 days ago", '' with no reading yet. It alone takes the warning color. */
   readingAge: string
+  /** What a translation puts after the age, if anything. */
+  readingAfter?: string
   /** The reading's age takes the warning color after 7 days. */
   readingWarning: boolean
   /** The next work and its bar; null when no task has hours left to show: no bar. */
@@ -202,11 +212,11 @@ export function hourMeterRows(equipments: readonly MeterEquipment[], tasks: read
     const aLeft = a.next?.dueInHours ?? null
     const bLeft = b.next?.dueInHours ?? null
     if (aLeft != null && bLeft != null) {
-      return aLeft - bLeft || (a.eq.name ?? '').localeCompare(b.eq.name ?? '') || a.eq.id - b.eq.id
+      return aLeft - bLeft || compareNames(a.eq.name, b.eq.name) || a.eq.id - b.eq.id
     }
     if (aLeft != null) return -1
     if (bLeft != null) return 1
-    return (a.eq.name ?? '').localeCompare(b.eq.name ?? '') || a.eq.id - b.eq.id
+    return compareNames(a.eq.name, b.eq.name) || a.eq.id - b.eq.id
   })
   return withNext.map(({ eq, own, next }) => {
     const stale = eq.hours != null && isHoursStale(eq.hoursUpdatedAt, now)
@@ -217,6 +227,7 @@ export function hourMeterRows(equipments: readonly MeterEquipment[], tasks: read
       name: eq.name ?? '',
       readingText: reading.text,
       readingAge: reading.age,
+      readingAfter: reading.after,
       readingWarning: readingAgeWarning(eq, now),
       next:
         next == null || bar == null
@@ -238,13 +249,9 @@ export function hourMeterRows(equipments: readonly MeterEquipment[], tasks: read
 export function reminderLineText(due: readonly Pick<EquipmentRow, 'id' | 'name'>[], rows: readonly HourMeterRow[]): string {
   const dueIds = new Set(due.map(eq => eq.id))
   const hoursLeftShown = rows.some(row => dueIds.has(row.equipmentId) && row.next != null)
-  const first = due.length === 1
-    ? `${due[0]?.name ?? ''} is due for a reading.`
-    : `${due.length} are due for a reading.`
-  if (!hoursLeftShown) return first
   return due.length === 1
-    ? `${first} If it has run since, fewer hours are left than shown.`
-    : `${first} If they have run since, fewer hours are left than shown.`
+    ? readingDueText(due[0]?.name ?? '', hoursLeftShown)
+    : readingsDueText(due.length, hoursLeftShown)
 }
 
 /**

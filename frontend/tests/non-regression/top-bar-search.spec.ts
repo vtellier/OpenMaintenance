@@ -217,6 +217,8 @@ test('the box stops the typing at the API limit of 100 characters', async ({ pag
 
 test('the box fills the bar between the links and the Log work button', async ({ page }) => {
   await page.goto('/s/my-space/')
+  await expect(box(page)).toBeVisible()
+  await expect(page.locator('.navbar__links a[href="/s/my-space/log"]')).toBeVisible()
 
   const layout = await page.evaluate(() => {
     const field = document.querySelector('.navbar__search-field')!.getBoundingClientRect()

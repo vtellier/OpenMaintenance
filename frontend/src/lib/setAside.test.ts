@@ -3,9 +3,10 @@ import { ResponseError } from '@generated/api/runtime'
 import type { SetAsideInput } from '@generated/api/models/SetAsideInput'
 import type { Task } from '@generated/api/models/Task'
 import {
-  BRING_BACK_MESSAGE, CANT_DO_YET_SUBTITLE, CANT_DO_YET_TITLE, NOTHING_SET_ASIDE_TEXT, SET_ASIDE_MESSAGE, SET_ASIDE_PAGE_INTRO, SET_ASIDE_REASONS,
-  bringBack, canSaveSetAside, cantDoYetTiles, firstReturnDate, newSetAsideForm, reasonLabel, reasonNeed, saveSetAside,
-  setAsideFormOf, setAsideInputOfRow, setAsideLead, setAsideNoteDetail, setAsideNoteError, setAsideNoteTitle,
+  SET_ASIDE_REASONS,
+  bringBack, bringBackMessage, canSaveSetAside, cantDoYetSubtitle, cantDoYetTitle, cantDoYetTiles, firstReturnDate,
+  newSetAsideForm, nothingSetAsideText, reasonLabel, reasonNeed, saveSetAside, setAsideFormOf, setAsideInputOfRow,
+  setAsideLead, setAsideMessage, setAsideNoteDetail, setAsideNoteError, setAsideNoteTitle, setAsidePageIntro,
   setAsideRowSubtitle, setAsideSectionHeading, setAsideSections, toSetAsideInput,
 } from '@/lib/setAside'
 import type { SetAsideApi } from '@/lib/setAside'
@@ -51,9 +52,9 @@ describe('the note of the task page', () => {
   })
 
   it('reads who or what and the return date', () => {
-    expect(setAsideNoteDetail(asideRow({ note: 'Rigger', until: '2027-02-22' }), now)).toBe('Rigger, back on 22 Feb')
+    expect(setAsideNoteDetail(asideRow({ note: 'Rigger', until: '2027-02-22' }), now)).toBe('Rigger, back on Feb 22')
     expect(setAsideNoteDetail(asideRow({ note: 'Rigger' }), now)).toBe('Rigger')
-    expect(setAsideNoteDetail(asideRow({ until: '2027-02-22' }), now)).toBe('back on 22 Feb')
+    expect(setAsideNoteDetail(asideRow({ until: '2027-02-22' }), now)).toBe('back on Feb 22')
     expect(setAsideNoteDetail(asideRow(), now)).toBe('')
   })
 })
@@ -137,15 +138,15 @@ describe('the four values a set-aside had, for Undo', () => {
 
 describe('the messages', () => {
   it('say what happened, each with its Undo', () => {
-    expect(SET_ASIDE_MESSAGE).toBe('Set aside.')
-    expect(BRING_BACK_MESSAGE).toBe('Back with your other tasks.')
+    expect(setAsideMessage()).toBe('Set aside.')
+    expect(bringBackMessage()).toBe('Back with your other tasks.')
   })
 })
 
 describe('the Can\'t do yet page', () => {
   it('introduces itself and says when there is nothing', () => {
-    expect(SET_ASIDE_PAGE_INTRO).toBe('Each of these needs something first. They come back to “Do next” on their date, or when you bring them back.')
-    expect(NOTHING_SET_ASIDE_TEXT).toBe('Nothing is set aside.')
+    expect(setAsidePageIntro()).toBe('Each of these needs something first. They come back to “Do next” on their date, or when you bring them back.')
+    expect(nothingSetAsideText()).toBe('Nothing is set aside.')
   })
 
   it('groups the set-aside tasks by reason, in the reasons\' order, each in urgency order', () => {
@@ -171,10 +172,10 @@ describe('the Can\'t do yet page', () => {
 
   it('reads each row: the equipment, who or what, and the return date', () => {
     expect(setAsideRowSubtitle(asideRow({ note: 'Rigger', until: '2027-02-22' }), 'Life raft', now))
-      .toBe('Life raft · Rigger · back on 22 Feb')
+      .toBe('Life raft · Rigger · back on Feb 22')
     // No who or what: the reason says what the task needs.
     expect(setAsideRowSubtitle(asideRow({ reason: 'part' }), 'Windlass', now)).toBe('Windlass · A part')
-    expect(setAsideRowSubtitle(asideRow({ until: '2027-02-22' }), 'Life raft', now)).toBe('Life raft · A professional · back on 22 Feb')
+    expect(setAsideRowSubtitle(asideRow({ until: '2027-02-22' }), 'Life raft', now)).toBe('Life raft · A professional · back on Feb 22')
     // No equipment name (the list could not name it): the line starts with who or what.
     expect(setAsideRowSubtitle(asideRow({ note: 'Rigger' }), '', now)).toBe('Rigger')
   })
@@ -271,7 +272,7 @@ describe("the tiles of Home's Can't do yet section", () => {
   })
 
   it('titles the section and gives its subtitle', () => {
-    expect(CANT_DO_YET_TITLE).toBe("Can't do yet")
-    expect(CANT_DO_YET_SUBTITLE).toBe('Set aside until you have what they need.')
+    expect(cantDoYetTitle()).toBe("Can't do yet")
+    expect(cantDoYetSubtitle()).toBe('Set aside until you have what they need.')
   })
 })

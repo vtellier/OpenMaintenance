@@ -100,7 +100,7 @@ test("Home's header is full width, joined to the top bar, with the space's name 
   // drawing itself is pinned in home-do-next.spec.ts with a stubbed list
   // (doc/gui/dashboard.md, "Header").
   await expect(page.getByRole('heading', { name: 'My space', level: 1 })).toBeVisible()
-  await expect(header).toContainText(/\d{1,2} [A-Z][a-z]+/)
+  await expect(header).toContainText(/[A-Z][a-z]+ \d{1,2}/)
 
   if (isMobile) {
     await expect(page.locator('.home-header__gear')).toBeVisible()

@@ -14,6 +14,7 @@ import { taskRow } from '../log-work-helpers'
  */
 
 test('a backdated intervention logged from History is listed under its date, newest first', async ({ page }) => {
+  await page.clock.setFixedTime('2026-06-21T12:00:00Z')
   const eq = await apiPost(page, '/spaces/my-space/equipments', { name: 'Backdated Log Furler' })
   const task = await apiPost(page, '/spaces/my-space/tasks', { equipment_id: eq.id, name: 'Backdated Log Rinse drum', months_interval: 12 })
   await apiPost(page, '/spaces/my-space/interventions', { task_id: task.id, date: '2026-01-10' })
@@ -31,8 +32,8 @@ test('a backdated intervention logged from History is listed under its date, new
   await page.goto('/s/my-space/history')
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Backdated Log Furler' })
   const rows = page.locator('.history-item')
-  await expect(rows.locator('.history-item__date')).toHaveText(['10 Jan', '14 Mar 2025'])
-  await expect(rows.filter({ hasText: '14 Mar 2025' })).toContainText('Backdated Log Rigger')
+  await expect(rows.locator('.history-item__date')).toHaveText(['Jan 10', 'Mar 14, 2025'])
+  await expect(rows.filter({ hasText: 'Mar 14, 2025' })).toContainText('Backdated Log Rigger')
 })
 
 const ONE_OFF_TOOLTIP = 'A one-off repair is not part of your maintenance program (e.g. replacing a broken part). '
@@ -125,10 +126,10 @@ test('the date range filter keeps the interventions from its first day to its la
   await page.goto('/s/my-space/history')
   await page.getByLabel('Equipment', { exact: true }).selectOption({ label: 'Date Range Furnace' })
   const dates = page.locator('.history-item').locator('.history-item__date')
-  await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025', '30 Sep 2025'])
+  await expect(dates).toHaveText(['Nov 1, 2025', 'Oct 31, 2025', 'Oct 1, 2025', 'Sep 30, 2025'])
 
   await page.getByLabel('From', { exact: true }).fill('2025-10-01')
-  await expect(dates).toHaveText(['1 Nov 2025', '31 Oct 2025', '1 Oct 2025'])
+  await expect(dates).toHaveText(['Nov 1, 2025', 'Oct 31, 2025', 'Oct 1, 2025'])
   await page.getByLabel('To', { exact: true }).fill('2025-10-31')
-  await expect(dates).toHaveText(['31 Oct 2025', '1 Oct 2025'])
+  await expect(dates).toHaveText(['Oct 31, 2025', 'Oct 1, 2025'])
 })

@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useState } from 'react'
 import { InterventionApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -45,10 +46,10 @@ export function DeleteInterventionModal({ intervention, context, onCancel, onDel
 
   return (
     <ConfirmDialog
-      title="Delete job"
+      title={i18n._('Delete job')}
       text={isReplacement(intervention)
-        ? "Delete this hour meter replacement? Total hours and the next dates are worked out again. The equipment's reading is not changed."
-        : "Delete this job? Its photos go with it, and the task's next date is worked out again. The equipment's hour meter reading is not lowered. This can't be undone."}
+        ? i18n._("Delete this hour meter replacement? Total hours and the next dates are worked out again. The equipment's reading is not changed.")
+        : i18n._("Delete this job? Its photos go with it, and the task's next date is worked out again. The equipment's hour meter reading is not lowered. This can't be undone.")}
       error={error}
       busy={deleting}
       onKeep={onCancel}

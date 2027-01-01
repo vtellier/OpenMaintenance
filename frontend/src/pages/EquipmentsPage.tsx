@@ -1,6 +1,8 @@
+import { i18n } from '@lingui/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
+import { Trans } from '@lingui/react/macro'
 import { apiConfig } from '@/api/config'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EquipmentAvatar } from '@/components/EquipmentAvatar'
@@ -14,7 +16,7 @@ import { apiToday } from '@/lib/calendar-date'
 import { decommissionedCount } from '@/lib/decommissioning'
 import { groupHeaderLine, tasksByEquipment } from '@/lib/equipmentCard'
 import type { CardLine } from '@/lib/equipmentCard'
-import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon, COMMISSIONED_AT_HINT, EMPTY_READING_HINT } from '@/lib/equipmentForm'
+import { canAddEquipment, newEquipmentForm, saveNewEquipment, shownIcon, commissionedAtHint, emptyReadingHint } from '@/lib/equipmentForm'
 import type { NewEquipmentValues } from '@/lib/equipmentForm'
 import { DEFAULT_GROUP_ICON, emptyGroupText, equipmentList, listBlocks } from '@/lib/equipmentGroups'
 import {
@@ -23,6 +25,7 @@ import {
 import type { CollapsedGroups } from '@/lib/equipmentsListPrefs'
 import { canRenameGroup, changeGroupIcon, deleteGroup, deleteGroupText, iconUnchanged, renameGroup } from '@/lib/groupForm'
 import { readingFromInput } from '@/lib/hoursForm'
+import { formatNumber } from '@/lib/locale'
 import { toEquipmentRow, toGroupRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, GroupRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
@@ -86,7 +89,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
       setTasksOf(tasksByEquipment(ts.map(toTaskRow)))
     } catch {
       if (signal?.aborted || call !== reloads.current) return
-      setError('Failed to load the equipment')
+      setError(i18n._('Failed to load the equipment'))
     }
     setLoading(false)
   }, [slug])
@@ -151,25 +154,26 @@ export function EquipmentsPage({ slug }: { slug: string }) {
   }
 
   const decommissioned = decommissionedCount(equipments)
+  const count = formatNumber(decommissioned)
 
   return (
     <section className="page">
       <div className="page__header">
-        <h1>Equipment</h1>
+        <h1><Trans id="equipment.list">Equipment</Trans></h1>
         <div className="page__header-actions">
           {decommissioned > 0 && (
             <label className="form-field__checkbox-label page__header-check">
-              <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> Show out of service ({decommissioned})
+              <input type="checkbox" checked={showDecommissioned} onChange={onToggleShowDecommissioned} /> <Trans>Show out of service ({count})</Trans>
             </label>
           )}
           <button className="button button--secondary" onClick={onAddClick}>
             <Icon name="plus" size={18} />
-            Add
+            <Trans>Add</Trans>
           </button>
         </div>
       </div>
 
-      {loading && <p className="page__empty">Loading equipment...</p>}
+      {loading && <p className="page__empty"><Trans>Loading equipment...</Trans></p>}
 
       {error && <LoadFailed message={error} onRetry={() => reload()} />}
 
@@ -177,8 +181,8 @@ export function EquipmentsPage({ slug }: { slug: string }) {
 
       {!loading && !error && equipments.length === 0 && groups.length === 0 && (
         <div className="page__empty">
-          <p>Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents.</p>
-          <button className="button button--secondary" onClick={onAddClick}>Add your first equipment</button>
+          <p><Trans>Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents.</Trans></p>
+          <button className="button button--secondary" onClick={onAddClick}><Trans id="Add your first equipment">Add your first equipment</Trans></button>
         </div>
       )}
 
@@ -221,7 +225,7 @@ export function EquipmentsPage({ slug }: { slug: string }) {
       )}
       {deleteTarget && (
         <ConfirmDialog
-          title="Delete group"
+          title={i18n._('Delete group')}
           text={deleteGroupText(deleteTarget, equipments)}
           error={deleteError}
           busy={deleteSaving}
@@ -259,7 +263,7 @@ interface EquipmentListProps extends GroupActions {
  */
 function EquipmentList({ slug, groups, equipments, tasksOf, showDecommissioned, collapsed, menuGroupId, ...actions }: EquipmentListProps) {
   const entries = equipmentList(groups, equipments, { showDecommissioned })
-  if (entries.length === 0) return <p className="page__empty">No equipment in service.</p>
+  if (entries.length === 0) return <p className="page__empty"><Trans>No equipment in service.</Trans></p>
   const cards = (list: EquipmentRow[]) => list.map(eq => (
     <EquipmentCard key={eq.id} slug={slug} eq={eq} tasks={tasksOf[eq.id!] || []} />
   ))
@@ -318,14 +322,14 @@ function GroupSection({
           {line && <span className={'equipment-group__line text-' + line.color}>{line.text}</span>}
         </button>
         <div className="equipment-group__menu">
-          <button type="button" className="icon-button" aria-label="Group actions" title="Group actions" onClick={() => onToggleMenu(groupId)}>{'⋯'}</button>
+          <button type="button" className="icon-button" aria-label={i18n._('Group actions')} title={i18n._('Group actions')} onClick={() => onToggleMenu(groupId)}>{'⋯'}</button>
           {menuOpen && (
             <>
               <div className="menu__backdrop" onClick={onCloseMenu}></div>
               <div className="menu">
-                <button type="button" className="menu__item" onClick={() => onRename(group)}>Rename</button>
+                <button type="button" className="menu__item" onClick={() => onRename(group)}><Trans>Rename</Trans></button>
                 <IconPicker current={icon} onSelect={v => onChangeIcon(group, v)} variant="menuitem" defaultIcon={DEFAULT_GROUP_ICON} />
-                <button type="button" className="menu__item menu__item--danger" onClick={() => onDelete(group)}>Delete</button>
+                <button type="button" className="menu__item menu__item--danger" onClick={() => onDelete(group)}><Trans id="Delete">Delete</Trans></button>
               </div>
             </>
           )}
@@ -385,10 +389,10 @@ function AddEquipmentModal({ slug, groups, onGroupCreated, onClose, onSaved }: A
 
   return (
     <FormDialog
-      title="Add equipment"
+      title={i18n._('Add equipment')}
       initialValues={initialForm}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canAddEquipment(form)}
       onSave={onSave}
       saving={adding}
@@ -396,33 +400,33 @@ function AddEquipmentModal({ slug, groups, onGroupCreated, onClose, onSaved }: A
     >
       {error && <div className="flash flash--error">{error}</div>}
       <div className="form-field">
-        <label className="form-field__label">Name *</label>
-        <input placeholder="e.g. Main Engine" value={form.name} onChange={e => set({ name: e.target.value })} />
+        <label className="form-field__label"><Trans>Name *</Trans></label>
+        <input placeholder={i18n._('e.g. Main Engine')} value={form.name} onChange={e => set({ name: e.target.value })} />
       </div>
       <div className="form-field">
-        <label className="form-field__label">Notes</label>
-        <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
+        <label className="form-field__label"><Trans>Notes</Trans></label>
+        <textarea placeholder={i18n._('Optional notes')} value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
       </div>
       <div className="form-field">
-        <label className="form-field__label">Icon</label>
+        <label className="form-field__label"><Trans>Icon</Trans></label>
         <IconPicker current={form.icon} onSelect={icon => set({ icon })} />
-        <p className="form-field__hint">Shown in lists and on Home. Defaults to 🔧.</p>
+        <p className="form-field__hint"><Trans>Shown in lists and on Home. Defaults to 🔧.</Trans></p>
       </div>
       <div className="form-field">
-        <label className="form-field__label">Group</label>
+        <label className="form-field__label"><Trans id="Group">Group</Trans></label>
         <GroupPicker slug={slug} groups={groups} current={form.groupId} onSelect={groupId => set({ groupId })} onCreated={onGroupCreated} />
       </div>
       <div className="form-field">
-        <label className="form-field__label">In service since</label>
-        <input type="date" aria-label="In service since" value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
-        <p className="form-field__hint">{COMMISSIONED_AT_HINT}</p>
+        <label className="form-field__label"><Trans id="In service since">In service since</Trans></label>
+        <input type="date" aria-label={i18n._('In service since')} value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
+        <p className="form-field__hint">{commissionedAtHint()}</p>
       </div>
       <div className="toggle-row">
-        <span className="toggle-row__label">It has an hour meter</span>
+        <span className="toggle-row__label"><Trans id="It has an hour meter">It has an hour meter</Trans></span>
         <label className="toggle-switch">
           <input
             type="checkbox"
-            aria-label="It has an hour meter"
+            aria-label={i18n._('It has an hour meter')}
             checked={form.tracksHours}
             onChange={() => set({ tracksHours: !form.tracksHours })}
           />
@@ -431,9 +435,9 @@ function AddEquipmentModal({ slug, groups, onGroupCreated, onClose, onSaved }: A
       </div>
       {form.tracksHours && (
         <div className="form-field">
-          <label className="form-field__label">Reading now</label>
-          <input type="number" min="0" aria-label="Reading now" value={form.hours == null ? '' : String(form.hours)} onChange={e => set({ hours: readingFromInput(e.target.value) })} />
-          <p className="form-field__hint">{EMPTY_READING_HINT}</p>
+          <label className="form-field__label"><Trans id="Reading now">Reading now</Trans></label>
+          <input type="number" min="0" aria-label={i18n._('Reading now')} value={form.hours == null ? '' : String(form.hours)} onChange={e => set({ hours: readingFromInput(e.target.value) })} />
+          <p className="form-field__hint">{emptyReadingHint()}</p>
         </div>
       )}
     </FormDialog>
@@ -470,10 +474,10 @@ function RenameGroupModal({ group, onClose, onSaved }: RenameGroupModalProps) {
 
   return (
     <FormDialog
-      title="Rename group"
+      title={i18n._('Rename group')}
       initialValues={{ name: initialName }}
       values={{ name }}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canRenameGroup(name)}
       onSave={onSave}
       saving={saving}
@@ -481,8 +485,8 @@ function RenameGroupModal({ group, onClose, onSaved }: RenameGroupModalProps) {
     >
       {error && <div className="flash flash--error">{error}</div>}
       <div className="form-field">
-        <label className="form-field__label">Name *</label>
-        <input aria-label="Group name" value={name} onChange={e => setName(e.target.value)} />
+        <label className="form-field__label"><Trans>Name *</Trans></label>
+        <input aria-label={i18n._('Group name')} value={name} onChange={e => setName(e.target.value)} />
       </div>
     </FormDialog>
   )

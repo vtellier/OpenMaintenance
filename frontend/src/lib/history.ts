@@ -1,5 +1,8 @@
+import { i18n } from '@lingui/core'
 import { Equipment } from '@generated/api/models/Equipment'
-import { isCalendarDate, CalendarDate, dayMonthYearText } from '@/lib/calendar-date'
+import type { CalendarDate } from '@/lib/calendar-date'
+import { isCalendarDate, toApiDate } from '@/lib/calendar-date'
+import { formatDate } from '@/lib/locale'
 import { HistoryFilter, interventionsFor } from '@/lib/equipmentGroups'
 import { newestFirst } from '@/lib/interventions'
 import { spacePath } from '@/lib/spaceAddress'
@@ -117,10 +120,14 @@ export function historyHref(slug: string, { filter, from, to }: HistoryFilters):
  * both days with the two.
  */
 export function datesButtonText({ from, to }: HistoryFilters): string {
-  if (from !== '' && to !== '') return dayMonthYearText(from) + ' – ' + dayMonthYearText(to)
-  if (from !== '') return 'Since ' + dayMonthYearText(from)
-  if (to !== '') return 'Until ' + dayMonthYearText(to)
-  return 'Dates'
+  if (from !== '' && to !== '') return i18n._('{from} – {to}', { from: formatDate(toApiDate(from)), to: formatDate(toApiDate(to)) })
+  if (from !== '') return i18n._('Since {date}', { date: formatDate(toApiDate(from)) })
+  if (to !== '') return i18n._('Until {date}', { date: formatDate(toApiDate(to)) })
+  return i18n._('Dates')
+}
+
+export function historyLoadError(): string {
+  return i18n._('Failed to load history')
 }
 
 // ── The list: one section per year, the first 50 rows then Show more ──
@@ -247,9 +254,9 @@ export function historyEmptyState({ interventionCount, equipmentCount, filters }
   equipmentCount: number
   filters: HistoryFilters
 }): { text: string; action: 'log-work' | 'add-equipment' | 'clear-filters' } {
-  if (interventionCount > 0 || hasFilter(filters)) return { text: 'Nothing matches these filters.', action: 'clear-filters' }
+  if (interventionCount > 0 || hasFilter(filters)) return { text: i18n._('Nothing matches these filters.'), action: 'clear-filters' }
   return {
-    text: 'Nothing logged yet. Work you log appears here.',
+    text: i18n._('Nothing logged yet. Work you log appears here.'),
     action: equipmentCount === 0 ? 'add-equipment' : 'log-work',
   }
 }

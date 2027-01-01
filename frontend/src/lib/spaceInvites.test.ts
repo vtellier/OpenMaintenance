@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { ResponseError } from '@generated/api/runtime'
 import { cancelSpaceInvite, createSpaceInvite, spaceInviteNote } from '@/lib/spaceInvites'
 
@@ -10,6 +13,20 @@ const answer = (status: number, body: unknown = { error: 'reason' }) =>
 describe('spaceInviteNote', () => {
   it('says how long, once, and who can use the link', () => {
     expect(spaceInviteNote('Our boat')).toBe('Valid for 7 days, once. Anyone with this link can join Our boat, with their account or a new one.')
+  })
+})
+
+describe('spaceInviteNote in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('says how long, once, and who can use the link', () => {
+    expect(spaceInviteNote('Our boat')).toBe('Valable 7 jours, une seule fois. Quiconque a ce lien peut rejoindre Our boat, avec son compte ou un nouveau.')
   })
 })
 

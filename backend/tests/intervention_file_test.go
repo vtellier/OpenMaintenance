@@ -204,7 +204,7 @@ func TestInterventionFile_RefusesAPhotoOver10MB(t *testing.T) {
 	if rec.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("upload: expected 413, got %d (%s)", rec.Code, rec.Body.String())
 	}
-	if got, want := strings.TrimSpace(rec.Body.String()), `{"error":"file exceeds the 10 MB limit"}`; got != want {
+	if got, want := strings.TrimSpace(rec.Body.String()), `{"code":"file_too_large","error":"file exceeds the 10 MB limit","params":{"max":10}}`; got != want {
 		t.Errorf("body = %s, want %s", got, want)
 	}
 

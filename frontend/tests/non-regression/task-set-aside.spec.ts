@@ -82,7 +82,7 @@ test('Set aside on the task page shows the note, and Undo takes it back', async 
   await expect(page).toHaveURL(`/s/my-space/tasks/${task.id}`)
   await expect(dialog).toHaveCount(0)
   await expect(page.getByText("Can't do yet: needs a professional")).toBeVisible()
-  await expect(page.getByText(/^Rigger, back on \d{1,2} [A-Z][a-z]{2}/)).toBeVisible()
+  await expect(page.getByText(/^Rigger, back on [A-Z][a-z]{2} \d{1,2}/)).toBeVisible()
   await expect(page.getByRole('main').getByRole('button', { name: 'Set aside' })).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('button', { name: 'Bring back' })).toBeVisible()
   await expect(page.getByRole('main').getByRole('button', { name: 'Change' })).toBeVisible()
@@ -116,7 +116,7 @@ test('Bring back on the note acts at once, and Undo puts the set-aside back', as
 
   await page.goto(`/s/my-space/tasks/${task.id}`)
   await expect(page.getByText("Can't do yet: needs the right moment")).toBeVisible()
-  await expect(page.getByText(/^Spring haul-out, back on \d{1,2} [A-Z][a-z]{2}/)).toBeVisible()
+  await expect(page.getByText(/^Spring haul-out, back on [A-Z][a-z]{2} \d{1,2}/)).toBeVisible()
   // The note takes its reason's color: leaf for the right moment.
   expect(await noteBackground(page)).toBe(await tokenBackground(page, '--leaf'))
 
@@ -132,7 +132,7 @@ test('Bring back on the note acts at once, and Undo puts the set-aside back', as
   // Undo sends the four values back as they were.
   await message.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText("Can't do yet: needs the right moment")).toBeVisible()
-  await expect(page.getByText(/^Spring haul-out, back on \d{1,2} [A-Z][a-z]{2}/)).toBeVisible()
+  await expect(page.getByText(/^Spring haul-out, back on [A-Z][a-z]{2} \d{1,2}/)).toBeVisible()
 })
 
 test('Change opens the form prefilled, and saving moves the note', async ({ page }) => {
@@ -155,7 +155,7 @@ test('Change opens the form prefilled, and saving moves the note', async ({ page
   await dialog.getByRole('button', { name: 'Save' }).click()
 
   await expect(page.getByText("Can't do yet: needs something else")).toBeVisible()
-  await expect(page.getByText(/^Ordered, arriving Friday, back on \d{1,2} [A-Z][a-z]{2}/)).toBeVisible()
+  await expect(page.getByText(/^Ordered, arriving Friday, back on [A-Z][a-z]{2} \d{1,2}/)).toBeVisible()
   // Something else takes mint.
   expect(await noteBackground(page)).toBe(await tokenBackground(page, '--mint'))
 })
@@ -264,7 +264,7 @@ test('the Can\'t do yet page lists the set-aside tasks by reason, and a row open
   await expect(row.getByRole('link', { name: 'SA Page Engine oil' })).toHaveAttribute('href', `/s/my-space/tasks/${task.id}`)
   await expect(row).toContainText('SA Page Boat')
   await expect(row).toContainText('Rigger')
-  await expect(row).toContainText(/back on \d{1,2} [A-Z][a-z]{2}/)
+  await expect(row).toContainText(/back on [A-Z][a-z]{2} \d{1,2}/)
   // 500 h now, due at 200 h.
   await expect(row).toContainText('300 h over')
   await expect(row.getByRole('button', { name: 'Bring back' })).toBeVisible()
@@ -296,7 +296,7 @@ test('a row\'s whole text block links to the task in plain text color, and the i
   await expect(link).toContainText('SA Link Task')
   await expect(link).toContainText('SA Link Boat')
   await expect(link).toContainText('Rigger')
-  await expect(link).toContainText(/back on \d{1,2} [A-Z][a-z]{2}/)
+  await expect(link).toContainText(/back on [A-Z][a-z]{2} \d{1,2}/)
 
   // Plain text color, not the browser's link blue, and no underline.
   const rowColor = await row.evaluate(el => getComputedStyle(el).color)
@@ -325,7 +325,7 @@ test('Bring back on a row acts at once, and Undo puts the row back', async ({ pa
   const back = page.locator('.list-row').filter({ hasText: 'SA Row Task' })
   await expect(back).toBeVisible()
   await expect(back).toContainText('Spring haul-out')
-  await expect(back).toContainText(/back on \d{1,2} [A-Z][a-z]{2}/)
+  await expect(back).toContainText(/back on [A-Z][a-z]{2} \d{1,2}/)
 })
 
 test('the Can\'t do yet page\'s Back leads Home', async ({ page }) => {

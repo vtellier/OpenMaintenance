@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import type { CalendarDate } from '@/lib/calendar-date'
 
 export interface ExpiryDateFieldProps {
@@ -14,8 +16,8 @@ export interface ExpiryDateFieldProps {
 export function ExpiryDateField({ value, onChange }: ExpiryDateFieldProps) {
   return (
     <div className="form-field">
-      <label className="form-field__label">New expiry date *</label>
-      <input type="date" aria-label="New expiry date" value={value} onChange={e => onChange(e.target.value)} />
+      <label className="form-field__label"><Trans>New expiry date *</Trans></label>
+      <input type="date" aria-label={i18n._('New expiry date')} value={value} onChange={e => onChange(e.target.value)} />
     </div>
   )
 }

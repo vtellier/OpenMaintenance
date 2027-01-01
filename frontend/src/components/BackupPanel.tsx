@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Trans } from '@lingui/react/macro'
 import { SystemApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { BackupSummary, backupSummaryOf, unknownBackupSummary } from '@/lib/backups'
@@ -20,7 +21,7 @@ export function BackupPanel() {
     const controller = new AbortController()
     const { signal } = controller
     async function load() {
-      let summary = unknownBackupSummary
+      let summary = unknownBackupSummary()
       try {
         summary = backupSummaryOf(await systemApi.getBackupStatus({ signal }))
       } catch {
@@ -36,17 +37,17 @@ export function BackupPanel() {
   return (
     <div className="settings-subsection">
       <div className="settings-subsection__header">
-        <h3 className="settings-subsection__title">Backup</h3>
+        <h3 className="settings-subsection__title"><Trans>Backup</Trans></h3>
       </div>
       {backups && (
         <>
-          <p className="settings-about__line">Status: {backups.status}</p>
-          <p className="settings-about__line">Directory: {backups.directory}</p>
-          <p className="settings-about__line">Retention: {backups.retention}</p>
+          <p className="settings-about__line"><Trans>Status: {backups.status}</Trans></p>
+          <p className="settings-about__line"><Trans>Directory: {backups.directory}</Trans></p>
+          <p className="settings-about__line"><Trans>Retention: {backups.retention}</Trans></p>
           {backups.files && (
             <div className="backup-files">
               {backups.files.length === 0
-                ? <p className="backup-files__empty">No backups yet.</p>
+                ? <p className="backup-files__empty"><Trans>No backups yet.</Trans></p>
                 : (
                   <div className="backup-file-list">
                     {backups.files.map(f => (

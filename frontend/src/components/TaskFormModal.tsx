@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { FormDialog } from '@/components/FormDialog'
@@ -74,45 +76,45 @@ export function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpi
       title={title}
       initialValues={initialForm}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canSaveTask(form, tracksHours)}
       onSave={onSave}
       saving={saving}
       onClose={onClose}
     >
-      {isNew && <p className="form-field__hint">Copy it from the maintenance schedule in the manual.</p>}
+      {isNew && <p className="form-field__hint"><Trans>Copy it from the maintenance schedule in the manual.</Trans></p>}
       {error && <div className="flash flash--error">{error}</div>}
       {isNew
         ? (
           <fieldset className="form-field form-field--inline task-kind">
-            <legend className="form-field__label">When is it due?</legend>
+            <legend className="form-field__label"><Trans>When is it due?</Trans></legend>
             <label className="form-field__checkbox-label">
-              <input type="radio" name="task-kind" value="interval" checked={form.kind === 'interval'} onChange={() => set({ kind: 'interval' })} /> After a time or a number of hours
+              <input type="radio" name="task-kind" value="interval" checked={form.kind === 'interval'} onChange={() => set({ kind: 'interval' })} /> <Trans>After a time or a number of hours</Trans>
             </label>
             <label className="form-field__checkbox-label">
-              <input type="radio" name="task-kind" value="expiry" checked={form.kind === 'expiry'} onChange={() => set({ kind: 'expiry' })} /> On the date printed on it
+              <input type="radio" name="task-kind" value="expiry" checked={form.kind === 'expiry'} onChange={() => set({ kind: 'expiry' })} /> <Trans>On the date printed on it</Trans>
             </label>
           </fieldset>
         )
         : <p className="form-field__hint">{taskKindText(form.kind)}</p>}
       <div className="form-field">
-        <label className="form-field__label" htmlFor="task-name">Name *</label>
-        <input id="task-name" placeholder="e.g. Oil change" value={form.name} onChange={e => set({ name: e.target.value })} />
+        <label className="form-field__label" htmlFor="task-name"><Trans>Name *</Trans></label>
+        <input id="task-name" placeholder={i18n._('e.g. Oil change')} value={form.name} onChange={e => set({ name: e.target.value })} />
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="task-description">What to do</label>
-        <textarea id="task-description" placeholder="Optional" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
+        <label className="form-field__label" htmlFor="task-description"><Trans>What to do</Trans></label>
+        <textarea id="task-description" placeholder={i18n._('Optional')} value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
       </div>
       {form.kind !== 'expiry' && (
         <div>
           <p className="form-field__hint">{howOftenText(tracksHours)}</p>
           <div className="form-field">
-            <label className="form-field__label" htmlFor="task-months-interval">Every, in months</label>
+            <label className="form-field__label" htmlFor="task-months-interval"><Trans>Every, in months</Trans></label>
             <input
               id="task-months-interval"
               type="number"
               min="1"
-              placeholder="e.g. 6"
+              placeholder={i18n._('e.g. 6')}
               value={form.monthsInterval}
               onChange={e => set({ monthsInterval: e.target.value })}
               aria-invalid={monthsError ? 'true' : undefined}
@@ -122,12 +124,12 @@ export function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpi
           </div>
           {tracksHours && (
             <div className="form-field">
-              <label className="form-field__label" htmlFor="task-hours-interval">Or every, in hours</label>
+              <label className="form-field__label" htmlFor="task-hours-interval"><Trans>Or every, in hours</Trans></label>
               <input
                 id="task-hours-interval"
                 type="number"
                 min="1"
-                placeholder="e.g. 100"
+                placeholder={i18n._('e.g. 100')}
                 value={form.hoursInterval}
                 onChange={e => set({ hoursInterval: e.target.value })}
                 aria-invalid={hoursError ? 'true' : undefined}
@@ -140,9 +142,9 @@ export function TaskFormModal({ slug, equipmentId, task, hasIntervention, atExpi
       )}
       {asksCurrentExpiryDate(form, hasIntervention) && (
         <div className="form-field">
-          <label className="form-field__label" htmlFor="task-expiry-date">Expiry date printed on it</label>
+          <label className="form-field__label" htmlFor="task-expiry-date"><Trans id="Expiry date printed on it">Expiry date printed on it</Trans></label>
           <input id="task-expiry-date" type="date" autoFocus={atExpiryDate} value={form.currentExpiryDate} onChange={e => set({ currentExpiryDate: e.target.value })} />
-          <p className="form-field__hint">Leave empty if you don't know it yet. The app will remind you to give it.</p>
+          <p className="form-field__hint"><Trans id="Leave empty if you don't know it yet. The app will remind you to give it.">Leave empty if you don't know it yet. The app will remind you to give it.</Trans></p>
         </div>
       )}
     </FormDialog>

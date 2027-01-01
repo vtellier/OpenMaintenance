@@ -1,8 +1,10 @@
+import { i18n } from '@lingui/core'
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { PhotoSource } from '@generated/api/models/PhotoSource'
-import { formatCalendarDate, fromApiDate } from '@/lib/calendar-date'
-import { extractErrorMessage } from '@/lib/format'
+import { fromApiDate } from '@/lib/calendar-date'
+import { formatCalendarDate } from '@/lib/locale'
+import { codedRefusal, extractErrorMessage } from '@/lib/format'
 import type { PhotoOwner } from '@/lib/photos'
 import { signedOutOr } from '@/lib/writeFailure'
 
@@ -30,7 +32,7 @@ export async function uploadEquipmentPhoto(file: Blob, equipmentId: number, api:
   try {
     return { photo: await api.putEquipmentPhoto({ id: equipmentId, file }) }
   } catch (err: unknown) {
-    return { error: await extractErrorMessage(err, 'Could not add the photo') }
+    return { error: await extractErrorMessage(err, i18n._('Could not add the photo')) }
   }
 }
 
@@ -55,15 +57,15 @@ export interface MainPhotoUnmarker {
 /**
  * Stops using the main photo, which is kept among the equipment's photos
  * (DELETE /equipments/{id}/photo). Resolves to null on success, or to the
- * message to show: "Failed to stop using the main photo" whatever the backend
- * says, or that the browser is signed out.
+ * message to show: the refusal when it carries a code, "Failed to stop using
+ * the main photo" otherwise, or that the browser is signed out.
  */
 export async function stopUsingMainPhoto(equipmentId: number, api: MainPhotoUnmarker): Promise<string | null> {
   try {
     await api.deleteEquipmentPhoto({ id: equipmentId })
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to stop using the main photo')
+    return signedOutOr(err, await codedRefusal(err) ?? i18n._('Failed to stop using the main photo'))
   }
 }
 
@@ -73,7 +75,7 @@ export async function stopUsingMainPhoto(equipmentId: number, api: MainPhotoUnma
  * being it.
  */
 export function mainPhotoLabel(photo: Pick<EquipmentPhoto, 'main'>): string {
-  return photo.main ? 'Stop using as main photo' : 'Use as main photo'
+  return photo.main ? i18n._('Stop using as main photo') : i18n._('Use as main photo')
 }
 
 /** The parts of the generated APIs a photo of the page's grid is deleted through, chosen by its source. */
@@ -87,8 +89,8 @@ export interface SourcedPhotoDeleter {
  * Deletes one photo of the equipment page's grid from where it comes from —
  * the equipment's own photo, a task's or an intervention's (doc/gui/photos.md,
  * "Viewer": Delete photo). Resolves to null on success, or to the message to
- * show: "Failed to delete photo" whatever the backend says, or that the
- * browser is signed out.
+ * show: the refusal when it carries a code, "Failed to delete photo"
+ * otherwise, or that the browser is signed out.
  */
 export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPhotoDeleter): Promise<string | null> {
   try {
@@ -105,7 +107,7 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
     }
     return null
   } catch (err: unknown) {
-    return signedOutOr(err, 'Failed to delete photo')
+    return signedOutOr(err, await codedRefusal(err) ?? i18n._('Failed to delete photo'))
   }
 }
 
@@ -118,8 +120,8 @@ export async function deleteSourcedPhoto(photo: EquipmentPhoto, apis: SourcedPho
 export function deletePhotoQuestion(photo: EquipmentPhoto, photos: EquipmentPhoto[]): string {
   const takenOver = photo.main && ownPhotos(photos).some(p => p.name !== photo.name)
   return takenOver
-    ? 'Delete this photo? The next one becomes the main photo. This can\'t be undone.'
-    : 'Delete this photo? This can\'t be undone.'
+    ? i18n._('Delete this photo? The next one becomes the main photo. This can\'t be undone.')
+    : i18n._('Delete this photo? This can\'t be undone.')
 }
 
 /** What the viewer reads of where a photo comes from (doc/gui/photos.md, "Viewer"). */
@@ -147,7 +149,7 @@ export function photoSourceLine(source: PhotoSource, now: Date = new Date()): Ph
       return source.name ? { text: source.name, taskId: source.id } : null
     case 'intervention': {
       const date = formatCalendarDate(fromApiDate(source.date), now)
-      const text = source.name ? (date ? source.name + ', ' + date : source.name) : date
+      const text = source.name && date ? i18n._('{name}, {date}', { name: source.name, date }) : source.name || date
       return text ? { text, interventionId: source.id } : null
     }
     case 'equipment':
@@ -189,6 +191,6 @@ export async function saveEquipmentPhotoOrder(equipmentId: number, names: string
     await api.orderEquipmentPhotos({ id: equipmentId, orderEquipmentPhotosRequest: { names } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to save the order')
+    return extractErrorMessage(err, i18n._('Failed to save the order'))
   }
 }

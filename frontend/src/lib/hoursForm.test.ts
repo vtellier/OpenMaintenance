@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import {
   canCorrect, canUpdateHours, currentReadingText, HoursCorrector, HoursUpdater, hoursUpdateFormOf, prefilledReading, readingFromInput,
@@ -29,8 +31,8 @@ describe('Correct reading', () => {
 
   describe('currentReadingText', () => {
     it('shows the reading in hours, and says when there is none', () => {
-      expect(currentReadingText(512)).toBe('512 h')
-      expect(currentReadingText(0)).toBe('0 h')
+      expect(currentReadingText(512)).toBe('512\u00a0h')
+      expect(currentReadingText(0)).toBe('0\u00a0h')
       expect(currentReadingText(null)).toBe('No reading')
       expect(currentReadingText(undefined)).toBe('No reading')
     })
@@ -104,7 +106,7 @@ describe('Update hour meter', () => {
     it('reads the current reading, when it was taken, and that the same number confirms it', () => {
       // 12.5 days ago: whole days, whatever a timezone's DST shift does.
       const twelveDaysAgo = new Date(Date.now() - 12.5 * 24 * 60 * 60 * 1000).toISOString()
-      expect(readingNowText(512, twelveDaysAgo)).toBe('512 h, read 12 days ago. If it has not run since, save the same number.')
+      expect(readingNowText(512, twelveDaysAgo)).toBe('512\u00a0h, read 12 days ago. If it has not run since, save the same number.')
     })
 
     it('is null when there is no reading: there is nothing to confirm yet', () => {
@@ -179,5 +181,26 @@ describe('the Reading now to check before Update hours saves (#352)', () => {
     const form = hoursUpdateFormOf({ hours: 5000 })
     expect(updateHoursFieldsOf(form, false, 10)).toEqual([{ equipmentId: 10, shown: 5000, typed: false }])
     expect(updateHoursFieldsOf({ ...form, newHours: 5010 }, true, 10)).toEqual([{ equipmentId: 10, shown: 5000, typed: true }])
+  })
+})
+
+describe('the correction failure resolves when called, so a language change changes it', () => {
+  const FR = {
+    'Failed to correct the reading': 'Échec de la correction de la lecture',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the fallback reason in the language in use', async () => {
+    const api: HoursCorrector = {
+      correctEquipmentHours: async () => { throw new ResponseError(new Response('oops', { status: 500 })) },
+    }
+    expect(await saveCorrection(95, 3, api)).toBe('Échec de la correction de la lecture')
   })
 })

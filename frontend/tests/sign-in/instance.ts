@@ -191,3 +191,13 @@ export async function createAccessToken(username: string, body: { name: string, 
   if (res.status !== 201) throw new Error(`POST /account/tokens: ${res.status} ${await res.text()}`)
   return (await res.json()).token
 }
+
+/** Set the account's language and region through the API. Resolves when set. */
+export async function setAccountLocale(username: string, language: string | null, region: string | null): Promise<void> {
+  const res = await fetch(`${API}/account/locale`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: await sessionCookie(username) },
+    body: JSON.stringify({ language, region }),
+  })
+  if (res.status !== 204) throw new Error(`PUT /account/locale: ${res.status} ${await res.text()}`)
+}

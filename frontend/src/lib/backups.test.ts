@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { BackupStatusFromJSON } from '@generated/api/models/BackupStatus'
 import { backupSummaryOf, retentionText, unknownBackupSummary } from '@/lib/backups'
 
@@ -48,7 +51,7 @@ describe('backupSummaryOf', () => {
 
 describe('unknownBackupSummary', () => {
   it('reads as a disabled configuration with no directory', () => {
-    expect(unknownBackupSummary).toEqual({ status: 'Disabled', directory: '—', retention: 'Unlimited', files: null })
+    expect(unknownBackupSummary()).toEqual({ status: 'Disabled', directory: '—', retention: 'Unlimited', files: null })
   })
 })
 
@@ -60,5 +63,23 @@ describe('retentionText', () => {
     [7, '7 backups'],
   ])('%j: %j', (keep, expected) => {
     expect(retentionText(keep)).toBe(expected)
+  })
+})
+
+describe('the backup messages in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('says the status and the retention in French', () => {
+    expect(backupSummaryOf(BackupStatusFromJSON({ enabled: true, path: '/data/backups', keep: 7, files: [] })).status).toBe('Activé')
+    expect(backupSummaryOf(BackupStatusFromJSON({ enabled: false, path: '', keep: 0, files: [] })).status).toBe('Désactivé')
+    expect(retentionText(0)).toBe('Illimité')
+    expect(retentionText(1)).toBe('1 sauvegarde')
+    expect(retentionText(7)).toBe('7 sauvegardes')
   })
 })

@@ -1,13 +1,25 @@
 package accounts
 
-import "errors"
+import (
+	"fmt"
 
-var ErrInvalidUsername = errors.New("A username has 3 to 32 characters: letters a-z, digits, \".\", \"_\" and \"-\".")
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
+)
+
+const (
+	minUsernameLength = 3
+	maxUsernameLength = 32
+)
+
+var ErrInvalidUsername = apierror.New(generated.ErrorCodeUsernameInvalid,
+	fmt.Sprintf("A username has %d to %d characters: letters a-z, digits, \".\", \"_\" and \"-\".", minUsernameLength, maxUsernameLength),
+	apierror.Params{"min": minUsernameLength, "max": maxUsernameLength})
 
 // NormalizeUsername returns the stored form of a username: lower case.
 // Signing in accepts any case, so this is also how a typed username is read.
 func NormalizeUsername(username string) (string, error) {
-	if len(username) < 3 || len(username) > 32 {
+	if len(username) < minUsernameLength || len(username) > maxUsernameLength {
 		return "", ErrInvalidUsername
 	}
 	out := make([]byte, len(username))

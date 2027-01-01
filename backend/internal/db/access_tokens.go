@@ -3,11 +3,14 @@ package db
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // Access tokens (doc/mcp.md): what an AI agent presents at /mcp. Foreign keys
@@ -22,9 +25,10 @@ const TokenPrefix = "omt_"
 const MaxAccessTokens = 20
 
 var (
-	ErrTooManyTokens   = errors.New("You have 20 access tokens already: revoke one first.")
-	ErrTokenNotFound   = errors.New("Access token not found")
-	ErrPasswordChanged = errors.New("Your password changed meanwhile: try again.")
+	ErrTooManyTokens = apierror.New(generated.ErrorCodeTooManyTokens,
+		fmt.Sprintf("You have %d access tokens already: revoke one first.", MaxAccessTokens), apierror.Params{"max": MaxAccessTokens})
+	ErrTokenNotFound   = apierror.New(generated.ErrorCodeTokenNotFound, "Access token not found", nil)
+	ErrPasswordChanged = apierror.New(generated.ErrorCodePasswordChanged, "Your password changed meanwhile: try again.", nil)
 )
 
 // TokenSpace is a space an access token reaches.
@@ -213,7 +217,7 @@ func FindAccessToken(db *sql.DB, token string, now time.Time) (use TokenUse, ok 
 	var expires sql.NullTime
 	var used sql.NullString
 	err = db.QueryRow(`
-		SELECT t.id, t.name, t.level, t.expires_at, t.last_used_on, a.id, a.username, a.admin, a.created_at
+		SELECT t.id, t.name, t.level, t.expires_at, t.last_used_on, a.id, a.username, a.admin, a.created_at, COALESCE(a.language, ''), COALESCE(a.region, '')
 		FROM access_tokens t JOIN accounts a ON a.id = t.account_id
 		WHERE t.token_hash = ?`, hash).
 		Scan(append([]any{&use.ID, &use.Name, &use.Level, &expires, &used}, accountDest(&use.Account)...)...)

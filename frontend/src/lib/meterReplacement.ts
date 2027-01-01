@@ -1,6 +1,7 @@
-import { compareCalendarDates, formatCalendarDate } from '@/lib/calendar-date'
+import { i18n } from '@lingui/core'
+import { compareCalendarDates } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
-import { formatHours } from '@/lib/format'
+import { formatCalendarDate, formatHours } from '@/lib/locale'
 import type { InterventionRow } from '@/lib/rows'
 
 // Hour-meter replacements: the exceptional interventions with a new counter's
@@ -40,5 +41,9 @@ export function replacementAfter<I extends ReplacementFields>(interventions: I[]
 /** The hint under Hours when the counter in use on the date was replaced since; null otherwise. */
 export function counterHint(interventions: (ReplacementFields & Pick<InterventionRow, 'hoursAt'>)[], equipmentId: number | null, date: CalendarDate | ''): string | null {
   const end = replacementAfter(interventions, equipmentId, date)
-  return end && `Reading of the hour meter in use on that date, replaced on ${formatCalendarDate(end.date)} at ${formatHours(end.hoursAt)}.`
+  if (end == null) return null
+  return i18n._('Reading of the hour meter in use on that date, replaced on {date} at {hours}.', {
+    date: formatCalendarDate(end.date),
+    hours: formatHours(end.hoursAt),
+  })
 }

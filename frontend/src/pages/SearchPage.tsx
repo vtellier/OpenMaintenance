@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SearchApi } from '@generated/api'
+import { Trans } from '@lingui/react/macro'
+import { i18n } from '@lingui/core'
 import type { SearchItem, SearchResults } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -105,17 +107,17 @@ export function SearchPage({ slug, spaceName }: { slug: string, spaceName: strin
     // The words stand in the address or the field and no answer has ever
     // landed: the page waits for the first one, it does not say what it
     // would find before typing.
-    content = <p className="page__empty">Loading...</p>
+    content = <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
   }
 
   return (
     <section className="page search-page">
-      <h1>Search</h1>
+      <h1><Trans id="Search">Search</Trans></h1>
       <input
         type="search"
         className="search-page__field"
-        aria-label="Search"
-        placeholder="Tasks, comments, documents"
+        aria-label={i18n._('Search')}
+        placeholder={i18n._('Tasks, comments, documents')}
         maxLength={searchMaxQuery}
         value={query}
         onChange={e => onQueryChange(e.target.value)}

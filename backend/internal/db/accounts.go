@@ -7,16 +7,19 @@ import (
 	"time"
 
 	"github.com/vtellier/OpenMaintenance/internal/accounts"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 // accountColumns are the columns of an accounts row that make an Account, in
 // the order accountDest fills them.
-const accountColumns = `id, username, admin, created_at`
+const accountColumns = `id, username, admin, created_at, COALESCE(language, ''), COALESCE(region, '')`
 
 // accountDest lists what to scan accountColumns into. With a table alias a,
-// the columns are a.id, a.username, a.admin, a.created_at.
+// the columns are a.id, a.username, a.admin, a.created_at, a.language, a.region
+// (with COALESCE to convert NULL to empty string).
 func accountDest(acc *Account) []any {
-	return []any{&acc.ID, &acc.Username, &acc.Admin, &acc.CreatedAt}
+	return []any{&acc.ID, &acc.Username, &acc.Admin, &acc.CreatedAt, &acc.Language, &acc.Region}
 }
 
 // PasswordLinkValidity is how long a set-password link works.
@@ -33,6 +36,10 @@ type Account struct {
 	Username  string
 	Admin     bool
 	CreatedAt time.Time
+	// Language and region are the account's locale choices, or empty for Automatic.
+	// Stored as BCP 47 tags (e.g. "fr", "es" for language; "FR", "ES" for region).
+	Language string
+	Region   string
 }
 
 // AddAccount creates an account without a password, and a set-password link
@@ -58,7 +65,7 @@ func AddAccount(db *sql.DB, username string, admin bool, now time.Time) (Account
 		if err != nil {
 			return err
 		}
-		acc = Account{ID: id, Username: name, Admin: admin, CreatedAt: now}
+		acc = Account{ID: id, Username: name, Admin: admin, CreatedAt: now, Language: "", Region: ""}
 		token, _, err = replacePasswordLink(tx, id, now)
 		return err
 	})
@@ -131,9 +138,10 @@ func replacePasswordLink(tx *sql.Tx, accountID int64, now time.Time) (string, ti
 
 // insertAccount stores a new account and returns its id, or ErrUsernameTaken
 // when the username (already normalized) is in use. passwordHash is empty for
-// an account that has not chosen a password.
+// an account that has not chosen a password. language and region default to
+// empty strings (NULL in the DB, meaning Automatic).
 func insertAccount(tx *sql.Tx, name, passwordHash string, admin bool, now time.Time) (int64, error) {
-	res, err := tx.Exec(`INSERT INTO accounts (username, password_hash, admin, created_at) VALUES (?, ?, ?, ?)`, name, passwordHash, admin, now)
+	res, err := tx.Exec(`INSERT INTO accounts (username, password_hash, admin, created_at, language, region) VALUES (?, ?, ?, ?, NULL, NULL)`, name, passwordHash, admin, now)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return 0, ErrUsernameTaken
@@ -189,7 +197,7 @@ func ListAccounts(db *sql.DB) ([]AccountSummary, error) {
 }
 
 // ErrLastAdmin says a change would leave the instance with no admin.
-var ErrLastAdmin = errors.New("The instance needs at least one admin.")
+var ErrLastAdmin = apierror.New(generated.ErrorCodeLastAdmin, "The instance needs at least one admin.", nil)
 
 // requireAnAdminRemains is the last step of a change that can remove an admin:
 // it fails if the change, as the transaction sees it, left none. Every such
@@ -231,7 +239,7 @@ func SetAccountAdmin(db *sql.DB, username string, admin bool) error {
 
 // ErrLastOwnerOfSpace says removing an account would leave a space with no
 // owner (doc/spaces.md, "Removing an account").
-var ErrLastOwnerOfSpace = errors.New("This account is the last owner of a space.")
+var ErrLastOwnerOfSpace = apierror.New(generated.ErrorCodeLastOwnerOfSpace, "This account is the last owner of a space.", nil)
 
 // DeleteAccount removes an account, with its sessions, its set-password
 // link and its memberships (foreign keys are not enforced, so the code does
@@ -289,4 +297,100 @@ func DeleteAccount(db *sql.DB, username string) error {
 		}
 		return nil
 	})
+}
+
+// SetAccountLocale updates the language and/or region of an account. Both
+// can be empty strings (which are stored as NULL, meaning Automatic). The
+// update is atomic: if it fails, nothing changes. It returns the account
+// with the updated values.
+func SetAccountLocale(db *sql.DB, accountID int64, language, region string) (Account, error) {
+	var acc Account
+	err := InTx(db, func(tx *sql.Tx) error {
+		// Read the current account to return it
+		if err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE id = ?`, accountID).
+			Scan(accountDest(&acc)...); err != nil {
+			return err
+		}
+		// Update both fields in one statement
+		args := []any{}
+		setClause := ""
+		if language != "" {
+			setClause += `language = ?, `
+			args = append(args, language)
+		} else {
+			setClause += `language = NULL, `
+		}
+		if region != "" {
+			setClause += `region = ?`
+			args = append(args, region)
+		} else {
+			setClause += `region = NULL`
+		}
+		args = append(args, accountID)
+		_, err := tx.Exec(`UPDATE accounts SET `+setClause+` WHERE id = ?`, args...)
+		if err != nil {
+			return err
+		}
+		// Re-read to get the updated values
+		if err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE id = ?`, accountID).
+			Scan(accountDest(&acc)...); err != nil {
+			return err
+		}
+		return nil
+	})
+	return acc, err
+}
+
+// SetAccountLocaleWithPresence updates the language and/or region of an account
+// with presence awareness. If languageSet is true, languageVal is used (nil means clear).
+// If languageSet is false, the language column is not updated (preserves current value).
+// Same for regionSet and regionVal. The update is atomic: if it fails, nothing changes.
+// It returns the account with the updated values.
+func SetAccountLocaleWithPresence(db *sql.DB, accountID int64, languageVal *string, languageSet bool, regionVal *string, regionSet bool) (Account, error) {
+	var acc Account
+	err := InTx(db, func(tx *sql.Tx) error {
+		// Build SET clause only for fields that are present
+		args := []any{}
+		parts := []string{}
+		if languageSet {
+			if languageVal != nil {
+				parts = append(parts, `language = ?`)
+				args = append(args, *languageVal)
+			} else {
+				parts = append(parts, `language = NULL`)
+			}
+		}
+		if regionSet {
+			if regionVal != nil {
+				parts = append(parts, `region = ?`)
+				args = append(args, *regionVal)
+			} else {
+				parts = append(parts, `region = NULL`)
+			}
+		}
+		// If no fields to update, just read and return
+		if len(parts) == 0 {
+			if err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE id = ?`, accountID).
+				Scan(accountDest(&acc)...); err != nil {
+				return err
+			}
+			return nil
+		}
+		setClause := parts[0]
+		for i := 1; i < len(parts); i++ {
+			setClause += ", " + parts[i]
+		}
+		args = append(args, accountID)
+		_, err := tx.Exec(`UPDATE accounts SET `+setClause+` WHERE id = ?`, args...)
+		if err != nil {
+			return err
+		}
+		// Re-read to get the updated values
+		if err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE id = ?`, accountID).
+			Scan(accountDest(&acc)...); err != nil {
+			return err
+		}
+		return nil
+	})
+	return acc, err
 }

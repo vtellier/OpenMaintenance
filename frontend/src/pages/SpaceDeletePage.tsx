@@ -9,6 +9,8 @@ import { spaceGone } from '@/lib/spaces'
 import { spacePath } from '@/lib/spaceAddress'
 import { canDeleteSpace, deleteCountsOf, deleteSpace, deleteSummary } from '@/lib/spaceDelete'
 import type { DeleteCounts } from '@/lib/spaceDelete'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 
 const spacesApi = new SpacesApi(apiConfig)
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -87,27 +89,27 @@ export function SpaceDeletePage({ slug }: { slug: string }) {
 
   let content: ReactNode
   if (gone) content = <SpaceGone />
-  else if (loadError) content = <p className="page__empty">Failed to load the space.</p>
-  else if (!loaded) content = <p className="page__empty">Loading...</p>
+  else if (loadError) content = <p className="page__empty"><Trans>Failed to load the space.</Trans></p>
+  else if (!loaded) content = <p className="page__empty"><Trans>Loading...</Trans></p>
   else {
     const { space, counts, members } = loaded
     content = (
       <form onSubmit={onDelete}>
-        <h1>Delete {space.name}?</h1>
+        <h1>{i18n._('Delete {0}?', { 0: space.name })}</h1>
 
         {error && <div className="flash flash--error" role="alert">{error}</div>}
 
         <p className="confirm-text">{deleteSummary(counts, members)}</p>
 
         <div className="form-field">
-          <label className="form-field__label" htmlFor={fieldId}>Type {space.name} to confirm</label>
+          <label className="form-field__label" htmlFor={fieldId}><Trans>Type {space.name} to confirm</Trans></label>
           <input id={fieldId} value={typed} autoComplete="off" onChange={e => setTyped(e.target.value)} />
         </div>
 
         <div className="form__actions">
-          <a href={backHref} className="button button--secondary">Cancel</a>
+          <a href={backHref} className="button button--secondary"><Trans>Cancel</Trans></a>
           <button type="submit" className="button button--danger" disabled={deleting || !canDeleteSpace(space.name, typed)}>
-            {deleting ? 'Deleting…' : 'Delete space'}
+            {deleting ? <Trans>Deleting…</Trans> : <Trans>Delete space</Trans>}
           </button>
         </div>
       </form>
@@ -116,7 +118,7 @@ export function SpaceDeletePage({ slug }: { slug: string }) {
 
   return (
     <section className="page">
-      <a href={backHref} className="back-link">&larr; Back</a>
+      <a href={backHref} className="back-link"><Trans>&larr; Back</Trans></a>
       {content}
     </section>
   )

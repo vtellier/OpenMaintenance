@@ -187,8 +187,8 @@ func TestSignIn_SetsTheSessionCookieThatOpensTheApp(t *testing.T) {
 		t.Errorf("GET /api/spaces/my-space/equipments with the cookie: expected 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
 	rec = do(e, http.MethodGet, "/api/session", nil, c)
-	// The second factor's fields came with #236 (off here), mcp_enabled with #371.
-	want := `{"account":{"admin":true,"mcp_enabled":true,"recovery_codes_left":null,"second_factor":false,"username":"alice"},"open":false}`
+	// The second factor's fields came with #236 (off here), mcp_enabled with #371, language/region with #390.
+	want := `{"account":{"admin":true,"language":null,"mcp_enabled":true,"recovery_codes_left":null,"region":null,"second_factor":false,"username":"alice"},"open":false}`
 	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != want {
 		t.Errorf("GET /api/session: got %d %s, want 200 %s", rec.Code, rec.Body.String(), want)
 	}
@@ -443,8 +443,8 @@ func TestChangePassword_RefusesWithTheReasonAs400(t *testing.T) {
 	signIn(t, e, "maintenance.admin", goodPassword)
 }
 
-// Issue #45: a wrong current password carries a machine-readable code; the
-// other 400s do not.
+// Issue #45: a wrong current password carries a machine-readable code of its
+// own, which no other refusal has.
 func TestChangePassword_WrongCurrentPasswordHasACode(t *testing.T) {
 	e, h, _ := newTestServer(t)
 	seedAccount(t, h, "alice", goodPassword, true)
@@ -452,7 +452,7 @@ func TestChangePassword_WrongCurrentPasswordHasACode(t *testing.T) {
 
 	for name, tc := range map[string]struct{ current, next, code string }{
 		"wrong current password": {"not my password", "a brand new passphrase", "wrong_current_password"},
-		"a rule fails":           {goodPassword, "short", ""},
+		"a rule fails":           {goodPassword, "short", "password_too_short"},
 	} {
 		rec := do(e, http.MethodPut, "/api/account/password",
 			map[string]string{"current_password": tc.current, "new_password": tc.next}, c)
@@ -750,5 +750,99 @@ func TestSignIn_CookieIsSecureOverHTTPSOnly(t *testing.T) {
 		if got := sessionCookie(t, rec).Secure; got != tc.secure {
 			t.Errorf("%s: Secure = %v, want %v", name, got, tc.secure)
 		}
+	}
+}
+
+// Issue #390 slice 1: GET /api/session carries the account's language and
+// region through as null when unset.
+func TestSession_LanguageAndRegionAreNullWhenUnset(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+
+	// Sign in
+	cookie := signIn(t, e, "alice", goodPassword)
+
+	// GET /api/session returns the account with language and region null
+	rec := do(e, http.MethodGet, "/api/session", nil, cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/session: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Open    bool `json:"open"`
+		Account struct {
+			Username string  `json:"username"`
+			Admin    bool    `json:"admin"`
+			Language *string `json:"language"`
+			Region   *string `json:"region"`
+		} `json:"account"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("body is not JSON: %q", rec.Body.String())
+	}
+	if resp.Open || !resp.Account.Admin || resp.Account.Username != "alice" {
+		t.Errorf("resp = %+v, want open=false, admin=true, username=alice", resp)
+	}
+	if resp.Account.Language != nil {
+		t.Errorf("language = %v, want nil (Automatic)", resp.Account.Language)
+	}
+	if resp.Account.Region != nil {
+		t.Errorf("region = %v, want nil (Automatic)", resp.Account.Region)
+	}
+}
+
+// Issue #390 slice 1: GET /api/session carries the account's language and
+// region through when they are set.
+func TestSession_LanguageAndRegionAreReturnedWhenSet(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	seedAccount(t, h, "alice", goodPassword, true)
+
+	// Set language and region
+	if _, err := h.DB.Exec(`UPDATE accounts SET language = 'fr', region = 'FR' WHERE username = 'alice'`); err != nil {
+		t.Fatalf("set language/region: %v", err)
+	}
+
+	// Sign in
+	cookie := signIn(t, e, "alice", goodPassword)
+
+	// GET /api/session returns the account with language and region set
+	rec := do(e, http.MethodGet, "/api/session", nil, cookie)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/session: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Open    bool `json:"open"`
+		Account struct {
+			Username string  `json:"username"`
+			Admin    bool    `json:"admin"`
+			Language *string `json:"language"`
+			Region   *string `json:"region"`
+		} `json:"account"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("body is not JSON: %q", rec.Body.String())
+	}
+	if resp.Open || !resp.Account.Admin || resp.Account.Username != "alice" {
+		t.Errorf("resp = %+v, want open=false, admin=true, username=alice", resp)
+	}
+	if resp.Account.Language == nil || *resp.Account.Language != "fr" {
+		t.Errorf("language = %v, want *\"fr\"", resp.Account.Language)
+	}
+	if resp.Account.Region == nil || *resp.Account.Region != "FR" {
+		t.Errorf("region = %v, want *\"FR\"", resp.Account.Region)
+	}
+}
+
+// Issue #390 slice 1: FindPasswordLink query includes language and region columns
+func TestPasswordLink_QueryIncludesLocaleColumns(t *testing.T) {
+	e, h, _ := newTestServer(t)
+	token := newAccountWithLink(t, h, "regtest", time.Now())
+
+	// The bug: FindPasswordLink query doesn't select language/region, causing scan error
+	rec := do(e, http.MethodPost, "/api/set-password/lookup", map[string]string{"token": token})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("lookup: got %d (%s), want 200", rec.Code, rec.Body.String())
+	}
+	if strings.TrimSpace(rec.Body.String()) != `{"username":"regtest"}` {
+		t.Errorf("body = %s, want {\"username\":\"regtest\"}", rec.Body.String())
 	}
 }

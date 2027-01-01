@@ -1,11 +1,14 @@
+import { i18n } from '@lingui/core'
+import { counted } from '@/lib/durationText'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { shownIcon } from '@/lib/equipmentForm'
 import { statusBadge } from '@/lib/equipmentGroups'
+import { dueSoonStatusText, mayBeOverdueLineText, okStatusText, overdueStatusText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
 import { lastInterventionOfTask } from '@/lib/interventions'
 import { isReplacement } from '@/lib/meterReplacement'
 import type { InterventionRow, TaskRow } from '@/lib/rows'
-import { timingText } from '@/lib/timingText'
+import { atHours, timingText } from '@/lib/timingText'
 import { triggerText } from '@/lib/taskRow'
 
 // Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks"). The
@@ -22,33 +25,42 @@ export interface TasksExport {
 }
 
 /** The table's columns; one that is empty in every row is left out, unless it is always shown. */
-const COLUMNS: { title: string; alwaysShown?: boolean }[] = [
-  { title: 'Task', alwaysShown: true },
-  { title: 'Description' },
-  { title: 'Trigger' },
-  { title: 'Status' },
-  { title: 'Next due' },
-  { title: 'Last done', alwaysShown: true },
-  { title: 'Hours at last' },
-  { title: 'Expiry date fitted' },
-  { title: 'Location' },
-  { title: 'Performed by' },
-  { title: 'Comments' },
-]
+function columns(): { title: string; alwaysShown?: boolean }[] {
+  return [
+    { title: i18n._('Task'), alwaysShown: true },
+    { title: i18n._('Description') },
+    { title: i18n._('Trigger') },
+    { title: i18n._('Status') },
+    { title: i18n._('Next due') },
+    { title: i18n._('Last done'), alwaysShown: true },
+    { title: i18n._('Hours at last') },
+    { title: i18n._('Expiry date fitted') },
+    { title: i18n._('Location') },
+    { title: i18n._('Performed by') },
+    { title: i18n._('Comments') },
+  ]
+}
 
 /** The heading, a blank line, then the table of the tasks (doc/gui/tasks.md, "The Markdown"). */
 export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn }: TasksExport): string {
   // The export keeps YYYY-MM-DD: it is pasted elsewhere (doc/gui/design.md,
   // "Dates and numbers").
-  const heading = `## ${shownIcon(equipment.icon)} ${equipment.name ?? ''} — maintenance tasks (${exportedOn})`
+  const heading =
+    '## ' +
+    i18n._('{icon} {name} — maintenance tasks ({date})', {
+      icon: shownIcon(equipment.icon),
+      name: equipment.name ?? '',
+      date: exportedOn,
+    })
   const inTotal = interventions.some(isReplacement)
   // The timing texts read as of the day of the export, the day the reader
   // reads them, so the Markdown is the same whenever it is read back.
   const now = new Date(Number(exportedOn.slice(0, 4)), Number(exportedOn.slice(5, 7)) - 1, Number(exportedOn.slice(8, 10)))
   const rows = tasks.map(task => cells(task, lastInterventionOfTask(interventions, task.id), inTotal, now))
-  const kept = COLUMNS.map((column, i) => column.alwaysShown === true || rows.some(r => r[i] !== ''))
+  const all = columns()
+  const kept = all.map((column, i) => column.alwaysShown === true || rows.some(r => r[i] !== ''))
   const keep = (values: string[]) => values.filter((_, i) => kept[i])
-  const titles = keep(COLUMNS.map(c => c.title))
+  const titles = keep(all.map(c => c.title))
   return [
     heading,
     '',
@@ -60,14 +72,13 @@ export function buildTasksMarkdown({ equipment, tasks, interventions, exportedOn
 
 /** `inTotal`: the equipment has an hour-meter replacement, so the next due hours are no counter's reading and say "total". */
 function cells(task: TaskRow, last: InterventionRow | null, inTotal: boolean, now: Date): string[] {
-  const nextDueHours = formatHours(task.nextDueHours)
   return [
     task.name ?? '',
     task.description ?? '',
     triggerText(task),
     exportStatusText(task, now),
-    [task.nextDueDate ?? '', nextDueHours && inTotal ? nextDueHours + ' total' : nextDueHours].filter(Boolean).join(' • '),
-    last ? last.date ?? '' : 'never',
+    [task.nextDueDate ?? '', atHours(task.nextDueHours, inTotal)].filter(Boolean).join(' • '),
+    last ? last.date ?? '' : i18n._('never'),
     formatHours(last?.hoursAt),
     last?.expiryDate ?? '',
     last?.location ?? '',
@@ -93,7 +104,16 @@ function exportStatusText(task: TaskRow, now: Date): string {
   const badge = statusBadge(task.dueStatus)
   const timing = timingText(task, { now })
   if (timing == null || timing.short === badge.label) return badge.label
-  return badge.label + ', ' + timing.short
+  return statusWithTimingText(task.dueStatus, timing.short)
+}
+
+function statusWithTimingText(status: NonNullable<TaskRow['dueStatus']>, timing: string): string {
+  switch (status) {
+    case 'overdue': return overdueStatusText(timing)
+    case 'due_soon': return dueSoonStatusText(timing)
+    case 'ok': return okStatusText(timing)
+    case 'incomplete': return mayBeOverdueLineText(timing)
+  }
 }
 
 /** Cell text a table row can hold: `\` and `|` escaped, line breaks as `<br>`. */
@@ -107,13 +127,15 @@ function tableSafe(text: string): string {
 export type ExportShortcut = 'all' | 'overdue' | 'incomplete' | 'due_soon' | 'none'
 
 /** The shortcut buttons, in order, with their labels. */
-export const exportShortcuts: { shortcut: ExportShortcut; label: string }[] = [
-  { shortcut: 'all', label: 'All' },
-  { shortcut: 'overdue', label: 'Overdue' },
-  { shortcut: 'incomplete', label: 'May be overdue' },
-  { shortcut: 'due_soon', label: 'Due soon' },
-  { shortcut: 'none', label: 'None' },
-]
+export function exportShortcuts(): { shortcut: ExportShortcut; label: string }[] {
+  return [
+    { shortcut: 'all', label: i18n._('tasks.all', {}, { message: 'All' }) },
+    { shortcut: 'overdue', label: i18n._('Overdue') },
+    { shortcut: 'incomplete', label: i18n._('May be overdue') },
+    { shortcut: 'due_soon', label: i18n._('Due soon') },
+    { shortcut: 'none', label: i18n._('tasks.none', {}, { message: 'None' }) },
+  ]
+}
 
 /** The ids of the tasks a shortcut selects, in the order of the tasks. */
 export function selectionFor(shortcut: ExportShortcut, tasks: Pick<TaskRow, 'id' | 'dueStatus'>[]): number[] {
@@ -146,7 +168,12 @@ export function shortcutDisabled(shortcut: ExportShortcut, decommissioned: boole
 
 /** The footer's count, "2 selected". */
 export function exportSelectionText(count: number): string {
-  return count + ' selected'
+  return i18n._('{count, plural, one {{amount} selected} other {{amount} selected}}', counted(count))
+}
+
+/** The dialog's confirming button, "Copy (2)". */
+export function exportCopyLabel(count: number): string {
+  return i18n._('{count, plural, one {Copy ({amount})} other {Copy ({amount})}}', counted(count))
 }
 
 // ── Copy ──
@@ -181,9 +208,9 @@ export async function copyExport(
   try {
     if (!writeText) throw new Error('No clipboard')
     await writeText(markdown)
-    return `Copied ${count} ${count === 1 ? 'task' : 'tasks'} to the clipboard`
+    return i18n._('{count, plural, one {Copied {amount} task to the clipboard} other {Copied {amount} tasks to the clipboard}}', counted(count))
   } catch {
     download(filename, markdown)
-    return `Clipboard unavailable — downloaded ${filename}`
+    return i18n._('Clipboard unavailable — downloaded {filename}', { filename })
   }
 }

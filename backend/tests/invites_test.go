@@ -415,10 +415,10 @@ func TestUseInvite_RefusalsLeaveTheInviteValid(t *testing.T) {
 	}{
 		{"username taken", "alice", "a long enough password", "This username is taken.", "username_taken"},
 		{"username taken in another case", "ALICE", "a long enough password", "This username is taken.", "username_taken"},
-		{"username breaks a rule", "a b", "a long enough password", accounts.ErrInvalidUsername.Error(), ""},
-		{"password too short", "dana", "short", accounts.ErrPasswordTooShort.Error(), ""},
-		{"password is the username", "dana.dana.dana", "dana.dana.dana", accounts.ErrPasswordIsUsername.Error(), ""},
-		{"password too common", "dana", "password1234", accounts.ErrPasswordTooCommon.Error(), ""},
+		{"username breaks a rule", "a b", "a long enough password", accounts.ErrInvalidUsername.Error(), "username_invalid"},
+		{"password too short", "dana", "short", accounts.ErrPasswordTooShort.Error(), "password_too_short"},
+		{"password is the username", "dana.dana.dana", "dana.dana.dana", accounts.ErrPasswordIsUsername.Error(), "password_is_username"},
+		{"password too common", "dana", "password1234", accounts.ErrPasswordTooCommon.Error(), "password_too_common"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

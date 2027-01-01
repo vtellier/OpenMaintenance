@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
+import { messages as es } from '@/locales/es/messages'
+import { buildTasksMarkdown, copyExport, exportedTasks, exportCopyLabel, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import type { TaskRow, InterventionRow } from '@/lib/rows'
 
 // Export tasks as a Markdown table (doc/gui/tasks.md, "Export tasks").
@@ -44,7 +48,7 @@ describe('buildTasksMarkdown', () => {
       '',
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
-      '| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
+      '| Oil change | 15W40 | Every 100\u00a0h or 6 months | Overdue, 3 days late | 2026-11-26 • 300\u00a0h | 2026-05-26 | 200\u00a0h | Marina X | Self | Filter changed too |',
     ])
   })
 
@@ -56,8 +60,8 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Description | Trigger | Status | Next due | Last done | Hours at last | Location | Performed by | Comments |',
       '|---|---|---|---|---|---|---|---|---|---|',
-      '| Oil change | 15W40 | Every 100 h or 6 months | Overdue, 3 days late | 2026-11-26 • 300 h | 2026-05-26 | 200 h | Marina X | Self | Filter changed too |',
-      '| Zinc anodes |  | Every 12 months | OK, 10 Jan | 2027-01-10 | never |  |  |  |  |',
+      '| Oil change | 15W40 | Every 100\u00a0h or 6 months | Overdue, 3 days late | 2026-11-26 • 300\u00a0h | 2026-05-26 | 200\u00a0h | Marina X | Self | Filter changed too |',
+      '| Zinc anodes |  | Every 12 months | OK, Jan 10 | 2027-01-10 | never |  |  |  |  |',
     ])
   })
 
@@ -90,11 +94,11 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Status | Next due | Last done | Expiry date fitted |',
       '|---|---|---|---|---|---|',
-      '| Flares | Replace before its expiry date | Due soon, Expires 19 Dec | 2026-12-19 | 2024-12-19 | 2026-12-19 |',
+      '| Flares | Replace before its expiry date | Due soon, Expires Dec 19 | 2026-12-19 | 2024-12-19 | 2026-12-19 |',
     ])
   })
 
-  it('reads a due-soon task as its status word and its timing text: "Due soon, 21 Dec"', () => {
+  it('reads a due-soon task as its status word and its timing text: "Due soon, Dec 21"', () => {
     const soon: TaskRow = { id: 8, name: 'Impeller', kind: 'interval', monthsInterval: 12, dueStatus: 'due_soon', dueTrigger: 'months', dueInDays: 22, nextDueDate: '2026-12-21' }
 
     const markdown = buildTasksMarkdown({ equipment, tasks: [soon], interventions: [], exportedOn })
@@ -102,7 +106,7 @@ describe('buildTasksMarkdown', () => {
     expect(lines(markdown).slice(2)).toEqual([
       '| Task | Trigger | Status | Next due | Last done |',
       '|---|---|---|---|---|',
-      '| Impeller | Every 12 months | Due soon, 21 Dec | 2026-12-21 | never |',
+      '| Impeller | Every 12 months | Due soon, Dec 21 | 2026-12-21 | never |',
     ])
   })
 
@@ -125,7 +129,7 @@ describe('buildTasksMarkdown', () => {
 
     const markdown = buildTasksMarkdown({ equipment, tasks: [oilChange], interventions: [older, other, oilChanged], exportedOn })
 
-    expect(markdown).toContain('| 2026-05-26 | 200 h | Marina X |')
+    expect(markdown).toContain('| 2026-05-26 | 200\u00a0h | Marina X |')
   })
 
   it('escapes a pipe and turns line breaks into <br>, so a cell cannot break the table', () => {
@@ -149,6 +153,86 @@ describe('buildTasksMarkdown', () => {
     const markdown = buildTasksMarkdown({ equipment: { name: 'Dinghy' }, tasks: [oilChange], interventions: [], exportedOn })
 
     expect(lines(markdown)[0]).toMatch(/^## \S+ Dinghy — maintenance tasks \(2026-11-29\)$/)
+  })
+})
+
+describe("the Markdown's dates, whatever the app's language and region", () => {
+  const catalogs = { en, fr, es }
+
+  function useApp(locale: string) {
+    const [language, region] = locale.split('-') as [keyof typeof catalogs, string]
+    const saved: Record<string, string> = { 'openmaintenance:locale:language': language, 'openmaintenance:locale:region': region }
+    vi.stubGlobal('localStorage', { getItem: (key: string) => saved[key] ?? null })
+    i18n.loadAndActivate({ locale, messages: catalogs[language] })
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  const english = { heading: '## 🔧 Main Engine — maintenance tasks (2026-11-29)', titles: ['Next due', 'Last done', 'Expiry date fitted'] }
+  const french = { heading: '## 🔧 Main Engine — tâches de maintenance (2026-11-29)', titles: ['Prochaine échéance', 'Dernière réalisation', 'Date d\'expiration posée'] }
+  const spanish = { heading: '## 🔧 Main Engine — programa de mantenimiento (2026-11-29)', titles: ['Próximo vencimiento', 'Última vez', 'Fecha de caducidad actual'] }
+
+  it.each([
+    ['en-US', english], ['en-GB', english], ['en-FR', english], ['fr-FR', french], ['fr-CA', french], ['fr-US', french], ['es-ES', spanish], ['es-MX', spanish],
+  ])('keeps YYYY-MM-DD with the app in %s', (locale, expected) => {
+    useApp(locale)
+    const flares: TaskRow = { id: 5, name: 'Flares', kind: 'expiry', dueStatus: 'overdue', dueTrigger: 'expiry', dueInDays: -3, nextDueDate: '2026-11-26' }
+    const fitted: InterventionRow = { id: 12, taskId: 5, date: '2025-05-06', expiryDate: '2026-11-26' }
+
+    const [heading, , titles, , values] = lines(buildTasksMarkdown({ equipment, tasks: [flares], interventions: [fitted], exportedOn }))
+    const columns = (line: string) => line.slice(2, -2).split(' | ')
+    const cell = (title: string) => columns(values)[columns(titles).indexOf(title)]
+
+    expect(heading).toBe(expected.heading)
+    expect(expected.titles.map(cell)).toEqual(['2026-11-26', '2025-05-06', '2026-11-26'])
+  })
+})
+
+describe('the Markdown export headings resolve when called, so a language change changes them', () => {
+  const FR = {
+    '{icon} {name} — maintenance tasks ({date})': '{icon} {name} — tâches de maintenance ({date})',
+    'Task': 'Tâche',
+    'Description': 'Description',
+    'Trigger': 'Déclencheur',
+    'Status': 'Statut',
+    'Next due': 'Prochaine échéance',
+    'Last done': 'Dernier fait',
+    'Hours at last': 'Heures au dernier',
+    'Expiry date fitted': 'Date d’expiration posée',
+    'Location': 'Lieu',
+    'Performed by': 'Fait par',
+    'Comments': 'Commentaires',
+    'tasks.all': 'Toutes',
+    'Overdue': 'En retard',
+    'May be overdue': 'Peut être en retard',
+    'Due soon': 'Bientôt dû',
+    'tasks.none': 'Aucune',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('writes the heading and the column titles in the language in use, and keeps the dates as YYYY-MM-DD', () => {
+    const markdown = buildTasksMarkdown({ equipment, tasks: [oilChange], interventions: [oilChanged], exportedOn })
+    const [heading, , titles, , values] = lines(markdown)
+    const columns = (line: string) => line.slice(2, -2).split(' | ')
+
+    expect(heading).toBe('## 🔧 Main Engine — tâches de maintenance (2026-11-29)')
+    expect(titles).toBe('| Tâche | Description | Déclencheur | Statut | Prochaine échéance | Dernier fait | Heures au dernier | Lieu | Fait par | Commentaires |')
+    expect(columns(values)[columns(titles).indexOf('Prochaine échéance')]).toContain('2026-11-26')
+    expect(columns(values)[columns(titles).indexOf('Dernier fait')]).toBe('2026-05-26')
+  })
+
+  it('resolves the shortcut labels in the language in use', () => {
+    expect(exportShortcuts().map(s => s.label)).toEqual(['Toutes', 'En retard', 'Peut être en retard', 'Bientôt dû', 'Aucune'])
   })
 })
 
@@ -183,7 +267,7 @@ describe('selectionFor', () => {
 
 describe('the Incomplete shortcut (#103)', () => {
   it('sits between Overdue and Due soon, and selects exactly the incomplete tasks', () => {
-    expect(exportShortcuts.map(s => s.label)).toEqual(['All', 'Overdue', 'May be overdue', 'Due soon', 'None'])
+    expect(exportShortcuts().map(s => s.label)).toEqual(['All', 'Overdue', 'May be overdue', 'Due soon', 'None'])
     const tasks = (['overdue', 'incomplete', 'due_soon', 'ok'] as const).map((dueStatus, id) => ({ id, dueStatus }))
     expect(selectionFor('incomplete', tasks)).toEqual([1])
     expect(selectionFor('overdue', tasks)).toEqual([0])
@@ -218,6 +302,60 @@ describe('exportSelectionText', () => {
   it('counts the selected tasks', () => {
     expect(exportSelectionText(2)).toBe('2 selected')
     expect(exportSelectionText(0)).toBe('0 selected')
+  })
+})
+
+describe('exportCopyLabel', () => {
+  it('names the number of tasks on the Copy button', () => {
+    expect(exportCopyLabel(1)).toBe('Copy (1)')
+    expect(exportCopyLabel(3)).toBe('Copy (3)')
+  })
+})
+
+describe('the export texts are whole messages', () => {
+  const FR = {
+    'never': 'jamais',
+    '{hours} total': '{hours} au total',
+    '{count, plural, one {{amount} selected} other {{amount} selected}}':
+      '{count, plural, one {{amount} sélectionnée} other {{amount} sélectionnées}}',
+    '{count, plural, one {Copy ({amount})} other {Copy ({amount})}}':
+      '{count, plural, one {Copier ({amount})} other {Copier ({amount})}}',
+    '{count, plural, one {Copied {amount} task to the clipboard} other {Copied {amount} tasks to the clipboard}}':
+      '{count, plural, one {{amount} tâche copiée} other {{amount} tâches copiées}}',
+    'Clipboard unavailable — downloaded {filename}': 'Presse-papiers indisponible\u00a0: {filename} téléchargé',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('translates the footer count and the Copy button with their plural forms', () => {
+    expect(exportSelectionText(1)).toBe('1 sélectionnée')
+    expect(exportSelectionText(2)).toBe('2 sélectionnées')
+    expect(exportCopyLabel(2)).toBe('Copier (2)')
+  })
+
+  it('translates the messages after copying or downloading', async () => {
+    const download = () => {}
+    expect(await copyExport({ markdown: '', count: 1, filename: 'a.md' }, { writeText: async () => {}, download }))
+      .toBe('1 tâche copiée')
+    expect(await copyExport({ markdown: '', count: 2, filename: 'a.md' }, { writeText: async () => {}, download }))
+      .toBe('2 tâches copiées')
+    expect(await copyExport({ markdown: '', count: 2, filename: 'a.md' }, { writeText: undefined, download }))
+      .toBe('Presse-papiers indisponible\u00a0: a.md téléchargé')
+  })
+
+  it('translates "never" and the total hours of the table', () => {
+    const replacement: InterventionRow = { id: 11, date: '2026-01-01', hoursAt: 10, meterStart: 0 }
+    const fresh: TaskRow = { id: 2, name: 'Zinc', kind: 'interval', hoursInterval: 100, nextDueHours: 300 }
+
+    const markdown = buildTasksMarkdown({ equipment, tasks: [fresh], interventions: [replacement], exportedOn })
+
+    expect(lines(markdown).pop()).toContain('| 300\u00a0h au total | jamais |')
   })
 })
 

@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useState } from 'react'
 import { GroupApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -70,12 +71,12 @@ export function GroupPicker({ slug, groups, current, onSelect, onCreated }: Grou
 
   return (
     <>
-      <select aria-label="Group" value={value} onChange={e => chooseGroup(e.target.value)}>
-        <option value="">No group</option>
+      <select aria-label={i18n._('Group')} value={value} onChange={e => chooseGroup(e.target.value)}>
+        <option value="">{i18n._('No group')}</option>
         {[...groups].sort(byName).map(g => (
           <option key={g.id} value={String(g.id)}>{groupOptionLabel(g)}</option>
         ))}
-        <option value={NEW_GROUP}>+ New group</option>
+        <option value={NEW_GROUP}>{i18n._('+ New group')}</option>
       </select>
       {creating && (
         <div className="group-picker__new">
@@ -83,16 +84,16 @@ export function GroupPicker({ slug, groups, current, onSelect, onCreated }: Grou
           <div className="group-picker__row">
             <IconPicker current={form.icon} onSelect={icon => setForm(f => ({ ...f, icon }))} defaultIcon={DEFAULT_GROUP_ICON} />
             <input
-              aria-label="New group name"
-              placeholder="e.g. Winches"
+              aria-label={i18n._('New group name')}
+              placeholder={i18n._('e.g. Winches')}
               value={form.name}
               onChange={e => setForm({ ...form, name: e.target.value })}
             />
           </div>
           <div className="group-picker__actions">
-            <button type="button" className="button button--secondary" onClick={onCancel}>Cancel</button>
+            <button type="button" className="button button--secondary" onClick={onCancel}>{i18n._('Cancel')}</button>
             <button type="button" className="button button--main" onClick={onCreate} disabled={saving || !canCreateGroup(form)}>
-              {saving ? 'Creating...' : 'Create'}
+              {saving ? i18n._('Creating...') : i18n._('Create')}
             </button>
           </div>
         </div>

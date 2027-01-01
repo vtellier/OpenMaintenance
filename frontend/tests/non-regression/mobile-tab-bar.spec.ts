@@ -88,7 +88,7 @@ test('Settings is the gear at the top right of Home, whose header names the spac
   // two or more it would be the space switcher) and today's date.
   const header = page.locator('.home-header')
   await expect(header).toContainText('My space')
-  await expect(header).toContainText(/\d{1,2} [A-Z][a-z]+/)
+  await expect(header).toContainText(/[A-Z][a-z]+ \d{1,2}/)
 
   const gear = page.getByRole('link', { name: 'Settings', exact: true })
   await expect(gear).toBeVisible()

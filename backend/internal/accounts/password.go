@@ -5,10 +5,12 @@ package accounts
 
 import (
 	_ "embed"
-	"errors"
 	"fmt"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 )
 
 const (
@@ -18,10 +20,12 @@ const (
 
 // Each error is the reason shown to the person whose password was refused.
 var (
-	ErrPasswordTooShort   = fmt.Errorf("Use at least %d characters.", MinPasswordLength)
-	ErrPasswordTooLong    = fmt.Errorf("Use at most %d characters.", MaxPasswordLength)
-	ErrPasswordIsUsername = errors.New("The password must not be the username.")
-	ErrPasswordTooCommon  = errors.New("This password is too common. Choose another one.")
+	ErrPasswordTooShort = apierror.New(generated.ErrorCodePasswordTooShort,
+		fmt.Sprintf("Use at least %d characters.", MinPasswordLength), apierror.Params{"min": MinPasswordLength})
+	ErrPasswordTooLong = apierror.New(generated.ErrorCodePasswordTooLong,
+		fmt.Sprintf("Use at most %d characters.", MaxPasswordLength), apierror.Params{"max": MaxPasswordLength})
+	ErrPasswordIsUsername = apierror.New(generated.ErrorCodePasswordIsUsername, "The password must not be the username.", nil)
+	ErrPasswordTooCommon  = apierror.New(generated.ErrorCodePasswordTooCommon, "This password is too common. Choose another one.", nil)
 )
 
 // commonPasswords: the passwords of 12 characters or more among the first

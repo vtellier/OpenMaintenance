@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { EquipmentApi, GroupApi, InterventionApi, TaskApi } from '@generated/api'
@@ -53,7 +55,7 @@ import { toEquipmentRow, toFileRow, toGroupRow, toInterventionRow, toTaskRow } f
 import type { EquipmentRow, FileRow, GroupRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
 import { descriptionParts, taskBackLabel, wasTaskDeleted } from '@/lib/taskPage'
-import { buildTasksMarkdown, copyExport, exportedTasks, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
+import { buildTasksMarkdown, copyExport, exportedTasks, exportCopyLabel, exportFilename, exportSelectionText, exportShortcuts, selectionFor, shortcutDisabled } from '@/lib/taskExport'
 import { timingText } from '@/lib/timingText'
 
 const equipmentApi = new EquipmentApi(apiConfig)
@@ -104,7 +106,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
   // What the last export said: "Copied 2 tasks to the clipboard".
   const [exportNotice, setExportNotice] = useState<string | null>(null)
   // "Task deleted.", when the task page sent the browser here after a delete.
-  const [taskDeletedNotice] = useState<string | null>(() => (wasTaskDeleted(window.location.hash) ? 'Task deleted.' : null))
+  const [taskDeletedNotice] = useState<string | null>(() => (wasTaskDeleted(window.location.hash) ? i18n._('Task deleted.') : null))
 
   // What the intervention form is open for; null while it is closed.
   const [formSource, setFormSource] = useState<InterventionFormSource | null>(null)
@@ -212,7 +214,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       setDocumentsError(null)
     } catch {
       if (signal?.aborted || call !== documentReloads.current || quiet) return
-      setDocumentsError('Failed to load documents')
+      setDocumentsError(i18n._('Failed to load documents'))
     }
     setDocumentsLoaded(true)
   }, [equipmentId])
@@ -305,7 +307,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     // Reloaded after a failure too: the answer can be lost once the document
     // is stored (#343). Not when signed out: a read answered 401 leaves the
     // page (#349).
-    if (failure !== signedOutMessage) await reloadDocuments(undefined, failure !== null)
+    if (failure !== signedOutMessage()) await reloadDocuments(undefined, failure !== null)
     setUploading(false)
     input.value = ''
   }
@@ -348,7 +350,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
       if (result.kind === 'error') failure = result.message
       else {
         setViewing(v => (v?.name === photo.name ? { name: photo.name, copy: result.name } : v))
-        setPhotoMessage('Used as main photo.')
+        setPhotoMessage(i18n._('Used as main photo.'))
       }
     }
     setViewerError(failure)
@@ -384,9 +386,9 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   let content: ReactNode
   let actions: ReactNode
-  if (!loaded) content = <p className="page__empty">Loading...</p>
+  if (!loaded) content = <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
   else if (loadError) content = <LoadFailed message={loadError} onRetry={() => reload()} />
-  else if (!equipment) content = <p className="page__empty">Equipment not found.</p>
+  else if (!equipment) content = <p className="page__empty"><Trans id="Equipment not found.">Equipment not found.</Trans></p>
   else {
     const eq = equipment
     const outOfService = isDecommissioned(eq)
@@ -429,8 +431,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     // one, Download, and Delete photo last.
     const viewerMenuItems: MenuItem[] = viewedPhoto == null ? [] : [
       { label: mainPhotoLabel(viewedPhoto), onSelect: () => onMainPhotoChoice(viewedPhoto) },
-      { label: 'Download', href: viewedPhoto.url, download: viewedPhoto.originalName },
-      { label: 'Delete photo', danger: true, onSelect: () => setDeletePhotoTarget(viewedPhoto) },
+      { label: i18n._('Download'), href: viewedPhoto.url, download: viewedPhoto.originalName },
+      { label: i18n._('Delete photo'), danger: true, onSelect: () => setDeletePhotoTarget(viewedPhoto) },
     ]
 
     // The top bar: Edit, and the ⋯ menu of the rarer actions, each only
@@ -448,8 +450,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
     })
     actions = (
       <>
-        <a href={editHref} className="icon-button" aria-label="Edit"><Icon name="edit" /></a>
-        <MoreMenu label={`More actions for ${eq.name ?? ''}`} items={menuItems} />
+        <a href={editHref} className="icon-button" aria-label={i18n._('Edit')}><Icon name="edit" /></a>
+        <MoreMenu label={i18n._('More actions for {name}', { name: eq.name ?? '' })} items={menuItems} />
       </>
     )
 
@@ -469,8 +471,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
               <>
                 <MainPhotoButton
                   className="photo-add"
-                  label="Add its photo"
-                  busyLabel="Adding..."
+                  label={i18n._('Add its photo')}
+                  busyLabel={i18n._('Adding...')}
                   busy={addingPhoto}
                   choosable={choosablePhotos(photos).length > 0}
                   onOpen={() => setChoosing(true)}
@@ -496,26 +498,26 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             {eq.tracksHours && (
               <div className="hour-meter">
                 <div>
-                  <span className="hour-meter__label">Hour meter</span>
+                  <span className="hour-meter__label"><Trans id="Hour meter">Hour meter</Trans></span>
                   <span className="hour-meter__reading">{hourMeterReadingText(eq, hasReplacement)}</span>
                   {!noReading && <span className={hourMeterReadClassName(eq) || undefined}>{hourMeterReadText(eq)}</span>}
                 </div>
-                <a href={hoursHref} className="button button--secondary">{noReading ? 'Enter the reading' : 'Update'}</a>
+                <a href={hoursHref} className="button button--secondary">{noReading ? i18n._('Enter the reading') : i18n._('Update')}</a>
               </div>
             )}
             {/* Parts 4 and 5: the maintenance program, then Report and Export. */}
             <section className="equipment-part">
               <div className="equipment-part__head">
                 <div className="equipment-part__title">
-                  <h2>Maintenance program</h2>
-                  <p className="equipment-part__note">What the manufacturer asks for, and how often.</p>
+                  <h2><Trans>Maintenance program</Trans></h2>
+                  <p className="equipment-part__note"><Trans>What the manufacturer asks for, and how often.</Trans></p>
                 </div>
-                <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}><Icon name="plus" />Add</button>
+                <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}><Icon name="plus" /><Trans>Add</Trans></button>
               </div>
               {rows.length === 0 ? (
                 <>
-                  <p className="page__empty">Copy the maintenance schedule from its manual: one task per line, with its interval. The app then tells you when each one is due.</p>
-                  <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}>Add the first task</button>
+                  <p className="page__empty"><Trans>Copy the maintenance schedule from its manual: one task per line, with its interval. The app then tells you when each one is due.</Trans></p>
+                  <button type="button" className="button button--secondary" onClick={() => setAddingTask(true)}><Trans>Add the first task</Trans></button>
                 </>
               ) : (
                 <>
@@ -523,8 +525,8 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                     {rows.map(t => <ProgramTaskRow key={t.id} slug={slug} task={t} equipment={eq} totalHours={hasReplacement} />)}
                   </div>
                   <div className="equipment-program__actions">
-                    <a className="button button--secondary" href={reportHref}><Icon name="print" />Report</a>
-                    <button type="button" className="button button--secondary" onClick={openExport}>Export</button>
+                    <a className="button button--secondary" href={reportHref}><Icon name="print" /><Trans id="Report">Report</Trans></a>
+                    <button type="button" className="button button--secondary" onClick={openExport}><Trans>Export</Trans></button>
                   </div>
                 </>
               )}
@@ -535,12 +537,12 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             <section className="equipment-part" id="photos">
               {showsArrange(photos) ? (
                 <div className="equipment-part__head">
-                  <h2>Photos</h2>
-                  <button type="button" className="button button--secondary" onClick={() => setArranging(true)}>Arrange</button>
+                  <h2><Trans>Photos</Trans></h2>
+                  <button type="button" className="button button--secondary" onClick={() => setArranging(true)}><Trans>Arrange</Trans></button>
                 </div>
-              ) : <h2>Photos</h2>}
+              ) : <h2><Trans>Photos</Trans></h2>}
               {photos.length === 0 ? (
-                <p className="page__empty">No photos yet. Those you add to tasks and past work appear here too.</p>
+                <p className="page__empty"><Trans>No photos yet. Those you add to tasks and past work appear here too.</Trans></p>
               ) : (
                 <>
                   <div className="photo-grid">
@@ -551,10 +553,10 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                           // it is deleted from its ⋯ (doc/gui/photos.md, "Photo grid").
                           ? (
                             <>
-                              <div className="photo-thumb__missing" title={p.originalName}>Photo missing on the server</div>
+                              <div className="photo-thumb__missing" title={p.originalName}><Trans id="Photo missing on the server">Photo missing on the server</Trans></div>
                               <MoreMenu
-                                label={`More actions for ${p.originalName}`}
-                                items={[{ label: 'Delete', danger: true, onSelect: () => { setDeletePhotoTarget(p); setPhotoConfirmError(null) } }]}
+                                label={i18n._('More actions for {name}', { name: p.originalName })}
+                                items={[{ label: i18n._('Delete'), danger: true, onSelect: () => { setDeletePhotoTarget(p); setPhotoConfirmError(null) } }]}
                               />
                             </>
                           )
@@ -568,7 +570,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                               />
                             </button>
                           )}
-                        {p.main && <span className="photo-thumb__main">Main</span>}
+                        {p.main && <span className="photo-thumb__main"><Trans>Main</Trans></span>}
                       </div>
                     ))}
                   </div>
@@ -582,19 +584,19 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             {/* Part 7: Documents. */}
             <section className="equipment-part" id="documents">
               <div className="equipment-part__head">
-                <h2>Documents</h2>
+                <h2><Trans id="Documents">Documents</Trans></h2>
                 <label className="button button--secondary">
-                  {uploading ? addingDocumentText(uploadProgress) : 'Add a document'}
+                  {uploading ? addingDocumentText(uploadProgress) : i18n._('Add a document')}
                   <input type="file" className="visually-hidden" onChange={onUploadChange} disabled={uploading} />
                 </label>
               </div>
               {uploadError && <div className="flash flash--error">{uploadError}</div>}
               {!documentsLoaded ? (
-                <p className="page__empty">Loading...</p>
+                <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
               ) : documentsError != null ? (
                 <div className="flash flash--error">{documentsError}</div>
               ) : documents.length === 0 ? (
-                <p className="page__empty">No documents yet. Its manual is a good start.</p>
+                <p className="page__empty"><Trans>No documents yet. Its manual is a good start.</Trans></p>
               ) : (
                 <div className="doc-list">
                   {documents.map(f => <DocumentRow key={f.name} file={f} onOpen={() => setViewingDoc(f)} onDelete={() => setDeleteDocTarget(f)} />)}
@@ -606,11 +608,11 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                 page, where editing and deleting live. */}
             <section className="equipment-part" id="done-before">
               <div className="equipment-part__head">
-                <h2>Done before</h2>
-                <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId })}>Log work</a>
+                <h2><Trans>Done before</Trans></h2>
+                <a className="button button--secondary" href={logWorkHref(slug, { taskId: null, equipmentId })}><Trans id="Log work">Log work</Trans></a>
               </div>
               {doneRows.length === 0 ? (
-                <p className="page__empty">Nothing logged yet.</p>
+                <p className="page__empty"><Trans>Nothing logged yet.</Trans></p>
               ) : (
                 <div>
                   {doneRows.map(inv => (
@@ -624,11 +626,11 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
                   ))}
                 </div>
               )}
-              <p className="equipment-part__more"><a href={historyHref}>See all in the history</a></p>
+              <p className="equipment-part__more"><a href={historyHref}><Trans>See all in the history</Trans></a></p>
             </section>
             {/* Part 9: About. */}
             <section className="equipment-part" id="about">
-              <h2>About</h2>
+              <h2><Trans id="equipment.about">About</Trans></h2>
               <div className="facts">
                 {aboutRows(eq, groupName, lacksCommissioningDate(tasks), commissioningHref).map(row => (
                   <div key={row.label} className="facts__row">
@@ -715,7 +717,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
         )}
         {deletePhotoTarget && (
           <ConfirmDialog
-            title="Delete photo"
+            title={i18n._('Delete photo')}
             text={deletePhotoQuestion(deletePhotoTarget, photos)}
             overlayClassName="photo-confirm"
             error={photoConfirmError}
@@ -724,7 +726,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             onDelete={onPhotoDeleted}
           >
             {deletePhotoTarget.missing
-              ? <div className="photo-confirm__preview photo-confirm__preview--missing">Photo missing on the server</div>
+              ? <div className="photo-confirm__preview photo-confirm__preview--missing"><Trans id="Photo missing on the server">Photo missing on the server</Trans></div>
               : (
                 <img
                   className="photo-confirm__preview"
@@ -740,7 +742,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             index={0}
             onIndexChange={() => {}}
             onClose={() => setViewingDoc(null)}
-            menuItems={[{ label: 'Download', href: viewingDoc.url, download: viewingDoc.originalName }]}
+            menuItems={[{ label: i18n._('Download'), href: viewingDoc.url, download: viewingDoc.originalName }]}
             suspended={pendingLeave !== null}
           />
         )}
@@ -757,7 +759,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   return (
     <section className="page">
-      <PageTopBar back={{ href: back, label: taskBackLabel(back, listHref, 'Equipment') }}>
+      <PageTopBar back={{ href: back, label: taskBackLabel(back, listHref, i18n._('equipment.list', {}, { message: 'Equipment' })) }}>
         {actions}
       </PageTopBar>
       {content}
@@ -844,20 +846,20 @@ function ExportTasksModal({ equipment, tasks, interventions, onCancel, onExporte
 
   return (
     <FormDialog
-      title="Export tasks"
+      title={i18n._('Export tasks')}
       // The export saves nothing: the same selection is passed as the opening
       // and the current values, so closing never asks to leave without saving
       // (doc/gui/tasks.md, "Export dialog": Cancel closes it without copying).
       initialValues={selected}
       values={selected}
-      saveLabel={`Copy (${chosen.length})`}
+      saveLabel={exportCopyLabel(chosen.length)}
       saveDisabled={copying || chosen.length === 0}
       onSave={onCopy}
       onClose={onCancel}
       actionsStart={<span className="export-footer__count">{exportSelectionText(chosen.length)}</span>}
     >
       <div className="export-shortcuts">
-        {exportShortcuts.map(({ shortcut, label }) => (
+        {exportShortcuts().map(({ shortcut, label }) => (
           <button
             key={shortcut}
             type="button"
@@ -920,7 +922,7 @@ function DeleteDocumentModal({ equipmentId, file, onCancel, onDeleted }: DeleteD
 
   return (
     <ConfirmDialog
-      title="Delete file"
+      title={i18n._('Delete file')}
       text={deleteDocumentQuestion(file.originalName)}
       error={error}
       busy={deleting}

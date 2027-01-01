@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Icon } from '@/components/icons'
 import { ReadingNote } from '@/components/ReadingNote'
@@ -12,6 +13,7 @@ import type { LogWorkDetailsValues, LogWorkJob } from '@/lib/logWorkStep2'
 import type { PickedPhoto } from '@/lib/logWorkSave'
 import { counterHint } from '@/lib/meterReplacement'
 import type { EquipmentRow, InterventionRow } from '@/lib/rows'
+import { Trans } from '@lingui/react/macro'
 
 export interface LogWorkStep2Props {
   /** The jobs of step 2, in the order they were ticked, the one-off repair last. */
@@ -90,7 +92,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 
   return (
     <section className="page log-work">
-      <h1 ref={titleRef} tabIndex={-1}>Log work</h1>
+      <h1 ref={titleRef} tabIndex={-1}><Trans id="Log work">Log work</Trans></h1>
       <div className="log-work__jobs">
         {jobs.map((job, index) => (
           <JobRow
@@ -107,12 +109,12 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
         ))}
       </div>
       <button type="button" className="button button--secondary log-work__back" onClick={onBack} disabled={saving}>
-        Add or remove jobs
+        <Trans>Add or remove jobs</Trans>
       </button>
 
       <div className="log-work__pair">
         <div className="form-field">
-          <label className="form-field__label" htmlFor="log-work-date">Date</label>
+          <label className="form-field__label" htmlFor="log-work-date"><Trans id="Date">Date</Trans></label>
           <input
             id="log-work-date"
             type="date"
@@ -121,7 +123,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
             disabled={saving}
             onChange={e => set({ date: e.target.value })}
           />
-          {dateAfterToday({ date: values.date }) && <p className="form-field__error">Cannot be after today.</p>}
+          {dateAfterToday({ date: values.date }) && <p className="form-field__error"><Trans>Cannot be after today.</Trans></p>}
         </div>
         {meters.map(eq => {
           const id = eq.id
@@ -136,7 +138,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
           const warning = lowerReadingWarning(value, prefill, values.date, id, interventions)
           return (
             <div className="form-field" key={id}>
-              <label className="form-field__label" htmlFor={`log-work-hours-${id}`}>{eq.name}, hours</label>
+              <label className="form-field__label" htmlFor={`log-work-hours-${id}`}>{i18n._('{name}, hours', { name: eq.name })}</label>
               <input
                 id={`log-work-hours-${id}`}
                 type="number"
@@ -159,7 +161,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
         if (id == null) return null
         return (
           <div className="form-field" key={id}>
-            <label className="form-field__label" htmlFor={`log-work-expiry-${id}`}>{task.name}: new expiry date</label>
+            <label className="form-field__label" htmlFor={`log-work-expiry-${id}`}>{i18n._('{name}: new expiry date', { name: task.name })}</label>
             <input
               id={`log-work-expiry-${id}`}
               type="date"
@@ -179,7 +181,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
         )}
         <label className="photo-add">
           <Icon name="plus" />
-          Add photos
+          <Trans>Add photos</Trans>
           <input
             type="file"
             accept="image/*"
@@ -208,7 +210,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
 
       <div className="log-work__pair">
         <div className="form-field">
-          <label className="form-field__label" htmlFor="log-work-place">Place</label>
+          <label className="form-field__label" htmlFor="log-work-place"><Trans id="Place">Place</Trans></label>
           <input
             id="log-work-place"
             type="text"
@@ -218,7 +220,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
           />
         </div>
         <div className="form-field">
-          <label className="form-field__label" htmlFor="log-work-done-by">Done by</label>
+          <label className="form-field__label" htmlFor="log-work-done-by"><Trans id="Done by">Done by</Trans></label>
           <input
             id="log-work-done-by"
             type="text"
@@ -230,7 +232,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
       </div>
 
       {showsSharedNote(count) && (
-        <p className="log-work__note">The date, photos, place, name and this comment go on every job above.</p>
+        <p className="log-work__note"><Trans>The date, photos, place, name and this comment go on every job above.</Trans></p>
       )}
 
       {refusal !== null && refusal.index === null && (
@@ -244,7 +246,7 @@ export function LogWorkStep2({ jobs, equipments, interventions, values, onChange
           disabled={saving || count === 0 || !canSaveDetails(values, expiryTasks)}
           onClick={onSave}
         >
-          {saving ? 'Saving...' : saveLabel(count)}
+          {saving ? <Trans id="Saving...">Saving...</Trans> : saveLabel(count)}
         </button>
       </div>
     </section>
@@ -269,7 +271,7 @@ function JobRow({ job, equipmentName, many, values, onChange, locked, refusal, r
   const own = values.jobComments[key] ?? ''
   const open = values.openComments[key] === true || own !== ''
   const name = job.kind === 'task' ? job.task.name : job.label
-  const subtitle = job.kind === 'task' ? equipmentName : `${equipmentName} · one-off repair`
+  const subtitle = job.kind === 'task' ? equipmentName : i18n._('{name} · one-off repair', { name: equipmentName })
   return (
     <div className="log-work__job" ref={rowRef ?? undefined}>
       <div className="list-row">
@@ -284,14 +286,14 @@ function JobRow({ job, equipmentName, many, values, onChange, locked, refusal, r
             disabled={locked}
             onClick={() => onChange({ ...values, openComments: { ...values.openComments, [key]: true } })}
           >
-            + Comment
+            <Trans>+ Comment</Trans>
           </button>
         )}
       </div>
       {refusal !== null && <p className="form-field__error" role="alert">{refusal}</p>}
       {many && open && (
         <div className="form-field">
-          <label className="form-field__label" htmlFor={`log-work-own-comment-${key}`}>Comment for this job only</label>
+          <label className="form-field__label" htmlFor={`log-work-own-comment-${key}`}><Trans>Comment for this job only</Trans></label>
           <textarea
             id={`log-work-own-comment-${key}`}
             value={own}

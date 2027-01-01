@@ -1,3 +1,4 @@
+import { Trans } from '@lingui/react/macro'
 import { spaceNotFoundText } from '@/lib/spaces'
 
 /**
@@ -8,9 +9,9 @@ import { spaceNotFoundText } from '@/lib/spaces'
 export function SpaceNotFound() {
   return (
     <main className="not-found">
-      <h1>{spaceNotFoundText.heading}</h1>
-      <p>{spaceNotFoundText.body}</p>
-      <a className="button button--main" href="/">Go to my spaces</a>
+      <h1>{spaceNotFoundText.heading()}</h1>
+      <p>{spaceNotFoundText.body()}</p>
+      <a className="button button--main" href="/"><Trans>Go to my spaces</Trans></a>
     </main>
   )
 }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { AuthPage } from '@/components/AuthPage'
@@ -52,18 +54,18 @@ export function SetPasswordPage() {
     setSaving(false)
   }
 
-  if (link === null) return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
-  if (link.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{linkExpiredMessage}</div></AuthPage>
+  if (link === null) return <AuthPage><p className="page__empty"><Trans>Loading...</Trans></p></AuthPage>
+  if (link.kind === 'expired') return <AuthPage><div className="flash flash--error" role="alert">{linkExpiredMessage()}</div></AuthPage>
   if (link.kind === 'failed') return <AuthPage><div className="flash flash--error" role="alert">{link.message}</div></AuthPage>
 
   if (savedWithCode) {
     return (
       <AuthPage>
-        <p className="auth-card__lead">Password saved. Sign in with it and a code from your app.</p>
+        <p className="auth-card__lead"><Trans>Password saved. Sign in with it and a code from your app.</Trans></p>
         <button type="button" className="button button--main auth-card__submit" onClick={() => {
           window.location.href = '/sign-in?username=' + encodeURIComponent(link.username)
         }}>
-          Sign in
+          <Trans>Sign in</Trans>
         </button>
       </AuthPage>
     )
@@ -72,13 +74,13 @@ export function SetPasswordPage() {
   return (
     <AuthPage>
       <form onSubmit={onSubmit}>
-        <p className="auth-card__lead">Choose a password for <strong>{link.username}</strong></p>
+        <p className="auth-card__lead"><Trans>Choose a password for <strong>{link.username}</strong></Trans></p>
         <input type="text" className="visually-hidden" value={link.username} autoComplete="username" readOnly tabIndex={-1} aria-hidden="true" />
-        <PasswordField label="New password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="new-password" reveal autoFocus />
-        <PasswordField label="Repeat" value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint} />
+        <PasswordField label={i18n._('New password')} value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="new-password" reveal autoFocus />
+        <PasswordField label={i18n._('Repeat')} value={form.repeat} onChange={value => setForm(f => ({ ...f, repeat: value }))} autoComplete="new-password" hint={passwordHint()} />
         {error && <div className="flash flash--error" role="alert">{error}</div>}
         <button type="submit" className="button button--main auth-card__submit" disabled={saving}>
-          {saving ? 'Saving...' : 'Save'}
+          {saving ? <Trans>Saving...</Trans> : <Trans>Save</Trans>}
         </button>
       </form>
     </AuthPage>

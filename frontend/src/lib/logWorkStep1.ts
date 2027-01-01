@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { counted } from '@/lib/durationText'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
 import { isDecommissioned } from '@/lib/decommissioning'
 import { spacePath } from '@/lib/spaceAddress'
@@ -18,12 +20,20 @@ export interface LogWorkSection {
   tasks: TaskRow[]
 }
 
-const SECTION_HEADINGS: ReadonlyArray<[LogWorkSectionId, string]> = [
-  ['overdue', 'Overdue'],
-  ['cant-do-yet', "Can't do yet"],
-  ['everything-else', 'Everything else'],
-  ['out-of-service', 'Out of service'],
-]
+const SECTION_IDS: LogWorkSectionId[] = ['overdue', 'cant-do-yet', 'everything-else', 'out-of-service']
+
+function sectionHeading(id: LogWorkSectionId): string {
+  switch (id) {
+    case 'overdue':
+      return i18n._('Overdue')
+    case 'cant-do-yet':
+      return i18n._("Can't do yet")
+    case 'everything-else':
+      return i18n._('Everything else')
+    case 'out-of-service':
+      return i18n._('Out of service')
+  }
+}
 
 /**
  * Whether the filter keeps a task: it matches the task's name or its
@@ -63,8 +73,8 @@ export function logWorkSections(tasks: TaskRow[], equipments: EquipmentRow[], fi
     else if (task.dueStatus === 'overdue') groups['overdue'].push(task)
     else groups['everything-else'].push(task)
   }
-  return SECTION_HEADINGS
-    .map(([id, heading]) => ({ id, heading, tasks: groups[id].sort(byUrgency) }))
+  return SECTION_IDS
+    .map(id => ({ id, heading: sectionHeading(id), tasks: groups[id].sort(byUrgency) }))
     .filter(section => section.tasks.length > 0)
 }
 
@@ -84,8 +94,11 @@ export function jobCount(ticked: ReadonlySet<number>, tasks: ReadonlyArray<Pick<
 
 /** The Continue button's text: what to do at 0, the count of jobs otherwise. */
 export function continueLabel(count: number): string {
-  if (count <= 0) return 'Tick at least one task'
-  return count === 1 ? 'Continue with 1 job' : `Continue with ${count} jobs`
+  return i18n._('{count, plural, =0 {Tick at least one task} one {Continue with {amount} job} other {Continue with {amount} jobs}}', counted(count))
+}
+
+export function logWorkLoadError(): string {
+  return i18n._('Could not load the tasks. Try again.')
 }
 
 /** The way in, read from the address's query string (doc/gui/interventions.md, "Where it opens from"). */

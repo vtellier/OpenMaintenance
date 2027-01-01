@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { Icon } from '@/components/icons'
 import { MoreMenu } from '@/components/MoreMenu'
 import { documentMetaClassName, documentMetaText, documentOpenKind, documentOpenLabel, documentViewUrl } from '@/lib/equipmentDocuments'
@@ -35,8 +36,8 @@ export function DocumentRow({ file, onOpen, onDelete }: DocumentRowProps) {
     </>
   )
   const menuItems: MenuItem[] = [
-    ...(!file.missing ? [{ label: 'Download', href: file.url, download: file.originalName }] : []),
-    ...(onDelete != null ? [{ label: 'Delete', danger: true, onSelect: onDelete }] : []),
+    ...(!file.missing ? [{ label: i18n._('Download'), href: file.url, download: file.originalName }] : []),
+    ...(onDelete != null ? [{ label: i18n._('Delete'), danger: true, onSelect: onDelete }] : []),
   ]
   return (
     <div className="list-row doc-row">
@@ -47,7 +48,7 @@ export function DocumentRow({ file, onOpen, onDelete }: DocumentRowProps) {
       {kind === 'image' && <button type="button" className="doc-row__open" onClick={onOpen}>{content}</button>}
       {kind === 'download' && <a className="doc-row__open" href={file.url} download={file.originalName}>{content}</a>}
       {kind === 'none' && <div className="doc-row__open">{content}</div>}
-      {menuItems.length > 0 && <MoreMenu label={`More actions for ${file.originalName}`} items={menuItems} />}
+      {menuItems.length > 0 && <MoreMenu label={i18n._('More actions for {name}', { name: file.originalName })} items={menuItems} />}
     </div>
   )
 }

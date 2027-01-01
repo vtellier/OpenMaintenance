@@ -24,7 +24,7 @@ test('Update hours from the hour-meter block saves a higher reading and returns 
   await expect(page.getByText('Updating hours for Update Hours Header Engine')).toBeVisible()
   // The form asks for the Reading now, with the current reading and when it
   // was taken (doc/gui/equipments.md, "Flow: Update hour-meter").
-  await expect(page.getByText(/100 h, read today\. If it has not run since, save the same number\./)).toBeVisible()
+  await expect(page.getByText(/100\u00a0h, read today\. If it has not run since, save the same number\./)).toBeVisible()
   const newHours = page.getByLabel('Reading now')
   await expect(newHours).toHaveValue('100')
 

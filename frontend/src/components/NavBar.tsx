@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Space } from '@generated/api/models/Space'
 import { Icon } from '@/components/icons'
 import { SpaceSwitcher } from '@/components/SpaceSwitcher'
@@ -5,6 +6,8 @@ import { TopBarSearch } from '@/components/TopBarSearch'
 import { bottomTabEntries, logWorkPageOpen, topBarEntries } from '@/lib/navigation'
 import type { NavEntry } from '@/lib/navigation'
 import { showSwitcher } from '@/lib/spaces'
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 
 interface NavBarProps {
   /** The page's pathname, for the highlight. */
@@ -43,14 +46,14 @@ export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
       <header className="navbar-desktop">
         <div className="navbar-desktop__inner">
           {switcher}
-          <nav className="navbar__links" aria-label="Main">
+          <nav className="navbar__links" aria-label={t({ message: 'Main', context: 'navigation' })}>
             {top.filter(e => !e.logWork).map(e => topEntry(e))}
             {slug !== null && <TopBarSearch slug={slug} />}
             {logEntry !== undefined && topEntry(logEntry)}
           </nav>
         </div>
       </header>
-      <nav className="navbar-mobile" aria-label="Main">
+      <nav className="navbar-mobile" aria-label={t({ message: 'Main', context: 'navigation' })}>
         {tabs.map(e => tabEntry(e))}
       </nav>
     </div>
@@ -59,34 +62,59 @@ export function NavBar({ currentPath, slug, spaces }: NavBarProps) {
 
 /** An entry of the top bar: a section link, or the Log work link last, styled as the action it is. */
 function topEntry(e: NavEntry) {
+  // Use a switch to translate each label with its actual string
+  // This allows Lingui to extract the actual strings
+  let content: ReactNode
+  switch (e.label) {
+    case 'Home': content = <Trans id="Home">Home</Trans>; break
+    case 'Equipment': content = <Trans id="equipment.list">Equipment</Trans>; break
+    case 'History': content = <Trans id="History">History</Trans>; break
+    case 'Settings': content = <Trans id="Settings">Settings</Trans>; break
+    case 'Log work': content = <Trans id="Log work">Log work</Trans>; break
+    case 'Search': content = <Trans id="Search">Search</Trans>; break
+    default: content = e.label
+  }
+  
   if (e.logWork) {
     return (
       <a key={e.label} href={e.href} className="button button--main" data-tour={e.tour}>
-        {e.label}
+        {content}
       </a>
     )
   }
   return (
     <a key={e.label} href={e.href} className={'navbar__link' + (e.active ? ' active' : '')} aria-current={e.active ? 'page' : undefined} data-tour={e.tour}>
-      {e.label}
+      {content}
     </a>
   )
 }
 
 /** A tab of the bottom bar: a section link with its icon, or the Log work link in the middle, highlighted. */
 function tabEntry(e: NavEntry) {
+  // Use a switch to translate each label with its actual string
+  let content: ReactNode
+  switch (e.label) {
+    case 'Home': content = <Trans id="Home">Home</Trans>; break
+    case 'Equipment': content = <Trans id="equipment.list">Equipment</Trans>; break
+    case 'History': content = <Trans id="History">History</Trans>; break
+    case 'Settings': content = <Trans id="Settings">Settings</Trans>; break
+    case 'Log work': content = <Trans id="Log work">Log work</Trans>; break
+    case 'Search': content = <Trans id="Search">Search</Trans>; break
+    default: content = e.label
+  }
+  
   if (e.logWork) {
     return (
       <a key={e.label} href={e.href} className="tabbar__tab tabbar__tab--log" data-tour={e.tour}>
         <span className="tabbar__icon"><Icon name={e.icon} /></span>
-        <span className="tabbar__label">{e.label}</span>
+        <span className="tabbar__label">{content}</span>
       </a>
     )
   }
   return (
     <a key={e.label} href={e.href} className={'tabbar__tab' + (e.active ? ' active' : '')} aria-current={e.active ? 'page' : undefined} data-tour={e.tour}>
       <span className="tabbar__icon"><Icon name={e.icon} /></span>
-      <span className="tabbar__label">{e.label}</span>
+      <span className="tabbar__label">{content}</span>
     </a>
   )
 }

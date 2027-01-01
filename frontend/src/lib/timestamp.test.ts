@@ -17,16 +17,17 @@ afterEach(() => {
 })
 
 describe('formatTimestampDate', () => {
-  it('shows the local day in the short date format', () => {
+  it('shows the local day in the short date format with locale-aware ordering', () => {
     vi.useFakeTimers({ now: NOW })
     // LATE_UTC is 21 June in the zones behind UTC, 22 June in the ones ahead;
     // every zone's today is in June 2026, so no year shows.
+    // With en-US locale (default), dates use month-day format.
     const expected: Record<string, string> = {
-      'UTC': '21 Jun',
-      'Europe/Paris': '22 Jun',
-      'Pacific/Kiritimati': '22 Jun',
-      'America/New_York': '21 Jun',
-      'Pacific/Pago_Pago': '21 Jun',
+      'UTC': 'Jun 21',
+      'Europe/Paris': 'Jun 22',
+      'Pacific/Kiritimati': 'Jun 22',
+      'America/New_York': 'Jun 21',
+      'Pacific/Pago_Pago': 'Jun 21',
     }
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
     if (zone in expected) expect(formatTimestampDate(LATE_UTC)).toBe(expected[zone])
@@ -56,7 +57,7 @@ describe('fromApiTimestamp', () => {
 describe('relativeTime', () => {
   it('counts the time elapsed since the moment, in days under 60 days', () => {
     vi.useFakeTimers({ now: NOW })
-    // Under a day, as readingAgeText reads it (doc/gui/design.md, "Dates and
+    // Under a day, as an hour-meter reading's age does (doc/gui/design.md, "Dates and
     // numbers": time passed is in days, then in months — never an "m" that
     // reads as months).
     expect(relativeTime(ago(30 * 1000))).toBe('today')

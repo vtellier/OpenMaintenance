@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { TOUR_STEPS, nextButtonLabel, tourPositionText, visibleTourSteps } from '@/lib/tour'
@@ -205,20 +206,20 @@ export function Tour({ onClose }: TourProps) {
       <div ref={holeRef} className="tour__hole" aria-hidden="true" />
       <div ref={tipRef} className="tour__tip" role="dialog" aria-modal="true" aria-labelledby="tour__title">
         <p className="tour__position">{tourPositionText(index, steps.length)}</p>
-        <h2 className="tour__title" id="tour__title">{current.step.title}</h2>
-        <p className="tour__text">{current.step.text}</p>
+        <h2 className="tour__title" id="tour__title">{current.step.title()}</h2>
+        <p className="tour__text">{current.step.text()}</p>
         <div className="tour__actions">
           <button ref={primaryRef} type="button" className="button button--main" onClick={next}>
             {nextButtonLabel(last)}
           </button>
           {index > 0 && (
             <button type="button" className="button button--secondary" onClick={() => setIndex(i => i - 1)}>
-              Back
+              {i18n._('Back')}
             </button>
           )}
           {!last && (
             <button type="button" className="button button--text" onClick={onClose}>
-              Skip
+              {i18n._('Skip')}
             </button>
           )}
         </div>

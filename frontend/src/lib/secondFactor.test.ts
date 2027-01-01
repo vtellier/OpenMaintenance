@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import { ResponseError } from '@generated/api/runtime'
 import {
-  confirmSetup, disableSecondFactor, isAppCode, keyInGroupsOf4, makeRecoveryCodes, otherDevicesOutMessage, recoveryCodesFile, recoveryCodesText,
-  secondFactorLine, secondFactorOffNotice, secondFactorOffSearch, startSetup, turnedOnMessage,
+  confirmSetup, disableSecondFactor, isAppCode, keyInGroupsOf4, makeRecoveryCodes, otherDevicesOutMessage, recoveryCodesFile, recoveryCodesLeftText,
+  recoveryCodesText, secondFactorLine, secondFactorOffNotice, secondFactorOffSearch, startSetup, turnedOffMessage, turnedOnMessage,
 } from '@/lib/secondFactor'
 import type { SecondFactorConfirmer, SecondFactorSetupStarter, RecoveryCodesMaker, SecondFactorDisabler } from '@/lib/secondFactor'
 
@@ -215,7 +218,52 @@ describe('the Settings notice after turning it off', () => {
 
 describe('the lines of the recovery-codes step', () => {
   it('say that the factor is on and that the other devices are out', () => {
-    expect(turnedOnMessage).toBe('The second factor is on.')
-    expect(otherDevicesOutMessage).toBe('Your other devices are signed out.')
+    expect(turnedOnMessage()).toBe('The second factor is on.')
+    expect(otherDevicesOutMessage()).toBe('Your other devices are signed out.')
+  })
+})
+
+describe('recoveryCodesLeftText', () => {
+  it('says no codes left, with the warning to make new ones', () => {
+    expect(recoveryCodesLeftText(null)).toBe('No recovery codes left. Make new ones before you run out.')
+    expect(recoveryCodesLeftText(0)).toBe('No recovery codes left. Make new ones before you run out.')
+  })
+
+  it('counts the codes left, and warns from three down', () => {
+    expect(recoveryCodesLeftText(7)).toBe('7 recovery codes left.')
+    expect(recoveryCodesLeftText(4)).toBe('4 recovery codes left.')
+    expect(recoveryCodesLeftText(3)).toBe('3 recovery codes left. Make new ones before you run out.')
+    expect(recoveryCodesLeftText(1)).toBe('1 recovery code left. Make new ones before you run out.')
+  })
+})
+
+describe('the second-factor messages in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('says the status line in French', () => {
+    expect(secondFactorLine({ kind: 'signed-in', username: 'alice', admin: false, secondFactor: false, recoveryCodesLeft: null }))
+      .toEqual({ text: 'Désactivé', warning: false })
+    expect(secondFactorLine({ kind: 'signed-in', username: 'alice', admin: false, secondFactor: true, recoveryCodesLeft: 7 }))
+      .toEqual({ text: 'Activé · 7 codes de récupération restants', warning: false })
+    expect(secondFactorLine({ kind: 'signed-in', username: 'alice', admin: false, secondFactor: true, recoveryCodesLeft: 1 }))
+      .toEqual({ text: 'Activé · 1 code de récupération restant', warning: true })
+    expect(secondFactorLine({ kind: 'signed-in', username: 'alice', admin: false, secondFactor: true, recoveryCodesLeft: 0 }))
+      .toEqual({ text: 'Activé · aucun code de récupération restant', warning: true })
+  })
+
+  it('says the codes left in French', () => {
+    expect(recoveryCodesLeftText(7)).toBe('7 codes de récupération restants.')
+    expect(recoveryCodesLeftText(1)).toBe('1 code de récupération restant. Créez-en de nouveaux avant de ne plus en avoir.')
+    expect(recoveryCodesLeftText(null)).toBe('Aucun code de récupération restant. Créez-en de nouveaux avant de ne plus en avoir.')
+  })
+
+  it('says the factor was turned off in French', () => {
+    expect(turnedOffMessage()).toBe('Deuxième facteur désactivé.')
   })
 })

@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import type { Intervention } from '@generated/api/models/Intervention'
 import type { InterventionUndo } from '@generated/api/models/InterventionUndo'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
-import { UNDO_CHANGED_SINCE, nextDateText, resultLines, undoBatch } from '@/lib/logWorkResult'
+import { nextDateText, resultLines, undoBatch } from '@/lib/logWorkResult'
 import type { LogWorkUndoApi } from '@/lib/logWorkResult'
+import { changedSinceText } from '@/lib/refusals'
 
 // The rules of Log work's result and Undo (doc/gui/interventions.md, "The
 // result" and "Undo"; doc/data-model.md, "Logging several jobs"): the lines of
@@ -29,12 +32,12 @@ const NOW = new Date('2026-06-24T12:00:00Z')
 describe('nextDateText: the right-hand text of a saved task', () => {
   it('reads the next date and the next hours, joined with "or"', () => {
     const t = task({ id: 1, name: 'Oil change', dueStatus: 'ok', dueTrigger: 'months', dueInDays: 30, nextDueDate: '2026-07-24', nextDueHours: 612 })
-    expect(nextDateText(t, NOW)).toBe('Next: 24 Jul or 612 h')
+    expect(nextDateText(t, NOW)).toBe('Next: Jul 24 or 612\u00a0h')
   })
 
   it('reads the next date alone, or the next hours alone', () => {
-    expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueDate: '2026-07-24' }), NOW)).toBe('Next: 24 Jul')
-    expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueHours: 612 }), NOW)).toBe('Next: 612 h')
+    expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueDate: '2026-07-24' }), NOW)).toBe('Next: Jul 24')
+    expect(nextDateText(task({ id: 1, name: 'A', dueStatus: 'ok', nextDueHours: 612 }), NOW)).toBe('Next: 612\u00a0h')
   })
 
   it('says how late a task logged with an old date still is', () => {
@@ -43,7 +46,7 @@ describe('nextDateText: the right-hand text of a saved task', () => {
     const dueToday = task({ id: 1, name: 'A', dueStatus: 'overdue', dueTrigger: 'months', dueInDays: 0, nextDueDate: '2026-06-24' })
     expect(nextDateText(dueToday, NOW)).toBe('Still due today')
     const overHours = task({ id: 1, name: 'A', dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -5, nextDueHours: 507 })
-    expect(nextDateText(overHours, NOW)).toBe('Still 5 h over')
+    expect(nextDateText(overHours, NOW)).toBe('Still 5\u00a0h over')
   })
 
   it('falls back to the timing text when there is no next date, and to nothing for a task never due', () => {
@@ -66,7 +69,7 @@ describe('resultLines: one line per saved job, in the order saved', () => {
   it('names each task with its equipment and its next date', () => {
     const lines = resultLines(saved, [oilTask], [engine, winch], NOW)
     expect(lines).toHaveLength(2)
-    expect(lines[0]).toEqual({ key: '41', name: 'Oil change', equipmentName: 'Main Engine', text: 'Next: 24 Jul' })
+    expect(lines[0]).toEqual({ key: '41', name: 'Oil change', equipmentName: 'Main Engine', text: 'Next: Jul 24' })
   })
 
   it('reads a one-off repair "In the history"', () => {
@@ -112,8 +115,7 @@ describe('undoBatch: the token sent back as it is', () => {
         throw new ResponseError(new Response(JSON.stringify({ error: 'Something changed since' }), { status: 409 }))
       },
     }
-    expect(await undoBatch('my-space', token, api)).toBe(UNDO_CHANGED_SINCE)
-    expect(UNDO_CHANGED_SINCE).toBe('Something changed since. Delete these jobs from the history instead.')
+    expect(await undoBatch('my-space', token, api)).toBe('Something changed since. Delete these jobs from the history instead.')
   })
 
   it('gives the server\'s reason for another refusal, and a fallback when nothing answers', async () => {
@@ -127,5 +129,43 @@ describe('undoBatch: the token sent back as it is', () => {
       undoInterventionBatch: async () => { throw new Error('network down') },
     }
     expect(await undoBatch('my-space', token, unreachable)).toBe('Failed to undo the jobs')
+  })
+})
+
+describe('the result texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'In the history': 'Dans l’historique',
+    'Something changed since. Delete these jobs from the history instead.':
+      'Quelque chose a changé depuis. Supprimez ces jobs depuis l’historique.',
+    'Failed to undo the jobs': 'Échec de l’annulation des jobs',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the one-off repair line in the language in use', () => {
+    const saved = [{ id: 42, taskId: null, exceptionalLabel: 'Fixed the bilge pump', equipmentId: 11 }] as Intervention[]
+    const lines = resultLines(saved, [], [winch], NOW)
+    expect(lines[0].text).toBe('Dans l’historique')
+  })
+
+  it('resolves the words of a refused undo in the language in use', async () => {
+    const token = { interventions: [], equipments: [], tasks: [] } as InterventionUndo
+    const changed: LogWorkUndoApi = {
+      undoInterventionBatch: async () => {
+        throw new ResponseError(new Response(JSON.stringify({ error: 'Something changed since' }), { status: 409 }))
+      },
+    }
+    expect(await undoBatch('my-space', token, changed)).toBe('Quelque chose a changé depuis. Supprimez ces jobs depuis l’historique.')
+    expect(changedSinceText()).toBe('Quelque chose a changé depuis. Supprimez ces jobs depuis l’historique.')
+    const unreachable: LogWorkUndoApi = {
+      undoInterventionBatch: async () => { throw new Error('network down') },
+    }
+    expect(await undoBatch('my-space', token, unreachable)).toBe('Échec de l’annulation des jobs')
   })
 })

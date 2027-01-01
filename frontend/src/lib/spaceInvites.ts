@@ -1,7 +1,10 @@
 import type { CreatedInvite } from '@generated/api/models/CreatedInvite'
+import { i18n } from '@lingui/core'
 import { failureOf } from '@/lib/accountFailure'
 import { inviteLink } from '@/lib/instance'
 import type { LinkResult } from '@/lib/instance'
+import { ownersOnlyText } from '@/lib/refusals'
+import { spaceNotFoundText } from '@/lib/spaces'
 
 // The space page's Invites (doc/gui/spaces.md, "Invites"; the rules are in
 // doc/spaces.md, "Invites into a space"). The admin's invites are in
@@ -9,11 +12,8 @@ import type { LinkResult } from '@/lib/instance'
 
 /** What the dialog says about the link: how long, once, and who can use it. */
 export function spaceInviteNote(spaceName: string): string {
-  return `Valid for 7 days, once. Anyone with this link can join ${spaceName}, with their account or a new one.`
+  return i18n._('Valid for 7 days, once. Anyone with this link can join {spaceName}, with their account or a new one.', { spaceName })
 }
-
-const ownersOnlyMessage = 'Only an owner can do this.'
-const spaceGoneMessage = 'This space does not exist, or you are not a member of it.'
 
 /** The part of the generated SpacesApi that creates an invite into a space. */
 export interface SpaceInviteCreator {
@@ -27,8 +27,8 @@ export async function createSpaceInvite(slug: string, origin: string, api: Space
     return { link: inviteLink(origin, created.token) }
   } catch (err: unknown) {
     const failure = await failureOf(err, {
-      fallback: 'Could not create the invite. Try again.',
-      byStatus: { 403: ownersOnlyMessage, 404: spaceGoneMessage },
+      fallback: i18n._('Could not create the invite. Try again.'),
+      byStatus: { 403: ownersOnlyText(), 404: spaceNotFoundText.body() },
     })
     return { message: failure.message }
   }
@@ -46,8 +46,8 @@ export async function cancelSpaceInvite(id: number, api: SpaceInviteCanceller): 
     return null
   } catch (err: unknown) {
     const failure = await failureOf(err, {
-      fallback: 'Could not cancel the invite. Try again.',
-      byStatus: { 403: ownersOnlyMessage },
+      fallback: i18n._('Could not cancel the invite. Try again.'),
+      byStatus: { 403: ownersOnlyText() },
       serverReason: false,
     })
     return failure.status === 404 ? null : failure.message

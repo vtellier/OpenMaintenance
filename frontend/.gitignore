@@ -1,6 +1,7 @@
 node_modules
 dist
 .DS_Store
+public/licenses.txt
 test-results
 playwright-report
 .playwright

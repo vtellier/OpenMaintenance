@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
 import type { Space } from '@generated/api/models/Space'
 import { ResponseError } from '@generated/api/runtime'
 import {
@@ -38,7 +41,7 @@ describe('isValidSlug', () => {
     expect(isValidSlug(slug)).toBe(false)
   })
   it('has the rule in its hint', () => {
-    expect(addressHint).toBe('2 to 40 characters: a–z, 0–9 and -, not at the start or the end.')
+    expect(addressHint()).toBe('2 to 40 characters: a–z, 0–9 and -, not at the start or the end.')
   })
 })
 
@@ -71,6 +74,22 @@ describe('addressWarning', () => {
   it('does not show for the saved address, or for a rename alone', () => {
     expect(addressWarning(boat, spaceFormOf(boat))).toBeNull()
     expect(addressWarning(boat, { name: 'Other', slug: 'our-boat', drawing: 'none' })).toBeNull()
+  })
+})
+
+describe('the address texts in French', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: fr })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('gives the rule of an address and the warning in French', () => {
+    expect(addressHint()).toBe('De 2 à 40 caractères\u00a0: a–z, 0–9 et -, ni au début ni à la fin.')
+    expect(addressWarning(boat, { name: 'Our boat', slug: 'the-boat', drawing: 'none' }))
+      .toBe('Les liens vers les pages de cet espace ne fonctionneront plus. Les liens vers un équipement continueront de fonctionner.')
   })
 })
 

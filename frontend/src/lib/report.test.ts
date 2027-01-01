@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
+import { messages as fr } from '@/locales/fr/messages'
+import { messages as es } from '@/locales/es/messages'
 import {
   buildReport,
   clearReportPrefs,
@@ -12,6 +16,7 @@ import {
   readReportPrefs,
   reconcileReportPrefs,
   reportHours,
+  reportLoadError,
   reportLangOf,
   reportSelectionText,
   reportShortcutDisabled,
@@ -72,7 +77,7 @@ describe('reportLangOf', () => {
 
 describe('defaultReportPrefs', () => {
   it('selects the overdue and due soon tasks, in urgency order, and orders all of them', () => {
-    const prefs = defaultReportPrefs(equipment, sortedTasks, 'fr-FR')
+    const prefs = defaultReportPrefs(equipment, sortedTasks)
 
     expect(prefs.selected).toEqual([1, 2])
     expect(prefs.order).toEqual([1, 2, 4, 3])
@@ -80,12 +85,36 @@ describe('defaultReportPrefs', () => {
 
   it('selects an incomplete task too, before the due soon ones (#103)', () => {
     const unknown = task(9, 'Cartridge', { kind: 'expiry', dueStatus: 'incomplete', missing: ['expiry_date'] })
-    expect(defaultReportPrefs(equipment, [...sortedTasks, unknown], 'en').selected).toEqual([1, 9, 2])
+    expect(defaultReportPrefs(equipment, [...sortedTasks, unknown]).selected).toEqual([1, 9, 2])
   })
 
-  it('takes the language from the browser, and starts with the default title, no subtitle, no day, no comments', () => {
-    expect(defaultReportPrefs(equipment, sortedTasks, 'de-AT')).toEqual({
-      lang: 'de',
+  it('selects every task of a decommissioned equipment, in name order', () => {
+    const tasks = [task(3, 'Zinc'), task(1, 'Oil change'), task(2, 'Belt')]
+
+    const prefs = defaultReportPrefs(decommissioned, tasks)
+
+    expect(prefs.order).toEqual([2, 1, 3])
+    expect(prefs.selected).toEqual([2, 1, 3])
+  })
+})
+
+describe('the default report language follows the app, not the browser', () => {
+  const catalogs = { en, fr, es }
+
+  afterEach(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it.each([
+    ['en-US', 'en'],
+    ['fr-FR', 'fr'],
+    ['es-ES', 'es'],
+  ])('starts in the app language %s, with the default title, no subtitle, no day, no comments', (locale, lang) => {
+    const language = locale.split('-')[0] as keyof typeof catalogs
+    i18n.loadAndActivate({ locale, messages: catalogs[language] })
+
+    expect(defaultReportPrefs(equipment, sortedTasks)).toEqual({
+      lang,
       title: null,
       subtitle: '',
       order: [1, 2, 4, 3],
@@ -94,15 +123,6 @@ describe('defaultReportPrefs', () => {
       comments: false,
     })
   })
-
-  it('selects every task of a decommissioned equipment, in name order', () => {
-    const tasks = [task(3, 'Zinc'), task(1, 'Oil change'), task(2, 'Belt')]
-
-    const prefs = defaultReportPrefs(decommissioned, tasks, 'en')
-
-    expect(prefs.order).toEqual([2, 1, 3])
-    expect(prefs.selected).toEqual([2, 1, 3])
-  })
 })
 
 describe('the decommissioned check', () => {
@@ -110,7 +130,7 @@ describe('the decommissioned check', () => {
     const emptyDate = { ...equipment, decommissionedAt: '' as EquipmentRow['decommissionedAt'] }
     const tasks = [okTask, overdueTask]
 
-    expect(defaultReportPrefs(emptyDate, tasks, 'en').selected).toEqual([1])
+    expect(defaultReportPrefs(emptyDate, tasks).selected).toEqual([1])
     expect(documentOf([overdueTask], { equipment: emptyDate }).meta).not.toContain('ecommissioned')
   })
 })
@@ -132,7 +152,7 @@ describe('the report title', () => {
 })
 
 describe('reconcileReportPrefs', () => {
-  const defaults = defaultReportPrefs(equipment, sortedTasks, 'en')
+  const defaults = defaultReportPrefs(equipment, sortedTasks)
   const saved: ReportPrefs = {
     lang: 'fr',
     title: 'Moteur',
@@ -200,7 +220,7 @@ describe('reconcileReportPrefs', () => {
 })
 
 describe('the remembered preferences', () => {
-  const defaults = defaultReportPrefs(equipment, sortedTasks, 'en')
+  const defaults = defaultReportPrefs(equipment, sortedTasks)
   const days = ['2025-05-26']
   const prefs: ReportPrefs = { ...defaults, lang: 'es', title: null, order: [2, 1, 4, 3], selected: [2], days }
 
@@ -843,6 +863,8 @@ describe('reportSelectionText', () => {
   it('counts the selected tasks out of all of them', () => {
     expect(reportSelectionText(3, 20)).toBe('3 of 20 tasks selected')
     expect(reportSelectionText(0, 3)).toBe('0 of 3 tasks selected')
+    expect(reportSelectionText(1, 1)).toBe('1 of 1 tasks selected')
+    expect(reportSelectionText(0, 1)).toBe('0 of 1 tasks selected')
   })
 })
 
@@ -884,5 +906,100 @@ describe('interventionCountText', () => {
   it('counts the interventions of a day, in the singular for one', () => {
     expect(interventionCountText(1)).toBe('1 intervention')
     expect(interventionCountText(18)).toBe('18 interventions')
+  })
+})
+
+describe('the report page texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    'Equipment not found.': 'Équipement introuvable.',
+    'Failed to load the report': 'Impossible de charger le rapport',
+    '{total, plural, one {{selectedAmount} of {totalAmount} tasks selected} other {{selectedAmount} of {totalAmount} tasks selected}}':
+      '{total, plural, one {{selectedAmount} sur {totalAmount} tâche sélectionnée} other {{selectedAmount} sur {totalAmount} tâches sélectionnées}}',
+    '{count, plural, one {{amount} intervention} other {{amount} interventions}}':
+      '{count, plural, one {intervention : {amount}} other {interventions : {amount}}}',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the load error in the language in use', () => {
+    expect(reportLoadError({ response: new Response('', { status: 404 }) })).toBe('Équipement introuvable.')
+    expect(reportLoadError(new Error('network'))).toBe('Impossible de charger le rapport')
+  })
+
+  it('resolves the selection count as one message with its plural forms and formatted numbers', () => {
+    expect(reportSelectionText(3, 20)).toBe('3 sur 20 tâches sélectionnées')
+    expect(reportSelectionText(1, 1)).toBe('1 sur 1 tâche sélectionnée')
+  })
+
+  it('resolves the intervention count with its plural forms and the formatted count', () => {
+    expect(interventionCountText(1)).toBe('intervention : 1')
+    expect(interventionCountText(18)).toBe('interventions : 18')
+  })
+})
+
+describe("the document's formats, whatever the app's language and region", () => {
+  const catalogs = { en, fr, es }
+
+  function useApp(locale: string) {
+    const [language, region] = locale.split('-') as [keyof typeof catalogs, string]
+    const saved = fakeStorage({ 'openmaintenance:locale:language': language, 'openmaintenance:locale:region': region })
+    vi.stubGlobal('localStorage', saved)
+    i18n.loadAndActivate({ locale, messages: catalogs[language] })
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  const oilChange = task(1, 'Oil change', { dueStatus: 'overdue', dueTrigger: 'months', dueInDays: -1234 })
+  const impeller = task(2, 'Impeller', { dueStatus: 'overdue', dueTrigger: 'hours', dueInHours: -1500 })
+  const interventions: InterventionRow[] = [
+    { id: 1, equipmentId: 7, date: '2014-05-27', exceptionalLabel: 'Hour-meter replaced', hoursAt: 10000, meterStart: 0, hoursTotal: 10000 },
+    interventionOn(2, 1, '2025-05-26', { equipmentId: 7, hoursAt: 2000, hoursTotal: 12000 }),
+    interventionOn(3, 2, '2025-05-26', { equipmentId: 7 }),
+  ]
+
+  function printed(lang: ReportPrefs['lang']) {
+    const doc = documentOf([oilChange, impeller], {
+      equipment: { ...equipment, hours: 2773, hoursTotal: 12773 },
+      interventions,
+      prefs: { lang, days: ['2025-05-26'] },
+    })
+    return {
+      meta: doc.meta,
+      replacements: doc.replacements,
+      history: doc.history?.lines.map(line => [line.date, line.hours]),
+      rows: doc.rows.map(row => [row.overdue.text, row.lastDate, row.hours.text]),
+    }
+  }
+
+  it.each(['en-US', 'en-GB', 'en-FR', 'fr-FR', 'fr-CA', 'fr-US', 'es-ES', 'es-MX'])("keeps the report language's dates and numbers with the app in %s", locale => {
+    useApp(locale)
+
+    expect(printed('en')).toEqual({
+      meta: 'Hour-meter 2,773\u00a0h · total 12,773\u00a0h · As of Dec 9, 2026',
+      replacements: ['Hour-meter replaced on May 27, 2014 (10,000\u00a0h → 0\u00a0h)'],
+      history: [['May 26, 2025', '12,000\u00a0h']],
+      rows: [['1,234\u00a0d', 'May 26, 2025', '12,000\u00a0h'], ['1,500\u00a0h', 'May 26, 2025', 'unknown']],
+    })
+    expect(printed('fr')).toEqual({
+      meta: 'Compteur 2\u202f773\u00a0h · total 12\u202f773\u00a0h · État au 9 déc. 2026',
+      replacements: ['Compteur remplacé le 27 mai 2014 (10\u202f000\u00a0h → 0\u00a0h)'],
+      history: [['26 mai 2025', '12\u202f000\u00a0h']],
+      rows: [['1\u202f234\u00a0j', '26 mai 2025', '12\u202f000\u00a0h'], ['1\u202f500\u00a0h', '26 mai 2025', 'inconnu']],
+    })
+    expect(printed('de')).toEqual({
+      meta: 'Betriebsstunden 2.773\u00a0h · gesamt 12.773\u00a0h · Stand: 9. Dez. 2026',
+      replacements: ['Stundenzähler ersetzt am 27. Mai 2014 (10.000\u00a0h → 0\u00a0h)'],
+      history: [['26. Mai 2025', '12.000\u00a0h']],
+      rows: [['1.234\u00a0T', '26. Mai 2025', '12.000\u00a0h'], ['1.500\u00a0h', '26. Mai 2025', 'unbekannt']],
+    })
   })
 })

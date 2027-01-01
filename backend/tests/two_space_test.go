@@ -282,7 +282,7 @@ var (
 	// nonDataInstance act on the instance, not on a space's data: #226's.
 	nonDataInstance = map[string]bool{
 		"/version": true, "/update-status": true, "/update-status/check": true, "/backups": true,
-		"/session": true, "/account/password": true,
+		"/session": true, "/account/password": true, "/account/locale": true,
 		"/set-password/lookup": true, "/set-password": true,
 		"/accounts": true, "/accounts/{username}/admin": true, "/accounts/{username}/password-link": true,
 		"/accounts/{username}": true,

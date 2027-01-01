@@ -4,6 +4,7 @@
 // the first time: 3 months, and the late tasks shown on a computer, hidden on
 // a phone.
 
+import { i18n } from '@lingui/core'
 import { browserStorage } from '@/lib/browserStorage'
 import type { PrefsStorage } from '@/lib/browserStorage'
 import type { ComingUpPeriod } from '@/lib/comingUp'
@@ -12,10 +13,10 @@ export const COMING_UP_PERIOD_KEY = 'openmaintenance.home.comingUpPeriod'
 export const COMING_UP_SHOW_LATE_KEY = 'openmaintenance.home.comingUpShowLate'
 
 /** The periods the timeline offers, with their buttons' labels. It starts on 3 months. */
-export const COMING_UP_PERIODS: { value: ComingUpPeriod; label: string }[] = [
-  { value: 3, label: '3 months' },
-  { value: 6, label: '6 months' },
-  { value: 12, label: '1 year' },
+export const COMING_UP_PERIODS: { value: ComingUpPeriod; label: () => string }[] = [
+  { value: 3, label: () => i18n._('3 months') },
+  { value: 6, label: () => i18n._('6 months') },
+  { value: 12, label: () => i18n._('1 year') },
 ]
 
 /** The kept period: 3 months unless 6 or 12 months is kept. */

@@ -1,0 +1,5063 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr\n"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Home | OpenMaintenance"
+msgstr "Accueil | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Equipment | OpenMaintenance"
+msgstr "Équipement | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "History | OpenMaintenance"
+msgstr "Historique | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+#: src/pages/PastWorkPage.tsx
+msgid "Job #{id}"
+msgstr "Intervention n° {id}"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: label
+#: src/page.tsx
+msgid "{0} | OpenMaintenance"
+msgstr "{0} | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Space settings | OpenMaintenance"
+msgstr "Paramètres de l'espace | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Delete space | OpenMaintenance"
+msgstr "Supprimer l'espace | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+#: src/pages/TaskPage.tsx
+msgid "Task #{id}"
+msgstr "Tâche n° {id}"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Can't do yet | OpenMaintenance"
+msgstr "Pas encore réalisable | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Log work | OpenMaintenance"
+msgstr "Enregistrer un travail | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Search | OpenMaintenance"
+msgstr "Recherche | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Equipment #{id}"
+msgstr "Équipement n° {id}"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Edit equipment | OpenMaintenance"
+msgstr "Modifier l'équipement | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Update hours | OpenMaintenance"
+msgstr "Mettre à jour les heures | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Correct reading | OpenMaintenance"
+msgstr "Corriger le relevé | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Delete equipment | OpenMaintenance"
+msgstr "Supprimer l'équipement | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: label
+#: src/page.tsx
+msgid "{0} report | OpenMaintenance"
+msgstr "Rapport {0} | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Could not load your spaces. Try again."
+msgstr "Impossible de charger vos espaces. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Space not found | OpenMaintenance"
+msgstr "Espace introuvable | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Not Found | OpenMaintenance"
+msgstr "Page introuvable | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Settings | OpenMaintenance"
+msgstr "Paramètres | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Change password | OpenMaintenance"
+msgstr "Changer le mot de passe | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Second factor | OpenMaintenance"
+msgstr "Deuxième facteur | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "AI agents | OpenMaintenance"
+msgstr "Agents IA | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Sign in | OpenMaintenance"
+msgstr "Connexion | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Set password | OpenMaintenance"
+msgstr "Définir le mot de passe | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/page.tsx
+msgid "Invite | OpenMaintenance"
+msgstr "Invitation | OpenMaintenance"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Connect an agent"
+msgstr "Connecter un agent"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Could not load your tokens."
+msgstr "Impossible de charger vos jetons."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Revoke {name}?"
+msgstr "Révoquer {name} ?"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "The agent that uses this token loses its access at once. This cannot be undone."
+msgstr "L'agent qui utilise ce jeton perd son accès immédiatement. Cette action est irréversible."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Revoke"
+msgstr "Révoquer"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Create token"
+msgstr "Créer le jeton"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SecondFactorPage.tsx
+msgid "Current password"
+msgstr "Mot de passe actuel"
+
+#. js-lingui-explicit-id
+#: src/components/LinkModal.tsx
+#: src/pages/AgentsPage.tsx
+msgid "Copied."
+msgstr "Copié."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Could not copy. Select it and copy it."
+msgstr "Copie impossible. Sélectionnez-le et copiez-le."
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Your new token"
+msgstr "Votre nouveau jeton"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Server address"
+msgstr "Adresse du serveur"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Copy server address"
+msgstr "Copier l'adresse du serveur"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Token"
+msgstr "Jeton"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Copy token"
+msgstr "Copier le jeton"
+
+#. js-lingui-explicit-id
+#: src/pages/AgentsPage.tsx
+msgid "Tokens"
+msgstr "Jetons"
+
+#. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "New password"
+msgstr "Nouveau mot de passe"
+
+#. js-lingui-explicit-id
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SetPasswordPage.tsx
+msgid "Repeat"
+msgstr "Répéter"
+
+#. js-lingui-explicit-id
+#: src/pages/DashboardPage.tsx
+msgid "Failed to load data"
+msgstr "Impossible de charger les données"
+
+#. js-lingui-explicit-id
+#: src/hooks/useSetAsideActions.ts
+#: src/pages/DashboardPage.tsx
+msgid "Failed to undo"
+msgstr "Impossible d'annuler"
+
+#. js-lingui-explicit-id
+#: src/pages/DashboardPage.tsx
+msgid "How far ahead"
+msgstr "Horizon"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+#: src/components/FullInterventionModal.tsx
+#: src/components/GiveDatesModal.tsx
+#: src/components/SetAsideFormModal.tsx
+#: src/components/TaskFormModal.tsx
+#: src/pages/DashboardPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Save"
+msgstr "Enregistrer"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Deleting..."
+msgstr "Suppression..."
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Task deleted."
+msgstr "Tâche supprimée."
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Failed to load documents"
+msgstr "Impossible de charger les documents"
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Used as main photo."
+msgstr "Utilisée comme photo principale."
+
+#. js-lingui-explicit-id
+#: src/components/DocumentRow.tsx
+#: src/components/Photos.tsx
+#: src/components/SearchDocumentViewer.tsx
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Download"
+msgstr "Télécharger"
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Delete photo"
+msgstr "Supprimer la photo"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/PastWorkPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Edit"
+msgstr "Modifier"
+
+#. js-lingui-explicit-id
+#: src/components/DocumentRow.tsx
+#: src/components/Photos.tsx
+#: src/components/PhotoViewer.tsx
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/PastWorkPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "More actions for {name}"
+msgstr "Plus d'actions pour {name}"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+msgid "Add its photo"
+msgstr "Ajouter sa photo"
+
+#. js-lingui-explicit-id
+#: src/components/MainPhotoChooser.tsx
+#: src/lib/equipmentDocuments.ts
+#: src/lib/photos.ts
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+msgid "Adding..."
+msgstr "Ajout..."
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Enter the reading"
+msgstr "Saisissez le relevé"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Add a document"
+msgstr "Ajouter un document"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Export tasks"
+msgstr "Exporter les tâches"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Delete file"
+msgstr "Supprimer le fichier"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "e.g. Main Engine"
+msgstr "ex. Moteur principal"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Optional notes"
+msgstr "Notes facultatives"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+msgid "Changing..."
+msgstr "Modification..."
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Urgency"
+msgstr "Urgence"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Oldest intervention"
+msgstr "Intervention la plus ancienne"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Name"
+msgstr "Nom"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "e.g. boat name, serial number"
+msgstr "ex. nom du bateau, n° de série"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+#: src/pages/EquipmentReportPage.tsx
+msgid "Move {name}"
+msgstr "Déplacer {name}"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+#: src/pages/EquipmentReportPage.tsx
+msgid "Move {name} up"
+msgstr "Monter {name}"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+#: src/pages/EquipmentReportPage.tsx
+msgid "Move {name} down"
+msgstr "Descendre {name}"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentReportPage.tsx
+msgid "Report document"
+msgstr "Document du rapport"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Failed to load the equipment"
+msgstr "Impossible de charger les équipements"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Delete group"
+msgstr "Supprimer le groupe"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Group actions"
+msgstr "Actions du groupe"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Add equipment"
+msgstr "Ajouter un équipement"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Rename group"
+msgstr "Renommer le groupe"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentsPage.tsx
+msgid "Group name"
+msgstr "Nom du groupe"
+
+#. js-lingui-explicit-id
+#: src/pages/HistoryPage.tsx
+msgid "Groups"
+msgstr "Groupes"
+
+#. js-lingui-explicit-id
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Password"
+msgstr "Mot de passe"
+
+#. js-lingui-explicit-id
+#: src/pages/LogWorkPage.tsx
+msgid "Filter tasks"
+msgstr "Filtrer les tâches"
+
+#. js-lingui-explicit-id
+#: src/pages/LogWorkPage.tsx
+msgid "Filter by task or equipment"
+msgstr "Filtrer par tâche ou équipement"
+
+#. js-lingui-explicit-id
+#: src/pages/LogWorkPage.tsx
+msgid "What did you fix?"
+msgstr "Quoi ?"
+
+#. js-lingui-explicit-id
+#: src/pages/NoSpacePage.tsx
+msgid "Welcome."
+msgstr "Bienvenue."
+
+#. js-lingui-explicit-id
+#. placeholder {0}: username
+#: src/pages/NoSpacePage.tsx
+msgid "Welcome, {0}."
+msgstr "Bienvenue, {0}."
+
+#. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+#: src/pages/NoSpacePage.tsx
+msgid "Our boat"
+msgstr "Notre bateau"
+
+#. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Drawing"
+msgstr "Dessin"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+#: src/pages/PastWorkPage.tsx
+msgid "Saved."
+msgstr "Enregistré."
+
+#. js-lingui-explicit-id
+#: src/pages/PastWorkPage.tsx
+msgid "Job deleted."
+msgstr "Intervention supprimée."
+
+#. js-lingui-explicit-id
+#: src/pages/PastWorkPage.tsx
+msgid "Delete this job"
+msgstr "Supprimer cette intervention"
+
+#. js-lingui-explicit-id
+#: src/pages/SearchPage.tsx
+msgid "Tasks, comments, documents"
+msgstr "Tâches, commentaires, documents"
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+#: src/pages/SecondFactorPage.tsx
+msgid "Could not load your account. Try again."
+msgstr "Impossible de charger votre compte. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/pages/SecondFactorPage.tsx
+msgid "QR code of the setup key"
+msgstr "Code QR de la clé de configuration"
+
+#. js-lingui-explicit-id
+#: src/pages/SetAsidePage.tsx
+msgid "Could not load the tasks set aside. Try again."
+msgstr "Impossible de charger les tâches mises de côté. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/pages/SettingsPage.tsx
+msgid "Auto"
+msgstr "Auto"
+
+#. js-lingui-explicit-id
+#: src/pages/SettingsPage.tsx
+msgid "Light"
+msgstr "Clair"
+
+#. js-lingui-explicit-id
+#: src/pages/SettingsPage.tsx
+msgid "Dark"
+msgstr "Sombre"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: space.name
+#: src/pages/SpaceDeletePage.tsx
+msgid "Delete {0}?"
+msgstr "Supprimer {0} ?"
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Could not load the space."
+msgstr "Impossible de charger l'espace."
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Leave {name}"
+msgstr "Quitter {name}"
+
+#. js-lingui-explicit-id
+#: src/pages/SpacePage.tsx
+msgid "Leave {name}? You lose access to its data. An owner can invite you back."
+msgstr "Quitter {name} ? Vous perdez l'accès à ses données. Un propriétaire peut vous inviter de nouveau."
+
+#. js-lingui-explicit-id
+#: src/components/LeaveWithoutSaving.tsx
+#: src/pages/SpacePage.tsx
+msgid "Leave"
+msgstr "Quitter"
+
+#. js-lingui-explicit-id
+#: src/components/SetAsideFormModal.tsx
+#: src/lib/setAside.ts
+#: src/pages/TaskPage.tsx
+msgid "Failed to set the task aside"
+msgstr "Impossible de mettre la tâche de côté"
+
+#. js-lingui-explicit-id
+#: src/components/SetAsideFormModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "What does it need first?"
+msgstr "De quoi a-t-elle besoin d'abord ?"
+
+#. js-lingui-explicit-id
+#: src/components/SetAsideFormModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "Who or what"
+msgstr "Qui ou quoi"
+
+#. js-lingui-explicit-id
+#: src/components/SetAsideFormModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "Optional, such as Rigger or Spring haul-out"
+msgstr "Facultatif, ex. gréeur ou carénage"
+
+#. js-lingui-explicit-id
+#: src/components/SetAsideFormModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "Bring it back on"
+msgstr "Date de retour"
+
+#. js-lingui-explicit-id
+#: src/components/SetAsideFormModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "Without a date, it stays there until you bring it back."
+msgstr "Sans date, elle y reste jusqu'à ce que vous la remettiez."
+
+#. js-lingui-explicit-id
+#: src/components/GiveDatesModal.tsx
+#: src/lib/taskExport.ts
+#: src/pages/TaskPage.tsx
+msgid "Last done"
+msgstr "Dernière réalisation"
+
+#. js-lingui-explicit-id
+#: src/components/GiveDatesModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "At how many hours"
+msgstr "À combien d'heures"
+
+#. js-lingui-explicit-id
+#: src/components/GiveDatesModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "Hour meter now ({name})"
+msgstr "Compteur d'heures actuel ({name})"
+
+#. js-lingui-explicit-id
+#: src/components/GiveDatesModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "Hour meter now"
+msgstr "Compteur d'heures actuel"
+
+#. js-lingui-explicit-id
+#: src/pages/TaskPage.tsx
+msgid "Delete task"
+msgstr "Supprimer la tâche"
+
+#. js-lingui-explicit-id
+#: src/lib/accountFailure.ts
+msgid "Use HTTPS to sign in: your password would cross the network unencrypted."
+msgstr "Utilisez HTTPS pour vous connecter : votre mot de passe traverserait le réseau sans être chiffré."
+
+#. js-lingui-explicit-id
+#: src/lib/accountFailure.ts
+#: src/lib/refusals.ts
+msgid "Use HTTPS: your password would cross the network unencrypted."
+msgstr "Utilisez HTTPS : votre mot de passe traverserait le réseau sans être chiffré."
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Read"
+msgstr "Lecture"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Read and change"
+msgstr "Lecture et modification"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Read, change and delete"
+msgstr "Lecture, modification et suppression"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "No end date"
+msgstr "Pas de date de fin"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Ended {date}"
+msgstr "Terminé le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Ends {date}"
+msgstr "Se termine le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "No space left"
+msgstr "Aucun espace restant"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Never used"
+msgstr "Jamais utilisé"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Last used {date}"
+msgstr "Dernière utilisation le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "{end} · {lastUse}"
+msgstr "{end} · {lastUse}"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Could not revoke the token. Try again."
+msgstr "Impossible de révoquer le jeton. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "30 days"
+msgstr "30 jours"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "90 days"
+msgstr "90 jours"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+#: src/lib/comingUpPrefs.ts
+msgid "1 year"
+msgstr "1 an"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+#: src/lib/durationText.ts
+msgid "Never"
+msgstr "Jamais"
+
+#. js-lingui-explicit-id
+#: src/lib/agentTokens.ts
+msgid "Could not create the token. Try again."
+msgstr "Impossible de créer le jeton. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "Enabled"
+msgstr "Activé"
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "Disabled"
+msgstr "Désactivé"
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "Unlimited"
+msgstr "Illimité"
+
+#. js-lingui-explicit-id
+#: src/lib/backups.ts
+msgid "{count, plural, one {{amount} backup} other {{amount} backups}}"
+msgstr "{count, plural, one {{amount} sauvegarde} many {{amount} de sauvegardes} other {{amount} sauvegardes}}"
+
+#. js-lingui-explicit-id
+#: src/lib/comingUp.ts
+msgid "{date}, back on your list"
+msgstr "{date}, de retour"
+
+#. js-lingui-explicit-id
+#: src/lib/comingUp.ts
+msgid "{name}, {text}"
+msgstr "{name}, {text}"
+
+#. js-lingui-explicit-id
+#: src/lib/comingUp.ts
+msgid "{name} ({equipment}), {text}"
+msgstr "{name} ({equipment}), {text}"
+
+#. js-lingui-explicit-id
+#: src/lib/comingUpPrefs.ts
+msgid "3 months"
+msgstr "3 mois"
+
+#. js-lingui-explicit-id
+#: src/lib/comingUpPrefs.ts
+msgid "6 months"
+msgstr "6 mois"
+
+#. js-lingui-explicit-id
+#: src/lib/decommissioning.ts
+msgid "Out of service since {date}"
+msgstr "Hors service depuis le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/decommissioning.ts
+msgid "{name} (out of service)"
+msgstr "{name} (hors service)"
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "No task is known to be late."
+msgstr "Aucune tâche n'est en retard, à notre connaissance."
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "No other task is known to be late."
+msgstr "Aucune autre tâche n'est en retard, à notre connaissance."
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "Well done!"
+msgstr "Bravo !"
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "Nothing is late: you are up to date with every maintenance program."
+msgstr "Rien n'est en retard : vous êtes à jour dans chaque programme de maintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "Every late task you can do now is done."
+msgstr "Toutes les tâches en retard que vous pouvez faire maintenant sont faites."
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "See it"
+msgstr "La voir"
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "See them"
+msgstr "Les voir"
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "{count, plural, one {{amount} task is set aside until you have what it needs.} other {{amount} tasks are set aside until you have what they need.}}"
+msgstr "{count, plural, one {{amount} tâche est mise de côté jusqu'à ce que vous ayez ce qu'il lui faut.} many {{amount} de tâches sont mises de côté jusqu'à ce que vous ayez ce qu'il leur faut.} other {{amount} tâches sont mises de côté jusqu'à ce que vous ayez ce qu'il leur faut.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "{count, plural, one {{amount} late task is set aside until you have what it needs.} other {{amount} late tasks are set aside until you have what they need.}}"
+msgstr "{count, plural, one {{amount} tâche en retard est mise de côté jusqu'à ce que vous ayez ce qu'il lui faut.} many {{amount} de tâches en retard sont mises de côté jusqu'à ce que vous ayez ce qu'il leur faut.} other {{amount} tâches en retard sont mises de côté jusqu'à ce que vous ayez ce qu'il leur faut.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/doNext.ts
+msgid "{count, plural, one {{amount} task is set aside until you have what it needs, {lateAmount} of them late.} other {{amount} tasks are set aside until you have what they need, {lateAmount} of them late.}}"
+msgstr "{count, plural, one {{amount} tâche est mise de côté jusqu'à ce que vous ayez ce qu'il lui faut, dont {lateAmount} en retard.} many {{amount} de tâches sont mises de côté jusqu'à ce que vous ayez ce qu'il leur faut, dont {lateAmount} en retard.} other {{amount} tâches sont mises de côté jusqu'à ce que vous ayez ce qu'il leur faut, dont {lateAmount} en retard.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} day late} other {{amount} days late}}"
+msgstr "{count, plural, one {{amount} jour en retard} many {{amount} de jours en retard} other {{amount} jours en retard}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} day late. It was due on {date}.} other {{amount} days late. It was due on {date}.}}"
+msgstr "{count, plural, one {{amount} jour en retard (échéance le {date}).} many {{amount} de jours en retard (échéance le {date}).} other {{amount} jours en retard (échéance le {date}).}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Expired {amount} day ago} other {Expired {amount} days ago}}"
+msgstr "{count, plural, one {Expiré il y a {amount} jour} many {Expiré il y a {amount} de jours} other {Expiré il y a {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Expired {amount} day ago, on {date}.} other {Expired {amount} days ago, on {date}.}}"
+msgstr "{count, plural, one {Expiré il y a {amount} jour (le {date}).} many {Expiré il y a {amount} de jours (le {date}).} other {Expiré il y a {amount} jours (le {date}).}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{hours} over} other {{hours} over}}"
+msgstr "{count, plural, one {{hours} en retard} many {{hours} en retard} other {{hours} en retard}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{hours} over. It was due at {reading} total.} other {{hours} over. It was due at {reading} total.}}"
+msgstr "{count, plural, one {{hours} en retard. Échéance à {reading} au total.} many {{hours} en retard. Échéance à {reading} au total.} other {{hours} en retard. Échéance à {reading} au total.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{hours} over. It was due at {reading}.} other {{hours} over. It was due at {reading}.}}"
+msgstr "{count, plural, one {{hours} en retard. Échéance à {reading}.} many {{hours} en retard. Échéance à {reading}.} other {{hours} en retard. Échéance à {reading}.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due today"
+msgstr "À faire aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due today."
+msgstr "À faire aujourd'hui."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Expires today"
+msgstr "Expire aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Expires today."
+msgstr "Expire aujourd'hui."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due now"
+msgstr "À faire maintenant"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due now."
+msgstr "À faire maintenant."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due now, at {reading} total."
+msgstr "À faire maintenant, à {reading} au total."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due now, at {reading}."
+msgstr "À faire maintenant, à {reading}."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{hours} total"
+msgstr "{hours} au total"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "No date yet"
+msgstr "Aucune date pour l'instant"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "No date yet: log it once with the hour meter's reading."
+msgstr "Aucune date pour l'instant : enregistrez-la une fois avec le relevé du compteur d'heures."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due soon — {timing}"
+msgstr "Bientôt dû — {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "May be overdue — {timing}"
+msgstr "Peut être en retard — {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Overdue, {timing}"
+msgstr "En retard, {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Due soon, {timing}"
+msgstr "Bientôt dû, {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "OK, {timing}"
+msgstr "OK, {timing}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Still {amount} day late} other {Still {amount} days late}}"
+msgstr "{count, plural, one {Toujours en retard de {amount} jour} many {Toujours en retard de {amount} de jours} other {Toujours en retard de {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Still expired {amount} day ago} other {Still expired {amount} days ago}}"
+msgstr "{count, plural, one {Toujours expiré depuis {amount} jour} many {Toujours expiré depuis {amount} de jours} other {Toujours expiré depuis {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Still {hours} over} other {Still {hours} over}}"
+msgstr "{count, plural, one {Toujours en retard de {hours}} many {Toujours en retard de {hours}} other {Toujours en retard de {hours}}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Still due today"
+msgstr "Toujours à faire aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Still expires today"
+msgstr "Expire toujours aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Still due now"
+msgstr "Toujours à faire maintenant"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Next: {date} or {hours}"
+msgstr "Prochaine échéance : {date} ou {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Next: {date}"
+msgstr "Prochaine échéance : {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Next: {hours}"
+msgstr "Prochaine échéance : {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{date} or {hours}"
+msgstr "{date} ou {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} overdue} other {{amount} overdue}}"
+msgstr "{count, plural, one {{amount} en retard} many {{amount} en retard} other {{amount} en retard}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} may be overdue} other {{amount} may be overdue}}"
+msgstr "{count, plural, one {{amount} peut être en retard} many {{amount} peuvent être en retard} other {{amount} peuvent être en retard}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} task may be overdue} other {{amount} tasks may be overdue}}"
+msgstr "{count, plural, one {{amount} tâche peut être en retard} many {{amount} de tâches peuvent être en retard} other {{amount} tâches peuvent être en retard}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {See {amount} more overdue} other {See {amount} more overdue}}"
+msgstr "{count, plural, one {Voir {amount} autre en retard} many {Voir {amount} d'autres en retard} other {Voir {amount} autres en retard}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Show fewer"
+msgstr "Voir moins"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "Nothing late"
+msgstr "Rien en retard"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} overdue by hours, in Do next} other {{amount} overdue by hours, in Do next}}"
+msgstr "{count, plural, one {{amount} en retard en heures, dans « À faire en priorité »} many {{amount} en retard en heures, dans « À faire en priorité »} other {{amount} en retard en heures, dans « À faire en priorité »}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {and {amount} more within {hours}} other {and {amount} more within {hours}}}"
+msgstr "{count, plural, one {et {amount} autre d'ici {hours}} many {et {amount} d'autres d'ici {hours}} other {et {amount} autres d'ici {hours}}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {Hour meter updated.} other {Hour meters updated.}}"
+msgstr "{count, plural, one {Compteur d'heures mis à jour.} many {Compteurs d'heures mis à jour.} other {Compteurs d'heures mis à jour.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} more overdue.} other {{amount} more overdue.}}"
+msgstr "{count, plural, one {{amount} autre en retard.} many {{amount} d'autres en retard.} other {{amount} autres en retard.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{name} is due for a reading. If it has run since, fewer hours are left than shown."
+msgstr "{name} attend un relevé. S'il a tourné depuis, il reste moins d'heures qu'affiché."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{name} is due for a reading."
+msgstr "{name} attend un relevé."
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} is due for a reading. If it has run since, fewer hours are left than shown.} other {{amount} are due for a reading. If they have run since, fewer hours are left than shown.}}"
+msgstr "{count, plural, one {{amount} attend un relevé. S'il a tourné depuis, il reste moins d'heures qu'affiché.} many {{amount} attendent un relevé. S'ils ont tourné depuis, il reste moins d'heures qu'affiché.} other {{amount} attendent un relevé. S'ils ont tourné depuis, il reste moins d'heures qu'affiché.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/dueText.ts
+msgid "{count, plural, one {{amount} is due for a reading.} other {{amount} are due for a reading.}}"
+msgstr "{count, plural, one {{amount} attend un relevé.} many {{amount} attendent un relevé.} other {{amount} attendent un relevé.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+#: src/lib/taskExport.ts
+msgid "never"
+msgstr "jamais"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "today"
+msgstr "aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{amount} day ago} other {{amount} days ago}}"
+msgstr "{count, plural, one {il y a {amount} jour} many {il y a {amount} de jours} other {il y a {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{amount} month ago} other {{amount} months ago}}"
+msgstr "{count, plural, one {il y a {amount} mois} many {il y a {amount} de mois} other {il y a {amount} mois}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "read never"
+msgstr "jamais relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "read today"
+msgstr "relevé aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {read {amount} day ago} other {read {amount} days ago}}"
+msgstr "{count, plural, one {relevé il y a {amount} jour} many {relevé il y a {amount} de jours} other {relevé il y a {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {read {amount} month ago} other {read {amount} months ago}}"
+msgstr "{count, plural, one {relevé il y a {amount} mois} many {relevé il y a {amount} de mois} other {relevé il y a {amount} mois}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{reading}<0>, read never</0>"
+msgstr "{reading}<0>, jamais relevé</0>"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{reading}<0>, read today</0>"
+msgstr "{reading}<0>, relevé aujourd'hui</0>"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{reading}<0>, read {amount} day ago</0>} other {{reading}<0>, read {amount} days ago</0>}}"
+msgstr "{count, plural, one {{reading}<0>, relevé il y a {amount} jour</0>} many {{reading}<0>, relevé il y a {amount} de jours</0>} other {{reading}<0>, relevé il y a {amount} jours</0>}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{reading}<0>, read {amount} month ago</0>} other {{reading}<0>, read {amount} months ago</0>}}"
+msgstr "{count, plural, one {{reading}<0>, relevé il y a {amount} mois</0>} many {{reading}<0>, relevé il y a {amount} de mois</0>} other {{reading}<0>, relevé il y a {amount} mois</0>}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{name}, read never"
+msgstr "{name}, jamais relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{name}, read today"
+msgstr "{name}, relevé aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{name}, read {amount} day ago} other {{name}, read {amount} days ago}}"
+msgstr "{count, plural, one {{name}, relevé il y a {amount} jour} many {{name}, relevé il y a {amount} de jours} other {{name}, relevé il y a {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{name}, read {amount} month ago} other {{name}, read {amount} months ago}}"
+msgstr "{count, plural, one {{name}, relevé il y a {amount} mois} many {{name}, relevé il y a {amount} de mois} other {{name}, relevé il y a {amount} mois}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{reading}, read never. If it has not run since, save the same number."
+msgstr "{reading}, jamais relevé. S'il n'a pas tourné depuis, enregistrez le même nombre."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{reading}, read today. If it has not run since, save the same number."
+msgstr "{reading}, relevé aujourd'hui. S'il n'a pas tourné depuis, enregistrez le même nombre."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{reading}, read {amount} day ago. If it has not run since, save the same number.} other {{reading}, read {amount} days ago. If it has not run since, save the same number.}}"
+msgstr "{count, plural, one {{reading}, relevé il y a {amount} jour. S'il n'a pas tourné depuis, enregistrez le même nombre.} many {{reading}, relevé il y a {amount} de jours. S'il n'a pas tourné depuis, enregistrez le même nombre.} other {{reading}, relevé il y a {amount} jours. S'il n'a pas tourné depuis, enregistrez le même nombre.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{reading}, read {amount} month ago. If it has not run since, save the same number.} other {{reading}, read {amount} months ago. If it has not run since, save the same number.}}"
+msgstr "{count, plural, one {{reading}, relevé il y a {amount} mois. S'il n'a pas tourné depuis, enregistrez le même nombre.} many {{reading}, relevé il y a {amount} de mois. S'il n'a pas tourné depuis, enregistrez le même nombre.} other {{reading}, relevé il y a {amount} mois. S'il n'a pas tourné depuis, enregistrez le même nombre.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Last seen today"
+msgstr "Dernière visite aujourd'hui"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Last seen yesterday"
+msgstr "Dernière visite hier"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Last seen {amount} day ago} other {Last seen {amount} days ago}}"
+msgstr "{count, plural, one {Dernière visite il y a {amount} jour} many {Dernière visite il y a {amount} de jours} other {Dernière visite il y a {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Last seen {amount} month ago} other {Last seen {amount} months ago}}"
+msgstr "{count, plural, one {Dernière visite il y a {amount} mois} many {Dernière visite il y a {amount} de mois} other {Dernière visite il y a {amount} mois}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {in {amount} day} other {in {amount} days}}"
+msgstr "{count, plural, one {dans {amount} jour} many {dans {amount} de jours} other {dans {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {in {amount} month} other {in {amount} months}}"
+msgstr "{count, plural, one {dans {amount} mois} many {dans {amount} de mois} other {dans {amount} mois}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires in {amount} day} other {Expires in {amount} days}}"
+msgstr "{count, plural, one {Expire dans {amount} jour} many {Expire dans {amount} de jours} other {Expire dans {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires in {amount} month} other {Expires in {amount} months}}"
+msgstr "{count, plural, one {Expire dans {amount} mois} many {Expire dans {amount} de mois} other {Expire dans {amount} mois}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Next on {date}."
+msgstr "Prochaine échéance le {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next on {date}, in {amount} day.} other {Next on {date}, in {amount} days.}}"
+msgstr "{count, plural, one {Prochaine échéance le {date}, dans {amount} jour.} many {Prochaine échéance le {date}, dans {amount} de jours.} other {Prochaine échéance le {date}, dans {amount} jours.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next on {date}, in {amount} month.} other {Next on {date}, in {amount} months.}}"
+msgstr "{count, plural, one {Prochaine échéance le {date}, dans {amount} mois.} many {Prochaine échéance le {date}, dans {amount} de mois.} other {Prochaine échéance le {date}, dans {amount} mois.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Expires on {date}."
+msgstr "Expire le {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires on {date}, in {amount} day.} other {Expires on {date}, in {amount} days.}}"
+msgstr "{count, plural, one {Expire le {date}, dans {amount} jour.} many {Expire le {date}, dans {amount} de jours.} other {Expire le {date}, dans {amount} jours.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Expires on {date}, in {amount} month.} other {Expires on {date}, in {amount} months.}}"
+msgstr "{count, plural, one {Expire le {date}, dans {amount} mois.} many {Expire le {date}, dans {amount} de mois.} other {Expire le {date}, dans {amount} mois.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Next on {date}"
+msgstr "Prochaine échéance le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "Expires {date}"
+msgstr "Expire le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "in {hours}"
+msgstr "dans {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {{hours} left} other {{hours} left}}"
+msgstr "{count, plural, one {{hours} restante} many {{hours} restantes} other {{hours} restantes}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {at most {hours} left} other {at most {hours} left}}"
+msgstr "{count, plural, one {au plus {hours} restante} many {au plus {hours} restantes} other {au plus {hours} restantes}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next {hours} left.} other {Next {hours} left.}}"
+msgstr "{count, plural, one {Prochaine échéance, {hours} restante.} many {Prochaine échéance, {hours} restantes.} other {Prochaine échéance, {hours} restantes.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next at {reading} total, {hours} left.} other {Next at {reading} total, {hours} left.}}"
+msgstr "{count, plural, one {Prochaine échéance à {reading} au total, {hours} restante.} many {Prochaine échéance à {reading} au total, {hours} restantes.} other {Prochaine échéance à {reading} au total, {hours} restantes.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Next at {reading}, {hours} left.} other {Next at {reading}, {hours} left.}}"
+msgstr "{count, plural, one {Prochaine échéance à {reading}, {hours} restante.} many {Prochaine échéance à {reading}, {hours} restantes.} other {Prochaine échéance à {reading}, {hours} restantes.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "expired"
+msgstr "expirée"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {expires in {amount} hour} other {expires in {amount} hours}}"
+msgstr "{count, plural, one {expire dans {amount} heure} many {expire dans {amount} d'heures} other {expire dans {amount} heures}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {expires in {amount} day} other {expires in {amount} days}}"
+msgstr "{count, plural, one {expire dans {amount} jour} many {expire dans {amount} de jours} other {expire dans {amount} jours}}"
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+#: src/lib/refusals.ts
+msgid "Too many attempts. Try again later."
+msgstr "Trop de tentatives. Réessayez plus tard."
+
+#. js-lingui-explicit-id
+#: src/lib/durationText.ts
+msgid "{count, plural, one {Too many attempts. Try again in {amount} minute.} other {Too many attempts. Try again in {amount} minutes.}}"
+msgstr "{count, plural, one {Trop de tentatives. Réessayez dans {amount} minute.} many {Trop de tentatives. Réessayez dans {amount} de minutes.} other {Trop de tentatives. Réessayez dans {amount} minutes.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/emptySpace.ts
+msgid "The most urgent work of your maintenance programs will be here."
+msgstr "Les travaux les plus urgents de vos programmes de maintenance seront ici."
+
+#. js-lingui-explicit-id
+#: src/lib/emptySpace.ts
+msgid "What is due in the next months will show on a timeline."
+msgstr "Ce qui est dû dans les prochains mois s'affichera sur une chronologie."
+
+#. js-lingui-explicit-id
+#: src/lib/emptySpace.ts
+msgid "Work that needs a professional or a part first can wait here."
+msgstr "Les travaux qui nécessitent d'abord un professionnel ou une pièce peuvent attendre ici."
+
+#. js-lingui-explicit-id
+#: src/lib/emptySpace.ts
+msgid "Your boat's engine, your car, your boiler: each with its maintenance program, photos and documents."
+msgstr "Le moteur de votre bateau, votre voiture, votre chaudière : chacun avec son programme de maintenance, ses photos et ses documents."
+
+#. js-lingui-explicit-id
+#: src/lib/emptySpace.ts
+msgid "Add a task"
+msgstr "Ajouter une tâche"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentCard.ts
+msgid "{count, plural, one {{amount} set aside} other {{amount} set aside}}"
+msgstr "{count, plural, one {{amount} mise de côté} many {{amount} mises de côté} other {{amount} mises de côté}}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentCard.ts
+msgid "No maintenance program yet"
+msgstr "Pas encore de programme de maintenance"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "{reading}, {total} in total"
+msgstr "{reading}, {total} au total"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "{interval} · set aside"
+msgstr "{interval} · mise de côté"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "{count, plural, one {All {amount} photo} other {All {amount} photos}}"
+msgstr "{count, plural, one {{amount} photo au total} many {{amount} de photos au total} other {{amount} photos au total}}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Not given"
+msgstr "Non donnée"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Give the date"
+msgstr "Donner la date"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Added"
+msgstr "Ajouté"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/lib/interventionForm.ts
+msgid "Hour meter replaced"
+msgstr "Remplacement du compteur d'heures"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+msgid "Failed to load equipment"
+msgstr "Impossible de charger l'équipement"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "File"
+msgstr "Fichier"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "{type} · File missing on the server · {date}"
+msgstr "{type} · Fichier absent du serveur · {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "{type} · {size} · {date}"
+msgstr "{type} · {size} · {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Open"
+msgstr "Ouvrir"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Delete {name}? This can't be undone."
+msgstr "Supprimer {name} ? Cette action est irréversible."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Adding {percent}%..."
+msgstr "Ajout de {percent} %..."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Could not add the document"
+msgstr "Impossible d'ajouter le document"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDocuments.ts
+msgid "Failed to delete document"
+msgstr "Impossible de supprimer le document"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Failed to add equipment"
+msgstr "Impossible d'ajouter l'équipement"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Last reading: {reading}. The hour meter cannot go backwards."
+msgstr "Dernier relevé : {reading}. Le compteur d'heures ne peut pas reculer."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "The app counts from this date for work never done."
+msgstr "L'application compte à partir de cette date pour les travaux jamais faits."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Its tasks are no longer due; its history is kept."
+msgstr "Ses tâches ne sont plus dues ; son historique est conservé."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Failed to save equipment"
+msgstr "Impossible d'enregistrer l'équipement"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Failed to delete equipment"
+msgstr "Impossible de supprimer l'équipement"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Delete {name}? All its past work, its photos and its documents go with it. This can't be undone. To keep its history, set it out of service instead."
+msgstr "Supprimer {name} ? Toutes ses interventions passées, ses photos et ses documents sont supprimés avec lui. Cette action est irréversible. Pour conserver son historique, mettez-le plutôt hors service."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentForm.ts
+msgid "Delete {name}? {count, plural, one {Its {amount} task, all its past work, its photos and its documents go with it.} other {Its {amount} tasks, all its past work, its photos and its documents go with it.}} This can't be undone. To keep its history, set it out of service instead."
+msgstr "Supprimer {name} ? {count, plural, one {{amount} tâche, toutes ses interventions passées, ses photos et ses documents sont supprimés avec lui.} many {{amount} de tâches, toutes ses interventions passées, ses photos et ses documents sont supprimés avec lui.} other {{amount} tâches, toutes ses interventions passées, ses photos et ses documents sont supprimés avec lui.}} Cette action est irréversible. Pour conserver son historique, mettez-le plutôt hors service."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+msgid "All the equipment of this group is out of service."
+msgstr "Tous les équipements de ce groupe sont hors service."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+msgid "No equipment in this group."
+msgstr "Aucun équipement dans ce groupe."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+#: src/lib/logWorkStep1.ts
+#: src/lib/taskExport.ts
+msgid "Overdue"
+msgstr "En retard"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+#: src/lib/taskExport.ts
+msgid "May be overdue"
+msgstr "Peut être en retard"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+#: src/lib/taskExport.ts
+msgid "Due soon"
+msgstr "Bientôt dû"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentGroups.ts
+msgid "OK"
+msgstr "OK"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+#: src/lib/photos.ts
+msgid "Could not add the photo"
+msgstr "Impossible d'ajouter la photo"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "Failed to stop using the main photo"
+msgstr "Impossible de retirer la photo principale"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "Stop using as main photo"
+msgstr "Ne plus utiliser comme photo principale"
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+#: src/lib/equipmentPhoto.ts
+msgid "Use as main photo"
+msgstr "Utiliser comme photo principale"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+#: src/lib/photos.ts
+msgid "Failed to delete photo"
+msgstr "Impossible de supprimer la photo"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "Delete this photo? The next one becomes the main photo. This can't be undone."
+msgstr "Supprimer cette photo ? La suivante deviendra la photo principale. Cette action est irréversible."
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+#: src/lib/equipmentPhoto.ts
+msgid "Delete this photo? This can't be undone."
+msgstr "Supprimer cette photo ? Cette action est irréversible."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "{name}, {date}"
+msgstr "{name}, {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentPhoto.ts
+msgid "Failed to save the order"
+msgstr "Impossible d'enregistrer l'ordre"
+
+#. js-lingui-explicit-id
+#: src/lib/formDialog.ts
+msgid "Leave without saving?"
+msgstr "Quitter sans enregistrer ?"
+
+#. js-lingui-explicit-id
+#: src/lib/format.ts
+msgid "{readings} (total {hours})"
+msgstr "{readings} (total {hours})"
+
+#. js-lingui-explicit-id
+#: src/lib/format.ts
+msgid "You are signed out. Sign in in another tab, then save again."
+msgstr "Vous êtes déconnecté. Connectez-vous dans un autre onglet, puis enregistrez à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/format.ts
+msgid "⚠ Could not reach the OpenMaintenance server."
+msgstr "⚠ Impossible de contacter le serveur OpenMaintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "A rough date is enough. Leave empty the ones you don't know, they stay on the list."
+msgstr "Une date approximative suffit. Laissez vides celles que vous ne connaissez pas, elles restent dans la liste."
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Never done?"
+msgstr "Jamais faite ?"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Give the date the equipment entered service instead"
+msgstr "Donnez plutôt la date de mise en service de l'équipement"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Starting point."
+msgstr "Point de départ."
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Give the Last done date too, or leave this empty."
+msgstr "Donnez aussi la date de dernière réalisation, ou laissez vide."
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Give the reading"
+msgstr "Donner le relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Give a date"
+msgstr "Donner une date"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Give dates"
+msgstr "Donner des dates"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "When were they last done?"
+msgstr "Quand ont-elles été faites pour la dernière fois ?"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Failed to save the reading"
+msgstr "Impossible d'enregistrer le relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Failed to save the date"
+msgstr "Impossible d'enregistrer la date"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "Failed to save the expiry date"
+msgstr "Impossible d'enregistrer la date d'expiration"
+
+#. js-lingui-explicit-id
+#: src/lib/giveDates.ts
+msgid "{count, plural, one {{amount} date saved. The app can now tell when it is due.} other {{amount} dates saved. The app can now tell when they are due.}}"
+msgstr "{count, plural, one {{amount} date enregistrée. L'application peut maintenant dire quand elle est due.} many {{amount} de dates enregistrées. L'application peut maintenant dire quand elles sont dues.} other {{amount} dates enregistrées. L'application peut maintenant dire quand elles sont dues.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Failed to create group"
+msgstr "Impossible de créer le groupe"
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Failed to rename group"
+msgstr "Impossible de renommer le groupe"
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Failed to change the group icon"
+msgstr "Impossible de changer l'icône du groupe"
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Delete the group \"{name}\"? It has no equipment."
+msgstr "Supprimer le groupe « {name} » ? Il ne contient aucun équipement."
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Delete the group \"{name}\"? {count, plural, one {Its {amount} equipment is kept and no longer belongs to a group.} other {Its {amount} equipment are kept and no longer belong to a group.}}"
+msgstr "Supprimer le groupe « {name} » ? {count, plural, one {{amount} équipement est conservé et n'appartient plus à un groupe.} many {{amount} d'équipements sont conservés et n'appartiennent plus à un groupe.} other {{amount} équipements sont conservés et n'appartiennent plus à un groupe.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/groupForm.ts
+msgid "Failed to delete group"
+msgstr "Impossible de supprimer le groupe"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "{from} – {to}"
+msgstr "{from} – {to}"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Since {date}"
+msgstr "Depuis le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Until {date}"
+msgstr "Jusqu'au {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Dates"
+msgstr "Dates"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Failed to load history"
+msgstr "Impossible de charger l'historique"
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Nothing matches these filters."
+msgstr "Aucun résultat ne correspond à ces filtres."
+
+#. js-lingui-explicit-id
+#: src/lib/history.ts
+msgid "Nothing logged yet. Work you log appears here."
+msgstr "Rien n'est encore enregistré. Les travaux que vous enregistrez apparaissent ici."
+
+#. js-lingui-explicit-id
+#: src/lib/homeEquipment.ts
+msgid "See all {count}"
+msgstr "Voir tout ({count})"
+
+#. js-lingui-explicit-id
+#: src/lib/hourMeterRows.ts
+msgid "{count, plural, one {See {amount} more} other {See {amount} more}}"
+msgstr "{count, plural, one {Voir {amount} autre} many {Voir {amount} d'autres} other {Voir {amount} autres}}"
+
+#. js-lingui-explicit-id
+#: src/lib/hourMeterRows.ts
+msgid "{used} of {interval} used"
+msgstr "{used} sur {interval} utilisées"
+
+#. js-lingui-explicit-id
+#: src/lib/hourMeters.ts
+msgid "Read it"
+msgstr "Le relever"
+
+#. js-lingui-explicit-id
+#: src/lib/hourMeters.ts
+msgid "Read them"
+msgstr "Les relever"
+
+#. js-lingui-explicit-id
+#: src/lib/hourMeters.ts
+msgid "Read the hour meters"
+msgstr "Relever les compteurs d'heures"
+
+#. js-lingui-explicit-id
+#: src/lib/hourMeters.ts
+msgid "Leave the number as it is when it has not run since."
+msgstr "Laissez le nombre tel quel s'il n'a pas tourné depuis."
+
+#. js-lingui-explicit-id
+#: src/lib/hourMeters.ts
+msgid "{name}, no reading yet"
+msgstr "{name}, pas encore de relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/hourMeters.ts
+msgid "Failed to update the reading"
+msgstr "Impossible de mettre à jour le relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/hoursForm.ts
+msgid "No reading"
+msgstr "Aucun relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/hoursForm.ts
+msgid "Failed to correct the reading"
+msgstr "Impossible de corriger le relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/hoursForm.ts
+msgid "Failed to update hour meter"
+msgstr "Impossible de mettre à jour le compteur d'heures"
+
+#. js-lingui-explicit-id
+#: src/lib/incomplete.ts
+msgid "no expiry date"
+msgstr "pas de date d'expiration"
+
+#. js-lingui-explicit-id
+#: src/lib/incomplete.ts
+msgid "never done, no in-service date"
+msgstr "jamais faite, pas de date de mise en service"
+
+#. js-lingui-explicit-id
+#: src/lib/incomplete.ts
+msgid "no hour meter reading"
+msgstr "pas de relevé du compteur d'heures"
+
+#. js-lingui-explicit-id
+#: src/lib/incomplete.ts
+msgid "No reading yet"
+msgstr "Pas encore de relevé"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Created {date}"
+msgstr "Créé le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin · second factor (you)"
+msgstr "{username} · administrateur · deuxième facteur (vous)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin (you)"
+msgstr "{username} · administrateur (vous)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · second factor (you)"
+msgstr "{username} · deuxième facteur (vous)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} (you)"
+msgstr "{username} (vous)"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin · second factor"
+msgstr "{username} · administrateur · deuxième facteur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · admin"
+msgstr "{username} · administrateur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "{username} · second factor"
+msgstr "{username} · deuxième facteur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Make {username} an admin? An admin manages every account, invites people and sees the backups."
+msgstr "Faire de {username} un administrateur ? Un administrateur gère tous les comptes, invite des personnes et voit les sauvegardes."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "This signs {username} out everywhere, and the current password stops working. You will get a link to send to {username}."
+msgstr "Cela déconnecte {username} partout, et le mot de passe actuel ne fonctionne plus. Vous recevrez un lien à envoyer à {username}."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove {username}? The account is signed out everywhere and can no longer sign in. The data stays."
+msgstr "Supprimer {username} ? Le compte est déconnecté partout et ne peut plus se connecter. Les données sont conservées."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Make admin"
+msgstr "Faire administrateur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove admin"
+msgstr "Retirer le rôle d'administrateur"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Reset password"
+msgstr "Réinitialiser le mot de passe"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove"
+msgstr "Supprimer"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Remove account"
+msgstr "Supprimer le compte"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "by a removed account"
+msgstr "par un compte supprimé"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "by {username}"
+msgstr "par {username}"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "created {date}"
+msgstr "créée le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/refusals.ts
+msgid "The instance needs at least one admin."
+msgstr "L'instance a besoin d'au moins un administrateur."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/refusals.ts
+msgid "This account no longer exists."
+msgstr "Ce compte n'existe plus."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/refusals.ts
+msgid "This invite no longer exists."
+msgstr "Cette invitation n'existe plus."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/refusals.ts
+msgid "Only an admin can do this."
+msgstr "Seul un administrateur peut faire cela."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not change the account. Try again."
+msgstr "Impossible de modifier le compte. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not reset the password. Try again."
+msgstr "Impossible de réinitialiser le mot de passe. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Could not remove the account. Try again."
+msgstr "Impossible de supprimer le compte. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+msgid "Valid for 7 days, once. Anyone with this link can create an account. It joins no space: to share a space, invite from the space's page."
+msgstr "Valable 7 jours, une seule fois. Quiconque a ce lien peut créer un compte. Il ne rejoint aucun espace : pour partager un espace, invitez depuis la page de l'espace."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/spaceInvites.ts
+msgid "Could not create the invite. Try again."
+msgstr "Impossible de créer l'invitation. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/instance.ts
+#: src/lib/spaceInvites.ts
+msgid "Could not cancel the invite. Try again."
+msgstr "Impossible d'annuler l'invitation. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Edit the hour meter replacement"
+msgstr "Modifier le remplacement du compteur d'heures"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Edit this job"
+msgstr "Modifier cette intervention"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "one-off repair"
+msgstr "réparation ponctuelle"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "{equipment} · one-off repair"
+msgstr "{equipment} · réparation ponctuelle"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Old counter's last reading"
+msgstr "Dernier relevé de l'ancien compteur"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Hours"
+msgstr "Heures"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Old counter's last reading *"
+msgstr "Dernier relevé de l'ancien compteur *"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+#: src/lib/logWorkStep2.ts
+msgid "Lower than the current {hours}. The equipment keeps its reading."
+msgstr "Inférieur au relevé actuel ({hours}). L'équipement conserve son relevé."
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+#: src/lib/logWorkSave.ts
+#: src/lib/writeFailure.ts
+msgid "No answer from the server. Check the history before saving again."
+msgstr "Pas de réponse du serveur. Vérifiez l'historique avant d'enregistrer à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Failed to save job"
+msgstr "Impossible d'enregistrer l'intervention"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+msgid "Failed to delete job"
+msgstr "Impossible de supprimer l'intervention"
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+#: src/lib/refusals.ts
+msgid "This invite has expired or was already used. Ask the person who sent it for a new one."
+msgstr "Cette invitation a expiré ou a déjà été utilisée. Demandez-en une nouvelle à la personne qui l'a envoyée."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "3 to 32 characters: a–z, 0–9, . _ -"
+msgstr "De 3 à 32 caractères : a–z, 0–9, . _ -"
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "A username has 3 to 32 characters: a–z, 0–9, . _ -"
+msgstr "Un nom d'utilisateur a de 3 à 32 caractères : a–z, 0–9, . _ -"
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "Could not check this invite. Try again."
+msgstr "Impossible de vérifier cette invitation. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "You are invited to this OpenMaintenance."
+msgstr "Vous êtes invité à rejoindre cette instance OpenMaintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "You are invited to join <0>{name}</0>."
+msgstr "Vous êtes invité à rejoindre <0>{name}</0>."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "You are already a member of {spaceName}."
+msgstr "Vous êtes déjà membre de {spaceName}."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "Could not create the account. Try again."
+msgstr "Impossible de créer le compte. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/inviteForm.ts
+msgid "Could not join the space. Try again."
+msgstr "Impossible de rejoindre l'espace. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/languageChoice.ts
+msgid "Automatic ({language})"
+msgstr "Automatique ({language})"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkResult.ts
+msgid "In the history"
+msgstr "Dans l'historique"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkResult.ts
+msgid "Failed to undo the jobs"
+msgstr "Impossible d'annuler les interventions"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkSave.ts
+msgid "Failed to save the jobs"
+msgstr "Impossible d'enregistrer les interventions"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkSave.ts
+msgid "{count, plural, one {{amount} photo could not be added} other {{amount} photos could not be added}}"
+msgstr "{count, plural, one {{amount} photo n'a pas pu être ajoutée} many {{amount} de photos n'ont pas pu être ajoutées} other {{amount} photos n'ont pas pu être ajoutées}}"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkSave.ts
+msgid "{count, plural, one {{amount} job logged} other {{amount} jobs logged}}"
+msgstr "{count, plural, one {{amount} intervention enregistrée} many {{amount} d'interventions enregistrées} other {{amount} interventions enregistrées}}"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+#: src/lib/setAside.ts
+#: src/lib/taskPage.ts
+msgid "Can't do yet"
+msgstr "Pas encore réalisable"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+msgid "Everything else"
+msgstr "Tout le reste"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+msgid "Out of service"
+msgstr "Hors service"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+msgid "{count, plural, =0 {Tick at least one task} one {Continue with {amount} job} other {Continue with {amount} jobs}}"
+msgstr "{count, plural, =0 {Cochez au moins une tâche} one {Continuer avec {amount} intervention} many {Continuer avec {amount} d'interventions} other {Continuer avec {amount} interventions}}"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep1.ts
+msgid "Could not load the tasks. Try again."
+msgstr "Impossible de charger les tâches. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep2.ts
+msgid "This is today's reading. What did it show that day?"
+msgstr "C'est le relevé d'aujourd'hui. Quelle valeur affichait-il ce jour-là ?"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep2.ts
+msgid "{count, plural, one {Save {amount} job} other {Save {amount} jobs}}"
+msgstr "{count, plural, one {Enregistrer {amount} intervention} many {Enregistrer {amount} d'interventions} other {Enregistrer {amount} interventions}}"
+
+#. js-lingui-explicit-id
+#: src/lib/logWorkStep2.ts
+msgid "Comment for all jobs"
+msgstr "Commentaire pour toutes les interventions"
+
+#. js-lingui-explicit-id
+#: src/lib/mayBeOverdue.ts
+msgid "The app doesn't know when they were last done."
+msgstr "L'application ne sait pas quand elles ont été faites pour la dernière fois."
+
+#. js-lingui-explicit-id
+#: src/lib/mayBeOverdue.ts
+msgid "The app doesn't know their expiry date."
+msgstr "L'application ne connaît pas leur date d'expiration."
+
+#. js-lingui-explicit-id
+#: src/lib/mayBeOverdue.ts
+msgid "The app doesn't know the hour meter's reading."
+msgstr "L'application ne connaît pas le relevé du compteur d'heures."
+
+#. js-lingui-explicit-id
+#: src/lib/mayBeOverdue.ts
+msgid "The app needs a date or a reading to follow them."
+msgstr "L'application a besoin d'une date ou d'un relevé pour les suivre."
+
+#. js-lingui-explicit-id
+#: src/lib/meterReplacement.ts
+msgid "Reading of the hour meter in use on that date, replaced on {date} at {hours}."
+msgstr "Relevé du compteur d'heures en service à cette date, remplacé le {date} à {hours}."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "At least {count} characters."
+msgstr "Au moins {count} caractères."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+#: src/lib/refusals.ts
+msgid "This link has expired or was already used. Ask the person who runs this OpenMaintenance for a new one."
+msgstr "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau à la personne qui gère cette instance OpenMaintenance."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "The two passwords do not match."
+msgstr "Les deux mots de passe ne correspondent pas."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "The password must be at least {count} characters."
+msgstr "Le mot de passe doit contenir au moins {count} caractères."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not check this link. Try again."
+msgstr "Impossible de vérifier ce lien. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not save the password. Try again."
+msgstr "Impossible d'enregistrer le mot de passe. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not change the password. Try again."
+msgstr "Impossible de changer le mot de passe. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Password changed. Your other devices are signed out."
+msgstr "Mot de passe changé. Vos autres appareils sont déconnectés."
+
+#. js-lingui-explicit-id
+#: src/lib/passwordForm.ts
+msgid "Could not sign out. Try again."
+msgstr "Impossible de se déconnecter. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/pastWork.ts
+msgid "Could not load the job. Try again."
+msgstr "Impossible de charger l'intervention. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/pastWork.ts
+msgid "Done on {date} · one-off repair"
+msgstr "Fait le {date} · réparation ponctuelle"
+
+#. js-lingui-explicit-id
+#: src/lib/pastWork.ts
+msgid "Done on {date}"
+msgstr "Fait le {date}"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/lib/pastWork.ts
+msgid "Equipment"
+msgstr "Équipement"
+
+#. js-lingui-explicit-id
+#: src/components/ExpiryDateField.tsx
+#: src/lib/pastWork.ts
+msgid "New expiry date"
+msgstr "Nouvelle date d'expiration"
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "{count, plural, one {{amount} photo} other {{amount} photos}}"
+msgstr "{count, plural, one {{amount} photo} many {{amount} de photos} other {{amount} photos}}"
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "Adding {current} of {total}..."
+msgstr "Ajout de {current} sur {total}..."
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "Photo {number} of {ownerName}"
+msgstr "Photo {number} de {ownerName}"
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "Photo {number}"
+msgstr "Photo {number}"
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "{position} of {total}"
+msgstr "{position} sur {total}"
+
+#. js-lingui-explicit-id
+#: src/lib/photos.ts
+msgid "Could not use the photo"
+msgstr "Impossible d'utiliser la photo"
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "Could not check the hour meter, so nothing was saved. Try again."
+msgstr "Impossible de vérifier le compteur d'heures : rien n'a été enregistré. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "The reading was removed since you opened this page. Check it, then save again."
+msgstr "Le relevé a été supprimé depuis l'ouverture de cette page. Vérifiez-le, puis enregistrez à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "The reading was removed since you opened this form. Check it, then save again."
+msgstr "Le relevé a été supprimé depuis l'ouverture de ce formulaire. Vérifiez-le, puis enregistrez à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "The reading changed to {hours} since you opened this page. Check it, then save again."
+msgstr "Le relevé est passé à {hours} depuis l'ouverture de cette page. Vérifiez-le, puis enregistrez à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/readingChanged.ts
+msgid "The reading changed to {hours} since you opened this form. Check it, then save again."
+msgstr "Le relevé est passé à {hours} depuis l'ouverture de ce formulaire. Vérifiez-le, puis enregistrez à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Only an owner can do this."
+msgstr "Seul un propriétaire peut faire cela."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This account is no longer in the space."
+msgstr "Ce compte n'est plus dans l'espace."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This address is taken."
+msgstr "Cette adresse est déjà prise."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Something changed since. Delete these jobs from the history instead."
+msgstr "Quelque chose a changé depuis. Supprimez plutôt ces interventions dans l'historique."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+#: src/lib/signIn.ts
+msgid "Wrong username or password."
+msgstr "Nom d'utilisateur ou mot de passe incorrect."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Too many requests at once. Try again in a moment."
+msgstr "Trop de demandes en même temps. Réessayez dans un instant."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The current password is wrong."
+msgstr "Le mot de passe actuel est incorrect."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Use at least {amount} character.} other {Use at least {amount} characters.}}"
+msgstr "{count, plural, one {Utilisez au moins {amount} caractère.} many {Utilisez au moins {amount} de caractères.} other {Utilisez au moins {amount} caractères.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Use at most {amount} character.} other {Use at most {amount} characters.}}"
+msgstr "{count, plural, one {Utilisez au plus {amount} caractère.} many {Utilisez au plus {amount} de caractères.} other {Utilisez au plus {amount} caractères.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The password must not be the username."
+msgstr "Le mot de passe ne doit pas être le nom d'utilisateur."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This password is too common. Choose another one."
+msgstr "Ce mot de passe est trop courant. Choisissez-en un autre."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A username has {min} to {max} characters: letters a-z, digits, \".\", \"_\" and \"-\"."
+msgstr "Un nom d'utilisateur compte de {min} à {max} caractères : lettres a-z, chiffres, \".\", \"_\" et \"-\"."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This username is taken."
+msgstr "Ce nom d'utilisateur est déjà pris."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Wrong code."
+msgstr "Code incorrect."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The second factor is already on."
+msgstr "Le deuxième facteur est déjà activé."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The second factor is off."
+msgstr "Le deuxième facteur est désactivé."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "No setup is open. Start again."
+msgstr "Aucune configuration n'est en cours. Recommencez."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This language is not available."
+msgstr "Cette langue n'est pas disponible."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This region is not known."
+msgstr "Cette région est inconnue."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "You cannot do this to your own account."
+msgstr "Vous ne pouvez pas faire cela sur votre propre compte."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The name must be {min} to {max} characters, on one line."
+msgstr "Le nom doit compter de {min} à {max} caractères, sur une seule ligne."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {You have {amount} access token already: revoke one first.} other {You have {amount} access tokens already: revoke one first.}}"
+msgstr "{count, plural, one {Vous avez déjà {amount} jeton d'accès : révoquez-en un d'abord.} many {Vous avez déjà {amount} de jetons d'accès : révoquez-en un d'abord.} other {Vous avez déjà {amount} jetons d'accès : révoquez-en un d'abord.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Your password changed meanwhile: try again."
+msgstr "Votre mot de passe a changé entre-temps : réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This token no longer exists."
+msgstr "Ce jeton n'existe plus."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Space not found"
+msgstr "Espace introuvable"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Name is required"
+msgstr "Le nom est obligatoire"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Name needs at most {amount} character.} other {Name needs at most {amount} characters.}}"
+msgstr "{count, plural, one {Le nom ne doit pas dépasser {amount} caractère.} many {Le nom ne doit pas dépasser {amount} de caractères.} other {Le nom ne doit pas dépasser {amount} caractères.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The address needs {min} to {max} characters."
+msgstr "L'adresse doit compter de {min} à {max} caractères."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The address can only have the letters a to z in lower case, digits and -."
+msgstr "L'adresse ne peut contenir que les lettres minuscules de a à z, des chiffres et -."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The address cannot start or end with -."
+msgstr "L'adresse ne peut ni commencer ni finir par -."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A space needs at least one owner."
+msgstr "Un espace a besoin d'au moins un propriétaire."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This account is the last owner of a space."
+msgstr "Ce compte est le dernier propriétaire d'un espace."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This invite creates an account: sign out to use it."
+msgstr "Cette invitation crée un compte : déconnectez-vous pour l'utiliser."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "You are already a member of this space."
+msgstr "Vous êtes déjà membre de cet espace."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "hours cannot be lower than the current reading ({current})"
+msgstr "Les heures ne peuvent pas être inférieures au relevé actuel ({current})"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "hours is only the first reading of an hour-meter being turned on: nothing was changed. A later reading is raised or confirmed on its own, and a wrong one is corrected in the app."
+msgstr "Les heures ne servent qu'au premier relevé d'un compteur d'heures mis en service : rien n'a été modifié. Un relevé ultérieur se saisit comme une hausse ou une confirmation, et un relevé erroné se corrige dans l'application."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A group with this name already exists"
+msgstr "Un groupe porte déjà ce nom."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Group not found"
+msgstr "Groupe introuvable"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Equipment not found"
+msgstr "Équipement introuvable"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Hours cannot be negative"
+msgstr "Les heures ne peuvent pas être négatives."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Decommissioning date cannot be in the future"
+msgstr "La date « Hors service depuis » ne peut pas être dans le futur."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Decommissioning date cannot be before the commissioning date"
+msgstr "La date « Hors service depuis » ne peut pas précéder la date « En service depuis »."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "equipment does not track hours"
+msgstr "Le compteur d'heures de cet équipement n'est pas suivi."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "An hour-meter replacement needs an equipment that tracks hours"
+msgstr "Un remplacement de compteur demande un équipement dont les heures sont suivies."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This equipment already has an hour-meter replacement on that date"
+msgstr "Cet équipement a déjà un remplacement de compteur à cette date."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {{amount} intervention of this equipment has a reading outside the counter period this replacement would give it} other {{amount} interventions of this equipment have readings outside the counter period this replacement would give them}}"
+msgstr "{count, plural, one {{amount} intervention de cet équipement a un relevé hors de la période de compteur que ce remplacement lui donnerait.} many {{amount} d'interventions de cet équipement ont des relevés hors de la période de compteur que ce remplacement leur donnerait.} other {{amount} interventions de cet équipement ont des relevés hors de la période de compteur que ce remplacement leur donnerait.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Hours cannot be below {hours}, the new counter's first reading at the hour-meter replacement of {date}"
+msgstr "Le relevé ne peut pas être inférieur à {hours}, le premier relevé du nouveau compteur lors du remplacement du compteur le {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Hours cannot be above {hours}, the old counter's last reading at the hour-meter replacement of {date}"
+msgstr "Le relevé ne peut pas être supérieur à {hours}, le dernier relevé de l'ancien compteur lors du remplacement du compteur le {date}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Task not found"
+msgstr "Tâche introuvable"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Give an interval in months or in hours."
+msgstr "Indiquez un intervalle en mois ou en heures."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in months must be at least {min}."
+msgstr "L'intervalle en mois doit être d'au moins {min}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in hours must be at least {min}."
+msgstr "L'intervalle en heures doit être d'au moins {min}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "An interval in hours needs an equipment that tracks hours."
+msgstr "Un intervalle en heures demande un équipement dont les heures sont suivies."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The interval in hours cannot be changed while the equipment does not track hours."
+msgstr "L'intervalle en heures ne peut pas être modifié tant que les heures de l'équipement ne sont pas suivies."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Some tasks are refused: nothing is created."
+msgstr "Des tâches sont refusées : rien n'est créé."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Give {min} to {max} tasks."
+msgstr "Indiquez de {min} à {max} tâches."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This equipment already has a task with this name."
+msgstr "Cet équipement a déjà une tâche de ce nom."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "This name is twice in the list, first at place {place}."
+msgstr "Ce nom figure deux fois dans la liste, la première à la position {place}."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+#: src/lib/setAside.ts
+msgid "Say what the task needs"
+msgstr "Précisez ce dont la tâche a besoin"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Who or what takes at most {amount} character.} other {Who or what takes at most {amount} characters.}}"
+msgstr "{count, plural, one {La précision ne doit pas dépasser {amount} caractère.} many {La précision ne doit pas dépasser {amount} de caractères.} other {La précision ne doit pas dépasser {amount} caractères.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The return date must be after today."
+msgstr "La date de retour doit être postérieure à aujourd'hui."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The set-aside date cannot be after today."
+msgstr "La date de mise de côté ne peut pas être dans le futur."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The equipment is out of service."
+msgstr "L'équipement est hors service."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Job not found"
+msgstr "Intervention introuvable"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The date cannot be in the future."
+msgstr "La date ne peut pas être dans le futur."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "A job on a task is on the task's equipment: pick another task instead."
+msgstr "Une intervention sur une tâche concerne l'équipement de cette tâche : choisissez une autre tâche."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Log {min} to {max} jobs at a time."
+msgstr "Enregistrez de {min} à {max} interventions à la fois."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "file exceeds the {size} limit"
+msgstr "Le fichier dépasse la limite de {size}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "only JPEG, PNG, WebP, GIF, HEIC and AVIF images are allowed"
+msgstr "Seules les images JPEG, PNG, WebP, GIF, HEIC et AVIF sont autorisées"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "this photo could not be read"
+msgstr "Cette photo n'a pas pu être lue"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "the photo has more than {max} megapixels"
+msgstr "La photo dépasse {max} mégapixels"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "File not found"
+msgstr "Fichier introuvable"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "the request is too large: at most {size}"
+msgstr "La requête est trop volumineuse : {size} au maximum"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Request refused: it comes from another site."
+msgstr "Requête refusée : elle vient d'un autre site."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Sign in to continue."
+msgstr "Connectez-vous pour continuer."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "Photo not found on this equipment"
+msgstr "Photo introuvable sur cet équipement"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "The photos have changed. Close and try again."
+msgstr "Les photos ont changé. Fermez et réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Type at least {amount} character} other {Type at least {amount} characters}}"
+msgstr "{count, plural, one {Saisissez au moins {amount} caractère} many {Saisissez au moins {amount} de caractères} other {Saisissez au moins {amount} caractères}}"
+
+#. js-lingui-explicit-id
+#: src/lib/refusals.ts
+msgid "{count, plural, one {Type at most {amount} character} other {Type at most {amount} characters}}"
+msgstr "{count, plural, one {Saisissez au plus {amount} caractère} many {Saisissez au plus {amount} de caractères} other {Saisissez au plus {amount} caractères}}"
+
+#. js-lingui-explicit-id
+#: src/lib/regionChoice.ts
+msgid "Automatic ({region})"
+msgstr "Automatique ({region})"
+
+#. js-lingui-explicit-id
+#: src/lib/report.ts
+msgid "Failed to load the report"
+msgstr "Impossible de charger le rapport"
+
+#. js-lingui-explicit-id
+#: src/lib/report.ts
+msgid "{total, plural, one {{selectedAmount} of {totalAmount} tasks selected} other {{selectedAmount} of {totalAmount} tasks selected}}"
+msgstr "{total, plural, one {Tâches sélectionnées : {selectedAmount} sur {totalAmount}} many {Tâches sélectionnées : {selectedAmount} sur {totalAmount}} other {Tâches sélectionnées : {selectedAmount} sur {totalAmount}}}"
+
+#. js-lingui-explicit-id
+#: src/lib/report.ts
+msgid "{count, plural, one {{amount} intervention} other {{amount} interventions}}"
+msgstr "{count, plural, one {{amount} intervention} many {{amount} d'interventions} other {{amount} interventions}}"
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Past work"
+msgstr "Interventions passées"
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Finds everything written in {name}: names, descriptions, comments on past work and document names."
+msgstr "Trouve tout ce qui est écrit dans {name} : noms, descriptions, commentaires des interventions passées et noms des documents."
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Nothing found for “{q}”. Text inside PDFs and photos isn't searched."
+msgstr "Aucun résultat pour « {q} ». Le texte dans les PDF et les photos n'est pas recherché."
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "Could not search. Try again."
+msgstr "Impossible de rechercher. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "{count, plural, one {Show all {amount}} other {Show all {amount}}}"
+msgstr "{count, plural, one {Tout afficher ({amount})} many {Tout afficher ({amount})} other {Tout afficher ({amount})}}"
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+msgid "File missing on the server"
+msgstr "Fichier absent du serveur"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Wrong code. Check that the app shows OpenMaintenance, and that your phone's clock is right."
+msgstr "Code incorrect. Vérifiez que l'application affiche OpenMaintenance et que l'horloge de votre téléphone est à l'heure."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Off"
+msgstr "Désactivé"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "On · no recovery codes left"
+msgstr "Activé · aucun code de récupération restant"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{count, plural, one {On · {amount} recovery code left} other {On · {amount} recovery codes left}}"
+msgstr "{count, plural, one {Activé · {amount} code de récupération restant} many {Activé · {amount} de codes de récupération restants} other {Activé · {amount} codes de récupération restants}}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{instance} recovery codes for {username}"
+msgstr "Codes de récupération de {instance} pour {username}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "The second factor is on."
+msgstr "Le deuxième facteur est activé."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Your other devices are signed out."
+msgstr "Vos autres appareils sont déconnectés."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Copied the codes to the clipboard."
+msgstr "Codes copiés dans le presse-papiers."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+#: src/lib/taskExport.ts
+msgid "Clipboard unavailable — downloaded {filename}"
+msgstr "Presse-papiers indisponible — {filename} téléchargé"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Could not start the setup. Try again."
+msgstr "Impossible de démarrer la configuration. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+#: src/lib/signIn.ts
+msgid "Could not check the code. Try again."
+msgstr "Impossible de vérifier le code. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "The setup expired. Start again."
+msgstr "La configuration a expiré. Recommencez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Could not make new codes. Try again."
+msgstr "Impossible de créer de nouveaux codes. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Could not turn it off. Try again."
+msgstr "Impossible de le désactiver. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "Second factor turned off."
+msgstr "Deuxième facteur désactivé."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "No recovery codes left. Make new ones before you run out."
+msgstr "Aucun code de récupération restant. Créez-en de nouveaux avant de ne plus en avoir."
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{count, plural, one {{amount} recovery code left. Make new ones before you run out.} other {{amount} recovery codes left. Make new ones before you run out.}}"
+msgstr "{count, plural, one {{amount} code de récupération restant. Créez-en de nouveaux avant de ne plus en avoir.} many {{amount} de codes de récupération restants. Créez-en de nouveaux avant de ne plus en avoir.} other {{amount} codes de récupération restants. Créez-en de nouveaux avant de ne plus en avoir.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/secondFactor.ts
+msgid "{count, plural, one {{amount} recovery code left.} other {{amount} recovery codes left.}}"
+msgstr "{count, plural, one {{amount} code de récupération restant.} many {{amount} de codes de récupération restants.} other {{amount} codes de récupération restants.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "A professional"
+msgstr "Un professionnel"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "A part"
+msgstr "Une pièce"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "The right moment"
+msgstr "Le bon moment"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Something else"
+msgstr "Autre chose"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "a professional"
+msgstr "un professionnel"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "a part"
+msgstr "une pièce"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "the right moment"
+msgstr "le bon moment"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "something else"
+msgstr "autre chose"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Can't do yet: needs a professional"
+msgstr "Pas encore réalisable : nécessite un professionnel"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Can't do yet: needs a part"
+msgstr "Pas encore réalisable : nécessite une pièce"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Can't do yet: needs the right moment"
+msgstr "Pas encore réalisable : nécessite le bon moment"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Can't do yet: needs something else"
+msgstr "Pas encore réalisable : nécessite autre chose"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{note}, back on {date}"
+msgstr "{note}, retour le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "back on {date}"
+msgstr "retour le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Needs a professional"
+msgstr "Nécessite un professionnel"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Needs a part"
+msgstr "Nécessite une pièce"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Needs the right moment"
+msgstr "Nécessite le bon moment"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Needs something else"
+msgstr "Nécessite autre chose"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{name} leaves “Do next” and moves to “Can't do yet”."
+msgstr "{name} quitte « À faire en priorité » et passe dans « Pas encore réalisable »."
+
+#. js-lingui-explicit-id
+#: src/hooks/useSetAsideActions.ts
+#: src/lib/setAside.ts
+msgid "Failed to bring the task back"
+msgstr "Impossible de remettre la tâche"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Set aside."
+msgstr "Tâche mise de côté."
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Back with your other tasks."
+msgstr "De retour avec vos autres tâches."
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Each of these needs something first. They come back to “Do next” on their date, or when you bring them back."
+msgstr "Chacune de ces tâches a d'abord besoin de quelque chose. Elles reviennent dans « À faire en priorité » à leur date, ou quand vous les remettez."
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Nothing is set aside."
+msgstr "Aucune tâche n'est mise de côté."
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{equipment} · {who} · back on {date}"
+msgstr "{equipment} · {who} · retour le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{equipment} · {who}"
+msgstr "{equipment} · {who}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{who} · back on {date}"
+msgstr "{who} · retour le {date}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "Set aside until you have what they need."
+msgstr "Mises de côté en attendant que vous ayez ce qu'il leur faut."
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{count, plural, one {needs a professional} other {need a professional}}"
+msgstr "{count, plural, one {nécessite un professionnel} many {nécessitent un professionnel} other {nécessitent un professionnel}}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{count, plural, one {{amount} needs a professional} other {{amount} need a professional}}"
+msgstr "{count, plural, one {{amount} nécessite un professionnel} many {{amount} nécessitent un professionnel} other {{amount} nécessitent un professionnel}}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{count, plural, one {needs a part} other {need a part}}"
+msgstr "{count, plural, one {nécessite une pièce} many {nécessitent une pièce} other {nécessitent une pièce}}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{count, plural, one {{amount} needs a part} other {{amount} need a part}}"
+msgstr "{count, plural, one {{amount} nécessite une pièce} many {{amount} nécessitent une pièce} other {{amount} nécessitent une pièce}}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{count, plural, one {needs the right moment} other {need the right moment}}"
+msgstr "{count, plural, one {nécessite le bon moment} many {nécessitent le bon moment} other {nécessitent le bon moment}}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{count, plural, one {{amount} needs the right moment} other {{amount} need the right moment}}"
+msgstr "{count, plural, one {{amount} nécessite le bon moment} many {{amount} nécessitent le bon moment} other {{amount} nécessitent le bon moment}}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{count, plural, one {needs something else} other {need something else}}"
+msgstr "{count, plural, one {nécessite autre chose} many {nécessitent autre chose} other {nécessitent autre chose}}"
+
+#. js-lingui-explicit-id
+#: src/lib/setAside.ts
+msgid "{count, plural, one {{amount} needs something else} other {{amount} need something else}}"
+msgstr "{count, plural, one {{amount} nécessite autre chose} many {{amount} nécessitent autre chose} other {{amount} nécessitent autre chose}}"
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "Could not sign in. Try again."
+msgstr "Impossible de se connecter. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "Wrong code. If you just used a code, wait for the next one."
+msgstr "Code incorrect. Si vous venez d'utiliser un code, attendez le suivant."
+
+#. js-lingui-explicit-id
+#: src/lib/signIn.ts
+msgid "The code step expired. Sign in again."
+msgstr "La saisie du code a expiré. Reconnectez-vous."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+msgid "The space is empty. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone."
+msgstr "L'espace est vide. {members, plural, one {{amountMembers} membre y perd accès ; son compte est conservé.} many {{amountMembers} de membres y perdent accès ; leurs comptes sont conservés.} other {{amountMembers} membres y perdent accès ; leurs comptes sont conservés.}} Cette action est irréversible."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+msgid "This deletes {posEquipments, select, none {} other {{equipments, plural, one {{amountEquipments} equipment} other {{amountEquipments} equipment}}}}{posTasks, select, none {} other {{posTasks, select, first {} middle {, } last { and }}{tasks, plural, one {{amountTasks} task} other {{amountTasks} tasks}}}}{posInterventions, select, none {} other {{posInterventions, select, first {} middle {, } last { and }}{interventions, plural, one {{amountInterventions} job} other {{amountInterventions} jobs}}}}{posPhotos, select, none {} other {{posPhotos, select, first {} last { and }}{photos, plural, one {{amountPhotos} photo} other {{amountPhotos} photos}}}}, with the equipment's documents. {members, plural, one {Its {amountMembers} member loses access; their account stays.} other {Its {amountMembers} members lose access; their accounts stay.}} This cannot be undone."
+msgstr "Cela supprime {posEquipments, select, none {} other {{equipments, plural, one {{amountEquipments} équipement} many {{amountEquipments} d'équipements} other {{amountEquipments} équipements}}}}{posTasks, select, none {} other {{posTasks, select, first {} middle {, } last { et }}{tasks, plural, one {{amountTasks} tâche} many {{amountTasks} de tâches} other {{amountTasks} tâches}}}}{posInterventions, select, none {} other {{posInterventions, select, first {} middle {, } last { et }}{interventions, plural, one {{amountInterventions} intervention} many {{amountInterventions} d'interventions} other {{amountInterventions} interventions}}}}{posPhotos, select, none {} other {{posPhotos, select, first {} last { et }}{photos, plural, one {{amountPhotos} photo} many {{amountPhotos} de photos} other {{amountPhotos} photos}}}}, avec les documents des équipements. {members, plural, one {{amountMembers} membre y perd accès ; son compte est conservé.} many {{amountMembers} de membres y perdent accès ; leurs comptes sont conservés.} other {{amountMembers} membres y perdent accès ; leurs comptes sont conservés.}} Cette action est irréversible."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceDelete.ts
+msgid "Could not delete the space. Try again."
+msgstr "Impossible de supprimer l'espace. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceInvites.ts
+msgid "Valid for 7 days, once. Anyone with this link can join {spaceName}, with their account or a new one."
+msgstr "Valable 7 jours, une seule fois. Quiconque a ce lien peut rejoindre {spaceName}, avec son compte ou un nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Make owner"
+msgstr "Faire propriétaire"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Make {username} an owner of {spaceName}? An owner invites and removes people, changes roles, renames the space and deletes it."
+msgstr "Faire de {username} un propriétaire de {spaceName} ? Un propriétaire invite et retire des personnes, change les rôles, renomme l'espace et le supprime."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Make member"
+msgstr "Faire membre"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Stop being an owner"
+msgstr "Ne plus être propriétaire"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Stop being an owner of {spaceName}? You will no longer invite people, change roles, rename or delete the space. Another owner can make you one again."
+msgstr "Ne plus être propriétaire de {spaceName} ? Vous ne pourrez plus inviter de personnes, changer les rôles, renommer ni supprimer l'espace. Un autre propriétaire pourra vous redonner ce rôle."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Remove member"
+msgstr "Retirer le membre"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Remove {username} from {spaceName}? {username} loses access to its data at once, on every device. The data stays."
+msgstr "Retirer {username} de {spaceName} ? {username} perd l'accès aux données aussitôt, sur tous ses appareils. Les données sont conservées."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Could not change the member. Try again."
+msgstr "Impossible de modifier le membre. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "You are the last owner. Make someone else an owner first, or delete the space."
+msgstr "Vous êtes le dernier propriétaire. Nommez d'abord un autre propriétaire, ou supprimez l'espace."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "Could not leave the space. Try again."
+msgstr "Impossible de quitter l'espace. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "2 to 40 characters: a–z, 0–9 and -, not at the start or the end."
+msgstr "De 2 à 40 caractères : a–z, 0–9 et -, ni au début ni à la fin."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "Links to this space's pages will stop working. Links to an equipment keep working."
+msgstr "Les liens vers les pages de cet espace ne fonctionneront plus. Les liens vers un équipement continueront de fonctionner."
+
+#. js-lingui-explicit-id
+#: src/lib/spaceSettings.ts
+msgid "Could not save the space. Try again."
+msgstr "Impossible d'enregistrer l'espace. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Space not found."
+msgstr "Espace introuvable."
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "This space does not exist, or you are not a member of it."
+msgstr "Cet espace n'existe pas ou vous n'en faites pas partie."
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "owner"
+msgstr "propriétaire"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "member"
+msgstr "membre"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Boat"
+msgstr "Bateau"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Car"
+msgstr "Voiture"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "House"
+msgstr "Maison"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "None"
+msgstr "Aucun"
+
+#. js-lingui-explicit-id
+#: src/lib/spaces.ts
+msgid "Could not create the space. Try again."
+msgstr "Impossible de créer l'espace. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/lib/taskExport.ts
+#: src/lib/taskPage.ts
+msgid "Task"
+msgstr "Tâche"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Description"
+msgstr "Que faire"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Trigger"
+msgstr "Déclencheur"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Status"
+msgstr "Statut"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Next due"
+msgstr "Prochaine échéance"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Hours at last"
+msgstr "Heures à la dernière intervention"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Expiry date fitted"
+msgstr "Date d'expiration posée"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Location"
+msgstr "Lieu"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Performed by"
+msgstr "Fait par"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "Comments"
+msgstr "Commentaires"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "{icon} {name} — maintenance tasks ({date})"
+msgstr "{icon} {name} — tâches de maintenance ({date})"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "{count, plural, one {{amount} selected} other {{amount} selected}}"
+msgstr "{count, plural, one {{amount} sélectionnée} many {{amount} sélectionnées} other {{amount} sélectionnées}}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "{count, plural, one {Copy ({amount})} other {Copy ({amount})}}"
+msgstr "{count, plural, one {Copier ({amount})} many {Copier ({amount})} other {Copier ({amount})}}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "{count, plural, one {Copied {amount} task to the clipboard} other {Copied {amount} tasks to the clipboard}}"
+msgstr "{count, plural, one {{amount} tâche copiée dans le presse-papiers} many {{amount} de tâches copiées dans le presse-papiers} other {{amount} tâches copiées dans le presse-papiers}}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "A whole number, 1 or more."
+msgstr "Un nombre entier, 1 ou plus."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+#: src/lib/writeFailure.ts
+msgid "No answer from the server. Check the maintenance program before saving again."
+msgstr "Pas de réponse du serveur. Vérifiez le programme de maintenance avant d'enregistrer à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+#: src/lib/writeFailure.ts
+msgid "No answer from the server. Check the task before saving again."
+msgstr "Pas de réponse du serveur. Vérifiez la tâche avant d'enregistrer à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Failed to add task"
+msgstr "Impossible d'ajouter la tâche"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Failed to update task"
+msgstr "Impossible de mettre à jour la tâche"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "New task in the program"
+msgstr "Nouvelle tâche du programme"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Edit task"
+msgstr "Modifier la tâche"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "How often the manufacturer asks for it. If you give both, the first one reached counts."
+msgstr "À quelle fréquence le fabricant le demande. Si vous indiquez les deux, la première échéance atteinte compte."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "How often the manufacturer asks for it."
+msgstr "À quelle fréquence le fabricant le demande."
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Expiry task"
+msgstr "Tâche à échéance"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Interval task"
+msgstr "Tâche périodique"
+
+#. js-lingui-explicit-id
+#: src/lib/taskForm.ts
+msgid "Failed to delete task"
+msgstr "Impossible de supprimer la tâche"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Could not load the task. Try again."
+msgstr "Impossible de charger la tâche. Réessayez."
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Space settings"
+msgstr "Paramètres de l'espace"
+
+#. js-lingui-explicit-id
+#: src/components/Tour.tsx
+#: src/lib/taskPage.ts
+msgid "Back"
+msgstr "Retour"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "{count, plural, =0 {Delete this task? All its photos go with it. This can't be undone.} one {Delete this task? Its {amount} logged job and all photos go with it. This can't be undone.} other {Delete this task? Its {amount} logged jobs and all photos go with it. This can't be undone.}}"
+msgstr "{count, plural, =0 {Supprimer cette tâche ? Toutes ses photos sont supprimées avec elle. Cette action est irréversible.} one {Supprimer cette tâche ? {amount} intervention enregistrée et toutes ses photos sont supprimées avec elle. Cette action est irréversible.} many {Supprimer cette tâche ? {amount} d'interventions enregistrées et toutes ses photos sont supprimées avec elle. Cette action est irréversible.} other {Supprimer cette tâche ? {amount} interventions enregistrées et toutes ses photos sont supprimées avec elle. Cette action est irréversible.}}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "{count, plural, =0 {Never logged} one {Done once} other {Done {amount} times}}"
+msgstr "{count, plural, =0 {Jamais faite} one {Faite une fois} many {Faite {amount} de fois} other {Faite {amount} fois}}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "No comment"
+msgstr "Aucun commentaire"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "{date} at {hours}"
+msgstr "{date} à {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "{name} is out of service: this task is no longer due."
+msgstr "{name} est hors service : cette tâche n'est plus due."
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Expires on"
+msgstr "Expire le"
+
+#. js-lingui-explicit-id
+#: src/lib/taskPage.ts
+msgid "Next by date"
+msgstr "Prochaine par date"
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "Replace before its expiry date"
+msgstr "À remplacer avant sa date d'expiration"
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "{count, plural, one {Every {hours} or {amount} month} other {Every {hours} or {amount} months}}"
+msgstr "{count, plural, one {Toutes les {hours} ou tous les {amount} mois} many {Toutes les {hours} ou tous les {amount} de mois} other {Toutes les {hours} ou tous les {amount} mois}}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "Every {hours}"
+msgstr "Toutes les {hours}"
+
+#. js-lingui-explicit-id
+#: src/lib/taskRow.ts
+msgid "{count, plural, one {Every {amount} month} other {Every {amount} months}}"
+msgstr "{count, plural, one {Tous les {amount} mois} many {Tous les {amount} de mois} other {Tous les {amount} mois}}"
+
+#. js-lingui-explicit-id
+#: src/lib/timingText.ts
+msgid "It may have expired: the app doesn't know its expiry date."
+msgstr "Elle peut avoir expiré : l'application ne connaît pas sa date d'expiration."
+
+#. js-lingui-explicit-id
+#: src/lib/timingText.ts
+msgid "It may be overdue: the app doesn't know when it was last done."
+msgstr "Elle peut être en retard : l'application ne sait pas quand elle a été faite la dernière fois."
+
+#. js-lingui-explicit-id
+#: src/lib/timingText.ts
+msgid "It may be overdue: the app doesn't know the hour meter's reading."
+msgstr "Elle peut être en retard : l'application ne connaît pas le relevé du compteur d'heures."
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "Start here"
+msgstr "Commencez ici"
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "The app follows the maintenance program of each equipment and puts the most urgent work first. Open a card to see what to do."
+msgstr "L'application suit le programme de maintenance de chaque équipement et met les travaux les plus urgents en premier. Ouvrez une carte pour voir quoi faire."
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "Can't do it now?"
+msgstr "Pas possible maintenant ?"
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "Set it aside and say what it needs first: a professional, a part, the right moment or something else."
+msgstr "Mettez-la de côté et dites ce qu'il lui faut d'abord : un professionnel, une pièce, le bon moment ou autre chose."
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "See what is coming"
+msgstr "Voir ce qui arrive"
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "What the maintenance programs ask for in the next 3 months to a year. Tap a line to open the task."
+msgstr "Ce que les programmes de maintenance demandent dans les 3 à 12 prochains mois. Touchez une ligne pour ouvrir la tâche."
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "Log what you did"
+msgstr "Enregistrez ce que vous avez fait"
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "Tick everything you did, several tasks at once. The app works out the next dates."
+msgstr "Cochez tout ce que vous avez fait, plusieurs tâches à la fois. L'application calcule les prochaines dates."
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "Find anything"
+msgstr "Tout retrouver"
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "Names, descriptions, comments and documents. Try an oil grade or a part name."
+msgstr "Noms, descriptions, commentaires et documents. Essayez une nuance d'huile ou un nom de pièce."
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "All your equipment"
+msgstr "Tous vos équipements"
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "Each one has its maintenance program, copied from the manual, with its photos, documents and history."
+msgstr "Chacun a son programme de maintenance, copié du manuel, avec ses photos, ses documents et son historique."
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+msgid "{position} of {count}"
+msgstr "{position} sur {count}"
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "⚠ Could not reach GitHub. Is the server offline?"
+msgstr "⚠ Impossible de contacter GitHub. Le serveur est-il hors ligne ?"
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "⚠ GitHub's rate limit is reached. Try again later."
+msgstr "⚠ La limite de débit de GitHub est atteinte. Réessayez plus tard."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "⚠ GitHub sent an unexpected response. Try again later."
+msgstr "⚠ GitHub a envoyé une réponse inattendue. Réessayez plus tard."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "Already checked less than a minute ago."
+msgstr "Déjà vérifié il y a moins d'une minute."
+
+#. js-lingui-explicit-id
+#: src/lib/updateCheck.ts
+msgid "Checked just now."
+msgstr "Vérifié à l'instant."
+
+#. js-lingui-explicit-id
+#: src/lib/writeFailure.ts
+msgid "No answer from the server. Check the hour meter before saving again."
+msgstr "Pas de réponse du serveur. Vérifiez le compteur d'heures avant d'enregistrer à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/writeFailure.ts
+msgid "No answer from the server. Check the equipment list before saving again."
+msgstr "Pas de réponse du serveur. Vérifiez la liste des équipements avant d'enregistrer à nouveau."
+
+#. js-lingui-explicit-id
+#: src/lib/writeFailure.ts
+msgid "No answer from the server. Check {where} before saving again."
+msgstr "Pas de réponse du serveur. Vérifiez {where} avant d'enregistrer à nouveau."
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Could not load the accounts."
+msgstr "Impossible de charger les comptes."
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+#: src/components/SpaceMembers.tsx
+msgid "Actions for {username}"
+msgstr "Actions pour {username}"
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Password link for {username}"
+msgstr "Lien de définition du mot de passe pour {username}"
+
+#. js-lingui-explicit-id
+#: src/components/AccountsPanel.tsx
+msgid "Valid for 24 hours, once."
+msgstr "Valable 24 heures, une seule fois."
+
+#. js-lingui-explicit-id
+#: src/components/AddPhotos.tsx
+msgid "Add a photo"
+msgstr "Ajouter une photo"
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+msgid "Arrange the photos"
+msgstr "Organiser les photos"
+
+#. js-lingui-explicit-id
+#: src/components/DeleteInterventionModal.tsx
+msgid "Delete job"
+msgstr "Supprimer l'intervention"
+
+#. js-lingui-explicit-id
+#: src/components/DeleteInterventionModal.tsx
+msgid "Delete this hour meter replacement? Total hours and the next dates are worked out again. The equipment's reading is not changed."
+msgstr "Supprimer ce remplacement du compteur d'heures ? Les heures totales et les prochaines dates sont recalculées. Le relevé de l'équipement n'est pas modifié."
+
+#. js-lingui-explicit-id
+#: src/components/DeleteInterventionModal.tsx
+msgid "Delete this job? Its photos go with it, and the task's next date is worked out again. The equipment's hour meter reading is not lowered. This can't be undone."
+msgstr "Supprimer cette intervention ? Ses photos sont supprimées avec elle, et la prochaine date de la tâche est recalculée. Le relevé du compteur d'heures de l'équipement n'est pas diminué. Cette action est irréversible."
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "A one-off repair is not part of your maintenance program (e.g. replacing a broken part). It appears in the history but changes no due date."
+msgstr "Une réparation ponctuelle ne fait pas partie de votre programme de maintenance (par ex. remplacer une pièce cassée). Elle apparaît dans l'historique mais ne change aucune échéance."
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "e.g. Replaced broken impeller"
+msgstr "ex. Turbine cassée remplacée"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "What was fixed"
+msgstr "Ce qui a été réparé"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "New counter's first reading"
+msgstr "Premier relevé du nouveau compteur"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "e.g. Marina X, Home garage"
+msgstr "ex. Marina X, garage de la maison"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+msgid "e.g. Self, Garage du Port"
+msgstr "ex. Moi, Garage du Port"
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "No group"
+msgstr "Aucun groupe"
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "+ New group"
+msgstr "+ Nouveau groupe"
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "New group name"
+msgstr "Nom du nouveau groupe"
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "e.g. Winches"
+msgstr "ex. Treuils"
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+msgid "Creating..."
+msgstr "Création..."
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+#: src/components/NewSpaceModal.tsx
+msgid "Create"
+msgstr "Créer"
+
+#. js-lingui-explicit-id
+#: src/components/IconPicker.tsx
+msgid "Change icon"
+msgstr "Changer d'icône"
+
+#. js-lingui-explicit-id
+#: src/components/IconPicker.tsx
+msgid "Choose icon"
+msgstr "Choisir l'icône"
+
+#. js-lingui-explicit-id
+#: src/components/IconPicker.tsx
+msgid "Reset to {icon}"
+msgstr "Revenir à {icon}"
+
+#. js-lingui-explicit-id
+#: src/components/InvitesPanel.tsx
+msgid "Could not load the invites."
+msgstr "Impossible de charger les invitations."
+
+#. js-lingui-explicit-id
+#: src/components/InvitesPanel.tsx
+msgid "Invite link"
+msgstr "Lien d'invitation"
+
+#. js-lingui-explicit-id
+#: src/components/LeaveWithoutSaving.tsx
+msgid "Keep editing"
+msgstr "Continuer à modifier"
+
+#. js-lingui-explicit-id
+#: src/components/LinkModal.tsx
+msgid "Link"
+msgstr "Lien"
+
+#. js-lingui-explicit-id
+#: src/components/LinkModal.tsx
+msgid "Could not copy. Select the link and copy it."
+msgstr "Copie impossible. Sélectionnez le lien et copiez-le."
+
+#. js-lingui-explicit-id
+#: src/components/LogWorkStep2.tsx
+msgid "{name}, hours"
+msgstr "{name}, heures"
+
+#. js-lingui-explicit-id
+#: src/components/LogWorkStep2.tsx
+msgid "{name}: new expiry date"
+msgstr "{name} : nouvelle date d'expiration"
+
+#. js-lingui-explicit-id
+#: src/components/LogWorkStep2.tsx
+msgid "{name} · one-off repair"
+msgstr "{name} · réparation ponctuelle"
+
+#. js-lingui-explicit-id
+#: src/components/MainPhotoChooser.tsx
+msgid "Upload a new one"
+msgstr "Ajouter une nouvelle"
+
+#. js-lingui-explicit-id
+#: src/components/NewSpaceModal.tsx
+msgid "New space"
+msgstr "Nouvel espace"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: path
+#: src/components/NotFound.tsx
+msgid "Nothing lives at {0}"
+msgstr "Rien ne se trouve à {0}"
+
+#. js-lingui-explicit-id
+#: src/components/PasswordField.tsx
+msgid "Hide password"
+msgstr "Masquer le mot de passe"
+
+#. js-lingui-explicit-id
+#: src/components/PasswordField.tsx
+msgid "Show password"
+msgstr "Afficher le mot de passe"
+
+#. js-lingui-explicit-id
+#: src/components/PhotoViewer.tsx
+msgid "Close"
+msgstr "Fermer"
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+msgid "Failed to load photos"
+msgstr "Impossible de charger les photos"
+
+#. js-lingui-explicit-id
+#: src/components/SpacesSection.tsx
+msgid "Could not load your spaces."
+msgstr "Impossible de charger vos espaces."
+
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+msgid "e.g. Oil change"
+msgstr "ex. Vidange"
+
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+msgid "Optional"
+msgstr "Facultatif"
+
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+msgid "e.g. 6"
+msgstr "ex. 6"
+
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+msgid "e.g. 100"
+msgstr "ex. 100"
+
+#. js-lingui-explicit-id
+#: src/components/TopBarSearch.tsx
+msgid "Search tasks, comments, documents"
+msgstr "Tâches, commentaires, documents"
+
+#. js-lingui-explicit-id
+#: src/components/Tour.tsx
+msgid "Skip"
+msgstr "Passer"
+
+#: src/components/FullInterventionModal.tsx
+msgid "-- Select equipment --"
+msgstr "-- Sélectionner l'équipement --"
+
+#: src/components/FullInterventionModal.tsx
+msgid "-- Select task --"
+msgstr "-- Sélectionner la tâche --"
+
+#: src/components/SpaceMembers.tsx
+msgid "(you)"
+msgstr "(vous)"
+
+#: src/pages/AgentsPage.tsx
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SecondFactorPage.tsx
+#: src/pages/SignInPage.tsx
+#: src/pages/SpaceDeletePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "← Back"
+msgstr "← Retour"
+
+#: src/components/LogWorkStep2.tsx
+msgid "+ Comment"
+msgstr "+ Commentaire"
+
+#: src/pages/HistoryPage.tsx
+msgid "+ Log work"
+msgstr "+ Enregistrer un travail"
+
+#: src/components/SpacesSection.tsx
+#: src/components/SpaceSwitcher.tsx
+msgid "+ New space"
+msgstr "+ Nouvel espace"
+
+#: src/components/CounterQuestionModal.tsx
+msgid "<0>{equipmentName}</0> has no reading yet."
+msgstr "<0>{equipmentName}</0> n'a pas encore de relevé."
+
+#: src/components/CounterQuestionModal.tsx
+msgid "<0>{equipmentName}</0> reads {hours}. Was that read on the new hour meter, fitted on {date}?"
+msgstr "<0>{equipmentName}</0> affiche {hours}. Ce relevé provient-il du nouveau compteur d'heures, posé le {date} ?"
+
+#: src/pages/DashboardPage.tsx
+msgid "<0>{firstName}</0> ({firstEquipment}) and <1>{secondName}</1> ({secondEquipment})."
+msgstr "<0>{firstName}</0> ({firstEquipment}) et <1>{secondName}</1> ({secondEquipment})."
+
+#: src/pages/DashboardPage.tsx
+msgid "<0>{firstName}</0> ({firstEquipment}), <1>{secondName}</1> ({secondEquipment}) {more, plural, one {and {amount} more.} other {and {amount} more.}}"
+msgstr "<0>{firstName}</0> ({firstEquipment}), <1>{secondName}</1> ({secondEquipment}) {more, plural, one {et {amount} autre.} many {et {amount} d'autres.} other {et {amount} autres.}}"
+
+#: src/pages/DashboardPage.tsx
+msgid "<0>{firstName}</0> ({firstEquipment})."
+msgstr "<0>{firstName}</0> ({firstEquipment})."
+
+#. placeholder {0}: line.currentVersion
+#: src/components/UpdateCheck.tsx
+msgid "✓ Up to date ({0})"
+msgstr "✓ À jour ({0})"
+
+#. placeholder {0}: line.latestVersion
+#: src/components/UpdateCheck.tsx
+msgid "⬆ {0} available — Release notes ↗"
+msgstr "⬆ {0} disponible — Notes de version ↗"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "1. Scan this QR code with your authenticator app."
+msgstr "1. Scannez ce code QR avec votre application d'authentification."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "2. Enter the code the app shows."
+msgstr "2. Saisissez le code que l'application affiche."
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentDetailPage.tsx
+msgid "equipment.about"
+msgstr "À propos"
+
+#: src/pages/SettingsPage.tsx
+msgid "About"
+msgstr "À propos"
+
+#: src/pages/AgentsPage.tsx
+msgid "Access"
+msgstr "Accès"
+
+#: src/components/AccountSection.tsx
+msgid "Account"
+msgstr "Compte"
+
+#: src/components/AccountsPanel.tsx
+msgid "Accounts"
+msgstr "Comptes"
+
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Add"
+msgstr "Ajouter"
+
+#: src/components/LogWorkStep2.tsx
+msgid "Add or remove jobs"
+msgstr "Ajouter ou retirer des interventions"
+
+#: src/components/LogWorkStep2.tsx
+msgid "Add photos"
+msgstr "Ajouter des photos"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Add the first task"
+msgstr "Ajouter la première tâche"
+
+#: src/pages/EquipmentsPage.tsx
+msgid "Add what you maintain: an engine, a winch, a car, a boiler. Each gets its maintenance program, photos and documents."
+msgstr "Ajoutez ce que vous entretenez : un moteur, un treuil, une voiture, une chaudière. Chacun a son programme de maintenance, ses photos et ses documents."
+
+#. js-lingui-explicit-id
+#: src/lib/emptySpace.ts
+#: src/pages/EquipmentsPage.tsx
+#: src/pages/HistoryPage.tsx
+msgid "Add your first equipment"
+msgstr "Ajoutez votre premier équipement"
+
+#: src/pages/SpacePage.tsx
+msgid "Address"
+msgstr "Adresse"
+
+#: src/pages/SpacePage.tsx
+msgid "Address: {address}"
+msgstr "Adresse : {address}"
+
+#: src/components/TaskFormModal.tsx
+msgid "After a time or a number of hours"
+msgstr "Après un délai ou un nombre d'heures"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "After your password, sign-in will also ask for a 6-digit code from an authenticator app on your phone (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Someone who learns your password still cannot sign in."
+msgstr "Après votre mot de passe, la connexion demandera aussi un code à 6 chiffres d'une application d'authentification sur votre téléphone (Aegis, 2FAS, Google Authenticator, 1Password, Bitwarden…). Quelqu'un qui apprend votre mot de passe ne peut toujours pas se connecter."
+
+#: src/components/AccountSection.tsx
+#: src/pages/AgentsPage.tsx
+msgid "AI agents"
+msgstr "Agents IA"
+
+#: src/components/AccountSection.tsx
+msgid "AI agents, such as Claude or Mistral, need an account to connect."
+msgstr "Les agents IA, comme Claude ou Mistral, ont besoin d'un compte pour se connecter."
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "tasks.all"
+msgstr "Toutes"
+
+#: src/pages/HistoryPage.tsx
+msgid "All equipment"
+msgstr "Tous les équipements"
+
+#: src/pages/AgentsPage.tsx
+msgid "An agent needs a space: you are not in any yet."
+msgstr "Un agent a besoin d'un espace : vous n'appartenez à aucun pour le moment."
+
+#: src/pages/AgentsPage.tsx
+msgid "An AI agent such as Claude or Mistral can read and change your data, within what you choose here. It uses a token, never your password."
+msgstr "Un agent IA comme Claude ou Mistral peut lire et modifier vos données, dans la limite de ce que vous choisissez ici. Il utilise un jeton, jamais votre mot de passe."
+
+#: src/components/AccountSection.tsx
+msgid "Anyone who can reach this app can use it. To require sign-in, create an account on the server: <0>{accountAddCommand}</0>."
+msgstr "Toute personne qui peut atteindre cette application peut l'utiliser. Pour exiger une connexion, créez un compte sur le serveur : <0>{accountAddCommand}</0>."
+
+#: src/pages/SettingsPage.tsx
+msgid "Appearance"
+msgstr "Apparence"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Arrange"
+msgstr "Organiser"
+
+#: src/components/NotFound.tsx
+msgid "Back home"
+msgstr "Retour à l'accueil"
+
+#: src/pages/InvitePage.tsx
+msgid "Back to the password"
+msgstr "Retour au mot de passe"
+
+#: src/components/BackupPanel.tsx
+msgid "Backup"
+msgstr "Sauvegarde"
+
+#: src/pages/SetAsidePage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Bring back"
+msgstr "Remettre"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Can't scan it? Enter this key: <0>{key}</0>"
+msgstr "Impossible de le scanner ? Saisissez cette clé : <0>{key}</0>"
+
+#. js-lingui-explicit-id
+#: src/components/FormDialog.tsx
+#: src/components/GroupPicker.tsx
+#: src/components/MainPhotoChooser.tsx
+#: src/pages/EquipmentCorrectHoursPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentHoursPage.tsx
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/components/ConfirmModal.tsx
+#: src/components/InvitesPanel.tsx
+#: src/pages/SpaceDeletePage.tsx
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Cannot be after today, nor before the in-service date."
+msgstr "Ne peut être après aujourd'hui, ni avant la date de mise en service."
+
+#: src/components/FullInterventionModal.tsx
+#: src/components/LogWorkStep2.tsx
+msgid "Cannot be after today."
+msgstr "Ne peut pas être après aujourd'hui."
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Change"
+msgstr "Modifier"
+
+#: src/components/AccountSection.tsx
+#: src/pages/ChangePasswordPage.tsx
+msgid "Change password"
+msgstr "Changer le mot de passe"
+
+#: src/pages/ChangePasswordPage.tsx
+msgid "Changing your password also ends the access of your connected AI agents."
+msgstr "Changer votre mot de passe met aussi fin à l'accès de vos agents IA connectés."
+
+#: src/components/UpdateCheck.tsx
+msgid "Check for updates"
+msgstr "Vérifier les mises à jour"
+
+#: src/components/UpdateCheck.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SecondFactorPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Checking…"
+msgstr "Vérification…"
+
+#. placeholder {0}: link.username
+#: src/pages/SetPasswordPage.tsx
+msgid "Choose a password for <0>{0}</0>"
+msgstr "Choisissez un mot de passe pour <0>{0}</0>"
+
+#. js-lingui-explicit-id
+#: src/components/MainPhotoChooser.tsx
+msgid "Choose the main photo"
+msgstr "Choisir la photo principale"
+
+#: src/pages/AgentsPage.tsx
+msgid "Claude needs the address to be public, on port 443."
+msgstr "Claude a besoin que l'adresse soit publique, sur le port 443."
+
+#: src/pages/AgentsPage.tsx
+msgid "Claude's and Mistral's online apps cannot reach this address: they need a public HTTPS address. An agent that runs on your computer may still reach it."
+msgstr "Les applications en ligne de Claude et de Mistral ne peuvent pas atteindre cette adresse : elles ont besoin d'une adresse HTTPS publique. Un agent qui fonctionne sur votre ordinateur peut toujours l'atteindre."
+
+#: src/pages/HistoryPage.tsx
+msgid "Clear the filters"
+msgstr "Effacer les filtres"
+
+#: src/components/LinkModal.tsx
+msgid "Close"
+msgstr "Fermer"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SecondFactorPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Code"
+msgstr "Code"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Code from your app, or a recovery code"
+msgstr "Code de votre application, ou un code de récupération"
+
+#: src/pages/DashboardPage.tsx
+msgid "Coming up"
+msgstr "À venir"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/lib/logWorkStep2.ts
+msgid "Comment"
+msgstr "Commentaire"
+
+#: src/components/LogWorkStep2.tsx
+msgid "Comment for this job only"
+msgstr "Commentaire pour cette intervention seulement"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Continue"
+msgstr "Continuer"
+
+#: src/components/LinkModal.tsx
+#: src/pages/AgentsPage.tsx
+#: src/pages/SecondFactorPage.tsx
+msgid "Copy"
+msgstr "Copier"
+
+#: src/components/TaskFormModal.tsx
+msgid "Copy it from the maintenance schedule in the manual."
+msgstr "Copiez-le depuis le programme d'entretien du manuel."
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Copy the maintenance schedule from its manual: one task per line, with its interval. The app then tells you when each one is due."
+msgstr "Copiez le programme d'entretien de son manuel : une tâche par ligne, avec son intervalle. L'application vous dira ensuite quand chacune est due."
+
+#: src/pages/EquipmentCorrectHoursPage.tsx
+msgid "Correct reading"
+msgstr "Corriger le relevé"
+
+#. js-lingui-explicit-id
+#: src/components/ReadingDoubtModal.tsx
+#: src/lib/equipmentDetail.ts
+msgid "Correct the reading"
+msgstr "Corriger le relevé"
+
+#: src/pages/EquipmentCorrectHoursPage.tsx
+msgid "Corrected reading"
+msgstr "Relevé corrigé"
+
+#: src/pages/EquipmentCorrectHoursPage.tsx
+msgid "Correcting the hour meter reading of <0>{name}</0>."
+msgstr "Correction du relevé du compteur d'heures de <0>{name}</0>."
+
+#: src/pages/InvitePage.tsx
+msgid "Create account"
+msgstr "Créer un compte"
+
+#: src/pages/InvitePage.tsx
+msgid "Create an account instead"
+msgstr "Créer un compte à la place"
+
+#: src/components/InvitesPanel.tsx
+msgid "Create invite"
+msgstr "Créer une invitation"
+
+#: src/pages/NoSpacePage.tsx
+msgid "Create space"
+msgstr "Créer l'espace"
+
+#: src/pages/InvitePage.tsx
+msgid "Creating..."
+msgstr "Création..."
+
+#: src/pages/EquipmentCorrectHoursPage.tsx
+msgid "Current reading"
+msgstr "Relevé actuel"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/components/LogWorkStep2.tsx
+msgid "Date"
+msgstr "Date"
+
+#: src/components/FullInterventionModal.tsx
+msgid "Date *"
+msgstr "Date *"
+
+#. js-lingui-explicit-id
+#: src/components/ConfirmDialog.tsx
+#: src/components/DocumentRow.tsx
+#: src/components/Photos.tsx
+#: src/pages/EquipmentDeletePage.tsx
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Delete"
+msgstr "Supprimer"
+
+#. placeholder {0}: space.name
+#: src/pages/SpacePage.tsx
+msgid "Delete {0}"
+msgstr "Supprimer {0}"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Delete equipment"
+msgstr "Supprimer l'équipement"
+
+#: src/pages/SpaceDeletePage.tsx
+msgid "Delete space"
+msgstr "Supprimer l'espace"
+
+#: src/pages/SpaceDeletePage.tsx
+msgid "Deleting…"
+msgstr "Suppression…"
+
+#. placeholder {0}: backups.directory
+#: src/components/BackupPanel.tsx
+msgid "Directory: {0}"
+msgstr "Répertoire : {0}"
+
+#: src/pages/DashboardPage.tsx
+msgid "Do next"
+msgstr "À faire en priorité"
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Document"
+msgstr "Document"
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Documents"
+msgstr "Documents"
+
+#. js-lingui-explicit-id
+#: src/lib/tour.ts
+#: src/pages/LogWorkPage.tsx
+msgid "Done"
+msgstr "Terminé"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Done before"
+msgstr "Fait avant"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/components/LogWorkStep2.tsx
+#: src/lib/pastWork.ts
+msgid "Done by"
+msgstr "Fait par"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Download"
+msgstr "Télécharger"
+
+#: src/components/NewSpaceModal.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Drawing"
+msgstr "Dessin"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Edit equipment"
+msgstr "Modifier l'équipement"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Enable"
+msgstr "Activer"
+
+#: src/pages/AgentsPage.tsx
+msgid "Ended"
+msgstr "Terminé"
+
+#: src/pages/AgentsPage.tsx
+msgid "Ends after"
+msgstr "Se termine après"
+
+#: src/pages/AgentsPage.tsx
+msgid "Enter a name without spaces, such as <0>OpenMaintenance</0>, and paste the server address as the <1>Server URL</1>."
+msgstr "Saisissez un nom sans espaces, comme <0>OpenMaintenance</0>, et collez l'adresse du serveur dans le champ <1>Server URL</1>."
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Enter the 6-digit code from your authenticator app."
+msgstr "Saisissez le code à 6 chiffres de votre application d'authentification."
+
+#. js-lingui-explicit-id
+#: src/components/NavBar.tsx
+#: src/lib/search.ts
+#: src/lib/taskPage.ts
+#: src/pages/DashboardPage.tsx
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentsPage.tsx
+#: src/pages/HistoryPage.tsx
+msgid "equipment.list"
+msgstr "Équipement"
+
+#: src/components/FullInterventionModal.tsx
+msgid "Equipment *"
+msgstr "Équipement *"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/lib/report.ts
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Equipment not found."
+msgstr "Équipement introuvable."
+
+#: src/components/TaskFormModal.tsx
+msgid "Every, in months"
+msgstr "Intervalle en mois"
+
+#. js-lingui-explicit-id
+#: src/components/GiveDatesModal.tsx
+#: src/components/TaskFormModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "Expiry date printed on it"
+msgstr "Date d'expiration imprimée dessus"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Export"
+msgstr "Exporter"
+
+#: src/pages/SpaceDeletePage.tsx
+msgid "Failed to load the space."
+msgstr "Impossible de charger l'espace."
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Follow the hour meter?"
+msgstr "Suivre le compteur d'heures ?"
+
+#: src/pages/AgentsPage.tsx
+msgid "For the sign-in, choose <0>API key</0>, paste the token and send it as <1>Authorization: Bearer</1>. With no <2>API key</2> choice, choose <3>No sign-in</3> and add, under <4>Request headers</4>, <5>authorization</5> with the value <6>Bearer</6>, a space, then the token."
+msgstr "Pour la connexion, choisissez <0>API key</0>, collez le jeton et envoyez-le comme <1>Authorization: Bearer</1>. Sans choix <2>API key</2>, choisissez <3>No sign-in</3> et ajoutez, sous <4>Request headers</4>, <5>authorization</5> avec la valeur <6>Bearer</6>, un espace, puis le jeton."
+
+#: src/pages/SignInPage.tsx
+msgid "Forgot your password? Ask the person who runs this OpenMaintenance."
+msgstr "Mot de passe oublié ? Demandez à la personne qui gère cette instance OpenMaintenance."
+
+#: src/pages/HistoryPage.tsx
+msgid "From"
+msgstr "Du"
+
+#: src/pages/PastWorkPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Go to Home"
+msgstr "Aller à l'accueil"
+
+#: src/components/SpaceGone.tsx
+#: src/components/SpaceNotFound.tsx
+msgid "Go to my spaces"
+msgstr "Voir mes espaces"
+
+#. js-lingui-explicit-id
+#: src/components/GroupPicker.tsx
+#: src/lib/equipmentDetail.ts
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Group"
+msgstr "Groupe"
+
+#: src/components/PasswordField.tsx
+msgid "Hide"
+msgstr "Masquer"
+
+#. js-lingui-explicit-id
+#: src/components/NavBar.tsx
+#: src/lib/taskPage.ts
+#: src/pages/HistoryPage.tsx
+msgid "History"
+msgstr "Historique"
+
+#. js-lingui-explicit-id
+#: src/components/NavBar.tsx
+#: src/lib/taskPage.ts
+#: src/pages/SetAsidePage.tsx
+msgid "Home"
+msgstr "Accueil"
+
+#. js-lingui-explicit-id
+#: src/lib/interventionForm.ts
+#: src/lib/pastWork.ts
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Hour meter"
+msgstr "Compteur d'heures"
+
+#: src/pages/DashboardPage.tsx
+msgid "Hour meters"
+msgstr "Compteurs d'heures"
+
+#: src/pages/InvitePage.tsx
+msgid "I already have an account"
+msgstr "J'ai déjà un compte"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "I have saved them"
+msgstr "Je les ai sauvegardés"
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Icon"
+msgstr "Icône"
+
+#: src/pages/AgentsPage.tsx
+msgid "In Claude, open <0>Connectors</0>, select <1>Add</1>, then <2>Add custom connector</2>."
+msgstr "Dans Claude, ouvrez <0>Connectors</0>, sélectionnez <1>Add</1>, puis <2>Add custom connector</2>."
+
+#: src/pages/AgentsPage.tsx
+msgid "In Mistral, open <0>Connectors</0>, select <1>+ Add Connector</1>, then the <2>Custom MCP Connector</2> tab."
+msgstr "Dans Mistral, ouvrez <0>Connectors</0>, sélectionnez <1>+ Add Connector</1>, puis l'onglet <2>Custom MCP Connector</2>."
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "In service since"
+msgstr "En service depuis"
+
+#: src/components/InstanceSection.tsx
+msgid "Instance"
+msgstr "Instance"
+
+#: src/components/AdminInvites.tsx
+#: src/components/SpaceInvites.tsx
+msgid "Invites"
+msgstr "Invitations"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "It has an hour meter"
+msgstr "Il a un compteur d'heures"
+
+#: src/pages/InvitePage.tsx
+msgid "Join {spaceName}"
+msgstr "Rejoindre {spaceName}"
+
+#: src/pages/InvitePage.tsx
+msgid "Joining..."
+msgstr "Adhésion..."
+
+#. js-lingui-explicit-id
+#: src/components/ConfirmDialog.tsx
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Keep it"
+msgstr "Conserver"
+
+#: src/components/ReadingDoubtModal.tsx
+msgid "Keep the hour meter reading?"
+msgstr "Garder le relevé du compteur d'heures ?"
+
+#: src/components/ReadingDoubtModal.tsx
+msgid "Keep the reading"
+msgstr "Garder le relevé"
+
+#: src/components/LanguageSection.tsx
+msgid "Language"
+msgstr "Langue"
+
+#: src/components/LanguageSection.tsx
+msgid "Language and region"
+msgstr "Langue et région"
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Last interventions"
+msgstr "Dernières interventions"
+
+#: src/pages/EquipmentCorrectHoursPage.tsx
+msgid "Last updated"
+msgstr "Dernière mise à jour"
+
+#: src/pages/DashboardPage.tsx
+msgid "Late tasks"
+msgstr "Tâches en retard"
+
+#. placeholder {0}: space.name
+#: src/pages/SpacePage.tsx
+msgid "Leave {0}"
+msgstr "Quitter {0}"
+
+#. js-lingui-explicit-id
+#: src/components/TaskFormModal.tsx
+#: src/lib/equipmentForm.ts
+msgid "Leave empty if you don't know it yet. The app will remind you to give it."
+msgstr "Laissez vide si vous ne la connaissez pas encore. L'application vous rappellera de la donner."
+
+#: src/pages/EquipmentsPage.tsx
+msgid "Loading equipment..."
+msgstr "Chargement des équipements..."
+
+#: src/pages/AgentsPage.tsx
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/InvitePage.tsx
+#: src/pages/SecondFactorPage.tsx
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SignInPage.tsx
+#: src/pages/SpaceDeletePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Loading..."
+msgstr "Chargement..."
+
+#. js-lingui-explicit-id
+#: src/components/Photos.tsx
+#: src/pages/DashboardPage.tsx
+#: src/pages/EquipmentCorrectHoursPage.tsx
+#: src/pages/EquipmentDeletePage.tsx
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentHoursPage.tsx
+#: src/pages/EquipmentReportPage.tsx
+#: src/pages/HistoryPage.tsx
+#: src/pages/SearchPage.tsx
+msgid "Loading..."
+msgstr "Chargement..."
+
+#. js-lingui-explicit-id
+#: src/components/LogWorkStep2.tsx
+#: src/components/NavBar.tsx
+#: src/lib/interventionForm.ts
+#: src/pages/DashboardPage.tsx
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/HistoryPage.tsx
+#: src/pages/LogWorkPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Log work"
+msgstr "Enregistrer un travail"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance."
+msgstr "Téléphone perdu ? Saisissez l'un de vos codes de récupération à la place. S'il ne vous en reste aucun, demandez à la personne qui gère cette instance OpenMaintenance."
+
+#: src/components/MainPhotoChooser.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Main"
+msgstr "Principale"
+
+#: src/components/NavBar.tsx
+msgctxt "navigation"
+msgid "Main"
+msgstr "Navigation principale"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Main photo"
+msgstr "Photo principale"
+
+#: src/pages/EquipmentDetailPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Maintenance program"
+msgstr "Programme de maintenance"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Make new codes"
+msgstr "Créer de nouveaux codes"
+
+#: src/pages/SpacePage.tsx
+msgid "Members"
+msgstr "Membres"
+
+#: src/pages/SettingsPage.tsx
+msgid "MIT License"
+msgstr "Licence MIT"
+
+#: src/components/NewSpaceModal.tsx
+#: src/pages/AgentsPage.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Name"
+msgstr "Nom"
+
+#: src/components/TaskFormModal.tsx
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Name *"
+msgstr "Nom *"
+
+#: src/pages/SpacePage.tsx
+msgid "Name and address"
+msgstr "Nom et adresse"
+
+#. placeholder {0}: space.name
+#: src/pages/SpacePage.tsx
+msgid "Name: {0}"
+msgstr "Nom : {0}"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "New codes replace every one you had before. Make sure you still hold the ones you want."
+msgstr "Les nouveaux codes remplacent tous les précédents. Assurez-vous de garder ceux que vous voulez."
+
+#: src/components/FullInterventionModal.tsx
+msgid "New counter's first reading *"
+msgstr "Premier relevé du nouveau compteur *"
+
+#: src/components/ExpiryDateField.tsx
+msgid "New expiry date *"
+msgstr "Nouvelle date d'expiration *"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "New recovery codes"
+msgstr "Nouveaux codes de récupération"
+
+#. js-lingui-explicit-id
+#: src/components/PhotoViewer.tsx
+#: src/lib/tour.ts
+msgid "Next"
+msgstr "Suivant"
+
+#: src/pages/TaskPage.tsx
+msgid "Next by hours"
+msgstr "Prochaine par heures"
+
+#: src/components/BackupPanel.tsx
+msgid "No backups yet."
+msgstr "Aucune sauvegarde pour le moment."
+
+#: src/pages/PastWorkPage.tsx
+msgid "No comment."
+msgstr "Aucun commentaire."
+
+#: src/pages/TaskPage.tsx
+msgid "No description yet."
+msgstr "Pas encore de description."
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "No documents yet. Its manual is a good start."
+msgstr "Aucun document pour l'instant. Son manuel est un bon début."
+
+#: src/pages/EquipmentsPage.tsx
+msgid "No equipment in service."
+msgstr "Aucun équipement en service."
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "No interventions yet."
+msgstr "Aucune intervention pour l'instant."
+
+#: src/components/InvitesPanel.tsx
+msgid "No pending invites."
+msgstr "Aucune invitation en attente."
+
+#: src/components/Photos.tsx
+msgid "No photos yet."
+msgstr "Aucune photo pour l'instant."
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "No photos yet. Those you add to tasks and past work appear here too."
+msgstr "Aucune photo pour l'instant. Celles que vous ajoutez aux tâches et aux interventions passées apparaissent ici aussi."
+
+#: src/pages/LogWorkPage.tsx
+msgid "No task matches."
+msgstr "Aucune tâche ne correspond."
+
+#: src/pages/AgentsPage.tsx
+msgid "No token yet."
+msgstr "Aucun jeton pour le moment."
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "tasks.none"
+msgstr "Aucune"
+
+#: src/pages/PastWorkPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Not here any more"
+msgstr "N'est plus ici"
+
+#: src/components/CounterQuestionModal.tsx
+msgid "Not now"
+msgstr "Pas maintenant"
+
+#: src/pages/InvitePage.tsx
+msgid "Not you? Sign out"
+msgstr "Ce n'est pas vous ? Déconnectez-vous"
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Notes"
+msgstr "Notes"
+
+#: src/pages/DashboardPage.tsx
+msgid "Nothing in this period."
+msgstr "Rien sur cette période."
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Nothing logged yet."
+msgstr "Rien n'est encore enregistré."
+
+#: src/pages/LogWorkPage.tsx
+msgid "On"
+msgstr "Sur"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "On a phone? <0>Open in your authenticator app</0>."
+msgstr "Sur un téléphone ? <0>Ouvrir dans votre application d'authentification</0>."
+
+#: src/pages/AgentsPage.tsx
+msgid "On a Team or Enterprise plan, an Owner adds the connector in <0>Organization settings > Connectors</0>, for the whole organization, and everyone there then acts with your token."
+msgstr "Avec un forfait Team ou Enterprise, un Owner ajoute le connecteur dans <0>Organization settings > Connectors</0>, pour toute l'organisation, et chacun y agit alors avec votre jeton."
+
+#: src/components/TaskFormModal.tsx
+msgid "On the date printed on it"
+msgstr "À la date qui y est imprimée"
+
+#: src/components/FullInterventionModal.tsx
+#: src/pages/LogWorkPage.tsx
+msgid "One-off repair"
+msgstr "Réparation ponctuelle"
+
+#: src/pages/AgentsPage.tsx
+msgid "Only an administrator can add a connector. On the Free, Pro and Max plans, that is the account's owner."
+msgstr "Seul un administrateur peut ajouter un connecteur. Avec les forfaits Free, Pro et Max, il s'agit du propriétaire du compte."
+
+#. placeholder {0}: equipment.name
+#: src/pages/PastWorkPage.tsx
+msgid "Open {0}"
+msgstr "Ouvrir {0}"
+
+#: src/pages/InvitePage.tsx
+msgid "Open {spaceName}"
+msgstr "Ouvrir {spaceName}"
+
+#: src/pages/PastWorkPage.tsx
+msgid "Open the task"
+msgstr "Ouvrir la tâche"
+
+#: src/components/TaskFormModal.tsx
+msgid "Or every, in hours"
+msgstr "Ou intervalle en heures"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/pages/EquipmentEditPage.tsx
+msgid "Out of service since"
+msgstr "Hors service depuis"
+
+#: src/components/AccountsPanel.tsx
+msgid "Password not chosen yet"
+msgstr "Mot de passe pas encore choisi"
+
+#: src/pages/SetPasswordPage.tsx
+msgid "Password saved. Sign in with it and a code from your app."
+msgstr "Mot de passe enregistré. Connectez-vous avec lui et un code de votre application."
+
+#: src/pages/AgentsPage.tsx
+msgid "Paste the server address, then select <0>Continue</0>."
+msgstr "Collez l'adresse du serveur, puis sélectionnez <0>Continue</0>."
+
+#. js-lingui-explicit-id
+#: src/components/ArrangePhotos.tsx
+#: src/components/Photos.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Photo missing on the server"
+msgstr "Photo absente du serveur"
+
+#: src/components/Photos.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Photos"
+msgstr "Photos"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/components/LogWorkStep2.tsx
+#: src/lib/pastWork.ts
+msgid "Place"
+msgstr "Lieu"
+
+#: src/components/PhotoViewer.tsx
+msgid "Previous"
+msgstr "Précédent"
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Print"
+msgstr "Imprimer"
+
+#. js-lingui-explicit-id
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentHoursPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Reading now"
+msgstr "Relevé actuel"
+
+#: src/components/AccountSection.tsx
+msgid "Recovery codes"
+msgstr "Codes de récupération"
+
+#: src/components/LanguageSection.tsx
+msgid "Region"
+msgstr "Région"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "members.remove"
+msgstr "Retirer"
+
+#: src/pages/EquipmentsPage.tsx
+msgid "Rename"
+msgstr "Renommer"
+
+#. js-lingui-explicit-id
+#: src/lib/equipmentDetail.ts
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Report"
+msgstr "Rapport"
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Report language"
+msgstr "Langue du rapport"
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#. placeholder {0}: backups.retention
+#: src/components/BackupPanel.tsx
+msgid "Retention: {0}"
+msgstr "Rétention : {0}"
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/components/FullInterventionModal.tsx
+msgid "Save the job to attach photos."
+msgstr "Enregistrez l'intervention pour y joindre des photos."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
+msgstr "Sauvegardez ces codes de récupération. Chacun vous connecte une fois si vous perdez votre téléphone. Ils ne sont montrés que maintenant."
+
+#: src/components/LanguageSection.tsx
+msgid "Saved on this device only."
+msgstr "Enregistré sur cet appareil uniquement."
+
+#: src/pages/SpacePage.tsx
+msgid "Saved."
+msgstr "Enregistré."
+
+#: src/pages/ChangePasswordPage.tsx
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SpacePage.tsx
+msgid "Saving..."
+msgstr "Enregistrement..."
+
+#. js-lingui-explicit-id
+#: src/components/FormDialog.tsx
+#: src/components/LogWorkStep2.tsx
+#: src/pages/EquipmentCorrectHoursPage.tsx
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentHoursPage.tsx
+msgid "Saving..."
+msgstr "Enregistrement..."
+
+#. js-lingui-explicit-id
+#: src/components/NavBar.tsx
+#: src/components/TopBarSearch.tsx
+#: src/lib/taskPage.ts
+#: src/pages/SearchPage.tsx
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Second factor"
+msgstr "Deuxième facteur"
+
+#. placeholder {0}: factor.text
+#: src/components/AccountSection.tsx
+msgid "Second factor: <0>{0}</0>"
+msgstr "Deuxième facteur : <0>{0}</0>"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "See all in the history"
+msgstr "Tout voir dans l'historique"
+
+#: src/pages/AgentsPage.tsx
+msgid "Select <0>Add</0>, then <1>Connect</1> if it shows."
+msgstr "Sélectionnez <0>Add</0>, puis <1>Connect</1> si cela s'affiche."
+
+#: src/pages/AgentsPage.tsx
+msgid "Select <0>Connect</0>. When Mistral asks how to sign in, choose <1>HTTP Bearer Token</1> and paste the token."
+msgstr "Sélectionnez <0>Connect</0>. Quand Mistral demande comment se connecter, choisissez <1>HTTP Bearer Token</1> et collez le jeton."
+
+#: src/components/SetAsideFormModal.tsx
+#: src/pages/DashboardPage.tsx
+#: src/pages/TaskPage.tsx
+msgid "Set aside"
+msgstr "Mettre de côté"
+
+#: src/pages/EquipmentDeletePage.tsx
+msgid "Set it out of service"
+msgstr "Le mettre hors service"
+
+#: src/components/CounterQuestionModal.tsx
+msgid "Set it to {startHours}"
+msgstr "Le régler à {startHours}"
+
+#. js-lingui-explicit-id
+#: src/components/NavBar.tsx
+#: src/lib/taskPage.ts
+#: src/pages/DashboardPage.tsx
+#: src/pages/NoSpacePage.tsx
+#: src/pages/SettingsPage.tsx
+msgid "Settings"
+msgstr "Paramètres"
+
+#: src/components/PasswordField.tsx
+msgid "Show"
+msgstr "Afficher"
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Show comments"
+msgstr "Afficher les commentaires"
+
+#: src/pages/DashboardPage.tsx
+msgid "Show late tasks"
+msgstr "Afficher les tâches en retard"
+
+#: src/pages/HistoryPage.tsx
+msgid "Show more"
+msgstr "Afficher plus"
+
+#: src/pages/EquipmentsPage.tsx
+msgid "Show out of service ({count})"
+msgstr "Afficher les hors service ({count})"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Show the icon instead"
+msgstr "Afficher l'icône à la place"
+
+#: src/pages/SettingsPage.tsx
+msgid "Show the tour"
+msgstr "Afficher la visite guidée"
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/EquipmentsPage.tsx
+msgid "Shown in lists and on Home. Defaults to 🔧."
+msgstr "Affiché dans les listes et sur l'accueil. 🔧 par défaut."
+
+#: src/pages/SetPasswordPage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Sign in"
+msgstr "Connexion"
+
+#: src/pages/InvitePage.tsx
+msgid "Sign in and join"
+msgstr "Se connecter et rejoindre"
+
+#: src/components/AccountSection.tsx
+#: src/pages/InvitePage.tsx
+msgid "Sign out"
+msgstr "Déconnexion"
+
+#. placeholder {0}: signedIn.username
+#: src/components/AccountSection.tsx
+msgid "Signed in as <0>{0}</0>"
+msgstr "Connecté en tant que <0>{0}</0>"
+
+#. placeholder {0}: signedIn.username
+#: src/components/AccountSection.tsx
+msgid "Signed in as <0>{0}</0> · admin"
+msgstr "Connecté en tant que <0>{0}</0> · administrateur"
+
+#: src/pages/InvitePage.tsx
+msgid "Signing in..."
+msgstr "Connexion..."
+
+#: src/pages/SignInPage.tsx
+msgid "Signing in…"
+msgstr "Connexion…"
+
+#: src/pages/LogWorkPage.tsx
+msgid "Something else?"
+msgstr "Autre chose ?"
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Sort:"
+msgstr "Tri :"
+
+#: src/components/SpaceSwitcher.tsx
+msgid "Space settings"
+msgstr "Paramètres de l'espace"
+
+#: src/components/SpacesSection.tsx
+#: src/components/SpaceSwitcher.tsx
+#: src/pages/AgentsPage.tsx
+msgid "Spaces"
+msgstr "Espaces"
+
+#. placeholder {0}: backups.status
+#: src/components/BackupPanel.tsx
+msgid "Status: {0}"
+msgstr "État : {0}"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "Stop following the hour meter?"
+msgstr "Ne plus suivre le compteur d'heures ?"
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Subtitle"
+msgstr "Sous-titre"
+
+#: src/components/FullInterventionModal.tsx
+msgid "Task *"
+msgstr "Tâche *"
+
+#. js-lingui-explicit-id
+#: src/lib/search.ts
+#: src/pages/EquipmentReportPage.tsx
+msgid "Tasks"
+msgstr "Tâches"
+
+#: src/components/LogWorkStep2.tsx
+msgid "The date, photos, place, name and this comment go on every job above."
+msgstr "La date, les photos, le lieu, le nom et ce commentaire valent pour chaque intervention ci-dessus."
+
+#: src/pages/AgentsPage.tsx
+msgid "The person who runs this OpenMaintenance turned the connection of AI agents off."
+msgstr "La personne qui gère cette instance OpenMaintenance a désactivé la connexion des agents IA."
+
+#: src/pages/EquipmentCorrectHoursPage.tsx
+msgid "The reading becomes this value, even if it is lower than the current one."
+msgstr "Le relevé prend cette valeur, même si elle est inférieure à l'actuelle."
+
+#: src/pages/AgentsPage.tsx
+msgid "The token is shown only once. Copy it now: leaving this page, or connecting another agent, loses it."
+msgstr "Le jeton n'est montré qu'une seule fois. Copiez-le maintenant : quitter cette page, ou connecter un autre agent, le fait perdre."
+
+#: src/pages/SettingsPage.tsx
+msgid "Theme"
+msgstr "Thème"
+
+#: src/pages/SettingsPage.tsx
+msgid "Third-party licenses"
+msgstr "Licences de tiers"
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "This equipment has tasks with hour-based intervals. Enabling hour meter tracking will link those intervals to the equipment's hour meter."
+msgstr "Cet équipement a des tâches à intervalles en heures. Activer le suivi du compteur d'heures liera ces intervalles au compteur d'heures de l'équipement."
+
+#: src/pages/EquipmentEditPage.tsx
+msgid "This equipment has tasks with hour-based intervals. Turning off hour meter tracking will stop those intervals from counting until it is turned back on."
+msgstr "Cet équipement a des tâches à intervalles en heures. Désactiver le suivi du compteur d'heures arrêtera le décompte de ces intervalles jusqu'à sa réactivation."
+
+#. placeholder {0}: doubt.equipmentName
+#: src/components/ReadingDoubtModal.tsx
+msgid "This job recorded {hours}, the current reading of <0>{0}</0>. The reading may have come from it."
+msgstr "Cette intervention a enregistré {hours}, le relevé actuel de <0>{0}</0>. Ce relevé peut provenir d'elle."
+
+#. placeholder {0}: doubt.equipmentName
+#: src/components/ReadingDoubtModal.tsx
+msgid "This replacement started the counter <0>{0}</0>'s reading, {hours}, was read on."
+msgstr "Le relevé de <0>{0}</0>, {hours}, a été lu sur le compteur mis en service par ce remplacement."
+
+#: src/pages/LogWorkPage.tsx
+msgid "Tick everything you did. You give the date and place once."
+msgstr "Cochez tout ce que vous avez fait. Vous donnez la date et le lieu une seule fois."
+
+#: src/pages/EquipmentReportPage.tsx
+msgid "Title"
+msgstr "Titre"
+
+#: src/pages/HistoryPage.tsx
+msgid "To"
+msgstr "Au"
+
+#: src/pages/NoSpacePage.tsx
+msgid "To join someone else's space, ask one of its owners for an invite link."
+msgstr "Pour rejoindre l'espace de quelqu'un d'autre, demandez à l'un de ses propriétaires un lien d'invitation."
+
+#: src/pages/DashboardPage.tsx
+msgid "To stay on your maintenance programs"
+msgstr "Pour rester à jour dans vos programmes de maintenance"
+
+#: src/pages/AgentsPage.tsx
+msgid "To tell your agents apart, such as Claude or Mistral."
+msgstr "Pour distinguer vos agents, comme Claude ou Mistral."
+
+#. js-lingui-explicit-id
+#: src/components/LoadFailed.tsx
+#: src/pages/LogWorkPage.tsx
+msgid "Try again"
+msgstr "Réessayer"
+
+#: src/pages/LogWorkPage.tsx
+msgid "Trying again..."
+msgstr "Nouvel essai..."
+
+#: src/pages/EquipmentEditPage.tsx
+#: src/pages/SecondFactorPage.tsx
+msgid "Turn off"
+msgstr "Désactiver"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Turn on"
+msgstr "Activer"
+
+#: src/components/AccountSection.tsx
+msgid "Turn on second factor"
+msgstr "Activer le deuxième facteur"
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Turning it off, your password alone signs you in again."
+msgstr "En le désactivant, votre mot de passe seul vous connecte à nouveau."
+
+#. placeholder {0}: space.name
+#: src/pages/SpaceDeletePage.tsx
+msgid "Type {0} to confirm"
+msgstr "Tapez {0} pour confirmer"
+
+#. js-lingui-explicit-id
+#: src/components/Message.tsx
+#: src/pages/LogWorkPage.tsx
+msgid "Undo"
+msgstr "Annuler"
+
+#: src/pages/LogWorkPage.tsx
+msgid "Undoing..."
+msgstr "Annulation..."
+
+#. js-lingui-explicit-id
+#: src/pages/DashboardPage.tsx
+#: src/pages/EquipmentDetailPage.tsx
+msgid "Update"
+msgstr "Mettre à jour"
+
+#: src/pages/EquipmentHoursPage.tsx
+msgid "Update hours"
+msgstr "Mettre à jour les heures"
+
+#: src/pages/EquipmentHoursPage.tsx
+msgid "Updating hours for <0>{name}</0>"
+msgstr "Mise à jour des heures de <0>{name}</0>"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Username"
+msgstr "Nom d'utilisateur"
+
+#: src/pages/InvitePage.tsx
+#: src/pages/SignInPage.tsx
+msgid "Verify"
+msgstr "Vérifier"
+
+#: src/pages/EquipmentDetailPage.tsx
+msgid "What the manufacturer asks for, and how often."
+msgstr "Ce que le fabricant demande, et à quelle fréquence."
+
+#: src/components/FullInterventionModal.tsx
+msgid "What the new or reset counter showed when it started, usually 0."
+msgstr "Ce que le compteur neuf ou réinitialisé affichait à sa mise en service, généralement 0."
+
+#: src/components/TaskFormModal.tsx
+#: src/pages/TaskPage.tsx
+msgid "What to do"
+msgstr "Que faire"
+
+#: src/components/FullInterventionModal.tsx
+msgid "What was done"
+msgstr "Ce qui a été fait"
+
+#: src/components/FullInterventionModal.tsx
+msgid "What was fixed *"
+msgstr "Ce qui a été réparé *"
+
+#: src/components/TaskFormModal.tsx
+msgid "When is it due?"
+msgstr "Quand est-elle due ?"
+
+#: src/components/CounterQuestionModal.tsx
+msgid "Which counter is the reading on?"
+msgstr "Sur quel compteur est le relevé ?"
+
+#: src/components/CounterQuestionModal.tsx
+msgid "Yes, keep {hours}"
+msgstr "Oui, garder {hours}"
+
+#: src/components/SpacesSection.tsx
+msgid "You are not in any space yet."
+msgstr "Vous n'êtes dans aucun espace pour l'instant."
+
+#: src/pages/NoSpacePage.tsx
+msgid "You are not in any space yet. A space holds equipment and their maintenance, shared with the people you invite."
+msgstr "Vous n'êtes dans aucun espace pour l'instant. Un espace réunit les équipements et leur maintenance, partagés avec les personnes que vous invitez."
+
+#: src/pages/InvitePage.tsx
+msgid "You are signed in as <0>{signedInAs}</0>."
+msgstr "Vous êtes connecté en tant que <0>{signedInAs}</0>."
+
+#: src/pages/InvitePage.tsx
+msgid "You are signed in as <0>{signedInAs}</0>. Sign out to use this invite."
+msgstr "Vous êtes connecté en tant que <0>{signedInAs}</0>. Déconnectez-vous pour utiliser cette invitation."
+
+#: src/pages/SecondFactorPage.tsx
+msgid "Your old recovery codes no longer work."
+msgstr "Vos anciens codes de récupération ne fonctionnent plus."

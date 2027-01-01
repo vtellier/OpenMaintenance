@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Icon } from '@/components/icons'
@@ -33,7 +34,7 @@ export function useAddPhotos(owner: Pick<PhotoOwner, 'upload'>, reload: (afterFa
     // Reloaded even when every photo failed: an answer can be lost once the
     // photo is stored (#343). Not when signed out: a read answered 401 leaves
     // the page (#349).
-    if (!reasons.includes(signedOutMessage)) await reload(reasons.length > 0)
+    if (!reasons.includes(signedOutMessage())) await reload(reasons.length > 0)
     input.value = ''
   }
 
@@ -47,7 +48,7 @@ export function AddPhotos({ adding, refusals, onChange }: ReturnType<typeof useA
       {refusals.map((reason, i) => <div key={`${i}-${reason}`} className="flash flash--error">{reason}</div>)}
       <label className="photo-add">
         <Icon name="plus" />
-        {adding === null ? 'Add a photo' : addingText(adding)}
+        {adding === null ? i18n._('Add a photo') : addingText(adding)}
         <input type="file" accept="image/*" multiple className="visually-hidden" onChange={onChange} disabled={adding !== null} />
       </label>
     </>

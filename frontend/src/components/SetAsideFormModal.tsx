@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -49,7 +51,7 @@ export function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalP
     setError(null)
     const result = await saveSetAside(task.id, toSetAsideInput(form), taskApi)
     if (result.task == null) {
-      setError(result.failure ?? 'Failed to set the task aside')
+      setError(result.failure ?? i18n._('Failed to set the task aside'))
       setSaving(false)
       return
     }
@@ -58,10 +60,10 @@ export function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalP
 
   return (
     <FormDialog
-      title="Set aside"
+      title={t`Set aside`}
       initialValues={initialForm}
       values={form}
-      saveLabel="Save"
+      saveLabel={i18n._('Save')}
       saveDisabled={!canSaveSetAside(form, now)}
       onSave={onSave}
       saving={saving}
@@ -70,7 +72,7 @@ export function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalP
       <p className="form-field__hint">{setAsideLead(task.name ?? '')}</p>
       {error && <div className="flash flash--error">{error}</div>}
       <fieldset className="form-field form-field--choices">
-        <legend className="form-field__label">What does it need first?</legend>
+        <legend className="form-field__label">{i18n._('What does it need first?')}</legend>
         {SET_ASIDE_REASONS.map(reason => (
           <label key={reason} className="form-field__checkbox-label">
             <input type="radio" name="set-aside-reason" value={reason} checked={form.reason === reason} onChange={() => set({ reason })} /> {reasonLabel(reason)}
@@ -78,11 +80,11 @@ export function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalP
         ))}
       </fieldset>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="set-aside-note">Who or what</label>
+        <label className="form-field__label" htmlFor="set-aside-note">{i18n._('Who or what')}</label>
         <input
           id="set-aside-note"
           maxLength={100}
-          placeholder="Optional, such as Rigger or Spring haul-out"
+          placeholder={i18n._('Optional, such as Rigger or Spring haul-out')}
           value={form.note}
           onChange={e => set({ note: e.target.value })}
           aria-invalid={noteError ? 'true' : undefined}
@@ -91,7 +93,7 @@ export function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalP
         {noteError && <p className="form-field__error" id="set-aside-note-error">{noteError}</p>}
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="set-aside-until">Bring it back on</label>
+        <label className="form-field__label" htmlFor="set-aside-until">{i18n._('Bring it back on')}</label>
         <input
           id="set-aside-until"
           type="date"
@@ -99,7 +101,7 @@ export function SetAsideFormModal({ task, onClose, onSaved }: SetAsideFormModalP
           value={form.until}
           onChange={e => set({ until: e.target.value })}
         />
-        <p className="form-field__hint">Without a date, it stays there until you bring it back.</p>
+        <p className="form-field__hint">{i18n._('Without a date, it stays there until you bring it back.')}</p>
       </div>
     </FormDialog>
   )

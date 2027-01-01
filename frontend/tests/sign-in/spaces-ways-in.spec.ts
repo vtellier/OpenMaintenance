@@ -166,14 +166,14 @@ test('the switcher opens the same section in the other space, or its Dashboard f
   // On a phone the switcher is the title of Home's header only: the other
   // pages do not show it (doc/gui/navigation.md, "The space switcher").
   // From 1024 px up it is in the top bar.
-  const switcher = page.getByRole('button', { name: 'Switch Alpha' })
+  const switcher = page.getByRole('button', { name: 'Switch Alpha', exact: true })
   if (mobile) {
     await expect(switcher).toHaveCount(0)
     await page.goto(`/s/${alpha}/`)
-    await expect(page.locator('.home-header').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
+    await expect(page.locator('.home-header').getByRole('button', { name: 'Switch Alpha', exact: true })).toBeVisible()
     await expect(page.locator('.navbar-mobile').locator('.space-switcher')).toHaveCount(0)
   } else {
-    await expect(page.locator('.navbar-desktop').getByRole('button', { name: 'Switch Alpha' })).toBeVisible()
+    await expect(page.locator('.navbar-desktop').getByRole('button', { name: 'Switch Alpha', exact: true })).toBeVisible()
   }
   await switcher.click()
   const menu = page.locator('.space-switcher__menu')
@@ -186,31 +186,31 @@ test('the switcher opens the same section in the other space, or its Dashboard f
   if (mobile) {
     await expect(page).toHaveURL(`/s/${beta}/`)
     // On a phone the switcher is the header's title; the plain name is hidden.
-    await expect(page.locator('.home-header').getByRole('button', { name: 'Switch Beta' })).toBeVisible()
+    await expect(page.locator('.home-header').getByRole('button', { name: 'Switch Beta', exact: true })).toBeVisible()
   } else {
     await expect(page).toHaveURL(`/s/${beta}/equipments`)
     await expect(page.getByRole('heading', { name: 'Equipment', exact: true, level: 1 })).toBeVisible()
     await expect(page.getByText('Switch Alpha Winch')).toHaveCount(0)
   }
-  await expect(page.getByRole('button', { name: 'Switch Beta' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Switch Beta', exact: true })).toBeVisible()
 
   // From a page about one thing, the other space's Home. On a phone no
   // equipment page shows the switcher, so the switch is made from Home.
   await page.goto(`/s/${alpha}/equipments/${winch.id}`)
   if (mobile) {
-    await expect(page.getByRole('button', { name: 'Switch Alpha' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Switch Alpha', exact: true })).toHaveCount(0)
     await page.goto(`/s/${alpha}/`)
   }
-  await page.getByRole('button', { name: 'Switch Alpha' }).click()
+  await page.getByRole('button', { name: 'Switch Alpha', exact: true }).click()
   await page.locator('.space-switcher__menu').getByRole('link', { name: 'Switch Beta' }).click()
   await expect(page).toHaveURL(`/s/${beta}/`)
 
   // Escape and a click outside close the menu.
-  await page.getByRole('button', { name: 'Switch Beta' }).click()
+  await page.getByRole('button', { name: 'Switch Beta', exact: true }).click()
   await expect(page.locator('.space-switcher__menu')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.locator('.space-switcher__menu')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Switch Beta' }).click()
+  await page.getByRole('button', { name: 'Switch Beta', exact: true }).click()
   const size = page.viewportSize()!
   await page.mouse.click(size.width - 5, size.height / 2)
   await expect(page.locator('.space-switcher__menu')).toHaveCount(0)

@@ -47,5 +47,5 @@ test('Dashboard Done defaults to the local date, not the UTC date', async ({ pag
   await page.waitForURL(/\/s\/my-space\/$/)
 
   await page.goto(`/s/my-space/equipments/${eq.id}/history`)
-  await expect(page.locator('.history-item__date').filter({ hasText: '22 Jun' })).toHaveCount(1)
+  await expect(page.locator('.history-item__date').filter({ hasText: 'Jun 22' })).toHaveCount(1)
 })

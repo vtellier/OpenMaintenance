@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { AccountsApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { AuthPage } from '@/components/AuthPage'
@@ -78,7 +80,7 @@ export function SignInPage() {
       // The pending session is gone: back to the password, as a reload does.
       setAskingCode(false)
       setForm(f => ({ ...f, password: '' }))
-      setError(codeStepExpiredMessage)
+      setError(codeStepExpiredMessage())
       setSigningIn(false)
       return
     }
@@ -88,16 +90,16 @@ export function SignInPage() {
   }
 
   if (checking) {
-    return <AuthPage><p className="page__empty">Loading...</p></AuthPage>
+    return <AuthPage><p className="page__empty"><Trans>Loading...</Trans></p></AuthPage>
   }
 
   if (askingCode) {
     return (
       <AuthPage>
         <form onSubmit={onVerify}>
-          <p className="auth-card__note">Enter the 6-digit code from your authenticator app.</p>
+          <p className="auth-card__note"><Trans>Enter the 6-digit code from your authenticator app.</Trans></p>
           <div className="form-field">
-            <label className="form-field__label" htmlFor="sign-in-code">Code</label>
+            <label className="form-field__label" htmlFor="sign-in-code"><Trans>Code</Trans></label>
             <input
               id="sign-in-code"
               type="text"
@@ -111,12 +113,12 @@ export function SignInPage() {
             />
           </div>
           <button type="submit" className="button button--main auth-card__submit" disabled={signingIn || code === ''}>
-            {signingIn ? 'Checking…' : 'Verify'}
+            {signingIn ? <Trans>Checking…</Trans> : <Trans>Verify</Trans>}
           </button>
           {error && <div className="flash flash--error" role="alert">{error}</div>}
         </form>
-        <p className="auth-card__note">Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance.</p>
-        <button type="button" className="button button--text" onClick={() => { setAskingCode(false); setError(null) }}>&larr; Back</button>
+        <p className="auth-card__note"><Trans>Lost your phone? Enter one of your recovery codes instead. If you have none left, ask the person who runs this OpenMaintenance.</Trans></p>
+        <button type="button" className="button button--text" onClick={() => { setAskingCode(false); setError(null) }}><Trans>&larr; Back</Trans></button>
       </AuthPage>
     )
   }
@@ -125,7 +127,7 @@ export function SignInPage() {
     <AuthPage>
       <form onSubmit={onSubmit}>
         <div className="form-field">
-          <label className="form-field__label" htmlFor="sign-in-username">Username</label>
+          <label className="form-field__label" htmlFor="sign-in-username"><Trans>Username</Trans></label>
           <input
             id="sign-in-username"
             type="text"
@@ -138,13 +140,13 @@ export function SignInPage() {
             autoFocus
           />
         </div>
-        <PasswordField label="Password" value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="current-password" reveal />
+        <PasswordField label={i18n._('Password')} value={form.password} onChange={value => setForm(f => ({ ...f, password: value }))} autoComplete="current-password" reveal />
         <button type="submit" className="button button--main auth-card__submit" disabled={signingIn}>
-          {signingIn ? 'Signing in…' : 'Sign in'}
+          {signingIn ? <Trans>Signing in…</Trans> : <Trans>Sign in</Trans>}
         </button>
         {error && <div className="flash flash--error" role="alert">{error}</div>}
       </form>
-      <p className="auth-card__note">Forgot your password? Ask the person who runs this OpenMaintenance.</p>
+      <p className="auth-card__note"><Trans>Forgot your password? Ask the person who runs this OpenMaintenance.</Trans></p>
     </AuthPage>
   )
 }

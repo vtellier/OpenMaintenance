@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { canSave, formTitle, hoursWarning, prefill, questionAfterSave, showsHours, toRequest } from '@/lib/interventionForm'
 import { counterHint, replacedEquipmentIds, replacementsOf } from '@/lib/meterReplacement'
 import { readingDoubt, stillAsked } from '@/lib/readingDoubt'
@@ -28,7 +30,7 @@ describe('the replacements of an equipment', () => {
 
 describe('the counter hint', () => {
   it('names the replacement that ends the counter period of the date', () => {
-    expect(counterHint(ctx.interventions, 1, '2014-05-26')).toBe('Reading of the hour meter in use on that date, replaced on 27 May 2014 at 1,434 h.')
+    expect(counterHint(ctx.interventions, 1, '2014-05-26')).toBe('Reading of the hour meter in use on that date, replaced on May 27, 2014 at 1,434\u00A0h.')
   })
 
   it('is not there from the day of the last replacement, on another equipment, or with no date', () => {
@@ -75,7 +77,7 @@ describe('the form in replacement mode', () => {
   it('never warns that the reading is lower than the current one', () => {
     expect(hoursWarning({ ...opened, hours: 5 }, ctx)).toBeNull()
     expect(hoursWarning({ equipmentId: 1, hours: 5, date: '2013-01-01' }, ctx)).toBeNull()
-    expect(hoursWarning({ equipmentId: 1, hours: 5, date: '2015-01-01' }, ctx)).toContain('1,491 h')
+    expect(hoursWarning({ equipmentId: 1, hours: 5, date: '2015-01-01' }, ctx)).toContain('1,491\u00a0h')
   })
 })
 
@@ -139,7 +141,27 @@ describe('the task export', () => {
   it('labels the next due hours of the export as a total', () => {
     const tasks = [{ id: 10, name: 'Oil', nextDueHours: 3000 }]
     const markdown = (interventions: typeof ctx.interventions) => buildTasksMarkdown({ equipment: engine, tasks, interventions, exportedOn: '2026-12-23' })
-    expect(markdown(ctx.interventions)).toContain('| 3,000 h total |')
-    expect(markdown([newOil])).toContain('| 3,000 h |')
+    expect(markdown(ctx.interventions)).toContain('| 3,000\u00a0h total |')
+    expect(markdown([newOil])).toContain('| 3,000\u00a0h |')
+  })
+})
+
+describe('the counter hint resolves when called, so a language change changes it', () => {
+  const FR = {
+    'Reading of the hour meter in use on that date, replaced on {date} at {hours}.':
+      'Lecture du compteur horaire en usage à cette date, remplacé le {date} à {hours}.',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the hint with its values inside', () => {
+    expect(counterHint(ctx.interventions, 1, '2014-05-26'))
+      .toBe('Lecture du compteur horaire en usage à cette date, remplacé le 27 mai 2014 à 1\u202f434\u00a0h.')
   })
 })

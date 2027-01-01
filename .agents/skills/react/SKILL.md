@@ -34,6 +34,7 @@ Where to look for working code:
 | `src/hooks/use<Name>.ts` | A hook that two or more components share (`useNewSpace`: the New space dialog and Create your first space; `useEscapeToClose`: the switcher's menu and a member's menu). A hook one component uses stays in that component's file |
 | `src/lib/*.ts` | The rules, plain TypeScript with no React import, each with a `*.test.ts` |
 | `src/theme.ts`, `src/api/config.ts` | Browser helpers that hold no rule: the theme in `localStorage` and on `<html>`, the API client's base path |
+| `src/activateLocale.ts` | Browser helper that holds no rule: loads the language's catalog, activates the locale and sets `<html lang>` |
 | `src/download.ts` | Browser helper that holds no rule: hands a Markdown text to the user as a file (the export's fallback) |
 | `src/style.css` | The one global stylesheet |
 | `generated/api/` | The API client generated from `backend/api/openapi.yaml` (never edit) |
@@ -260,10 +261,10 @@ From `EquipmentHoursPage.tsx`:
 
 `IconPicker` renders `<emoji-picker>`, the custom element of `emoji-picker-element`, defined by `import 'emoji-picker-element'`. React 19 supports custom elements (react.dev, "Custom HTML elements"):
 
-- **Attributes or properties.** React sets a prop as a property when the element's class has a property of that name once constructed, and as an attribute otherwise. `data-source` is no property (the property is `dataSource`), so `data-source={emojiDataUrl}` is written as the attribute, and the element reads it through `observedAttributes`.
+- **Attributes or properties.** React sets a prop as a property when the element's class has a property of that name once constructed, and as an attribute otherwise. `data-source` is no property (the property is `dataSource`), so `data-source={picker.dataSource}` is written as the attribute, and the element reads it through `observedAttributes`.
 - **Events.** A custom element's `CustomEvent` is listened to with `on` followed by the event's name, its case and dashes kept: `onemoji-click={onEmojiClick}` for `emoji-click`. React adds the listener to the element, and swaps it when the handler changes.
 - **Types.** TSX knows no custom tag. Declare it once, in the file of the component that renders it, by augmenting `JSX.IntrinsicElements` in `declare module 'react'` (see `IconPicker.tsx`), and type the event with the library's own type (`EmojiClickEvent` from `emoji-picker-element/shared`).
-- **Data offline.** The emoji data is bundled (`emoji-picker-element-data/…/data.json?url`), so the picker never fetches the default CDN: the suite blocks any request that leaves `localhost`.
+- **Data offline.** The emoji data of each language is bundled (`emoji-picker-element-data/…/data.json?url`, chosen with the labels in `src/lib/emojiPicker.ts`), so the picker never fetches the default CDN: the suite blocks any request that leaves `localhost`.
 - The grid lives in the element's shadow DOM, which `style.css` and the specs do not reach: `style.css` themes it through its CSS variables, and the specs use the Reset button.
 
 ## Modals
@@ -335,3 +336,135 @@ A number on the left of `&&` renders when it is `0`. Write a boolean: `{items.le
 - React docs: https://react.dev/learn ("Synchronizing with Effects", "You Might Not Need an Effect", "Keeping Components Pure")
 - The hooks rules: https://react.dev/reference/eslint-plugin-react-hooks
 - The Playwright skill, for the suite and its fixture: [`.agents/skills/non-regression-test/SKILL.md`](../non-regression-test/SKILL.md)
+
+## Internationalization (i18n) with Lingui
+
+OpenMaintenance uses [Lingui 6](https://lingui.dev) with Vite's native macro transform for translations. English is the source language; French and Spanish are in PO catalogs. **All user-facing text must be translatable.**
+
+### Adding translatable text
+
+#### In JSX (components and pages)
+
+Use the `<Trans>` macro from `@lingui/react/macro` for JSX content:
+
+```tsx
+import { Trans } from '@lingui/react/macro'
+
+// Simple text
+<h1><Trans>Dashboard</Trans></h1>
+
+// With placeholders (ICU MessageFormat)
+<p><Trans>Hello, {name}!</Trans></p>
+
+// With explicit plural forms
+<p>
+  <Trans>{count, plural, one {{amount} item} other {{amount} items}}</Trans>
+</p>
+```
+
+#### In plain TypeScript/JavaScript
+
+Use `i18n._()` from `@lingui/core` for non-JSX strings:
+
+```ts
+import { i18n } from '@lingui/core'
+
+// Simple message
+const title = i18n._('Delete equipment')
+
+// With placeholders
+const message = i18n._('Delete {0}?', { 0: equipmentName })
+```
+
+#### In lib modules
+
+For rules in `src/lib/`, use `i18n._()`:
+
+```ts
+import { i18n } from '@lingui/core'
+
+export function equipmentLoadError(err: unknown): string {
+  return i18n._('Failed to load equipment: {0}', { 0: String(err) })
+}
+```
+
+### Numbers and dates in messages
+
+Every number, date, hour and file size comes from `@/lib/locale`, passed to the message as a value. Never write `#` in a plural: Lingui formats it with `i18n.locale` itself, which skips the rule for a pair `Intl` does not know (French with the United States would read "12 500" where the rest of the screen reads "12,500"). Pass the formatted count as `{amount}`; in `lib/durationText.ts`, `counted()` gives both `count` and `amount`:
+
+```ts
+i18n._('{count, plural, one {{amount} day ago} other {{amount} days ago}}', counted(days))
+```
+
+### Extracting and updating translations
+
+After adding or changing messages:
+
+```bash
+cd frontend
+pnpm lingui:extract   # Extract messages from source to src/locales/{locale}/messages.po
+pnpm lingui:compile   # Compile PO catalogs to TypeScript for runtime
+pnpm lingui:check     # Verify catalogs are in sync with code (runs in CI)
+```
+
+The extractor writes English source messages to `src/locales/en/messages.po` and preserves translations in `fr/messages.po` and `es/messages.po`.
+
+### Catalog structure
+
+```
+frontend/src/locales/
+├── en/
+│   └── messages.po    # Source language (English), auto-updated
+├── fr/
+│   └── messages.po    # French translations
+└── es/
+    └── messages.po    # Spanish translations
+```
+
+### ICU MessageFormat
+
+Lingui uses [ICU MessageFormat](https://formatjs.io/docs/core-concepts/icu-syntax/) for plurals and selectors:
+
+- **Plurals:** `{count, plural, one {{amount} item} other {{amount} items}}`, with `amount` the formatted count: never `#`
+- **Select:** `{gender, select, male {He} female {She} other {They}}`
+
+French and Spanish require a third plural form "many" for millions.
+
+### Adding context for translators
+
+Use `/* lingui-set */` directives:
+
+```tsx
+// lingui-set context="equipment" comment="Equipment detail page headings"
+import { Trans } from '@lingui/react/macro'
+
+<h1><Trans>Equipment details</Trans></h1>
+```
+
+### Important rules
+
+1. **Never concatenate strings** — each sentence must be one translatable unit:
+   ```tsx
+   // ❌ Bad: "Save " + name
+   // ✅ Good: <Trans>Save {name}</Trans>
+   ```
+
+2. **Never embed HTML in messages** — use React components:
+   ```tsx
+   // ❌ Bad: i18n._('Click <strong>here</strong>')
+   // ✅ Good: <Trans>Click <strong>here</strong></Trans>
+   ```
+
+3. **Use explicit IDs for messages referenced by tests**
+
+4. **Run `pnpm lingui:check` before committing** — CI fails if catalogs are out of sync
+
+### Testing i18n
+
+Unit tests test i18n-aware functions through their public API. The Playwright configs (`playwright.config.ts`, `playwright.sign-in.config.ts`) set the browser language to `en-US`; a spec picks another one with `test.use({ locale })`.
+
+### References
+
+- [Lingui installation guide](https://lingui.dev/installation)
+- [ICU MessageFormat guide](https://lingui.dev/guides/message-format)
+- [Message extraction](https://lingui.dev/guides/message-extraction)

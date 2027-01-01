@@ -29,6 +29,7 @@ export default defineConfig({
   globalSetup: './tests/global-setup.ts',
   use: {
     baseURL: APP_URL,
+    locale: 'en-US',
     trace: 'retain-on-failure',
   },
   // An external server is never started nor reused here: whoever set

@@ -1,4 +1,6 @@
+import { i18n } from '@lingui/core'
 import type { Task } from '@generated/api/models/Task'
+import { tasksMayBeOverdueText } from '@/lib/dueText'
 import { byUrgency } from '@/lib/urgency'
 
 // The Tasks that may be overdue block of Home (doc/gui/dashboard.md, "Tasks
@@ -28,7 +30,7 @@ export function mayBeOverdueTasks<T extends IncompleteTask>(tasks: T[]): T[] {
 
 /** The block's title: "1 task may be overdue", "3 tasks may be overdue". */
 export function mayBeOverdueTitle(count: number): string {
-  return count === 1 ? '1 task may be overdue' : `${count} tasks may be overdue`
+  return tasksMayBeOverdueText(count)
 }
 
 /** How many of the block's tasks are named as links, the rest counting as "and N more". */
@@ -44,12 +46,12 @@ export function mayBeOverdueMissingText(tasks: readonly Pick<Task, 'missing'>[])
   if (codes.size === 1) {
     switch ([...codes][0]) {
       case 'date_baseline':
-        return "The app doesn't know when they were last done."
+        return i18n._("The app doesn't know when they were last done.")
       case 'expiry_date':
-        return "The app doesn't know their expiry date."
+        return i18n._("The app doesn't know their expiry date.")
       case 'hours_reading':
-        return "The app doesn't know the hour meter's reading."
+        return i18n._("The app doesn't know the hour meter's reading.")
     }
   }
-  return 'The app needs a date or a reading to follow them.'
+  return i18n._('The app needs a date or a reading to follow them.')
 }

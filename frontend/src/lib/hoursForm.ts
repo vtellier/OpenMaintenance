@@ -1,9 +1,11 @@
+import { i18n } from '@lingui/core'
 import { EquipmentHoursCorrectionInput } from '@generated/api/models/EquipmentHoursCorrectionInput'
 import { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
+import { sameNumberText } from '@/lib/durationText'
 import { extractErrorMessage, formatHours } from '@/lib/format'
 import type { ReadingField } from '@/lib/readingChanged'
 import { EquipmentRow } from '@/lib/rows'
-import { relativeTime } from '@/lib/timestamp'
+import { ageSince } from '@/lib/timestamp'
 import type { Timestamp } from '@/lib/timestamp'
 
 // The two hour-meter forms: "Update hours", which only moves the reading up
@@ -27,7 +29,7 @@ export function prefilledReading(search: string): number | null {
 
 /** Correct reading's "Current reading": the reading, or "No reading" when there is none. */
 export function currentReadingText(hours: number | null | undefined): string {
-  return hours == null ? 'No reading' : formatHours(hours)
+  return hours == null ? i18n._('No reading') : formatHours(hours)
 }
 
 /** An hour-meter reading as typed, in every form that asks for one: null while the field is empty, never an invented 0. */
@@ -55,7 +57,7 @@ export async function saveCorrection(hours: number, equipmentId: number, api: Ho
     await api.correctEquipmentHours({ id: equipmentId, equipmentHoursCorrectionInput: { hours } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to correct the reading')
+    return extractErrorMessage(err, i18n._('Failed to correct the reading'))
   }
 }
 
@@ -81,7 +83,7 @@ export function hoursUpdateFormOf(eq: Pick<EquipmentRow, 'hours'>): HoursUpdateV
  */
 export function readingNowText(hours: number | null, hoursUpdatedAt: Timestamp): string | null {
   if (hours == null) return null
-  return `${formatHours(hours)}, read ${relativeTime(hoursUpdatedAt)}. If it has not run since, save the same number.`
+  return sameNumberText(formatHours(hours), ageSince(hoursUpdatedAt))
 }
 
 /**
@@ -111,6 +113,6 @@ export async function saveHoursUpdate(form: HoursUpdateValues & { newHours: numb
     await api.updateEquipmentHours({ id: equipmentId, equipmentHoursInput: { hours: form.newHours } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to update hour meter')
+    return extractErrorMessage(err, i18n._('Failed to update hour meter'))
   }
 }

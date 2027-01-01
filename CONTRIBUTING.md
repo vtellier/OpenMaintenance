@@ -82,6 +82,78 @@ Put each test next to the module it covers, named `<module>.test.ts` (e.g. `src/
 | Check the backend dependencies for vulnerabilities | `make vulncheck` | repo root |
 | Check the frontend dependencies for vulnerabilities | `make audit-frontend` | repo root |
 
+## Translations (i18n)
+
+OpenMaintenance uses [Lingui 6](https://lingui.dev) with Vite's native macro transform for internationalization. English is the source language; French and Spanish translations live in PO catalog files.
+
+### Adding or changing a translatable text
+
+1. **In React components (JSX):** Use the `<Trans>` macro from `@lingui/react/macro`:
+   ```tsx
+   import { Trans } from '@lingui/react/macro'
+   
+   <h1><Trans>Dashboard</Trans></h1>
+   ```
+
+2. **In plain JavaScript/TypeScript:** Use the `i18n._()` method from `@lingui/core`:
+   ```ts
+   import { i18n } from '@lingui/core'
+   
+   const title = i18n._('Delete {0}?', { 0: space.name })
+   ```
+
+3. **For messages with placeholders (ICU MessageFormat):**
+   ```tsx
+   import { Trans } from '@lingui/react/macro'
+   
+   <Trans>{count} item</Trans>
+   // or with explicit plural forms:
+   <Trans>{count, plural, one {# item} other {# items}}</Trans>
+   ```
+
+4. **For explicit message IDs:**
+   ```tsx
+   import { t } from '@lingui/core/macro'
+   
+   const msg = t({ id: 'confirm.delete', message: 'Are you sure?' })
+   ```
+
+### Extracting and updating catalogs
+
+After adding or changing messages in the code:
+
+```bash
+cd frontend
+pnpm lingui:extract   # Extract messages from source files to PO catalogs
+pnpm lingui:compile   # Compile PO catalogs to TypeScript/JSON for runtime
+```
+
+The extractor writes messages to `src/locales/{locale}/messages.po`:
+- `en/messages.po` — source language (English), auto-populated from code
+- `fr/messages.po` — French translations
+- `es/messages.po` — Spanish translations
+
+### Verifying catalogs are in sync
+
+```bash
+pnpm lingui:check    # Fails if catalogs are not up to date with code
+```
+
+This runs in CI to prevent half-translated releases.
+
+### Lingui configuration
+
+The Vite plugin with native macro transform is configured in `frontend/vite.config.ts`. The Lingui configuration lives in `frontend/lingui.config.js`. Only the detected language is loaded at runtime, so the content security policy is unchanged.
+
+### Translator workflow
+
+PO files can be opened directly in standard translation tools (Poedit, Lokalise, Crowdin, etc.). Translators only need to edit the `.po` files; they never touch the source code. Each message in the PO file includes:
+- `msgid` — the source language message (English)
+- `msgstr` — the translation
+- Context from `/* lingui-set */` directives or `comment` in message descriptors
+
+See the [Lingui documentation](https://lingui.dev) for the full message format reference (ICU MessageFormat).
+
 `make seed` only runs on an empty database. If the database already holds an equipment or a group, it creates nothing and exits with an error. To start again, stop the backend, delete its database file (`database.path` in `config.yaml`, `./maintenance.db` by default), and start it again.
 
 ## Repository structure
@@ -93,6 +165,7 @@ OpenMaintenance/
 │   ├── cmd/                  # seed (demo data), vulncheck (dependency check)
 │   ├── internal/
 │   │   ├── accounts/         # Account rules: username, password, hashing, guess limiter
+│   │   ├── apierror/         # Coded refusals: code, params, English sentence
 │   │   ├── attachments/      # Documents and photos: rows and files
 │   │   ├── cli/              # Server commands: `account …`
 │   │   ├── clientip/         # Client IP and HTTPS, through trusted proxies only

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import { ResponseError } from '@generated/api/runtime'
 import { formatFileSize, formatHours, interventionReadingsText, responseOf, serverUnreachableMessage } from '@/lib/format'
 
@@ -8,32 +10,32 @@ describe('formatFileSize', () => {
   })
 
   it('shows bytes below 1 KB', () => {
-    expect(formatFileSize(0)).toBe('0 B')
-    expect(formatFileSize(1023)).toBe('1023 B')
+    expect(formatFileSize(0)).toBe('0\u00a0B')
+    expect(formatFileSize(1023)).toBe('1,023\u00a0B')
   })
 
   it('shows one decimal below 10 KB and whole kilobytes above', () => {
-    expect(formatFileSize(1024)).toBe('1.0 KB')
-    expect(formatFileSize(1536)).toBe('1.5 KB')
-    expect(formatFileSize(10 * 1024)).toBe('10 KB')
-    expect(formatFileSize(500 * 1024)).toBe('500 KB')
+    expect(formatFileSize(1024)).toBe('1.0\u00a0KB')
+    expect(formatFileSize(1536)).toBe('1.5\u00a0KB')
+    expect(formatFileSize(10 * 1024)).toBe('10\u00a0KB')
+    expect(formatFileSize(500 * 1024)).toBe('500\u00a0KB')
   })
 
   it('shows one decimal below 10 MB and whole megabytes above', () => {
-    expect(formatFileSize(1024 * 1024)).toBe('1.0 MB')
-    expect(formatFileSize(5.5 * 1024 * 1024)).toBe('5.5 MB')
-    expect(formatFileSize(25 * 1024 * 1024)).toBe('25 MB')
+    expect(formatFileSize(1024 * 1024)).toBe('1.0\u00a0MB')
+    expect(formatFileSize(5.5 * 1024 * 1024)).toBe('5.5\u00a0MB')
+    expect(formatFileSize(25 * 1024 * 1024)).toBe('25\u00a0MB')
   })
 
   it('shows a size that rounds to 1024 KB as 1.0 MB', () => {
     // 1 048 575 B is 1023.999 KB: rounding reaches the unit boundary.
-    expect(formatFileSize(1048575)).toBe('1.0 MB')
+    expect(formatFileSize(1048575)).toBe('1.0\u00a0MB')
   })
 
   it('shows whole units when rounding carries the size to 10', () => {
     // 10 239 B is 9.999 KB, and 10 MiB - 1 KiB is 9.999 MB.
-    expect(formatFileSize(10239)).toBe('10 KB')
-    expect(formatFileSize(10 * 1024 * 1024 - 1024)).toBe('10 MB')
+    expect(formatFileSize(10239)).toBe('10\u00a0KB')
+    expect(formatFileSize(10 * 1024 * 1024 - 1024)).toBe('10\u00a0MB')
   })
 })
 
@@ -44,20 +46,18 @@ describe('formatHours', () => {
   })
 
   it('rounds to whole hours', () => {
-    expect(formatHours(0)).toBe('0 h')
-    expect(formatHours(12.4)).toBe('12 h')
-    expect(formatHours(12.5)).toBe('13 h')
+    expect(formatHours(0)).toBe('0\u00a0h')
+    expect(formatHours(12.4)).toBe('12\u00a0h')
+    expect(formatHours(12.5)).toBe('13\u00a0h')
   })
 
-  it("groups thousands with the runtime locale's separator", () => {
-    // The separator depends on the locale (1,235 / 1 235 / 1.235), so the
-    // expectation is built with the same locale rather than hard-coded.
-    expect(formatHours(1234.6)).toBe(`${new Intl.NumberFormat().format(1235)} h`)
+  it("groups thousands with the region's separator", () => {
+    expect(formatHours(1234.6)).toBe('1,235\u00a0h')
   })
 })
 
 describe('interventionReadingsText: the reading of a row', () => {
-  const h = (n: number) => `${new Intl.NumberFormat().format(n)} h`
+  const h = (n: number) => `${new Intl.NumberFormat('en-US').format(n)}\u00a0h`
 
   it('is empty with no reading', () => {
     expect(interventionReadingsText({})).toBe('')
@@ -84,6 +84,20 @@ describe('interventionReadingsText: the reading of a row', () => {
   })
 })
 
+describe('the readings with the total are one message', () => {
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: { '{readings} (total {hours})': '{readings} (au total {hours})' } })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves in the language in use', () => {
+    expect(interventionReadingsText({ hoursAt: 2, hoursTotal: 1436 }, true)).toBe(`${formatHours(2)} (au total ${formatHours(1436)})`)
+  })
+})
+
 describe('responseOf', () => {
   it('is the answer an error of the generated client carries', () => {
     const response = new Response('{}', { status: 500 })
@@ -99,6 +113,6 @@ describe('responseOf', () => {
 
 describe('serverUnreachableMessage', () => {
   it('says the OpenMaintenance server could not be reached', () => {
-    expect(serverUnreachableMessage).toBe('⚠ Could not reach the OpenMaintenance server.')
+    expect(serverUnreachableMessage()).toBe('⚠ Could not reach the OpenMaintenance server.')
   })
 })

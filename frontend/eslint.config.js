@@ -14,6 +14,7 @@ import tseslint from 'typescript-eslint'
 export default defineConfig([
   {
     files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/locales/**'],
     languageOptions: { parser: tseslint.parser },
     plugins: { 'react-hooks': reactHooks },
     rules: {

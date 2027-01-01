@@ -2,7 +2,9 @@ import type { Space } from '@generated/api/models/Space'
 import type { SpaceDrawing } from '@generated/api/models/SpaceDrawing'
 import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import type { UpdateSpaceRequest } from '@generated/api/models/UpdateSpaceRequest'
+import { i18n } from '@lingui/core'
 import { failureOf } from '@/lib/accountFailure'
+import { addressTakenText } from '@/lib/refusals'
 import { isSpaceSettingsPage, parseSpaceAddress } from '@/lib/spaceAddress'
 
 // The space page's name and address, and which screen a space's own address
@@ -27,7 +29,9 @@ export function isOwner(space: Pick<Space, 'role'>): boolean {
 }
 
 /** The rules of an address, which the browser checks before sending and the server checks again. */
-export const addressHint = '2 to 40 characters: a–z, 0–9 and -, not at the start or the end.'
+export function addressHint(): string {
+  return i18n._('2 to 40 characters: a–z, 0–9 and -, not at the start or the end.')
+}
 
 export function isValidSlug(slug: string): boolean {
   return /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/.test(slug)
@@ -55,7 +59,7 @@ export function canSaveSpace(saved: Space, form: SpaceForm): boolean {
 export function addressWarning(saved: Space, form: SpaceForm): string | null {
   return form.slug === saved.slug
     ? null
-    : "Links to this space's pages will stop working. Links to an equipment keep working."
+    : i18n._("Links to this space's pages will stop working. Links to an equipment keep working.")
 }
 
 /** The part of the generated SpacesApi that renames a space and changes its address. */
@@ -78,11 +82,14 @@ export async function saveSpace(slug: string, form: SpaceForm, api: SpaceUpdater
   try {
     return { space: await api.updateSpace({ slug, updateSpaceRequest: { name: form.name.trim(), slug: form.slug, drawing: form.drawing } }) }
   } catch (err: unknown) {
-    const failure = await failureOf(err, { fallback: 'Could not save the space. Try again.' })
+    const failure = await failureOf(err, { fallback: i18n._('Could not save the space. Try again.') })
     if (failure.status === 403) return { lost: 'not-owner' }
     if (failure.status === 404) return { lost: 'not-found' }
-    if (failure.status === 409) return { field: 'address', error: 'This address is taken.' }
-    if (failure.status === 400) return { field: /^name\b/i.test(failure.message) ? 'name' : 'address', error: failure.message }
+    if (failure.status === 409) return { field: 'address', error: addressTakenText() }
+    if (failure.status === 400) {
+      const aboutName = failure.code?.startsWith('space_name_') ?? /^name\b/i.test(failure.message)
+      return { field: aboutName ? 'name' : 'address', error: failure.message }
+    }
     return { field: null, error: failure.message }
   }
 }

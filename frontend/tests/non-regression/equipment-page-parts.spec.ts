@@ -28,6 +28,7 @@ function part(page: Page, heading: string) {
 }
 
 test('the page shows everything about the equipment on one page, with no tabs', async ({ page }) => {
+  await page.clock.setFixedTime('2026-06-21T12:00:00Z')
   const group = await apiPost(page, '/spaces/my-space/groups', { name: 'Parts Tenders' })
   const eq = await apiPost(page, '/spaces/my-space/equipments', {
     name: 'Parts Main Engine', description: 'Parts 4JH45, 45 hp diesel.', icon: '⚓',
@@ -79,11 +80,11 @@ test('the page shows everything about the equipment on one page, with no tabs', 
   await expect(doneRow.locator('.history-item__check')).toBeVisible()
   await expect(doneRow.locator('.history-item__title')).toHaveText('Parts Oil change')
   await expect(doneRow.locator('.history-item__subtitle')).toHaveText('Oil changed at the yard')
-  await expect(doneRow.locator('.history-item__date')).toHaveText('24 Apr')
+  await expect(doneRow.locator('.history-item__date')).toHaveText('Apr 24')
   await expect(doneRow).not.toContainText('Parts Main Engine')
   const about = part(page, 'About')
   await expect(about).toContainText('In service since')
-  await expect(about).toContainText('3 May 2009')
+  await expect(about).toContainText('May 3, 2009')
   await expect(about).toContainText('Group')
   await expect(about).toContainText('Parts Tenders')
   await expect(about).toContainText('Added')
@@ -137,7 +138,7 @@ test('on a decommissioned equipment the rows are in name order, with no timing t
 
   await page.goto(`/s/my-space/equipments/${eq.id}`)
   // The name block says it is out of service.
-  await expect(page.getByText(/Out of service since 1 Jun 2025/)).toBeVisible()
+  await expect(page.getByText(/Out of service since Jun 1, 2025/)).toBeVisible()
 
   const rows = part(page, 'Maintenance program').locator('.list-row')
   await expect(rows).toHaveText([/Row Decom Engine oil/, /Row Decom Zinc/])

@@ -95,13 +95,13 @@ test('a Done N times row on the task page shows the photo count from 2 photos up
 
   await page.goto(`/s/my-space/tasks/${task.id}`)
 
-  const twoRow = page.locator('.done-row').filter({ hasText: '3 Feb' })
+  const twoRow = page.locator('.done-row').filter({ hasText: 'Feb 3' })
   const pill = twoRow.getByRole('img', { name: '2 photos' })
   await expect(pill).toBeVisible()
   await expect(pill).toHaveText('2')
   await expect(twoRow).toHaveAccessibleName(/2 photos/)
 
-  await expect(page.locator('.done-row').filter({ hasText: '15 Jan' }).locator('.photo-count')).toHaveCount(0)
+  await expect(page.locator('.done-row').filter({ hasText: 'Jan 15' }).locator('.photo-count')).toHaveCount(0)
 
   await deleteEquipments(page, [eq.id])
 })

@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode, RefObject } from 'react'
 import { EquipmentApi, GroupApi, TaskApi } from '@generated/api'
@@ -15,7 +16,7 @@ import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import { today } from '@/lib/calendar-date'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { equipmentLoadError } from '@/lib/equipmentDetail'
-import { canSaveEdit, decommissioningInvalid, editFormOf, COMMISSIONED_AT_HINT, DECOMMISSIONED_AT_HINT, EMPTY_READING_HINT, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
+import { canSaveEdit, decommissioningInvalid, editFormOf, commissionedAtHint, decommissionedAtHint, emptyReadingHint, lastReadingHint, saveEdit, turningOn } from '@/lib/equipmentForm'
 import type { EquipmentEditValues } from '@/lib/equipmentForm'
 import { isDirty } from '@/lib/formDialog'
 import { choosablePhotos, stopUsingMainPhoto, uploadEquipmentPhoto } from '@/lib/equipmentPhoto'
@@ -25,6 +26,7 @@ import { photoThumbnailUrl } from '@/lib/photos'
 import { toEquipmentRow, toGroupRow } from '@/lib/rows'
 import type { GroupRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
+import { Trans } from '@lingui/react/macro'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 // The tasks are only read as a step of Save.
@@ -173,12 +175,12 @@ export function EquipmentEditPage({ slug, equipmentId }: { slug: string; equipme
   }
 
   let content: ReactNode
-  if (!loaded) content = <p className="page__empty">Loading...</p>
+  if (!loaded) content = <p className="page__empty"><Trans id="Loading...">Loading...</Trans></p>
   else if (!form) content = <div className="flash flash--error">{error}</div>
   else {
     content = (
       <>
-        <h1>Edit equipment</h1>
+        <h1><Trans>Edit equipment</Trans></h1>
 
         {error && <div className="flash flash--error">{error}</div>}
 
@@ -272,23 +274,23 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
     // came in after Save would be lost.
     <div className="form-page" inert={saving}>
       <div className="form-field">
-        <label className="form-field__label">Name *</label>
-        <input placeholder="e.g. Main Engine" value={form.name} onChange={e => set({ name: e.target.value })} />
+        <label className="form-field__label"><Trans>Name *</Trans></label>
+        <input placeholder={i18n._('e.g. Main Engine')} value={form.name} onChange={e => set({ name: e.target.value })} />
       </div>
       <div className="form-field">
-        <label className="form-field__label">Notes</label>
-        <textarea placeholder="Optional notes" value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
+        <label className="form-field__label"><Trans>Notes</Trans></label>
+        <textarea placeholder={i18n._('Optional notes')} value={form.description} onChange={e => set({ description: e.target.value })}></textarea>
       </div>
       {/* The main photo, saved at once on its own route, whatever Save or Cancel does. */}
       <div className="form-field" ref={photoFieldRef}>
-        <label className="form-field__label">Main photo</label>
+        <label className="form-field__label"><Trans>Main photo</Trans></label>
         {photo != null && !photo.missing ? (
           <div className="equipment-photo-field">
             <img className="equipment-photo-field__thumb" src={photoThumbnailUrl(photo.url, 'small')} alt={photo.originalName} />
             <MainPhotoButton
               className="button button--secondary"
-              label="Change"
-              busyLabel="Changing..."
+              label={i18n._('Change')}
+              busyLabel={i18n._('Changing...')}
               busy={photoBusy === 'change'}
               disabled={saving || photoBusy != null}
               choosable={choosable}
@@ -296,14 +298,14 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
               onFile={onPhotoChange}
             />
             <button type="button" className="button button--secondary" onClick={onShowIcon} disabled={saving || photoBusy != null}>
-              Show the icon instead
+              <Trans>Show the icon instead</Trans>
             </button>
           </div>
         ) : (
           <MainPhotoButton
             className="button button--secondary"
-            label="Add its photo"
-            busyLabel="Adding..."
+            label={i18n._('Add its photo')}
+            busyLabel={i18n._('Adding...')}
             busy={photoBusy === 'add'}
             disabled={saving || photoBusy != null}
             choosable={choosable}
@@ -314,12 +316,12 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         {photoError && <div className="flash flash--error">{photoError}</div>}
       </div>
       <div className="form-field">
-        <label className="form-field__label">Icon</label>
+        <label className="form-field__label"><Trans>Icon</Trans></label>
         <IconPicker current={form.icon} onSelect={icon => set({ icon })} />
-        <p className="form-field__hint">Shown in lists and on Home. Defaults to 🔧.</p>
+        <p className="form-field__hint"><Trans>Shown in lists and on Home. Defaults to 🔧.</Trans></p>
       </div>
       <div className="form-field">
-        <label className="form-field__label">Group</label>
+        <label className="form-field__label"><Trans id="Group">Group</Trans></label>
         <GroupPicker
           slug={slug}
           groups={groups}
@@ -329,13 +331,13 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
         />
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="commissioned-at">In service since</label>
+        <label className="form-field__label" htmlFor="commissioned-at"><Trans id="In service since">In service since</Trans></label>
         {/* "Set date" opens the form here. The form shows once loaded, too late for the browser to follow the hash itself. */}
         <input id="commissioned-at" type="date" autoFocus={window.location.hash === COMMISSIONED_AT_HASH} value={form.commissionedAt} onChange={e => set({ commissionedAt: e.target.value })} />
-        <p className="form-field__hint">{COMMISSIONED_AT_HINT}</p>
+        <p className="form-field__hint">{commissionedAtHint()}</p>
       </div>
       <div className="form-field">
-        <label className="form-field__label" htmlFor="decommissioned-at">Out of service since</label>
+        <label className="form-field__label" htmlFor="decommissioned-at"><Trans id="Out of service since">Out of service since</Trans></label>
         {/* "Set it out of service" on the delete page opens the form here. */}
         <input
           id="decommissioned-at"
@@ -346,15 +348,15 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
           value={form.decommissionedAt}
           onChange={e => set({ decommissionedAt: e.target.value })}
         />
-        <p className="form-field__hint">{DECOMMISSIONED_AT_HINT}</p>
-        {decommissioningInvalid(form, today) && <p className="form-field__error">Cannot be after today, nor before the in-service date.</p>}
+        <p className="form-field__hint">{decommissionedAtHint()}</p>
+        {decommissioningInvalid(form, today) && <p className="form-field__error"><Trans>Cannot be after today, nor before the in-service date.</Trans></p>}
       </div>
       <div className="toggle-row">
-        <span className="toggle-row__label">It has an hour meter</span>
+        <span className="toggle-row__label"><Trans id="It has an hour meter">It has an hour meter</Trans></span>
         <label className="toggle-switch">
           <input
             type="checkbox"
-            aria-label="It has an hour meter"
+            aria-label={i18n._('It has an hour meter')}
             checked={form.tracksHours}
             onChange={() => set({ tracksHours: !form.tracksHours })}
           />
@@ -363,22 +365,22 @@ function EditForm({ slug, form, groups, today, backHref, saving, photo, photoBus
       </div>
       {turningOn(form) && (
         <div className="form-field">
-          <label className="form-field__label">Reading now</label>
+          <label className="form-field__label"><Trans id="Reading now">Reading now</Trans></label>
           <input
             type="number"
-            aria-label="Reading now"
+            aria-label={i18n._('Reading now')}
             min={String(form.minHours ?? 0)}
             value={form.hours == null ? '' : String(form.hours)}
             onChange={e => set({ hours: readingFromInput(e.target.value) })}
           />
           {hint && <p className="form-field__hint">{hint}</p>}
-          {form.minHours == null && <p className="form-field__hint">{EMPTY_READING_HINT}</p>}
+          {form.minHours == null && <p className="form-field__hint">{emptyReadingHint()}</p>}
         </div>
       )}
       <div className="form__actions">
-        <a href={backHref} className="button button--secondary">Cancel</a>
+        <a href={backHref} className="button button--secondary"><Trans id="Cancel">Cancel</Trans></a>
         <button className="button button--main" onClick={onSubmit} disabled={saving || photoBusy != null || !canSaveEdit(form, today)}>
-          {saving ? 'Saving...' : 'Save'}
+          {saving ? i18n._('Saving...') : i18n._('Save')}
         </button>
       </div>
     </div>
@@ -394,11 +396,11 @@ function ConfirmTracksModal({ onCancel, onEnable }: { onCancel: () => void, onEn
   return (
     <div className="modal-overlay" onClick={onCancel}>
       <div className="modal">
-        <h2 className="modal__title">Follow the hour meter?</h2>
-        <p className="confirm-text">This equipment has tasks with hour-based intervals. Enabling hour meter tracking will link those intervals to the equipment's hour meter.</p>
+        <h2 className="modal__title"><Trans>Follow the hour meter?</Trans></h2>
+        <p className="confirm-text"><Trans>This equipment has tasks with hour-based intervals. Enabling hour meter tracking will link those intervals to the equipment's hour meter.</Trans></p>
         <div className="modal__actions">
-          <button className="button button--secondary" onClick={onCancel}>Cancel</button>
-          <button className="button button--main" onClick={onEnable}>Enable</button>
+          <button className="button button--secondary" onClick={onCancel}><Trans id="Cancel">Cancel</Trans></button>
+          <button className="button button--main" onClick={onEnable}><Trans>Enable</Trans></button>
         </div>
       </div>
     </div>
@@ -415,11 +417,11 @@ function ConfirmTurnOffModal({ onCancel, onTurnOff }: { onCancel: () => void, on
   return (
     <div className="modal-overlay" onClick={onCancel}>
       <div className="modal">
-        <h2 className="modal__title">Stop following the hour meter?</h2>
-        <p className="confirm-text">This equipment has tasks with hour-based intervals. Turning off hour meter tracking will stop those intervals from counting until it is turned back on.</p>
+        <h2 className="modal__title"><Trans>Stop following the hour meter?</Trans></h2>
+        <p className="confirm-text"><Trans>This equipment has tasks with hour-based intervals. Turning off hour meter tracking will stop those intervals from counting until it is turned back on.</Trans></p>
         <div className="modal__actions">
-          <button className="button button--secondary" onClick={onCancel}>Cancel</button>
-          <button className="button button--main" onClick={onTurnOff}>Turn off</button>
+          <button className="button button--secondary" onClick={onCancel}><Trans id="Cancel">Cancel</Trans></button>
+          <button className="button button--main" onClick={onTurnOff}><Trans>Turn off</Trans></button>
         </div>
       </div>
     </div>

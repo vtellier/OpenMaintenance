@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { i18n } from '@lingui/core'
+import { Trans } from '@lingui/react/macro'
 import { AccountsApi, SpacesApi } from '@generated/api'
 import type { Space } from '@generated/api/models/Space'
 import { apiConfig } from '@/api/config'
@@ -84,7 +86,7 @@ export function SpacePage({ slug }: { slug: string }) {
         setGone(true)
         return
       }
-      setLoadError('Could not load the space.')
+      setLoadError(i18n._('Could not load the space.'))
     }
   }, [slug])
 
@@ -166,26 +168,27 @@ export function SpacePage({ slug }: { slug: string }) {
   let content: ReactNode
   if (gone) content = <SpaceGone />
   else if (loadError) content = <div className="flash flash--error" role="alert">{loadError}</div>
-  else if (!loaded || !form) content = <p className="page__empty">Loading...</p>
+  else if (!loaded || !form) content = <p className="page__empty"><Trans>Loading...</Trans></p>
   else {
     const { space, members } = loaded
     const iAmOwner = isOwner(space)
     const warning = addressWarning(space, form)
+    const address = window.location.origin + '/s/' + space.slug
     content = (
       <>
         <h1>{space.name}</h1>
 
         <section className="settings-section">
-          <h2 className="settings-section__title">Name and address</h2>
+          <h2 className="settings-section__title"><Trans>Name and address</Trans></h2>
           {iAmOwner ? (
             <form className="space-form" onSubmit={e => { e.preventDefault(); onSave() }}>
               <div className="form-field">
-                <label className="form-field__label" htmlFor={nameId}>Name</label>
+                <label className="form-field__label" htmlFor={nameId}><Trans>Name</Trans></label>
                 <input id={nameId} value={form.name} maxLength={MAX_SPACE_NAME} onChange={e => setForm({ ...form, name: e.target.value })} />
                 {nameError && <p className="form-field__error" role="alert">{nameError}</p>}
               </div>
               <div className="form-field">
-                <label className="form-field__label" htmlFor={addressId}>Address</label>
+                <label className="form-field__label" htmlFor={addressId}><Trans>Address</Trans></label>
                 <div className="address-field">
                   <span className="address-field__prefix">{window.location.origin}/s/</span>
                   <input
@@ -198,31 +201,31 @@ export function SpacePage({ slug }: { slug: string }) {
                     onChange={e => setForm({ ...form, slug: e.target.value })}
                   />
                 </div>
-                <p className="form-field__hint">{addressHint}</p>
+                <p className="form-field__hint">{addressHint()}</p>
                 {addressError && <p className="form-field__error" role="alert">{addressError}</p>}
                 {warning && <div className="flash flash--warning">{warning}</div>}
               </div>
               <div className="form-field">
-                <span className="form-field__label">Drawing</span>
-                <DrawingPicker value={form.drawing} onChange={drawing => setForm({ ...form, drawing })} label="Drawing" />
+                <span className="form-field__label"><Trans>Drawing</Trans></span>
+                <DrawingPicker value={form.drawing} onChange={drawing => setForm({ ...form, drawing })} label={i18n._('Drawing')} />
               </div>
               <div className="form__actions">
-                {saved && <span className="form-field__saved" role="status">Saved.</span>}
+                {saved && <span className="form-field__saved" role="status"><Trans>Saved.</Trans></span>}
                 <button type="submit" className="button button--main" disabled={saving || !canSaveSpace(space, form)}>
-                  {saving ? 'Saving...' : 'Save'}
+                  {saving ? <Trans>Saving...</Trans> : <Trans>Save</Trans>}
                 </button>
               </div>
             </form>
           ) : (
             <>
-              <p className="settings-about__line">Name: {space.name}</p>
-              <p className="settings-about__line">Address: {window.location.origin}/s/{space.slug}</p>
+              <p className="settings-about__line"><Trans>Name: {space.name}</Trans></p>
+              <p className="settings-about__line"><Trans>Address: {address}</Trans></p>
             </>
           )}
         </section>
 
         <section className="settings-section">
-          <h2 className="settings-section__title">Members</h2>
+          <h2 className="settings-section__title"><Trans>Members</Trans></h2>
           <SpaceMembers spaceName={space.name} rows={members} iAmOwner={iAmOwner} busy={acting} onAction={onMemberAction} />
           {actionError && <div className="flash flash--error" role="alert">{actionError}</div>}
         </section>
@@ -234,15 +237,15 @@ export function SpacePage({ slug }: { slug: string }) {
         )}
 
         <div className="form__actions space-danger">
-          <button type="button" className="button button--secondary button--named" onClick={() => setConfirmLeave(true)} disabled={acting}>Leave {space.name}</button>
-          {iAmOwner && <a className="button button--danger button--named" href={spacePath(slug, '/space/delete')}>Delete {space.name}</a>}
+          <button type="button" className="button button--secondary button--named" onClick={() => setConfirmLeave(true)} disabled={acting}><Trans>Leave {space.name}</Trans></button>
+          {iAmOwner && <a className="button button--danger button--named" href={spacePath(slug, '/space/delete')}><Trans>Delete {space.name}</Trans></a>}
         </div>
 
         {confirmLeave && (
           <ConfirmModal
-            title={'Leave ' + space.name}
-            text={`Leave ${space.name}? You lose access to its data. An owner can invite you back.`}
-            confirmLabel="Leave"
+            title={i18n._('Leave {name}', { name: space.name })}
+            text={i18n._('Leave {name}? You lose access to its data. An owner can invite you back.', { name: space.name })}
+            confirmLabel={i18n._('Leave')}
             danger={true}
             busy={acting}
             onCancel={() => setConfirmLeave(false)}
@@ -255,7 +258,7 @@ export function SpacePage({ slug }: { slug: string }) {
 
   return (
     <section className="page">
-      <a href={backHref(document.referrer, window.location.origin)} className="back-link">&larr; Back</a>
+      <a href={backHref(document.referrer, window.location.origin)} className="back-link"><Trans>&larr; Back</Trans></a>
       {content}
     </section>
   )

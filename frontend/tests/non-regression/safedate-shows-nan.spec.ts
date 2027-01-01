@@ -19,7 +19,7 @@ test('intervention dates display as proper short dates, not NaN', async ({ page 
   })
 
   await page.goto(`/s/my-space/equipments/${eq.id}/history`)
-  await page.getByText('15 Jun 2025').waitFor()
+  await page.getByText('Jun 15, 2025').waitFor()
 
   const nanNodes = await page.evaluate(() => {
     const results = []

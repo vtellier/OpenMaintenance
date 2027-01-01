@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EquipmentApi, InterventionApi, TaskApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
@@ -19,12 +20,13 @@ import { interventionTaskLabel } from '@/lib/interventions'
 import type { MenuItem } from '@/lib/menuItems'
 import { stashMessage } from '@/lib/message'
 import { replacedEquipmentIds } from '@/lib/meterReplacement'
-import { PAST_WORK_LOAD_ERROR, doneOnText, pastWorkBackHref, pastWorkBackLabel, pastWorkFacts } from '@/lib/pastWork'
+import { doneOnText, pastWorkBackHref, pastWorkBackLabel, pastWorkFacts, pastWorkLoadError } from '@/lib/pastWork'
 import { isCounterQuestion, stillAsked } from '@/lib/readingDoubt'
 import type { ReadingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import { toEquipmentRow, toInterventionRow, toTaskRow } from '@/lib/rows'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import { spacePath } from '@/lib/spaceAddress'
+import { Trans } from '@lingui/react/macro'
 
 const equipmentApi = new EquipmentApi(apiConfig)
 const interventionApi = new InterventionApi(apiConfig)
@@ -115,7 +117,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
       if (signal?.aborted || call !== reloads.current) return null
       // A job that is gone (404) says so; anything else is a load failure.
       if (responseOf(err)?.status === 404) setGone(true)
-      else setLoadError(PAST_WORK_LOAD_ERROR)
+      else setLoadError(pastWorkLoadError())
       setLoaded(true)
     }
     return fresh
@@ -140,7 +142,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
   async function onFormSaved(before: ReadingQuestion | null) {
     setFormSource(null)
     const fresh = await reload()
-    if (fresh !== null) setMessage('Saved.')
+    if (fresh !== null) setMessage(i18n._('Saved.'))
     setQuestion(stillAsked(before, fresh ?? equipments))
   }
 
@@ -158,7 +160,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
   // is answered. The leave is a full page load, which loses the state, so the
   // message is stashed for the page landed on to show.
   function leaveDeleted() {
-    stashMessage('Job deleted.')
+    stashMessage(i18n._('Job deleted.'))
     window.location.href = back
   }
 
@@ -191,13 +193,13 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
     await reload()
   }
 
-  if (!loaded) return <PageLoading title={nameHint ?? `Job #${interventionId}`} />
+  if (!loaded) return <PageLoading title={nameHint ?? i18n._('Job #{id}', { id: interventionId })} />
 
   if (gone) {
     return (
       <section className="page">
-        <h1>Not here any more</h1>
-        <p><a className="button button--main" href={spacePath(slug)}>Go to Home</a></p>
+        <h1><Trans>Not here any more</Trans></h1>
+        <p><a className="button button--main" href={spacePath(slug)}><Trans>Go to Home</Trans></a></p>
       </section>
     )
   }
@@ -205,7 +207,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
   if (loadError !== null || intervention === null || equipment === null || equipment.id == null) {
     return (
       <section className="page">
-        <LoadFailed message={loadError ?? PAST_WORK_LOAD_ERROR} onRetry={() => reload()} />
+        <LoadFailed message={loadError ?? pastWorkLoadError()} onRetry={() => reload()} />
       </section>
     )
   }
@@ -222,17 +224,17 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
   )
   const facts = pastWorkFacts(intervention, equipment.name, withTotal)
   const menuItems: MenuItem[] = [
-    { label: 'Edit', onSelect: () => setFormSource({ edit: intervention }) },
-    { label: 'Delete this job', danger: true, onSelect: () => setDeleteTarget(intervention) },
+    { label: i18n._('Edit'), onSelect: () => setFormSource({ edit: intervention }) },
+    { label: i18n._('Delete this job'), danger: true, onSelect: () => setDeleteTarget(intervention) },
   ]
 
   return (
     <section className="page">
       <PageTopBar back={{ href: back, label: backLabel }}>
-        <button type="button" className="icon-button" aria-label="Edit" onClick={() => setFormSource({ edit: intervention })}>
+        <button type="button" className="icon-button" aria-label={i18n._('Edit')} onClick={() => setFormSource({ edit: intervention })}>
           <Icon name="edit" />
         </button>
-        <MoreMenu label={`More actions for ${title}`} items={menuItems} />
+        <MoreMenu label={i18n._('More actions for {name}', { name: title })} items={menuItems} />
       </PageTopBar>
       <div className="past-work">
         <div>
@@ -241,7 +243,7 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
         </div>
         {intervention.comments
           ? <p className="past-work__comment">{intervention.comments}</p>
-          : <p className="past-work__comment text-muted">No comment.</p>}
+          : <p className="past-work__comment text-muted"><Trans>No comment.</Trans></p>}
         <Photos
           owner="intervention"
           ownerId={interventionId}
@@ -257,9 +259,9 @@ export function PastWorkPage({ slug, interventionId, nameHint }: PastWorkPagePro
         )}
         <div className="task-actions">
           {intervention.taskId != null && (
-            <a className="button button--secondary" href={spacePath(slug, '/tasks/' + intervention.taskId)}>Open the task</a>
+            <a className="button button--secondary" href={spacePath(slug, '/tasks/' + intervention.taskId)}><Trans>Open the task</Trans></a>
           )}
-          <a className="button button--secondary button--named" href={spacePath(slug, '/equipments/' + equipment.id)}>Open {equipment.name}</a>
+          <a className="button button--secondary button--named" href={spacePath(slug, '/equipments/' + equipment.id)}><Trans>Open {equipment.name}</Trans></a>
         </div>
       </div>
 

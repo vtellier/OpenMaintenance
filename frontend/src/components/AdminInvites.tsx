@@ -1,3 +1,4 @@
+import { Trans } from '@lingui/react/macro'
 import { InvitesApi } from '@generated/api'
 import { apiConfig } from '@/api/config'
 import { InvitesPanel } from '@/components/InvitesPanel'
@@ -17,8 +18,8 @@ export function AdminInvites() {
   return (
     <InvitesPanel
       source={source}
-      heading={<h3 className="settings-subsection__title">Invites</h3>}
-      note={adminInviteNote}
+      heading={<h3 className="settings-subsection__title"><Trans>Invites</Trans></h3>}
+      note={adminInviteNote()}
       className="settings-subsection"
     />
   )

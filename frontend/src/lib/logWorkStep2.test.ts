@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import type { CalendarDate } from '@/lib/calendar-date'
 import type { EquipmentRow, InterventionRow, TaskRow } from '@/lib/rows'
 import {
@@ -88,7 +90,7 @@ describe('lowerReadingWarning: a reading below the current one', () => {
   const date: CalendarDate = '2026-06-24'
 
   it('warns that the equipment keeps its reading, and stays accepted', () => {
-    expect(lowerReadingWarning(500, 512, date, 10, [])).toBe('Lower than the current 512 h. The equipment keeps its reading.')
+    expect(lowerReadingWarning(500, 512, date, 10, [])).toBe('Lower than the current 512\u00a0h. The equipment keeps its reading.')
   })
 
   it('is null when the reading is not below, or there is nothing to compare with', () => {
@@ -102,9 +104,9 @@ describe('lowerReadingWarning: a reading below the current one', () => {
     const interventions = [replacement({ equipmentId: 10, date: '2026-06-01' })]
     expect(lowerReadingWarning(500, 512, '2026-05-01', 10, interventions)).toBeNull()
     // A date in the current counter period still warns.
-    expect(lowerReadingWarning(500, 512, '2026-06-24', 10, interventions)).toBe('Lower than the current 512 h. The equipment keeps its reading.')
+    expect(lowerReadingWarning(500, 512, '2026-06-24', 10, interventions)).toBe('Lower than the current 512\u00a0h. The equipment keeps its reading.')
     // The day of the replacement is on the new counter.
-    expect(lowerReadingWarning(500, 512, '2026-06-01', 10, interventions)).toBe('Lower than the current 512 h. The equipment keeps its reading.')
+    expect(lowerReadingWarning(500, 512, '2026-06-01', 10, interventions)).toBe('Lower than the current 512\u00a0h. The equipment keeps its reading.')
   })
 })
 
@@ -170,5 +172,44 @@ describe('initialDetailsValues: everything prefilled', () => {
       place: '',
       doneBy: '',
     })
+  })
+})
+
+describe('the step 2 texts resolve when called, so a language change changes them', () => {
+  const FR = {
+    '{count, plural, one {Save {amount} job} other {Save {amount} jobs}}':
+      '{count, plural, one {Enregistrer {amount} job} other {Enregistrer {amount} jobs}}',
+    'Comment': 'Commentaire',
+    'Comment for all jobs': 'Commentaire pour tous les jobs',
+    'Lower than the current {hours}. The equipment keeps its reading.':
+      'Inférieur à la lecture actuelle {hours}. L’équipement garde sa lecture.',
+    "This is today's reading. What did it show that day?": 'C’est la lecture d’aujourd’hui. Que affichait-il ce jour-là?',
+  }
+
+  beforeAll(() => {
+    i18n.loadAndActivate({ locale: 'fr-FR', messages: FR })
+  })
+
+  afterAll(() => {
+    i18n.loadAndActivate({ locale: 'en-US', messages: en })
+  })
+
+  it('resolves the Save button text with its plural forms', () => {
+    expect(saveLabel(1)).toBe('Enregistrer 1 job')
+    expect(saveLabel(3)).toBe('Enregistrer 3 jobs')
+  })
+
+  it('resolves the common comment label in the language in use', () => {
+    expect(commonCommentLabel(1)).toBe('Commentaire')
+    expect(commonCommentLabel(2)).toBe('Commentaire pour tous les jobs')
+  })
+
+  it('resolves the lower-reading warning with its value inside', () => {
+    expect(lowerReadingWarning(500, 512, NOW, 10, []))
+      .toBe('Inférieur à la lecture actuelle 512\u00a0h. L’équipement garde sa lecture.')
+  })
+
+  it('resolves the past-reading hint in the language in use', () => {
+    expect(pastReadingHint('2026-06-20', false, 512, NOW)).toBe('C’est la lecture d’aujourd’hui. Que affichait-il ce jour-là?')
   })
 })

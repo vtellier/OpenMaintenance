@@ -4,7 +4,9 @@ import type { SpaceDrawing } from '@generated/api/models/SpaceDrawing'
 import type { SpaceRole } from '@generated/api/models/SpaceRole'
 import { extractErrorMessage } from '@/lib/format'
 import type { AccountView } from '@/lib/passwordForm'
+import { compareNames } from '@/lib/locale'
 import { parseSpaceAddress, spacePage, spacePath } from '@/lib/spaceAddress'
+import { i18n } from '@lingui/core'
 
 /**
  * What deleting or leaving a space resolves to when the server answers 404: the
@@ -42,9 +44,13 @@ export interface SwitcherEntry {
   current: boolean
 }
 
-/** The switcher's menu lines, in the order given: the current space marked, and the address added where two names are alike. */
+export function spacesByName<S extends { name: string }>(spaces: ReadonlyArray<S>): S[] {
+  return [...spaces].sort((a, b) => compareNames(a.name, b.name, { sensitivity: 'accent' }))
+}
+
+/** The switcher's menu lines, by name: the current space marked, and the address added where two names are alike. */
 export function switcherEntries(spaces: ReadonlyArray<Space>, currentSlug: string | null): SwitcherEntry[] {
-  return spaces.map(s => ({
+  return spacesByName(spaces).map(s => ({
     slug: s.slug,
     name: s.name,
     hint: spaces.filter(other => other.name === s.name).length > 1 ? s.slug : null,
@@ -54,8 +60,8 @@ export function switcherEntries(spaces: ReadonlyArray<Space>, currentSlug: strin
 
 /** What Space not found says (doc/gui/spaces.md, "Space not found"): the route's page, and a space page that finds its space gone. */
 export const spaceNotFoundText = {
-  heading: 'Space not found.',
-  body: 'This space does not exist, or you are not a member of it.',
+  heading: (): string => i18n._('Space not found.'),
+  body: (): string => i18n._('This space does not exist, or you are not a member of it.'),
 }
 
 /**
@@ -76,7 +82,7 @@ export function spaceSettingsPath(slug: string): string {
 
 /** "owner" or "member"; an open instance's space has no role, which Settings never shows. */
 export function roleText(role: SpaceRole | null | undefined): string {
-  return role === 'owner' ? 'owner' : 'member'
+  return role === 'owner' ? i18n._('owner') : i18n._('member')
 }
 
 /** A row of Settings → Spaces. */
@@ -92,6 +98,10 @@ export function spaceRowOf(space: Space): SpaceRow {
   return { slug: space.slug, name: space.name, role: roleText(space.role), href: spaceSettingsPath(space.slug) }
 }
 
+export function spaceRowsOf(spaces: ReadonlyArray<Space>): SpaceRow[] {
+  return spacesByName(spaces).map(spaceRowOf)
+}
+
 /** A name is all the New space dialog requires; the browser's `maxLength` keeps it to 100 characters. */
 export function canCreateSpace(name: string): boolean {
   return name.trim() !== ''
@@ -100,12 +110,14 @@ export function canCreateSpace(name: string): boolean {
 export const MAX_SPACE_NAME = 100
 
 /** The drawings a space's header can show, None the default (doc/spaces.md, "Drawing"). */
-export const DRAWING_OPTIONS: { value: SpaceDrawing; label: string }[] = [
-  { value: 'boat', label: 'Boat' },
-  { value: 'car', label: 'Car' },
-  { value: 'house', label: 'House' },
-  { value: 'none', label: 'None' },
-]
+export function drawingOptions(): { value: SpaceDrawing; label: string }[] {
+  return [
+    { value: 'boat', label: i18n._('Boat') },
+    { value: 'car', label: i18n._('Car') },
+    { value: 'house', label: i18n._('House') },
+    { value: 'none', label: i18n._('None') },
+  ]
+}
 
 /** The part of the generated SpacesApi that creates a space. */
 export interface SpaceCreator {
@@ -121,6 +133,6 @@ export async function saveNewSpace(name: string, api: SpaceCreator, drawing?: Sp
   try {
     return { space: await api.createSpace({ createSpaceRequest: { name: name.trim(), drawing } }) }
   } catch (err: unknown) {
-    return { error: await extractErrorMessage(err, 'Could not create the space. Try again.') }
+    return { error: await extractErrorMessage(err, i18n._('Could not create the space. Try again.')) }
   }
 }
