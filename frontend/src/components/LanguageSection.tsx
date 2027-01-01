@@ -1,16 +1,29 @@
-import { useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { Trans } from '@lingui/react/macro'
+import { AccountsApi } from '@generated/api'
 import { activateLocale } from '@/activateLocale'
-import { chooseLanguage, languageOptions } from '@/lib/languageChoice'
+import { saveStepConfig } from '@/api/config'
+import { chooseLanguage, languageOptions, saveAccountLanguage } from '@/lib/languageChoice'
 import { getStoredLanguage, subscribeStoredLanguage, SUPPORTED_LANGUAGES } from '@/lib/locale'
+import type { AccountView } from '@/lib/passwordForm'
+
+const accountsApi = new AccountsApi(saveStepConfig)
 
 /** Settings → Language and region (doc/gui/settings.md, "Language and region"). */
-export function LanguageSection() {
+export function LanguageSection({ view }: { view: AccountView | null }) {
   const stored = useSyncExternalStore(subscribeStoredLanguage, getStoredLanguage)
+  const [unsaved, setUnsaved] = useState(false)
+  const saves = useRef(Promise.resolve(true))
+  const changes = useRef(0)
 
-  function onLanguage(value: string) {
+  async function onLanguage(value: string) {
     const language = SUPPORTED_LANGUAGES.find(l => l === value) ?? null
+    const change = ++changes.current
+    setUnsaved(false)
     activateLocale(chooseLanguage(language))
+    saves.current = saves.current.then(() => saveAccountLanguage(language, view, accountsApi))
+    const saved = await saves.current
+    if (change === changes.current) setUnsaved(!saved)
   }
 
   return (
@@ -21,6 +34,7 @@ export function LanguageSection() {
         <select id="language" value={stored ?? ''} onChange={e => onLanguage(e.target.value)}>
           {languageOptions().map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
+        <p className="form-field__warning" role="status">{unsaved && <Trans>Saved on this device only.</Trans>}</p>
       </div>
     </section>
   )

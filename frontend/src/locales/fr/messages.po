@@ -4687,6 +4687,10 @@ msgstr "Enregistrez l'intervention pour y joindre des photos."
 msgid "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
 msgstr "Sauvegardez ces codes de récupération. Chacun vous connecte une fois si vous perdez votre téléphone. Ils ne sont montrés que maintenant."
 
+#: src/components/LanguageSection.tsx
+msgid "Saved on this device only."
+msgstr "Enregistré sur cet appareil uniquement."
+
 #: src/pages/SpacePage.tsx
 msgid "Saved."
 msgstr "Enregistré."

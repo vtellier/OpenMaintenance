@@ -5,6 +5,7 @@ import { I18nProvider } from '@lingui/react'
 import { routeToPage } from '@/page'
 import { getStoredTheme, applyTheme } from '@/theme'
 import { activateLocale } from '@/activateLocale'
+import { languageChosenHere } from '@/lib/languageChoice'
 import { 
   getFirstPaintLocale, 
   accountDiffersFromBrowser,
@@ -40,7 +41,7 @@ async function activateAccountLocaleAfterPaint(): Promise<void> {
     // Extract account locale from session (null when not chosen)
     if (session.account) {
       const accountLocale: AccountLocale = {
-        language: session.account.language as Language | null ?? null,
+        language: languageChosenHere() ? null : session.account.language as Language | null ?? null,
         region: session.account.region as Region | null ?? null,
       }
       

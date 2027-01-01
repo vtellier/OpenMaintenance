@@ -4689,6 +4689,10 @@ msgstr "Save the job to attach photos."
 msgid "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
 msgstr "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
 
+#: src/components/LanguageSection.tsx
+msgid "Saved on this device only."
+msgstr "Saved on this device only."
+
 #: src/pages/SpacePage.tsx
 msgid "Saved."
 msgstr "Saved."

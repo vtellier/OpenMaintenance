@@ -4687,6 +4687,10 @@ msgstr "Guarda la intervención para adjuntar fotos."
 msgid "Save these recovery codes. Each one signs you in once if you lose your phone. They are shown only now."
 msgstr "Guarda estos códigos de recuperación. Cada uno te permite iniciar sesión una vez si pierdes tu teléfono. Solo se muestran ahora."
 
+#: src/components/LanguageSection.tsx
+msgid "Saved on this device only."
+msgstr "Guardado solo en este dispositivo."
+
 #: src/pages/SpacePage.tsx
 msgid "Saved."
 msgstr "Guardado."

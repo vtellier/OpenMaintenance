@@ -1,4 +1,7 @@
 import { i18n } from '@lingui/core'
+import type { SessionInfo } from '@generated/api/models/SessionInfo'
+import type { SetAccountLocaleRequest } from '@generated/api/models/SetAccountLocaleRequest'
+import type { AccountView } from '@/lib/passwordForm'
 import {
   SUPPORTED_LANGUAGES,
   detectBrowserLanguage,
@@ -22,7 +25,30 @@ export function languageOptions(): { value: Language | '', label: string }[] {
   ]
 }
 
+let chosenHere = false
+
+export function languageChosenHere(): boolean {
+  return chosenHere
+}
+
 export function chooseLanguage(language: Language | null): DetectedLocale {
+  chosenHere = true
   setStoredLanguage(language)
   return getEffectiveLocale(null)
+}
+
+export interface AccountLanguageSaver {
+  getSession(): Promise<SessionInfo>
+  setAccountLocale(req: { setAccountLocaleRequest: SetAccountLocaleRequest }): Promise<unknown>
+}
+
+export async function saveAccountLanguage(language: Language | null, view: AccountView | null, api: AccountLanguageSaver): Promise<boolean> {
+  if (view?.kind === 'open') return true
+  try {
+    if (view === null && !(await api.getSession()).account) return true
+    await api.setAccountLocale({ setAccountLocaleRequest: { language } })
+    return true
+  } catch {
+    return false
+  }
 }

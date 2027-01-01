@@ -98,7 +98,7 @@ export function SettingsPage({ slug }: SettingsPageProps) {
         )}
       </section>
 
-      <LanguageSection />
+      <LanguageSection view={view} />
 
       {access.instance && <InstanceSection key={locale} access={access} me={view?.kind === 'signed-in' ? view.username : null} />}
 
