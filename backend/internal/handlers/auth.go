@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
@@ -385,43 +386,82 @@ func (h *Handler) ChangePassword(ctx echo.Context) error {
 	}
 	return ctx.NoContent(http.StatusNoContent)
 }
+
+// SetAccountLocaleRequestWithPresence wraps the generated request with presence tracking
+type SetAccountLocaleRequestWithPresence struct {
+	Language    *string `json:"language"`
+	Region      *string `json:"region"`
+	LanguageSet bool    `json:"-"` // true if language key was present (omitted vs explicit null)
+	RegionSet   bool    `json:"-"` // true if region key was present
+}
+
+// UnmarshalJSON implements custom unmarshaling to track field presence
+func (r *SetAccountLocaleRequestWithPresence) UnmarshalJSON(data []byte) error {
+	// Use a map to detect which keys are present
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	// Track presence
+	_, r.LanguageSet = raw["language"]
+	_, r.RegionSet = raw["region"]
+	// Unmarshal into a temp struct to get the values
+	var temp struct {
+		Language *string `json:"language"`
+		Region   *string `json:"region"`
+	}
+	if err := json.Unmarshal(data, &temp); err != nil {
+		return err
+	}
+	r.Language = temp.Language
+	r.Region = temp.Region
+	return nil
+}
+
 func (h *Handler) SetAccountLocale(ctx echo.Context) error {
 	// Requires a valid session; access tokens cannot reach this route
 	use, ok := ctx.Get(signedInKey).(db.SessionUse)
 	if !ok {
 		return ctx.JSON(http.StatusUnauthorized, errorBody("sign in required"))
 	}
-	var in generated.SetAccountLocaleRequest
+	var in SetAccountLocaleRequestWithPresence
 	if err := ctx.Bind(&in); err != nil {
 		return ctx.JSON(http.StatusBadRequest, errorBody("invalid request body"))
 	}
-	// Validate language
-	if in.Language != nil && !supportedLanguages[string(*in.Language)] {
-		code := unsupportedLanguageCode
-		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
-			Error: "Unsupported language. Choose from en, fr, es or null to clear.",
-			Code:  &code,
-		})
+	// Validate language if present
+	if in.LanguageSet {
+		if in.Language != nil && !supportedLanguages[*in.Language] {
+			code := unsupportedLanguageCode
+			return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
+				Error: "Unsupported language. Choose from en, fr, es or null to clear.",
+				Code:  &code,
+			})
+		}
 	}
-	// Validate region
-	if in.Region != nil && !knownRegions[*in.Region] {
-		code := unknownRegionCode
-		return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
-			Error: "Unknown region. Provide a valid ISO 3166-1 alpha-2 code or null to clear.",
-			Code:  &code,
-		})
+	// Validate region if present
+	if in.RegionSet {
+		if in.Region != nil && !knownRegions[*in.Region] {
+			code := unknownRegionCode
+			return ctx.JSON(http.StatusBadRequest, generated.ErrorResponse{
+				Error: "Unknown region. Provide a valid ISO 3166-1 alpha-2 code or null to clear.",
+				Code:  &code,
+			})
+		}
 	}
-	// Convert pointers to empty strings for NULL storage
-	language := ""
-	if in.Language != nil {
-		language = string(*in.Language)
+	// Pass presence info to DB: nil pointer = clear, non-nil = set value, presence bool = whether to update
+	// For omitted fields (not present), pass nil for both value and presence indicator
+	var languageVal *string
+	var regionVal *string
+	languageSet := in.LanguageSet
+	regionSet := in.RegionSet
+	if in.LanguageSet {
+		languageVal = in.Language
 	}
-	region := ""
-	if in.Region != nil {
-		region = *in.Region
+	if in.RegionSet {
+		regionVal = in.Region
 	}
-	// Update atomically
-	if _, err := db.SetAccountLocale(h.DB, use.Account.ID, language, region); err != nil {
+	// Update atomically with presence awareness
+	if _, err := db.SetAccountLocaleWithPresence(h.DB, use.Account.ID, languageVal, languageSet, regionVal, regionSet); err != nil {
 		return err
 	}
 	return ctx.NoContent(http.StatusNoContent)

@@ -338,3 +338,57 @@ func SetAccountLocale(db *sql.DB, accountID int64, language, region string) (Acc
 	})
 	return acc, err
 }
+
+// SetAccountLocaleWithPresence updates the language and/or region of an account
+// with presence awareness. If languageSet is true, languageVal is used (nil means clear).
+// If languageSet is false, the language column is not updated (preserves current value).
+// Same for regionSet and regionVal. The update is atomic: if it fails, nothing changes.
+// It returns the account with the updated values.
+func SetAccountLocaleWithPresence(db *sql.DB, accountID int64, languageVal *string, languageSet bool, regionVal *string, regionSet bool) (Account, error) {
+	var acc Account
+	err := InTx(db, func(tx *sql.Tx) error {
+		// Build SET clause only for fields that are present
+		args := []any{}
+		parts := []string{}
+		if languageSet {
+			if languageVal != nil {
+				parts = append(parts, `language = ?`)
+				args = append(args, *languageVal)
+			} else {
+				parts = append(parts, `language = NULL`)
+			}
+		}
+		if regionSet {
+			if regionVal != nil {
+				parts = append(parts, `region = ?`)
+				args = append(args, *regionVal)
+			} else {
+				parts = append(parts, `region = NULL`)
+			}
+		}
+		// If no fields to update, just read and return
+		if len(parts) == 0 {
+			if err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE id = ?`, accountID).
+				Scan(accountDest(&acc)...); err != nil {
+				return err
+			}
+			return nil
+		}
+		setClause := parts[0]
+		for i := 1; i < len(parts); i++ {
+			setClause += ", " + parts[i]
+		}
+		args = append(args, accountID)
+		_, err := tx.Exec(`UPDATE accounts SET `+setClause+` WHERE id = ?`, args...)
+		if err != nil {
+			return err
+		}
+		// Re-read to get the updated values
+		if err := tx.QueryRow(`SELECT `+accountColumns+` FROM accounts WHERE id = ?`, accountID).
+			Scan(accountDest(&acc)...); err != nil {
+			return err
+		}
+		return nil
+	})
+	return acc, err
+}
