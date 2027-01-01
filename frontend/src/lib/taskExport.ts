@@ -129,11 +129,11 @@ export type ExportShortcut = 'all' | 'overdue' | 'incomplete' | 'due_soon' | 'no
 /** The shortcut buttons, in order, with their labels. */
 export function exportShortcuts(): { shortcut: ExportShortcut; label: string }[] {
   return [
-    { shortcut: 'all', label: i18n._('All') },
+    { shortcut: 'all', label: i18n._('tasks.all', {}, { message: 'All' }) },
     { shortcut: 'overdue', label: i18n._('Overdue') },
     { shortcut: 'incomplete', label: i18n._('May be overdue') },
     { shortcut: 'due_soon', label: i18n._('Due soon') },
-    { shortcut: 'none', label: i18n._('None') },
+    { shortcut: 'none', label: i18n._('tasks.none', {}, { message: 'None' }) },
   ]
 }
 

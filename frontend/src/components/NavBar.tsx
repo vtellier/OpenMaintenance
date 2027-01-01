@@ -67,7 +67,7 @@ function topEntry(e: NavEntry) {
   let content: ReactNode
   switch (e.label) {
     case 'Home': content = <Trans id="Home">Home</Trans>; break
-    case 'Equipment': content = <Trans id="Equipment">Equipment</Trans>; break
+    case 'Equipment': content = <Trans id="equipment.list">Equipment</Trans>; break
     case 'History': content = <Trans id="History">History</Trans>; break
     case 'Settings': content = <Trans id="Settings">Settings</Trans>; break
     case 'Log work': content = <Trans id="Log work">Log work</Trans>; break
@@ -95,7 +95,7 @@ function tabEntry(e: NavEntry) {
   let content: ReactNode
   switch (e.label) {
     case 'Home': content = <Trans id="Home">Home</Trans>; break
-    case 'Equipment': content = <Trans id="Equipment">Equipment</Trans>; break
+    case 'Equipment': content = <Trans id="equipment.list">Equipment</Trans>; break
     case 'History': content = <Trans id="History">History</Trans>; break
     case 'Settings': content = <Trans id="Settings">Settings</Trans>; break
     case 'Log work': content = <Trans id="Log work">Log work</Trans>; break

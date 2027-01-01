@@ -87,7 +87,7 @@ describe('the address texts in French', () => {
   })
 
   it('gives the rule of an address and the warning in French', () => {
-    expect(addressHint()).toBe('De 2 à 40 caractères : a–z, 0–9 et -, ni au début ni à la fin.')
+    expect(addressHint()).toBe('De 2 à 40 caractères\u00a0: a–z, 0–9 et -, ni au début ni à la fin.')
     expect(addressWarning(boat, { name: 'Our boat', slug: 'the-boat', drawing: 'none' }))
       .toBe('Les liens vers les pages de cet espace ne fonctionneront plus. Les liens vers un équipement continueront de fonctionner.')
   })

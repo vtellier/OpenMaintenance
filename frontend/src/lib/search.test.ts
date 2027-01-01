@@ -253,7 +253,7 @@ describe('the address Enter in the top bar search box opens', () => {
 describe('the search texts resolve when called, so a language change changes them', () => {
   const FR = {
     'Tasks': 'Tâches',
-    'Equipment': 'Équipements',
+    'equipment.list': 'Équipements',
     'Documents': 'Documents',
     'Past work': 'Travaux passés',
     'Finds everything written in {name}: names, descriptions, comments on past work and document names.':

@@ -63,10 +63,10 @@ describe('the shared failure readers', () => {
   it('keep the sentence of the page for plain HTTP, and word another 403 by its code', async () => {
     const options = { fallback: 'x', https: httpsRefusedMessage(true) }
     expect(await failureOf(refusal(403, 'https_required'), options)).toMatchObject({
-      message: 'Utilisez HTTPS pour vous connecter : votre mot de passe traverserait le réseau sans être chiffré.',
+      message: 'Utilisez HTTPS pour vous connecter\u00a0: votre mot de passe traverserait le réseau sans être chiffré.',
     })
     expect(await failureOf(refusal(403, 'admin_only'), options)).toMatchObject({ message: 'Seul un administrateur peut faire cela.' })
-    expect(httpsRefusedMessage()).toBe('Utilisez HTTPS : votre mot de passe traverserait le réseau sans être chiffré.')
+    expect(httpsRefusedMessage()).toBe('Utilisez HTTPS\u00a0: votre mot de passe traverserait le réseau sans être chiffré.')
   })
 
   it('say how long to wait on any 429', async () => {
@@ -85,7 +85,7 @@ describe('the account flows, in French', () => {
 
   it('set password, change password and the invite', async () => {
     expect(await saveNewPassword('t', form, { setPassword: refuses(refusal(404, 'link_expired')) })).toMatchObject({
-      message: 'Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau à la personne qui gère cet OpenMaintenance.',
+      message: 'Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau à la personne qui gère cette instance OpenMaintenance.',
     })
     expect(await changePassword({ currentPassword: 'c', newPassword: form.password, repeat: form.repeat },
       { changePassword: refuses(tooShort()) })).toMatchObject({ message: tooShortText })
@@ -114,6 +114,6 @@ describe('the account flows, in French', () => {
 
   it('the access tokens', async () => {
     expect(await createToken(emptyAgentForm, { createAccessToken: refuses(refusal(409, 'too_many_tokens', { max: 20 })) }))
-      .toMatchObject({ message: "Vous avez déjà 20 jetons d'accès : révoquez-en un d'abord." })
+      .toMatchObject({ message: "Vous avez déjà 20 jetons d'accès\u00a0: révoquez-en un d'abord." })
   })
 })

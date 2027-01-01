@@ -98,17 +98,17 @@ const LANGUAGES: Language[] = [
     dueNow: ['À faire maintenant', 'À faire maintenant.', `À faire maintenant, à ${h(480)}.`, `À faire maintenant, à ${h(480)} au total.`],
     mayBeOverdue: 'Peut être en retard',
     lacks: {
-      expiry_date: ["pas de date d'expiration", "Il peut avoir expiré : l'application ne connaît pas sa date d'expiration."],
+      expiry_date: ["pas de date d'expiration", "Elle peut avoir expiré\u00a0: l'application ne connaît pas sa date d'expiration."],
       date_baseline: [
-        "jamais fait, pas de date d'entrée en service",
-        "Il peut être en retard : l'application ne sait pas quand il a été fait la dernière fois.",
+        "jamais faite, pas de date de mise en service",
+        "Elle peut être en retard\u00a0: l'application ne sait pas quand elle a été faite la dernière fois.",
       ],
       hours_reading: [
         "pas de relevé du compteur d'heures",
-        "Il peut être en retard : l'application ne connaît pas le relevé du compteur d'heures.",
+        "Elle peut être en retard\u00a0: l'application ne connaît pas le relevé du compteur d'heures.",
       ],
     },
-    noDate: ["Aucune date pour l'instant", "Aucune date pour l'instant : enregistrez-le une fois avec le relevé du compteur d'heures."],
+    noDate: ["Aucune date pour l'instant", "Aucune date pour l'instant\u00a0: enregistrez-la une fois avec le relevé du compteur d'heures."],
     total: `${h(480)} au total`,
   },
   {
@@ -131,7 +131,7 @@ const LANGUAGES: Language[] = [
     lacks: {
       expiry_date: ['sin fecha de caducidad', 'Puede haber caducado: la aplicación no conoce su fecha de caducidad.'],
       date_baseline: [
-        'nunca hecho, sin fecha de entrada en servicio',
+        'nunca hecha, sin fecha de entrada en servicio',
         'Puede estar en retraso: la aplicación no sabe cuándo se hizo por última vez.',
       ],
       hours_reading: [
@@ -251,19 +251,19 @@ const COMPOSITES: Composite[] = [
     stillExpired: ['Toujours expiré depuis 1 jour', 'Toujours expiré depuis 2 jours', 'Toujours expiré depuis 1\u202f000\u202f000 de jours'],
     still: ["Toujours à faire aujourd'hui", "Expire toujours aujourd'hui", `Toujours en retard de ${h(5)}`, 'Toujours à faire maintenant'],
     next: [
-      `Prochaine échéance : ${later('fr', 'FR')} ou ${h(612)}`, `Prochaine échéance : ${later('fr', 'FR')}`, `Prochaine échéance : ${h(612)}`,
+      `Prochaine échéance\u00a0: ${later('fr', 'FR')} ou ${h(612)}`, `Prochaine échéance\u00a0: ${later('fr', 'FR')}`, `Prochaine échéance\u00a0: ${h(612)}`,
     ],
     dateOrHours: `${later('fr', 'FR')} ou ${h(40)}`,
   },
   {
     locale: 'es-ES',
     messages: es,
-    dueSoonLine: `Próximo a vencer — en ${h(80)}`,
+    dueSoonLine: `Próxima a vencer — en ${h(80)}`,
     incompleteLine: 'Puede estar en retraso — sin fecha de caducidad',
     okLine: 'OK',
-    statuses: ['En retraso, 3 días de retraso', `Próximo a vencer, Caduca el ${later('es', 'ES')}`, 'Puede estar en retraso', `OK, ${later('es', 'ES')}`],
+    statuses: ['En retraso, 3 días de retraso', `Próxima a vencer, Caduca el ${later('es', 'ES')}`, 'Puede estar en retraso', `OK, ${later('es', 'ES')}`],
     stillDaysLate: ['Todavía 1 día de retraso', 'Todavía 2 días de retraso', 'Todavía 1.000.000 de días de retraso'],
-    stillExpired: ['Sigue caducado desde hace 1 día', 'Sigue caducado desde hace 2 días', 'Sigue caducado desde hace 1.000.000 de días'],
+    stillExpired: ['Sigue caducada desde hace 1 día', 'Sigue caducada desde hace 2 días', 'Sigue caducada desde hace 1.000.000 de días'],
     still: ['Todavía vence hoy', 'Todavía caduca hoy', `Todavía ${h(5)} de retraso`, 'Todavía vence ahora'],
     next: [
       `Próximo vencimiento: ${later('es', 'ES')} o ${h(612)}`, `Próximo vencimiento: ${later('es', 'ES')}`, `Próximo vencimiento: ${h(612)}`,
@@ -375,15 +375,15 @@ const COUNT_LANGUAGES: Counts[] = [
     title: [
       '1 tâche peut être en retard', '2 tâches peuvent être en retard', '1\u202f000\u202f000 de tâches peuvent être en retard',
     ],
-    seeMore: ['Voir 1 autre en retard', 'Voir 2 autres en retard', 'Voir 1\u202f000\u202f000 d\u2019autres en retard'],
+    seeMore: ['Voir 1 autre en retard', 'Voir 2 autres en retard', 'Voir 1\u202f000\u202f000 d\'autres en retard'],
     showFewer: 'Voir moins',
     byHours: [
-      '1 en retard en heures, dans « À faire en priorité »', '2 en retard en heures, dans « À faire en priorité »',
-      '1\u202f000\u202f000 en retard en heures, dans « À faire en priorité »',
+      '1 en retard en heures, dans «\u00a0À faire en priorité\u00a0»', '2 en retard en heures, dans «\u00a0À faire en priorité\u00a0»',
+      '1\u202f000\u202f000 en retard en heures, dans «\u00a0À faire en priorité\u00a0»',
     ],
-    within: [`et 1 autre d'ici ${h(10)}`, `et 2 autres d'ici ${h(10)}`, `et 1\u202f000\u202f000 d\u2019autres d'ici ${h(10)}`],
+    within: [`et 1 autre d'ici ${h(10)}`, `et 2 autres d'ici ${h(10)}`, `et 1\u202f000\u202f000 d\'autres d'ici ${h(10)}`],
     updated: ["Compteur d'heures mis à jour.", "Compteurs d'heures mis à jour."],
-    moreOverdue: ['1 de plus en retard.', '2 de plus en retard.', '1\u202f000\u202f000 de plus en retard.'],
+    moreOverdue: ['1 autre en retard.', '2 autres en retard.', '1\u202f000\u202f000 d\'autres en retard.'],
     dueForReading: ['Volvo attend un relevé.', "Volvo attend un relevé. S'il a tourné depuis, il reste moins d'heures qu'affiché."],
     reminder: ['2 attendent un relevé.', "2 attendent un relevé. S'ils ont tourné depuis, il reste moins d'heures qu'affiché."],
     countDue: [
@@ -416,7 +416,7 @@ const COUNT_LANGUAGES: Counts[] = [
       '1.000.000 necesitan una lectura.',
       '1.000.000 necesitan una lectura. Si han funcionado desde entonces, quedan menos horas de las indicadas.',
     ],
-    dueSoon: 'Próximo a vencer',
+    dueSoon: 'Próxima a vencer',
     nothingLate: 'Nada en retraso',
   },
 ]

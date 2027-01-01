@@ -630,7 +630,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
             </section>
             {/* Part 9: About. */}
             <section className="equipment-part" id="about">
-              <h2><Trans>About</Trans></h2>
+              <h2><Trans id="equipment.about">About</Trans></h2>
               <div className="facts">
                 {aboutRows(eq, groupName, lacksCommissioningDate(tasks), commissioningHref).map(row => (
                   <div key={row.label} className="facts__row">
@@ -759,7 +759,7 @@ export function EquipmentDetailPage({ slug, equipmentId, tab }: { slug: string; 
 
   return (
     <section className="page">
-      <PageTopBar back={{ href: back, label: taskBackLabel(back, listHref, i18n._('Equipment')) }}>
+      <PageTopBar back={{ href: back, label: taskBackLabel(back, listHref, i18n._('equipment.list', {}, { message: 'Equipment' })) }}>
         {actions}
       </PageTopBar>
       {content}

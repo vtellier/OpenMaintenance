@@ -1854,7 +1854,6 @@ msgstr "Reset password"
 
 #. js-lingui-explicit-id
 #: src/lib/instance.ts
-#: src/lib/spaceMembers.ts
 msgid "Remove"
 msgstr "Remove"
 
@@ -2190,6 +2189,12 @@ msgstr "Done on {date} · one-off repair"
 #: src/lib/pastWork.ts
 msgid "Done on {date}"
 msgstr "Done on {date}"
+
+#. js-lingui-explicit-id
+#: src/components/FullInterventionModal.tsx
+#: src/lib/pastWork.ts
+msgid "Equipment"
+msgstr "Equipment"
 
 #. js-lingui-explicit-id
 #: src/components/ExpiryDateField.tsx
@@ -3104,7 +3109,6 @@ msgstr "House"
 
 #. js-lingui-explicit-id
 #: src/lib/spaces.ts
-#: src/lib/taskExport.ts
 msgid "None"
 msgstr "None"
 
@@ -3169,11 +3173,6 @@ msgstr "Comments"
 #: src/lib/taskExport.ts
 msgid "{icon} {name} — maintenance tasks ({date})"
 msgstr "{icon} {name} — maintenance tasks ({date})"
-
-#. js-lingui-explicit-id
-#: src/lib/taskExport.ts
-msgid "All"
-msgstr "All"
 
 #. js-lingui-explicit-id
 #: src/lib/taskExport.ts
@@ -3748,7 +3747,11 @@ msgstr "1. Scan this QR code with your authenticator app."
 msgid "2. Enter the code the app shows."
 msgstr "2. Enter the code the app shows."
 
+#. js-lingui-explicit-id
 #: src/pages/EquipmentDetailPage.tsx
+msgid "equipment.about"
+msgstr "About"
+
 #: src/pages/SettingsPage.tsx
 msgid "About"
 msgstr "About"
@@ -3817,6 +3820,11 @@ msgstr "AI agents"
 #: src/components/AccountSection.tsx
 msgid "AI agents, such as Claude or Mistral, need an account to connect."
 msgstr "AI agents, such as Claude or Mistral, need an account to connect."
+
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "tasks.all"
+msgstr "All"
 
 #: src/pages/HistoryPage.tsx
 msgid "All equipment"
@@ -4137,16 +4145,14 @@ msgid "Enter the 6-digit code from your authenticator app."
 msgstr "Enter the 6-digit code from your authenticator app."
 
 #. js-lingui-explicit-id
-#: src/components/FullInterventionModal.tsx
 #: src/components/NavBar.tsx
-#: src/lib/pastWork.ts
 #: src/lib/search.ts
 #: src/lib/taskPage.ts
 #: src/pages/DashboardPage.tsx
 #: src/pages/EquipmentDetailPage.tsx
 #: src/pages/EquipmentsPage.tsx
 #: src/pages/HistoryPage.tsx
-msgid "Equipment"
+msgid "equipment.list"
 msgstr "Equipment"
 
 #: src/components/FullInterventionModal.tsx
@@ -4499,6 +4505,11 @@ msgstr "No task matches."
 msgid "No token yet."
 msgstr "No token yet."
 
+#. js-lingui-explicit-id
+#: src/lib/taskExport.ts
+msgid "tasks.none"
+msgstr "None"
+
 #: src/pages/PastWorkPage.tsx
 #: src/pages/TaskPage.tsx
 msgid "Not here any more"
@@ -4622,6 +4633,11 @@ msgstr "Reading now"
 #: src/components/AccountSection.tsx
 msgid "Recovery codes"
 msgstr "Recovery codes"
+
+#. js-lingui-explicit-id
+#: src/lib/spaceMembers.ts
+msgid "members.remove"
+msgstr "Remove"
 
 #: src/pages/EquipmentsPage.tsx
 msgid "Rename"

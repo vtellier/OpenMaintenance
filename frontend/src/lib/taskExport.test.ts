@@ -171,7 +171,13 @@ describe("the Markdown's dates, whatever the app's language and region", () => {
     i18n.loadAndActivate({ locale: 'en-US', messages: en })
   })
 
-  it.each(['en-US', 'en-GB', 'en-FR', 'fr-FR', 'fr-CA', 'fr-US', 'es-ES', 'es-MX'])('keeps YYYY-MM-DD with the app in %s', locale => {
+  const english = { heading: '## 🔧 Main Engine — maintenance tasks (2026-11-29)', titles: ['Next due', 'Last done', 'Expiry date fitted'] }
+  const french = { heading: '## 🔧 Main Engine — tâches de maintenance (2026-11-29)', titles: ['Prochaine échéance', 'Dernière réalisation', 'Date d\'expiration posée'] }
+  const spanish = { heading: '## 🔧 Main Engine — programa de mantenimiento (2026-11-29)', titles: ['Próximo vencimiento', 'Última vez', 'Fecha de caducidad actual'] }
+
+  it.each([
+    ['en-US', english], ['en-GB', english], ['en-FR', english], ['fr-FR', french], ['fr-CA', french], ['fr-US', french], ['es-ES', spanish], ['es-MX', spanish],
+  ])('keeps YYYY-MM-DD with the app in %s', (locale, expected) => {
     useApp(locale)
     const flares: TaskRow = { id: 5, name: 'Flares', kind: 'expiry', dueStatus: 'overdue', dueTrigger: 'expiry', dueInDays: -3, nextDueDate: '2026-11-26' }
     const fitted: InterventionRow = { id: 12, taskId: 5, date: '2025-05-06', expiryDate: '2026-11-26' }
@@ -180,8 +186,8 @@ describe("the Markdown's dates, whatever the app's language and region", () => {
     const columns = (line: string) => line.slice(2, -2).split(' | ')
     const cell = (title: string) => columns(values)[columns(titles).indexOf(title)]
 
-    expect(heading).toBe('## 🔧 Main Engine — maintenance tasks (2026-11-29)')
-    expect([cell('Next due'), cell('Last done'), cell('Expiry date fitted')]).toEqual(['2026-11-26', '2025-05-06', '2026-11-26'])
+    expect(heading).toBe(expected.heading)
+    expect(expected.titles.map(cell)).toEqual(['2026-11-26', '2025-05-06', '2026-11-26'])
   })
 })
 
@@ -199,11 +205,11 @@ describe('the Markdown export headings resolve when called, so a language change
     'Location': 'Lieu',
     'Performed by': 'Fait par',
     'Comments': 'Commentaires',
-    'All': 'Tous',
+    'tasks.all': 'Toutes',
     'Overdue': 'En retard',
     'May be overdue': 'Peut être en retard',
     'Due soon': 'Bientôt dû',
-    'None': 'Aucun',
+    'tasks.none': 'Aucune',
   }
 
   beforeAll(() => {
@@ -226,7 +232,7 @@ describe('the Markdown export headings resolve when called, so a language change
   })
 
   it('resolves the shortcut labels in the language in use', () => {
-    expect(exportShortcuts().map(s => s.label)).toEqual(['Tous', 'En retard', 'Peut être en retard', 'Bientôt dû', 'Aucun'])
+    expect(exportShortcuts().map(s => s.label)).toEqual(['Toutes', 'En retard', 'Peut être en retard', 'Bientôt dû', 'Aucune'])
   })
 })
 
@@ -316,7 +322,7 @@ describe('the export texts are whole messages', () => {
       '{count, plural, one {Copier ({amount})} other {Copier ({amount})}}',
     '{count, plural, one {Copied {amount} task to the clipboard} other {Copied {amount} tasks to the clipboard}}':
       '{count, plural, one {{amount} tâche copiée} other {{amount} tâches copiées}}',
-    'Clipboard unavailable — downloaded {filename}': 'Presse-papiers indisponible : {filename} téléchargé',
+    'Clipboard unavailable — downloaded {filename}': 'Presse-papiers indisponible\u00a0: {filename} téléchargé',
   }
 
   beforeAll(() => {
@@ -340,7 +346,7 @@ describe('the export texts are whole messages', () => {
     expect(await copyExport({ markdown: '', count: 2, filename: 'a.md' }, { writeText: async () => {}, download }))
       .toBe('2 tâches copiées')
     expect(await copyExport({ markdown: '', count: 2, filename: 'a.md' }, { writeText: undefined, download }))
-      .toBe('Presse-papiers indisponible : a.md téléchargé')
+      .toBe('Presse-papiers indisponible\u00a0: a.md téléchargé')
   })
 
   it('translates "never" and the total hours of the table', () => {

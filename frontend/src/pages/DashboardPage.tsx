@@ -449,13 +449,13 @@ export function DashboardPage({ slug, spaceName, spaces }: DashboardPageProps) {
     )
     const equipmentBlock = empty ? (
       <section className="home-equipment">
-        <h2><Trans id="Equipment">Equipment</Trans></h2>
+        <h2><Trans id="equipment.list">Equipment</Trans></h2>
         <p className="home-equipment__empty">{emptyEquipmentText()}</p>
       </section>
     ) : equipmentCards.length > 0 ? (
       <section className="home-equipment">
         <div className="home-equipment__header">
-          <h2><Trans id="Equipment">Equipment</Trans></h2>
+          <h2><Trans id="equipment.list">Equipment</Trans></h2>
           <a className="home-equipment__all" href={spacePath(slug, '/equipments')}>
             {seeAllText(equipments)}
           </a>
