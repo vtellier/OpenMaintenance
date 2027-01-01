@@ -108,7 +108,7 @@ test('browser locale preserved after signing out', async ({ page, expectErrors }
   // Wait for sign out to complete
   await expect(page).toHaveURL(/\/sign-in$/) 
   // The sign-in page should still be in French because browser storage was preserved
-  await expect(page.evaluate(() => document.documentElement.lang)).resolves.toBe('fr')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
   await expect(page.evaluate(() => localStorage.getItem('openmaintenance:locale:language'))).resolves.toBe('fr')
 })
 
