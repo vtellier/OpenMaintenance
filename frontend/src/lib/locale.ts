@@ -510,7 +510,7 @@ export function formatTime(date: Date, locale: Locale): string {
 /**
  * Format a number using the region's separators.
  */
-export function formatNumber(value: number, locale: Locale): string {
+export function formatNumber(value: number, locale: Locale = activeLocale()): string {
   const effectiveLocale = numberLocale(locale)
   
   // Maximum fraction digits based on the value

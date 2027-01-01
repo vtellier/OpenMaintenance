@@ -169,7 +169,7 @@ describe('turningOff', () => {
 
 describe('lastReadingHint', () => {
   it('names the reading kept, which the hour meter cannot go below', () => {
-    expect(lastReadingHint({ minHours: 120 })).toBe('Last reading: 120 h. The hour meter cannot go backwards.')
+    expect(lastReadingHint({ minHours: 120 })).toBe('Last reading: 120\u00a0h. The hour meter cannot go backwards.')
   })
 
   it('gives no hint when no reading is kept', () => {

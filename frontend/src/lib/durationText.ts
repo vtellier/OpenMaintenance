@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core'
 import { formatHours } from '@/lib/format'
-import { activeLocale, formatNumber } from '@/lib/locale'
+import { formatNumber } from '@/lib/locale'
 
 export type Span = { unit: 'days' | 'months', count: number }
 
@@ -15,7 +15,7 @@ export function ageOfDays(days: number): Age {
 }
 
 export function counted<V extends object>(count: number, values?: V): V & { count: number, amount: string } {
-  return { ...values as V, count, amount: formatNumber(count, activeLocale()) }
+  return { ...values as V, count, amount: formatNumber(count) }
 }
 
 export function ageText(age: Age): string {

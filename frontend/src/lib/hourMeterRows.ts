@@ -3,6 +3,7 @@ import type { DecommissionableEquipment } from '@/lib/decommissioning'
 import { atMostHoursLeftText, hoursLeftText, readSuffixText } from '@/lib/durationText'
 import { moreWithinHoursText, overdueByHoursInDoNextText, readingDueText, readingsDueText } from '@/lib/dueText'
 import { formatHours } from '@/lib/format'
+import { formatNumber } from '@/lib/locale'
 import { readingAge } from '@/lib/hourMeters'
 import { NO_READING_TEXT } from '@/lib/incomplete'
 import type { EquipmentRow, TaskRow } from '@/lib/rows'
@@ -88,7 +89,7 @@ export function hourBarOf(task: Pick<TaskRow, 'hoursInterval' | 'dueInHours'>, r
   const used = Math.max(0, task.hoursInterval - left)
   const fill = (task.hoursInterval - task.dueInHours) / task.hoursInterval
   return {
-    usedText: `${used.toLocaleString()} of ${formatHours(task.hoursInterval)} used`,
+    usedText: `${formatNumber(used)} of ${formatHours(task.hoursInterval)} used`,
     leftText: readingStale ? atMostHoursLeftText(left) : hoursLeftText(left),
     fill: Math.min(1, Math.max(0, fill)),
     warning: hoursLeftInDueSoonWindow(task.dueInHours, task.hoursInterval),

@@ -3,7 +3,9 @@ import { i18n } from '@lingui/core'
 import { messages as en } from '@/locales/en/messages'
 import { messages as fr } from '@/locales/fr/messages'
 import { messages as es } from '@/locales/es/messages'
+import { lastReadingHint } from '@/lib/equipmentForm'
 import { formatFileSize, formatHours, interventionReadingsText } from '@/lib/format'
+import { hourBarOf } from '@/lib/hourMeterRows'
 
 const CATALOGS = { en, fr, es }
 
@@ -55,5 +57,22 @@ describe('hours in the language and region in use', () => {
     use('fr-FR')
     expect(interventionReadingsText({ hoursAt: 12500, meterStart: 0, hoursTotal: 12500 }, true))
       .toBe('12\u202f500\u00a0h → 0\u00a0h (total 12\u202f500\u00a0h)')
+  })
+})
+
+describe('the numbers a rule writes in a sentence', () => {
+  it('groups the hours used of an interval as the region does', () => {
+    use('fr-FR')
+    expect(hourBarOf({ hoursInterval: 20000, dueInHours: 7500 }, false)?.usedText).toContain('12\u202f500')
+    use('es-ES')
+    expect(hourBarOf({ hoursInterval: 20000, dueInHours: 7500 }, false)?.usedText).toContain('12.500')
+    use('en-US')
+    expect(hourBarOf({ hoursInterval: 20000, dueInHours: 7500 }, false)?.usedText).toBe('12,500 of 20,000\u00a0h used')
+  })
+
+  it('writes the last reading as every other hour reading', () => {
+    expect(lastReadingHint({ minHours: 12500 })).toBe('Last reading: 12,500\u00a0h. The hour meter cannot go backwards.')
+    use('fr-FR')
+    expect(lastReadingHint({ minHours: 12500 })).toContain('12\u202f500\u00a0h')
   })
 })
