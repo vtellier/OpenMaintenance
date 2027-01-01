@@ -1,7 +1,8 @@
 import type { EquipmentPhoto } from '@generated/api/models/EquipmentPhoto'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import type { PhotoSource } from '@generated/api/models/PhotoSource'
-import { formatCalendarDate, fromApiDate } from '@/lib/calendar-date'
+import { fromApiDate } from '@/lib/calendar-date'
+import { detectLocale, formatCalendarDate } from '@/lib/locale'
 import { extractErrorMessage } from '@/lib/format'
 import type { PhotoOwner } from '@/lib/photos'
 import { signedOutOr } from '@/lib/writeFailure'
@@ -146,7 +147,7 @@ export function photoSourceLine(source: PhotoSource, now: Date = new Date()): Ph
     case 'task':
       return source.name ? { text: source.name, taskId: source.id } : null
     case 'intervention': {
-      const date = formatCalendarDate(fromApiDate(source.date), now)
+      const date = formatCalendarDate(fromApiDate(source.date), now, detectLocale())
       const text = source.name ? (date ? source.name + ', ' + date : source.name) : date
       return text ? { text, interventionId: source.id } : null
     }
