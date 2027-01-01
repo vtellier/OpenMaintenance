@@ -792,12 +792,12 @@ msgstr "{name} (hors service)"
 #. js-lingui-explicit-id
 #: src/lib/doNext.ts
 msgid "No task is known to be late."
-msgstr "Aucune tâche n'est connue en retard."
+msgstr "Aucune tâche connue n'est en retard."
 
 #. js-lingui-explicit-id
 #: src/lib/doNext.ts
 msgid "No other task is known to be late."
-msgstr "Aucune autre tâche n'est connue en retard."
+msgstr "Aucune autre tâche connue n'est en retard."
 
 #. js-lingui-explicit-id
 #: src/lib/doNext.ts
@@ -1465,7 +1465,7 @@ msgstr "Supprimer {name} ? Toutes ses interventions passées, ses photos et ses 
 #. js-lingui-explicit-id
 #: src/lib/equipmentForm.ts
 msgid "Delete {name}? {count, plural, one {Its {amount} task, all its past work, its photos and its documents go with it.} other {Its {amount} tasks, all its past work, its photos and its documents go with it.}} This can't be undone. To keep its history, set it out of service instead."
-msgstr "Supprimer {name} ? {count, plural, one {{amount} tâche, toutes ses interventions passées, ses photos et ses documents sont supprimés avec elle.} many {{amount} de tâches, toutes ses interventions passées, ses photos et ses documents sont supprimés avec elle.} other {{amount} tâches, toutes ses interventions passées, ses photos et ses documents sont supprimés avec elle.}} Cette action est irréversible. Pour conserver son historique, mettez-le plutôt hors service."
+msgstr "Supprimer {name} ? {count, plural, one {{amount} tâche, toutes ses interventions passées, ses photos et ses documents sont supprimés avec lui.} many {{amount} de tâches, toutes ses interventions passées, ses photos et ses documents sont supprimés avec lui.} other {{amount} tâches, toutes ses interventions passées, ses photos et ses documents sont supprimés avec lui.}} Cette action est irréversible. Pour conserver son historique, mettez-le plutôt hors service."
 
 #. js-lingui-explicit-id
 #: src/lib/equipmentGroups.ts
@@ -3309,12 +3309,12 @@ msgstr "À remplacer avant sa date d'expiration"
 #. js-lingui-explicit-id
 #: src/lib/taskRow.ts
 msgid "{count, plural, one {Every {hours} or {amount} month} other {Every {hours} or {amount} months}}"
-msgstr "{count, plural, one {Tous les {hours} ou tous les {amount} mois} many {Tous les {hours} ou tous les {amount} de mois} other {Tous les {hours} ou tous les {amount} mois}}"
+msgstr "{count, plural, one {Toutes les {hours} ou tous les {amount} mois} many {Toutes les {hours} ou tous les {amount} de mois} other {Toutes les {hours} ou tous les {amount} mois}}"
 
 #. js-lingui-explicit-id
 #: src/lib/taskRow.ts
 msgid "Every {hours}"
-msgstr "Tous les {hours}"
+msgstr "Toutes les {hours}"
 
 #. js-lingui-explicit-id
 #: src/lib/taskRow.ts
@@ -4127,7 +4127,7 @@ msgstr "Se termine après"
 
 #: src/pages/AgentsPage.tsx
 msgid "Enter a name without spaces, such as <0>OpenMaintenance</0>, and paste the server address as the <1>Server URL</1>."
-msgstr "Saisissez un nom sans espaces, comme <0>OpenMaintenance</0>, et collez l'adresse du serveur comme <1>Server URL</1>."
+msgstr "Saisissez un nom sans espaces, comme <0>OpenMaintenance</0>, et collez l'adresse du serveur dans le champ <1>Server URL</1>."
 
 #: src/pages/InvitePage.tsx
 #: src/pages/SignInPage.tsx
@@ -4289,13 +4289,13 @@ msgstr "Rejoindre {spaceName}"
 
 #: src/pages/InvitePage.tsx
 msgid "Joining..."
-msgstr "Rejoindre..."
+msgstr "Adhésion..."
 
 #. js-lingui-explicit-id
 #: src/components/ConfirmDialog.tsx
 #: src/pages/EquipmentDeletePage.tsx
 msgid "Keep it"
-msgstr "Le garder"
+msgstr "Conserver"
 
 #: src/components/ReadingDoubtModal.tsx
 msgid "Keep the hour meter reading?"
