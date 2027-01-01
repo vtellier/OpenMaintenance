@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { i18n } from '@lingui/core'
+import { messages as en } from '@/locales/en/messages'
 import {
   HOUR_METER_ROWS_SHOWN, hourBarOf, hourMeterRows, hourMetersSeeMoreText, hoursLeftInDueSoonWindow, moreWithinText,
   nextHourTask, othersWithinTenHours, overdueByHoursCount, overdueByHoursText, readingAgeWarning, readingLineParts,
@@ -102,6 +104,16 @@ describe('the reading line', () => {
     expect(readingLineParts(equipment({ hours: 1284, hoursUpdatedAt: daysAgo(12) }), NOW)).toEqual({ text: '1,284\u00a0h', age: ', read 12 days ago' })
     expect(readingLineParts(equipment({ hours: 537, hoursUpdatedAt: daysAgo(2) }), NOW)).toEqual({ text: '537\u00a0h', age: ', read 2 days ago' })
     expect(readingLineParts(equipment({ hours: null, hoursUpdatedAt: undefined }), NOW)).toEqual({ text: 'No reading yet', age: '' })
+  })
+
+  it('is one message, so a translation may put the age before the reading', () => {
+    const message = '{count, plural, one {{reading}<0>, read {amount} day ago</0>} other {{reading}<0>, read {amount} days ago</0>}}'
+    i18n.load('en-US', { [message]: ['<0>Seen ', ['amount'], ' days ago</0>: ', ['reading']] })
+    try {
+      expect(readingLineParts(equipment({ hours: 537, hoursUpdatedAt: daysAgo(2) }), NOW)).toEqual({ text: '', age: 'Seen 2 days ago', after: ': 537\u00a0h' })
+    } finally {
+      i18n.load('en-US', en)
+    }
   })
 
   it('takes the warning color after 7 days, not before', () => {
