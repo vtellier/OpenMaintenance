@@ -318,3 +318,27 @@ func TestRefusalCodes_SpaceInvitesAndAccountRemoval(t *testing.T) {
 	expectRefusal(t, do(w.e, http.MethodDelete, "/api/accounts/bob", nil, w.alice), http.StatusConflict,
 		"last_owner_of_space", "This account is the last owner of a space.", nil)
 }
+
+func TestRefusalCodes_Groups(t *testing.T) {
+	e, _, _ := newTestServer(t)
+	create := func(name string) *httptest.ResponseRecorder {
+		return send(t, e, http.MethodPost, "/api/spaces/my-space/groups", map[string]any{"name": name})
+	}
+	sails := expectJSON(t, create("Sails"), http.StatusCreated, "create a group")
+	winches := expectJSON(t, create("Winches"), http.StatusCreated, "create a group")
+	path := "/api/groups/" + itoa(int(winches["id"].(float64)))
+
+	for _, rec := range []*httptest.ResponseRecorder{create("  "), send(t, e, http.MethodPut, path, map[string]any{"name": ""})} {
+		expectRefusal(t, rec, http.StatusBadRequest, "name_required", "Name is required", nil)
+	}
+	for _, rec := range []*httptest.ResponseRecorder{
+		create("SAILS"),
+		send(t, e, http.MethodPatch, path, map[string]any{"name": sails["name"]}),
+	} {
+		expectRefusal(t, rec, http.StatusConflict, "group_name_taken", "A group with this name already exists", nil)
+	}
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		expectRefusal(t, send(t, e, method, "/api/groups/999", map[string]any{"name": "x"}),
+			http.StatusNotFound, "group_not_found", "Group not found", nil)
+	}
+}

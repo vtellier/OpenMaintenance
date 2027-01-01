@@ -3575,6 +3575,9 @@ components:
         - already_member
         - reading_lower
         - reading_not_first
+        - name_required
+        - group_name_taken
+        - group_not_found
       x-params:
         password_too_short: [min]
         password_too_long: [max]

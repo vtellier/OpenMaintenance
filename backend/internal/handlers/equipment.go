@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/vtellier/OpenMaintenance/internal/apierror"
 	dbpackage "github.com/vtellier/OpenMaintenance/internal/db"
+	"github.com/vtellier/OpenMaintenance/internal/generated"
 	"github.com/vtellier/OpenMaintenance/internal/hourmeter"
 	"github.com/vtellier/OpenMaintenance/internal/models"
 )
@@ -267,7 +269,7 @@ func (h *Handler) checkEquipmentGroup(ctx echo.Context, spaceID int64, groupID *
 	}
 	group, err := dbpackage.GetGroup(h.DB, *groupID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && group.SpaceID != spaceID) {
-		return true, ctx.JSON(400, map[string]string{"error": errGroupNotFound})
+		return true, refuse(ctx, 400, errGroupNotFound)
 	}
 	if err != nil {
 		return true, err
@@ -287,6 +289,8 @@ func latestAcceptedDate(now time.Time) time.Time {
 	n := now.In(earliestZone)
 	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, time.UTC)
 }
+
+var errNameRequired = apierror.New(generated.ErrorCodeNameRequired, "Name is required", nil)
 
 // requireName trims the name of an equipment or a task and refuses an empty
 // one (doc/data-model.md).

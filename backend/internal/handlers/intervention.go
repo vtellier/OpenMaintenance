@@ -181,7 +181,7 @@ func refuseBatchJob(index int, err error) error {
 	case errors.Is(err, dbpackage.ErrEquipmentNotInSpace):
 		return &batchJobRefusal{index, errEquipmentNotFound}
 	case errors.Is(err, dbpackage.ErrGroupNotInSpace):
-		return &batchJobRefusal{index, errGroupNotFound}
+		return &batchJobRefusal{index, errGroupNotFound.Error()}
 	}
 	return err
 }

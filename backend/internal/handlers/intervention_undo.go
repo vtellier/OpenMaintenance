@@ -241,9 +241,9 @@ var errUndoMoved = errors.New("Something changed since")
 // nothing. An intervention id outside the space is not named here: it answers
 // 409 like one deleted since, so the answer does not tell whether a foreign id
 // exists (doc/spaces.md, "Rows by id").
-type undoOutside struct{ message string }
+type undoOutside struct{ refusal error }
 
-func (e *undoOutside) Error() string { return e.message }
+func (e *undoOutside) Error() string { return e.refusal.Error() }
 
 // UndoInterventionBatch takes back a batch log (doc/data-model.md, "Logging
 // several jobs"; doc/gui/interventions.md, "Undo"). The body is the undo token
@@ -312,7 +312,7 @@ func (h *Handler) UndoInterventionBatch(ctx echo.Context, slug string) error {
 		case errors.Is(err, errUndoMoved):
 			return ctx.JSON(http.StatusConflict, map[string]string{"error": errUndoMoved.Error()})
 		case errors.As(err, &outside):
-			return notFound(ctx, outside.message)
+			return notFound(ctx, outside.refusal)
 		case errors.As(err, &r):
 			return answerInvalidTask(ctx, err)
 		}

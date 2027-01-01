@@ -16,10 +16,10 @@ import (
 // Each loader returns the row and true, or has answered and returns false: the
 // handler then returns the error it gives, nil once the 404 is written.
 
-const (
-	errEquipmentRowNotFound    = "Equipment not found"
-	errTaskRowNotFound         = "Task not found"
-	errInterventionRowNotFound = "Intervention not found"
+var (
+	errEquipmentRowNotFound    = errors.New("Equipment not found")
+	errTaskRowNotFound         = errors.New("Task not found")
+	errInterventionRowNotFound = errors.New("Intervention not found")
 )
 
 // inCallerSpaces reports whether the space is one of the caller's: one the
@@ -39,17 +39,17 @@ func (h *Handler) inCallerSpaces(ctx echo.Context, spaceID int64) (bool, error) 
 	return db.IsMember(h.DB, use.Account.ID, spaceID)
 }
 
-// notFound answers 404 with the given message.
-func notFound(ctx echo.Context, message string) error {
-	return ctx.JSON(http.StatusNotFound, errorBody(message))
+// notFound answers 404 with the given refusal.
+func notFound(ctx echo.Context, refusal error) error {
+	return refuse(ctx, http.StatusNotFound, refusal)
 }
 
 // reach decides the loaders' answer: the row is served when it was found and
 // its space is one of the caller's. A lookup that failed for another reason
 // is a 500.
-func (h *Handler) reach(ctx echo.Context, lookupErr error, spaceID int64, message string) (bool, error) {
+func (h *Handler) reach(ctx echo.Context, lookupErr error, spaceID int64, refusal error) (bool, error) {
 	if errors.Is(lookupErr, sql.ErrNoRows) {
-		return false, notFound(ctx, message)
+		return false, notFound(ctx, refusal)
 	}
 	if lookupErr != nil {
 		return false, lookupErr
@@ -59,7 +59,7 @@ func (h *Handler) reach(ctx echo.Context, lookupErr error, spaceID int64, messag
 		return false, err
 	}
 	if !ok {
-		return false, notFound(ctx, message)
+		return false, notFound(ctx, refusal)
 	}
 	return true, nil
 }
@@ -140,7 +140,7 @@ func answerStaleReference(ctx echo.Context, err error) error {
 	case errors.Is(err, db.ErrSpaceNotFound):
 		return refuse(ctx, http.StatusNotFound, errSpaceNotFound)
 	case errors.Is(err, db.ErrGroupNotInSpace):
-		return ctx.JSON(http.StatusBadRequest, errorBody(errGroupNotFound))
+		return refuse(ctx, http.StatusBadRequest, errGroupNotFound)
 	case errors.Is(err, db.ErrEquipmentNotInSpace):
 		return ctx.JSON(http.StatusBadRequest, errorBody(errEquipmentNotFound))
 	case errors.Is(err, db.ErrTaskNotInSpace):
