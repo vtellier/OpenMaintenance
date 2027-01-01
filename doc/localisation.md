@@ -1,6 +1,6 @@
 # Localisation
 
-> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Sign-in, the account screens, Settings, spaces and AI agents became translatable in #392. Only the [report's language](#the-report) existed before. Since #397 a first visit follows the browser's languages, on every page; a saved choice wins over them ([gui/design.md](./gui/design.md#dates-and-numbers)). Settings has no language or region picker yet. French is complete since #395 and Spanish since #396.
+> **Status: partially built** — Lingui foundation, navigation/titles and bundle licenses shipped in #387. Account locale storage, the API route and account/browser precedence shipped in #390. The formats of dates and numbers shipped in #389. The codes of what the server refuses, worded by the app, shipped in #391. Home and its flows, equipment and groups, photos, documents and the icon picker became translatable in #393. The texts of the task page and form, log work, history, past work, search, the report's controls and the Markdown export became translatable in #394. Sign-in, the account screens, Settings, spaces and AI agents became translatable in #392. Only the [report's language](#the-report) existed before. Since #397 a first visit follows the browser's languages, on every page; a saved choice wins over them ([gui/design.md](./gui/design.md#dates-and-numbers)). Settings has the [Language](./gui/settings.md#language-and-region) picker since #397; it has no region picker yet. French is complete since #395 and Spanish since #396.
 
 How OpenMaintenance adapts its words and its formats to the reader. The choice of the library and its reasons are in [ADR 0018](./adr/0018-translations-use-lingui.md).
 
@@ -98,11 +98,12 @@ How OpenMaintenance adapts its words and its formats to the reader. The choice o
 |---|---|---|
 | **First visit** | ✅ Built | With no choice, language and region come from the browser's languages, sign-in, code, invite and set-password pages included |
 | **Unchosen settings** | ✅ Built | Applying an account's choice saves only what the account chose |
+| **Language in Settings** | ✅ Built | Automatic, English, Français, Español; applies without a reload, kept in the browser and the account |
 
 ### What remains planned (#385)
 
 The following parts of the spec are **not yet built**:
-- Settings UI for language and region
+- Settings UI for the region
 
 ## Two settings
 

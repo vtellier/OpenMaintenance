@@ -326,7 +326,7 @@ Under the steps: "Only an administrator can add a connector. On the Free, Pro an
 |    Theme   ( ) Auto   ( ) Light   ( ) Dark           |
 |    [ Show the tour ]                                 |
 |                                                      |
-|  Language and region (not built yet)                 |
+|  Language and region (Region not built yet)          |
 |    Language   [ Automatic (English)       v ]        |
 |    Region     [ Automatic (United States) v ]        |
 |    Apr 24, 2027 · 12,500 h                           |
