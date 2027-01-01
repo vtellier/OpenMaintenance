@@ -1,4 +1,5 @@
-import { formatNumber } from '@/lib/locale'
+import { i18n } from '@lingui/core'
+import { counted } from '@/lib/durationText'
 import type { CalendarDate } from '@/lib/calendar-date'
 import { today } from '@/lib/calendar-date'
 import { formatHours } from '@/lib/format'
@@ -88,7 +89,7 @@ export function lowerReadingWarning(
 ): string | null {
   if (value == null || current == null || value >= current) return null
   if (replacementAfter(interventions, equipmentId, date)) return null
-  return `Lower than the current ${formatHours(current)}. The equipment keeps its reading.`
+  return i18n._('Lower than the current {hours}. The equipment keeps its reading.', { hours: formatHours(current) })
 }
 
 /**
@@ -100,7 +101,7 @@ export function lowerReadingWarning(
  */
 export function pastReadingHint(date: CalendarDate | '', touched: boolean, prefill: number | null, now: CalendarDate = today()): string | null {
   if (prefill == null || touched || date === '' || date >= now) return null
-  return 'This is today\'s reading. What did it show that day?'
+  return i18n._("This is today's reading. What did it show that day?")
 }
 
 /** The values of step 2's form, held by the page so that going back to step 1 loses nothing. */
@@ -147,12 +148,12 @@ export function canSaveDetails(
 
 /** The Save button's text: the count of jobs. */
 export function saveLabel(count: number): string {
-  return count === 1 ? 'Save 1 job' : `Save ${formatNumber(count)} jobs`
+  return i18n._('{count, plural, one {Save {amount} job} other {Save {amount} jobs}}', counted(count))
 }
 
 /** The common comment's label: for all jobs when there is more than one. */
 export function commonCommentLabel(count: number): string {
-  return count > 1 ? 'Comment for all jobs' : 'Comment'
+  return count > 1 ? i18n._('Comment for all jobs') : i18n._('Comment')
 }
 
 /** Whether each job offers its own comment: with more than one job (doc/gui/interventions.md, "Step 2: details", 1). */

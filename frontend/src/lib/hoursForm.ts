@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { EquipmentHoursCorrectionInput } from '@generated/api/models/EquipmentHoursCorrectionInput'
 import { EquipmentHoursInput } from '@generated/api/models/EquipmentHoursInput'
 import { sameNumberText } from '@/lib/durationText'
@@ -56,7 +57,7 @@ export async function saveCorrection(hours: number, equipmentId: number, api: Ho
     await api.correctEquipmentHours({ id: equipmentId, equipmentHoursCorrectionInput: { hours } })
     return null
   } catch (err: unknown) {
-    return extractErrorMessage(err, 'Failed to correct the reading')
+    return extractErrorMessage(err, i18n._('Failed to correct the reading'))
   }
 }
 

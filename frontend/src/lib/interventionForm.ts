@@ -1,7 +1,8 @@
+import { i18n } from '@lingui/core'
 import { Equipment } from '@generated/api/models/Equipment'
 import { InterventionInput } from '@generated/api/models/InterventionInput'
 import { Task } from '@generated/api/models/Task'
-import { formatHours } from '@/lib/format'
+import { formatHours, signedOutMessage } from '@/lib/format'
 import { CalendarDate, today, toApiDate } from '@/lib/calendar-date'
 import { DecommissionableEquipment, equipmentLabel, isDecommissioned } from '@/lib/decommissioning'
 import { pastReadingHint } from '@/lib/logWorkStep2'
@@ -9,7 +10,7 @@ import { isReplacement, replacementAfter } from '@/lib/meterReplacement'
 import { InterventionReading, ReadingDoubt, ReadingDoubtContext, readingDoubt, ReadingQuestion } from '@/lib/readingDoubt'
 import type { ReadingField } from '@/lib/readingChanged'
 import { InterventionRow } from '@/lib/rows'
-import { signedOutOr, writeFailureMessage } from '@/lib/writeFailure'
+import { signedOutOr, writeFailureOf } from '@/lib/writeFailure'
 
 // The intervention form (to log, to mark a task done, and to edit): its
 // values, how it is prefilled, when it can be saved and the request it
@@ -149,8 +150,8 @@ export function equipmentChoices(equipments: (Pick<Equipment, 'id' | 'name'> & D
 
 /** The form's title: editing a job or an hour meter replacement, or logging work. */
 export function formTitle(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): string {
-  if (form.replacement) return form.editId != null ? 'Edit the hour meter replacement' : 'Hour meter replaced'
-  return form.editId != null ? 'Edit this job' : 'Log work'
+  if (form.replacement) return form.editId != null ? i18n._('Edit the hour meter replacement') : i18n._('Hour meter replaced')
+  return form.editId != null ? i18n._('Edit this job') : i18n._('Log work')
 }
 
 /**
@@ -178,7 +179,10 @@ export function whatWasDoneText(
 ): string {
   const equipment = ctx.equipments.find(e => e.id === form.equipmentId)?.name ?? ''
   if (form.replacement) return equipment
-  const what = form.isExceptional ? 'one-off repair' : (ctx.tasks.find(t => t.id === form.taskId)?.name ?? '')
+  if (form.isExceptional) {
+    return equipment === '' ? i18n._('one-off repair') : i18n._('{equipment} · one-off repair', { equipment })
+  }
+  const what = ctx.tasks.find(t => t.id === form.taskId)?.name ?? ''
   return [equipment, what].filter(part => part !== '').join(' · ')
 }
 
@@ -189,9 +193,14 @@ export function whatWasDoneText(
  * replacement mode").
  */
 export function hoursLabel(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): string {
-  if (form.replacement) return "Old counter's last reading"
-  if (form.editId != null) return 'Hour meter'
-  return 'Hours'
+  if (form.replacement) return i18n._("Old counter's last reading")
+  if (form.editId != null) return i18n._('Hour meter')
+  return i18n._('Hours')
+}
+
+export function hoursFieldLabel(form: Pick<InterventionFormValues, 'editId' | 'replacement'>): string {
+  if (form.replacement) return i18n._("Old counter's last reading *")
+  return hoursLabel(form)
 }
 
 /** The Task picker's options: the tasks of the equipment picked, none until one is. */
@@ -218,7 +227,7 @@ export function hoursWarning(form: Pick<InterventionFormValues, 'equipmentId' | 
   if (form.replacement || replacementAfter(ctx.interventions ?? [], form.equipmentId, form.date)) return null
   const current = startingReading(form.equipmentId, ctx)
   if (form.hours == null || current == null || form.hours >= current) return null
-  return `Lower than the current ${formatHours(current)}. The equipment keeps its reading.`
+  return i18n._('Lower than the current {hours}. The equipment keeps its reading.', { hours: formatHours(current) })
 }
 
 /**
@@ -359,7 +368,10 @@ export async function save(form: InterventionFormValues, ctx: InterventionFormCo
     else await api.createIntervention({ slug, interventionInput })
     return null
   } catch (err: unknown) {
-    return writeFailureMessage(err, 'Failed to save job', 'the history')
+    const failure = await writeFailureOf(err)
+    if (failure.kind === 'signed-out') return signedOutMessage
+    if (failure.kind === 'unknown') return i18n._('No answer from the server. Check the history before saving again.')
+    return failure.reason ?? i18n._('Failed to save job')
   }
 }
 
@@ -424,6 +436,6 @@ export async function deleteIntervention(
     await api.deleteIntervention({ id: intervention.id! })
     return { doubt }
   } catch (err: unknown) {
-    return { error: signedOutOr(err, 'Failed to delete job') }
+    return { error: signedOutOr(err, i18n._('Failed to delete job')) }
   }
 }

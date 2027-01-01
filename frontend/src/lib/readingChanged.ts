@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import type { Equipment } from '@generated/api/models/Equipment'
 import { formatHours } from '@/lib/format'
 import { fromApiTimestamp } from '@/lib/timestamp'
@@ -48,7 +49,7 @@ export async function checkReadings(fields: ReadingField[], api: ReadingReader):
       readings[field.equipmentId] = { hours: now.hours ?? null, hoursUpdatedAt: fromApiTimestamp(now.hoursUpdatedAt) }
     }))
   } catch (err: unknown) {
-    return { kind: 'failed', reason: signedOutOr(err, 'Could not check the hour meter, so nothing was saved. Try again.') }
+    return { kind: 'failed', reason: signedOutOr(err, i18n._('Could not check the hour meter, so nothing was saved. Try again.')) }
   }
   const changed = fields.filter(f => !f.typed && readings[f.equipmentId].hours !== f.shown).map(f => f.equipmentId)
   return { kind: 'read', readings, changed }
@@ -59,8 +60,15 @@ export async function checkReadings(fields: ReadingField[], api: ReadingReader):
  * one, and nothing was saved. `opened` is what the user opened.
  */
 export function readingChangedNote(hours: number | null, opened: 'page' | 'form'): string {
-  const what = hours === null ? 'was removed' : `changed to ${formatHours(hours)}`
-  return `The reading ${what} since you opened this ${opened}. Check it, then save again.`
+  if (hours === null) {
+    return opened === 'page'
+      ? i18n._('The reading was removed since you opened this page. Check it, then save again.')
+      : i18n._('The reading was removed since you opened this form. Check it, then save again.')
+  }
+  const values = { hours: formatHours(hours) }
+  return opened === 'page'
+    ? i18n._('The reading changed to {hours} since you opened this page. Check it, then save again.', values)
+    : i18n._('The reading changed to {hours} since you opened this form. Check it, then save again.', values)
 }
 
 /** The notes of a stopped save, by equipment, one under each changed field. */
