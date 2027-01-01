@@ -2,6 +2,7 @@ import { formatNumber } from '@/lib/locale'
 import type { FileInfo } from '@generated/api/models/FileInfo'
 import { extractErrorMessage, signedOutMessage } from '@/lib/format'
 import { signedOutOr } from '@/lib/writeFailure'
+import { refusalReason } from '@/lib/refusals'
 import { withQuery } from '@/lib/url'
 
 // The photos of an intervention, in the intervention form once it is saved
@@ -189,8 +190,8 @@ export async function setMainPhotoFrom(
   }
   if (response.status === 401) return { kind: 'error', message: signedOutMessage }
   try {
-    const json = await response.json()
-    if (typeof json.error === 'string') return { kind: 'error', message: json.error }
+    const reason = refusalReason(await response.json())
+    if (reason !== null) return { kind: 'error', message: reason }
   } catch { /* no reason given */ }
   return { kind: 'error', message: 'Could not use the photo' }
 }
